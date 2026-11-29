@@ -32,6 +32,16 @@ node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
 ((node_major >= 26)) || { echo "Node.js 26+ required; found $(node --version)." >&2; exit 1; }
 pnpm_version="$(pnpm --version)"
 [[ "$pnpm_version" == 12.* ]] || { echo "pnpm 12 required; found $pnpm_version." >&2; exit 1; }
+# CI's mise pin is the floor: older mise releases refuse to install the pinned Swift toolchain
+# without experimental mode.
+required_mise="$(sed -n "s/^    default: '\([0-9][0-9.]*\)'$/\1/p" "$root/.github/actions/setup-mise/action.yml")"
+[[ -n "$required_mise" ]] || { echo 'Could not read the CI mise pin.' >&2; exit 1; }
+mise_version="$(mise --version 2>/dev/null | awk 'NR == 1 { print $1 }')"
+[[ -n "$mise_version" &&
+  "$(printf '%s\n%s\n' "$required_mise" "$mise_version" | sort -V | head -n 1)" == "$required_mise" ]] || {
+  echo "mise $required_mise or newer required (the CI pin); found ${mise_version:-no version}. Run mise self-update." >&2
+  exit 1
+}
 required_sdk="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sdk.version' "$root/global.json")"
 docker info --format '{{.OSType}}' | grep -Fxq linux || {
   echo 'A working Linux Docker daemon is required for pinned Swift tools and portable tests.' >&2

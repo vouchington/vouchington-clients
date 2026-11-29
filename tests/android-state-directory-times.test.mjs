@@ -59,7 +59,8 @@ test('directory timestamp helper validates all child sets before changing any mt
   await mkdir(last)
   await writeFile(join(first, 'source.swift'), 'source')
   await writeFile(join(last, 'source.swift'), 'source')
-  await chmod(root, 0o755)
+  // The records expect 0755; set it explicitly so a host umask such as 0002 cannot change it.
+  for (const directory of [root, first, last]) await chmod(directory, 0o755)
   const originalAtime = '1792634208267950316'
   const setAtime = spawnSync(
     'python3',

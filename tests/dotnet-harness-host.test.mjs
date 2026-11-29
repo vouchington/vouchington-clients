@@ -125,6 +125,21 @@ test('selects and runs the exact .NET SDK from mise even when PATH has another d
   assert.equal(result.stderr, '')
 })
 
+test(
+  'disables the workload resolver on Linux unless the caller set it',
+  { skip: process.platform !== 'linux' },
+  async t => {
+    const root = await mkdtemp(join(tmpdir(), 'voucha-dotnet-workload-resolver-'))
+    const environment = await setupMiseHarness(t, root)
+    delete environment.MSBuildEnableWorkloadResolver
+    const print = ['/bin/bash', '-c', 'printf \'%s\\n\' "$MSBuildEnableWorkloadResolver"']
+
+    assert.equal((await invokeHarness(environment, print)).stdout, 'false\n')
+    environment.MSBuildEnableWorkloadResolver = 'true'
+    assert.equal((await invokeHarness(environment, print)).stdout, 'true\n')
+  },
+)
+
 test('binds DOTNET_ROOT to mise installation when mise returns a symlinked host', async t => {
   const root = await mkdtemp(join(tmpdir(), 'voucha-dotnet-mise-symlink-'))
   const environment = await setupMiseHarness(t, root)
