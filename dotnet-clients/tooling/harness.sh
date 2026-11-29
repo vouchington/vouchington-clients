@@ -158,13 +158,15 @@ if [[ "$needs_dotnet" == true ]]; then
     exit 1
   fi
 
-  expected_version="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sdk.version' "$ROOT_DIR/global.json")"
   actual_version="$(cd "$ROOT_DIR" && mise exec -- dotnet --version)" || {
     echo 'Error: mise could not run the repository .NET SDK.' >&2
     exit 127
   }
-  if [[ "$actual_version" != "$expected_version" ]]; then
-    echo "Error: mise selected .NET SDK $actual_version; global.json requires $expected_version." >&2
+  # shellcheck source=dev/lib/toolchain-range.sh
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/dev/lib/toolchain-range.sh"
+  if ! toolchain_check dotnet "$ROOT_DIR" "$actual_version"; then
+    echo "Error: mise selected .NET SDK $actual_version, outside the global.json range." >&2
     print_dotnet_install_policy
     exit 1
   fi

@@ -104,6 +104,12 @@ test('setup-ready requires checkout dependencies, restore assets, and pinned ima
   mkdirSync(bin)
   mkdirSync(stage)
   writeFileSync(join(checkout, 'dev/linux-doctor'), readFileSync(join(root, 'dev/linux-doctor')))
+  mkdirSync(join(checkout, 'dev/lib'))
+  writeFileSync(
+    join(checkout, 'dev/lib/toolchain-range.sh'),
+    readFileSync(join(root, 'dev/lib/toolchain-range.sh')),
+  )
+  writeFileSync(join(checkout, '.mise.toml'), readFileSync(join(root, '.mise.toml')))
   writeFileSync(
     join(checkout, 'dev/linux-native-images.sh'),
     readFileSync(join(root, 'dev/linux-native-images.sh')),
@@ -122,7 +128,15 @@ test('setup-ready requires checkout dependencies, restore assets, and pinned ima
   )
   writeFileSync(join(checkout, 'pnpm-lock.yaml'), 'pinned-lock')
   execFileSync('git', ['init', '-q', checkout])
-  execFileSync('git', ['-C', checkout, 'add', 'global.json', 'package.json', 'pnpm-lock.yaml'])
+  execFileSync('git', [
+    '-C',
+    checkout,
+    'add',
+    '.mise.toml',
+    'global.json',
+    'package.json',
+    'pnpm-lock.yaml',
+  ])
   execFileSync('git', [
     '-C',
     checkout,

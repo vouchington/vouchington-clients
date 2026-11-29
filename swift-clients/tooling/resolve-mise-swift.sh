@@ -45,13 +45,13 @@ case "$swift_target" in
 esac
 
 swift_version="$("$swift_bin" --version | sed -n -E '1s/^(Apple )?Swift version ([^ (]+).*/\2/p')"
-case "$swift_version" in
-  6.4 | 6.4.0) ;;
-  *)
-    echo "mise selected Swift $swift_version; the repository requires Swift 6.4.0." >&2
-    exit 1
-    ;;
-esac
+# shellcheck source=dev/lib/toolchain-range.sh
+# shellcheck disable=SC1091
+source "$ROOT_DIR/dev/lib/toolchain-range.sh"
+toolchain_check swift "$ROOT_DIR" "$swift_version" || {
+  echo "mise selected Swift $swift_version, outside the repository range." >&2
+  exit 1
+}
 
 case "${1:-}" in
   '') printf '%s\n' "$swift_bin" ;;

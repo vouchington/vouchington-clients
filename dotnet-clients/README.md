@@ -5,8 +5,9 @@ This workspace contains the .NET client stack for Voucha. The product target is 
 ## Current Status
 
 - .NET SDK and workload set: the repository-root [`global.json`](../global.json) is the sole
-  policy source; it requires SDK `10.0.401`, uses `rollForward: latestPatch`, and pins workload
-  set `10.0.401` for the Xcode 26.6-compatible MAUI toolchain.
+  policy source; it pins SDK `10.0.401` and workload set `10.0.401` for the Xcode 26.6-compatible
+  MAUI toolchain. `rollForward: latestFeature` lets a host use any later 10.0 SDK (`~10.0.401`,
+  since the LTS is the 10.0 minor channel); setup and CI install the exact pin.
 - Portable solution: `Voucha.DotNet.sln`.
 - MAUI app targets: `net10.0-maccatalyst` and `net10.0-windows10.0.26100.0`.
 - Rendered capability areas include authentication and account settings with household and
@@ -32,8 +33,8 @@ This workspace contains the .NET client stack for Voucha. The product target is 
 
 ## Local checks
 
-Run the local .NET harness through mise from the repo root. It selects the exact SDK from the
-root `global.json` and keeps the installed SDK separate from Homebrew or other host installations:
+Run the local .NET harness through mise from the repository root. It accepts any SDK in the root
+`global.json` range (see [toolchain-range.sh](../dev/lib/toolchain-range.sh)) and keeps the installed SDK separate from Homebrew or other host installations:
 
 ```sh
 mise install
@@ -149,7 +150,7 @@ manual merge.
 The restore helper partitions that artifact tree into portable, app-test, and per-RID graphs so a
 later restore cannot overwrite the assets consumed by a subsequent `--no-restore` build.
 Unlike ordinary development, this lock boundary uses a fresh job-scoped SDK root and requires the
-exact `sdk.version` declared in the repository-root `global.json`; this prevents `latestPatch` from selecting a newer SDK
+exact `sdk.version` declared in the repository-root `global.json`; this prevents `latestFeature` from selecting a newer SDK
 left by an earlier job on a persistent runner.
 
 Windows packaging can be built locally on Windows. CI compiles the actual Windows MAUI app on `windows-latest` for relevant source and toolchain changes, without packaging or signing. The same runner compiles and reads the pinned Windows App SDK 1.8 language-model WinMD when that surface probe changes. That probe does not generate text. Mac Catalyst remains the rendered App test host.

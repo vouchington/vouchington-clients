@@ -207,6 +207,11 @@ async function setupCheckHarness(t, { restoreStatus = 0, formatStatus = 0 } = {}
   const entrypoint = join(tooling, 'harness.sh')
   await writeFile(entrypoint, await readFile(harnessPath))
   await writeFile(join(root, 'global.json'), await readFile(join(repositoryRoot, 'global.json')))
+  await mkdir(join(root, 'dev/lib'), { recursive: true })
+  await writeFile(
+    join(root, 'dev/lib/toolchain-range.sh'),
+    await readFile(join(repositoryRoot, 'dev/lib/toolchain-range.sh')),
+  )
   const generated = join(root, 'dotnet-clients/src/Voucha.Client.Core/Localization/Generated')
   await mkdir(generated, { recursive: true })
   await writeFile(join(generated, 'UiMessageKey.g.cs'), '')
