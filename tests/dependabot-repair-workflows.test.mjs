@@ -135,8 +135,8 @@ describe('Dependabot repair workflow contracts', () => {
   })
 
   it('exposes the write token only to the final push step', () => {
-    assert.equal(count(dotnet, /secrets\.DEPENDABOT_AUTOMERGE_TOKEN/gu), 1)
-    assert.equal(count(swiftAndroid, /secrets\.DEPENDABOT_AUTOMERGE_TOKEN/gu), 1)
+    assert.equal(count(dotnet, /secrets\.CI_PUSH_TOKEN/gu), 1)
+    assert.equal(count(swiftAndroid, /secrets\.CI_PUSH_TOKEN/gu), 1)
     assert.equal(count(dotnet, /name: Push with a single-command write credential/gu), 1)
     assert.equal(count(swiftAndroid, /name: Push with a single-command write credential/gu), 1)
   })

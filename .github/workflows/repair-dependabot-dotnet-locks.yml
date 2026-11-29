@@ -263,7 +263,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: read
-      # The push uses DEPENDABOT_AUTOMERGE_TOKEN (a Dependabot secret), not
+      # The push uses CI_PUSH_TOKEN (a Dependabot secret), not
       # GITHUB_TOKEN, so the repaired head triggers CI. GITHUB_TOKEN stays read-only.
       contents: read
       pull-requests: read
@@ -384,7 +384,7 @@ jobs:
           EXPECTED_HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPAIRED_HEAD_SHA: ${{ steps.commit.outputs.head-sha }}
-          WRITE_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          WRITE_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}
         run: |
           set -euo pipefail
           write_token_b64="$(printf 'x-access-token:%s' "$WRITE_TOKEN" | base64 | tr -d '\n')"
