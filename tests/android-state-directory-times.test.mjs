@@ -115,7 +115,7 @@ test('directory timestamp helper rejects missing, extra, unsafe and mode-changed
   const state = await fixture(t)
   const root = join(state.root, '.build')
   await mkdir(join(root, 'child'), { recursive: true })
-  await chmod(root, 0o755)
+  for (const directory of [root, join(root, 'child')]) await chmod(directory, 0o755)
   const wanted = '1792634209267950316'
   const child = directoryRecord('.build/child', wanted)
   const validRoot = directoryRecord('.build', wanted, [{ name: 'child', type: 'directory' }])

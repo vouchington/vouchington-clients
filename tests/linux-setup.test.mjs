@@ -299,9 +299,30 @@ test('Linux setup rejects a producer checkout missing request contracts', () => 
 })
 
 test('Linux setup checks the Swift image with a read-only root and a writable /tmp', () => {
-  const setup = readFileSync(join(root, 'dev/setup-linux'), 'utf8')
-  assert.match(
-    setup,
-    /docker run --rm --read-only --network none --tmpfs \/tmp:rw,mode=1777 "\$SWIFT_LINUX_IMAGE" swift --version/u,
-  )
+  const directory = mkdtempSync(join(tmpdir(), 'voucha-linux-swift-image-'))
+  try {
+    const bin = join(directory, 'bin')
+    const log = join(directory, 'docker.log')
+    mkdirSync(bin)
+    writeFileSync(join(bin, 'docker'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$DOCKER_LOG"\n')
+    chmodSync(join(bin, 'docker'), 0o755)
+    const result = spawnSync(
+      'bash',
+      ['-c', 'source "$0"; check_swift_linux_image', join(root, 'dev/linux-native-images.sh')],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, DOCKER_LOG: log },
+      },
+    )
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    const image = readFileSync(join(root, 'dev/linux-native-images.sh'), 'utf8').match(
+      /^SWIFT_LINUX_IMAGE='([^']+)'$/mu,
+    )[1]
+    assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [
+      `run --rm --read-only --network none --tmpfs /tmp:rw,mode=1777 ${image} swift --version`,
+    ])
+    assert.match(readFileSync(join(root, 'dev/setup-linux'), 'utf8'), /^check_swift_linux_image$/mu)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })

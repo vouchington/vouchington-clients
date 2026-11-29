@@ -56,8 +56,7 @@ source "$root/dev/linux-native-images.sh"
 for image in "$SWIFT_LINUX_IMAGE" "$SWIFTFORMAT_LINUX_IMAGE" "$SWIFTLINT_LINUX_IMAGE"; do
   docker pull "$image"
 done
-# Swift 6.4 exits with permissionDenied on a fully read-only root, even for --version; give it /tmp.
-docker run --rm --read-only --network none --tmpfs /tmp:rw,mode=1777 "$SWIFT_LINUX_IMAGE" swift --version
+check_swift_linux_image
 mkdir -p -- "$stage_root"
 if ! node scripts/stage-native-contract.mjs \
   --vouchington-root "$producer_root" --output-root "$stage_root" --consumer-root "$root"; then
