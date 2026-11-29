@@ -244,7 +244,7 @@ under `.github/` (including a rename away from it). An early job that holds no s
 action (`gate` in the .NET workflow, the `Capture live Dependabot identity` step of `prepare` in
 the Swift workflow) lists the PR's changed files through the API, fails closed on an API error or
 a truncated listing, and sets `eligible=false` if any path starts with `.github/`. Every
-downstream job, including the one whose step receives `DEPENDABOT_AUTOMERGE_TOKEN`, requires that
+downstream job, including the one whose step receives `CI_PUSH_TOKEN`, requires that
 output. The gate is a job-level check, not `paths-ignore` or a negated `paths:` pattern: a negated
 pattern still triggers when another changed file matches, and `paths` cannot be combined with
 `paths-ignore`. A `github-actions` Dependabot bump therefore never reaches a write path, and the
@@ -256,9 +256,10 @@ head gates, the exact-diff and path allowlists, and the head lease. GITHUB_TOKEN
 every job (`contents: read`, `pull-requests: read`, `actions: read`); it never pushes.
 
 Dependabot-triggered `pull_request` runs read only Dependabot secrets, not Actions secrets.
-`DEPENDABOT_AUTOMERGE_TOKEN` must therefore exist as a Dependabot repository secret; it is the only
-secret either workflow reads. Pushes made with the default GITHUB_TOKEN do not trigger workflow
-runs, so the final push keeps that token so CI reruns on the repaired head.
+`CI_PUSH_TOKEN` must therefore exist as an organization Dependabot secret with access to this
+repository; the organization Actions secret of the same name is not read here. It is the only secret
+either workflow reads. Pushes made with the default GITHUB_TOKEN do not trigger
+workflow runs, so the final push uses `CI_PUSH_TOKEN` so CI reruns on the repaired head.
 
 The Swift Android repair workflow first checks the exact live head's API identity and
 verification status.
@@ -275,8 +276,7 @@ the prepare job fails and its downstream repair job remains blocked.
 Read-only publishers revalidate the live Dependabot identity, base and head SHAs, raw Git change
 types, candidate and artifact allowlists, artifact provenance, hashes, and the head lease. They
 construct repair commits with temporary Git indexes; only the final `git push --force-with-lease`
-receives `DEPENDABOT_AUTOMERGE_TOKEN` (its name predates the removal of the auto-merge workflow).
-That Dependabot secret must stay scoped to the repository Contents and Pull requests access needed by these
-single repair pushes. See
+receives `CI_PUSH_TOKEN`. These single repair pushes need only Contents write on this repository;
+they never open, edit, or label a pull request, and never change `.github/`. See
 [Frozen-install policy](reference-dependency-updates-frozen-install-policy.md) for the authoritative
 manifests and generated-output sets.
