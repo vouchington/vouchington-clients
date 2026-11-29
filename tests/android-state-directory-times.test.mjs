@@ -59,7 +59,8 @@ test('directory timestamp helper validates all child sets before changing any mt
   await mkdir(last)
   await writeFile(join(first, 'source.swift'), 'source')
   await writeFile(join(last, 'source.swift'), 'source')
-  await chmod(root, 0o755)
+  // The records expect 0755; set it explicitly so a host umask such as 0002 cannot change it.
+  for (const directory of [root, first, last]) await chmod(directory, 0o755)
   const originalAtime = '1792634208267950316'
   const setAtime = spawnSync(
     'python3',
@@ -114,7 +115,7 @@ test('directory timestamp helper rejects missing, extra, unsafe and mode-changed
   const state = await fixture(t)
   const root = join(state.root, '.build')
   await mkdir(join(root, 'child'), { recursive: true })
-  await chmod(root, 0o755)
+  for (const directory of [root, join(root, 'child')]) await chmod(directory, 0o755)
   const wanted = '1792634209267950316'
   const child = directoryRecord('.build/child', wanted)
   const validRoot = directoryRecord('.build', wanted, [{ name: 'child', type: 'directory' }])

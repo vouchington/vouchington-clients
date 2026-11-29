@@ -108,6 +108,11 @@ test('setup-ready requires checkout dependencies, restore assets, and pinned ima
     join(checkout, 'dev/linux-native-images.sh'),
     readFileSync(join(root, 'dev/linux-native-images.sh')),
   )
+  mkdirSync(join(checkout, '.github/actions/setup-mise'), { recursive: true })
+  writeFileSync(
+    join(checkout, '.github/actions/setup-mise/action.yml'),
+    readFileSync(join(root, '.github/actions/setup-mise/action.yml')),
+  )
   writeFileSync(join(checkout, 'global.json'), '{"sdk":{"version":"10.0.401"}}')
   writeFileSync(
     join(checkout, 'package.json'),
@@ -138,7 +143,10 @@ test('setup-ready requires checkout dependencies, restore assets, and pinned ima
       'docker',
       'if [[ "$1" == info ]]; then echo linux; elif [[ -n "${FAIL_IMAGE:-}" ]]; then exit 1; fi',
     ],
-    ['mise', 'if [[ "$1" == which ]]; then echo "$FAKE_BIN/$2"; else echo "{}"; fi'],
+    [
+      'mise',
+      'if [[ "$1" == which ]]; then echo "$FAKE_BIN/$2"; elif [[ "$1" == --version ]]; then echo "${FAKE_MISE_VERSION:-9999.1.0} linux-x64"; else echo "{}"; fi',
+    ],
   ]) {
     const path = join(bin, name)
     writeFileSync(path, `#!/bin/bash\n${body}\n`)
@@ -155,6 +163,16 @@ test('setup-ready requires checkout dependencies, restore assets, and pinned ima
         env,
       },
     )
+  const ciMise = readFileSync(join(root, '.github/actions/setup-mise/action.yml'), 'utf8').match(
+    /^ {4}default: '(\d+)\.\d+\.\d+'$/mu,
+  )
+  assert.ok(ciMise, 'setup-mise declares a default mise version')
+  const olderMise = `${Number(ciMise[1]) - 1}.1.0`
+  const oldMise = doctor({ ...environment, FAKE_MISE_VERSION: olderMise })
+  assert.equal(oldMise.status, 1, oldMise.stdout + oldMise.stderr)
+  assert.match(oldMise.stderr, /or newer required \(the CI pin\)/u)
+  assert.ok(oldMise.stderr.includes(`found ${olderMise}.`), oldMise.stderr)
+
   const missing = doctor(environment)
   assert.equal(missing.status, 1, missing.stdout + missing.stderr)
   assert.match(missing.stderr, /Checkout dependencies are absent/u)
@@ -275,6 +293,35 @@ test('Linux setup rejects a producer checkout missing request contracts', () => 
     const result = run('setup-linux', ['--producer-root', producer, '--stage-root', stage])
     assert.equal(result.status, 2, result.stdout + result.stderr)
     assert.match(result.stderr, /complete Vouchington checkout/u)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('Linux setup checks the Swift image with a read-only root and a writable /tmp', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'voucha-linux-swift-image-'))
+  try {
+    const bin = join(directory, 'bin')
+    const log = join(directory, 'docker.log')
+    mkdirSync(bin)
+    writeFileSync(join(bin, 'docker'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$DOCKER_LOG"\n')
+    chmodSync(join(bin, 'docker'), 0o755)
+    const result = spawnSync(
+      'bash',
+      ['-c', 'source "$0"; check_swift_linux_image', join(root, 'dev/linux-native-images.sh')],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, DOCKER_LOG: log },
+      },
+    )
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    const image = readFileSync(join(root, 'dev/linux-native-images.sh'), 'utf8').match(
+      /^SWIFT_LINUX_IMAGE='([^']+)'$/mu,
+    )[1]
+    assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [
+      `run --rm --read-only --network none --tmpfs /tmp:rw,mode=1777 ${image} swift --version`,
+    ])
+    assert.match(readFileSync(join(root, 'dev/setup-linux'), 'utf8'), /^check_swift_linux_image$/mu)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

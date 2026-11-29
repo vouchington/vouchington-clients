@@ -36,6 +36,11 @@ export NUGET_SCRATCH="$DOTNET_TEMP_ROOT/scratch"
 export UseArtifactsOutput=false
 export VOUCHA_DOTNET_CACHE_ROOT="$DOTNET_CACHE_ROOT"
 export VOUCHA_DOTNET_TEMP_ROOT="$DOTNET_TEMP_ROOT"
+# Linux builds only the portable solution, which uses no workload. Like the Linux CI jobs, skip the
+# workload resolver there: otherwise a fresh SDK fails because global.json's workload set is absent.
+if [[ "$OSTYPE" == linux* ]]; then
+  export MSBuildEnableWorkloadResolver="${MSBuildEnableWorkloadResolver:-false}"
+fi
 
 MODE='checks'
 EXEC_COMMAND=()

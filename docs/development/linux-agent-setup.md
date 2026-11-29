@@ -4,9 +4,13 @@ This setup supports editing both clients and running their portable Core tests o
 Xcode generation, Periphery, MAUI App tests, Mac Catalyst smoke, and Darwin/Security tests still
 require macOS. The [CI placement policy](native-ci-test-placement.md) explains the split.
 
-The host or machine profile must first provide Node.js 26+, pnpm 12, jq, Docker, and mise. The
-repository's mise configuration selects .NET SDK 10.0.401 and Swift 6.4.0; `mise install` installs
-both. The root [global.json](../../global.json) remains the .NET SDK and workload policy source.
+The host or machine profile must first provide Node.js 26+, pnpm 12, jq, Docker, and mise at or
+above the CI pin in [setup-mise](../../.github/actions/setup-mise/action.yml) (older mise releases
+refuse to install Swift without experimental mode; `mise self-update` fixes that). The repository's
+mise configuration selects .NET SDK 10.0.401 and Swift 6.4.0; `mise install` installs both. The root
+[global.json](../../global.json) remains the .NET SDK and workload policy source. Linux builds only
+the portable solution, so the .NET harness turns off the workload resolver there, as the Linux CI
+jobs do, and a fresh SDK needs no `dotnet workload restore`.
 Docker runs the same pinned Swift 6.4.0, SwiftFormat, and SwiftLint images as CI. Use an x86_64
 Linux host if you also need the opt-in Android Core cross-compile: its NDK path is currently
 `toolchains/llvm/prebuilt/linux-x86_64/bin/clang`.
