@@ -19,6 +19,7 @@ describe('Windows language-model surface probe routing', () => {
       'dotnet-clients/NuGet.config',
       'dotnet-clients/Directory.Build.targets',
       '.github/workflows/native-contract-tests.yml',
+      '.github/workflows/native-dotnet-apps.yml',
       'scripts/validate-dependabot-dotnet-repair-shared.mjs',
     ])
       assert.equal(shouldRunWindowsLanguageModelSurfaceProbe([path]), true, path)

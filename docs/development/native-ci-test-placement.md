@@ -9,6 +9,15 @@ longer bounded job and step timeouts so healthy work and cleanup can finish. Cal
 from hosted timings and confirmed timeout cancellations; a larger cap does not establish that
 the performance target has been met.
 
+## Workflow layout
+
+`native-contract-tests.yml` is the entry workflow. It keeps `produce`, `verify`, the portable Swift
+and .NET jobs, patch coverage, and the required `Tests` gate, and it calls one reusable workflow per
+platform group with `workflow_call`: `native-swift-ui.yml`, `native-swift-periphery.yml`,
+`native-android.yml`, `native-apple-apps.yml`, and `native-dotnet-apps.yml`. Each caller passes the
+`verify` outputs its group reads as inputs. Placement rules below name jobs, not files; find a job's
+file with `grep -l '^  <job>:' .github/workflows/native-*.yml`.
+
 ## Default placement
 
 | Workload                                                                                             | Runner           | Why                                                                                |

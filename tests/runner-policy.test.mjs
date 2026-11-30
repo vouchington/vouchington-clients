@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { describe, it } from 'node:test'
+import { workflowTextForJob } from './native-workflows.mjs'
 import { jobBlock } from './workflow-job-block.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
@@ -36,6 +37,11 @@ function assertRunner(workflow, job, runner) {
   assert.match(jobBlock(workflow, job), new RegExp(`runs-on: ${runner}`, 'u'))
 }
 
+// Native jobs live in the entry workflow or in the reusable workflow it calls.
+function assertNativeRunner(job, runner) {
+  assertRunner(workflowTextForJob(job), job, runner)
+}
+
 describe('GitHub-hosted runner policy', () => {
   it('rejects self-hosted labels and unlisted hosted images', async () => {
     for (const [name, workflow] of await readWorkflows()) {
@@ -62,7 +68,7 @@ describe('GitHub-hosted runner policy', () => {
           } else {
             assert.equal(
               name,
-              'native-contract-tests.yml',
+              'native-android.yml',
               `${androidEmulatorRunner} is reserved for the native Android jobs`,
             )
           }
@@ -73,26 +79,32 @@ describe('GitHub-hosted runner policy', () => {
       if (name === 'paired-native-contract-attestation.yml')
         assert.equal(labels.filter(label => label === androidEmulatorRunner).length, 1)
       if (name === 'native-contract-tests.yml') {
+        assert.equal(labels.filter(label => label === androidEmulatorRunner).length, 0)
+        assert.equal(labels.filter(label => label === 'windows-latest').length, 0)
+      }
+      if (name === 'native-android.yml') {
         // The Android emulator needs one pinned public Linux image; no other job may use it.
         assert.equal(labels.filter(label => label === androidEmulatorRunner).length, 1)
         assertRunner(workflow, 'test-swift-android-cookie', androidEmulatorRunner)
+      }
+      if (name === 'native-dotnet-apps.yml') {
         assert.equal(labels.filter(label => label === 'windows-latest').length, 3)
         const windowsJob = jobBlock(workflow, 'dotnet-windows-image-preview')
         assert.match(
           windowsJob,
-          /if: \$\{\{ needs\.verify\.outputs\.windows-image-preview == 'true' && needs\.verify\.outputs\.docs-only != 'true' \}\}/u,
+          /if: \$\{\{ inputs\.windows-image-preview == 'true' && inputs\.docs-only != 'true' \}\}/u,
         )
         assert.match(windowsJob, /timeout-minutes: 15/u)
         const surfaceJob = jobBlock(workflow, 'dotnet-windows-language-model-surface')
         assert.match(
           surfaceJob,
-          /if: \$\{\{ needs\.verify\.outputs\.windows-language-model-surface == 'true' && needs\.verify\.outputs\.docs-only != 'true' \}\}/u,
+          /if: \$\{\{ inputs\.windows-language-model-surface == 'true' && inputs\.docs-only != 'true' \}\}/u,
         )
         assert.match(surfaceJob, /timeout-minutes: 30/u)
         const mauiJob = jobBlock(workflow, 'dotnet-windows-maui')
         assert.match(
           mauiJob,
-          /if: \$\{\{ github\.event_name != 'push' && needs\.verify\.outputs\.windows-maui == 'true' && needs\.verify\.outputs\.docs-only != 'true' \}\}/u,
+          /if: \$\{\{ github\.event_name != 'push' && inputs\.windows-maui == 'true' && inputs\.docs-only != 'true' \}\}/u,
         )
         assert.match(mauiJob, /timeout-minutes: 30/u)
       }
@@ -111,28 +123,17 @@ describe('GitHub-hosted runner policy', () => {
       ['validate', 'ubuntu-slim'],
     ])
       assertRunner(workflows['validate.yml'], job, runner)
-    assertRunner(workflows['native-contract-tests.yml'], 'produce', 'ubuntu-latest')
-    assertRunner(workflows['native-contract-tests.yml'], 'verify', 'ubuntu-latest')
-    assertRunner(workflows['native-contract-tests.yml'], 'tests', 'ubuntu-slim')
-    assertRunner(workflows['native-contract-tests.yml'], 'native-dto-fixture-parity', 'ubuntu-slim')
-    assertRunner(workflows['native-contract-tests.yml'], 'dotnet-portable', 'ubuntu-latest')
-    assertRunner(
-      workflows['native-contract-tests.yml'],
-      'dotnet-windows-image-preview',
-      'windows-latest',
-    )
-    assertRunner(
-      workflows['native-contract-tests.yml'],
-      'dotnet-windows-language-model-surface',
-      'windows-latest',
-    )
-    assertRunner(workflows['native-contract-tests.yml'], 'test-swift-core', 'macos-latest')
-    assertRunner(workflows['native-contract-tests.yml'], 'build-swift-android', 'macos-latest')
-    assertRunner(
-      workflows['native-contract-tests.yml'],
-      'test-swift-android-cookie',
-      androidEmulatorRunner,
-    )
+    assertNativeRunner('produce', 'ubuntu-latest')
+    assertNativeRunner('verify', 'ubuntu-latest')
+    assertNativeRunner('tests', 'ubuntu-slim')
+    assertNativeRunner('native-dto-fixture-parity', 'ubuntu-slim')
+    assertNativeRunner('dotnet-apps-gate', 'ubuntu-slim')
+    assertNativeRunner('dotnet-portable', 'ubuntu-latest')
+    assertNativeRunner('dotnet-windows-image-preview', 'windows-latest')
+    assertNativeRunner('dotnet-windows-language-model-surface', 'windows-latest')
+    assertNativeRunner('test-swift-core', 'macos-latest')
+    assertNativeRunner('build-swift-android', 'macos-latest')
+    assertNativeRunner('test-swift-android-cookie', androidEmulatorRunner)
     assertRunner(workflows['dependabot-swift-android-repair.yml'], 'prepare', 'ubuntu-slim')
     assertRunner(
       workflows['dependabot-swift-android-repair.yml'],

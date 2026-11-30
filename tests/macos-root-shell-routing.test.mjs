@@ -2,14 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { jobBlock as readJobBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 const jobBlock = (workflow, job) => readJobBlock(workflow, job, `missing workflow job ${job}`)
 
 test('macOS app smoke launches the root shell, sidebar feeds, and email sign-in', () => {
-  const workflow = readFileSync(
-    new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-apple-apps')
   const macJob = jobBlock(workflow, 'build-macos-app')
   const preflight = macJob.slice(
     macJob.indexOf('- name: Verify hosted macOS GUI session'),

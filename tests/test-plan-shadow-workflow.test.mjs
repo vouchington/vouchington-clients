@@ -6,12 +6,9 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { observeClasses, runsUnderPlan } from '../scripts/test-plan-shadow-audit.mjs'
 import { readResults, shortClassName } from '../scripts/test-plan-shadow-results.mjs'
-import { jobBlock } from './workflow-job-block.mjs'
+import { nativeJobBlock, readAllNativeWorkflows } from './native-workflows.mjs'
 
-const workflow = await readFile(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readAllNativeWorkflows()
 const action = await readFile(
   new URL('../.github/actions/test-plan-shadow/action.yml', import.meta.url),
   'utf8',
@@ -25,7 +22,7 @@ describe('shadow test planning', () => {
       'dotnet-portable',
       'dotnet-maui-tests',
     ]) {
-      const block = jobBlock(workflow, job, `missing job ${job}`)
+      const block = nativeJobBlock(job)
       const step = block.slice(block.indexOf('- name: Shadow test plan (advisory)'))
       assert.match(
         step,

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { renamedFilePaths } from './git-rename-fixture.mjs'
 import { shouldRunWindowsMauiBuild } from '../scripts/windows-maui-test-routing.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 describe('Windows MAUI compile routing', () => {
   it('selects production, test, lock, and runner policy changes', () => {
@@ -24,6 +24,7 @@ describe('Windows MAUI compile routing', () => {
       '.mise.toml',
       'dotnet-clients/NuGet.config',
       '.github/workflows/native-contract-tests.yml',
+      '.github/workflows/native-dotnet-apps.yml',
     ])
       assert.equal(shouldRunWindowsMauiBuild([path]), true, path)
   })
@@ -54,10 +55,7 @@ describe('Windows MAUI compile routing', () => {
 
 // Exercise the workflow's own jq fan-in, including selected jobs that are unexpectedly skipped.
 it('fails the aggregate when a selected Windows build fails or is skipped', () => {
-  const workflow = readFileSync(
-    new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-dotnet-apps')
   const expression = workflow
     .slice(workflow.lastIndexOf('jq -e --arg event'))
     .split("'\n")[1]

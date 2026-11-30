@@ -14,13 +14,11 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { notificationLocalizationFile } from '../scripts/catalyst-notification-app-evidence.mjs'
 import { jobBlock as readJobBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 const jobBlock = (workflow, job) => readJobBlock(workflow, job, `missing workflow job ${job}`)
 
-const workflow = readFileSync(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readReusableWorkflow('native-dotnet-apps')
 const sessionScript = readFileSync(
   new URL('../dotnet-clients/tooling/catalyst-gui-preflight.mjs', import.meta.url),
   'utf8',
@@ -50,7 +48,7 @@ describe('Mac Catalyst GUI preflight', () => {
   it('requires root-shell and notification Debug Mac2 sessions inside a 15-minute job', () => {
     const job = jobBlock(workflow, 'dotnet-catalyst-gui')
     const maui = jobBlock(workflow, 'dotnet-maui')
-    const needs = jobBlock(workflow, 'tests')
+    const needs = jobBlock(workflow, 'dotnet-apps-gate')
 
     assert.match(job, /name: Mac Catalyst GUI preflight/u)
     assert.match(job, /runs-on: macos-latest/u)
@@ -94,9 +92,10 @@ describe('Mac Catalyst GUI preflight', () => {
     )
     assert.match(
       job,
-      /CATALYST_GUI_RESULT="\$diagnostics\/root-result\.json"\n\s+node dotnet-clients\/tooling\/catalyst-gui-preflight\.mjs --root-session\n\s+jq[^\n]+\n\s+export CATALYST_GUI_RESULT="\$diagnostics\/result\.json"\n\s+export CATALYST_NATIVE_REVISION="\$\{\{ needs\.verify\.outputs\.revision-sha \}\}"\n\s+node dotnet-clients\/tooling\/catalyst-gui-preflight\.mjs --session/u,
+      /CATALYST_GUI_RESULT="\$diagnostics\/root-result\.json"\n\s+node dotnet-clients\/tooling\/catalyst-gui-preflight\.mjs --root-session\n\s+jq[^\n]+\n\s+export CATALYST_GUI_RESULT="\$diagnostics\/result\.json"\n\s+export CATALYST_NATIVE_REVISION="\$VERIFIED_REVISION_SHA"\n\s+node dotnet-clients\/tooling\/catalyst-gui-preflight\.mjs --session/u,
     )
 
+    assert.match(job, /VERIFIED_REVISION_SHA: \$\{\{ inputs\.revision-sha \}\}/u)
     assert.match(needs, /^      - dotnet-catalyst-gui$/mu)
     assert.match(maui, /timeout-minutes: 30/u)
     assert.match(maui, /--configuration Release --framework net10\.0-maccatalyst/u)
@@ -120,10 +119,7 @@ describe('Mac Catalyst GUI preflight', () => {
     )
     assert.match(sessionScript, /native\.my\.email-preferences\.default/u)
     assert.match(sessionScript, /notificationEvidence\(checks, nativeRevision, commit\)/u)
-    assert.match(
-      job,
-      /CATALYST_NATIVE_REVISION="\$\{\{ needs\.verify\.outputs\.revision-sha \}\}"/u,
-    )
+    assert.match(job, /CATALYST_NATIVE_REVISION="\$VERIFIED_REVISION_SHA"/u)
     assert.match(sessionScript, /total: 3, passed: 3, failed: 0, skipped: 0/u)
     assert.match(sessionScript, /--ui-testing-root-shell-smoke/u)
     assert.match(

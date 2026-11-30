@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
+import { readEntryWorkflow, readReusableWorkflow } from './native-workflows.mjs'
 import { jobBlock } from './workflow-job-block.mjs'
 
-const native = await readFile(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const native = readEntryWorkflow()
+const android = readReusableWorkflow('native-android')
+const dotnetApps = readReusableWorkflow('native-dotnet-apps')
 const validate = await readFile(
   new URL('../.github/workflows/validate.yml', import.meta.url),
   'utf8',
@@ -37,7 +37,7 @@ const statusPredicate = (expression, cancelled, success) => {
     // Main pushes only warm caches; the status predicate that remains is what is under test.
     .replace(/^github\.event_name!='push'&&/u, '')
     // A docs-only change skips the job outright; the status predicate is what is under test.
-    .replace(/&&needs\.verify\.outputs\.docs-only!='true'$/u, '')
+    .replace(/&&(?:needs\.verify\.outputs|inputs)\.docs-only!='true'$/u, '')
   switch (predicate) {
     case '!cancelled()':
       return !cancelled
@@ -59,9 +59,10 @@ const assertCancellationGate = block => {
 
 describe('cancellation-aware native reporting', () => {
   for (const [name, workflow] of [
-    ['test-swift-android-cookie', native],
+    ['test-swift-android-cookie', android],
     ['native-dto-fixture-parity', native],
     ['tests', native],
+    ['dotnet-apps-gate', dotnetApps],
     ['validate', validate],
   ]) {
     it(`${name} respects cancellation while still reporting upstream failure`, () => {
@@ -110,13 +111,41 @@ describe('cancellation-aware native reporting', () => {
     }
   })
 
-  it('Tests preserves strict prerequisites and route-gated Windows skips', () => {
+  it('Tests preserves strict prerequisites and the docs-only route', () => {
     const block = jobBlock(native, 'tests')
     const script = command(block)
     const dependencies = block.match(/    needs:\n([\s\S]*?)    runs-on:/u)?.[1]
     assert.ok(dependencies)
     const keys = [...dependencies.matchAll(/^      - ([\w-]+)$/gmu)].map(m => m[1])
     assert.ok(keys.length > 0)
+    const needs = Object.fromEntries(keys.map(key => [key, { result: 'success' }]))
+    const invoke = (results, docs = 'false') =>
+      execute(script, { DOCS_ONLY_ROUTE: docs, NEEDS_JSON: JSON.stringify(results) })
+    assert.equal(invoke(needs), 0)
+    for (const key of keys) {
+      for (const result of ['failure', 'skipped', 'cancelled', '']) {
+        assert.notEqual(invoke({ ...needs, [key]: { result } }), 0)
+      }
+    }
+  })
+
+  it('the .NET apps gate preserves strict prerequisites and route-gated skips', () => {
+    const block = jobBlock(dotnetApps, 'dotnet-apps-gate')
+    const script = command(block)
+    const dependencies = block.match(/    needs:\n([\s\S]*?)    runs-on:/u)?.[1]
+    assert.ok(dependencies)
+    const keys = [...dependencies.matchAll(/^      - ([\w-]+)$/gmu)].map(m => m[1])
+    assert.deepEqual(
+      [...keys].sort(),
+      [
+        'dotnet-catalyst-gui',
+        'dotnet-maui',
+        'dotnet-maui-tests',
+        'dotnet-windows-image-preview',
+        'dotnet-windows-language-model-surface',
+        'dotnet-windows-maui',
+      ].sort(),
+    )
     const needs = Object.fromEntries(keys.map(key => [key, { result: 'success' }]))
     const invoke = (
       results,
@@ -155,6 +184,30 @@ describe('cancellation-aware native reporting', () => {
     assert.notEqual(invoke(prSkip), 0)
   })
 
+  it('the .NET apps gate accepts skipped jobs only for a docs-only route', () => {
+    const block = jobBlock(dotnetApps, 'dotnet-apps-gate')
+    const script = command(block)
+    const dependencies = block.match(/ {4}needs:\n([\s\S]*?) {4}runs-on:/u)?.[1]
+    const keys = [...dependencies.matchAll(/^ {6}- ([\w-]+)$/gmu)].map(m => m[1])
+    const docs = Object.fromEntries(keys.map(key => [key, { result: 'skipped' }]))
+    const invoke = (results, route) =>
+      execute(script, {
+        DOCS_ONLY_ROUTE: route,
+        EVENT_NAME: 'merge_group',
+        NEEDS_JSON: JSON.stringify(results),
+        WINDOWS_IMAGE_PREVIEW_ROUTE: 'true',
+        WINDOWS_LANGUAGE_MODEL_SURFACE_ROUTE: 'true',
+        WINDOWS_MAUI_ROUTE: 'true',
+      })
+    assert.equal(invoke(docs, 'true'), 0)
+    for (const route of ['false', '', 'True']) assert.notEqual(invoke(docs, route), 0, route)
+    for (const key of keys) {
+      for (const result of ['failure', 'cancelled', '']) {
+        assert.notEqual(invoke({ ...docs, [key]: { result } }, 'true'), 0, `${key} ${result}`)
+      }
+    }
+  })
+
   it('Tests accepts skipped native jobs only for a docs-only route', () => {
     const block = jobBlock(native, 'tests')
     const script = command(block)
@@ -165,14 +218,7 @@ describe('cancellation-aware native reporting', () => {
       keys.map(key => [key, { result: required.includes(key) ? 'success' : 'skipped' }]),
     )
     const invoke = (results, route) =>
-      execute(script, {
-        DOCS_ONLY_ROUTE: route,
-        EVENT_NAME: 'merge_group',
-        NEEDS_JSON: JSON.stringify(results),
-        WINDOWS_IMAGE_PREVIEW_ROUTE: 'true',
-        WINDOWS_LANGUAGE_MODEL_SURFACE_ROUTE: 'true',
-        WINDOWS_MAUI_ROUTE: 'true',
-      })
+      execute(script, { DOCS_ONLY_ROUTE: route, NEEDS_JSON: JSON.stringify(results) })
     assert.equal(invoke(docs, 'true'), 0)
     for (const route of ['false', '', 'True']) assert.notEqual(invoke(docs, route), 0, route)
     for (const key of keys) {

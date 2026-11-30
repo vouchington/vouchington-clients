@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { jobBlock, stepBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 // Boot to ready took p50 178 s, p95 285 s, max 454 s over 1217 passing jobs. A 4-minute wait that
 // began after the artifact download killed run 45006025242 at 400 s after boot, so the deadline is
 // 600 s from the boot command with an 11-minute step cap behind it.
-const workflow = readFileSync(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readReusableWorkflow('native-apple-apps')
 
 describe('iOS Simulator boot deadline', () => {
   for (const [id, wait, prefix] of [

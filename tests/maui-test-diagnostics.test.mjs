@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { jobBlock as readJobBlock, stepBlock as readStepBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 const jobBlock = (workflow, job) => readJobBlock(workflow, job, `missing workflow job ${job}`)
 const stepBlock = (job, name) => readStepBlock(job, name, `missing workflow step ${name}`)
 
 describe('MAUI App test diagnostics', () => {
   it('keeps the full Catalyst App suite and saves bounded hang diagnostics on failure', () => {
-    const workflow = readFileSync(
-      new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-      'utf8',
-    )
+    const workflow = readReusableWorkflow('native-dotnet-apps')
     const maui = jobBlock(workflow, 'dotnet-maui-tests')
     const test = stepBlock(maui, 'Test rendered MAUI pages')
     const upload = stepBlock(maui, 'Upload failed MAUI test diagnostics')

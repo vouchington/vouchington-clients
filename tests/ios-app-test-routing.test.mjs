@@ -2,16 +2,15 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { readEntryWorkflow, readReusableWorkflow, workflowFileForJob } from './native-workflows.mjs'
 import { jobBlock as readJobBlock, stepBlock } from './workflow-job-block.mjs'
 
 const jobBlock = (workflow, job) => readJobBlock(workflow, job, `missing workflow job ${job}`)
 
 describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-in', () => {
   it('requires the unsigned shell, modal presentation, feed, sign-in, and News interaction shards', () => {
-    const workflow = readFileSync(
-      new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-      'utf8',
-    )
+    const workflow = readReusableWorkflow('native-apple-apps')
+    const entry = readEntryWorkflow()
     const validation = readFileSync(
       new URL('../.github/workflows/validate.yml', import.meta.url),
       'utf8',
@@ -28,7 +27,7 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
       new URL('../.github/actions/ios-launch-diagnostics/action.yml', import.meta.url),
       'utf8',
     )
-    const testsJob = jobBlock(workflow, 'tests')
+    const testsJob = jobBlock(entry, 'tests')
     const iosJob = jobBlock(workflow, 'build-ios-app')
     const ipadJob = jobBlock(workflow, 'build-ios-ipad')
     const buildJob = jobBlock(workflow, 'build-ios-tests')
@@ -57,7 +56,7 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
     assert.match(buildJob, /-destination "\$destination"/u)
     assert.match(buildJob, /arch=arm64/u)
     assert.match(x86Job, /arch=x86_64" build/u)
-    assert.match(iosJob, /needs: \[verify, build-ios-tests\]/u)
+    assert.match(iosJob, /needs: build-ios-tests\n/u)
     assert.match(iosJob, /actions\/download-artifact@[a-f0-9]{40}/u)
     assert.match(
       iosJob,
@@ -206,7 +205,7 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
     assert.ok(ipadUnpack > ipadWait && ipadLaunch > ipadUnpack)
     assert.equal(ipadJob.split('- name: Start iPad Simulator for root-shell launch').length - 1, 1)
     assert.equal(ipadJob.split('- name: Wait for iPad Simulator readiness').length - 1, 1)
-    assert.match(ipadJob, /needs: \[verify, build-ios-tests\]/u)
+    assert.match(ipadJob, /needs: build-ios-tests\n/u)
     assert.match(ipadJob, /actions\/download-artifact@[a-f0-9]{40}/u)
     assert.match(ipadJob, /verify-ios-test-tar\.py/u)
     assert.match(ipadJob, /prefix: ipad-launch/u)
@@ -357,12 +356,14 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
       '',
     )
     const needs = testsJob.match(/\n    needs:\n((?:      - [^\n]+\n)+)/u)?.[1] ?? ''
-    assert.match(needs, /^      - build-ios-app$/mu)
-    assert.match(needs, /^      - build-ios-ipad$/mu)
-    assert.match(needs, /^      - build-ios-x86$/mu)
+    // The gate requires the Apple apps caller, which fails when any iOS job inside it fails.
+    assert.match(needs, /^      - apple-apps$/mu)
+    for (const job of ['build-ios-app', 'build-ios-ipad', 'build-ios-x86']) {
+      assert.equal(workflowFileForJob(job), 'native-apple-apps.yml', job)
+    }
 
-    const expression = workflow
-      .slice(workflow.lastIndexOf('jq -e --arg event'))
+    const expression = entry
+      .slice(entry.lastIndexOf('jq -e --arg docs'))
       .split("'\n")[1]
       .split("\n          '")[0]
     const baseNeeds = Object.fromEntries(
@@ -370,42 +371,23 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
         'produce',
         'verify',
         'dotnet-portable',
-        'periphery-swift-core',
-        'periphery-swift-ui',
+        'swift-periphery',
         'test-swift-core-linux',
         'test-swift-core',
-        'test-swift-android-cookie',
-        'test-swift-ui',
+        'android',
+        'swift-ui',
         'swift-patch-coverage',
-        'build-android-core',
-        'build-macos-app',
-        'dotnet-maui',
-        'dotnet-catalyst-gui',
-        'dotnet-windows-image-preview',
-        'dotnet-windows-language-model-surface',
-        'dotnet-windows-maui',
+        'dotnet-apps',
       ].map(job => [job, { result: 'success' }]),
     )
-    baseNeeds['dotnet-windows-image-preview'] = { result: 'skipped' }
-    baseNeeds['dotnet-windows-language-model-surface'] = { result: 'skipped' }
-    baseNeeds['dotnet-windows-maui'] = { result: 'skipped' }
 
-    const routeArgs = ['event', 'route', 'maui', 'surface', 'docs'].flatMap(name => [
-      '--arg',
-      name,
-      'false',
-    ])
+    const routeArgs = ['--arg', 'docs', 'false']
     for (const [result, succeeds] of [
       ['success', true],
       ['failure', false],
       ['skipped', false],
     ]) {
-      const needs = {
-        ...baseNeeds,
-        'build-ios-app': { result },
-        'build-ios-ipad': { result: 'success' },
-        'build-ios-x86': { result: 'success' },
-      }
+      const needs = { ...baseNeeds, 'apple-apps': { result } }
       let accepted = false
       try {
         execFileSync('jq', ['-e', ...routeArgs, expression], {
@@ -416,49 +398,7 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
       } catch (error) {
         assert.equal(error.status, 1)
       }
-      assert.equal(accepted, succeeds, `build-ios-app result: ${result}`)
-    }
-    for (const result of ['failure', 'skipped']) {
-      const needs = {
-        ...baseNeeds,
-        'build-ios-app': { result: 'success' },
-        'build-ios-ipad': { result },
-        'build-ios-x86': { result: 'success' },
-      }
-      assert.throws(
-        () =>
-          execFileSync('jq', ['-e', ...routeArgs, expression], {
-            input: JSON.stringify(needs),
-            stdio: ['pipe', 'pipe', 'pipe'],
-          }),
-        error => {
-          assert.equal(error.status, 1)
-          assert.equal(error.stderr.toString(), '')
-          assert.equal(error.stdout.toString().trim(), 'false')
-          return true
-        },
-      )
-    }
-    for (const result of ['failure', 'skipped']) {
-      const needs = {
-        ...baseNeeds,
-        'build-ios-app': { result: 'success' },
-        'build-ios-ipad': { result: 'success' },
-        'build-ios-x86': { result },
-      }
-      assert.throws(
-        () =>
-          execFileSync('jq', ['-e', ...routeArgs, expression], {
-            input: JSON.stringify(needs),
-            stdio: ['pipe', 'pipe', 'pipe'],
-          }),
-        error => {
-          assert.equal(error.status, 1)
-          assert.equal(error.stderr.toString(), '')
-          assert.equal(error.stdout.toString().trim(), 'false')
-          return true
-        },
-      )
+      assert.equal(accepted, succeeds, `apple-apps result: ${result}`)
     }
   })
 })

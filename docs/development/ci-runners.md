@@ -64,6 +64,11 @@ semantically, as a duplicate Swift declaration once did; the queue catches that 
 `merge_group.head_sha`), uses `merge_group.base_sha` where a pull request uses its base SHA, and has
 no `pull_request` or `before` payload.
 
+`native-contract-tests.yml` calls the platform groups as reusable workflows: `native-swift-ui.yml`,
+`native-swift-periphery.yml`, `native-android.yml`, `native-apple-apps.yml`, and
+`native-dotnet-apps.yml`. The `Tests` gate requires each caller job; the .NET group ends in a gate
+job that keeps the route-gated skip rules for its MAUI and Windows jobs.
+
 A push to `main` no longer runs tests. It is a build-and-warm path: it keeps the
 remaining cache saves, and it skips the test jobs, the MAUI app builds,
 the test steps inside warm jobs, and the `Tests` aggregate. Caches saved by a `merge_group` run are

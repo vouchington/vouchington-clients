@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { jobBlock as readJobBlock } from './workflow-job-block.mjs'
+import {
+  nativeJobBlock,
+  readAllNativeWorkflows,
+  readReusableWorkflow,
+} from './native-workflows.mjs'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const jobBlock = (workflow, name) => readJobBlock(workflow, name, `Missing workflow job ${name}`)
@@ -9,7 +14,7 @@ const jobBlock = (workflow, name) => readJobBlock(workflow, name, `Missing workf
 test('mise, global.json, and MAUI CI select the Xcode-compatible .NET 10 SDK set', () => {
   const mise = read('.mise.toml')
   const global = JSON.parse(read('global.json'))
-  const workflow = read('.github/workflows/native-contract-tests.yml')
+  const workflow = readAllNativeWorkflows()
 
   assert.equal(global.sdk.version, '10.0.401')
   assert.equal(global.sdk.workloadVersion, '10.0.401')
@@ -38,7 +43,7 @@ test('mise, global.json, and MAUI CI select the Xcode-compatible .NET 10 SDK set
 test('Swift 6.4.0 and its Android SDK and NDK archives stay aligned', () => {
   const mise = read('.mise.toml')
   const images = read('dev/linux-native-images.sh')
-  const workflow = read('.github/workflows/native-contract-tests.yml')
+  const workflow = readAllNativeWorkflows()
   const linuxAndroid = read('swift-clients/tooling/build-android-core.sh')
   const macAndroid = read('swift-clients/apps/android/tooling/materialize-skip-sdk.sh')
   const androidHostCompiler = read(
@@ -60,9 +65,10 @@ test('Swift 6.4.0 and its Android SDK and NDK archives stay aligned', () => {
     /export ANDROID_NDK_HOME="\$ANDROID_NDK_PATH"[\s\S]*?setup-android-sdk\.sh[\s\S]*?swift build/u,
   )
   assert.match(macAndroid, /ANDROID_NDK_VERSION="r30"/u)
-  const androidJob = workflow.slice(
-    workflow.indexOf('  build-swift-android:'),
-    workflow.indexOf('  test-swift-ui:'),
+  const androidWorkflow = readReusableWorkflow('native-android')
+  const androidJob = androidWorkflow.slice(
+    androidWorkflow.indexOf('  build-swift-android:'),
+    androidWorkflow.indexOf('  build-android-core:'),
   )
   assert.match(
     androidJob,
@@ -95,8 +101,8 @@ test('Swift 6.4.0 and its Android SDK and NDK archives stay aligned', () => {
   assert.doesNotMatch(androidJob, /swiftly|Provision pinned job-scoped Swiftly/u)
   assert.match(macAndroid, /mise which swift/u)
   assert.match(macAndroid, /resolve-mise-swift-toolchain\.sh/u)
-  const coreJob = jobBlock(workflow, 'test-swift-core')
-  const uiJob = jobBlock(workflow, 'test-swift-ui')
+  const coreJob = nativeJobBlock('test-swift-core')
+  const uiJob = nativeJobBlock('test-swift-ui')
   assert.match(coreJob, /setup-mise-toolchain[\s\S]*?tool: swift/u)
   assert.match(coreJob, /mise exec -- swift test/u)
   assert.doesNotMatch(coreJob, /VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode/u)
@@ -106,7 +112,7 @@ test('Swift 6.4.0 and its Android SDK and NDK archives stay aligned', () => {
   assert.doesNotMatch(qualityAction, /mise install swift/u)
   const peripheryRef = qualityAction.match(/mise install (aqua:peripheryapp\/periphery@\S+)/u)?.[1]
   assert.ok(peripheryRef, 'setup-swift-native must install an explicitly versioned periphery')
-  const nativeWorkflow = read('.github/workflows/native-contract-tests.yml')
+  const nativeWorkflow = readAllNativeWorkflows()
   assert.ok(nativeWorkflow.includes(`mise exec ${peripheryRef} --`))
   const setupAction = read('.github/actions/setup-mise-toolchain/action.yml')
   assert.match(setupAction, /case "\$MISE_TOOL" in[\s\S]*?dotnet\)[\s\S]*?swift\)/u)
@@ -131,13 +137,13 @@ test('Skip package and verified materializer use the same Swift-compatible relea
 
 test('portable Swift uses mise while Apple UI package operations use selected Xcode Swift', () => {
   const harness = read('swift-clients/tooling/harness.sh')
-  const workflow = read('.github/workflows/native-contract-tests.yml')
-  const uiJob = jobBlock(workflow, 'test-swift-ui')
-  const uiPeripheryJob = jobBlock(workflow, 'periphery-swift-ui')
-  const macAppJob = jobBlock(workflow, 'build-macos-app')
-  const iosAppJob = jobBlock(workflow, 'build-ios-app')
-  const iosBuildJob = jobBlock(workflow, 'build-ios-tests')
-  const iosX86Job = jobBlock(workflow, 'build-ios-x86')
+  const workflow = readAllNativeWorkflows()
+  const uiJob = nativeJobBlock('test-swift-ui')
+  const uiPeripheryJob = nativeJobBlock('periphery-swift-ui')
+  const macAppJob = nativeJobBlock('build-macos-app')
+  const iosAppJob = nativeJobBlock('build-ios-app')
+  const iosBuildJob = nativeJobBlock('build-ios-tests')
+  const iosX86Job = nativeJobBlock('build-ios-x86')
 
   assert.match(harness, /SWIFT_BIN="\$\(bash "\$SWIFT_DIR\/tooling\/resolve-mise-swift\.sh"\)"/u)
   assert.match(
@@ -152,7 +158,7 @@ test('portable Swift uses mise while Apple UI package operations use selected Xc
   assert.match(uiPeripheryJob, /VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode/u)
   assert.match(macAppJob, /xcodebuild -project/u)
   assert.doesNotMatch(macAppJob, /mise exec -- swift/u)
-  assert.match(iosAppJob, /needs: \[verify, build-ios-tests\][\s\S]*?runs-on: macos-latest/u)
+  assert.match(iosAppJob, /needs: build-ios-tests\n[\s\S]*?runs-on: macos-latest/u)
   assert.match(iosAppJob, /prepare-native-contract/u)
   assert.match(iosAppJob, /DEVELOPER_DIR: \/Applications\/Xcode_26\.6\.app\/Contents\/Developer/u)
   assert.match(iosAppJob, /xcodebuild -version[\s\S]*?= 26\.6/u)
@@ -176,9 +182,8 @@ test('portable Swift uses mise while Apple UI package operations use selected Xc
 test('Periphery scans the index store produced by its selected Swift compiler', () => {
   const scan = read('swift-clients/tooling/periphery-scan.sh')
   const harness = read('swift-clients/tooling/harness.sh')
-  const workflow = read('.github/workflows/native-contract-tests.yml')
-  const corePeripheryJob = jobBlock(workflow, 'periphery-swift-core')
-  const uiPeripheryJob = jobBlock(workflow, 'periphery-swift-ui')
+  const corePeripheryJob = nativeJobBlock('periphery-swift-core')
+  const uiPeripheryJob = nativeJobBlock('periphery-swift-ui')
 
   assert.match(scan, /--build-path \.build\/periphery-index/u)
   assert.match(scan, /--enable-index-store/u)

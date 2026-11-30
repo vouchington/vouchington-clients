@@ -1,0 +1,91 @@
+name: Native Swift Periphery
+
+on:
+  workflow_call:
+    inputs:
+      contract-run-attempt:
+        description: The verify job contract-run-attempt output
+        required: true
+        type: string
+      docs-only:
+        description: The verify job docs-only output
+        required: true
+        type: string
+      revision-sha:
+        description: The verify job revision-sha output
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  periphery-swift-core:
+    name: Swift Periphery (core)
+    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/prepare-native-contract
+        with:
+          candidate-revision-sha: ${{ inputs.revision-sha }}
+          expected-contract-repository: vouchington/vouchington
+          github-token: ${{ github.token }}
+          producer-run-attempt: ${{ inputs.contract-run-attempt }}
+          producer-run-id: ${{ github.run_id }}
+      - name: Select Xcode 26.6 Apple SDK and Swift compiler
+        working-directory: candidate-clients
+        run: bash dotnet-clients/tooling/select-xcode.sh 26.6
+      - name: Set up mise-managed Swift compiler
+        uses: ./.github/actions/setup-mise-toolchain
+        with:
+          client-root: candidate-clients
+          tool: swift
+      - uses: ./.github/actions/setup-swift-native
+        with: { tools: periphery }
+      - name: Find unused declarations in core
+        working-directory: candidate-clients
+        run: >-
+          mise exec aqua:peripheryapp/periphery@3.7.4 --
+          bash swift-clients/tooling/periphery-scan.sh core
+  periphery-swift-ui:
+    name: Swift Periphery (UI)
+    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+      VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/prepare-native-contract
+        with:
+          candidate-revision-sha: ${{ inputs.revision-sha }}
+          expected-contract-repository: vouchington/vouchington
+          github-token: ${{ github.token }}
+          producer-run-attempt: ${{ inputs.contract-run-attempt }}
+          producer-run-id: ${{ github.run_id }}
+      - name: Select Xcode 26.6 Apple SDK and Swift compiler
+        working-directory: candidate-clients
+        run: bash dotnet-clients/tooling/select-xcode.sh 26.6
+      - uses: ./.github/actions/setup-swift-native
+        with: { tools: periphery }
+      - name: Find unused declarations in UI
+        working-directory: candidate-clients
+        run: >-
+          mise exec aqua:peripheryapp/periphery@3.7.4 --
+          bash swift-clients/tooling/periphery-scan.sh ui

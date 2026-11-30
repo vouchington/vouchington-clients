@@ -2,7 +2,7 @@ name: macOS unsigned archive and DMG
 
 # Pull requests run this only when a packaging input changes (project settings, entitlements,
 # Info.plist, export options, resources, package manifests, release tooling). Ordinary Swift
-# source changes are covered by the macOS app smoke build in native-contract-tests.yml.
+# source changes are covered by the macOS app smoke build in native-apple-apps.yml.
 # Neither this workflow nor its job is a required check, so path filtering cannot block merges.
 on:
   pull_request:

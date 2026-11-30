@@ -1,0 +1,583 @@
+name: Native Android
+
+on:
+  workflow_call:
+    inputs:
+      contract-run-attempt:
+        description: The verify job contract-run-attempt output
+        required: true
+        type: string
+      docs-only:
+        description: The verify job docs-only output
+        required: true
+        type: string
+      revision-sha:
+        description: The verify job revision-sha output
+        required: true
+        type: string
+      verify-result:
+        description: Result of the entry workflow verify job
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-swift-android:
+    name: Swift Android app
+    if: ${{ inputs.docs-only != 'true' }}
+    outputs:
+      artifact-attempt: ${{ github.run_attempt }}
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/prepare-native-contract
+        with:
+          candidate-revision-sha: ${{ inputs.revision-sha }}
+          expected-contract-repository: vouchington/vouchington
+          github-token: ${{ github.token }}
+          producer-run-attempt: ${{ inputs.contract-run-attempt }}
+          producer-run-id: ${{ github.run_id }}
+          skip-candidate-install: true
+      - name: Skip the main warm build when this source set already built
+        id: warm
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: ~/.cache/voucha/android-warm-marker
+          key: ${{ runner.os }}-${{ runner.arch }}-android-app-warm-v1-${{ hashFiles('candidate-clients/swift-clients/apps/android/**', 'candidate-clients/swift-clients/core/**', 'candidate-clients/swift-clients/ui/**', 'candidate-clients/swift-clients/test-support/**', 'candidate-clients/swift-clients/tooling/**', 'candidate-clients/contracts/vouchington.json', 'candidate-clients/.mise.toml', 'candidate-clients/.github/actions/prepare-android-archives/**', 'candidate-clients/.github/actions/setup-mise-toolchain/**', 'candidate-clients/.github/actions/setup-mise/**', 'candidate-clients/.github/workflows/native-contract-tests.yml', 'candidate-clients/.github/workflows/native-android.yml', '!candidate-clients/swift-clients/core/Tests/**', '!candidate-clients/swift-clients/ui/Tests/**') }}
+      - name: Resolve Java for Android SDK setup
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if java -version >/dev/null 2>&1; then
+            java_home="$({ java -XshowSettings:properties -version 2>&1 | awk -F'= ' '/^[[:space:]]*java\.home[[:space:]]*=/ { print $2; exit }'; })"
+          elif command -v brew >/dev/null 2>&1; then
+            java_home="$(brew --prefix openjdk)/libexec/openjdk.jdk/Contents/Home"
+          else
+            echo '::error::Java is unavailable and Homebrew OpenJDK cannot be located.' >&2; exit 1
+          fi
+          [[ -n "$java_home" && -x "$java_home/bin/java" ]]
+          "$java_home/bin/java" -version
+          echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
+          echo "$java_home/bin" >> "$GITHUB_PATH"
+      - name: Select job-scoped Android SDK location
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          android_sdk="$RUNNER_TEMP/android-sdk"
+          rm -rf -- "$android_sdk"
+          echo "ANDROID_HOME=$android_sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$android_sdk" >> "$GITHUB_ENV"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+      - name: Set up mise-managed Swift compiler
+        uses: ./.github/actions/setup-mise-toolchain
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          client-root: candidate-clients
+          tool: swift
+      - name: Select Xcode 26.6 for Android host SwiftPM tests
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        working-directory: candidate-clients
+        run: bash dotnet-clients/tooling/select-xcode.sh 26.6
+      - name: Configure Skip Swift home
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        run: mkdir -p "$RUNNER_TEMP/skip-swift-home" && echo "VOUCHA_SKIP_SWIFT_HOME=$RUNNER_TEMP/skip-swift-home" >> "$GITHUB_ENV"
+      - name: Remove obsolete Swift Android executable cache
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        run: |
+          cache_root="$HOME/.cache/voucha/swift-android"
+          for cache_path in "$HOME/.cache" "$HOME/.cache/voucha" "$cache_root"; do
+            [[ ! -L "$cache_path" && ( ! -e "$cache_path" || -d "$cache_path" ) ]] || { echo "unsafe Swift Android cache path: $cache_path" >&2; exit 1; }
+          done
+          rm -rf -- "$cache_root/extracted"
+      - name: Prepare checksummed Swift Android SDK and archives
+        uses: ./.github/actions/prepare-android-archives
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        timeout-minutes: 14
+        with:
+          save-cache: false
+      - name: Resolve Android Swift package with shared artifact cache
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        working-directory: candidate-clients
+        run: |
+          resolve_log="$RUNNER_TEMP/android-swift-resolve.log"
+          mise exec -- swift package --disable-keychain --disable-netrc resolve --package-path swift-clients/apps/android --force-resolved-versions 2>&1 | tee "$resolve_log"
+          ! grep -E 'Downloading binary artifact' "$resolve_log"
+      - name: Restore Gradle user home
+        id: android-gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          path: ~/.cache/voucha/gradle
+          key: ${{ runner.os }}-gradle-${{ hashFiles('candidate-clients/swift-clients/apps/android/Package.resolved', 'candidate-clients/swift-clients/apps/android/Android/**/*.gradle.kts', 'candidate-clients/swift-clients/apps/android/Android/gradle/wrapper/gradle-wrapper.properties', 'candidate-clients/swift-clients/apps/android/tooling/materialize-skip-sdk.sh', 'candidate-clients/swift-clients/apps/android/Sources/VouchaAndroid/Skip/skip.yml') }}
+      - name: Select Gradle task-output cache path
+        id: android-task-cache-path
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        shell: bash
+        env:
+          TASK_CACHE_KIND: app
+          CANDIDATE_REVISION: ${{ inputs.revision-sha }}
+          PR_BASE_REVISION: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PREVIOUS_MAIN_REVISION: ${{ github.event.before }}
+          TASK_CACHE_CONFIG_HASH: ${{ hashFiles('candidate-clients/.mise.toml', 'candidate-clients/swift-clients/apps/android/Package.resolved', 'candidate-clients/swift-clients/apps/android/Android/**/*.gradle.kts', 'candidate-clients/swift-clients/apps/android/Android/gradle.properties', 'candidate-clients/swift-clients/apps/android/Android/gradle/wrapper/gradle-wrapper.properties', 'candidate-clients/swift-clients/apps/android/tooling/materialize-skip-sdk.sh', 'candidate-clients/swift-clients/apps/android/tooling/gradle-build-cache-dir.sh', 'candidate-clients/swift-clients/apps/android/tooling/select-gradle-task-cache.mjs', 'candidate-clients/swift-clients/apps/android/Sources/VouchaAndroid/Skip/skip.yml') }}
+        run: |
+          set -euo pipefail
+          cache_dir="$(bash candidate-clients/swift-clients/apps/android/tooling/gradle-build-cache-dir.sh)"
+          node candidate-clients/swift-clients/apps/android/tooling/select-gradle-task-cache.mjs \
+            "$cache_dir" "$GITHUB_OUTPUT"
+      - name: Restore Gradle task-output cache
+        id: android-task-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ steps.android-task-cache-path.outputs.path }}
+          key: ${{ steps.android-task-cache-path.outputs.cache-key }}
+          restore-keys: |
+            ${{ steps.android-task-cache-path.outputs.previous-key }}
+            ${{ steps.android-task-cache-path.outputs.compatible-prefix }}
+      - name: Build the selected Android validation phase
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        working-directory: candidate-clients
+        env:
+          VOUCHA_SKIP_SWIFT_HOME: ${{ runner.temp }}/skip-swift-home
+          VOUCHA_BUILD_LOCK_COMMAND_TIMEOUT_SECONDS: 600
+          VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST: '1'
+          ANDROID_BUILD_PHASE: app
+        run: |
+          export VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR="$HOME/.cache/voucha/swift-android/downloads"
+          mise exec -- bash swift-clients/apps/android/tooling/pre-push.sh --phase "$ANDROID_BUILD_PHASE"
+      - name: Package exact candidate Android app and instrumentation APKs
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        env:
+          CANDIDATE_REVISION: ${{ inputs.revision-sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git -C candidate-clients rev-parse HEAD)" == "$CANDIDATE_REVISION" ]]
+          app_apk=candidate-clients/swift-clients/apps/android/.build/Android/app/outputs/apk/debug/app-debug.apk
+          test_apk=candidate-clients/swift-clients/apps/android/.build/Android/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          [[ -f "$app_apk" && -f "$test_apk" ]]
+          bash candidate-clients/swift-clients/apps/android/tooling/run-cookie-restart-emulator.sh \
+            verify-native-abi "$app_apk"
+          proof_root="$RUNNER_TEMP/android-cookie-apks"
+          mkdir -p "$proof_root"
+          cp "$app_apk" "$proof_root/app-debug.apk"
+          cp "$test_apk" "$proof_root/app-debug-androidTest.apk"
+          printf '%s\n' "$CANDIDATE_REVISION" > "$proof_root/candidate-revision.txt"
+          (cd "$proof_root" && shasum -a 256 app-debug.apk app-debug-androidTest.apk > sha256sums.txt)
+      - name: Upload candidate Android APKs for runtime proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          name: android-cookie-apks-${{ inputs.revision-sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/android-cookie-apks
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save Gradle user home from main
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.android-gradle-cache.outputs.cache-hit != 'true') && steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          path: ~/.cache/voucha/gradle
+          key: ${{ steps.android-gradle-cache.outputs.cache-primary-key }}
+      - name: Bound Gradle task-output cache save
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.android-task-cache.outputs.cache-hit != 'true') && steps.warm.outputs.cache-hit != 'true' }}
+        id: android-task-cache-save
+        shell: bash
+        env:
+          RESTORED_CACHE_PATH: ${{ steps.android-task-cache-path.outputs.path }}
+        run: |
+          set -euo pipefail
+          selected="$(bash candidate-clients/swift-clients/apps/android/tooling/gradle-build-cache-dir.sh)"
+          [[ "$selected" == "$RESTORED_CACHE_PATH" ]]
+          node candidate-clients/swift-clients/apps/android/tooling/check-gradle-build-cache.mjs \
+            "$selected" "$GITHUB_OUTPUT"
+      - name: Save Gradle task-output cache from successful main APK build
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ steps.android-task-cache-save.outputs.save == 'true' && steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ steps.android-task-cache-path.outputs.path }}
+          key: ${{ steps.android-task-cache.outputs.cache-primary-key }}
+      - name: Record the built source set for main
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.warm.outputs.cache-hit != 'true' }}
+        run: |
+          mkdir -p ~/.cache/voucha/android-warm-marker
+          printf '%s\n' "$GITHUB_SHA" > ~/.cache/voucha/android-warm-marker/built-at
+      - name: Save the built-source marker from main
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          path: ~/.cache/voucha/android-warm-marker
+          key: ${{ steps.warm.outputs.cache-primary-key }}
+  test-swift-android-libs:
+    name: Swift Android test-libs
+    if: ${{ inputs.docs-only != 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/prepare-native-contract
+        with:
+          candidate-revision-sha: ${{ inputs.revision-sha }}
+          expected-contract-repository: vouchington/vouchington
+          github-token: ${{ github.token }}
+          producer-run-attempt: ${{ inputs.contract-run-attempt }}
+          producer-run-id: ${{ github.run_id }}
+          skip-candidate-install: true
+      - name: Skip the main archive warm when the archives are cached
+        id: warm
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: ~/.cache/voucha/swift-android/downloads
+          key: ${{ runner.os }}-swift-android-archives-${{ hashFiles('candidate-clients/swift-clients/apps/android/tooling/materialize-skip-sdk.sh') }}
+      - name: Set up mise-managed Swift compiler
+        uses: ./.github/actions/setup-mise-toolchain
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        with:
+          client-root: candidate-clients
+          tool: swift
+      - name: Configure Skip Swift home
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        run: mkdir -p "$RUNNER_TEMP/skip-swift-home" && echo "VOUCHA_SKIP_SWIFT_HOME=$RUNNER_TEMP/skip-swift-home" >> "$GITHUB_ENV"
+      - name: Remove obsolete Swift Android executable cache
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        run: |
+          cache_root="$HOME/.cache/voucha/swift-android"
+          for cache_path in "$HOME/.cache" "$HOME/.cache/voucha" "$cache_root"; do
+            [[ ! -L "$cache_path" && ( ! -e "$cache_path" || -d "$cache_path" ) ]] || { echo "unsafe Swift Android cache path: $cache_path" >&2; exit 1; }
+          done
+          rm -rf -- "$cache_root/extracted"
+      - name: Prepare checksummed Swift Android SDK and archives
+        uses: ./.github/actions/prepare-android-archives
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        timeout-minutes: 14
+        with:
+          save-cache: true
+      - name: Resolve Android Swift package with shared artifact cache
+        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+        working-directory: candidate-clients
+        run: |
+          resolve_log="$RUNNER_TEMP/android-swift-resolve.log"
+          mise exec -- swift package --disable-keychain --disable-netrc resolve --package-path swift-clients/apps/android --force-resolved-versions 2>&1 | tee "$resolve_log"
+          ! grep -E 'Downloading binary artifact' "$resolve_log"
+      - name: Build the selected Android validation phase
+        if: ${{ github.event_name != 'push' }}
+        working-directory: candidate-clients
+        env:
+          VOUCHA_SKIP_SWIFT_HOME: ${{ runner.temp }}/skip-swift-home
+          VOUCHA_BUILD_LOCK_COMMAND_TIMEOUT_SECONDS: 600
+          VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST: '1'
+          ANDROID_BUILD_PHASE: test-libs
+        run: |
+          export VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR="$HOME/.cache/voucha/swift-android/downloads"
+          mise exec -- bash swift-clients/apps/android/tooling/pre-push.sh --phase "$ANDROID_BUILD_PHASE"
+  test-swift-android-host:
+    name: Swift Android host tests
+    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/prepare-native-contract
+        with:
+          candidate-revision-sha: ${{ inputs.revision-sha }}
+          expected-contract-repository: vouchington/vouchington
+          github-token: ${{ github.token }}
+          producer-run-attempt: ${{ inputs.contract-run-attempt }}
+          producer-run-id: ${{ github.run_id }}
+          skip-candidate-install: true
+      - name: Install mise for the pinned host compiler
+        uses: ./.github/actions/setup-mise
+      - name: Configure isolated host compiler installation
+        working-directory: candidate-clients
+        run: |
+          {
+            echo "MISE_DATA_DIR=$RUNNER_TEMP/mise-data"
+            echo "MISE_CACHE_DIR=$RUNNER_TEMP/mise-cache"
+            echo 'MISE_DISABLE_TOOLS=actionlint,dotnet,shellcheck,github:boyter/scc,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
+          } >> "$GITHUB_ENV"
+          mise trust "$PWD/.mise.toml"
+      - name: Select Xcode 26.6 for Android host SwiftPM tests
+        working-directory: candidate-clients
+        run: bash dotnet-clients/tooling/select-xcode.sh 26.6
+      - name: Install and verify pinned host Swift compiler
+        working-directory: candidate-clients
+        run: bash swift-clients/apps/android/tooling/verify-android-host-swift.sh
+      - name: Configure Skip Swift home
+        run: mkdir -p "$RUNNER_TEMP/skip-swift-home" && echo "VOUCHA_SKIP_SWIFT_HOME=$RUNNER_TEMP/skip-swift-home" >> "$GITHUB_ENV"
+      - name: Remove obsolete Swift Android executable cache
+        run: |
+          cache_root="$HOME/.cache/voucha/swift-android"
+          for cache_path in "$HOME/.cache" "$HOME/.cache/voucha" "$cache_root"; do
+            [[ ! -L "$cache_path" && ( ! -e "$cache_path" || -d "$cache_path" ) ]] || { echo "unsafe Swift Android cache path: $cache_path" >&2; exit 1; }
+          done
+          rm -rf -- "$cache_root/extracted"
+      - name: Prepare checksummed Swift Android SDK and archives
+        uses: ./.github/actions/prepare-android-archives
+        timeout-minutes: 14
+        with:
+          save-cache: false
+          host-only: true
+      - name: Resolve Android Swift package with shared artifact cache
+        working-directory: candidate-clients
+        run: |
+          resolve_log="$RUNNER_TEMP/android-swift-resolve.log"
+          env MISE_EXEC_AUTO_INSTALL=false mise exec swift@6.3.3 -- swift package --disable-keychain --disable-netrc resolve --package-path swift-clients/apps/android --force-resolved-versions 2>&1 | tee "$resolve_log"
+          ! grep -E 'Downloading binary artifact' "$resolve_log"
+      - name: Record Android host test start marker
+        run: touch "$RUNNER_TEMP/android-host-test-start-marker"
+      - name: Test Android Swift package
+        id: android-host-tests
+        working-directory: candidate-clients
+        env:
+          # Swift backtracing is opt-in on macOS; noninteractive output defaults to stderr.
+          SWIFT_BACKTRACE: enable=yes,interactive=no
+        run: >-
+          bash swift-clients/apps/android/tooling/run-android-host-swift-tests.sh
+          --package-path swift-clients/apps/android
+          --filter VouchaAndroidTests
+      - name: Collect Android host xctest crash reports
+        if: ${{ failure() && steps.android-host-tests.outcome == 'failure' }}
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+          CANDIDATE_REVISION: ${{ inputs.revision-sha }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+          WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, re, stat, time
+          from pathlib import Path
+
+          reports = Path.home() / "Library/Logs/DiagnosticReports"
+          marker = Path(os.environ["RUNNER_TEMP"]) / "android-host-test-start-marker"
+          output = Path(os.environ["RUNNER_TEMP"]) / "android-host-crash-reports"
+          output.mkdir(exist_ok=True)
+          bundle = "voucha-androidPackageTests"
+          max_file_bytes, max_total_bytes = 8 * 1024 * 1024, 16 * 1024 * 1024
+          collected, total = [], 0
+          warnings = set()
+
+          def matches(text, suffix):
+              if suffix == ".crash":
+                  return bool(re.search(r"^Process:\s+xctest\s+\[", text, re.M)) and bool(
+                      re.search(r"/" + bundle + r"\.xctest/Contents/MacOS/" + bundle + r"(?:\s|$)", text))
+              decoder, records, offset = json.JSONDecoder(), [], 0
+              while text[offset:].strip():
+                  offset += len(text[offset:]) - len(text[offset:].lstrip())
+                  record, end = decoder.raw_decode(text, offset)
+                  records.append(record)
+                  offset = end
+              return any(isinstance(record, dict) and record.get("procName") == "xctest"
+                         and any(isinstance(image, dict) and image.get("name") == bundle
+                                 and ("/" + bundle + ".xctest/Contents/MacOS/" + bundle) in image.get("path", "")
+                                 for image in record.get("usedImages", [])) for record in records)
+
+          for attempt in range(6):
+              if reports.is_dir():
+                  with os.scandir(reports) as entries:
+                      for index, entry in enumerate(entries):
+                          if index >= 512:
+                              warnings.add("Diagnostic report inventory exceeded 512 entries")
+                              break
+                          path = Path(entry.path)
+                          if path.suffix not in (".ips", ".crash"):
+                              continue
+                          try:
+                              # Do not follow symlinks, including a replacement between scan and open.
+                              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                              with os.fdopen(fd, "rb") as stream:
+                                  info = os.fstat(stream.fileno())
+                                  if not stat.S_ISREG(info.st_mode) or info.st_mtime_ns <= marker.stat().st_mtime_ns:
+                                      continue
+                                  if info.st_size > max_file_bytes or total + info.st_size > max_total_bytes:
+                                      warnings.add("Diagnostic report byte limit reached")
+                                      continue
+                                  data = stream.read(max_file_bytes + 1)
+                              if len(data) > max_file_bytes or total + len(data) > max_total_bytes:
+                                  warnings.add("Diagnostic report byte limit reached")
+                                  continue
+                              if not matches(data.decode("utf-8"), path.suffix):
+                                  continue
+                              (output / path.name).write_bytes(data)
+                              collected.append(path.name)
+                              total += len(data)
+                          except (OSError, ValueError, UnicodeError, TypeError):
+                              warnings.add("Unreadable or invalid diagnostic report ignored")
+              if collected:
+                  break
+              if attempt < 5:
+                  time.sleep(5)
+          provenance = dict(candidate_revision=os.environ["CANDIDATE_REVISION"],
+                            run_id=os.environ["WORKFLOW_RUN_ID"], run_attempt=os.environ["WORKFLOW_RUN_ATTEMPT"],
+                            process="xctest", bundle=bundle + ".xctest", marker_ns=marker.stat().st_mtime_ns,
+                            reports=collected, bytes=total, warnings=sorted(warnings))
+          (output / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
+          if not collected:
+              print("::warning::No new Android host xctest crash report was available; original test failure remains fatal")
+          for warning in sorted(warnings):
+              print("::warning::" + warning)
+          PYTHON
+      - name: Upload Android host xctest crash reports
+        if: ${{ failure() && steps.android-host-tests.outcome == 'failure' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        with:
+          name: android-host-crash-reports-${{ inputs.revision-sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/android-host-crash-reports
+          retention-days: 7
+          if-no-files-found: warn
+  test-swift-android-cookie:
+    name: Swift Android Skip
+    needs: [build-swift-android, test-swift-android-libs, test-swift-android-host]
+    if: ${{ github.event_name != 'push' && !cancelled() && inputs.docs-only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require every Android validation phase
+        env:
+          VERIFY_RESULT: ${{ inputs.verify-result }}
+          ANDROID_APP_RESULT: ${{ needs.build-swift-android.result }}
+          ANDROID_LIBS_RESULT: ${{ needs.test-swift-android-libs.result }}
+          ANDROID_HOST_RESULT: ${{ needs.test-swift-android-host.result }}
+        run: |
+          test "$VERIFY_RESULT" = success
+          test "$ANDROID_APP_RESULT" = success
+          test "$ANDROID_LIBS_RESULT" = success
+          test "$ANDROID_HOST_RESULT" = success
+      - name: Check out exact candidate runtime script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision-sha }}
+          path: candidate-clients
+          persist-credentials: false
+      - name: Download exact candidate Android APKs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.0
+        with:
+          name: android-cookie-apks-${{ inputs.revision-sha }}-${{ github.run_id }}-${{ needs.build-swift-android.outputs.artifact-attempt }}
+          path: ${{ runner.temp }}/android-cookie-apks
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Reject invalid Android artifact and instrumentation results
+        timeout-minutes: 1
+        run: bash candidate-clients/swift-clients/apps/android/tooling/test-cookie-restart-runner.sh
+      - name: Select job-scoped Android SDK location
+        run: |
+          android_sdk="$RUNNER_TEMP/android-sdk"
+          echo "ANDROID_HOME=$android_sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$android_sdk" >> "$GITHUB_ENV"
+      - name: Install Android emulator Linux runtime libraries
+        timeout-minutes: 4
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libpulse0 libpng16-16t64 libnss3 libexpat1 \
+            libdrm2 libxi6 libxext6 libxkbfile1
+      - name: Install Android emulator and API 35 Google APIs image
+        timeout-minutes: 10
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-35
+            build-tools;36.0.0
+            emulator
+            system-images;android-35;google_apis;x86_64
+      - name: Enable Linux emulator acceleration
+        run: |
+          set -euo pipefail
+          [[ -c /dev/kvm ]]
+          sudo chmod 0666 /dev/kvm
+          [[ -r /dev/kvm && -w /dev/kvm ]]
+      - name: Prove checked encrypted storage survives Android process restarts
+        timeout-minutes: 12
+        env:
+          CANDIDATE_REVISION: ${{ inputs.revision-sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git -C candidate-clients rev-parse HEAD)" == "$CANDIDATE_REVISION" ]]
+          bash candidate-clients/swift-clients/apps/android/tooling/run-cookie-restart-emulator.sh \
+            run "$RUNNER_TEMP/android-cookie-apks" "$CANDIDATE_REVISION"
+      - name: Upload Android runtime identity and bounded failure log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        with:
+          name: android-cookie-runtime-${{ inputs.revision-sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/voucha-cookie-runtime.txt
+            ${{ runner.temp }}/voucha-cookie-emulator-failure-tail.log
+          if-no-files-found: ignore
+          retention-days: 7
+  build-android-core:
+    name: Swift Android core build
+    if: ${{ inputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/prepare-native-contract
+        with:
+          candidate-revision-sha: ${{ inputs.revision-sha }}
+          expected-contract-repository: vouchington/vouchington
+          github-token: ${{ github.token }}
+          producer-run-attempt: ${{ inputs.contract-run-attempt }}
+          producer-run-id: ${{ github.run_id }}
+      - name: Restore checksummed Swift Android archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/voucha/swift-android/downloads
+          key: ${{ runner.os }}-swift-android-archives-${{ hashFiles('candidate-clients/swift-clients/tooling/build-android-core.sh') }}
+      - name: Prefetch Swift Android SDK and NDK archives
+        working-directory: candidate-clients
+        run: |
+          export VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR="$HOME/.cache/voucha/swift-android/downloads"
+          bash swift-clients/tooling/build-android-core.sh --fetch
+      - name: Build Android core package
+        if: ${{ github.event_name != 'push' }}
+        working-directory: candidate-clients
+        run: >-
+          docker run --rm
+          --volume "$PWD:/workspace" --tmpfs /tmp:rw,exec,mode=1777
+          --volume "$HOME/.cache/voucha/swift-android/downloads:/opt/swift-android-downloads:ro"
+          --workdir /workspace --env HOME=/root --env RUNNER_TEMP=/tmp --env TMPDIR=/tmp
+          --env VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR=/opt/swift-android-downloads --env VOUCHA_SWIFT_ANDROID_OFFLINE=1
+          swift:6.4.0-noble@sha256:31d14d727f4451f25e29bac9c42563a098c39ac66415e8bad970f48038e38aca
+          /bin/bash -c 'bash swift-clients/tooling/build-android-core.sh'

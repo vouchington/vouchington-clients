@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { readAllNativeWorkflows } from './native-workflows.mjs'
 
-const workflow = readFileSync(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readAllNativeWorkflows()
 
 describe('native CI failure diagnostics', () => {
   it('keeps failed launch xcresults long enough to investigate', () => {

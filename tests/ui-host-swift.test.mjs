@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { captureSpawn, writeBashExecutable } from './fixture-files.mjs'
+import { nativeJobBlock } from './native-workflows.mjs'
 
 const script = fileURLToPath(
   new URL('../swift-clients/tooling/verify-ui-host-swift.sh', import.meta.url),
@@ -89,14 +90,7 @@ test('rejects a non-macOS host before looking for Xcode', async t => {
 test('the local UI test entry uses the preflight and the hosted Xcode 26.6 job stays unchanged', async () => {
   const harness = await readFile(join(repositoryRoot, 'swift-clients/tooling/harness.sh'), 'utf8')
   const runner = await readFile(join(repositoryRoot, 'swift-clients/tooling/test-ui.sh'), 'utf8')
-  const workflow = await readFile(
-    join(repositoryRoot, '.github/workflows/native-contract-tests.yml'),
-    'utf8',
-  )
-  const uiJob = workflow.slice(
-    workflow.indexOf('  test-swift-ui:'),
-    workflow.indexOf('  swift-patch-coverage:'),
-  )
+  const uiJob = nativeJobBlock('test-swift-ui')
 
   assert.match(harness, /tooling\/test-ui\.sh/u)
   assert.match(runner, /verify-ui-host-swift\.sh/u)

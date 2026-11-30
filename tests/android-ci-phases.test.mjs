@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { readEntryWorkflow, readReusableWorkflow } from './native-workflows.mjs'
 
 const sourceRoot = new URL('../swift-clients/apps/android/tooling/', import.meta.url)
 
@@ -295,23 +296,21 @@ test('invalid phase options fail before touching build state or launching comman
 })
 
 test('stable Android fan-in rejects every failed, cancelled or skipped phase', async () => {
-  const workflow = await readFile(
-    new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   for (const job of ['build-swift-android', 'test-swift-android-libs', 'test-swift-android-host']) {
     const block = workflow.split(`  ${job}:\n`)[1].split(/^  [a-z][^\n]*:\n/mu)[0]
     assert.match(block, /runs-on: macos-latest\n    timeout-minutes: (?:20|35)\n/u)
   }
   const gate = workflow
     .split('  test-swift-android-cookie:\n')[1]
-    .split('  build-swift-ui-tests:\n')[0]
+    .split('  build-android-core:\n')[0]
   assert.match(gate, /name: Swift Android Skip/u)
   assert.match(
     gate,
-    /needs: \[verify, build-swift-android, test-swift-android-libs, test-swift-android-host\]/u,
+    /needs: \[build-swift-android, test-swift-android-libs, test-swift-android-host\]/u,
   )
   assert.match(gate, /if: \$\{\{ !cancelled\(\) \}\}/u)
+  assert.match(gate, /VERIFY_RESULT: \$\{\{ inputs\.verify-result \}\}/u)
   const run = gate.match(/ {8}run: \|\n((?: {10}[^\n]*\n)+)/u)
   assert.ok(run)
   const script = run[1].replace(/^ {10}/gmu, '')
@@ -338,8 +337,9 @@ test('stable Android fan-in rejects every failed, cancelled or skipped phase', a
   )
   assert.match(gate, /Reject invalid Android artifact and instrumentation results/u)
   assert.match(gate, /Prove checked encrypted storage survives Android process restarts/u)
-  const tests = workflow.split('  tests:\n')[1]
-  assert.match(tests, /^      - test-swift-android-cookie$/mu)
+  const tests = readEntryWorkflow().split('  tests:\n')[1]
+  // The gate requires the Android caller, which fails when its cookie job (or any phase) fails.
+  assert.match(tests, /^      - android$/mu)
   assert.doesNotMatch(workflow, /^  test-swift-android:\n/mu)
 })
 

@@ -5,11 +5,9 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { stepBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
-const workflow = await readFile(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readReusableWorkflow('native-android')
 const host = workflow
   .split('  test-swift-android-host:\n')[1]
   .split('  test-swift-android-cookie:\n')[0]
@@ -100,7 +98,7 @@ test('host diagnostics preserve the original fatal test invocation and bounded f
   }
   assert.ok(
     host.includes(
-      'name: android-host-crash-reports-${{ needs.verify.outputs.revision-sha }}-${{ github.run_id }}-${{ github.run_attempt }}',
+      'name: android-host-crash-reports-${{ inputs.revision-sha }}-${{ github.run_id }}-${{ github.run_attempt }}',
     ),
   )
   assert.match(python, /range\(6\)/u)

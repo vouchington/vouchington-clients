@@ -6,6 +6,7 @@ const windowsLanguageModelSurfacePaths = [
   '.github/actions/prepare-native-contract/action.yml',
   '.github/actions/setup-mise-toolchain/action.yml',
   '.github/workflows/native-contract-tests.yml',
+  '.github/workflows/native-dotnet-apps.yml',
   '.github/workflows/repair-dependabot-dotnet-locks.yml',
   '.mise.toml',
   '.no-mistakes.yml',

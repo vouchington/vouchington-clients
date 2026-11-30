@@ -1,26 +1,28 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { mergeGroupChangedPaths } from '../scripts/changed-file-route.mjs'
 import { isDocsOnly } from '../scripts/docs-only-routing.mjs'
+import {
+  readEntryWorkflow,
+  readReusableWorkflow,
+  reusableWorkflowFiles,
+} from './native-workflows.mjs'
 import { jobBlock } from './workflow-job-block.mjs'
 
-const native = await readFile(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const native = readEntryWorkflow()
 const script = fileURLToPath(new URL('../scripts/docs-only-routing.mjs', import.meta.url))
-const jobs = [...native.slice(native.search(/^jobs:/mu)).matchAll(/^ {2}([a-z0-9-]+):$/gmu)].map(
-  match => match[1],
-)
-const header = name => jobBlock(native, name).split('\n    steps:')[0]
-const needsOf = name => {
-  const text = header(name)
+const jobsOf = workflow =>
+  [...workflow.slice(workflow.search(/^jobs:/mu)).matchAll(/^ {2}([a-z0-9-]+):$/gmu)].map(
+    match => match[1],
+  )
+const header = (workflow, name) => jobBlock(workflow, name).split('\n    steps:')[0]
+const needsOf = (workflow, name) => {
+  const text = header(workflow, name)
   const inline = text.match(/^ {4}needs: (.+)$/mu)?.[1]
   if (inline)
     return inline
@@ -30,9 +32,25 @@ const needsOf = name => {
   const list = text.match(/^ {4}needs:\n((?: {6}- .+\n?)+)/mu)?.[1] ?? ''
   return [...list.matchAll(/- ([\w-]+)/gu)].map(match => match[1])
 }
+// Entry-workflow jobs read the verify route directly; jobs inside a reusable workflow read the
+// `docs-only` input their caller passes from that same verify output.
 const gate = "needs.verify.outputs.docs-only != 'true'"
+const inputGate = "inputs.docs-only != 'true'"
+const passesRoute = 'docs-only: ${{ needs.verify.outputs.docs-only }}'
 // produce and verify must keep running; push-only jobs never see a docs-only route.
 const exempt = new Set(['produce', 'verify'])
+// These aggregates fold the route into their own result expression instead of an `if:` gate.
+const aggregates = new Set(['tests', 'dotnet-apps-gate'])
+const reusable = Object.fromEntries(
+  reusableWorkflowFiles.map(file => [file, readReusableWorkflow(file)]),
+)
+// Every job in the native CI with the gate text that applies to it.
+const allJobs = [
+  ...jobsOf(native).map(name => ({ workflow: native, name, gate })),
+  ...Object.values(reusable).flatMap(workflow =>
+    jobsOf(workflow).map(name => ({ workflow, name, gate: inputGate })),
+  ),
+]
 
 describe('docs-only routing', () => {
   it('is docs-only only when every path is Markdown or under docs/', () => {
@@ -141,31 +159,40 @@ describe('docs-only routing', () => {
 
   it('skips every native job on a docs-only change while produce and verify keep running', () => {
     const gated = new Set()
-    for (const name of jobs) {
+    for (const { workflow, name, gate: jobGate } of allJobs) {
       if (exempt.has(name)) continue
-      if (header(name).includes(gate)) gated.add(name)
+      if (header(workflow, name).includes(jobGate)) gated.add(name)
     }
-    for (const name of jobs) {
-      if (exempt.has(name) || name === 'tests') continue
-      const reaches = gated.has(name) || needsOf(name).some(need => gated.has(need))
+    for (const { workflow, name } of allJobs) {
+      if (exempt.has(name) || aggregates.has(name)) continue
+      const isCaller = workflow === native && header(native, name).includes('\n    uses: ./')
+      const reaches =
+        gated.has(name) ||
+        needsOf(workflow, name).some(need => gated.has(need)) ||
+        (isCaller && header(native, name).includes(passesRoute))
       assert.ok(reaches, `${name} must be skipped on a docs-only change`)
     }
     for (const name of ['produce', 'verify', 'tests']) {
-      assert.ok(!header(name).includes(gate), name)
+      assert.ok(!header(native, name).includes(gate), name)
     }
     // A gate is a pure addition: the push-only and cancellation conditions stay intact.
-    for (const name of gated) {
-      const condition = header(name).match(/^ {4}if: (.+)$/mu)[1]
-      assert.ok(condition.includes(gate), name)
+    for (const { workflow, name, gate: jobGate } of allJobs) {
+      if (!gated.has(name)) continue
+      const condition = header(workflow, name).match(/^ {4}if: (.+)$/mu)[1]
+      assert.ok(condition.includes(jobGate), name)
     }
   })
 
   it('keeps jobs that run through a skipped dependency from running on a docs-only change', () => {
-    for (const name of jobs) {
-      const condition = header(name).match(/^ {4}if: (.+)$/mu)?.[1] ?? ''
-      if (!condition.includes('!cancelled()') || name === 'tests') continue
-      assert.ok(condition.includes(gate), `${name} would run despite skipped needs`)
-      assert.ok(needsOf(name).includes('verify'), `${name} must read the verify route`)
+    for (const { workflow, name, gate: jobGate } of allJobs) {
+      const condition = header(workflow, name).match(/^ {4}if: (.+)$/mu)?.[1] ?? ''
+      if (!condition.includes('!cancelled()') || aggregates.has(name)) continue
+      assert.ok(condition.includes(jobGate), `${name} would run despite skipped needs`)
+      // Inside a reusable workflow the route arrives as an input; in the entry workflow the
+      // job reads it from the verify job it needs.
+      if (workflow === native) {
+        assert.ok(needsOf(workflow, name).includes('verify'), `${name} must read the verify route`)
+      }
     }
   })
 })

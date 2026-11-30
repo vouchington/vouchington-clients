@@ -18,6 +18,7 @@ describe('Windows image preview test routing', () => {
       'dotnet-clients/NuGet.config',
       'dotnet-clients/Directory.Build.targets',
       '.github/workflows/native-contract-tests.yml',
+      '.github/workflows/native-dotnet-apps.yml',
     ])
       assert.equal(shouldRunWindowsImagePreviewTests([path]), true, path)
   })
