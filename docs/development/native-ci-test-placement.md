@@ -304,9 +304,10 @@ See [CI runners](ci-runners.md) for the hosted label allowlist.
 The Windows MAUI app compiles on `windows-latest` when .NET source, dependency or toolchain files change. This checks the actual `#if WINDOWS` and WinUI build graph; portable Core tests remain Linux-only. It uses committed Windows RID locks and the mise-managed SDK/workload set, with signing and packaging disabled. It runs on pull requests and merge groups only, never on a `main` push.
 
 The Windows image preview, MAUI, and language-model surface routes share
-`scripts/changed-file-route.mjs`. A pull request routes on its verified `base_sha..revision_sha`
-range; a merge group routes on `merge-base(origin/main, head)..head`, the same whole-ref range as
-the docs-only route below, and runs the Windows job when that diff cannot be computed.
+`scripts/changed-file-route.mjs`. A pull request or `main` push routes on its verified
+`base_sha..revision_sha` range; a merge group routes on `merge-base(origin/main, head)..head`, the
+same whole-ref range as the docs-only route below. On every event, a diff that cannot be computed
+(a missing base or a refused fetch) runs the Windows job instead of failing `verify`.
 
 ## Docs-only changes
 
