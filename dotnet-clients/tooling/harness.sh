@@ -170,6 +170,12 @@ if [[ "$needs_dotnet" == true ]]; then
     print_dotnet_install_policy
     exit 1
   fi
+  if [[ "${MSBuildEnableWorkloadResolver:-true}" != false ]] &&
+    ! toolchain_dotnet_workload_check "$ROOT_DIR" "$actual_version"; then
+    echo "Error: mise selected .NET SDK $actual_version, outside the MAUI workload set's feature band." >&2
+    print_dotnet_install_policy
+    exit 1
+  fi
 
   VOUCHA_DOTNET_HOST="$selected_host"
   export VOUCHA_DOTNET_HOST DOTNET_ROOT="$selected_root"

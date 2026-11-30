@@ -140,6 +140,27 @@ test(
   },
 )
 
+test('requires the workload set feature band only where the workload resolver is on', async t => {
+  const globalJson = JSON.parse(await readFile(join(repositoryRoot, 'global.json'), 'utf8'))
+  const [major, minor, patch] = globalJson.sdk.workloadVersion.split('.').map(Number)
+  const nextBand = `${major}.${minor}.${(Math.floor(patch / 100) + 1) * 100}`
+  const root = await mkdtemp(join(tmpdir(), 'voucha-dotnet-workload-band-'))
+  const environment = await setupMiseHarness(t, root, { selectedVersion: nextBand })
+
+  environment.MSBuildEnableWorkloadResolver = 'true'
+  await assert.rejects(
+    () => invokeHarness(environment),
+    error => {
+      assert.equal(error.code, 1)
+      assert.match(error.stderr, /outside the MAUI workload set's feature band/u)
+      return true
+    },
+  )
+  environment.MSBuildEnableWorkloadResolver = 'false'
+  const result = await invokeHarness(environment)
+  assert.equal(result.stdout.trim().split('\n')[0], environment.MISE_TEST_DOTNET_HOST)
+})
+
 test('binds DOTNET_ROOT to mise installation when mise returns a symlinked host', async t => {
   const root = await mkdtemp(join(tmpdir(), 'voucha-dotnet-mise-symlink-'))
   const environment = await setupMiseHarness(t, root)

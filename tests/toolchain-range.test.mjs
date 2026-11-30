@@ -81,3 +81,18 @@ test('.NET reads its range from global.json rollForward', () => {
   assert.equal(nextMinor.status, 1)
   assert.ok(nextMinor.stderr.includes(`requires dotnet ~${dotnetPin};`))
 })
+
+test('a host that resolves workloads stays in the workload set feature band', () => {
+  const workload = JSON.parse(readFileSync(join(root, 'global.json'), 'utf8')).sdk.workloadVersion
+  const [major, minor, patch] = parts(workload)
+  const check = version => bash('toolchain_dotnet_workload_check "$PWD" "$1"', version)
+  assert.equal(check(`${major}.${minor}.${patch + 3}`).status, 0)
+  const nextBand = `${major}.${minor}.${(Math.floor(patch / 100) + 1) * 100}`
+  const outside = check(nextBand)
+  assert.equal(outside.status, 1)
+  assert.ok(
+    outside.stderr.includes(
+      `workload set ${workload} requires .NET SDK ${workload} (same feature band); found ${nextBand}.`,
+    ),
+  )
+})

@@ -7,7 +7,10 @@ This workspace contains the .NET client stack for Voucha. The product target is 
 - .NET SDK and workload set: the repository-root [`global.json`](../global.json) is the sole
   policy source; it pins SDK `10.0.401` and workload set `10.0.401` for the Xcode 26.6-compatible
   MAUI toolchain. `rollForward: latestFeature` lets a host use any later 10.0 SDK (`~10.0.401`,
-  since the LTS is the 10.0 minor channel); setup and CI install the exact pin.
+  since the LTS is the 10.0 minor channel); setup and CI install the exact pin. A workload set
+  installs only into its own SDK feature band, so where the harness resolves workloads (macOS and
+  Windows, for MAUI) it also requires the `10.0.4xx` band of `workloadVersion`. Linux disables the
+  workload resolver and accepts the whole range.
 - Portable solution: `Voucha.DotNet.sln`.
 - MAUI app targets: `net10.0-maccatalyst` and `net10.0-windows10.0.26100.0`.
 - Rendered capability areas include authentication and account settings with household and

@@ -91,6 +91,20 @@ toolchain_dotnet_pin() {
   toolchain_dotnet_field "$1" version
 }
 
+# toolchain_dotnet_workload_check <root> <selected SDK version>
+# A workload set installs only into its own SDK feature band, so a host that resolves workloads
+# (macOS and Windows MAUI builds) must stay in the band of global.json's workloadVersion even
+# though the SDK range allows later bands. Passes when global.json pins no workload set.
+toolchain_dotnet_workload_check() {
+  local workload
+  workload="$(toolchain_dotnet_field "$1" workloadVersion)" || workload=''
+  [[ -z "$workload" ]] && return 0
+  toolchain_version_satisfies band "$workload" "$2" || {
+    echo "The pinned MAUI workload set $workload requires .NET SDK $(toolchain_range_text band "$workload"); found ${2:-no version}." >&2
+    return 1
+  }
+}
+
 # toolchain_check <swift|dotnet> <repository root> <selected version>
 # Prints a reason and fails when the selected version is outside the repository range.
 toolchain_check() {
