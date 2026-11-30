@@ -15,7 +15,8 @@ the performance target has been met.
 and .NET jobs, patch coverage, and the required `Tests` gate, and it calls one reusable workflow per
 platform group with `workflow_call`: `native-swift-ui.yml`, `native-swift-periphery.yml`,
 `native-android.yml`, `native-apple-apps.yml`, and `native-dotnet-apps.yml`. Each caller passes the
-`verify` outputs its group reads as inputs. Placement rules below name jobs, not files; find a job's
+`verify` outputs its group reads as inputs, and runs only when the candidate diff can affect that
+group (see [Group routing](#group-routing)). Placement rules below name jobs, not files; find a job's
 file with `grep -l '^  <job>:' .github/workflows/native-*.yml`.
 
 ## Default placement
@@ -317,6 +318,55 @@ The Windows image preview, MAUI, and language-model surface routes share
 `base_sha..revision_sha` range; a merge group routes on `merge-base(origin/main, head)..head`, the
 same whole-ref range as the docs-only route below. On every event, a diff that cannot be computed
 (a missing base or a refused fetch) runs the Windows job instead of failing `verify`.
+
+## Group routing
+
+The contract and core jobs in the entry workflow (`produce`, `verify`, `dotnet-portable`,
+`test-swift-core-linux`, `test-swift-core`, DTO parity) run on every non-docs change; they also
+exercise `pnpm install` and `contracts:pull`. Each of the five platform callers has
+`if: needs.verify.outputs.route-<group> == 'true'`, set by `verify` with
+`scripts/native-group-routing.mjs` (same diff ranges, events, and fetch rules as the Windows routes
+above). `swift-patch-coverage` runs only with `swift-ui`, because it needs the UI LCOV; Swift paths
+outside `swift-clients/{core,ui,test-support,tooling}` and the app files the UI tests read have no
+coverage obligation (`swift-clients/apps/**` is `patch_coverage_min: 0` in `.coverage-rules.yml`).
+
+The first matching row owns a path; a changed path selects the union of its groups.
+
+| Path pattern                                                                                                                                                                                                                                           | Groups selected                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `.github/actions/**`, `native-contract-tests.yml`, `contracts/**`, `.mise.toml`, `global.json`, `.nvmrc`                                                                                                                                               | all five                                                |
+| Router, `changed-file-route.mjs`, `docs-only-routing.mjs`, and the scripts `prepare-native-contract` imports                                                                                                                                           | all five                                                |
+| `.github/workflows/native-<group>.yml`                                                                                                                                                                                                                 | that group                                              |
+| `swift-clients/core/**`, `ui/**`, `test-support/**`, `tooling/**`, `dev/lib/toolchain-range.sh`                                                                                                                                                        | `swift-ui`, `swift-periphery`, `android`, `apple-apps`  |
+| `swift-clients/tooling/turnstile-test-site-keys.txt` (also read by the MAUI app)                                                                                                                                                                       | the four Swift groups and `dotnet-apps`                 |
+| `swift-clients/apps/android/**`                                                                                                                                                                                                                        | `android`                                               |
+| `swift-clients/apps/shared-app/**`, `shared-app-tests/**`, `shared-tests/**`, `iOS/Sources/**`, `macOS/Sources/**`                                                                                                                                     | `swift-ui` (source tests read them), `apple-apps`       |
+| other `swift-clients/apps/iOS/**`, `macOS/**`                                                                                                                                                                                                          | `apple-apps`                                            |
+| `.coverage-rules.yml`, `scripts/swift-coverage.mjs`, `scripts/swift-ui-test-artifact.py`                                                                                                                                                               | `swift-ui`                                              |
+| `scripts/verify-ios-test-tar.py`, `ios-launch-spawn-gate.py`, `resolve-swift-packages.sh`                                                                                                                                                              | `apple-apps`                                            |
+| `scripts/test-plan-shadow*.mjs`                                                                                                                                                                                                                        | `swift-ui`, `dotnet-apps`                               |
+| `dotnet-clients/tooling/select-xcode.sh`                                                                                                                                                                                                               | `swift-ui`, `swift-periphery`, `android`, `dotnet-apps` |
+| `dotnet-clients/tooling/{harness,with-build-lock,resx-apostrophe-path}.sh`                                                                                                                                                                             | none (only `dotnet-portable` runs them)                 |
+| other `dotnet-clients/**`, `.editorconfig`, `scripts/catalyst-*`, `scripts/windows-*-routing.mjs`                                                                                                                                                      | `dotnet-apps`                                           |
+| `*.md`, `docs/**`, `tests/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, lint and agent config, non-native workflows, `dev/` setup and cleanup scripts, producer-only `scripts/` (`paired-*`, `repair-*`, `validate-dependabot-*`, ...) | none                                                    |
+| Anything else                                                                                                                                                                                                                                          | all five                                                |
+
+Fail-safe rules:
+
+- A path that matches no row selects every group. Add a row only with evidence that no job of the
+  skipped group reads the path (a `grep` of its workflow, the composite actions it uses, and the
+  scripts they import); `tests/native-group-routing.test.mjs` checks the script rows against the
+  scripts the native workflows reach and the cache-key paths each group hashes.
+- A `main` push, an empty diff, and a diff that cannot be computed (a missing base, a refused
+  fetch, malformed arguments) run every group.
+- `Tests` accepts a skipped caller (and a skipped `swift-patch-coverage`) only when its route output
+  is exactly `false`; a skipped job with route `true` or a missing route fails the gate. The
+  docs-only branch is unchanged.
+- Package manifests and lockfiles do not select a group: every job still runs `pnpm install
+  --frozen-lockfile` through `prepare-native-contract`, no group job runs a pnpm script, and the
+  entry jobs run `coverage:dotnet-core` and `coverage:swift`. `swift-patch-coverage` is the one pnpm
+  script that skips with `swift-ui`, so a `coverage-check` bump is exercised by `coverage:dotnet-core`
+  only.
 
 ## Docs-only changes
 

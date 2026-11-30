@@ -78,8 +78,15 @@ describe('native workflow structure', () => {
     )
     for (const [id, caller] of Object.entries(callers)) {
       assert.match(caller.block, /^ {4}needs: verify$/mu, `${id} must wait for verify`)
-      // Routing is not part of the split: every caller runs whenever verify succeeds.
-      assert.doesNotMatch(caller.block, /^ {4}if:/mu, `${id} must not carry its own condition`)
+      // Each caller runs only when the candidate diff can affect its group (native-group-routing.mjs).
+      assert.match(
+        caller.block,
+        new RegExp(
+          `^ {4}if: \\$\\{\\{ needs\\.verify\\.outputs\\.route-${id} == 'true' \\}\\}$`,
+          'mu',
+        ),
+        `${id} must run only on its own route`,
+      )
     }
   })
 
