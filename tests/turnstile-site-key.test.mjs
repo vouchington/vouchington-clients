@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { stepBlock } from './workflow-job-block.mjs'
+import { readAllNativeWorkflows } from './native-workflows.mjs'
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8')
 
@@ -70,7 +71,7 @@ test('the Release site-key script rejects missing and test keys', () => {
 test('Release archives and MAUI builds pass an explicit non-test site key', () => {
   const ios = read('../.github/workflows/release-ios-testflight.yml')
   const macos = read('../.github/workflows/release-macos-unsigned.yml')
-  const contracts = read('../.github/workflows/native-contract-tests.yml')
+  const contracts = readAllNativeWorkflows()
   for (const workflow of [ios, macos]) {
     assert.match(workflow, /release_site_key=0x4AAAAAAAAexample/u)
     assert.match(workflow, /VOUCHA_TURNSTILE_SITE_KEY="\$release_site_key"/u)

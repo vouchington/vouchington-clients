@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { jobBlock, stepBlock } from './workflow-job-block.mjs'
+import { nativeJobBlock, readReusableWorkflow } from './native-workflows.mjs'
+import { stepBlock } from './workflow-job-block.mjs'
 
-const workflow = readFileSync(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const dotnetApps = readReusableWorkflow('native-dotnet-apps')
 
 const shardAction = readFileSync(
   new URL('../.github/actions/ios-launch-shard/action.yml', import.meta.url),
@@ -23,8 +21,8 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
       project,
       /VouchaFlowTransportTests:[\s\S]*?path: \.\.\/shared-app\/SourceCreationUITestingResponses\.swift/u,
     )
-    const build = jobBlock(workflow, 'build-ios-tests')
-    const run = jobBlock(workflow, 'build-ios-app')
+    const build = nativeJobBlock('build-ios-tests')
+    const run = nativeJobBlock('build-ios-app')
     assert.match(
       build,
       /-only-testing:VouchaLaunchSmokeTests\/NewsFlowTests\/testNewsRelatedArticlesExpandAndCollapse/u,
@@ -46,7 +44,7 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
   })
 
   it('runs independent iPad root, sign-in, and News shards from the same build', () => {
-    const run = jobBlock(workflow, 'build-ios-ipad')
+    const run = nativeJobBlock('build-ios-ipad')
     assert.match(run, /name: Swift iPad Simulator launch \(\$\{\{ matrix\.group \}\}\)/u)
     assert.match(
       stepBlock(run, 'Launch iPad shard sign-in'),
@@ -67,11 +65,11 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
   })
 
   it('binds the extra transport bundle to the same immutable artifact', () => {
-    const build = jobBlock(workflow, 'build-ios-tests')
+    const build = nativeJobBlock('build-ios-tests')
     assert.match(build, /--arg flowTestBundle "\$flow_test_bundle"/u)
     assert.match(build, /flowTestBundle:\$flowTestBundle/u)
     for (const name of ['build-ios-app', 'build-ios-ipad']) {
-      const consumer = jobBlock(workflow, name)
+      const consumer = nativeJobBlock(name)
       assert.equal(
         consumer.split('for product in app runner testBundle flowTestBundle; do').length - 1,
         2,
@@ -86,7 +84,7 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
   })
 
   it('keeps Catalyst flow evidence separate and requires its strict validator', () => {
-    const job = jobBlock(workflow, 'dotnet-catalyst-gui')
+    const job = nativeJobBlock('dotnet-catalyst-gui')
     const flow = stepBlock(job, 'Exercise Catalyst email sign-in and News controls')
     assert.match(job, /\n    timeout-minutes: 15\n/u)
     assert.match(flow, /timeout-minutes: 5\n/u)
@@ -121,7 +119,7 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
   })
 
   it('runs the actual Debug-only backend source tests instead of dropping them from Release', () => {
-    const step = stepBlock(workflow, 'Test Debug auth and News fixture backend')
+    const step = stepBlock(dotnetApps, 'Test Debug auth and News fixture backend')
     assert.match(step, /timeout-minutes: 3/u)
     assert.match(
       step,

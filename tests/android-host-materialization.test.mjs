@@ -5,6 +5,7 @@ import { chmod, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } fro
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
+import { readReusableWorkflow } from './native-workflows.mjs'
 import { stepBlock } from './workflow-job-block.mjs'
 
 const repository = new URL('../', import.meta.url)
@@ -68,10 +69,7 @@ test('host-only materialization verifies and seeds both Skip URLs without native
 })
 
 test('host CI resolves with the verified host compiler and keeps binary cache enforcement', async () => {
-  const workflow = await readFile(
-    new URL('.github/workflows/native-contract-tests.yml', repository),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   const host = workflow
     .split('  test-swift-android-host:\n')[1]
     .split('  test-swift-android-cookie:\n')[0]
@@ -89,10 +87,7 @@ test('host CI resolves with the verified host compiler and keeps binary cache en
 })
 
 test('native test-library CI retains cross-compilation without APK or emulator setup', async () => {
-  const workflow = await readFile(
-    new URL('.github/workflows/native-contract-tests.yml', repository),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   const libs = workflow
     .split('  test-swift-android-libs:\n')[1]
     .split('  test-swift-android-host:\n')[0]
@@ -104,10 +99,7 @@ test('native test-library CI retains cross-compilation without APK or emulator s
 })
 
 test('host and library shards skip Node dependencies while preserving contract identity', async () => {
-  const workflow = await readFile(
-    new URL('.github/workflows/native-contract-tests.yml', repository),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   for (const [name, next] of [
     ['test-swift-android-libs', 'test-swift-android-host'],
     ['test-swift-android-host', 'test-swift-android-cookie'],
@@ -115,9 +107,9 @@ test('host and library shards skip Node dependencies while preserving contract i
     const job = workflow.split(`  ${name}:\n`)[1].split(`  ${next}:\n`)[0]
     assert.match(
       job,
-      /prepare-native-contract[\s\S]*candidate-revision-sha:.*needs\.verify\.outputs\.revision-sha/u,
+      /prepare-native-contract[\s\S]*candidate-revision-sha:.*inputs\.revision-sha/u,
     )
-    assert.match(job, /producer-run-attempt:.*needs\.verify\.outputs\.contract-run-attempt/u)
+    assert.match(job, /producer-run-attempt:.*inputs\.contract-run-attempt/u)
     assert.match(job, /producer-run-id:.*github\.run_id/u)
     assert.match(job, /skip-candidate-install: true/u)
     assert.match(job, /--force-resolved-versions/u)

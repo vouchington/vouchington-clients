@@ -35,7 +35,7 @@ configuration skips upload; configured uploads fail visibly if symbols are absen
 Apple jobs retain the dSYMs from the exact archive.
 
 .NET debug-file upload is not wired. The Mac Catalyst and Windows MAUI jobs in
-`native-contract-tests.yml` build unsigned CI binaries that nothing ships, so their PDBs match no
+`native-dotnet-apps.yml` build unsigned CI binaries that nothing ships, so their PDBs match no
 installed application, and they no longer run on a `main` push. Add the upload to the build that
 produces the shipping .NET artifact once one exists: retain each app and Core PDB with its matching
 DLL from that exact build, then call the reusable `sentry-symbols.yml` workflow in a separate job

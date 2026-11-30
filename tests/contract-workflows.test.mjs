@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
+import { countCandidateInput, readAllNativeWorkflows } from './native-workflows.mjs'
 import { jobBlock } from './workflow-job-block.mjs'
 const readWorkflow = name =>
   readFile(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8')
@@ -21,7 +22,7 @@ describe('native contract workflow boundary', () => {
     )
     const consumers = await Promise.all([
       readFile(new URL('../scripts/contract-artifact.mjs', import.meta.url), 'utf8'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
     ])
 
     for (const path of config.paths) {
@@ -30,7 +31,7 @@ describe('native contract workflow boundary', () => {
   })
   it('uses full checkouts and pinned artifact actions', async () => {
     const files = await Promise.all([
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
       readAction('prepare-native-contract'),
     ])
     const combined = files.join('\n')
@@ -43,7 +44,7 @@ describe('native contract workflow boundary', () => {
   it('prepares the exact verified candidate for every native test job', async () => {
     const [action, workflow] = await Promise.all([
       readAction('prepare-native-contract'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
     ])
 
     for (const input of [
@@ -72,7 +73,8 @@ describe('native contract workflow boundary', () => {
     assert.match(action, /expected-contract-repository:[\s\S]*?default: vouchington\/vouchington/u)
     assert.equal(workflow.split('skip-candidate-checkout: true').length - 1, 2)
 
-    for (const input of preparedCandidateInputs) assert.equal(workflow.split(input).length - 1, 23)
+    for (const input of preparedCandidateInputs)
+      assert.equal(countCandidateInput(workflow, input), 23)
     assert.equal(workflow.split('ref: ${{ github.sha }}').length - 1, 0)
     assert.equal(workflow.split('ref: ${{ steps.event.outputs.trusted_ref }}').length - 1, 1)
     assert.equal(
@@ -87,7 +89,7 @@ describe('native contract workflow boundary', () => {
   it('runs portable .NET tests once on Linux and MAUI tests on macOS', async () => {
     const [action, workflow] = await Promise.all([
       readAction('prepare-native-contract'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
     ])
     const portable = jobBlock(workflow, 'dotnet-portable')
     const maui = jobBlock(workflow, 'dotnet-maui')
@@ -128,7 +130,7 @@ describe('native contract workflow boundary', () => {
 
   it('installs each candidate .NET SDK at its exact global.json version', async () => {
     const [workflow, action] = await Promise.all([
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
       readAction('setup-mise-toolchain'),
     ])
 
@@ -144,7 +146,7 @@ describe('native contract workflow boundary', () => {
   it('runs the complete standalone Swift consumer matrix without trusted coverage transport', async () => {
     const [action, workflow, validation] = await Promise.all([
       readAction('prepare-native-contract'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
       readWorkflow('validate.yml'),
     ])
     const candidateJobs = workflow.slice(workflow.indexOf('  verify:'))
@@ -212,14 +214,11 @@ describe('native contract workflow boundary', () => {
     assert.doesNotMatch(candidateJobs, /coverage-transport|s3_transport|secrets\./u)
     assert.match(action, /VOUCHA_CONTRACT_ROOT=\$RUNNER_TEMP\/native-contract/u)
     assert.match(validation, /run: pnpm install --frozen-lockfile/u)
-    assert.equal(
-      workflow.split('candidate-revision-sha: ${{ needs.verify.outputs.revision-sha }}').length - 1,
-      23,
-    )
+    assert.equal(countCandidateInput(workflow, preparedCandidateInputs[0]), 23)
   })
 
   it('runs Swift patch coverage on Linux without compiling Swift', async () => {
-    const workflow = await readWorkflow('native-contract-tests.yml')
+    const workflow = await readAllNativeWorkflows()
     const coverageJob = jobBlock(workflow, 'swift-patch-coverage')
 
     assert.match(coverageJob, /runs-on: ubuntu-latest/u)
@@ -228,7 +227,7 @@ describe('native contract workflow boundary', () => {
   })
 
   it('uses the exact native runner labels for Swift jobs', async () => {
-    const workflow = await readWorkflow('native-contract-tests.yml')
+    const workflow = await readAllNativeWorkflows()
     for (const job of [
       'periphery-swift-core',
       'periphery-swift-ui',
@@ -300,7 +299,7 @@ describe('native contract workflow boundary', () => {
   })
 
   it('checks out the public Vouchington producer without a deploy key', async () => {
-    const workflow = await readWorkflow('native-contract-tests.yml')
+    const workflow = await readAllNativeWorkflows()
     const action = await readAction('prepare-native-contract')
 
     assert.match(workflow, /pull_request:/u)
@@ -328,7 +327,7 @@ describe('native contract workflow boundary', () => {
   })
 
   it('stages the trusted contract before parity and artifact creation', async () => {
-    const producer = await readWorkflow('native-contract-tests.yml')
+    const producer = await readAllNativeWorkflows()
 
     assert.match(producer, /name: Install trusted Vouchington exporter dependencies/u)
     assert.match(
@@ -364,7 +363,7 @@ describe('native contract workflow boundary', () => {
   })
 
   it('executes only a producer commit that is pinned and merged to producer main', async () => {
-    const producer = jobBlock(await readWorkflow('native-contract-tests.yml'), 'produce')
+    const producer = jobBlock(await readAllNativeWorkflows(), 'produce')
 
     assert.match(producer, /id: pin\n\s+env:\n\s+GH_TOKEN: \$\{\{ github\.token \}\}/u)
     assert.match(producer, /scripts\/assert-pinned-commit-on-main\.mjs --config/u)
@@ -381,7 +380,7 @@ describe('native contract workflow boundary', () => {
   it('materializes generated localization from the verified artifact in every candidate job', async () => {
     const [action, workflow] = await Promise.all([
       readAction('prepare-native-contract'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
     ])
 
     assert.match(
@@ -399,7 +398,7 @@ describe('native contract workflow boundary', () => {
   it('restores a hash-keyed pnpm store for Vouchington and candidate installs', async () => {
     const [action, workflow] = await Promise.all([
       readAction('prepare-native-contract'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
     ])
     const cachePin = /actions\/cache@[a-f0-9]{40}(?=\s|$)/u
     assert.match(workflow, cachePin)
@@ -420,7 +419,7 @@ describe('native contract workflow boundary', () => {
   it('restores the job-scoped NuGet package cache for portable and MAUI jobs', async () => {
     const [action, workflow] = await Promise.all([
       readAction('prepare-native-contract'),
-      readWorkflow('native-contract-tests.yml'),
+      readAllNativeWorkflows(),
     ])
     const portable = jobBlock(workflow, 'dotnet-portable')
     const mauiTests = jobBlock(workflow, 'dotnet-maui-tests')
@@ -448,7 +447,7 @@ describe('native contract workflow boundary', () => {
     assert.doesNotMatch(maui, /path:.*voucha-dotnet-lock-scratch/u)
   })
   it('preserves exact run identities and exposes one aggregate Tests gate', async () => {
-    const workflow = await readWorkflow('native-contract-tests.yml')
+    const workflow = await readAllNativeWorkflows()
 
     assert.match(
       workflow,
@@ -466,7 +465,7 @@ describe('native contract workflow boundary', () => {
   })
 
   it('reports DTO fixture field drift in one advisory check outside the Tests gate', async () => {
-    const workflow = await readWorkflow('native-contract-tests.yml')
+    const workflow = await readAllNativeWorkflows()
     const dotnetJob = jobBlock(workflow, 'dotnet-portable')
     const swiftJob = jobBlock(workflow, 'test-swift-core')
     const parityJob = jobBlock(workflow, 'native-dto-fixture-parity')

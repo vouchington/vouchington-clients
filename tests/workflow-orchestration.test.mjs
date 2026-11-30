@@ -50,19 +50,22 @@ describe('event-driven CI orchestration', () => {
       workflow,
       / {2}tests:\n\s+name: Tests\n\s+if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}/u,
     )
+    // The route-gated .NET skips live in the .NET apps gate; the entry gate requires every caller.
+    assert.match(workflow, /all\(to_entries\[\]; \.value\.result == "success"\)/u)
+    const dotnetApps = await readWorkflow('native-dotnet-apps.yml')
     assert.match(
-      workflow,
+      dotnetApps,
       /all\(to_entries\[\] \| select\(\.key != "dotnet-maui" and \.key != "dotnet-windows-image-preview" and \.key != "dotnet-windows-language-model-surface" and \.key != "dotnet-windows-maui"\); \.value\.result == "success"\)/u,
     )
-    assert.ok(workflow.includes('((."dotnet-windows-image-preview".result == "success") or'))
+    assert.ok(dotnetApps.includes('((."dotnet-windows-image-preview".result == "success") or'))
     assert.ok(
-      workflow.includes(
+      dotnetApps.includes(
         '($route == "false" and ."dotnet-windows-image-preview".result == "skipped"))',
       ),
     )
     assert.match(
-      workflow,
-      /WINDOWS_IMAGE_PREVIEW_ROUTE: \$\{\{ needs\.verify\.outputs\.windows-image-preview \}\}/u,
+      dotnetApps,
+      /WINDOWS_IMAGE_PREVIEW_ROUTE: \$\{\{ inputs\.windows-image-preview \}\}/u,
     )
     assert.match(
       workflow,

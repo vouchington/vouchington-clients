@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { captureSpawn, writeBashExecutable } from './fixture-files.mjs'
+import { readNativeWorkflows, readReusableWorkflow } from './native-workflows.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
 const entrypoint = join(
@@ -96,10 +97,7 @@ test('android host entrypoint provisions Swift 6.3.3 and forwards planner argume
 test('planner, host-lock harness, and Android CI share the host entrypoint', async () => {
   const config = await readFile(join(repositoryRoot, '.no-mistakes.yml'), 'utf8')
   const harness = await readFile(join(repositoryRoot, 'swift-clients/tooling/harness.sh'), 'utf8')
-  const workflow = await readFile(
-    join(repositoryRoot, '.github/workflows/native-contract-tests.yml'),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   const workspace = await readFile(join(repositoryRoot, 'pnpm-workspace.yaml'), 'utf8')
   assert.match(
     config,
@@ -116,7 +114,9 @@ test('planner, host-lock harness, and Android CI share the host entrypoint', asy
     workflow,
     new RegExp(fullTargetCommand.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&').replace(/ /gu, '\\s+')),
   )
-  assert.doesNotMatch(workflow, /with-build-lock|with-host-lock/u)
+  for (const text of Object.values(readNativeWorkflows())) {
+    assert.doesNotMatch(text, /with-build-lock|with-host-lock/u)
+  }
 
   const planned = spawnSync(
     'pnpm',

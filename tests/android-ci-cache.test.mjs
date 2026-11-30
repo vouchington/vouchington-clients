@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 test('Android caches restore on all runs and save only completed trusted main phases', async () => {
-  const workflow = await readFile(
-    new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   const archives = await readFile(
     new URL('../.github/actions/prepare-android-archives/action.yml', import.meta.url),
     'utf8',
@@ -18,7 +16,7 @@ test('Android caches restore on all runs and save only completed trusted main ph
   const host = workflow
     .split('  test-swift-android-host:\n')[1]
     .split('  test-swift-android-cookie:\n')[0]
-  const coreJob = workflow.split('  build-android-core:\n')[1].split('  build-macos-app:\n')[0]
+  const coreJob = workflow.split('  build-android-core:\n')[1]
 
   assert.match(
     app,
@@ -37,7 +35,7 @@ test('Android caches restore on all runs and save only completed trusted main ph
     archives,
     /hashFiles\('candidate-clients\/swift-clients\/apps\/android\/tooling\/materialize-skip-sdk\.sh'\)/u,
   )
-  assert.doesNotMatch(archives, /hashFiles\([^\n]*native-contract-tests\.yml/u)
+  assert.doesNotMatch(archives, /hashFiles\([^\n]*native-[a-z-]+\.yml/u)
   assert.match(
     archives,
     /inputs\.host-only != 'true' && inputs\.save-cache == 'true' && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.archives\.outputs\.cache-hit != 'true'/u,
@@ -132,10 +130,7 @@ test('Android caches restore on all runs and save only completed trusted main ph
 })
 
 test('Android app job builds both APKs in one job without exact-run state handoffs', async () => {
-  const workflow = await readFile(
-    new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-    'utf8',
-  )
+  const workflow = readReusableWorkflow('native-android')
   const properties = await readFile(
     new URL('../swift-clients/apps/android/Android/gradle.properties', import.meta.url),
     'utf8',
@@ -143,7 +138,7 @@ test('Android app job builds both APKs in one job without exact-run state handof
   const app = workflow.split('  build-swift-android:\n')[1].split('  test-swift-android-libs:\n')[0]
   const required = workflow
     .split('  test-swift-android-cookie:\n')[1]
-    .split('  build-swift-ui-tests:\n')[0]
+    .split('  build-android-core:\n')[0]
   for (const removed of [
     'build-swift-android-dependency',
     'build-swift-android-native',
@@ -154,7 +149,8 @@ test('Android app job builds both APKs in one job without exact-run state handof
   ]) {
     assert.doesNotMatch(workflow, new RegExp(removed, 'u'))
   }
-  assert.match(app, /needs: verify\n/u)
+  // The group's caller job carries the `needs: verify` edge; inside the reusable workflow it is gone.
+  assert.doesNotMatch(app, /\n {4}needs:/u)
   assert.match(app, /ANDROID_BUILD_PHASE: app\n/u)
   assert.match(app, /VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST: '1'/u)
   assert.match(app, /timeout-minutes: 35\n/u)

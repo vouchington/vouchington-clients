@@ -2,20 +2,31 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { jobBlock } from './workflow-job-block.mjs'
+import {
+  jobIds,
+  nativeJobBlock as jobBlockOf,
+  nativeWorkflowFiles,
+  readAllNativeWorkflows,
+  readEntryWorkflow,
+  readWorkflowFile,
+} from './native-workflows.mjs'
 
 const read = name => readFile(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8')
-const [native, validate] = await Promise.all([
-  read('native-contract-tests.yml'),
-  read('validate.yml'),
-])
+const validate = await read('validate.yml')
+// `native` is the entry workflow; `allNative` also holds the reusable workflows it calls.
+const native = readEntryWorkflow()
+const allNative = readAllNativeWorkflows()
 const mergeGroupTrigger = /\n {2}merge_group:\n {4}types: \[checks_requested\]\n/u
 const pushOnlyMain = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-const jobsSection = native.slice(native.search(/^jobs:/mu))
-const jobs = [...jobsSection.matchAll(/^ {2}([a-z0-9-]+):$/gmu)].map(match => match[1])
-const header = name => jobBlock(native, name).split('\n    steps:')[0]
+// Caller jobs only forward to a reusable workflow; the jobs that do the work are the ones inside.
+const callers = new Set(jobIds(native).filter(name => jobBlockOf(name).includes('\n    uses: ./')))
+const jobs = nativeWorkflowFiles
+  .flatMap(file => jobIds(readWorkflowFile(file)))
+  .filter(name => !callers.has(name))
+const jobBlock = (_workflow, name) => jobBlockOf(name)
+const header = name => jobBlockOf(name).split('\n    steps:')[0]
 const stepBlock = (job, step) => {
-  const block = jobBlock(native, job)
+  const block = jobBlockOf(job)
   const start = block.indexOf(`- name: ${step}\n`)
   assert.notEqual(start, -1, `${job}: ${step}`)
   return block.slice(start).split(/\n {6}- /u)[0]
@@ -110,10 +121,13 @@ describe('merge queue CI (#705)', () => {
       'tests',
     )
     // These also skip on a docs-only change, because !cancelled() would otherwise run them after skipped needs.
-    for (const name of ['native-dto-fixture-parity', 'test-swift-android-cookie']) {
+    for (const [name, route] of [
+      ['native-dto-fixture-parity', 'needs.verify.outputs.docs-only'],
+      ['test-swift-android-cookie', 'inputs.docs-only'],
+    ]) {
       assert.ok(
         header(name).includes(
-          "if: ${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' }}",
+          `if: \${{ github.event_name != 'push' && !cancelled() && ${route} != 'true' }}`,
         ),
         name,
       )
@@ -149,7 +163,9 @@ describe('merge queue CI (#705)', () => {
   })
 
   it('saves caches only from a main push, never a merge group', () => {
-    const saves = native.split(/\n(?= {6}- )/u).filter(step => step.includes('actions/cache/save'))
+    const saves = allNative
+      .split(/\n(?= {6}- )/u)
+      .filter(step => step.includes('actions/cache/save'))
     assert.ok(saves.length >= 7)
     for (const step of saves) {
       assert.ok(
@@ -157,7 +173,7 @@ describe('merge queue CI (#705)', () => {
         step,
       )
     }
-    assert.doesNotMatch(native, /VOUCHA_SENTRY_[A-Z_]+: .*merge_group/u)
+    assert.doesNotMatch(allNative, /VOUCHA_SENTRY_[A-Z_]+: .*merge_group/u)
   })
 })
 
@@ -198,6 +214,8 @@ describe('warm jobs are a no-op when their cache is already warm', () => {
       assert.ok(probe.includes(input), input)
     }
     assert.doesNotMatch(probe, /github\.sha|run_id|CANDIDATE_REVISION/u)
+    // The marker must change when this job's own definition (now in its reusable workflow) does.
+    assert.ok(probe.includes('candidate-clients/.github/workflows/native-android.yml'))
     const save = later.find(step => step.includes('Save the built-source marker from main'))
     assert.ok(save.includes(pushOnlyMain))
     assert.ok(save.includes('key: ${{ steps.warm.outputs.cache-primary-key }}'))
@@ -208,7 +226,7 @@ describe('warm jobs are a no-op when their cache is already warm', () => {
   })
 
   it('probes the exact archive and Appium keys the jobs restore', () => {
-    const archives = native.match(
+    const archives = allNative.match(
       /path: ~\/\.cache\/voucha\/swift-android\/downloads\n\s+key: (.*)/u,
     )[1]
     const action = readFileSync(
@@ -216,8 +234,10 @@ describe('warm jobs are a no-op when their cache is already warm', () => {
       'utf8',
     )
     assert.ok(action.includes(`key: ${archives}`))
-    const appium = native.match(/path: \$\{\{ runner\.temp \}\}\/catalyst-appium\n\s+key: (.*)/u)[1]
-    assert.equal(native.split(`key: ${appium}`).length - 1, 2, 'probe and restore share one key')
+    const appium = allNative.match(
+      /path: \$\{\{ runner\.temp \}\}\/catalyst-appium\n\s+key: (.*)/u,
+    )[1]
+    assert.equal(allNative.split(`key: ${appium}`).length - 1, 2, 'probe and restore share one key')
   })
 
   it('lets the SwiftPM clones action skip the download on a warm main push only', () => {

@@ -93,7 +93,7 @@ events. Debug symbol upload stays out of the app build until a Sentry auth token
 
 CI builds the macOS app shell and compiles the generated iOS app for a generic iOS Simulator
 destination in `build-macos-app` and `build-ios-app` in
-`.github/workflows/native-contract-tests.yml`. The macOS job then requires a hosted GUI session
+`.github/workflows/native-apple-apps.yml`. The macOS job then requires a hosted GUI session
 and launches the ad-hoc signed app, with no Team ID and the launch-smoke entitlements, using
 `VouchaLaunchSmokeTests/LaunchSmokeTests/testLaunchRendersRootShell`,
 accepting only one passed test and no skips. The iOS arm64 test bundle is built once and reused.

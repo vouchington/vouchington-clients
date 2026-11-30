@@ -1,25 +1,22 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { jobBlock, stepBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
-const workflow = await readFile(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readReusableWorkflow('native-dotnet-apps')
 const rendered = jobBlock(workflow, 'dotnet-maui-tests')
 const app = jobBlock(workflow, 'dotnet-maui')
 const step = (job, name) => stepBlock(job, name, name)
 
 test('rendered pages and full Catalyst build run independently and both remain required', () => {
   for (const job of [rendered, app]) {
-    assert.match(job, /needs: verify\n/u)
+    assert.doesNotMatch(job, /\n {4}needs:/u)
     assert.match(job, /runs-on: macos-latest/u)
     assert.doesNotMatch(job, /matrix:|needs: \[|^    continue-on-error:/mu)
   }
   assert.match(rendered, /timeout-minutes: 10\n/u)
   assert.match(app, /timeout-minutes: 30\n/u)
-  const aggregate = jobBlock(workflow, 'tests')
+  const aggregate = jobBlock(workflow, 'dotnet-apps-gate')
   assert.match(aggregate, /- dotnet-maui-tests\n\s+- dotnet-maui\n/u)
   assert.match(aggregate, /- dotnet-catalyst-gui/u)
   for (const job of [rendered, app]) {
@@ -94,10 +91,8 @@ test('the app shard retains the original full Release Build, pinned tools and lo
 test('each shard independently verifies its candidate and tools, with no NuGet writes', () => {
   for (const job of [rendered, app]) {
     assert.ok(job.includes('uses: ./.github/actions/prepare-native-contract'))
-    assert.ok(job.includes('candidate-revision-sha: ${{ needs.verify.outputs.revision-sha }}'))
-    assert.ok(
-      job.includes('producer-run-attempt: ${{ needs.verify.outputs.contract-run-attempt }}'),
-    )
+    assert.ok(job.includes('candidate-revision-sha: ${{ inputs.revision-sha }}'))
+    assert.ok(job.includes('producer-run-attempt: ${{ inputs.contract-run-attempt }}'))
     assert.ok(job.includes('producer-run-id: ${{ github.run_id }}'))
     assert.ok(job.includes('uses: ./.github/actions/setup-mise-toolchain'))
     assert.ok(job.includes('client-root: candidate-clients'))

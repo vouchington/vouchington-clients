@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { jobBlock, stepBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 const jobs = [
   [
@@ -18,10 +18,7 @@ const jobs = [
 
 for (const [suffix, finalCheck, lock] of jobs) {
   test(`Windows ${suffix} restores existing keys and saves only a successful main miss`, async () => {
-    const workflow = await readFile(
-      new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-      'utf8',
-    )
+    const workflow = readReusableWorkflow('native-dotnet-apps')
     const job = jobBlock(workflow, `dotnet-windows-${suffix}`)
     const restore = `${stepBlock(job, 'Restore NuGet packages')}\n`
     const save = stepBlock(job, 'Save NuGet packages from main')

@@ -6,6 +6,7 @@ const windowsImagePreviewPaths = [
   '.github/actions/prepare-native-contract/action.yml',
   '.github/actions/setup-mise-toolchain/action.yml',
   '.github/workflows/native-contract-tests.yml',
+  '.github/workflows/native-dotnet-apps.yml',
   '.mise.toml',
   'docs/development/ci-runners.md',
   'docs/development/native-ci-test-placement.md',

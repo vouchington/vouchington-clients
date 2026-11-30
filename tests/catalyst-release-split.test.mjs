@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { jobBlock } from './workflow-job-block.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
-const workflow = readFileSync(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
-  'utf8',
-)
+const workflow = readReusableWorkflow('native-dotnet-apps')
 const release = jobBlock(workflow, 'dotnet-maui')
 const preflight = jobBlock(workflow, 'dotnet-catalyst-gui')
-const aggregate = jobBlock(workflow, 'tests')
+const aggregate = jobBlock(workflow, 'dotnet-apps-gate')
 
 test('the Release (AOT) Mac Catalyst build runs on merge_group only', () => {
   assert.match(release, /\n {4}if: \$\{\{ github\.event_name == 'merge_group' && /u)
@@ -20,7 +17,7 @@ test('the Release (AOT) Mac Catalyst build runs on merge_group only', () => {
 })
 
 test('the pull_request path builds Mac Catalyst as Debug without AOT', () => {
-  assert.match(preflight, /\n {4}if: \$\{\{ needs\.verify\.outputs\.docs-only != 'true' \}\}/u)
+  assert.match(preflight, /\n {4}if: \$\{\{ inputs\.docs-only != 'true' \}\}/u)
   const build = preflight.slice(preflight.indexOf('- name: Build the Debug app'))
   assert.match(build, /--configuration Debug --framework net10\.0-maccatalyst/u)
   assert.match(build, /if: \$\{\{ github\.event_name != 'push' \}\}/u)

@@ -4,7 +4,7 @@
 `Info.plist`, `project.yml`, entitlements, privacy manifest, export options, or `Resources/`; the
 `core` and `ui` package manifests and `Package.resolved` files; `generate.sh`; the Turnstile
 release-key tooling; this workflow; or the Sentry symbol workflow. Ordinary Swift source changes
-skip it because the macOS app smoke build in `native-contract-tests.yml` covers them. It has no
+skip it because the macOS app smoke build in `native-apple-apps.yml` covers them. It has no
 release-tag or merge-queue trigger, and the required checks are `validate` and `Tests`, so skipping
 it never blocks a merge.
 It generates the macOS project, archives a Release app with code signing disabled, exports

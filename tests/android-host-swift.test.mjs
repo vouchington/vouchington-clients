@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { captureSpawn, writeBashExecutable } from './fixture-files.mjs'
+import { readReusableWorkflow } from './native-workflows.mjs'
 
 const script = fileURLToPath(
   new URL('../swift-clients/apps/android/tooling/verify-android-host-swift.sh', import.meta.url),
 )
 const managedResolver = fileURLToPath(
   new URL('../swift-clients/apps/android/tooling/resolve-mise-swift-toolchain.sh', import.meta.url),
-)
-const workflowPath = fileURLToPath(
-  new URL('../.github/workflows/native-contract-tests.yml', import.meta.url),
 )
 
 async function fixture(t, { xcode = '26.6', swift = '6.3.3', swiftInsideXcode = true } = {}) {
@@ -67,10 +65,10 @@ test('requires the Xcode-selected host compiler and matching mise Swift', async 
   assert.equal(result.code, 0, result.stderr)
   assert.match(result.stdout, /Xcode Swift 6\.3\.3 and mise Swift 6\.3\.3/u)
 
-  const workflow = await readFile(workflowPath, 'utf8')
+  const workflow = readReusableWorkflow('native-android')
   const androidJob = workflow.slice(
     workflow.indexOf('  build-swift-android:'),
-    workflow.indexOf('  build-swift-ui-tests:'),
+    workflow.indexOf('  build-android-core:'),
   )
   assert.match(androidJob, /select-xcode\.sh 26\.6[\s\S]*?run-android-host-swift-tests\.sh/u)
   assert.doesNotMatch(androidJob, /DEVELOPER_DIR: \/Applications\/Xcode\.app/u)
