@@ -100,9 +100,14 @@ describe('native group routing', () => {
     )
   })
 
-  it('routes Apple app files to the Apple apps, plus the UI tests that read shared sources', () => {
-    assert.deepEqual(route(['swift-clients/apps/iOS/project.yml']), only('apple-apps'))
-    assert.deepEqual(route(['swift-clients/apps/macOS/Info.plist']), only('apple-apps'))
+  it('routes Apple app files to the Apple apps and the UI tests that read them', () => {
+    // LocalLLMPlatformWiringTests reads each platform's project.yml, Info.plist, and InfoPlist.strings.
+    for (const path of [
+      'swift-clients/apps/iOS/project.yml',
+      'swift-clients/apps/macOS/Info.plist',
+      'swift-clients/apps/iOS/Resources/en.lproj/InfoPlist.strings',
+    ])
+      assert.deepEqual(route([path]), only('swift-ui', 'apple-apps'), path)
     assert.deepEqual(
       route(['swift-clients/apps/shared-app/RootView.swift']),
       only('swift-ui', 'apple-apps'),

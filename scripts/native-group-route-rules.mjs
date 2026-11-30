@@ -106,18 +106,18 @@ export const routeRules = Object.freeze([
     ],
   },
   { groups: ['android'], paths: ['swift-clients/apps/android/'] },
-  // The UI tests read these app files as text (the *SourceTests files in swift-clients/ui/Tests).
+  // UI tests read Apple app files as text: *SourceTests read sources, and LocalLLMPlatformWiringTests
+  // builds apps/<platform>/{project.yml,Info.plist,Resources/...} paths, so route whole directories.
   {
     groups: ['swift-ui', 'apple-apps'],
     paths: [
-      'swift-clients/apps/iOS/Sources/',
-      'swift-clients/apps/macOS/Sources/',
+      'swift-clients/apps/iOS/',
+      'swift-clients/apps/macOS/',
       'swift-clients/apps/shared-app-tests/',
       'swift-clients/apps/shared-app/',
       'swift-clients/apps/shared-tests/',
     ],
   },
-  { groups: ['apple-apps'], paths: ['swift-clients/apps/iOS/', 'swift-clients/apps/macOS/'] },
   // select-xcode.sh picks Xcode for those jobs; the portable harness runs only in dotnet-portable.
   {
     groups: ['swift-ui', 'swift-periphery', 'android', 'dotnet-apps'],
