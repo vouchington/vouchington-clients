@@ -79,7 +79,7 @@ test('selects only an installed Swift binary inside the active mise root', async
   await writeFile(swiftDriver, "#!/bin/sh\nprintf 'Swift version 6.3.3 (swiftlang-6.3.3)\\n'\n")
   const wrongVersion = await run(toolchain, swift)
   assert.notEqual(wrongVersion.status, 0)
-  assert.match(wrongVersion.stderr, /requires Swift 6\.4\.0/u)
+  assert.match(wrongVersion.stderr, /requires swift ~\d+\.\d+\.\d+; found 6\.3\.3\./u)
 
   await rm(swift)
   await symlink(systemSwift, swift)

@@ -42,7 +42,6 @@ mise_version="$(mise --version 2>/dev/null | awk 'NR == 1 { print $1 }')"
   echo "mise $required_mise or newer required (the CI pin); found ${mise_version:-no version}. Run mise self-update." >&2
   exit 1
 }
-required_sdk="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sdk.version' "$root/global.json")"
 docker info --format '{{.OSType}}' | grep -Fxq linux || {
   echo 'A working Linux Docker daemon is required for pinned Swift tools and portable tests.' >&2
   exit 1
@@ -59,23 +58,11 @@ swift_bin="$(cd "$root" && mise which swift)" || {
   echo 'The mise-managed Swift toolchain is missing; run mise install from the repository root.' >&2
   exit 1
 }
-actual_sdk="$("$dotnet_bin" --version)"
-# shellcheck disable=SC2016
-node -e '
-  const [required, actual] = process.argv.slice(1).map(value => value.split(".").map(Number));
-  if (required.length !== 3 || actual.length !== 3 ||
-      actual[0] !== required[0] || actual[1] !== required[1] ||
-      Math.floor(actual[2] / 100) !== Math.floor(required[2] / 100) ||
-      actual[2] < required[2]) {
-    console.error(`global.json requires ${process.argv[1]} with latestPatch; found ${process.argv[2]}.`);
-    process.exit(1);
-  }
-' "$required_sdk" "$actual_sdk"
-actual_swift="$("$swift_bin" --version | awk 'NR == 1 { print $3 }')"
-[[ "$actual_swift" == 6.4 || "$actual_swift" == 6.4.0 ]] || {
-  echo "Swift 6.4.0 managed by mise is required; found ${actual_swift:-no Swift version}." >&2
-  exit 1
-}
+# shellcheck source=dev/lib/toolchain-range.sh
+# shellcheck disable=SC1091
+source "$root/dev/lib/toolchain-range.sh"
+toolchain_check dotnet "$root" "$("$dotnet_bin" --version)" || exit 1
+toolchain_check swift "$root" "$("$swift_bin" --version | awk 'NR == 1 { print $3 }')" || exit 1
 if [[ "$host_only" == false ]]; then
   [[ "$stage_root" == /* && -d "$stage_root" ]] || {
     echo '--stage-root must name an existing absolute complete native-contract stage.' >&2

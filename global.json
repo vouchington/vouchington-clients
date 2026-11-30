@@ -1,8 +1,8 @@
 {
   "sdk": {
     "version": "10.0.401",
-    "rollForward": "latestPatch",
+    "rollForward": "latestFeature",
     "workloadVersion": "10.0.401",
-    "errorMessage": "Voucha requires the .NET 10.0.401 SDK. Run mise install from the repository root and see dotnet-clients/README.md for local setup."
+    "errorMessage": "Voucha requires .NET SDK 10.0.401 or a later 10.0 SDK. Run mise install from the repository root and see dotnet-clients/README.md for local setup."
   }
 }

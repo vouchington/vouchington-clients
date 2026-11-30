@@ -7,7 +7,9 @@ require macOS. The [CI placement policy](native-ci-test-placement.md) explains t
 The host or machine profile must first provide Node.js 26+, pnpm 12, jq, Docker, and mise at or
 above the CI pin in [setup-mise](../../.github/actions/setup-mise/action.yml) (older mise releases
 refuse to install Swift without experimental mode; `mise self-update` fixes that). The repository's
-mise configuration selects .NET SDK 10.0.401 and Swift 6.4.0; `mise install` installs both. The root
+mise configuration pins .NET SDK 10.0.401 and Swift 6.4.0, and `mise install` installs both. The host
+checks also accept a later patch of the same minor (`~10.0.401` and `~6.4.0`; see
+[toolchain-range.sh](../../dev/lib/toolchain-range.sh)). The root
 [global.json](../../global.json) remains the .NET SDK and workload policy source. Linux builds only
 the portable solution, so the .NET harness turns off the workload resolver there, as the Linux CI
 jobs do, and a fresh SDK needs no `dotnet workload restore`.
