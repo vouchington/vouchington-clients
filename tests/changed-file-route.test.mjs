@@ -21,7 +21,7 @@ const native = await readFile(
 )
 
 // Runs a Windows MAUI route as the verify job would, with an isolated GITHUB_OUTPUT.
-function routeWindowsMaui({ repositoryRoot, base, revision, eventName, mergeGroupFallback }) {
+function routeWindowsMaui({ repositoryRoot, base, revision, eventName, fallback }) {
   const output = join(mkdtempSync(join(tmpdir(), 'changed-file-route-')), 'output')
   const previous = process.env.GITHUB_OUTPUT
   process.env.GITHUB_OUTPUT = output
@@ -33,7 +33,7 @@ function routeWindowsMaui({ repositoryRoot, base, revision, eventName, mergeGrou
       select: shouldRunWindowsMauiBuild,
       logLabel: 'Windows MAUI build changed-file route',
       outputKey: 'windows-maui',
-      ...(mergeGroupFallback === undefined ? {} : { mergeGroupFallback }),
+      ...(fallback === undefined ? {} : { fallback }),
     })
   } finally {
     if (previous === undefined) delete process.env.GITHUB_OUTPUT
@@ -125,22 +125,24 @@ describe('changed-file route helper', () => {
         revision: notesEntry,
         eventName,
         // A false fallback makes this pass only when the whole-ref diff succeeds.
-        mergeGroupFallback: false,
+        fallback: false,
       })
     assert.equal(route('merge_group'), 'windows-maui=true\n')
     assert.equal(route('pull_request'), 'windows-maui=false\n', 'pull requests keep base..head')
   })
 
-  it('fails safe to running Windows when a merge group diff cannot be computed', () => {
-    const queue = mergeQueueFixture('windows-queue-missing-')
-    const output = routeWindowsMaui({
-      repositoryRoot: queue.consumer(),
-      base: queue.base,
-      revision: 'b'.repeat(40),
-      eventName: 'merge_group',
+  for (const eventName of ['merge_group', 'pull_request', 'push']) {
+    it(`fails safe to running Windows when a ${eventName} diff cannot be computed`, () => {
+      const queue = mergeQueueFixture(`windows-route-missing-${eventName}-`)
+      const output = routeWindowsMaui({
+        repositoryRoot: queue.consumer(),
+        base: eventName === 'merge_group' ? queue.base : 'c'.repeat(40),
+        revision: 'b'.repeat(40),
+        eventName,
+      })
+      assert.equal(output, 'windows-maui=true\n')
     })
-    assert.equal(output, 'windows-maui=true\n')
-  })
+  }
 
   it('passes the event name to every Windows route step', () => {
     const verify = jobBlock(native, 'verify')
