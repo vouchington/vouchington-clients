@@ -41,6 +41,20 @@ export function mergeGroupChangedPaths({ repositoryRoot, revision, git = default
     .filter(Boolean)
 }
 
+// A pull request or push diff: fetch the base into the shallow checkout, then diff base..revision.
+function baseRevisionChangedPaths({ repositoryRoot, base, revision }) {
+  execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', base], {
+    cwd: repositoryRoot,
+    stdio: 'inherit',
+  })
+  return execFileSync('git', ['diff', '--no-renames', '--name-only', '-z', base, revision], {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(Boolean)
+}
+
 function writeRoute(logLabel, outputKey, selected, note = '') {
   console.log(`${logLabel}: ${outputKey}=${selected}${note}`)
   if (process.env.GITHUB_OUTPUT) {
@@ -48,44 +62,30 @@ function writeRoute(logLabel, outputKey, selected, note = '') {
   }
 }
 
-// `mergeGroupFallback` is the output written when a merge group's whole-ref diff cannot be
-// computed; it must be the value that runs the guarded jobs.
+// `fallback` is the output written when the diff cannot be computed (a missing base, or a
+// transient fetch refusal); it must be the value that runs the guarded jobs, so a routing failure
+// costs extra jobs instead of a red run.
 export function runChangedFileRoute({
   repositoryRoot,
   select,
   logLabel,
   outputKey,
-  mergeGroupFallback = true,
+  fallback = true,
   eventName = process.env.EVENT_NAME,
   argv = process.argv,
 }) {
   const [, , baseArgument, revisionArgument] = argv
   const base = requireFullCommitSha(baseArgument, 'base SHA')
   const revision = requireFullCommitSha(revisionArgument, 'revision SHA')
-  if (eventName === 'merge_group') {
-    let changed
-    try {
-      changed = mergeGroupChangedPaths({ repositoryRoot, revision })
-    } catch (error) {
-      writeRoute(logLabel, outputKey, mergeGroupFallback, ` (diff unavailable: ${error.message})`)
-      return
-    }
-    writeRoute(logLabel, outputKey, select(changed))
+  let changed
+  try {
+    changed =
+      eventName === 'merge_group'
+        ? mergeGroupChangedPaths({ repositoryRoot, revision })
+        : baseRevisionChangedPaths({ repositoryRoot, base, revision })
+  } catch (error) {
+    writeRoute(logLabel, outputKey, fallback, ` (diff unavailable: ${error.message})`)
     return
   }
-  execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', base], {
-    cwd: repositoryRoot,
-    stdio: 'inherit',
-  })
-  const changed = execFileSync(
-    'git',
-    ['diff', '--no-renames', '--name-only', '-z', base, revision],
-    {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-    },
-  )
-    .split('\0')
-    .filter(Boolean)
   writeRoute(logLabel, outputKey, select(changed))
 }
