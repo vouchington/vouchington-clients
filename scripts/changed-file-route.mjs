@@ -55,16 +55,22 @@ function baseRevisionChangedPaths({ repositoryRoot, base, revision }) {
     .filter(Boolean)
 }
 
-function writeRoute(logLabel, outputKey, selected, note = '') {
-  console.log(`${logLabel}: ${outputKey}=${selected}${note}`)
+export function writeRoute(logLabel, outputs, note = '') {
+  const entries = Object.entries(outputs)
+  console.log(`${logLabel}: ${entries.map(([key, value]) => `${key}=${value}`).join(' ')}${note}`)
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `${outputKey}=${selected}\n`)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      entries.map(([key, value]) => `${key}=${value}\n`).join(''),
+    )
   }
 }
 
 // `fallback` is the output written when the diff cannot be computed (a missing base, or a
 // transient fetch refusal); it must be the value that runs the guarded jobs, so a routing failure
-// costs extra jobs instead of a red run.
+// costs extra jobs instead of a red run. A route with one output sets `outputKey` and a boolean
+// `select`; a route with several returns an object of outputs from `select` and sets `fallback` to
+// the object written when the diff cannot be computed.
 export function runChangedFileRoute({
   repositoryRoot,
   select,
@@ -84,8 +90,13 @@ export function runChangedFileRoute({
         ? mergeGroupChangedPaths({ repositoryRoot, revision })
         : baseRevisionChangedPaths({ repositoryRoot, base, revision })
   } catch (error) {
-    writeRoute(logLabel, outputKey, fallback, ` (diff unavailable: ${error.message})`)
+    writeRoute(
+      logLabel,
+      typeof fallback === 'object' ? fallback : { [outputKey]: fallback },
+      ` (diff unavailable: ${error.message})`,
+    )
     return
   }
-  writeRoute(logLabel, outputKey, select(changed))
+  const selected = select(changed)
+  writeRoute(logLabel, typeof selected === 'object' ? selected : { [outputKey]: selected })
 }

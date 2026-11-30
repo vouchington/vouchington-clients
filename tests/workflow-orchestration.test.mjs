@@ -50,8 +50,12 @@ describe('event-driven CI orchestration', () => {
       workflow,
       / {2}tests:\n\s+name: Tests\n\s+if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}/u,
     )
-    // The route-gated .NET skips live in the .NET apps gate; the entry gate requires every caller.
-    assert.match(workflow, /all\(to_entries\[\]; \.value\.result == "success"\)/u)
+    // The route-gated .NET skips live in the .NET apps gate; the entry gate requires every need to
+    // succeed, except a platform caller skipped by its own false route output.
+    assert.match(
+      workflow,
+      /all\(to_entries\[\];\n\s+\.value\.result == "success" or\n\s+\(\.value\.result == "skipped" and\n\s+\(\$routed\[\.key\] \/\/ null\) != null and\n\s+\$routes\[\$routed\[\.key\]\] == "false"\)\)/u,
+    )
     const dotnetApps = await readWorkflow('native-dotnet-apps.yml')
     assert.match(
       dotnetApps,

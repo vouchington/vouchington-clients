@@ -230,6 +230,11 @@ jobs:
       windows-image-preview: ${{ steps.windows-image-preview-route.outputs.windows-image-preview }}
       windows-language-model-surface: ${{ steps.windows-language-model-surface-route.outputs.windows-language-model-surface }}
       windows-maui: ${{ steps.windows-maui-route.outputs.windows-maui }}
+      route-swift-ui: ${{ steps.native-group-route.outputs.route-swift-ui }}
+      route-swift-periphery: ${{ steps.native-group-route.outputs.route-swift-periphery }}
+      route-android: ${{ steps.native-group-route.outputs.route-android }}
+      route-apple-apps: ${{ steps.native-group-route.outputs.route-apple-apps }}
+      route-dotnet-apps: ${{ steps.native-group-route.outputs.route-dotnet-apps }}
       docs-only: ${{ contains(fromJSON('["pull_request","merge_group"]'), github.event_name) && steps.docs-only-route.outputs.docs-only == 'true' }}
     steps:
       - name: Check out consumer tooling
@@ -373,6 +378,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REVISION_SHA: ${{ steps.identity.outputs.revision_sha }}
         run: node scripts/windows-language-model-surface-routing.mjs "$BASE_SHA" "$REVISION_SHA"
+      - name: Route native platform groups from the exact candidate diff
+        id: native-group-route
+        working-directory: candidate-clients
+        env:
+          BASE_SHA: ${{ steps.identity.outputs.base_sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          REVISION_SHA: ${{ steps.identity.outputs.revision_sha }}
+        run: node scripts/native-group-routing.mjs "$BASE_SHA" "$REVISION_SHA"
   dotnet-portable:
     name: .NET portable
     needs: verify
@@ -478,6 +491,7 @@ jobs:
           results-dir: ${{ github.workspace }}/candidate-clients/dotnet-clients/TestResults/core
   swift-periphery:
     needs: verify
+    if: ${{ needs.verify.outputs.route-swift-periphery == 'true' }}
     uses: ./.github/workflows/native-swift-periphery.yml
     permissions:
       actions: read
@@ -592,6 +606,7 @@ jobs:
           head-sha: ${{ needs.verify.outputs.revision-sha }}
   android:
     needs: verify
+    if: ${{ needs.verify.outputs.route-android == 'true' }}
     uses: ./.github/workflows/native-android.yml
     permissions:
       actions: read
@@ -603,6 +618,7 @@ jobs:
       verify-result: ${{ needs.verify.result }}
   swift-ui:
     needs: verify
+    if: ${{ needs.verify.outputs.route-swift-ui == 'true' }}
     uses: ./.github/workflows/native-swift-ui.yml
     permissions:
       actions: read
@@ -614,7 +630,7 @@ jobs:
       revision-sha: ${{ needs.verify.outputs.revision-sha }}
   swift-patch-coverage:
     name: Swift patch coverage
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ github.event_name != 'push' && needs.verify.outputs.route-swift-ui == 'true' }}
     needs: [verify, test-swift-core, swift-ui]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -648,6 +664,7 @@ jobs:
         run: pnpm run coverage:swift
   apple-apps:
     needs: verify
+    if: ${{ needs.verify.outputs.route-apple-apps == 'true' }}
     uses: ./.github/workflows/native-apple-apps.yml
     permissions:
       actions: read
@@ -658,6 +675,7 @@ jobs:
       revision-sha: ${{ needs.verify.outputs.revision-sha }}
   dotnet-apps:
     needs: verify
+    if: ${{ needs.verify.outputs.route-dotnet-apps == 'true' }}
     uses: ./.github/workflows/native-dotnet-apps.yml
     permissions:
       actions: read
@@ -717,10 +735,23 @@ jobs:
         run: |
           set -euo pipefail
           jq -e --arg docs "$DOCS_ONLY_ROUTE" '
+            (.verify.outputs // {}) as $routes |
+            {
+              "swift-ui": "route-swift-ui",
+              "swift-periphery": "route-swift-periphery",
+              "android": "route-android",
+              "apple-apps": "route-apple-apps",
+              "dotnet-apps": "route-dotnet-apps",
+              "swift-patch-coverage": "route-swift-ui"
+            } as $routed |
             if $docs == "true" then
               (.produce.result == "success") and (.verify.result == "success") and
               all(to_entries[]; .value.result == "success" or .value.result == "skipped")
             else
-              all(to_entries[]; .value.result == "success")
+              all(to_entries[];
+                .value.result == "success" or
+                (.value.result == "skipped" and
+                  ($routed[.key] // null) != null and
+                  $routes[$routed[.key]] == "false"))
             end
           ' <<<"$NEEDS_JSON"
