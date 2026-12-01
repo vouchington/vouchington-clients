@@ -37,11 +37,11 @@ test_plan:
       triggers:
         - name: contract-config
           paths: [contracts/**]
-      projects:
-        swift-clients:
-          - core/Package.swift
-          - ui/Package.swift
-          - apps/android/Package.swift
+        - name: swift-clients
+          paths:
+            - swift-clients/core/Package.swift
+            - swift-clients/ui/Package.swift
+            - swift-clients/apps/android/Package.swift
     environments:
       prePush:
         groups:
@@ -56,19 +56,19 @@ test_plan:
       triggers:
         - name: contract-config
           paths: [contracts/**, global.json]
-      projects:
-        dotnet-clients:
-          - Voucha.DotNet.sln
-          - src/Voucha.Client.Core/Voucha.Client.Core.csproj
-          - src/Voucha.Client.App/Voucha.Client.App.csproj
-          - tests/Voucha.Client.Core.Tests/Voucha.Client.Core.Tests.csproj
-          - tests/Voucha.Client.App.Tests/Voucha.Client.App.Tests.csproj
-          - tests/Voucha.Client.WindowsImagePreview.Tests/Voucha.Client.WindowsImagePreview.Tests.csproj
-          - tests/Voucha.Client.WindowsLanguageModelSurface.Tests/Voucha.Client.WindowsLanguageModelSurface.Tests.csproj
-          - NuGet.config
-          - Directory.Build.props
-          - Directory.Build.targets
-          - Directory.Packages.props
+        - name: dotnet-clients
+          paths:
+            - dotnet-clients/Voucha.DotNet.sln
+            - dotnet-clients/src/Voucha.Client.Core/Voucha.Client.Core.csproj
+            - dotnet-clients/src/Voucha.Client.App/Voucha.Client.App.csproj
+            - dotnet-clients/tests/Voucha.Client.Core.Tests/Voucha.Client.Core.Tests.csproj
+            - dotnet-clients/tests/Voucha.Client.App.Tests/Voucha.Client.App.Tests.csproj
+            - dotnet-clients/tests/Voucha.Client.WindowsImagePreview.Tests/Voucha.Client.WindowsImagePreview.Tests.csproj
+            - dotnet-clients/tests/Voucha.Client.WindowsLanguageModelSurface.Tests/Voucha.Client.WindowsLanguageModelSurface.Tests.csproj
+            - dotnet-clients/NuGet.config
+            - dotnet-clients/Directory.Build.props
+            - dotnet-clients/Directory.Build.targets
+            - dotnet-clients/Directory.Packages.props
     environments:
       prePush:
         groups:
