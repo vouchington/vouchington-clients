@@ -1,13 +1,14 @@
 import Foundation
 import VouchaAPI
+@testable import VouchaFeatures
 import VouchaModels
 
-/// The browser callback is supplied by the Apple app, keeping presentation in the app layer.
+/// Exercises the retired browser grant flow with a test-supplied browser callback.
 @MainActor
-public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
-    public enum Failure: Error { case accountMismatch, invalidToolCatalog, accountClearingUnavailable }
+final class NativeChatMCPNetworkService: NativeChatMCPServicing {
+    enum Failure: Error { case accountMismatch, accountClearingUnavailable }
 
-    public typealias BrowserCode = @MainActor (MemberMCPOAuthRequest, AnyObject?) async throws -> String
+    typealias BrowserCode = @MainActor (MemberMCPOAuthRequest, AnyObject?) async throws -> String
 
     private struct Context {
         let accountId: String
@@ -30,7 +31,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     private var pendingDisconnect: Task<Void, Error>?
     private var pendingDisconnectId = 0
 
-    public init(
+    init(
         siteOrigin: URL,
         app: MemberMCPApp,
         tokenStore: any MemberMCPOAuthTokenStore,
@@ -47,7 +48,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         discovery = try MemberMCPOAuthDiscovery(siteOrigin: siteOrigin, protocolClasses: protocolClasses)
     }
 
-    public func connect(accountId: String, presentationWindow: AnyObject?) async throws -> DecodedJSONValue {
+    func connect(accountId: String, presentationWindow: AnyObject?) async throws -> DecodedJSONValue {
         if let pendingDisconnect { try await pendingDisconnect.value }
         try Task.checkCancellation()
         guard activeAccountId == nil || activeAccountId == accountId else { throw Failure.accountMismatch }
@@ -69,7 +70,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     }
 
     /// An explicit consent request always opens the browser, even with a valid existing grant.
-    public func authorize(
+    func authorize(
         accountId: String, scope: String, presentationWindow: AnyObject?
     ) async throws -> DecodedJSONValue {
         if let pendingDisconnect { try await pendingDisconnect.value }
@@ -91,7 +92,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         return try await listAllTools(current.authorized, accountId: accountId, generation: expectedGeneration)
     }
 
-    public func refreshTools(accountId: String) async throws -> DecodedJSONValue {
+    func refreshTools(accountId: String) async throws -> DecodedJSONValue {
         guard let context, context.accountId == accountId else { throw Failure.accountMismatch }
         let expectedGeneration = generation
         let tools = try await listAllTools(context.authorized, accountId: accountId, generation: expectedGeneration)
@@ -99,7 +100,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         return tools
     }
 
-    public func disconnect(accountId: String) async throws {
+    func disconnect(accountId: String) async throws {
         guard activeAccountId == nil || activeAccountId == accountId else { return }
         let previousDisconnect = pendingDisconnect
         generation += 1
@@ -163,7 +164,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     private func listAllTools(
         _ authorized: MemberMCPAuthorizedClient, accountId: String, generation: Int
     ) async throws -> DecodedJSONValue {
-        try await NativeChatMCPToolCatalog.listAll(authorized: authorized) {
+        try await NativeChatMCPToolCatalog.listAll(page: { try await authorized.listTools(cursor: $0) }) {
             try self.assertCurrent(accountId, generation: generation)
         }
     }
@@ -186,7 +187,7 @@ private extension NativeChatMCPNetworkService {
     }
 }
 
-public extension NativeChatMCPNetworkService {
+extension NativeChatMCPNetworkService {
     func callTool(
         accountId: String, name: String, arguments: DecodedJSONObject
     ) async throws -> MemberMCPClient.ToolResult {
