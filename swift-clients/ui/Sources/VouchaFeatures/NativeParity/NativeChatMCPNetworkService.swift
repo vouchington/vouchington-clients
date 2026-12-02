@@ -1,14 +1,13 @@
 import Foundation
 import VouchaAPI
-@testable import VouchaFeatures
 import VouchaModels
 
-/// Exercises the retired browser grant flow with a test-supplied browser callback.
+/// The browser callback is supplied by the Apple app, keeping presentation in the app layer.
 @MainActor
-final class NativeChatMCPNetworkService: NativeChatMCPServicing {
-    enum Failure: Error { case accountMismatch, accountClearingUnavailable }
+public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
+    public enum Failure: Error { case accountMismatch, invalidToolCatalog, accountClearingUnavailable }
 
-    typealias BrowserCode = @MainActor (MemberMCPOAuthRequest, AnyObject?) async throws -> String
+    public typealias BrowserCode = @MainActor (MemberMCPOAuthRequest, AnyObject?) async throws -> String
 
     private struct Context {
         let accountId: String
@@ -31,7 +30,7 @@ final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     private var pendingDisconnect: Task<Void, Error>?
     private var pendingDisconnectId = 0
 
-    init(
+    public init(
         siteOrigin: URL,
         app: MemberMCPApp,
         tokenStore: any MemberMCPOAuthTokenStore,
@@ -48,7 +47,7 @@ final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         discovery = try MemberMCPOAuthDiscovery(siteOrigin: siteOrigin, protocolClasses: protocolClasses)
     }
 
-    func connect(accountId: String, presentationWindow: AnyObject?) async throws -> DecodedJSONValue {
+    public func connect(accountId: String, presentationWindow: AnyObject?) async throws -> DecodedJSONValue {
         if let pendingDisconnect { try await pendingDisconnect.value }
         try Task.checkCancellation()
         guard activeAccountId == nil || activeAccountId == accountId else { throw Failure.accountMismatch }
@@ -70,7 +69,7 @@ final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     }
 
     /// An explicit consent request always opens the browser, even with a valid existing grant.
-    func authorize(
+    public func authorize(
         accountId: String, scope: String, presentationWindow: AnyObject?
     ) async throws -> DecodedJSONValue {
         if let pendingDisconnect { try await pendingDisconnect.value }
@@ -92,7 +91,7 @@ final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         return try await listAllTools(current.authorized, accountId: accountId, generation: expectedGeneration)
     }
 
-    func refreshTools(accountId: String) async throws -> DecodedJSONValue {
+    public func refreshTools(accountId: String) async throws -> DecodedJSONValue {
         guard let context, context.accountId == accountId else { throw Failure.accountMismatch }
         let expectedGeneration = generation
         let tools = try await listAllTools(context.authorized, accountId: accountId, generation: expectedGeneration)
@@ -100,7 +99,7 @@ final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         return tools
     }
 
-    func disconnect(accountId: String) async throws {
+    public func disconnect(accountId: String) async throws {
         guard activeAccountId == nil || activeAccountId == accountId else { return }
         let previousDisconnect = pendingDisconnect
         generation += 1
@@ -164,7 +163,7 @@ final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     private func listAllTools(
         _ authorized: MemberMCPAuthorizedClient, accountId: String, generation: Int
     ) async throws -> DecodedJSONValue {
-        try await NativeChatMCPToolCatalog.listAll(page: { try await authorized.listTools(cursor: $0) }) {
+        try await NativeChatMCPToolCatalog.listAll(authorized: authorized) {
             try self.assertCurrent(accountId, generation: generation)
         }
     }
@@ -187,7 +186,7 @@ private extension NativeChatMCPNetworkService {
     }
 }
 
-extension NativeChatMCPNetworkService {
+public extension NativeChatMCPNetworkService {
     func callTool(
         accountId: String, name: String, arguments: DecodedJSONObject
     ) async throws -> MemberMCPClient.ToolResult {

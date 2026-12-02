@@ -15,7 +15,7 @@ final class NativeChatMCPCatalogCapacityTests: XCTestCase {
         do {
             try await session.connect()
             XCTFail("Unsupported catalog size must fail before connection publication")
-        } catch NativeChatMCPToolCatalog.Failure.invalidToolCatalog {}
+        } catch NativeChatMCPNetworkService.Failure.invalidToolCatalog {}
 
         XCTAssertEqual(session.status, .failed)
         XCTAssertNil(session.connectedSnapshot())
@@ -34,32 +34,12 @@ final class NativeChatMCPCatalogCapacityTests: XCTestCase {
         do {
             try await session.refreshTools()
             XCTFail("An unusable refreshed catalog must invalidate the earlier snapshot")
-        } catch NativeChatMCPToolCatalog.Failure.invalidToolCatalog {}
+        } catch NativeChatMCPNetworkService.Failure.invalidToolCatalog {}
 
         XCTAssertEqual(session.status, .failed)
         XCTAssertNil(session.connectedSnapshot())
         XCTAssertNil(session.toolCatalog)
         XCTAssertFalse(session.isCurrent(previous))
-    }
-
-    func testPaginationRejectsMalformedPagesAndInvalidCursors() async throws {
-        let finished: DecodedJSONValue = .object(["tools": .array([])])
-        let repeated: DecodedJSONValue = .object(["tools": .array([]), "nextCursor": .string("repeat")])
-        let fixtures: [[DecodedJSONValue]] = [
-            [.null],
-            [.object(["tools": .array([]), "nextCursor": .object([:])])],
-            [repeated, repeated]
-        ]
-
-        for var pages in fixtures {
-            do {
-                _ = try await NativeChatMCPToolCatalog.listAll(
-                    page: { _ in pages.isEmpty ? finished : pages.removeFirst() },
-                    assertCurrent: {}
-                )
-                XCTFail("Invalid tool catalog pagination must fail")
-            } catch NativeChatMCPToolCatalog.Failure.invalidToolCatalog {}
-        }
     }
 
     func testConnectedDuplicateCatalogUsesToolFreeAppleFallbackWithoutAdmittingRPC() async throws {

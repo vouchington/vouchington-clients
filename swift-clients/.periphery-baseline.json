@@ -267,6 +267,7 @@
       "s:14VouchaFeatures26NativeReviewQueueViewModelC9endCursorSSSgvp",
       "s:14VouchaFeatures26NotificationsListViewModelC20canAutomaticallyLoadSbvp",
       "s:14VouchaFeatures27HouseholdInvitationsSurfaceV9viewModel10onAcceptedAcA0cd4ViewG0C_yyYactcfc",
+      "s:14VouchaFeatures27NativeChatMCPNetworkServiceC10siteOrigin3app10tokenStore11browserCode15protocolClasses3nowAC10Foundation3URLV_0A3API12MemberMCPAppOAM0t13MCPOAuthTokenK0_pSSAM0tV7RequestV_yXlSgtYaKScMYccSayyXlXpGSgAJ4DateVyYbctKcfc",
       "s:14VouchaFeatures27NativeGenericEntityEnvelopeV",
       "s:14VouchaFeatures27NativeReferralProgramChoiceV4slugSSvp",
       "s:14VouchaFeatures27NativeRouteSurfaceViewModelC18bookmarkedFeedPathySSAA0c3RssI7SummaryVFZ",
@@ -954,6 +955,9 @@
       "s:e:s:12VouchaModels15ChatStreamEventO0A3APIE10isTerminal33_53069A2C5F18323C079AB4DA0029685ALLSbvp-VouchaAPI",
       "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures",
       "s:s22KeyedDecodingContainerV9VouchaAPIE22decodeRequiredNullable33_22838F5D4341AEA9D5B25F8059957050LL_6forKeyqd__Sgqd__m_xtKSeRd__lF"
+    ],
+    "Retired browser MCP adapter retained for existing tests. Separating its legacy OAuth dependencies from live sign-out cleanup is tracked in #858.": [
+      "s:14VouchaFeatures27NativeChatMCPNetworkServiceC10siteOrigin3app10tokenStore11browserCode15protocolClasses3nowAC10Foundation3URLV_0A3API12MemberMCPAppOAM0t13MCPOAuthTokenK0_pSSAM0tV7RequestV_yXlSgtYaKScMYccSayyXlXpGSgAJ4DateVyYbctKcfc"
     ],
     "Shared Apple app wiring includes platform-specific callbacks and SwiftUI entry points. Verify across macOS and iOS before removal.": [
       "import-VouchaAuth-swift-clients/apps/macOS/Sources/VouchaApp.swift:3:1",

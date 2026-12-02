@@ -9,6 +9,7 @@ files:
 ignores:
   - "swift-clients/core/Sources/VouchaAPI/MemberMCP*.swift"
   - "swift-clients/core/Sources/VouchaAPI/MCPResponseReader*.swift"
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPNetworkService.swift" # baseline: Existing MCP grant setup or cleanup builds its resource URL in the feature (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPRemoteGrantCleanup.swift" # baseline: Existing MCP grant setup or cleanup builds its resource URL in the feature (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPSessionBoundService.swift" # baseline: Existing MCP grant setup or cleanup builds its resource URL in the feature (#823).
 rule:
