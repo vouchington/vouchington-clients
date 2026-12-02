@@ -1,10 +1,11 @@
 # Native transport and Keychain threat model
 
 This proposal covers [#62](https://github.com/vouchington/vouchington-clients/issues/62) and
-[#63](https://github.com/vouchington/vouchington-clients/issues/63). Keep normal server trust and
-prompt-free access for existing app flows. Defer Swift API pinning and local-model user presence.
-Reject Catalyst plist pinning, the obsolete Certificate Transparency switch, and user presence
-for the App Attest identifier. Each recommendation is open for owner decision.
+[#63](https://github.com/vouchington/vouchington-clients/issues/63).
+
+**User:** deferred all five decisions on 2026-12-01; revisit if the threat model changes
+
+The recommendations below are starting points for that revisit.
 
 ## Swift iOS and macOS ATS pinning
 
