@@ -83,14 +83,15 @@ public sealed partial class ModerationReportsPage
       row.Children.Add(ActionButton(UiMessageKey.NativeSwiftModerationReportsReview, () => viewModel.ReviewAsync(report.Id)));
       row.Children.Add(ActionButton(UiMessageKey.NativeSwiftModerationReportsDismiss, () => viewModel.DismissAsync(report.Id)));
     }
-    var rerun = ActionButton(UiMessageKey.NativeSwiftModerationReportsRerunJudgement, () => viewModel.RerunJudgementAsync(report.Id));
+    var rerun = ActionButton(UiMessageKey.NativeSwiftModerationReportsRerunJudgement,
+        () => viewModel.RerunJudgementAsync(report.Id, JudgementToken));
     rerun.IsEnabled &= !viewModel.IsJudgementPending(report.Id);
     row.Children.Add(rerun);
     if (viewModel.IsJudgementPending(report.Id))
     {
       row.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftModerationReportsPending));
       var refresh = ActionButton(UiMessageKey.NativeDotnetCommonRefresh,
-          () => viewModel.RefreshPendingJudgementAsync(report.Id));
+          () => viewModel.RefreshPendingJudgementAsync(report.Id, JudgementToken));
       refresh.IsEnabled &= viewModel.HasAdmittedJudgementRun(report.Id);
       row.Children.Add(refresh);
     }
@@ -143,6 +144,7 @@ public sealed partial class ModerationReportsPage
     {
       button.IsEnabled = false;
       try { await action().ConfigureAwait(true); }
+      catch (OperationCanceledException) { }
       finally
       {
         RenderQueue();

@@ -8,10 +8,16 @@
     x:DataType="moderation:ReviewQueueViewModel"
     Title="{DynamicResource native.dotnet.moderation.reviewQueue}">
     <Grid RowDefinitions="Auto,*" Padding="20" RowSpacing="12">
-        <Border AutomationId="review-queue-error" Padding="12" BackgroundColor="#FEF2F2" Stroke="#FCA5A5" IsVisible="{Binding HasError}">
-            <Border.StrokeShape><RoundRectangle CornerRadius="8" /></Border.StrokeShape>
-            <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" />
-        </Border>
+        <VerticalStackLayout Spacing="8">
+            <Border AutomationId="review-queue-error" Padding="12" BackgroundColor="#FEF2F2" Stroke="#FCA5A5" IsVisible="{Binding HasError}">
+                <Border.StrokeShape><RoundRectangle CornerRadius="8" /></Border.StrokeShape>
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" />
+            </Border>
+            <Label AutomationId="review-queue-exposure-count"
+                   Text="{Binding ExposureReviewedCount}"
+                   IsVisible="{Binding HasExposureReviewedCount}"
+                   Style="{StaticResource Metadata}" />
+        </VerticalStackLayout>
         <Grid Grid.Row="1">
             <RefreshView IsRefreshing="{Binding IsRefreshing}" Refreshing="OnRefreshing">
                 <CollectionView

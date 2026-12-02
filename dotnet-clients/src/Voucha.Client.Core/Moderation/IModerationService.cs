@@ -12,6 +12,8 @@ public interface IModerationService
 
   Task<ModerationReportResolutionResponse> ResolveReportAsync(string reportId, ModerationReportResolution status, CancellationToken cancellationToken = default);
 
+  Task<ModerationReportDetailResponse> GetReportAsync(string reportId, CancellationToken cancellationToken = default);
+
   Task<ModerationReportJudgementResponse> RerunReportJudgementAsync(string reportId, CancellationToken cancellationToken = default);
 
   Task<ModerationReportJudgementRunResponse> GetReportJudgementRunAsync(string reportId, string runId, CancellationToken cancellationToken = default);

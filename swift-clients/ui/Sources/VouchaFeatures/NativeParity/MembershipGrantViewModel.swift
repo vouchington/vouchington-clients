@@ -127,6 +127,9 @@ final class MembershipGrantViewModel {
     }
 
     private func grantFailureMessage(for error: Error) -> UiVerbatimText {
+        if (error as? VouchaError)?.apiCode == "MEMBERSHIP_GRANT_LIMIT_REACHED" {
+            return .message(.sharedMembershipGrantLimit)
+        }
         guard let apiError = error as? VouchaError,
               case let .apiMessage(statusCode, _, message) = apiError,
               (400 ..< 500).contains(statusCode),

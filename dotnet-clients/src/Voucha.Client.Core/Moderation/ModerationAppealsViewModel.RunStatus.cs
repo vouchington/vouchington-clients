@@ -27,9 +27,10 @@ public sealed partial class ModerationAppealsViewModel
 
   // A failed or expired exact run is recorded on the visible row before its admission is released,
   // so the status copy never falls back to the previous run's snapshot.
-  private void RecordObservedRunEnd(string appealId, ModerationAppealResolutionDraftRunResponse run)
+  private void RecordObservedRunEnd(string appealId, ModerationAppealResolutionDraftRunResponse run, AppealAIRerunAdmissionStore.Admission admission)
   {
-    var updated = Appeals.Select(item => item.Id == appealId
+    var updated = Appeals.Select(item => item.Id == appealId && (item.AiDraftRequestedRunId == run.RunId ||
+            item.AiDraftRequestedRunId == admission.BaselineRunId)
         ? item with { AiDraftRequestedRunId = run.RunId, AiDraftRequestedRunStatus = run.Status }
         : item).ToList();
     Appeals = updated;

@@ -18,6 +18,10 @@ struct NativeReviewQueueSurface: View {
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("review-queue-error")
             }
+            if let reviewedCount = viewModel.exposureReviewedCount {
+                Text(UiMessages.string(reviewedCount, locale: nativeUiLocale))
+                    .foregroundStyle(.secondary)
+            }
             content
             if viewModel.state == .loaded || viewModel.state == .empty {
                 controls

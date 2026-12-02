@@ -6,18 +6,22 @@ import VouchaModels
 extension StaffModerationReportCard {
     @ViewBuilder
     var judgement: some View {
-        if let judgement = report.judgement {
+        let saved = viewModel.savedJudgements[report.id]
+        let listed = report.judgement
+        if let action = saved?.recommendedAction ?? listed?.recommendedAction,
+           let internalResponse = saved?.internalResponse ?? listed?.internalResponse,
+           let publicResponse = saved?.publicResponse ?? listed?.publicResponse {
             VStack(alignment: .leading) {
                 Text(UiMessages.string(
                     .nativeSwiftModerationReportsAiJudgement,
-                    parameters: ["action": judgement.recommendedAction],
+                    parameters: ["action": action],
                     locale: nativeUiLocale
                 ))
-                Text(judgement.internalResponse)
-                if !judgement.publicResponse.isEmpty {
-                    Text(judgement.publicResponse)
+                Text(internalResponse)
+                if !publicResponse.isEmpty {
+                    Text(publicResponse)
                 }
-                if judgement.isStale {
+                if listed?.isStale == true, saved == nil || saved?.id == listed?.id {
                     Label(
                         UiMessages.string(.nativeSwiftModerationReportsOutdated, locale: nativeUiLocale),
                         systemImage: "clock.badge.exclamationmark"

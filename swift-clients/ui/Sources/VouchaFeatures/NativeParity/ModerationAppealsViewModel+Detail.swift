@@ -1,6 +1,13 @@
 import VouchaModels
 
 extension ModerationAppealsViewModel {
+    func closeDetail(id: String) {
+        guard selectedDetailId == id else { return }
+        detailRevision += 1
+        selectedDetailId = nil
+        isLoadingDetail = false
+    }
+
     func loadDetail(id: String) async {
         guard canAccess, let client else { return }
         detailRevision += 1
@@ -17,7 +24,7 @@ extension ModerationAppealsViewModel {
         do {
             let response: ModerationAppealEnvelope = try await client.send(.appeal(id: id))
             try Task.checkCancellation()
-            guard revision == detailRevision,
+            guard revision == detailRevision, response.appeal.id == id,
                   expectedOutcomeRevision == targetedOutcomeRevision || detailModerationAppeal?.id != id
             else { return }
             reconcileAIReruns(from: [response.appeal])
