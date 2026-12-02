@@ -6,6 +6,14 @@ namespace Voucha.Client.Core.Tests.Api;
 /// </summary>
 internal static class ApiFixtureCoveragePolicy
 {
+  // The native topic follow-context route is not implemented. Remove these entries with #758.
+  private static readonly HashSet<string> PendingNativeFixtures = new(StringComparer.Ordinal)
+  {
+    "native.topics.follow-context.continuation-page",
+    "native.topics.follow-context.exact-page",
+    "native.topics.follow-context.lower-bound-page",
+  };
+
   /// <summary>Ids that must be registered but are not: unregistered fixtures that are not pending.</summary>
   public static IReadOnlyList<string> Unregistered(
       IEnumerable<FixtureCoverageCandidate> candidates,
@@ -13,7 +21,7 @@ internal static class ApiFixtureCoveragePolicy
   {
     var registeredIds = new HashSet<string>(registered, StringComparer.Ordinal);
     return candidates
-        .Where(candidate => !candidate.Pending && !registeredIds.Contains(candidate.Id))
+        .Where(candidate => !IsPending(candidate) && !registeredIds.Contains(candidate.Id))
         .Select(candidate => candidate.Id)
         .OrderBy(id => id, StringComparer.Ordinal)
         .ToList();
@@ -21,5 +29,8 @@ internal static class ApiFixtureCoveragePolicy
 
   /// <summary>True when a consumed fixture is exempt: pending and not registered by any client.</summary>
   public static bool IsExemptPending(FixtureCoverageCandidate candidate, IEnumerable<string> registered) =>
-      candidate.Pending && !registered.Contains(candidate.Id, StringComparer.Ordinal);
+      IsPending(candidate) && !registered.Contains(candidate.Id, StringComparer.Ordinal);
+
+  private static bool IsPending(FixtureCoverageCandidate candidate) =>
+      candidate.Pending || PendingNativeFixtures.Contains(candidate.Id);
 }
