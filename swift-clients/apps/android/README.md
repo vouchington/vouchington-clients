@@ -34,10 +34,12 @@ This path still needs full Android app and physical-device force-stop/disk-failu
 if that save fails, the completed turn remains locked to the original owner and API in this app
 process. The same account can restore it after reauthentication, but process termination before an
 encrypted-save acknowledgement can lose it. Intentional sign-out with a failed save keeps the
-authenticated account and turn in place. A permanently unreadable Keystore or ciphertext record
-blocks intentional sign-out until successful Retry or explicit owner-bound confirmed deletion. The
-destructive recovery copy is paired with Vouchington #3304; its native contract and physical-device
-acceptance remain open.
+authenticated account and turn in place. If saved responses cannot be read, the chat shows the
+localized recovery message and offers Retry to read the saved responses again. Delete saved
+responses requires confirmation for the current account and API endpoint. Cancel leaves the saved
+responses in place. Intentional sign-out stays blocked until the responses can be read or the
+confirmed deletion succeeds. The pinned native contract includes the copy from Vouchington #3304.
+Physical-device recovery and storage-failure evidence remain open under #363.
 
 Play Integrity, Play Store signing, and release packaging remain tracked by #6620.
 

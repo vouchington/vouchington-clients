@@ -32,6 +32,10 @@ extension ViewModel {
         failedConversationListLoad != nil || failedConversationHistoryLoad != nil
     }
 
+    var showsTranscriptLoadRetry: Bool {
+        !pendingStoreLoadFailed && transcriptLoadFailed && apiClient != nil && pendingTurnForSelectedConversation == nil
+    }
+
     var transcriptLoadErrorMessage: String? {
         guard let latestTranscriptLoadFailure else { return nil }
         if failedConversationListLoad?.operation == latestTranscriptLoadFailure {

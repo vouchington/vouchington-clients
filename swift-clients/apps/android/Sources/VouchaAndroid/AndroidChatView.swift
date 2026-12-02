@@ -76,9 +76,7 @@ struct AndroidChatView: View {
                     .foregroundStyle(.red)
                     .padding(.horizontal)
             }
-            if viewModel.transcriptLoadFailed,
-               viewModel.apiClient != nil,
-               viewModel.pendingTurnForSelectedConversation == nil {
+            if viewModel.showsTranscriptLoadRetry {
                 Button(message(.nativeCommonRetry)) {
                     Task { await viewModel.retryConversationLoad() }
                 }
@@ -89,7 +87,23 @@ struct AndroidChatView: View {
                     Button(message(.nativeCommonRetry)) {
                         Task { await viewModel.retryPendingTurnLoad() }
                     }
-                    .disabled(viewModel.pendingStoreIsLoading)
+                    .disabled(!viewModel.canRetryPendingTurnLoad)
+                }
+            } else {
+                if viewModel.pendingTurnForSelectedConversation != nil {
+                    Button(message(.nativeCommonRetry)) {
+                        Task { await viewModel.retryPendingTurn() }
+                    }
+                    .disabled(
+                        viewModel.isGenerating || viewModel.isLoadingMessages ||
+                            viewModel.pendingStoreIsLoading || viewModel.pendingStoreDiscardFailed
+                    )
+                }
+                if viewModel.failedGenerationForSelectedConversation != nil {
+                    Button(message(.nativeCommonRetry)) {
+                        Task { await viewModel.retryFailedGeneration() }
+                    }
+                    .disabled(viewModel.isGenerating || viewModel.isLoadingMessages || viewModel.isLoadingConversations)
                 }
             }
             if viewModel.pendingStoreLoadFailed || !viewModel.pendingTurns.isEmpty {
@@ -97,19 +111,6 @@ struct AndroidChatView: View {
                     discardConfirmation = viewModel.pendingTurnDiscardConfirmation()
                 }
                 .disabled(!viewModel.canOfferPendingTurnDiscard)
-            }
-            if viewModel.pendingTurnForSelectedConversation != nil {
-                Button(message(.nativeCommonRetry)) {
-                    Task { await viewModel.retryPendingTurn() }
-                }
-                .disabled(viewModel.isGenerating || viewModel.isLoadingMessages || viewModel.pendingStoreIsLoading ||
-                    viewModel.pendingStoreDiscardFailed)
-            }
-            if viewModel.failedGenerationForSelectedConversation != nil {
-                Button(message(.nativeCommonRetry)) {
-                    Task { await viewModel.retryFailedGeneration() }
-                }
-                .disabled(viewModel.isGenerating || viewModel.isLoadingMessages || viewModel.isLoadingConversations)
             }
             HStack {
                 TextField(message(.nativeSwiftAndroidMessage), text: $viewModel.draft)
