@@ -161,14 +161,21 @@ public extension ModerationReportsViewModel {
             case .failed, .expired:
                 judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
             case .succeeded:
-                guard let judgementId = run.judgementId, !judgementId.isEmpty else { return run }
+                guard let judgementId = run.judgementId,
+                      !judgementId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return run }
                 let detail = try await client.fetchModerationReport(reportId: reportId)
                 guard isCurrent() else { throw CancellationError() }
                 guard detail.report.id == reportId, detail.report.entityId == report.entityId,
                       detail.report.entityType == report.entityType,
-                      let judgement = detail.judgement, judgement.id == judgementId else { return run }
+                      let judgement = detail.judgement,
+                      !judgement.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return run }
+                defer { judgementAdmissions.remove(reportId, owner: judgementOwner, token: token) }
+                guard judgement.id == judgementId else {
+                    // The detail is the current report projection when another judgement supersedes this run.
+                    savedJudgements[detail.report.id] = judgement
+                    return run
+                }
                 savedJudgements[reportId] = judgement
-                judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
             }
             return run
         }

@@ -80,9 +80,13 @@ public sealed partial class ModerationReportsViewModel
             EnsureCurrent();
             if (detail.Report is { } report && detail.Judgement is { } judgement &&
                 report.Id == id && report.EntityType == origin.EntityType && report.EntityId == origin.EntityId &&
-                judgement.Id == run.JudgementId)
+                !string.IsNullOrWhiteSpace(judgement.Id))
             {
-              savedJudgements[id] = judgement;
+              if (judgement.Id == run.JudgementId)
+                savedJudgements[id] = judgement;
+              else
+                // The detail is the current report projection when another judgement supersedes this run.
+                savedJudgements[report.Id] = judgement;
               judgementAdmissions.Remove(judgementOwner, id, token);
               OnPropertyChanged(nameof(StaffReports));
             }
