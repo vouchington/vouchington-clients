@@ -128,6 +128,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             "fixture-community-role-and-sort-scoped-report-cursor",
             1),
         ["web.communities.moderation-analytics.default"] = VouchaApiEndpoints.CommunityModerationAnalytics("test-community"),
+        ["native.communities.moderator-stats.placement"] = VouchaApiEndpoints.CommunityModeratorStats("test-community"),
         ["web.communities.moderator-stats.default"] = VouchaApiEndpoints.CommunityModeratorStats("test-community"),
         ["web.communities.moderator-vacation.default"] = VouchaApiEndpoints.CommunityModeratorVacation("test-community"),
         ["native.moderation.reports.default"] = VouchaApiEndpoints.ModerationReports(),

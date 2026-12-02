@@ -64,7 +64,7 @@ emulator runner executes the selected restart profile using those reviewed APK b
 automatic phase detection or downgrade: the runtime artifact and trusted finalizer both bind the
 selected profile and exact ordered phase list. The Linux and macOS Swift Core jobs and Linux .NET
 job install toolchains from the exact candidate's pinned configuration. The Android host build uses
-the workflow's fixed Swift 6.3.3 host compiler and pinned Skip Swift 6.4.0 Android SDK/NDK target.
+the workflow's fixed Swift 6.3.3 host compiler and pinned Skip Swift 6.4.2 Android SDK/NDK target.
 Candidate test jobs have no GitHub token or secrets, do not persist checkout credentials, and share
 no dependency cache.
 

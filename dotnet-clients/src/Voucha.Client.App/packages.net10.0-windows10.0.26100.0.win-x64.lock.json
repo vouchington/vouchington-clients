@@ -57,6 +57,18 @@
           "Microsoft.WindowsAppSDK.WinUI": "[1.8.260709004]"
         }
       },
+      "NsDepCop": {
+        "type": "Direct",
+        "requested": "[3.3.0, )",
+        "resolved": "3.3.0",
+        "contentHash": "y+6b1rK9fHm60A5twITBuFTtVWufXymP9oBZDizyFDeuZizLa8w/dxJQ4PObOMugAEHBrCbOMGfG5LYLWtB7pw=="
+      },
+      "ReferenceTrimmer": {
+        "type": "Direct",
+        "requested": "[3.5.13, )",
+        "resolved": "3.5.13",
+        "contentHash": "uLH5tr4EHR405vHe5Y33qBNvp4uBB8S3DdN5TUg0QFAKQM4NHBF7PhMUXh9xGBzJlAnRDXLtVEHcMhvGVWtFJg=="
+      },
       "Sentry.Maui": {
         "type": "Direct",
         "requested": "[6.12.1, )",

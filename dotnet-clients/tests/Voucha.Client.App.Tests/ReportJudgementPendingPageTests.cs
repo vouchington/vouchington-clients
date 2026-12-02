@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
@@ -42,30 +44,148 @@ public sealed class ReportJudgementPendingPageTests
     Assert.True(model.IsJudgementPending(service.ReportId));
   }
 
+  [Fact]
+  public async Task SavedJudgementRendersExactPublicAndStaffText()
+  {
+    var service = new Service(success: true);
+    var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]),
+        judgementRunReads: 1, judgementRunDelay: _ => Task.CompletedTask);
+    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
+        ModerationReportSort.CreatedAtDesc, TestContext.Current.CancellationToken);
+    UiCopy.UseLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+
+    Buttons(page, "Re-run judgement").First().SendClicked();
+    await PageTestWait.WaitUntilAsync(() => service.Reads == 1 && !model.IsQueueMutationRunning);
+
+    Assert.False(model.IsJudgementPending(service.ReportId));
+    var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    Assert.Contains(labels, text => text is not null && text.Contains(service.Saved.PublicResponse, StringComparison.Ordinal));
+    Assert.Contains(labels, text => text is not null && text.Contains(service.Saved.InternalResponse, StringComparison.Ordinal));
+  }
+
+  [Fact]
+  public async Task DisappearingPageDoesNotConsumeTheHeldSavedJudgement()
+  {
+    var cancellation = TestContext.Current.CancellationToken;
+    var service = new Service(success: true, holdDetail: true);
+    using var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]),
+        judgementRunReads: 1, judgementRunDelay: _ => Task.CompletedTask);
+    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
+        ModerationReportSort.CreatedAtDesc, cancellation);
+    UiCopy.UseLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+
+    Buttons(page, "Re-run judgement").First().SendClicked();
+    await service.DetailRequested.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+    typeof(ModerationReportsPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+        .Invoke(page, null);
+    service.ReleaseDetail();
+    await PageTestWait.WaitUntilAsync(() => !model.IsQueueMutationRunning);
+
+    Assert.True(model.IsJudgementPending(service.ReportId));
+    Assert.Null(model.SavedJudgement(service.ReportId));
+    Buttons(page, "Refresh").Single().SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.IsJudgementPending(service.ReportId));
+    Assert.Equal(1, service.Posts);
+  }
+
+  [Fact]
+  public async Task DisappearingDuringPostStillRecordsTheRunForRefresh()
+  {
+    var cancellation = TestContext.Current.CancellationToken;
+    var service = new Service(success: true, holdAdmission: true);
+    using var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]),
+        judgementRunReads: 1, judgementRunDelay: _ => Task.CompletedTask);
+    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
+        ModerationReportSort.CreatedAtDesc, cancellation);
+    UiCopy.UseLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+
+    Buttons(page, "Re-run judgement").First().SendClicked();
+    await service.AdmissionRequested.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+    typeof(ModerationReportsPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+        .Invoke(page, null);
+    service.ReleaseAdmission();
+    await PageTestWait.WaitUntilAsync(() => !model.IsQueueMutationRunning);
+
+    Assert.True(model.IsJudgementPending(service.ReportId));
+    Assert.Equal(0, service.Reads);
+    var refresh = Buttons(page, "Refresh").Single();
+    Assert.True(refresh.IsEnabled);
+    refresh.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.IsJudgementPending(service.ReportId));
+    Assert.Equal(1, service.Posts);
+    Assert.Equal(1, service.Reads);
+  }
+
   private static IEnumerable<Button> Buttons(Page page, string text) =>
       VisualTreeElements.Descendants<Button>(page).Where(button => button.Text == text);
 
   private sealed class Service : ReviewQueueModerationServiceStub
   {
-    private readonly StaffFlatModerationReportsResponse reports = JsonSerializer.Deserialize<StaffFlatModerationReportsResponse>(
-        ApiFixtureLoader.LoadResponse("native.moderation.reports.default"), VouchaApiJson.Options)!;
+    private readonly StaffFlatModerationReportsResponse reports;
+    private readonly bool success;
+    private readonly ModerationReportDetailResponse detail;
+    private readonly TaskCompletionSource<ModerationReportDetailResponse>? heldDetail;
+    private readonly TaskCompletionSource<ModerationReportJudgementResponse>? heldAdmission;
+    public TaskCompletionSource DetailRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource AdmissionRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public ModerationReportDetailJudgement Saved => detail.Judgement!;
+
+    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false)
+    {
+      this.success = success;
+      if (holdDetail) heldDetail = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      if (holdAdmission) heldAdmission = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      var saved = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
+      var run = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-judgement-run.succeeded"))!;
+      saved["judgement"]!["id"] = run["judgement_id"]!.GetValue<string>();
+      detail = JsonSerializer.Deserialize<ModerationReportDetailResponse>(saved.ToJsonString(), VouchaApiJson.Options)!;
+      var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.default"))!;
+      list["results"]![0]!["entity_id"] = detail.Report.EntityId;
+      list["results"]![0]!["entity_type"] = detail.Report.EntityType;
+      reports = JsonSerializer.Deserialize<StaffFlatModerationReportsResponse>(list.ToJsonString(), VouchaApiJson.Options)!;
+    }
     public string ReportId => reports.Reports[0].Id;
     public int Posts { get; private set; }
     public int Reads { get; private set; }
     public override Task<StaffFlatModerationReportsResponse> FetchStaffReportsAsync(string? status = "pending", string? sort = null,
         string? after = null, int limit = 25, CancellationToken cancellationToken = default) => Task.FromResult(reports);
+    public override Task<ModerationReportDetailResponse> GetReportAsync(string reportId, CancellationToken cancellationToken = default)
+    {
+      DetailRequested.TrySetResult();
+      return heldDetail?.Task ?? Task.FromResult(detail);
+    }
+    public void ReleaseDetail() => heldDetail?.TrySetResult(detail);
     public override Task<ModerationReportJudgementResponse> RerunReportJudgementAsync(string reportId, CancellationToken cancellationToken = default)
     {
       Posts++;
-      return Task.FromResult(JsonSerializer.Deserialize<ModerationReportJudgementResponse>(
-          ApiFixtureLoader.LoadResponse("native.moderation.report-judgement.default"), VouchaApiJson.Options)!);
+      AdmissionRequested.TrySetResult();
+      return heldAdmission?.Task.WaitAsync(cancellationToken) ?? Task.FromResult(Admission());
     }
+    public void ReleaseAdmission() => heldAdmission?.TrySetResult(Admission());
+    private static ModerationReportJudgementResponse Admission() => JsonSerializer.Deserialize<ModerationReportJudgementResponse>(
+        ApiFixtureLoader.LoadResponse("native.moderation.report-judgement.default"), VouchaApiJson.Options)!;
     public override Task<ModerationReportJudgementRunResponse> GetReportJudgementRunAsync(string reportId, string runId,
         CancellationToken cancellationToken = default)
     {
       Reads++;
       return Task.FromResult(JsonSerializer.Deserialize<ModerationReportJudgementRunResponse>(
-          ApiFixtureLoader.LoadResponse("native.moderation.report-judgement-run.pending"), VouchaApiJson.Options)!);
+          ApiFixtureLoader.LoadResponse(success ? "native.moderation.report-judgement-run.succeeded" :
+              "native.moderation.report-judgement-run.pending"), VouchaApiJson.Options)!);
     }
   }
 }

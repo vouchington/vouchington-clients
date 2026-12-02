@@ -80,6 +80,7 @@ jobs:
         env:
           BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}.0
           VOUCHA_SENTRY_DSN: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') && vars.VOUCHA_SENTRY_DSN_MACOS || '' }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           if (( GITHUB_RUN_NUMBER < 1 || GITHUB_RUN_NUMBER > 9999 || GITHUB_RUN_ATTEMPT < 1 || GITHUB_RUN_ATTEMPT > 99 )); then
             echo '::error::GitHub run number or attempt exceeds CFBundleVersion segment limits'
@@ -105,6 +106,7 @@ jobs:
           key: ${{ steps.swift-package-clones.outputs.cache-primary-key }}
       - name: Export unsigned Copy App
         timeout-minutes: 3
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Voucha.xcarchive" -exportPath "$RUNNER_TEMP/unsigned-export" -exportOptionsPlist swift-clients/apps/macOS/UnsignedExportOptions.plist
           app="$RUNNER_TEMP/unsigned-export/Voucha.app"

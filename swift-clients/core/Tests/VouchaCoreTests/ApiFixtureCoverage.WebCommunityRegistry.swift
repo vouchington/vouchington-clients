@@ -193,6 +193,13 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
             ]
         )
     },
+    RegisteredFixture(id: "native.communities.moderator-stats.placement") {
+        try assertFixtureCoversDTO(
+            $0,
+            as: CommunityModeratorStatsResponse.self,
+            ignoring: ["users.user-1.profile_image_id"]
+        )
+    },
     RegisteredFixture(id: "web.communities.moderator-stats.default") {
         try assertFixtureCoversDTO(
             $0,

@@ -20,17 +20,17 @@ are separate kinds of evidence.
 The following names identify test files in the owning client's UI/App test directory. Fixture names
 are relative to the pulled contract's `api-fixtures/v1/responses` directory.
 
-| Surface                                  | Representative producer fixture                                                         | Swift evidence                                                          | .NET evidence                                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Community images and members             | `web.communities.show.default.json`, `web.communities.members.default.json`             | `CommunityPlacementSurfaceTests`, `CommunityMemberAvatarRenderingTests` | `CommunityPlacementRenderingTests`                                  |
-| Community moderator statistics           | `web.communities.moderator-stats.default.json`                                          | `CommunityModeratorStatsAvatarTests`                                    | `CommunityModeratorStatsAvatarRenderingTests`                       |
-| Direct-message participants              | `native.messages.participants.default.json`                                             | `DirectMessagesParticipantAvatarTests`                                  | `DirectMessageParticipantRenderingTests`                            |
-| Friends and recommendations              | `native.users.followers.search.json`, `native.friend-recommendations.default.json`      | `FriendsAvatarPlacementTests`, `FriendRecommendationsViewTests`         | `FriendAvatarPlacementRenderingTests`                               |
-| Post/comment authors                     | `native.comments.descendants.default.json`                                              | `PostAuthorAvatarRenderingTests`                                        | `PostAuthorAvatarRenderingTests`                                    |
-| Topic lists, details and followed topics | `web.topics.show.default.json`, `native.users.profile.topics-following.first-page.json` | `PublicTopicImageRenderingTests`, `NativeUserProfileTopicHostTests`     | `PublicTopicImageRenderingTests`, `ProfileTopicImageRenderingTests` |
-| Profile links                            | `native.users.profile.default.json`                                                     | `NativeProfileLinkPlacementTests`                                       | `FriendAvatarPlacementRenderingTests`                               |
-| Follower-distribution recipients         | `swift.users.followers.default.json`                                                    | `FollowerDistributionActionsTests`                                      | `FollowerDistributionRecipientAvatarTests`                          |
-| Sensitive review-queue images            | `native.moderation.review-queue.default.json`                                           | `NativeReviewQueueMediaSurfaceTests`                                    | `ReviewQueuePageTests`                                              |
+| Surface                                  | Representative producer fixture                                                                     | Swift evidence                                                          | .NET evidence                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Community images and members             | `web.communities.show.default.json`, `web.communities.members.default.json`                         | `CommunityPlacementSurfaceTests`, `CommunityMemberAvatarRenderingTests` | `CommunityPlacementRenderingTests`                                  |
+| Community moderator statistics           | `native.communities.moderator-stats.placement.json`, `web.communities.moderator-stats.default.json` | `CommunityModeratorStatsAvatarTests`                                    | `CommunityModeratorStatsAvatarRenderingTests`                       |
+| Direct-message participants              | `native.messages.participants.default.json`                                                         | `DirectMessagesParticipantAvatarTests`                                  | `DirectMessageParticipantRenderingTests`                            |
+| Friends and recommendations              | `native.users.followers.search.json`, `native.friend-recommendations.default.json`                  | `FriendsAvatarPlacementTests`, `FriendRecommendationsViewTests`         | `FriendAvatarPlacementRenderingTests`                               |
+| Post/comment authors                     | `native.comments.descendants.default.json`                                                          | `PostAuthorAvatarRenderingTests`                                        | `PostAuthorAvatarRenderingTests`                                    |
+| Topic lists, details and followed topics | `web.topics.show.default.json`, `native.users.profile.topics-following.first-page.json`             | `PublicTopicImageRenderingTests`, `NativeUserProfileTopicHostTests`     | `PublicTopicImageRenderingTests`, `ProfileTopicImageRenderingTests` |
+| Profile links                            | `native.users.profile.default.json`                                                                 | `NativeProfileLinkPlacementTests`                                       | `FriendAvatarPlacementRenderingTests`                               |
+| Follower-distribution recipients         | `swift.users.followers.default.json`                                                                | `FollowerDistributionActionsTests`                                      | `FollowerDistributionRecipientAvatarTests`                          |
+| Sensitive review-queue images            | `native.moderation.review-queue.default.json`                                                       | `NativeReviewQueueMediaSurfaceTests`                                    | `ReviewQueuePageTests`                                              |
 
 The review-queue fixture supplies direct `image_id`, `placement_id`, and `placement_revision`
 fields under `media_reveal.images`, rather than a nested `*_placement` object. Its reveal gate must
@@ -42,17 +42,13 @@ legacy image ID can still be present; it is not permission to construct a displa
 and deleted author/member cases retain their existing identity and fallback behavior. Those states
 are not invented for unrelated topic or community image descriptors.
 
-`ModerationActorSummary` has only a legacy profile image ID at this contract and therefore has no
-placement-backed avatar to render. Copyright staff-queue image placements are decoded by Core, but
-have no current app-level image consumer; they are not an additional rendered row in this inventory.
-No localization addition was needed for the audited changes. One positive producer-fixture case is
-still missing: `web.communities.moderator-stats.default.json` has
-`users["user-1"].profile_image_id: null` and omits that user's `profile_image_placement`. The positive
-moderator-avatar tests currently copy the descriptor from the community-member fixture. The
-producer should add a moderator-statistics response fixture with a non-null user profile image ID
-and its matching `{ image_id, placement_id, placement_revision }` descriptor. Existing absent-user
-and withheld-placement cases should remain. Local enrichment proves native rendering, but does not
-prove that positive descriptor is exported by the moderator-statistics endpoint.
+`ModerationActorSummary` exposes only a legacy profile image ID. Copyright staff-queue placements,
+standalone post-image candidates, and copyright image-similarity candidates have Core contract
+coverage. Their copyright workflows have no corresponding native image consumer.
+
+The populated moderator-statistics case decodes the producer's endpoint fixture directly. The
+default response still covers a moderator without an image placement. The rendered tests also
+exercise withheld placement and missing-user cases.
 
 ## Selected-byte previews
 

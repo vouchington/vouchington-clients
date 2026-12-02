@@ -18,7 +18,7 @@ test('selects only an installed Swift binary inside the active mise root', async
   const root = await mkdtemp(join(tmpdir(), 'voucha-mise-swift-resolver-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const bin = join(root, 'bin')
-  const toolchain = join(root, 'installs/swift/6.4.0')
+  const toolchain = join(root, 'installs/swift/6.4.2')
   const swift = join(toolchain, 'usr/bin/swift')
   const swiftDriver = join(toolchain, 'usr/bin/swift-driver')
   const linkedSwift = join(toolchain, 'bin/swift')
@@ -28,7 +28,10 @@ test('selects only an installed Swift binary inside the active mise root', async
   await mkdir(bin, { recursive: true })
   await mkdir(dirname(swift), { recursive: true })
   await mkdir(dirname(linkedSwift), { recursive: true })
-  await writeFile(swiftDriver, "#!/bin/sh\nprintf 'Apple Swift version 6.4 (swiftlang-6.4)\\n'\n")
+  await writeFile(
+    swiftDriver,
+    "#!/bin/sh\nprintf 'Apple Swift version 6.4.2 (swiftlang-6.4.2)\\n'\n",
+  )
   await chmod(swiftDriver, 0o755)
   await symlink('swift-driver', swift)
   await symlink('../usr/bin/swift', linkedSwift)

@@ -10,7 +10,7 @@ import XCTest
 @MainActor
 final class CommunityModeratorStatsAvatarTests: NativeRouteSurfaceViewModelTestCase {
     func testModeratorStatsRowsRenderFixtureDerivedCanonicalAvatar() async throws {
-        try registerModerationResponses(stats: moderatorStatsFixtureWithMemberPlacement())
+        registerModerationResponses(stats: ApiFixtureLoader.data("native.communities.moderator-stats.placement"))
         let client = try makeImageHostClient()
         let viewModel = CommunityDetailViewModel(
             client: client,
@@ -21,11 +21,11 @@ final class CommunityModeratorStatsAvatarTests: NativeRouteSurfaceViewModelTestC
         let rows = try await viewModel.loadRows(client: client)
 
         let stat = try XCTUnwrap(rows.first { $0.id == "user-1" })
-        XCTAssertEqual(stat.title, "testuser")
-        XCTAssertEqual(stat.detail, "3")
+        XCTAssertEqual(stat.title, "mara_mod")
+        XCTAssertEqual(stat.detail, "16")
         XCTAssertTrue(try XCTUnwrap(stat.avatarURL).hasPrefix("https://images.custom.test/"))
         XCTAssertTrue(try XCTUnwrap(stat.avatarURL).contains(
-            "/images/placements/00000000-0000-7000-8000-000000000301/2/00000000-0000-7000-8000-000000000201?w=96"
+            "/images/placements/00000000-0000-7000-8000-000000000399/3/00000000-0000-7000-8000-000000000299?w=96"
         ))
         let rendered = try NativeSurfaceRow(row: stat).inspect()
         XCTAssertNoThrow(try rendered.find(
@@ -180,21 +180,6 @@ final class CommunityModeratorStatsAvatarTests: NativeRouteSurfaceViewModelTestC
             cookieStorage: HTTPCookieStorage(),
             protocolClasses: [CannedFeedURLProtocol.self]
         )
-    }
-
-    private func moderatorStatsFixtureWithMemberPlacement() throws -> Data {
-        var stats = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: ApiFixtureLoader.data("web.communities.moderator-stats.default")
-        ) as? [String: Any])
-        let members = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: ApiFixtureLoader.data("web.communities.members.default")
-        ) as? [String: Any])
-        let memberUsers = try XCTUnwrap(members["users"] as? [String: [String: Any]])
-        let placement = try XCTUnwrap(memberUsers["user-1"]?["profile_image_placement"])
-        var users = try XCTUnwrap(stats["users"] as? [String: [String: Any]])
-        users["user-1"]?["profile_image_placement"] = placement
-        stats["users"] = users
-        return try JSONSerialization.data(withJSONObject: stats)
     }
 
     private func moderatorStatsFixtureWithoutUser() throws -> Data {

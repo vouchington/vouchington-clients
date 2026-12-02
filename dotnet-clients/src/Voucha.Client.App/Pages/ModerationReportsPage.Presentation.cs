@@ -45,19 +45,22 @@ public sealed partial class ModerationReportsPage
                 : null,
           }.Where(value => value is not null))));
 
-  private static void AddJudgement(VerticalStackLayout content, ModerationReportJudgement? judgement)
+  private static void AddJudgement(VerticalStackLayout content, ModerationReportJudgement? judgement, ModerationReportDetailJudgement? saved)
   {
-    if (judgement is null) return;
+    var action = saved?.RecommendedAction ?? judgement?.RecommendedAction;
+    var publicResponse = saved?.PublicResponse ?? judgement?.PublicResponse;
+    var internalResponse = saved?.InternalResponse ?? judgement?.InternalResponse;
+    if (action is null || publicResponse is null || internalResponse is null) return;
     AddLine(content, UiText.Localized(
         UiMessageKey.NativeSwiftModerationReportsAiJudgement,
-        ("action", judgement.RecommendedAction)));
+        ("action", action)));
     AddLine(content, UiText.Localized(
         UiMessageKey.NativeDotnetModerationRebasedJudgementPublicResponse,
-        ("response", judgement.PublicResponse)));
+        ("response", publicResponse)));
     AddLine(content, UiText.Localized(
         UiMessageKey.NativeDotnetModerationRebasedJudgementStaffNote,
-        ("note", judgement.InternalResponse)));
-    if (judgement.IsStale)
+        ("note", internalResponse)));
+    if (judgement is { IsStale: true } && (saved is null || saved.Id == judgement.Id))
       AddLine(content, UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedJudgementStale));
   }
 
