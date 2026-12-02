@@ -39,8 +39,8 @@ dotnet_diagnostic.NSDEPCOP01.severity = none
 [src/Voucha.Client.App/MauiProgram.Auth.cs]
 dotnet_diagnostic.NSDEPCOP01.severity = none
 
-# The composition root supplies a distinct transport for presigned uploads.
-[src/Voucha.Client.App/{MauiProgram,ImageUploadHttpClient}.cs]
+# Uploads use a separate HTTP client for presigned third-party destinations.
+[src/Voucha.Client.App/ImageUploadHttpClient.cs]
 dotnet_diagnostic.NSDEPCOP01.severity = none
 
 # The Windows member MCP registration and transport factory wire the platform TLS handler.
