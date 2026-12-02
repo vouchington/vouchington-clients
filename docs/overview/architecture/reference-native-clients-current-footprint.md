@@ -90,7 +90,7 @@ and [client parity matrix](https://github.com/vouchington/vouchington/blob/main/
 ## Ownership boundaries
 
 The [native transport and Keychain threat model](native-transport-and-keychain-threat-model.md)
-records the proposed Apple client hardening decisions.
+records the rationale for Apple client hardening decisions.
 
 Vouchington produces the shared API fixtures and localization contract, consumed at the commit pinned
 in `contracts/vouchington.json` through `contracts:pull` and `VOUCHA_CONTRACT_ROOT`. It also owns cross-surface route, pagination, TLS, and parity

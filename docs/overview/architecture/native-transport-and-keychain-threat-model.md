@@ -1,8 +1,11 @@
 # Native transport and Keychain threat model
 
-The five hardening decisions for [#62](https://github.com/vouchington/vouchington-clients/issues/62)
-and [#63](https://github.com/vouchington/vouchington-clients/issues/63) were deferred on
-2026-12-01. Revisit them if the threat model changes.
+Apple clients rely on platform TLS trust for first-party API traffic. Startup and automatic
+requests depend on prompt-free Keychain access. Additional hardening is deferred. Pinning adds
+certificate rotation risk, and user-presence checks can interrupt automatic requests.
+
+The hardening decisions are tracked in [#62](https://github.com/vouchington/vouchington-clients/issues/62)
+and [#63](https://github.com/vouchington/vouchington-clients/issues/63).
 
 ## Swift iOS and macOS ATS pinning
 
