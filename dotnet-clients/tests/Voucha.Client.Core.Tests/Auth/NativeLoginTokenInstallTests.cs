@@ -88,6 +88,19 @@ public sealed class NativeLoginTokenInstallTests
   }
 
   [Fact]
+  public async Task RejectsTokenAtInjectedExpiryBoundary()
+  {
+    var expiry = new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes($$"""{"exp":{{expiry.ToUnixTimeSeconds()}}}"""))
+        .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    var token = $"h.{payload}.signature";
+    var jar = new SessionCookieJar(new CookieContainer(), ApiBaseUrl, new TestSessionCookiePersistence(), now: () => expiry);
+
+    await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+        jar.InstallNativeLoginTokensAsync(token, token, cancellationToken: TestContext.Current.CancellationToken));
+  }
+
+  [Fact]
   public async Task StalledPersistenceIsBoundedClearsTheTokensAndReleasesTheJar()
   {
     var container = new CookieContainer();

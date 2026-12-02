@@ -11,7 +11,7 @@ import XCTest
 @MainActor
 final class SettingsCredentialSurfaceTests: NativeRouteSurfaceViewModelTestCase {
     func testApiKeySectionRendersExpiryStatusAndRotateActionFromCanonicalFixture() throws {
-        let model = SettingsViewModel(client: nil)
+        let model = SettingsViewModel(client: nil, now: { SettingsCredentialsTestData.apiKeyNow })
         let response = try APIClient.makeDecoder().decode(
             SettingsApiKeyResponse.self,
             from: ApiFixtureLoader.data("native.my.api-keys.rotate")
@@ -21,6 +21,13 @@ final class SettingsCredentialSurfaceTests: NativeRouteSurfaceViewModelTestCase 
             SettingsIdentityResponse.self, from: PrivateUserTestFixture.identityEnvelope()
         )
         model.apply(identity: owner.identity)
+        XCTAssertEqual(model.apiKeyStatus(response.apiKey), .nativeApiKeysActive)
+        XCTAssertTrue(model.canRotateApiKey(response.apiKey))
+        let expiry = try XCTUnwrap(response.apiKey.expiresAt)
+        let expiredModel = SettingsViewModel(client: nil, now: { expiry })
+        expiredModel.apply(identity: owner.identity)
+        XCTAssertEqual(expiredModel.apiKeyStatus(response.apiKey), .nativeApiKeysExpired)
+        XCTAssertFalse(expiredModel.canRotateApiKey(response.apiKey))
         let surface = SettingsSurface(viewModel: model)
         let section = try surface.apiKeysSection.inspect()
 

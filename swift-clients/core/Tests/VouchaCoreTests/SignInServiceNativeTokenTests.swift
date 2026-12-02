@@ -9,8 +9,8 @@ import XCTest
 
 @MainActor
 final class SignInServiceNativeTokenTests: XCTestCase {
-    private static func jwt(_ name: String, expiresIn: TimeInterval = 3_600) -> String {
-        let claims = ["exp": Int(Date().timeIntervalSince1970 + expiresIn)]
+    private static func jwt(_ name: String, expiresIn: TimeInterval = 3_600, now: Date = Date()) -> String {
+        let claims = ["exp": Int(now.timeIntervalSince1970 + expiresIn)]
         let payload = (try? JSONSerialization.data(withJSONObject: claims)) ?? Data()
         return "h.\(payload.base64URLEncodedString()).\(name)"
     }
@@ -44,7 +44,7 @@ final class SignInServiceNativeTokenTests: XCTestCase {
         }
     }
 
-    private func setup(scheme: String = "http")
+    private func setup(scheme: String = "http", now: @escaping @Sendable () -> Date = { Date() })
         throws -> (APIClient, SignInService, HTTPCookieStorage, String, SessionRecoveryTransport) {
         let host = "native-login-\(UUID().uuidString.lowercased()).test"
         let jar = try XCTUnwrap(URLSessionConfiguration.ephemeral.httpCookieStorage)
@@ -54,7 +54,8 @@ final class SignInServiceNativeTokenTests: XCTestCase {
             config: AppConfig(baseURL: URL(string: "\(scheme)://\(host)")!),
             cookieStorage: jar,
             protocolClasses: [SessionRecoveryProtocol.self],
-            bootstrapSession: false
+            bootstrapSession: false,
+            now: now
         )
         let service = SignInService(client: client, sessionManager: SessionManager(client: client))
         return (client, service, jar, host, transport)
@@ -137,10 +138,13 @@ final class SignInServiceNativeTokenTests: XCTestCase {
     }
 
     func testExpiredBodyTokenIsRejected() async throws {
-        let (_, service, jar, host, transport) = try setup()
+        let now = Date(timeIntervalSince1970: 4_102_444_800)
+        let (_, service, jar, host, transport) = try setup(now: { now })
         defer { SessionRecoveryProtocol.remove(host) }
+        let device = Self.jwt("device", expiresIn: 0, now: now)
+        let session = Self.jwt("session", now: now)
         transport.handler = { _, _ in
-            .init(status: 200, body: self.loginBody(dt: Self.jwt("device", expiresIn: -10), st: Self.jwt("session")))
+            .init(status: 200, body: self.loginBody(dt: device, st: session))
         }
         do {
             _ = try await service.verifyEmailOTP(email: "a@example.test", code: "ABCDEFGH23")

@@ -4,6 +4,7 @@ import Foundation
 public actor MemberMCPTokenManager {
     public enum Failure: Error, Sendable { case notAuthorized }
 
+    private let now: @Sendable () -> Date
     private let scope: MemberMCPOAuthTokenScope
     private let store: any MemberMCPOAuthTokenStore
     private let tokenClient: MemberMCPOAuthTokenClient
@@ -18,6 +19,7 @@ public actor MemberMCPTokenManager {
         store: any MemberMCPOAuthTokenStore,
         tokenClient: MemberMCPOAuthTokenClient
     ) {
+        now = tokenClient.now
         scope = tokenClient.scope(for: accountId)
         self.store = store
         self.tokenClient = tokenClient
@@ -27,7 +29,7 @@ public actor MemberMCPTokenManager {
         guard !signedOut, !clearing else { throw Failure.notAuthorized }
         guard let tokens = try await store.load(scope: scope) else { throw Failure.notAuthorized }
         guard !signedOut, !clearing else { throw Failure.notAuthorized }
-        if tokens.acquiredAt.addingTimeInterval(TimeInterval(tokens.expiresIn - 30)) <= Date() {
+        if tokens.acquiredAt.addingTimeInterval(TimeInterval(tokens.expiresIn - 30)) <= now() {
             return try await refresh()
         }
         return tokens.accessToken
@@ -156,7 +158,7 @@ extension MemberMCPTokenManager {
         if let newer = try await newerAccessToken(than: rejectedAccessToken) { return newer }
         guard let current else { throw Failure.notAuthorized }
         if current.accessToken != rejectedAccessToken,
-           current.acquiredAt.addingTimeInterval(TimeInterval(current.expiresIn - 30)) > Date() {
+           current.acquiredAt.addingTimeInterval(TimeInterval(current.expiresIn - 30)) > now() {
             return current.accessToken
         }
         return try await refresh()
@@ -178,7 +180,7 @@ extension MemberMCPTokenManager {
            latestRefreshedTokens.accessToken != rejected,
            latestRefreshedTokens.acquiredAt.addingTimeInterval(
                TimeInterval(latestRefreshedTokens.expiresIn - 30)
-           ) > Date() {
+           ) > now() {
             return latestRefreshedTokens.accessToken
         }
         return nil

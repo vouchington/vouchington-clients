@@ -36,8 +36,8 @@ public sealed partial class SessionCookieJar
       SessionCookieNames.Contains(cookie.Name, StringComparer.Ordinal) &&
       !string.IsNullOrEmpty(cookie.Value);
 
-  private static bool HasDeviceSession(IReadOnlyList<SessionCookie> cookies) =>
+  private bool HasDeviceSession(IReadOnlyList<SessionCookie> cookies) =>
       cookies.Any(cookie => cookie.Name == "dt" && !string.IsNullOrEmpty(cookie.Value) &&
-          (cookie.ExpiresUtc is null || cookie.ExpiresUtc > DateTimeOffset.UtcNow));
+          (cookie.ExpiresUtc is null || cookie.ExpiresUtc > currentTime()));
 
 }

@@ -36,19 +36,19 @@ public extension SettingsViewModel {
         apiKeyLifetimeDays = days
     }
 
-    func apiKeyStatus(_ key: ApiKey, now: Date = Date()) -> UiMessageKey {
+    func apiKeyStatus(_ key: ApiKey, now: Date? = nil) -> UiMessageKey {
         if key.revokedAt != nil { return .nativeApiKeysRevoked }
         if key.replacedByApiKeyId != nil { return .nativeApiKeysReplaced }
-        if let expiry = key.expiresAt, expiry <= now { return .nativeApiKeysExpired }
+        if let expiry = key.expiresAt, expiry <= (now ?? self.now()) { return .nativeApiKeysExpired }
         if isInvalidAdministratorApiKey(key) { return .nativeApiKeysAdministratorInvalid }
         return .nativeApiKeysActive
     }
 
-    func canRotateApiKey(_ key: ApiKey, now: Date = Date()) -> Bool {
+    func canRotateApiKey(_ key: ApiKey, now: Date? = nil) -> Bool {
         apiKeyRotationOwnerState.identityConfirmed && identity?.id != nil &&
             !apiKeySecretOperationInFlight && latestRawAPIKey == nil &&
             key.revokedAt == nil && key.replacedByApiKeyId == nil &&
-            key.expiresAt.map { $0 > now } != false && !apiKeyRotationInFlight.contains(key.id)
+            key.expiresAt.map { $0 > (now ?? self.now()) } != false && !apiKeyRotationInFlight.contains(key.id)
     }
 
     func isInvalidAdministratorApiKey(_ key: ApiKey) -> Bool {

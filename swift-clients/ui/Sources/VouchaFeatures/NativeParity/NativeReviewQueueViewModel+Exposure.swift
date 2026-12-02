@@ -105,7 +105,7 @@ extension NativeReviewQueueViewModel {
         cancelScheduledCooldownRefetch()
         guard exposure.inCooldown, let cooldownEndsAt = exposure.cooldownEndsAt else { return }
         let scheduleRevision = cooldownRefetchRevision
-        let serverDelayNanoseconds = UInt64(max(0, cooldownEndsAt.timeIntervalSinceNow) * 1_000_000_000)
+        let serverDelayNanoseconds = UInt64(max(0, cooldownEndsAt.timeIntervalSince(now())) * 1_000_000_000)
         let delayNanoseconds = max(Self.minimumCooldownRefetchDelayNanoseconds, serverDelayNanoseconds)
         let cooldownSleep = cooldownSleep
         cooldownRefetchTask = Task { [weak self] in

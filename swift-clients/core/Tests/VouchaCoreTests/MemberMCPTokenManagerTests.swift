@@ -67,18 +67,22 @@ final class MemberMCPTokenManagerTests: XCTestCase {
                     .utf8
             )
         )
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
         let store = BlockingTokenStore(blockSave: false)
         await store.setTokens(MemberMCPOAuthTokens(
             accessToken: "expired-access", refreshToken: "old-refresh", expiresIn: 3_600,
             scope: "mcp.user:read", tokenType: "Bearer",
-            acquiredAt: Date(timeIntervalSinceNow: -3_700)
+            acquiredAt: now.addingTimeInterval(-3_700)
         ))
-        let manager = try MemberMCPTokenManager(accountId: "member-1", store: store, tokenClient: makeClient())
+        let manager = try MemberMCPTokenManager(
+            accountId: "member-1", store: store, tokenClient: makeClient(now: { now })
+        )
         let access = try await manager.accessToken()
         XCTAssertEqual(access, "new-access")
         XCTAssertEqual(MCPTokenURLProtocol.requestCount(), 1)
         let stored = try await store.load(scope: testMCPScope)
         XCTAssertEqual(stored?.refreshToken, "new-refresh")
+        XCTAssertEqual(stored?.acquiredAt, now)
         let decoded = try JSONDecoder().decode(
             MemberMCPOAuthTokens.self,
             from: JSONEncoder().encode(XCTUnwrap(stored))
@@ -246,7 +250,9 @@ final class MemberMCPTokenManagerTests: XCTestCase {
         XCTAssertTrue(String(decoding: refreshBody, as: UTF8.self).contains("refresh_token=a%2Bb%26%3Dc"))
     }
 
-    private func makeClient() throws -> MemberMCPOAuthTokenClient {
+    private func makeClient(
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) throws -> MemberMCPOAuthTokenClient {
         try MemberMCPOAuthTokenClient(
             metadata: MemberMCPOAuthMetadata(
                 issuerIdentifier: "https://example.test",
@@ -256,7 +262,8 @@ final class MemberMCPTokenManagerTests: XCTestCase {
             ),
             clientId: URL(string: "https://example.test/api/v1/oauth/native-clients/macos")!,
             resource: URL(string: "https://example.test/api/v1/mcp")!,
-            protocolClasses: [MCPTokenURLProtocol.self]
+            protocolClasses: [MCPTokenURLProtocol.self],
+            now: now
         )
     }
 }

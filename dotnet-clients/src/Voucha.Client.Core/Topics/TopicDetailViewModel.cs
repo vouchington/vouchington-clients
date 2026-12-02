@@ -32,6 +32,7 @@ public sealed partial class TopicDetailViewModel : ObservableObject, IDisposable
   private readonly IUiLocalization localization;
   private readonly IUiLocaleController? localeController;
   private readonly IProductSurfaceAnalytics? productSignals;
+  private readonly Func<DateTimeOffset> now;
 
   public EmailVerificationGatedMutation EmailVerificationGate { get; } = new();
 
@@ -44,13 +45,15 @@ public sealed partial class TopicDetailViewModel : ObservableObject, IDisposable
       bool canViewSourceCrawlHistory = false,
       bool canManageSourceCrawls = false,
       bool requiresAuthoritativeSourceCrawlMembership = false,
-      IProductSurfaceAnalytics? productSignals = null)
+      IProductSurfaceAnalytics? productSignals = null,
+      Func<DateTimeOffset>? now = null)
   {
     this.topicsService = topicsService ?? throw new ArgumentNullException(nameof(topicsService));
     this.bookmarkService = bookmarkService ?? NullBookmarkService.Instance;
     this.localization = localization ?? UiLocalization.English;
     this.localeController = localeController;
     this.productSignals = productSignals;
+    this.now = now ?? (() => DateTimeOffset.UtcNow);
     ApiClient = apiClient;
     CanViewPaidSourceCrawlHistory = canViewSourceCrawlHistory;
     CanManageSourceCrawls = canManageSourceCrawls;

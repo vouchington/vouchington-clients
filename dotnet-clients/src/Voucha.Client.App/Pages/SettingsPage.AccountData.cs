@@ -171,7 +171,7 @@ public partial class SettingsPage
         || string.Equals(dataRequest.Status, "processing", StringComparison.OrdinalIgnoreCase)
         || (string.Equals(dataRequest.Status, "ready", StringComparison.OrdinalIgnoreCase)
             && (dataRequest.DownloadUrl is null
-                || (dataRequest.ExpiresAt is { } expiresAt && expiresAt > DateTimeOffset.UtcNow)));
+                || (dataRequest.ExpiresAt is { } expiresAt && expiresAt > now())));
   }
 
   private TimeSpan GetDataRequestWatchDelay()
@@ -192,7 +192,7 @@ public partial class SettingsPage
       return TimeSpan.Zero;
     }
 
-    var delay = expiresAt - DateTimeOffset.UtcNow;
+    var delay = expiresAt - now();
     return delay > TimeSpan.Zero ? delay : TimeSpan.Zero;
   }
 }

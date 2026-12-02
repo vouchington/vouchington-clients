@@ -2,6 +2,8 @@ import Foundation
 import VouchaModels
 
 enum SettingsCredentialsTestData {
+    // 2026-12-01 00:00 UTC, after fixture creation and before the active keys expire.
+    static let apiKeyNow = Date(timeIntervalSince1970: 1_796_083_200)
     static let catalog = catalogData(scopes: catalogScopes)
 
     static func catalogData(scopes: String) -> Data {

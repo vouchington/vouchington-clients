@@ -8,7 +8,7 @@ import XCTest
 extension SettingsViewModelActionCoverageTests {
     func testRotationSecretWaitsForLatestSameOwnerAcrossOverlappingAndTransientLoads() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -71,7 +71,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testLateRotationCannotRestoreOriginalOwnerSecretAfterOwnerChangesAndReturns() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -123,7 +123,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testRotationSecretIsDiscardedWhenRefreshConfirmsAnotherOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -160,7 +160,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testRotationSecretIsDiscardedWhenRefreshConfirmsSignedOutSession() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
 
         let identityPath = "/api/v1/my/identity"

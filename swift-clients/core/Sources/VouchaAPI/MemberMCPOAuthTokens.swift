@@ -1,6 +1,14 @@
 import Foundation
 
 public struct MemberMCPOAuthTokens: Codable, Sendable {
+    private static let receivedAtKey = CodingUserInfoKey(rawValue: "VouchaAPI.memberMCPOAuthReceivedAt")
+
+    static func decodeGrant(_ data: Data, receivedAt: Date) throws -> Self {
+        let decoder = JSONDecoder()
+        if let receivedAtKey { decoder.userInfo[receivedAtKey] = receivedAt }
+        return try decoder.decode(Self.self, from: data)
+    }
+
     public let accessToken: String
     public let refreshToken: String
     public let expiresIn: Int
@@ -36,13 +44,14 @@ public struct MemberMCPOAuthTokens: Codable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        let receivedAt = Self.receivedAtKey.flatMap { decoder.userInfo[$0] as? Date }
         try self.init(
             accessToken: values.decode(String.self, forKey: .accessToken),
             refreshToken: values.decode(String.self, forKey: .refreshToken),
             expiresIn: values.decode(Int.self, forKey: .expiresIn),
             scope: values.decode(String.self, forKey: .scope),
             tokenType: values.decode(String.self, forKey: .tokenType),
-            acquiredAt: values.decodeIfPresent(Date.self, forKey: .acquiredAt) ?? Date()
+            acquiredAt: values.decodeIfPresent(Date.self, forKey: .acquiredAt) ?? receivedAt ?? Date()
         )
     }
 }

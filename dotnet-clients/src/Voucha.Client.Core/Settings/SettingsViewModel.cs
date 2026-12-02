@@ -16,6 +16,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
   private readonly LocalLLMFeaturePolicy localLLMFeaturePolicy;
   private readonly IUiLocaleController? uiLocaleController;
   private readonly IUiLocalization localization;
+  private readonly Func<DateTimeOffset> now;
   private readonly IDisposable? localeSubscription;
   private string username = string.Empty;
   private string displayNameSource = "username";
@@ -47,7 +48,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
       OpenAICompatibleResponsesClient? localLLMResponsesClient = null,
       LocalLLMFeaturePolicy? localLLMFeaturePolicy = null,
       IUiLocaleController? uiLocaleController = null,
-      IUiLocalization? localization = null)
+      IUiLocalization? localization = null,
+      Func<DateTimeOffset>? now = null)
   {
     this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
     this.localLLMConfigurationStore = localLLMConfigurationStore ?? new InMemoryLocalLLMConfigurationStore();
@@ -57,6 +59,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     this.localLLMFeaturePolicy = localLLMFeaturePolicy ?? new LocalLLMFeaturePolicy();
     this.uiLocaleController = uiLocaleController;
     this.localization = localization ?? UiLocalization.English;
+    this.now = now ?? (() => DateTimeOffset.UtcNow);
     membershipActionNotice = this.localization.Localize(UiMessageKey.NativeDotnetResidualBillingUnavailable);
     localeSubscription = uiLocaleController?.SubscribeLocaleChanges(this);
   }

@@ -71,7 +71,7 @@ public extension LandingPagesViewModel {
 
     private func hasActivePlusOrProMembership(_ membership: Membership) -> Bool {
         guard membership.status == .active || membership.status == .pastDue,
-              membership.expiresAt.map({ $0 > Date() }) ?? true else { return false }
+              membership.expiresAt.map({ $0 > now() }) ?? true else { return false }
         return ["plus", "pro"].contains(membership.plan.lowercased())
     }
 }

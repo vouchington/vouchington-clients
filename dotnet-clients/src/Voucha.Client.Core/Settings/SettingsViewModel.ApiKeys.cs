@@ -65,7 +65,7 @@ public sealed partial class SettingsViewModel
     var ownerId = currentUserIdOrSlug;
     if (ownerId is null || Volatile.Read(ref settingsIdentityLoadGeneration) != generation) return;
     if (apiKey.RevokedAt is not null || apiKey.ReplacedByApiKeyId is not null ||
-        apiKey.ExpiresAt <= DateTimeOffset.UtcNow || rotatingApiKeyIds.ContainsKey(apiKey.Id) ||
+        apiKey.ExpiresAt <= now() || rotatingApiKeyIds.ContainsKey(apiKey.Id) ||
         !TryBeginApiKeySecretOperation(out var secretOperation)) return;
     var rotation = unchecked(++apiKeyRotationSequence);
     rotatingApiKeyIds.Add(apiKey.Id, rotation);

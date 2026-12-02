@@ -7,6 +7,7 @@ import Foundation
     /// so they survive app relaunches.
     public final class KeychainCookieStorage: HTTPCookieStorage, TransactionalSessionCookieStorage,
         @unchecked Sendable {
+        private let now: @Sendable () -> Date
         private let savePersistedCookies: ([HTTPCookie]) -> Void
         private let commitPersistedCookies: ([HTTPCookie]) throws -> Void
         private let deletePersistedCookies: () -> Void
@@ -17,8 +18,10 @@ import Foundation
             loadPersistedCookies: @escaping () -> [HTTPCookie],
             savePersistedCookies: @escaping ([HTTPCookie]) -> Void,
             deletePersistedCookies: @escaping () -> Void,
-            commitPersistedCookies: (([HTTPCookie]) throws -> Void)? = nil
+            commitPersistedCookies: (([HTTPCookie]) throws -> Void)? = nil,
+            now: @escaping @Sendable () -> Date = { Date() }
         ) {
+            self.now = now
             self.savePersistedCookies = savePersistedCookies
             self.commitPersistedCookies = commitPersistedCookies ?? savePersistedCookies
             self.deletePersistedCookies = deletePersistedCookies
@@ -44,7 +47,7 @@ import Foundation
 
         override public func setCookie(_ cookie: HTTPCookie) {
             queue.sync {
-                let cookie = cookieByStampingCreatedDateIfNeeded(cookie, now: Date())
+                let cookie = cookieByStampingCreatedDateIfNeeded(cookie, now: now())
                 pruneExpiredCookies()
                 _cookies.removeAll {
                     $0.name == cookie.name && $0.domain == cookie.domain && $0.path == cookie.path
@@ -62,7 +65,7 @@ import Foundation
             mainDocumentURL _: URL?
         ) {
             queue.sync {
-                let now = Date()
+                let now = self.now()
                 pruneExpiredCookies()
                 for cookie in cookies {
                     let cookie = cookieByStampingCreatedDateIfNeeded(cookie, now: now)
@@ -116,7 +119,7 @@ import Foundation
             KeychainCookieExpiration.isExpired(
                 expiresDate: cookie.expiresDate,
                 properties: cookie.properties,
-                now: Date()
+                now: now()
             )
         }
 

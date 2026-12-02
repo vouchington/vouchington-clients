@@ -10,12 +10,13 @@ public sealed partial class MemberMcpTokenManagerTests
   [Fact]
   public async Task ConcurrentRefreshSendsOneGrantAndDoesNotReturnAccessBeforeRotationIsSaved()
   {
+    var now = new DateTimeOffset(2026, 7, 29, 21, 0, 0, TimeSpan.Zero);
     var handler = new DeferredGrantHandler();
     var store = new DeferredStore();
-    store.Current = new MemberMcpOAuthTokens("old-access", "old-refresh", 3600, "mcp.user:read", "Bearer");
+    store.Current = new MemberMcpOAuthTokens("old-access", "old-refresh", 3600, "mcp.user:read", "Bearer") { AcquiredAt = now };
     using var tokenClient = new MemberMcpOAuthTokenClient(
         Metadata, new Uri("https://example.test/api/v1/oauth/native-clients/windows"),
-        new Uri("https://example.test/api/v1/mcp"), handler);
+        new Uri("https://example.test/api/v1/mcp"), handler, () => now);
     var manager = new MemberMcpTokenManager("member-1", store, tokenClient);
 
     var first = manager.RefreshAsync(TestContext.Current.CancellationToken);
@@ -37,6 +38,7 @@ public sealed partial class MemberMcpTokenManagerTests
       Assert.Equal("new-access", await first);
       Assert.Equal("new-access", await second);
       Assert.Equal("new-refresh", store.Current?.RefreshToken);
+      Assert.Equal(now, store.Current?.AcquiredAt);
       Assert.Equal(1, store.SaveCount);
       Assert.Equal(1, handler.CallCount);
     }

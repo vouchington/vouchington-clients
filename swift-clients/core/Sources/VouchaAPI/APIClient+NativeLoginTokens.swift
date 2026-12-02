@@ -28,12 +28,13 @@ extension APIClient {
         guard let tokens = try? decoder.decode(NativeLoginBodyTokens.self, from: data),
               let deviceToken = tokens.deviceToken?.token, let sessionToken = tokens.sessionToken?.token
         else { return }
+        let currentTime = now()
         let existing = cookieStorage.cookies(for: baseURL) ?? []
         var cookies: [HTTPCookie] = []
         for (name, value) in [("dt", deviceToken), ("st", sessionToken)] {
             let current = existing.first { $0.name == name }
             if current?.value == value { continue }
-            guard !value.isEmpty, let expires = Self.jwtExpiration(value), expires > Date() else {
+            guard !value.isEmpty, let expires = Self.jwtExpiration(value), expires > currentTime else {
                 throw VouchaError.unauthorized
             }
             var properties: [HTTPCookiePropertyKey: Any] = current?.properties ?? [
@@ -56,7 +57,7 @@ extension APIClient {
             stamp: stamp,
             persist: checkedPersistence,
             clearPersistence: checkedClearPersistence,
-            establishingSession: true
+            establishingSession: true, now: currentTime
         )
     }
 

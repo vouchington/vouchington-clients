@@ -51,6 +51,7 @@ public final class LandingPagesViewModel {
     public var selectedGroupReviewIDs: Set<String> = []
     public var selectedGroupReferralLinkIDs: Set<String> = []
 
+    let now: @Sendable () -> Date
     let client: APIClient?
     var canViewAnalytics: Bool
     let requiresAuthoritativeAnalyticsMembership: Bool
@@ -63,8 +64,10 @@ public final class LandingPagesViewModel {
         client: APIClient?,
         initialSlug: String? = nil,
         canViewAnalytics: Bool = true,
-        requiresAuthoritativeAnalyticsMembership: Bool = false
+        requiresAuthoritativeAnalyticsMembership: Bool = false,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.now = now
         self.client = client
         self.initialSlug = initialSlug
         self.canViewAnalytics = canViewAnalytics

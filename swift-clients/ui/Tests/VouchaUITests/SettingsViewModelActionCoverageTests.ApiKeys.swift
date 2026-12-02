@@ -10,7 +10,7 @@ import XCTest
 extension SettingsViewModelActionCoverageTests {
     func testHeldRotationOfOneKeyBlocksAnotherUntilItsSecretIsDismissed() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         let listPath = "/api/v1/my/api-keys"
         let firstPath = "/api/v1/my/api-keys/key-1/rotate"
@@ -72,7 +72,7 @@ extension SettingsViewModelActionCoverageTests {
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
             PrivateUserTestFixture.identityEnvelope(roles: ["administrator"]), 200
         )
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         XCTAssertTrue(model.isApiKeyAdministrator)
         XCTAssertEqual(model.apiKeyLifetimeDays, 30)
@@ -98,7 +98,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testApiKeyRotationShowsReplacementOnceAndRejectsMissingOrInactiveKeys() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys/key-1/rotate"] = (
             Data(#"{"error":"missing"}"#.utf8), 404
@@ -128,7 +128,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testLateRotationListCannotReplaceNewerSettingsLoad() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         let path = "/api/v1/my/api-keys"
         let oldPage = try XCTUnwrap(CannedFeedURLProtocol.handlers[path]).0
@@ -171,7 +171,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testLateRotationPostShowsSecretAfterSameOwnerReload() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         let path = "/api/v1/my/api-keys/key-1/rotate"
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.my.api-keys.rotate"), 201)
@@ -196,7 +196,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testSameOwnerReloadKeepsHeldRotationExclusiveUntilItFinishes() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         let path = "/api/v1/my/api-keys/key-1/rotate"
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.my.api-keys.rotate"), 201)

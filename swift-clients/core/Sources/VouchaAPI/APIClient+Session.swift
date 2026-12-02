@@ -92,6 +92,7 @@ extension APIClient {
             )
             throw VouchaError.unauthorized
         }
+        let currentTime = now()
         var cookies = responseCookies(response)
         for (name, value, lifetime) in [
             ("dt", payload.deviceToken, payload.deviceExpiration),
@@ -103,7 +104,7 @@ extension APIClient {
             ]
             properties[.name] = name
             properties[.value] = value
-            properties[.expires] = Date().addingTimeInterval(TimeInterval(lifetime))
+            properties[.expires] = currentTime.addingTimeInterval(TimeInterval(lifetime))
             properties.removeValue(forKey: .maximumAge)
             properties[.secure] = payload.secure ? "TRUE" : nil
             guard let cookie = HTTPCookie(properties: properties) else { throw VouchaError.unauthorized }
@@ -116,7 +117,7 @@ extension APIClient {
             persist: checkedPersistence,
             clearPersistence: checkedClearPersistence,
             rotated: true,
-            authenticated: !(payload.uid ?? payload.session.uid ?? "").isEmpty
+            authenticated: !(payload.uid ?? payload.session.uid ?? "").isEmpty, now: currentTime
         )
     }
 

@@ -98,7 +98,7 @@ public sealed partial class SessionCookieJar
       {
         if (epoch != RenewalEpoch) throw new UnauthorizedAccessException("Session changed during renewal.");
         if (revision != CredentialRevision) return;
-        var now = DateTimeOffset.UtcNow;
+        var now = currentTime();
         SetCookie("dt", replacement.Dt, now.AddSeconds(replacement.Dte), replacement.Secure);
         SetCookie("st", replacement.St, now.AddSeconds(replacement.Ste), replacement.Secure);
         authenticatedSession = !string.IsNullOrEmpty(replacement.Uid);

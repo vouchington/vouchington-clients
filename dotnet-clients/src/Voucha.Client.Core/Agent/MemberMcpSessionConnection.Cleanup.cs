@@ -23,7 +23,7 @@ public sealed partial class MemberMcpSessionConnection
       foreach (var grant in grants)
       {
         Task? close = null;
-        if (grant.Tokens.AcquiredAt.AddSeconds(grant.Tokens.ExpiresIn - 30) > DateTimeOffset.UtcNow)
+        if (grant.Tokens.AcquiredAt.AddSeconds(grant.Tokens.ExpiresIn - 30) > tokenClient.Now())
           close = client.CloseAsync(grant.Tokens.AccessToken, closeTimeout.Token);
         var revoke = tokenClient.RevokeAsync(grant.Tokens.RefreshToken, revokeTimeout.Token);
         try { await revoke.ConfigureAwait(false); }
