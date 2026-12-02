@@ -1,11 +1,10 @@
 import AppKit
 import SwiftUI
-import VouchaAuth
-import VouchaDesignSystem
 
 @main
 struct VouchaApp: App {
-    @NSApplicationDelegateAdaptor(VouchaUITestingWindowDelegate.self) private var uiTestingDelegate
+    @NSApplicationDelegateAdaptor(VouchaUITestingWindowDelegate.self)
+    private var uiTestingDelegate
     @State
     private var factory: ViewModelFactory
 

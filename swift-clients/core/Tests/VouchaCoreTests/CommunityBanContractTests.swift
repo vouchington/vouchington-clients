@@ -1,6 +1,7 @@
 import Foundation
 @testable import VouchaAPI
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class CommunityBanContractTests: XCTestCase {

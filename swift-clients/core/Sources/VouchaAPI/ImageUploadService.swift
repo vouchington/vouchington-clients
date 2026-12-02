@@ -57,21 +57,21 @@ public actor ImageUploadService {
             .requestImageUploadURL(contentType: contentType, contentLength: data.count)
         )
 
-        try await upload(data: data, to: request.upload)
+        try await Self.upload(data: data, to: request.upload, session: uploadSession)
 
         let deadline = DispatchTime.now().uptimeNanoseconds + timeoutNanoseconds
         let completion = try await completeImageUpload(imageId: request.upload.imageId, deadline: deadline)
         return try await pollUntilTerminalState(imageId: completion.image.id, deadline: deadline)
     }
 
-    private func upload(data: Data, to upload: ImageUploadTarget) async throws {
-        try Self.validateUploadURL(upload.uploadUrl)
+    static func upload(data: Data, to upload: ImageUploadTarget, session: URLSession) async throws {
+        try validateUploadURL(upload.uploadUrl)
         var request = URLRequest(url: upload.uploadUrl)
         request.httpMethod = "PUT"
         request.setValue(upload.contentType, forHTTPHeaderField: "Content-Type")
         request.setValue("\(data.count)", forHTTPHeaderField: "Content-Length")
 
-        let (_, response) = try await uploadSession.upload(for: request, from: data)
+        let (_, response) = try await session.upload(for: request, from: data)
         guard let http = response as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode) else {
             throw ImageUploadServiceError.uploadFailed(statusCode: (response as? HTTPURLResponse)?.statusCode ?? 0)
         }

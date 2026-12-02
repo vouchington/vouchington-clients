@@ -1,9 +1,9 @@
-import SwiftUI
-import VouchaFeatures
-import VouchaLocalization
+#if !os(macOS)
+    import SwiftUI
+    import VouchaFeatures
+    import VouchaLocalization
 
-extension SectionDetailView {
-    #if !os(macOS)
+    extension SectionDetailView {
         /// A fixed-size segmented picker is wider than the space between Sign In and Customize
         /// on a compact iPhone, so it covers the leading sign-in button. Signed-in bars have no
         /// sign-in button and keep that picker. Signed-out "your" subsections already normalize
@@ -52,5 +52,5 @@ extension SectionDetailView {
         private func subsectionToolbarTitle(_ subsection: VerticalSubsection) -> String {
             UiMessages.string(section.subsectionTitle(subsection), locale: nativeUiLocale)
         }
-    #endif
-}
+    }
+#endif

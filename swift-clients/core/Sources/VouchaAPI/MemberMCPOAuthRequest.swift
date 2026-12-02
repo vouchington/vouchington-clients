@@ -43,9 +43,9 @@ public struct MemberMCPOAuthRequest: Sendable {
               authorizationEndpoint.scheme == "https",
               !scope.isEmpty
         else { throw Failure.invalidMetadata }
-        let clientId = siteOrigin.appendingPathComponent("api/v1/oauth/native-clients/\(app.rawValue)")
-        let resource = siteOrigin.appendingPathComponent("api/v1/mcp")
-        let expectedRedirect = siteOrigin.appendingPathComponent("oauth/native/\(app.rawValue)/callback")
+        let clientId = MemberMCPClient.clientID(siteOrigin: siteOrigin, app: app)
+        let resource = MemberMCPClient.resourceURL(siteOrigin: siteOrigin)
+        let expectedRedirect = MemberMCPClient.redirectURI(siteOrigin: siteOrigin, app: app)
         switch app {
         case .ios, .macos:
             guard redirectURI == expectedRedirect else { throw Failure.invalidMetadata }

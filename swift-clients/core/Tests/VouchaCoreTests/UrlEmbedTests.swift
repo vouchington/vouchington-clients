@@ -1,5 +1,6 @@
 import Foundation
 @testable import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class UrlEmbedTests: XCTestCase {

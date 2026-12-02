@@ -5,6 +5,7 @@ import ViewInspector
 import VouchaCore
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -146,7 +147,6 @@ final class NativeTopicHeldImageUploadTests: NativeRouteSurfaceViewModelTestCase
             imageId: imageIdBinding,
             placement: placementBinding,
             client: makeClient(),
-            uploadSession: URLSession(configuration: .ephemeral),
             uploadState: uploadState
         )
 
@@ -195,7 +195,6 @@ final class NativeTopicHeldImageUploadTests: NativeRouteSurfaceViewModelTestCase
             imageId: Binding(get: { imageId }, set: { imageId = $0 }),
             placement: Binding(get: { placement }, set: { placement = $0 }),
             client: makeClient(),
-            uploadSession: URLSession(configuration: .ephemeral),
             uploadState: uploadState
         )
         try await ViewHosting.host(sut) {

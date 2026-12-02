@@ -153,29 +153,6 @@ public struct UrlResponse: Codable, Sendable {
     public let urlType: String?
 }
 
-public struct UrlsResponse: Codable, Sendable {
-    public let results: [Url]
-    public let pageInfo: Page<Url>.PageInfo
-}
-
-public struct UrlCrawlResponse: Codable, Sendable {
-    public let crawl: UrlCrawl
-    public let ogImageSideload: String?
-}
-
-public struct UrlCrawlsResponse: Codable, Sendable {
-    public let results: [UrlCrawl]
-    public let pageInfo: Page<UrlCrawl>.PageInfo
-}
-
-public struct UrlCrawlTriggerResponse: Codable, Sendable {
-    public let enqueuedCount: Int
-    public let message: String
-    public let rssFeedId: String?
-    public let success: Bool
-    public let target: String
-}
-
 public struct RssFeedItemFeedResponse: Codable, Sendable {
     public let results: [FixtureReference]
     public let pageInfo: Page<FixtureReference>.PageInfo
