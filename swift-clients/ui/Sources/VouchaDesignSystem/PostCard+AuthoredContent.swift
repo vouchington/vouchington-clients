@@ -4,6 +4,23 @@ import VouchaLocalization
 import VouchaModels
 
 extension PostCard {
+    @ViewBuilder
+    var postThumbnail: some View {
+        if post.canShowInlineImages(isStaffViewer: isStaffViewer), let image = post.images?.first {
+            if let url = imageConfig.imageURL(
+                forPlacementId: image.placementId, revision: image.placementRevision,
+                imageId: image.imageId, width: 160
+            ) {
+                AsyncImageView(urlString: url, baseURL: imageConfig.imageBaseURL, contentMode: .fill)
+                    .frame(width: 80, height: 80)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .accessibilityLabel(UiMessages.string(.nativeSwiftPresentationValuesImage, locale: nativeUiLocale))
+            } else {
+                Text(UiMessages.string(.nativeSwiftPresentationValuesImage, locale: nativeUiLocale))
+            }
+        }
+    }
+
     var contentPresentation: PostContentPresentation {
         post.contentPresentation(viewerId: currentUserId, isStaffViewer: isStaffViewer)
     }

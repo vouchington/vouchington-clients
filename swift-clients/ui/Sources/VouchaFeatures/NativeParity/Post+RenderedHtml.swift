@@ -55,7 +55,8 @@ extension Post {
             canLock: canLock,
             postExplicitCategories: postExplicitCategories,
             postHashtags: postHashtags,
-            placeholderState: placeholderState
+            placeholderState: placeholderState,
+            images: images
         )
     }
 }

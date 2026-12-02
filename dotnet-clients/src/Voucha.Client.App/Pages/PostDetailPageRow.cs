@@ -66,6 +66,11 @@ public sealed record PostDetailPageRow(
 
   public PostContentPresentation ContentPresentation => PostContentPolicy.For(Post, ViewerId, IsStaffViewer);
   public bool ShowBodyContent => !IsPlaceholder && !IsCollapsed && ContentPresentation is PostContentPresentation.Content or PostContentPresentation.UnderReviewForStaff;
+  public IEnumerable<PostDetailImageRow> VisibleImages =>
+      Depth == 0 && ShowBodyContent && PostContentPolicy.CanShowInlineImages(Post, IsStaffViewer) &&
+      Post.Images is { } images
+          ? images.Select(image => new PostDetailImageRow(image, Localization))
+          : [];
   public bool CanQuote => CanReply && ShowBodyContent;
   public bool ShowAppealsAction => !IsPlaceholder && ContentPresentation == PostContentPresentation.RemovedForAuthor;
   public bool ShowNotice => IsPlaceholder || ContentPresentation is PostContentPresentation.RemovedForAuthor or PostContentPresentation.Unavailable;
@@ -153,4 +158,12 @@ public sealed record PostDetailPageRow(
   public string SubtreePaginationLabel => Localization.Localize(HasSubtreeError
       ? UiMessageKey.NativeCommonRetry
       : UiMessageKey.NativeSwiftCommonLoadMore);
+}
+
+public sealed record PostDetailImageRow(PostImagePlacement Placement, IUiLocalization Localization)
+{
+  public bool HasPlacement => Placement.HasPlacementIdentity;
+  public bool ShowFallback => !HasPlacement;
+  public string Caption => Localization.Resolve(UiText.UserContent(Placement.Caption));
+  public bool HasCaption => !string.IsNullOrWhiteSpace(Placement.Caption);
 }

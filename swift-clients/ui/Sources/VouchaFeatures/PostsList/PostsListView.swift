@@ -1,4 +1,5 @@
 import SwiftUI
+import VouchaCore
 import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
@@ -93,6 +94,10 @@ public struct PostsListView: View {
             ForEach(viewModel.items) { post in
                 PostCard(
                     post: post,
+                    imageConfig: AppConfig(
+                        baseURL: viewModel.client.baseURL,
+                        imageBaseURL: viewModel.client.imageBaseURL
+                    ),
                     variant: .compact,
                     myVote: viewModel.myVotesByPostId[post.id],
                     canCreateVote: canVote,

@@ -15,6 +15,19 @@ public static class PostContentPolicy
   public static bool CanShowMedia(string? clearanceStatus, bool isStaffViewer) =>
       !string.Equals(clearanceStatus, "rejected", StringComparison.Ordinal) || isStaffViewer;
 
+  // Inline placements come from the viewer's post response. Staff review uses its separate reveal gate.
+  public static bool CanShowInlineImages(Post post, bool isStaffViewer) =>
+      !CommentPlaceholder.IsPlaceholder(post) && post.DeletedAt is null &&
+      CanShowInlineImages(post.ClearanceStatus, isStaffViewer);
+
+  internal static bool CanShowInlineImages(string? clearanceStatus, bool isStaffViewer) =>
+      !string.Equals(clearanceStatus, "rejected", StringComparison.Ordinal) &&
+      !(isStaffViewer && string.Equals(clearanceStatus, "in_review", StringComparison.Ordinal));
+
+  internal static PostImagePlacement? FirstInlineImage(Post post) =>
+      CanShowInlineImages(post, isStaffViewer: false) && post.Images is [{ HasPlacementIdentity: true } image, ..]
+          ? image : null;
+
   // Clearance is a coarse display state; server-owned context decides public eligibility.
   public static PostContentPresentation For(Post post, string? viewerId, bool isStaffViewer = false)
   {

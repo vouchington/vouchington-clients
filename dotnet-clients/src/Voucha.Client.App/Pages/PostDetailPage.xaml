@@ -50,6 +50,20 @@
                     <Label Text="{Binding RootRow.LocalizedRemovalReason}" IsVisible="{Binding RootRow.ShowAppealsAction}" Style="{StaticResource Metadata}" />
                     <Button AutomationId="authored-post-appeals" Text="{DynamicResource native.authoredPost.viewAppeals}" IsVisible="{Binding RootRow.ShowAppealsAction}" Clicked="OnAppealsClicked" />
                     <controls:NativeHtmlContentView AutomationId="authored-post-body" Html="{Binding RootRow.BodyHtml}" Fallback="{Binding RootRow.BodyText}" IsRightToLeft="{Binding RootRow.ContentIsRightToLeft}" IsVisible="{Binding RootRow.ShowBodyContent}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding RootRow.VisibleImages}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="pages:PostDetailImageRow">
+                                <VerticalStackLayout Spacing="4">
+                                    <Image AutomationId="post-placement-image" HeightRequest="240" Aspect="AspectFit"
+                                           IsVisible="{Binding HasPlacement}" Source="{Binding Placement, Converter={StaticResource PostPlacementImageSource960}}"
+                                           SemanticProperties.Description="{DynamicResource native.dotnet.residual.image}" />
+                                    <Label AutomationId="post-placement-fallback" Text="{DynamicResource native.dotnet.residual.image}"
+                                           IsVisible="{Binding ShowFallback}" Style="{StaticResource Metadata}" />
+                                    <Label Text="{Binding Caption}" IsVisible="{Binding HasCaption}" Style="{StaticResource Body}" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
                     <VerticalStackLayout AutomationId="authored-post-embed" Spacing="4" IsVisible="{Binding RootRow.HasEmbedPreview}">
                         <Image AutomationId="authored-post-thumbnail" HeightRequest="180" Aspect="AspectFit" Source="{Binding RootRow.VisibleEmbedPreview.ThumbnailUrl}" />
                         <Label Text="{Binding RootRow.VisibleEmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />

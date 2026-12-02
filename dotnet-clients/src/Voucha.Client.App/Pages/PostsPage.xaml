@@ -84,6 +84,9 @@
                                         IsRightToLeft="{Binding ContentIsRightToLeft}"
                                         MaxLines="3" />
                                 </VerticalStackLayout>
+                                <Image AutomationId="post-card-placement-image" WidthRequest="96" HeightRequest="96" HorizontalOptions="Start" Aspect="AspectFit"
+                                       IsVisible="{Binding HasInlineImage}" Source="{Binding InlineImage, Converter={StaticResource ProfilePlacementImageSource96}}"
+                                       SemanticProperties.Description="{DynamicResource native.dotnet.residual.image}" />
                                 <VerticalStackLayout AutomationId="authored-post-embed" Spacing="4" IsVisible="{Binding ShowEmbed}">
                                     <Image HeightRequest="180" Aspect="AspectFit" Source="{Binding VisibleEmbedPreview.ThumbnailUrl}" />
                                     <Label Text="{Binding VisibleEmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />
