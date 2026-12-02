@@ -140,7 +140,11 @@ public final class EmailAddressManagerViewModel {
             if Task.isCancelled {
                 return
             }
-            errorMessage = .verbatim(error.errorDescription ?? "")
+            if error.apiCode == "EMAIL_ADDRESS_LIMIT_REACHED" {
+                errorMessage = .message(.settingsEmailLimit)
+            } else {
+                errorMessage = .verbatim(error.errorDescription ?? "")
+            }
         } catch {
             if Task.isCancelled {
                 return

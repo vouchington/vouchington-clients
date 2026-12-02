@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Pagination;
 
 namespace Voucha.Client.Core.Settings;
@@ -37,7 +38,7 @@ public sealed partial class EmailAddressManagerViewModel
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
       emailPages.Fail(request, ex.Message);
-      ErrorMessage = ex.Message;
+      SetError(UiText.Verbatim(ex.Message));
     }
     finally
     {

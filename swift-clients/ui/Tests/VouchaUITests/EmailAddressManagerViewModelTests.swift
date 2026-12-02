@@ -183,7 +183,24 @@ final class EmailAddressManagerViewModelTests: XCTestCase {
         viewModel.phase = .enterCode
         await confirmAccountChange(viewModel.freshConfirmation) { await viewModel.verify() }
         XCTAssertEqual(viewModel.phase, .enterCode)
-        XCTAssertNotNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.errorMessage, .verbatim("Invalid or expired verification code"))
+    }
+
+    func testEmailLimitUsesCatalogCopyAndKeepsVerificationPending() async {
+        CannedFeedURLProtocol.handlers["/api/v1/my/email-addresses/user@example.com/verifications"] = (
+            Data(#"{"code":"EMAIL_ADDRESS_LIMIT_REACHED","message":"Email address limit reached"}"#.utf8),
+            400
+        )
+        let viewModel = makeViewModel()
+        viewModel.emailAddress = "user@example.com"
+        viewModel.verificationCode = "ABCDEFGH23"
+        viewModel.phase = .enterCode
+
+        await confirmAccountChange(viewModel.freshConfirmation) { await viewModel.verify() }
+
+        XCTAssertEqual(viewModel.errorMessage, .message(.settingsEmailLimit))
+        XCTAssertEqual(viewModel.phase, .enterCode)
+        XCTAssertNil(viewModel.statusMessage)
     }
 
     func testMalformedCodeNeverSendsVerification() async {
