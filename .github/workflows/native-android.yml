@@ -58,6 +58,7 @@ jobs:
       - name: Resolve Java for Android SDK setup
         if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         shell: bash
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           if java -version >/dev/null 2>&1; then
@@ -168,6 +169,7 @@ jobs:
         if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         env:
           CANDIDATE_REVISION: ${{ inputs.revision-sha }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           [[ "$(git -C candidate-clients rev-parse HEAD)" == "$CANDIDATE_REVISION" ]]
@@ -372,6 +374,7 @@ jobs:
           CANDIDATE_REVISION: ${{ inputs.revision-sha }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
           WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 70-line step for #825.
         run: |
           python3 - <<'PYTHON'
           import json, os, re, stat, time
@@ -579,5 +582,5 @@ jobs:
           --volume "$HOME/.cache/voucha/swift-android/downloads:/opt/swift-android-downloads:ro"
           --workdir /workspace --env HOME=/root --env RUNNER_TEMP=/tmp --env TMPDIR=/tmp
           --env VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR=/opt/swift-android-downloads --env VOUCHA_SWIFT_ANDROID_OFFLINE=1
-          swift:6.4.0-noble@sha256:31d14d727f4451f25e29bac9c42563a098c39ac66415e8bad970f48038e38aca
+          swift:6.4.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016
           /bin/bash -c 'bash swift-clients/tooling/build-android-core.sh'

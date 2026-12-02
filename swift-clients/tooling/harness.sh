@@ -191,6 +191,7 @@ run_linux_swift_lint() {
 
 contains() {
   local needle="$1"
+  # no-mistakes-disable-next-line bash-empty-array-nounset -- The defaults and argument validation require at least one check.
   for item in "${CHECKS[@]}"; do [[ "$item" == "$needle" ]] && return 0; done
   return 1
 }

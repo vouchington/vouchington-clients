@@ -1,3 +1,4 @@
+# no-mistakes-disable-file github-actions-script-expressions -- Baseline the four existing Mac Catalyst runtime identifier interpolations for #825.
 name: Native .NET apps
 
 on:
@@ -371,6 +372,7 @@ jobs:
         timeout-minutes: 2
         env:
           CATALYST_APPIUM_PREFIX: ${{ runner.temp }}/catalyst-appium
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           prefix="$CATALYST_APPIUM_PREFIX"
@@ -400,6 +402,7 @@ jobs:
         working-directory: candidate-clients
         env:
           CATALYST_APPIUM_PREFIX: ${{ runner.temp }}/catalyst-appium
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 13-line step for #825.
         run: |
           set -euo pipefail
           node dotnet-clients/tooling/catalyst-gui-preflight.mjs --prebuild-host &
@@ -426,6 +429,7 @@ jobs:
           CATALYST_APPIUM_PREFIX: ${{ runner.temp }}/catalyst-appium
           CATALYST_GUI_RESULT: ${{ runner.temp }}/catalyst-gui-diagnostics/result.json
           VERIFIED_REVISION_SHA: ${{ inputs.revision-sha }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 32-line step for #825.
         run: |
           set -euo pipefail
           if ! pgrep -qx WindowServer; then
@@ -467,6 +471,7 @@ jobs:
           CATALYST_APPIUM_PREFIX: ${{ runner.temp }}/catalyst-appium
           CATALYST_FLOWS_RESULT: ${{ runner.temp }}/catalyst-gui-diagnostics/auth-news-result.json
           CATALYST_NATIVE_REVISION: ${{ inputs.revision-sha }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 11-line step for #825.
         run: |
           set -euo pipefail
           app="$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Voucha.app' -print -quit)"
@@ -746,6 +751,7 @@ jobs:
           WINDOWS_IMAGE_PREVIEW_ROUTE: ${{ inputs.windows-image-preview }}
           WINDOWS_LANGUAGE_MODEL_SURFACE_ROUTE: ${{ inputs.windows-language-model-surface }}
           WINDOWS_MAUI_ROUTE: ${{ inputs.windows-maui }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 16-line step for #825.
         run: |
           set -euo pipefail
           jq -e --arg event "$EVENT_NAME" --arg route "$WINDOWS_IMAGE_PREVIEW_ROUTE" --arg maui "$WINDOWS_MAUI_ROUTE" --arg surface "$WINDOWS_LANGUAGE_MODEL_SURFACE_ROUTE" --arg docs "$DOCS_ONLY_ROUTE" '

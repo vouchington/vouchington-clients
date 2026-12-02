@@ -167,6 +167,7 @@ public sealed partial class ReviewQueueViewModel
         ref acceptedExposureLifecycleVersion,
         Volatile.Read(ref exposureLifecycleVersion));
     isExposureStale = false;
+    NotifyExposureReviewedCount();
     RefreshExposureRows();
     if (scheduleCooldownRefresh) ScheduleCooldownRefresh(next);
   }
@@ -174,6 +175,7 @@ public sealed partial class ReviewQueueViewModel
   private void SetExposureStale()
   {
     isExposureStale = true;
+    NotifyExposureReviewedCount();
     RefreshExposureRows();
   }
 

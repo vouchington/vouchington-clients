@@ -56,6 +56,7 @@ runs:
       env:
         MISE_BIN_DIR: ${{ steps.mise-dir.outputs.bin }}
         MISE_VERSION: '2026.11.12'
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
       run: |
         set -euo pipefail
         # mise-action tolerates a failed signed-checksum fetch; a binary-only cache would never be repaired.
@@ -104,6 +105,7 @@ runs:
         DOTNET_VERSION: ${{ steps.dotnet-pin.outputs.version }}
         RUNNER_ARCH_NAME: ${{ runner.arch }}
         RUNNER_OS_NAME: ${{ runner.os }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 32-line step for #825.
       run: |
         set -euo pipefail
         # mise's dotnet installer always fetches dot.net/v1/dotnet-install.sh, which is a single point of
@@ -143,6 +145,7 @@ runs:
       env:
         DOTNET_VERSION: ${{ steps.dotnet-pin.outputs.version }}
         RUNNER_ARCH_NAME: ${{ runner.arch }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 53-line step for #825.
       run: |
         $ErrorActionPreference = 'Stop'
         # mise's dotnet installer always fetches dot.net/v1/dotnet-install.ps1, which is a single point of
@@ -215,6 +218,7 @@ runs:
       shell: pwsh
       env:
         DOTNET_VERSION: ${{ steps.dotnet-pin.outputs.version }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
       run: |
         $ErrorActionPreference = 'Stop'
         # mise tracks each version through an installs/dotnet/<version> directory junction to <data>/dotnet-root.
@@ -235,6 +239,7 @@ runs:
         CLIENT_ROOT: ${{ inputs.client-root }}
         MISE_HTTP_TIMEOUT: 120s
         MISE_TOOL: ${{ inputs.tool }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 55-line step for #825.
       run: |
         set -euo pipefail
         case "$MISE_TOOL" in
@@ -298,6 +303,7 @@ runs:
         CLIENT_ROOT: ${{ inputs.client-root }}
         MISE_HTTP_TIMEOUT: 120s
         MISE_TOOL: ${{ inputs.tool }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 56-line step for #825.
       run: |
         $ErrorActionPreference = 'Stop'
         $disabledTools = 'actionlint,swift,shellcheck,github:boyter/scc,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'

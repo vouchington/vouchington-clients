@@ -166,11 +166,11 @@ it('keeps native test execution opt-in, isolated, and informational', async () =
   assert.match(android, /TMPDIR="\$RUNNER_TEMP\/swift-tmp"/u)
   assert.match(
     android,
-    /ANDROID_NDK_ROOT="\$VOUCHA_SKIP_SWIFT_HOME\/Library\/org\.swift\.swiftpm\/swift-sdks\/swift-6\.4\.0-RELEASE_android\.artifactbundle\/swift-android\/android-ndk-r30"/u,
+    /ANDROID_NDK_ROOT="\$VOUCHA_SKIP_SWIFT_HOME\/Library\/org\.swift\.swiftpm\/swift-sdks\/swift-6\.4\.2-RELEASE_android\.artifactbundle\/swift-android\/android-ndk-r30"/u,
   )
   assert.match(
     android,
-    /ANDROID_NDK_HOME="\$VOUCHA_SKIP_SWIFT_HOME\/Library\/org\.swift\.swiftpm\/swift-sdks\/swift-6\.4\.0-RELEASE_android\.artifactbundle\/swift-android\/android-ndk-r30"/u,
+    /ANDROID_NDK_HOME="\$VOUCHA_SKIP_SWIFT_HOME\/Library\/org\.swift\.swiftpm\/swift-sdks\/swift-6\.4\.2-RELEASE_android\.artifactbundle\/swift-android\/android-ndk-r30"/u,
   )
   const skipPathExport = android.indexOf(
     'export PATH="$CLIENTS_CANDIDATE_ROOT/swift-clients/apps/android/.build/artifacts/skip/skip/skip.artifactbundle/bin:$PATH"',

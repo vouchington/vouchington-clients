@@ -74,6 +74,30 @@ public sealed partial class ModerationAppealsViewModelTests
     Assert.Equal("NativeSwiftAiRunStatusAppealDraftExpired", KeyName(viewModel.AIDraftStatusKey(viewModel.Appeals.Single())));
   }
 
+  [Theory]
+  [InlineData(ModerationRunStatus.Failed)]
+  [InlineData(ModerationRunStatus.Expired)]
+  public async Task HistoricalRunEndDoesNotOverwriteNewerRequestedRun(ModerationRunStatus status)
+  {
+    var service = new ModerationAppealsTestService();
+    var model = PollingStaffViewModel(service, attempts: 1);
+    await model.LoadWithDetailAsync(TestContext.Current.CancellationToken);
+    var appeal = model.Appeals.Single();
+    await model.RerunAsync(appeal, TestContext.Current.CancellationToken);
+    service.Current = appeal with { AiDraftRequestedRunId = "newer-run", AiDraftRequestedRunStatus = ModerationRunStatus.Active };
+    await model.LoadWithDetailAsync(TestContext.Current.CancellationToken);
+    service.Runs.Enqueue(Run(service.RunId, status));
+    var detailsBefore = service.Calls.Count(call => call == $"detail:{appeal.Id}");
+
+    await model.RefreshPendingAIRerunAsync(model.Appeals.Single(), TestContext.Current.CancellationToken);
+
+    Assert.False(model.IsAIRerunPending(appeal));
+    Assert.Equal("newer-run", model.Appeals.Single().AiDraftRequestedRunId);
+    Assert.Equal(ModerationRunStatus.Active, model.Appeals.Single().AiDraftRequestedRunStatus);
+    Assert.NotNull(model.ErrorMessage);
+    Assert.Equal(detailsBefore, service.Calls.Count(call => call == $"detail:{appeal.Id}"));
+  }
+
   [Fact]
   public async Task ViewersWithoutAccessGetNoRunStatusCopy()
   {

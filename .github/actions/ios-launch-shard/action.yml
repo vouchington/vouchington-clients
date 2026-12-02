@@ -29,6 +29,7 @@ runs:
         ONLY_TESTING: ${{ inputs.only-testing }}
         EXPECTED_COUNT: ${{ inputs.expected-count }}
         SPAWN_GATE: ${{ inputs.spawn-gate }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 22-line step for #825.
       run: |
         bundle="$(cat "$RUNNER_TEMP/$PREFIX-test-products")"
         destination="$(cat "$RUNNER_TEMP/$PREFIX-destination")"

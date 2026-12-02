@@ -33,8 +33,8 @@ importers:
         specifier: 1.95.0
         version: 1.95.0
       vouchington-tooling:
-        specifier: 5.0.1
-        version: 5.0.1(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.125)(supports-color@7.2.0)
+        specifier: 5.0.3
+        version: 5.0.3(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.125)(supports-color@7.2.0)
 
 packages:
 
@@ -1880,8 +1880,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vouchington-tooling@5.0.1:
-    resolution: {integrity: sha512-mnzmn2a6sRxf9CmDhZg2jzVnmypaUw6gd41WL01ifLUNkL/QbT8CbbITfSF5OFr24iRVn/uPV3c+0GWyS9pxVA==}
+  vouchington-tooling@5.0.3:
+    resolution: {integrity: sha512-FMzgJ0QHE7lkRsTG/XV3+/aD/STh5et68GkRzCVXg7ENEuUz4y8OB0ncKSwJaoD15UeXtUm23fyWULsY3mE0Dg==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -3859,7 +3859,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vouchington-tooling@5.0.1(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.125)(supports-color@7.2.0):
+  vouchington-tooling@5.0.3(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.125)(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3

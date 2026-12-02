@@ -42,7 +42,8 @@ public sealed class ModerationReportJudgementRunTests
         Fixture("native.moderation.reports.default"),
         Fixture("native.moderation.report-judgement.default", HttpStatusCode.Accepted),
         Fixture("native.moderation.report-judgement-run.pending"),
-        new RecordedResponse(SucceededRun));
+        new RecordedResponse(SucceededRun),
+        Fixture("native.moderation.report-detail.saved"));
     var viewModel = await Loaded(handler, 4);
 
     Assert.True(await viewModel.RerunJudgementAsync(ReportId, TestContext.Current.CancellationToken));
@@ -50,6 +51,73 @@ public sealed class ModerationReportJudgementRunTests
     Assert.Single(Posts(handler));
     Assert.Equal(2, RunGets(handler).Length);
     Assert.Equal(RunPath(AdmittedRunId), RunGets(handler)[1].PathAndQuery);
+  }
+
+  [Fact]
+  public async Task SuccessRequiresMatchingSavedJudgementBeforePublishingAndReleasing()
+  {
+    var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.default"))!;
+    var detail = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
+    list["results"]![0]!["entity_id"] = detail["report"]!["entity_id"]!.GetValue<string>();
+    list["results"]![0]!["entity_type"] = detail["report"]!["entity_type"]!.GetValue<string>();
+    var matched = detail.DeepClone();
+    matched["judgement"]!["id"] = "00000000-0000-7000-8000-000000000399";
+    var handler = Handler(new RecordedResponse(list.ToJsonString()),
+        Fixture("native.moderation.report-judgement.default", HttpStatusCode.Accepted),
+        new RecordedResponse(SucceededRun), new RecordedResponse(detail.ToJsonString()),
+        new RecordedResponse(SucceededRun), new RecordedResponse(matched.ToJsonString()));
+    var model = await Loaded(handler, 1);
+
+    Assert.True(await model.RerunJudgementAsync(ReportId, TestContext.Current.CancellationToken));
+    Assert.True(model.IsJudgementPending(ReportId));
+    Assert.Null(model.SavedJudgement(ReportId));
+    Assert.True(await model.RefreshPendingJudgementAsync(ReportId, TestContext.Current.CancellationToken));
+    Assert.False(model.IsJudgementPending(ReportId));
+    var saved = Assert.IsType<ModerationReportDetailJudgement>(model.SavedJudgement(ReportId));
+    Assert.Equal(detail["judgement"]!["public_response"]!.GetValue<string>(), saved.PublicResponse);
+    Assert.Equal(detail["judgement"]!["internal_response"]!.GetValue<string>(), saved.InternalResponse);
+    Assert.Single(Posts(handler));
+    Assert.Equal(2, handler.Requests.Count(request => request.Method == HttpMethod.Get &&
+        request.PathAndQuery == $"/api/v1/reports/{ReportId}"));
+  }
+
+  [Fact]
+  public async Task SavedJudgementPublishesOnTheCallingContextAfterAWait()
+  {
+    var detail = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
+    detail["report"]!["entity_id"] = "post-1";
+    detail["judgement"]!["id"] = "00000000-0000-7000-8000-000000000399";
+    var handler = Handler(Fixture("native.moderation.reports.default"),
+        Fixture("native.moderation.report-judgement.default", HttpStatusCode.Accepted),
+        Fixture("native.moderation.report-judgement-run.pending"),
+        new RecordedResponse(SucceededRun), new RecordedResponse(detail.ToJsonString()));
+    var continuePolling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var model = ViewModel(handler, 2, token => continuePolling.Task.WaitAsync(token));
+    await LoadFlat(model);
+    var context = new ReportUiContext();
+    SynchronizationContext? publishedOn = null;
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(ModerationReportsViewModel.StaffReports))
+        publishedOn = SynchronizationContext.Current;
+    };
+
+    var previous = SynchronizationContext.Current;
+    Task<bool> rerun;
+    SynchronizationContext.SetSynchronizationContext(context);
+    try
+    {
+      rerun = model.RerunJudgementAsync(ReportId, TestContext.Current.CancellationToken);
+    }
+    finally
+    {
+      SynchronizationContext.SetSynchronizationContext(previous);
+    }
+    continuePolling.SetResult();
+
+    Assert.True(await rerun.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+    Assert.NotNull(model.SavedJudgement(ReportId));
+    Assert.Same(context, publishedOn);
   }
 
   [Theory]
@@ -346,4 +414,16 @@ public sealed class ModerationReportJudgementRunTests
       handler.Requests.Where(request =>
           request.Method == HttpMethod.Get &&
           request.PathAndQuery?.Contains("/judgements/", StringComparison.Ordinal) == true).ToArray();
+
+  private sealed class ReportUiContext : SynchronizationContext
+  {
+    public override void Post(SendOrPostCallback callback, object? state) =>
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+          var previous = Current;
+          SetSynchronizationContext(this);
+          try { callback(state); }
+          finally { SetSynchronizationContext(previous); }
+        });
+  }
 }

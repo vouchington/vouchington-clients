@@ -5,7 +5,14 @@ import { join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
 
-function run(terminateBehavior, uninstallBehavior, launchBehavior = 'true', pid = 4242) {
+function run({
+  terminate = 'exit 0',
+  recoveryUninstall = 'exit 0',
+  launch = 'true',
+  pid = 4242,
+  initialUninstall = 'exit 0',
+  bundleId = 'ai.voucha.ios',
+} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-gate-'))
   const bin = join(dir, 'bin')
   mkdirSync(bin)
@@ -13,19 +20,28 @@ function run(terminateBehavior, uninstallBehavior, launchBehavior = 'true', pid 
   mkdirSync(app)
   writeFileSync(join(app, 'Info.plist'), '')
   const log = join(dir, 'calls.log')
+  writeFileSync(log, '')
   writeFileSync(
     join(bin, 'xcrun'),
     `#!/bin/sh
 echo "$2" >> "${log}"
 case "$2" in
-  launch) ${launchBehavior}; echo "ai.voucha.ios: ${pid}" ;;
-  terminate) ${terminateBehavior} ;;
-  uninstall) echo 'uninstall boom' >&2; ${uninstallBehavior} ;;
+  launch) ${launch}; echo "ai.voucha.ios: ${pid}" ;;
+  terminate) ${terminate} ;;
+  uninstall)
+    if [ ! -f "${dir}/uninstalled" ]; then
+      touch "${dir}/uninstalled"
+      echo 'initial uninstall boom' >&2
+      ${initialUninstall}
+    else
+      echo 'uninstall boom' >&2
+      ${recoveryUninstall}
+    fi ;;
 esac
 exit 0
 `,
   )
-  writeFileSync(join(bin, 'PlistBuddy'), '#!/bin/sh\necho ai.voucha.ios\n')
+  writeFileSync(join(bin, 'PlistBuddy'), `#!/bin/sh\necho ${bundleId}\n`)
   chmodSync(join(bin, 'xcrun'), 0o755)
   chmodSync(join(bin, 'PlistBuddy'), 0o755)
   const source = new URL('../scripts/ios-launch-spawn-gate.py', import.meta.url).pathname
@@ -46,7 +62,7 @@ exec(compile(text, "gate", "exec"))
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
   })
-  return { ...result, calls: readFileSync(log, 'utf8').trim().split('\n') }
+  return { ...result, calls: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) }
 }
 
 function startChild() {
@@ -60,51 +76,97 @@ function deadPid() {
 
 describe('ios launch spawn gate', () => {
   it('stops the app when terminate succeeds', () => {
-    const result = run('exit 0', 'exit 0')
+    const result = run()
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stdout, /stopped/u)
+    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate'])
+  })
+
+  it('rejects an unexpected bundle before changing the simulator', () => {
+    const result = run({ bundleId: 'unexpected.bundle' })
+    assert.equal(result.status, 1)
+    assert.deepEqual(result.calls, [])
+  })
+
+  it('fails before installation when initial uninstall is rejected', () => {
+    const result = run({ initialUninstall: 'exit 1' })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /initial uninstall boom/u)
+    assert.deepEqual(result.calls, ['uninstall'])
+  })
+
+  it('fails before installation when initial uninstall times out', () => {
+    const result = run({ initialUninstall: 'exec sleep 30' })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /initial uninstall boom/u)
+    assert.deepEqual(result.calls, ['uninstall'])
+  })
+
+  it('allows xcodebuild to start after the existing launch deadline expires', () => {
+    const result = run({ launch: 'echo launch-stalled >&2; exec sleep 30' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stderr, /continuing to xcodebuild after launch timed out: launch-stalled/u)
+    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch'])
+  })
+
+  it('propagates a rejected launch after one attempt', () => {
+    const result = run({ launch: 'echo preflight-denied >&2; exit 7' })
+    assert.equal(result.status, 7)
+    assert.match(result.stderr, /preflight-denied/u)
+    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch'])
   })
 
   it('resets the app when terminate hangs and the host process is still alive', () => {
     const child = startChild()
     try {
-      const result = run('sleep 30', 'exit 0', 'true', child.pid)
+      const result = run({ terminate: 'exec sleep 30', pid: child.pid })
       assert.equal(result.status, 0, result.stderr)
       assert.match(result.stdout, /terminate-budget-exhausted/u)
       assert.match(result.stdout, new RegExp(`alive pid=${child.pid}`, 'u'))
       assert.match(result.stdout, /reset-install/u)
-      assert.deepEqual(result.calls, ['install', 'launch', 'terminate', 'uninstall', 'install'])
+      assert.deepEqual(result.calls, [
+        'uninstall',
+        'install',
+        'launch',
+        'terminate',
+        'uninstall',
+        'install',
+      ])
     } finally {
       child.kill()
     }
   })
 
   it('continues when terminate hangs but the host process is gone', () => {
-    const result = run('sleep 30', 'exit 1', 'true', deadPid())
+    const result = run({ terminate: 'exec sleep 30', recoveryUninstall: 'exit 1', pid: deadPid() })
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stdout, /stopped-late/u)
-    assert.deepEqual(result.calls, ['install', 'launch', 'terminate'])
+    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate'])
   })
 
   it('fails closed when the process cannot be signalled', { skip: process.getuid() === 0 }, () => {
     // pid 1 exists but an unprivileged caller gets EPERM, which must count as alive.
-    const result = run('sleep 30', 'exit 1', 'true', 1)
+    const result = run({ terminate: 'exec sleep 30', recoveryUninstall: 'exit 1', pid: 1 })
     assert.equal(result.status, 1)
     assert.doesNotMatch(result.stdout, /stopped-late/u)
-    assert.deepEqual(result.calls, ['install', 'launch', 'terminate', 'uninstall'])
+    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate', 'uninstall'])
   })
 
   it('fails closed and logs the failing command when recovery fails', () => {
     const child = startChild()
     try {
-      const result = run('sleep 30', 'exit 1', 'true', child.pid)
+      const result = run({
+        terminate: 'exec sleep 30',
+        recoveryUninstall: 'exit 1',
+        pid: child.pid,
+      })
       assert.equal(result.status, 1)
       assert.match(result.stderr, /Could not stop the pre-launched app/u)
       assert.match(
         result.stdout,
         /::warning::spawn-gate reset uninstall failed exit=1 after \ds: uninstall boom/u,
       )
-      assert.deepEqual(result.calls, ['install', 'launch', 'terminate', 'uninstall'])
+      assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate', 'uninstall'])
       assert.doesNotMatch(result.stdout, /erase/u)
     } finally {
       child.kill()
@@ -114,20 +176,24 @@ describe('ios launch spawn gate', () => {
   it('keeps the stderr a reset command wrote before it hung', () => {
     const child = startChild()
     try {
-      const result = run('sleep 30', 'sleep 30', 'true', child.pid)
+      const result = run({
+        terminate: 'exec sleep 30',
+        recoveryUninstall: 'exec sleep 30',
+        pid: child.pid,
+      })
       assert.equal(result.status, 1)
       assert.match(
         result.stdout,
         /::warning::spawn-gate reset uninstall timed out after \ds of the 3s budget: uninstall boom/u,
       )
-      assert.deepEqual(result.calls, ['install', 'launch', 'terminate', 'uninstall'])
+      assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate', 'uninstall'])
     } finally {
       child.kill()
     }
   })
 
   it('gives terminate its own budget when install and launch used the shared one', () => {
-    const result = run('sleep 2', 'exit 0', 'sleep 2')
+    const result = run({ terminate: 'sleep 2', launch: 'sleep 2' })
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stdout, /stopped/u)
     assert.doesNotMatch(result.stdout, /terminate-budget-exhausted/u)

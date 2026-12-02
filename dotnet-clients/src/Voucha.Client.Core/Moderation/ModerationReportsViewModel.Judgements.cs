@@ -6,6 +6,9 @@ namespace Voucha.Client.Core.Moderation;
 
 public sealed partial class ModerationReportsViewModel
 {
+  public ModerationReportDetailJudgement? SavedJudgement(string reportId) =>
+      savedJudgements.GetValueOrDefault(reportId);
+
   public bool IsJudgementPending(string reportId) => judgementAdmissions.Contains(judgementOwner, reportId);
 
   public bool HasAdmittedJudgementRun(string reportId) =>
@@ -13,7 +16,10 @@ public sealed partial class ModerationReportsViewModel
 
   public async Task<bool> RerunJudgementAsync(string reportId, CancellationToken cancellationToken = default)
   {
-    if (!IsStaff || FindStaffReport(reportId) is null || IsQueueInteractionBlocked) return false;
+    var origin = FindStaffReport(reportId);
+    if (!IsStaff || origin is null || IsQueueInteractionBlocked) return false;
+    cancellationToken.ThrowIfCancellationRequested();
+    var revision = generation;
     if (judgementOwner is null)
     {
       rowErrors[reportId] = UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionUnavailable);
@@ -26,7 +32,8 @@ public sealed partial class ModerationReportsViewModel
       ModerationReportJudgementResponse admission;
       try
       {
-        admission = await service.RerunReportJudgementAsync(reportId, cancellationToken).ConfigureAwait(true);
+        // Keep the acknowledgement recoverable when the page stops waiting for reads.
+        admission = await service.RerunReportJudgementAsync(reportId, CancellationToken.None).ConfigureAwait(true);
       }
       catch (HttpRequestException error) when (error.StatusCode is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError &&
           error.StatusCode != HttpStatusCode.RequestTimeout)
@@ -41,32 +48,54 @@ public sealed partial class ModerationReportsViewModel
       }
       if (string.IsNullOrEmpty(admission.RunId)) return;
       judgementAdmissions.SetRunId(judgementOwner, reportId, reserved.Token, admission.RunId);
-      await ReadAdmittedJudgementAsync(reportId, admission.RunId, reserved.Token, cancellationToken).ConfigureAwait(true);
+      await ReadAdmittedJudgementAsync(origin, admission.RunId, reserved.Token, revision, cancellationToken).ConfigureAwait(true);
     }).ConfigureAwait(true);
   }
 
   public async Task<bool> RefreshPendingJudgementAsync(string reportId, CancellationToken cancellationToken = default)
   {
-    if (!IsStaff || FindStaffReport(reportId) is null || IsQueueInteractionBlocked ||
+    if (!IsStaff || FindStaffReport(reportId) is not { } origin || IsQueueInteractionBlocked ||
         !judgementAdmissions.TryGet(judgementOwner, reportId, out var admission) ||
         admission.RunId is not { } runId) return false;
+    var revision = generation;
     return await RunActionAsync(reportId, () =>
-        ReadAdmittedJudgementAsync(reportId, runId, admission.Token, cancellationToken)).ConfigureAwait(true);
+        ReadAdmittedJudgementAsync(origin, runId, admission.Token, revision, cancellationToken)).ConfigureAwait(true);
   }
 
-  private Task ReadAdmittedJudgementAsync(string reportId, string runId, Guid token, CancellationToken cancellationToken)
+  private Task ReadAdmittedJudgementAsync(StaffModerationReport origin, string runId, Guid token, int revision, CancellationToken cancellationToken)
   {
-    var revision = generation;
+    var reportId = origin.Id;
     return ReportJudgementRunReconciliation.ReadAsync(reportId, runId, judgementRunReads, judgementRunDelay,
         async (id, admittedRun, cancellation) =>
         {
+          EnsureCurrent();
           var run = await service.GetReportJudgementRunAsync(id, admittedRun, cancellation).ConfigureAwait(true);
-          cancellation.ThrowIfCancellationRequested();
-          if (revision != generation || FindStaffReport(id) is null ||
-              !judgementAdmissions.TryGet(judgementOwner, id, out var current) || current.Token != token ||
-              !string.Equals(run.RunId, admittedRun, StringComparison.Ordinal)) throw new OperationCanceledException();
-          if (run.IsTerminal) judgementAdmissions.Remove(judgementOwner, id, token);
+          EnsureCurrent();
+          if (!string.Equals(run.RunId, admittedRun, StringComparison.Ordinal)) throw new OperationCanceledException();
+          if (run.Status is ModerationRunStatus.Failed or ModerationRunStatus.Expired)
+            judgementAdmissions.Remove(judgementOwner, id, token);
+          else if (run.Status == ModerationRunStatus.Succeeded && !string.IsNullOrWhiteSpace(run.JudgementId))
+          {
+            var detail = await service.GetReportAsync(id, cancellation).ConfigureAwait(true);
+            EnsureCurrent();
+            if (detail.Report is { } report && detail.Judgement is { } judgement &&
+                report.Id == id && report.EntityType == origin.EntityType && report.EntityId == origin.EntityId &&
+                judgement.Id == run.JudgementId)
+            {
+              savedJudgements[id] = judgement;
+              judgementAdmissions.Remove(judgementOwner, id, token);
+              OnPropertyChanged(nameof(StaffReports));
+            }
+          }
           return run;
+
+          void EnsureCurrent()
+          {
+            cancellation.ThrowIfCancellationRequested();
+            if (revision != generation || FindStaffReport(id) is null ||
+                !judgementAdmissions.TryGet(judgementOwner, id, out var current) || current.Token != token)
+              throw new OperationCanceledException();
+          }
         }, cancellationToken);
   }
 }

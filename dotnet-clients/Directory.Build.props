@@ -23,4 +23,14 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Voucha.Client.App'">
     <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" />
   </ItemGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Voucha.Client.Core' or '$(MSBuildProjectName)' == 'Voucha.Client.App'">
+    <!-- ReferenceTrimmer uses the compiler's documented assembly references. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Voucha.Client.Core' or '$(MSBuildProjectName)' == 'Voucha.Client.App'">
+    <PackageReference Include="NsDepCop" PrivateAssets="all" />
+    <PackageReference Include="ReferenceTrimmer" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

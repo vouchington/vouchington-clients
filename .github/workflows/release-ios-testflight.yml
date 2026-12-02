@@ -58,6 +58,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           if [[ "$EVENT_NAME" == pull_request ]]; then
             release_tag=ios-v0.0.0
@@ -89,6 +90,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           VOUCHA_SENTRY_DSN: ${{ ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/ios-v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && vars.VOUCHA_SENTRY_DSN_IOS || '' }}
           RELEASE_BUILD: ${{ steps.version.outputs.build }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 26-line step for #825.
         run: |
           diagnostics="$RUNNER_TEMP/ios-archive-diagnostics.txt"
           app="$RUNNER_TEMP/Voucha.xcarchive/Products/Applications/Voucha.app"
@@ -121,6 +123,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           RELEASE_BUILD: ${{ steps.version.outputs.build }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 15-line step for #825.
         run: |
           app="$RUNNER_TEMP/Voucha.xcarchive/Products/Applications/Voucha.app"
           payload="$RUNNER_TEMP/ios-ipa-stage/Payload"
