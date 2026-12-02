@@ -114,13 +114,16 @@ final class NativeBookmarkCollectionActionTests: NativeRouteSurfaceViewModelTest
         }
     }
 
-    func testRootSourceRoutesUseFollowingCollections() throws {
+    func testRootSourceRoutesUseFollowingCollections() async throws {
         let cases = [
             (path: "/my/news-sources", feedType: "article"),
             (path: "/my/podcasts", feedType: "podcast"),
             (path: "/my/channels", feedType: "video")
         ]
 
+        let client = try makeClient()
+        let endpointPath = "/api/v1/users/user-1/rss-feeds/following"
+        CannedFeedURLProtocol.handlers[endpointPath] = (Data(#"{"results":[]}"#.utf8), 200)
         for testCase in cases {
             let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: testCase.path))
             let viewModel = NativeRouteSurfaceViewModel(
@@ -130,8 +133,13 @@ final class NativeBookmarkCollectionActionTests: NativeRouteSurfaceViewModelTest
             )
             let collection = try XCTUnwrap(viewModel.bookmarkCollection(for: "user-1"))
 
-            XCTAssertEqual(collection.endpoint.path, "/api/v1/users/user-1/rss-feeds/following")
-            XCTAssertEqual(collection.endpoint.queryItems, [.init(name: "feed_type", value: testCase.feedType)])
+            let _: NativeGenericListResponse = try await client.nativeBookmarkPage(collection.route, after: nil)
+            let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+
+            XCTAssertEqual(url.path, endpointPath)
+            XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems, [
+                URLQueryItem(name: "feed_type", value: testCase.feedType)
+            ])
             XCTAssertEqual(collection.entityType, "rss_feed")
             XCTAssertEqual(
                 collection.inverseAction,

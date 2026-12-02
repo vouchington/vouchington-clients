@@ -19,22 +19,6 @@ struct SourceCreationService {
     }
 
     static func validStatusURL(_ value: String, importId: String, baseURL: URL) -> Bool {
-        guard !importId.isEmpty, importId.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }),
-              let supplied = URLComponents(string: value),
-              supplied.user == nil, supplied.password == nil,
-              supplied.query == nil, supplied.fragment == nil,
-              supplied.percentEncodedPath == "/api/v1/my/import/rss-feeds/\(importId)"
-        else { return false }
-        if supplied.scheme == nil {
-            return supplied.host == nil && value.hasPrefix("/") && !value.hasPrefix("//")
-        }
-        guard let base = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else { return false }
-        return supplied.scheme?.lowercased() == base.scheme?.lowercased()
-            && supplied.host?.lowercased() == base.host?.lowercased()
-            && effectivePort(supplied) == effectivePort(base)
-    }
-
-    private static func effectivePort(_ value: URLComponents) -> Int? {
-        value.port ?? (value.scheme?.lowercased() == "https" ? 443 : 80)
+        APIClient.validRssFeedImportStatusURL(value, importId: importId, baseURL: baseURL)
     }
 }

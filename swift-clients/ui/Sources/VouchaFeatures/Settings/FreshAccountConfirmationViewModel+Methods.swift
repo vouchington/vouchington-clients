@@ -28,9 +28,7 @@ extension FreshAccountConfirmationViewModel {
             self.methods = methods
             usingEmail = methods.hasEmail
             if methods.hasPasskey {
-                let page: Page<AccountConfirmationPasskey> = try await service.client.send(
-                    Endpoint(.GET, path: "/api/v1/auth/passkeys", queryItems: [.init(name: "limit", value: "25")])
-                )
+                let page: Page<AccountConfirmationPasskey> = try await service.client.accountConfirmationPasskeys()
                 guard await hasCurrentContext(request) else { return }
                 passkeyPagination.reset(items: page.results)
                 passkeyPagination.restoreContinuation(
@@ -49,10 +47,8 @@ extension FreshAccountConfirmationViewModel {
         let owner = generation
         do {
             guard await hasCurrentContext(owner) else { return }
-            let page: Page<AccountConfirmationPasskey> = try await service.client.send(Endpoint(
-                .GET, path: "/api/v1/auth/passkeys",
-                queryItems: [.init(name: "limit", value: "25"), .init(name: "after", value: request.cursor)]
-            ))
+            let page: Page<AccountConfirmationPasskey> = try await service.client
+                .accountConfirmationPasskeys(after: request.cursor)
             guard await hasCurrentContext(owner) else { return }
             passkeyPagination.complete(
                 request,

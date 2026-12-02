@@ -10,23 +10,22 @@ extension NativeRouteSurfaceViewModel {
         rankOffset: Int,
         excluding existingIds: Set<String>
     ) async throws -> NativeBookmarkPage {
-        let endpoint = collection.endpoint.appendingAfter(after)
         switch collection.kind {
         case .posts:
-            return try await loadPostBookmarkPage(
-                collection, client: client, endpoint: endpoint, rankOffset: rankOffset, excluding: existingIds
+            try await loadPostBookmarkPage(
+                collection, client: client, after: after, rankOffset: rankOffset, excluding: existingIds
             )
         case .rssFeedItems:
-            return try await loadFeedItemBookmarkPage(
-                collection, client: client, endpoint: endpoint, rankOffset: rankOffset, excluding: existingIds
+            try await loadFeedItemBookmarkPage(
+                collection, client: client, after: after, rankOffset: rankOffset, excluding: existingIds
             )
         case .rssFeeds:
-            return try await loadFeedBookmarkPage(
-                collection, client: client, endpoint: endpoint, rankOffset: rankOffset, excluding: existingIds
+            try await loadFeedBookmarkPage(
+                collection, client: client, after: after, rankOffset: rankOffset, excluding: existingIds
             )
         case .generic, .users:
-            return try await loadGenericBookmarkPage(
-                collection, client: client, endpoint: endpoint, rankOffset: rankOffset, excluding: existingIds
+            try await loadGenericBookmarkPage(
+                collection, client: client, after: after, rankOffset: rankOffset, excluding: existingIds
             )
         }
     }
@@ -34,11 +33,14 @@ extension NativeRouteSurfaceViewModel {
     private func loadPostBookmarkPage(
         _ collection: NativeBookmarkCollection,
         client: APIClient,
-        endpoint: Endpoint,
+        after: String?,
         rankOffset: Int,
         excluding existingIds: Set<String>
     ) async throws -> NativeBookmarkPage {
-        let response: NativeBookmarkedPostsResponse = try await client.send(endpoint)
+        let response: NativeBookmarkedPostsResponse = try await client.nativeBookmarkPage(
+            collection.route,
+            after: after
+        )
         let rows = distinctNew(response.results, excluding: existingIds, id: \.id).enumerated().map { rank, post in
             bookmarkedPostRow(post, collection: collection, rank: rankOffset + rank)
         }
@@ -52,11 +54,14 @@ extension NativeRouteSurfaceViewModel {
     private func loadFeedItemBookmarkPage(
         _ collection: NativeBookmarkCollection,
         client: APIClient,
-        endpoint: Endpoint,
+        after: String?,
         rankOffset: Int,
         excluding existingIds: Set<String>
     ) async throws -> NativeBookmarkPage {
-        let response: NativeBookmarkedRssFeedItemsResponse = try await client.send(endpoint)
+        let response: NativeBookmarkedRssFeedItemsResponse = try await client.nativeBookmarkPage(
+            collection.route,
+            after: after
+        )
         let rows = distinctNew(response.results, excluding: existingIds, id: \.id).enumerated().map { rank, item in
             NativeBookmarkRow(
                 entityType: collection.entityType,
@@ -79,11 +84,11 @@ extension NativeRouteSurfaceViewModel {
     private func loadFeedBookmarkPage(
         _ collection: NativeBookmarkCollection,
         client: APIClient,
-        endpoint: Endpoint,
+        after: String?,
         rankOffset: Int,
         excluding existingIds: Set<String>
     ) async throws -> NativeBookmarkPage {
-        let response: NativeRssFeedsPageResponse = try await client.send(endpoint)
+        let response: NativeRssFeedsPageResponse = try await client.nativeBookmarkPage(collection.route, after: after)
         let rows = distinctNew(response.results, excluding: existingIds, id: \.id).enumerated().map { rank, feed in
             bookmarkedFeedRow(feed, collection: collection, rank: rankOffset + rank)
         }
@@ -93,11 +98,11 @@ extension NativeRouteSurfaceViewModel {
     private func loadGenericBookmarkPage(
         _ collection: NativeBookmarkCollection,
         client: APIClient,
-        endpoint: Endpoint,
+        after: String?,
         rankOffset: Int,
         excluding existingIds: Set<String>
     ) async throws -> NativeBookmarkPage {
-        let response: NativeGenericListResponse = try await client.send(endpoint)
+        let response: NativeGenericListResponse = try await client.nativeBookmarkPage(collection.route, after: after)
         let rows = distinctNew(response.results, excluding: existingIds, id: \.id).enumerated().map { rank, result in
             bookmarkedGenericRow(
                 response.hydratedEntity(for: result),
@@ -164,18 +169,4 @@ extension NativeRouteSurfaceViewModel {
         )
     }
 
-}
-
-private extension Endpoint {
-    func appendingAfter(_ after: String?) -> Endpoint {
-        guard let after else { return self }
-        return Endpoint(
-            method,
-            path: path,
-            queryItems: queryItems + [.init(name: "after", value: after)],
-            headers: headers,
-            body: body,
-            bodyKeyEncodingStrategy: bodyKeyEncodingStrategy
-        )
-    }
 }

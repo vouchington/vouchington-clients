@@ -12,12 +12,8 @@ extension NativeRouteSurfaceViewModel {
             return try await loadHostnameCompareRows(client: client, ids: ids)
         }
 
-        async let topics: NativeGenericListResponse = client.send(
-            Endpoint(.GET, path: "/api/v1/topics", queryItems: [.init(name: "limit", value: "5")])
-        )
-        async let domains: NativeGenericListResponse = client.send(
-            Endpoint(.GET, path: "/api/v1/hostnames", queryItems: [.init(name: "limit", value: "5")])
-        )
+        async let topics: NativeGenericListResponse = client.nativeBrowse(kind: .topics, limit: 5)
+        async let domains: NativeGenericListResponse = client.nativeBrowse(kind: .hostnames, limit: 5)
         let loadedTopics = try await topics
         let loadedDomains = try await domains
 

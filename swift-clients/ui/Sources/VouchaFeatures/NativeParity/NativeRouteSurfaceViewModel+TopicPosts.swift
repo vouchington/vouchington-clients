@@ -26,36 +26,17 @@ extension NativeRouteSurfaceViewModel {
         }
     }
 
-    func topicPostQueryItems(client: APIClient) async throws -> [URLQueryItem] {
-        guard let collection = topicPostCollection else { return [] }
+    func topicPostFilter(client: APIClient) async throws -> NativePostTopicFilter? {
+        guard let collection = topicPostCollection else { return nil }
         if topicDetailId == nil {
             let response: NativeTopicDetailResponse = try await client.send(.topic(id: routeEntityId))
             topicDetailId = response.topic.id
         }
-        let key = switch collection {
-        case "reviews": "review_topic"
-        case "data-points": "data_point_topic"
-        default: "topics"
+        guard let topicDetailId else { return nil }
+        return switch collection {
+        case "reviews": .reviewTopic(topicDetailId)
+        case "data-points": .dataPointTopic(topicDetailId)
+        default: .topics(topicDetailId)
         }
-        return [.init(name: key, value: topicDetailId)]
-    }
-
-    func postListQueryItems(client: APIClient, after: String?, postTypes: String?) async throws -> [URLQueryItem] {
-        var query = [
-            URLQueryItem(name: "limit", value: "10"),
-            URLQueryItem(name: "sort", value: topicPostSort),
-            URLQueryItem(name: "time_range", value: postTimeRangeQueryValue)
-        ]
-        try await query.append(contentsOf: topicPostQueryItems(client: client))
-        if hasHackerNewsReferences, isHackerNewsFilterVisible {
-            query.append(.init(name: "has_hacker_news_references", value: "true"))
-        }
-        if let postTypes {
-            query.append(.init(name: "post_types", value: postTypes))
-        }
-        if let after {
-            query.append(.init(name: "after", value: after))
-        }
-        return query
     }
 }
