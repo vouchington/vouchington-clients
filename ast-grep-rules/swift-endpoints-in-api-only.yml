@@ -11,6 +11,9 @@ ignores:
   - "swift-clients/apps/shared-app/AppNotificationSettingsUITesting.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/FeedFlowUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/SignInUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPNetworkService.swift" # baseline: Legacy browser grant setup builds the OAuth client and MCP resource URLs until #842.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPRemoteGrantCleanup.swift" # baseline: Legacy grant revocation builds the OAuth client and MCP resource URLs until #842.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPSessionBoundService.swift" # baseline: Session-bound MCP setup builds the resource URL until #842.
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelBookmarkPageLoading.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelComparisons.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingBookmarks.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
@@ -89,8 +92,20 @@ rule:
         - kind: line_string_literal
         - kind: multi_line_string_literal
         - kind: raw_string_literal
-      regex: '/api/'
+      regex: '/api/|^#*"{1,3}\s*api/v[0-9]+/'
 examples:
+  - code: "let url = origin.appendingPathComponent(\"api/v1/topics\")"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = #\"api/v2/topics\"#"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = \"public/api/v1/topics\""
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = \"apiv1/topics\""
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
   - code: "let route: VouchaAPI.Endpoint = .init(path: path, method: .get)"
     isValid: false
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
