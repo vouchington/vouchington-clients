@@ -28,6 +28,7 @@ public sealed partial class MemberMcpSessionTests
     using var connector = new MemberMcpAutoConnector(sessionStore, session);
     await connector.ConnectIfSignedInAsync();
     var previous = Assert.IsType<MemberMcpConnectedSnapshot>(session.ConnectedSnapshot());
+    Assert.True(session.MatchesAccountEpoch(previous));
     var reconnected = new TaskCompletionSource<MemberMcpConnectedSnapshot>(
         TaskCreationOptions.RunContinuationsAsynchronously);
     session.Changed += (_, _) =>
@@ -41,6 +42,7 @@ public sealed partial class MemberMcpSessionTests
 
     Assert.Equal(previous.AccountId, next.AccountId);
     Assert.False(session.MatchesAccountEpoch(previous));
+    Assert.True(session.MatchesAccountEpoch(next));
     Assert.True(session.IsCurrent(next));
     Assert.Equal(2, factory.Created);
   }

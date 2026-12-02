@@ -307,8 +307,6 @@ public sealed partial class MemberMcpSessionTests
         snapshot.AccountId == switched.AccountId && snapshot.AccountEpoch == switched.AccountEpoch ||
         snapshots == 1 && snapshot.AccountId == dispatch.AccountId && snapshot.AccountEpoch == dispatch.AccountEpoch;
 
-    public bool MatchesAccount(string accountId) => accountId == switched.AccountId || snapshots == 1 && accountId == dispatch.AccountId;
-
     public bool MatchesAccountEpoch(MemberMcpConnectedSnapshot snapshot) => IsCurrent(snapshot);
 
     public Task<LocalChatGenerationResult> GenerateAssistantContentAsync(

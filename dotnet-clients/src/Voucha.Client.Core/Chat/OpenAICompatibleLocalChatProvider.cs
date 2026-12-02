@@ -79,8 +79,6 @@ public sealed partial class OpenAICompatibleLocalChatProvider : IMcpLocalChatPro
 
   public bool IsCurrent(MemberMcpConnectedSnapshot snapshot) => mcpSession?.IsCurrent(snapshot) == true;
 
-  public bool MatchesAccount(string accountId) => mcpSession?.MatchesAccount(accountId) == true;
-
   public bool MatchesAccountEpoch(MemberMcpConnectedSnapshot snapshot) =>
       mcpSession?.MatchesAccountEpoch(snapshot) == true;
 

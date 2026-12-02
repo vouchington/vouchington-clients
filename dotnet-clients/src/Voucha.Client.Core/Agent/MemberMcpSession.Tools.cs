@@ -26,13 +26,6 @@ public sealed partial class MemberMcpSession
     lock (gate) return IsCurrentLocked(snapshot);
   }
 
-  public bool MatchesAccount(string candidateAccountId)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(candidateAccountId);
-    lock (gate)
-      return !disposed && sessionStore.Current.Identity?.Id == candidateAccountId;
-  }
-
   public bool MatchesAccountEpoch(MemberMcpConnectedSnapshot snapshot)
   {
     ArgumentNullException.ThrowIfNull(snapshot);
