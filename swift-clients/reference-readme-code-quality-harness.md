@@ -43,7 +43,7 @@ analyzer. Both commands first build with SwiftPM's explicit `.build/periphery-in
 pass its `out/Products/Debug/index/store` to Periphery. The macOS UI package uses Xcode's bundled
 Swift compiler because the target needs Apple SwiftUI overlays absent from mise's standalone
 toolchain. Local `test/ui` runs `bash swift-clients/tooling/test-ui.sh`, which accepts only
-`xcrun swift` inside the selected Xcode. The pinned mise Swift 6.4.0 toolchain cannot compile the
+`xcrun swift` inside the selected Xcode. The standalone Swift 6.4.0 toolchain cannot compile the
 locked ViewInspector 0.10.5 sources against the Xcode 27 SDK: `MapUserTrackingMode` and other
 SwiftUI overlay types, including `VideoPlayer`, are not in scope. Xcode 27.1's bundled Apple Swift 6.4 is a supported local compiler.
 CI still selects Xcode 26.6 for `test-swift-ui` and runs `xcrun swift test`. mise remains the

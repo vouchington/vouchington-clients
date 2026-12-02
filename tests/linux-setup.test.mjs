@@ -152,7 +152,7 @@ test('setup-ready requires checkout dependencies, restore assets, and pinned ima
     ['uname', 'printf "Linux\\n"'],
     ['pnpm', 'if [[ "$1" == --version ]]; then echo 12.0.0; fi'],
     ['dotnet', 'echo 10.0.401'],
-    ['swift', 'echo "Swift version 6.4.0"'],
+    ['swift', 'echo "Swift version 6.4.2"'],
     [
       'docker',
       'if [[ "$1" == info ]]; then echo linux; elif [[ -n "${FAIL_IMAGE:-}" ]]; then exit 1; fi',

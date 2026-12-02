@@ -562,8 +562,8 @@ jobs:
             HOME="$VOUCHA_SKIP_SWIFT_HOME" \
             CFFIXED_USER_HOME="$VOUCHA_SKIP_SWIFT_HOME" \
             TMPDIR="$RUNNER_TEMP/swift-tmp" \
-            ANDROID_NDK_ROOT="$VOUCHA_SKIP_SWIFT_HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle/swift-android/android-ndk-r30" \
-            ANDROID_NDK_HOME="$VOUCHA_SKIP_SWIFT_HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle/swift-android/android-ndk-r30" \
+            ANDROID_NDK_ROOT="$VOUCHA_SKIP_SWIFT_HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android/android-ndk-r30" \
+            ANDROID_NDK_HOME="$VOUCHA_SKIP_SWIFT_HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android/android-ndk-r30" \
             VOUCHA_BUILD_LOCK_COMMAND_TIMEOUT_SECONDS=600 \
             "$CLIENTS_CANDIDATE_ROOT/swift-clients/apps/android/Android/gradlew" \
             -p "$CLIENTS_CANDIDATE_ROOT/swift-clients/apps/android/Android" \

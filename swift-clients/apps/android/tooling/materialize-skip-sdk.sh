@@ -5,11 +5,11 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=swift-clients/tooling/cached-archive.sh
 source "$SCRIPT_DIR/../../../tooling/cached-archive.sh"
 
-SWIFT_VERSION="6.4.0"
+SWIFT_VERSION="6.4.2"
 SWIFT_TOOLCHAIN_ID="swift-${SWIFT_VERSION}-RELEASE"
 SWIFT_ANDROID_SDK_ID="${SWIFT_TOOLCHAIN_ID}_android"
 SWIFT_ANDROID_SDK_URL="https://download.swift.org/swift-${SWIFT_VERSION}-release/android-sdk/${SWIFT_TOOLCHAIN_ID}/${SWIFT_ANDROID_SDK_ID}.artifactbundle.tar.gz"
-SWIFT_ANDROID_SDK_CHECKSUM="21fb555122a3d801ad943d48df7ebffdd8824de61c25c180bb792d3edaee0b43"
+SWIFT_ANDROID_SDK_CHECKSUM="4d6ad63ea74becd58e123ff58b1b48c3be5ec0db0dff0ea5abe37ac007dd3233"
 ANDROID_NDK_VERSION="r30"
 ANDROID_NDK_URL="https://dl.google.com/android/repository/android-ndk-${ANDROID_NDK_VERSION}-darwin.zip"
 ANDROID_NDK_SHA1="c060be96767eefbb8e0a27796d6f43115fc1a0c4"
