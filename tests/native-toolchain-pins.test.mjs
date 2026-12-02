@@ -185,7 +185,10 @@ test('Periphery scans the macOS application index without test usage', () => {
   const peripheryJob = nativeJobBlock('periphery-swift-production')
 
   assert.match(scan, /xcodebuild .* -scheme Voucha/u)
-  assert.match(scan, /build COMPILER_INDEX_STORE_ENABLE=YES/u)
+  assert.match(
+    scan,
+    /build COMPILER_INDEX_STORE_ENABLE=YES .*SWIFT_ACTIVE_COMPILATION_CONDITIONS=$/mu,
+  )
   assert.doesNotMatch(scan, /build-for-testing|--build-tests/u)
   assert.match(scan, /INDEX_STORE="\$BUILD_PATH\/Index\.noindex\/DataStore"/u)
   assert.match(scan, /--strict --index-store-path "\$INDEX_STORE"/u)
