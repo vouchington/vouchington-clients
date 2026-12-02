@@ -45,6 +45,7 @@ struct ModerationAppealDetail: View {
         .padding()
         .safeAreaInset(edge: .top) { StaffDetailDismissButton() }
         .task { await viewModel.loadDetail(id: id) }
+        .onDisappear { viewModel.closeDetail(id: id) }
     }
 }
 

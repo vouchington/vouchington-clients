@@ -56,6 +56,7 @@ extension ModerationAppealsViewModel {
 
     func rerunAI(for appeal: ModerationAppeal) async {
         guard canRerun(appeal), let client else { return }
+        let revision = (loadRevision, detailRevision)
         _ = await withMutation(appeal.id) {
             try Task.checkCancellation()
             guard let admission = admissionStore.admit(appeal, for: admissionOwner) else { return }
@@ -75,7 +76,7 @@ extension ModerationAppealsViewModel {
             guard let admitted = admissionStore.recordRun(
                 queued.runId, appealId: appeal.id, owner: admissionOwner, token: admission.token
             ) else { throw AppealAIRerunError.stillProcessing }
-            try await reconcileAIRun(for: appeal, admission: admitted, client: client)
+            try await reconcileAIRun(for: appeal, admission: admitted, revision: revision, client: client)
         }
     }
 
@@ -94,6 +95,7 @@ extension ModerationAppealsViewModel {
         operation: () async throws -> Void
     ) async -> Bool {
         guard mutatingAppealId == nil else { return false }
+        let originatingDetailRevision = detailRevision
         mutationAdmissionToken = admissionStore.admission(appealId, for: admissionOwner)?.token
         mutatingAppealId = appealId
         errorMessage = nil
@@ -108,6 +110,7 @@ extension ModerationAppealsViewModel {
             if marksAmbiguousDelivery, isAmbiguousDelivery(error) {
                 ambiguousDeliveryAppealIds.insert(appealId)
             }
+            guard detailRevision == originatingDetailRevision else { return false }
             if let rerunError = error as? AppealAIRerunError {
                 switch rerunError {
                 case .notQueued: errorMessage = .message(.nativeSwiftReviewDisputesRerunNotQueued)

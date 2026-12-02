@@ -68,6 +68,7 @@ public final class ModerationReportsViewModel {
     var activeReportPageRequest: CursorPageRequest?
     var groupedLoadedPageCount = 0
     private var evictedReportIds: Set<String> = []
+    var savedJudgements: [String: ModerationReportDetailResponse.Judgement] = [:]
     let judgementAdmissions: ReportJudgementAdmissionStore
     let judgementOwner: AppealAIRerunOwner?
     let judgementRunReads: Int
@@ -157,6 +158,7 @@ public final class ModerationReportsViewModel {
 
     func evict(_ reportIds: Set<String>) {
         evictedReportIds.formUnion(reportIds)
+        savedJudgements = savedJudgements.filter { !reportIds.contains($0.key) }
         staffReports.removeAll { reportIds.contains($0.id) }
         selectedReportIds.subtract(reportIds)
         actionErrors = actionErrors.filter { !reportIds.contains($0.key) }
@@ -164,10 +166,11 @@ public final class ModerationReportsViewModel {
 
     func acceptAuthoritativeReports() {
         evictedReportIds.removeAll()
+        savedJudgements.removeAll()
     }
 
     func resetReportQueueScope() {
-        evictedReportIds.removeAll()
+        acceptAuthoritativeReports()
         groupedLoadedPageCount = 0
     }
 

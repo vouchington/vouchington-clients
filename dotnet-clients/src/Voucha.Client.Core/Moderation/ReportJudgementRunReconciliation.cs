@@ -23,7 +23,7 @@ internal static class ReportJudgementRunReconciliation
     for (var attempt = 0; attempt < maximumReads; attempt++)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      var run = await read(reportId, runId, cancellationToken).ConfigureAwait(false);
+      var run = await read(reportId, runId, cancellationToken).ConfigureAwait(true);
       if (run.Status is ModerationRunStatus.Failed or ModerationRunStatus.Expired)
       {
         throw new ReportJudgementRunEndedException(run.Status);
@@ -36,7 +36,7 @@ internal static class ReportJudgementRunReconciliation
 
       if (attempt + 1 < maximumReads)
       {
-        await delay(cancellationToken).ConfigureAwait(false);
+        await delay(cancellationToken).ConfigureAwait(true);
       }
     }
   }

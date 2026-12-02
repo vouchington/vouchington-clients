@@ -52,6 +52,7 @@ struct ModerationReportsSurface: View {
         } else {
             reportsContent
                 .task { await viewModel.load() }
+                .onDisappear { viewModel.invalidateReportReads() }
                 .confirmationDialog(
                     UiMessages.string(
                         viewModel.pendingConfirmation?.title
