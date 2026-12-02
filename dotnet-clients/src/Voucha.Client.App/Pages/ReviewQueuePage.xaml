@@ -21,7 +21,12 @@
                     RemainingItemsThreshold="2"
                     RemainingItemsThresholdReached="OnRemainingItemsThresholdReached">
                 <CollectionView.Header>
-                    <Label Text="{DynamicResource native.dotnet.moderation.reviewQueue}" Style="{StaticResource Headline}" Margin="0,0,0,12" />
+                    <VerticalStackLayout Spacing="4" Margin="0,0,0,12">
+                        <Label Text="{DynamicResource native.dotnet.moderation.reviewQueue}" Style="{StaticResource Headline}" />
+                        <Label Text="{Binding ExposureReviewedCount}"
+                               IsVisible="{Binding HasExposureReviewedCount}"
+                               Style="{StaticResource Metadata}" />
+                    </VerticalStackLayout>
                 </CollectionView.Header>
                 <CollectionView.Footer>
                     <controls:HybridPaginationControl

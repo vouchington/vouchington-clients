@@ -4,6 +4,16 @@ namespace Voucha.Client.Core.Moderation;
 
 public sealed partial class ReviewQueueViewModel
 {
+  public string? ExposureReviewedCount => !isExposureStale && exposureState is { } exposure
+      ? localization.Format(
+          exposure.CountCapped
+              ? UiMessageKey.NativeModerationExposureReviewedCountCapped
+              : UiMessageKey.NativeModerationExposureReviewedCount,
+          ("count", exposure.Count))
+      : null;
+
+  public bool HasExposureReviewedCount => !isExposureStale && exposureState is not null;
+
   public ReviewQueueViewModel(
       IModerationService service,
       IUiLocalization? localization = null,
@@ -65,7 +75,14 @@ public sealed partial class ReviewQueueViewModel
   public void OnUiLocaleChanged()
   {
     OnPropertyChanged(nameof(ErrorMessage));
+    OnPropertyChanged(nameof(ExposureReviewedCount));
     Items = Items.ToArray();
+  }
+
+  private void NotifyExposureReviewedCount()
+  {
+    OnPropertyChanged(nameof(ExposureReviewedCount));
+    OnPropertyChanged(nameof(HasExposureReviewedCount));
   }
 
   private void SetError(UiMessageKey? key)

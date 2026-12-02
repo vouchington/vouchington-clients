@@ -92,6 +92,36 @@ final class NativeReviewQueueMediaSurfaceTests: NativeRouteSurfaceViewModelTestC
         XCTAssertFalse(try inspection.find(button: "Approve").isDisabled())
     }
 
+    func testExposureCountRendersServerValueAndHidesItAfterFailedRefresh() async throws {
+        let exposurePath = "/api/v1/moderation/exposure"
+        let post = try decodedPost(id: "sensitive", requiresReveal: true)
+        let viewModel = try makeViewModel(posts: [post])
+        let exact = """
+        {"exposure":{"count":7,"count_capped":false,"threshold":10,"in_cooldown":false,"cooldown_ends_at":null}}
+        """
+        let capped = """
+        {"exposure":{"count":83,"count_capped":true,"threshold":10,"in_cooldown":true,"cooldown_ends_at":null}}
+        """
+        CannedFeedURLProtocol.queuedHandlers[exposurePath] = [
+            (Data(exact.utf8), 200, 0),
+            (Data(capped.utf8), 200, 0),
+            (Data(), 500, 0)
+        ]
+        let surface = NativeReviewQueueSurface(viewModel: viewModel)
+            .environment(\.locale, Locale(identifier: "en"))
+
+        await viewModel.refetchExposure()
+        XCTAssertNoThrow(try surface.inspect().find(text: "Sensitive items revealed this hour: 7"))
+        XCTAssertFalse(try surface.inspect().find(button: "Reveal").isDisabled())
+
+        await viewModel.refetchExposure()
+        XCTAssertNoThrow(try surface.inspect().find(text: "Sensitive items revealed this hour: 83+"))
+        XCTAssertTrue(try surface.inspect().find(button: "Reveal").isDisabled())
+
+        await viewModel.refetchExposure()
+        XCTAssertThrowsError(try surface.inspect().find(text: "Sensitive items revealed this hour: 83+"))
+    }
+
     func testCanonicalRevealedMediaUsesTheActiveClientsImageHost() throws {
         let response = try JSONDecoder.vouchaFixtureDecoder.decode(
             AdminReviewQueueResponse.self,
