@@ -21,18 +21,20 @@ enum ReportJudgementRunReconciliation {
         runId: String,
         maximumReads: Int,
         delay: @Sendable () async throws -> Void,
-        read: (String, String) async throws -> ModerationReportJudgementRunResponse
+        read: (String, String) async throws -> ModerationReportJudgementRunResponse?
     ) async throws {
         guard maximumReads > 0, !reportId.isEmpty, !runId.isEmpty else { return }
         for attempt in 0 ..< maximumReads {
             if Task.isCancelled { return }
-            let run: ModerationReportJudgementRunResponse
+            let run: ModerationReportJudgementRunResponse?
             do {
                 run = try await read(reportId, runId)
             } catch {
                 if isCancellation(error) { return }
                 throw error
             }
+            // A superseded admission has already been reconciled with the current report detail.
+            guard let run else { return }
             if try Task.isCancelled || isFinished(run.status) { return }
             if attempt + 1 < maximumReads {
                 do {
@@ -161,14 +163,17 @@ public extension ModerationReportsViewModel {
             case .failed, .expired:
                 judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
             case .succeeded:
-                guard let judgementId = run.judgementId, !judgementId.isEmpty else { return run }
+                guard let judgementId = run.judgementId,
+                      !judgementId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return run }
                 let detail = try await client.fetchModerationReport(reportId: reportId)
                 guard isCurrent() else { throw CancellationError() }
                 guard detail.report.id == reportId, detail.report.entityId == report.entityId,
                       detail.report.entityType == report.entityType,
-                      let judgement = detail.judgement, judgement.id == judgementId else { return run }
+                      let judgement = detail.judgement,
+                      !judgement.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return run }
                 savedJudgements[reportId] = judgement
                 judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
+                guard judgement.id == judgementId else { return nil }
             }
             return run
         }

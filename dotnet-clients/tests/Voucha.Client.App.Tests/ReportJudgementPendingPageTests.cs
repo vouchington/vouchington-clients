@@ -92,7 +92,7 @@ public sealed class ReportJudgementPendingPageTests
     await PageTestWait.WaitUntilAsync(() => !model.IsQueueMutationRunning);
 
     Assert.True(model.IsJudgementPending(service.ReportId));
-    Assert.Null(model.SavedJudgement(service.ReportId));
+    Assert.Null(model.CurrentJudgement(service.ReportId));
     Buttons(page, "Refresh").Single().SendClicked();
     await PageTestWait.WaitUntilAsync(() => !model.IsJudgementPending(service.ReportId));
     Assert.Equal(1, service.Posts);
