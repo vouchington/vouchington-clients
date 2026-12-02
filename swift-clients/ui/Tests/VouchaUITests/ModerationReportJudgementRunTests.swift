@@ -48,7 +48,7 @@ final class ModerationReportJudgementRunTests: NativeRouteSurfaceViewModelTestCa
         await viewModel.refreshPendingJudgement(reportId)
 
         XCTAssertFalse(viewModel.isJudgementPending(reportId))
-        XCTAssertEqual(viewModel.savedJudgements[reportId]?.confirmedRunId, admittedRunId)
+        XCTAssertEqual(viewModel.savedJudgements[reportId]?.id, "00000000-0000-7000-8000-000000000304")
         XCTAssertNoThrow(try card.inspect().find(text: "Saved recommendation for staff review."))
         XCTAssertFalse(try card.inspect().find(button: "Re-run judgement").isDisabled())
         XCTAssertEqual(requestCount(method: "POST", path: admissionPath), 1)
@@ -74,8 +74,7 @@ final class ModerationReportJudgementRunTests: NativeRouteSurfaceViewModelTestCa
         await viewModel.refreshPendingJudgement(reportId)
 
         XCTAssertFalse(viewModel.isJudgementPending(reportId))
-        XCTAssertEqual(viewModel.savedJudgements[reportId]?.judgement.id, latestJudgementId)
-        XCTAssertNil(viewModel.savedJudgements[reportId]?.confirmedRunId)
+        XCTAssertEqual(viewModel.savedJudgements[reportId]?.id, latestJudgementId)
         XCTAssertNil(viewModel.actionErrors[reportId])
         let report = try XCTUnwrap(viewModel.staffReports.first { $0.id == reportId })
         let card = StaffModerationReportCard(

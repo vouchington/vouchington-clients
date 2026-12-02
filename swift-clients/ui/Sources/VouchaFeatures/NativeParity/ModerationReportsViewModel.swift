@@ -68,7 +68,7 @@ public final class ModerationReportsViewModel {
     var activeReportPageRequest: CursorPageRequest?
     var groupedLoadedPageCount = 0
     private var evictedReportIds: Set<String> = []
-    var savedJudgements: [String: (judgement: ModerationReportDetailResponse.Judgement, confirmedRunId: String?)] = [:]
+    var savedJudgements: [String: ModerationReportDetailResponse.Judgement] = [:]
     let judgementAdmissions: ReportJudgementAdmissionStore
     let judgementOwner: AppealAIRerunOwner?
     let judgementRunReads: Int

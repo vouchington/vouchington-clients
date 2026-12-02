@@ -71,10 +71,11 @@ public sealed class ModerationReportJudgementRunTests
 
     Assert.True(await model.RerunJudgementAsync(ReportId, TestContext.Current.CancellationToken));
     Assert.True(model.IsJudgementPending(ReportId));
-    Assert.Null(model.SavedJudgement(ReportId));
+    Assert.Null(model.CurrentJudgement(ReportId));
     Assert.True(await model.RefreshPendingJudgementAsync(ReportId, TestContext.Current.CancellationToken));
     Assert.False(model.IsJudgementPending(ReportId));
-    var saved = Assert.IsType<ModerationReportDetailJudgement>(model.SavedJudgement(ReportId));
+    var saved = Assert.IsType<ModerationReportDetailJudgement>(model.CurrentJudgement(ReportId));
+    Assert.Equal("00000000-0000-7000-8000-000000000399", saved.Id);
     Assert.Equal(detail["judgement"]!["public_response"]!.GetValue<string>(), saved.PublicResponse);
     Assert.Equal(detail["judgement"]!["internal_response"]!.GetValue<string>(), saved.InternalResponse);
     Assert.Single(Posts(handler));
@@ -103,7 +104,6 @@ public sealed class ModerationReportJudgementRunTests
     Assert.True(await model.RefreshPendingJudgementAsync(ReportId, cancellationToken));
 
     Assert.False(model.IsJudgementPending(ReportId));
-    Assert.Null(model.SavedJudgement(ReportId));
     var current = Assert.IsType<ModerationReportDetailJudgement>(model.CurrentJudgement(ReportId));
     Assert.Equal(latestJudgementId, current.Id);
     Assert.Equal("Saved recommendation for staff review.", current.InternalResponse);
@@ -152,7 +152,7 @@ public sealed class ModerationReportJudgementRunTests
     continuePolling.SetResult();
 
     Assert.True(await rerun.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-    Assert.NotNull(model.SavedJudgement(ReportId));
+    Assert.NotNull(model.CurrentJudgement(ReportId));
     Assert.Same(context, publishedOn);
   }
 
