@@ -22,6 +22,7 @@ export function nativeSession(fault = {}, fixture = {}) {
   let departed = false
   let editor = null
   let missingOnce = fault.missingOnce
+  let identityLookups = 0
   const calls = []
   const initialPreferences = structuredClone(fixture.preferences ?? inputs.preferences)
   const announcement = fixture.announcement ?? 'Notification settings opened'
@@ -38,8 +39,7 @@ export function nativeSession(fault = {}, fixture = {}) {
 
   function applyControls() {
     evidence.controls = {
-      engagement: state.is_engagement_emails_enabled,
-      moderation: state.is_moderation_emails_enabled,
+      preferences: structuredClone(state),
       scheduleVisible: Boolean(fault.hiddenScheduleVisible || state.is_moderation_emails_enabled),
       daysVisible:
         !fault.hiddenSelectedDays &&
@@ -47,6 +47,9 @@ export function nativeSession(fault = {}, fixture = {}) {
         state.moderation_email_cadence === 'selected_days',
       ready: !(fault.eventsBlocked && evidence.patches.length > 0),
     }
+    if (sectionGeneration === 2 && fault.staleTimeOnReturn)
+      evidence.controls.preferences.moderation_email_time_of_day =
+        initialPreferences.moderation_email_time_of_day
   }
   async function readEvidence() {
     if (pendingReads > 0 && --pendingReads === 0) applyControls()
@@ -111,7 +114,7 @@ export function nativeSession(fault = {}, fixture = {}) {
       assert.equal(body.using, 'accessibility id')
       if (body.value === 'auth-session-label') {
         assert.equal(sectionGeneration, 0)
-        return { value: { ELEMENT: 'identity' } }
+        return { value: { ELEMENT: 'identity-' + ++identityLookups } }
       }
       assert.equal(body.value, 'notification-preferences-section')
       assert.equal(evidence.notificationRouteActive, true)
@@ -122,7 +125,10 @@ export function nativeSession(fault = {}, fixture = {}) {
       }
       return { value: { ELEMENT: 'section-' + sectionGeneration } }
     }
-    if (path === '/element/identity/attribute/value') return { value: 'Signed in as alice' }
+    if (path === '/element/identity-1/attribute/value' && fault.replaceSessionLabel)
+      return { value: { error: 'stale element reference' } }
+    if (/^\/element\/identity-\d+\/attribute\/value$/u.test(path))
+      return { value: 'Signed in as alice' }
     const match = /^\/element\/([^/]+)\/(.*)$/u.exec(path)
     if (match) {
       const [, id, command] = match
@@ -146,10 +152,6 @@ export function nativeSession(fault = {}, fixture = {}) {
       }
       const control = controls.get(id)
       assert.ok(control, 'never reuse a descendant across mutation or layout changes')
-      if (command === 'attribute/value') {
-        assert.equal(control, 'notification-timezone')
-        return { value: state.moderation_email_timezone }
-      }
       assert.equal(command, 'click')
       controls.clear()
       if (Object.hasOwn(switches, control)) {

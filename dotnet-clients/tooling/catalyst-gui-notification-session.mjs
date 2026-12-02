@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 
 const headingId = 'notification-preferences-heading'
 const fieldNames = {
@@ -66,7 +67,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   const sectionId = 'notification-preferences-section'
   let section
   const path = (element, suffix) => `/element/${encodeURIComponent(element)}/${suffix}`
-  const find = (id, scope = section, using = 'accessibility id') => poll(id, async () => {
+  const findOnce = async (id, scope, using) => {
     try {
       const value = await command('POST', scope ? path(scope, 'element') : '/element', { using, value: id })
       return value?.['element-6066-11e4-a52e-4f735466cecf'] ?? value?.ELEMENT
@@ -74,7 +75,9 @@ export async function assertNotificationControls(request, sessionId, options = {
       if (/no such element/iu.test(error.message)) return undefined
       throw error
     }
-  }, Boolean)
+  }
+  const find = (id, scope = section, using = 'accessibility id') =>
+    poll(id, () => findOnce(id, scope, using), Boolean)
   const click = element => command('POST', path(element, 'click'), {})
   const attribute = (element, name) => command('GET', path(element, `attribute/${name}`))
   const execute = (script, args) => command('POST', '/execute/sync', { script: `macos: ${script}`, args: [args] })
@@ -99,15 +102,15 @@ export async function assertNotificationControls(request, sessionId, options = {
     const key = fieldNames[field]
     assert.deepEqual(patch.fields, [key], `${field} PATCH must contain exactly its API field`)
     assert.deepEqual(patch.before, state, `${field} PATCH started from stale persisted state`)
-    const selected = typeof expected === 'function' ? await expected() : expected
+    const selected = expected ?? patch.after[key]
+    assert.notDeepEqual(selected, state[key], `${field} must persist a new selection`)
     assert.deepEqual(patch.after, { ...state, [key]: selected }, `${field} PATCH changed an unrelated field or failed to persist`)
     state = patch.after
     patchCount += 1
   }
   const controlsMatch = (value, expected) => value.notificationRouteActive === true &&
       value.controls?.ready === true &&
-      value.controls.engagement === expected.is_engagement_emails_enabled &&
-      value.controls.moderation === expected.is_moderation_emails_enabled &&
+      isDeepStrictEqual(value.controls.preferences, expected) &&
       value.controls.scheduleVisible === expected.is_moderation_emails_enabled &&
       value.controls.daysVisible === (expected.is_moderation_emails_enabled && expected.moderation_email_cadence === 'selected_days')
   const waitControls = () => poll('applied notification controls', report, value => controlsMatch(value, state))
@@ -146,16 +149,6 @@ export async function assertNotificationControls(request, sessionId, options = {
     })
     await waitControls()
   }
-  let scheduleExposed = false
-  const schedule = async expected => {
-    const value = await waitControls()
-    assert.equal(value.controls.scheduleVisible, expected, 'applied schedule visibility differs')
-    if (expected && !scheduleExposed) {
-      await find('notification-moderation-schedule')
-      scheduleExposed = true
-    }
-  }
-
   const assertDispatches = value => {
     assert.ok(Array.isArray(value.activations) && value.activations.length > 0, 'missing canonical route activation')
     for (const activation of value.activations) {
@@ -171,10 +164,18 @@ export async function assertNotificationControls(request, sessionId, options = {
     try { return await report() } catch (error) { if (error.code === 'ENOENT') return undefined; throw error }
   }, Boolean, 75_000)
   assert.equal(startup.activations.length, 0, 'fixture must launch before the notification route is activated')
-  const identity = await find('auth-session-label', null)
-  await poll('authenticated fixture identity', async () =>
-    await attribute(identity, 'value') || await attribute(identity, 'label'),
-  value => typeof value === 'string' && value.includes(options.username), 75_000)
+  await poll('authenticated fixture identity', async () => {
+    const identity = await findOnce('auth-session-label', null, 'accessibility id')
+    if (!identity) return undefined
+    try {
+      return await attribute(identity, 'value') || await attribute(identity, 'label')
+    } catch (error) {
+      // Sign-in can replace the Session page while the native label is queried.
+      if (/stale element reference|no such element/iu.test(error.message)) return undefined
+      throw error
+    }
+  }, value => typeof value === 'string' && value.trim().split(/\s+/u).includes(options.username), 75_000)
+  assert.equal((await report()).activations.length, 0, 'notification route activated before its deep link')
   await deepLink('notification-settings')
   const initial = await poll('initial canonical notification route activation', report, value =>
     controlsMatch(value, value.initialPreferences) && value.accessibilityDispatches?.some(item => item.kind === 'announcement'), 75_000)
@@ -195,10 +196,9 @@ export async function assertNotificationControls(request, sessionId, options = {
   await pick('community', 'notification-community-digest', 'daily', 32)
   passed('community-digest-mutation-persisted')
   if (!state.is_moderation_emails_enabled) await toggle('moderation')
-  await schedule(true)
-  assert.equal((await waitControls()).controls.daysVisible, false, 'daily cadence must hide selected days')
+  await find('notification-moderation-schedule')
+  assert.equal(state[fieldNames.cadence], 'daily', 'fixture must start at daily cadence')
   await pick('cadence', 'notification-cadence', 'selected_days', -32)
-  assert.equal((await waitControls()).controls.daysVisible, true, 'selected-days cadence must show days')
   passed('cadence-mutation-persisted')
   const saturday = await find('notification-day-6')
   assert.ok(!state[fieldNames.days].includes(6), 'fixture must start with Saturday unselected')
@@ -207,17 +207,10 @@ export async function assertNotificationControls(request, sessionId, options = {
   passed('days-mutation-persisted')
   await changeTime()
   passed('time-mutation-persisted')
-  await pick('timezone', 'notification-timezone', async () => {
-    await waitControls()
-    const timezone = await attribute(await find('notification-timezone'), 'value')
-    assert.ok(typeof timezone === 'string' && timezone !== state[fieldNames.timezone], 'choose another native timezone')
-    return timezone
-  }, -32)
+  await pick('timezone', 'notification-timezone', undefined, -32)
   passed('timezone-mutation-persisted')
   await toggle('moderation')
-  await schedule(false)
   await toggle('moderation')
-  await schedule(true)
   passed('moderation-visibility-and-hidden-preservation')
   beginPhase('departure', 10_000)
   await deepLink('preferences')
@@ -238,6 +231,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   assertDeadline()
   const final = await report()
   assert.equal(final.activations.length, 2, 'notification route must only activate twice')
+  assert.ok(controlsMatch(final, state), 'reopened controls must retain the persisted preferences')
   assertDispatches(final)
   assert.equal(final.patches.length, patchCount, 'route activation unexpectedly mutated preferences')
   assertDeadline()

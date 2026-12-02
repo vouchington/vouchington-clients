@@ -17,15 +17,21 @@ public sealed class CatalystGuiAuditStoreTests : IDisposable
   {
     var store = CatalystGuiAuditStore.Create(true, ResultPath, new JsonObject())!;
     Assert.Null(Report()["controls"]);
-    store.RecordControls(true, false, false, false, false);
+    var snapshot = new JsonObject
+    {
+      ["preferences"] = new JsonObject { ["news_digest_frequency"] = "weekly" },
+      ["daysVisible"] = false,
+      ["ready"] = false,
+    };
+    store.RecordControls(snapshot);
     var prior = Report()["controls"]!.DeepClone();
-    store.RecordControls(false, true, true, true, true);
-    Assert.True(prior["engagement"]!.GetValue<bool>());
-    Assert.False(prior["daysVisible"]!.GetValue<bool>());
-    Assert.False(prior["ready"]!.GetValue<bool>());
-    Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""
-        {"engagement":false,"moderation":true,"scheduleVisible":true,"daysVisible":true,"ready":true}
-        """), Report()["controls"]));
+    snapshot["preferences"]!["news_digest_frequency"] = "daily";
+    snapshot["daysVisible"] = true;
+    snapshot["ready"] = true;
+    store.Activate("/my/notification-settings");
+    Assert.True(JsonNode.DeepEquals(prior, Report()["controls"]));
+    store.RecordControls(snapshot);
+    Assert.True(JsonNode.DeepEquals(snapshot, Report()["controls"]));
     Assert.Empty(Report()["patches"]!.AsArray());
   }
 
@@ -33,10 +39,11 @@ public sealed class CatalystGuiAuditStoreTests : IDisposable
   public void FailedControlSnapshotIsRolledBackBeforeAnotherReportWrite()
   {
     var store = CatalystGuiAuditStore.Create(true, ResultPath, new JsonObject())!;
-    store.RecordControls(true, false, false, false, true);
+    store.RecordControls(new JsonObject { ["scheduleVisible"] = false });
     var prior = Report()["controls"]!.DeepClone();
     Directory.Delete(directory, recursive: true);
-    Assert.Throws<DirectoryNotFoundException>(() => store.RecordControls(false, true, true, true, false));
+    Assert.Throws<DirectoryNotFoundException>(
+        () => store.RecordControls(new JsonObject { ["scheduleVisible"] = true }));
     Directory.CreateDirectory(directory);
     store.Activate("/recovered");
     Assert.True(JsonNode.DeepEquals(prior, Report()["controls"]));

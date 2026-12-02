@@ -20,8 +20,7 @@ export function appReport() {
   const report = {
     schemaVersion: 4,
     controls: {
-      engagement: false,
-      moderation: true,
+      preferences: null,
       scheduleVisible: true,
       daysVisible: true,
       ready: true,
@@ -48,6 +47,7 @@ export function appReport() {
     report.patches.push({ fields: [field], before: state, after })
     state = after
   }
+  report.controls.preferences = structuredClone(state)
   for (const activationId of [1, 2]) {
     report.activations.push({ activationId, canonicalPath: '/my/notification-settings' })
     report.accessibilityDispatches.push(

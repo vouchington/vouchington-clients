@@ -117,7 +117,11 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
     assert.equal(field, expectedField, 'unexpected hosted preference mutation')
     if (field === 'moderation_email_timezone') {
       const timezone = patch.after[field]
-      assert.ok(typeof timezone === 'string' && timezone.length > 0, 'missing selected timezone')
+      assert.ok(
+        typeof timezone === 'string' &&
+          /^(?:UTC|[A-Za-z_+-]+(?:\/[A-Za-z0-9_+.-]+)+)$/u.test(timezone),
+        'selected timezone must be a named system zone',
+      )
       new Intl.DateTimeFormat('en', { timeZone: timezone })
     } else {
       assert.deepEqual(patch.after[field], expectedValue, 'unexpected hosted preference value')
@@ -126,14 +130,13 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
   }
   keys(
     report.controls,
-    ['engagement', 'moderation', 'scheduleVisible', 'daysVisible', 'ready'],
+    ['preferences', 'scheduleVisible', 'daysVisible', 'ready'],
     'applied controls',
   )
   assert.deepEqual(
     report.controls,
     {
-      engagement: state.is_engagement_emails_enabled,
-      moderation: state.is_moderation_emails_enabled,
+      preferences: state,
       scheduleVisible: true,
       daysVisible: true,
       ready: true,

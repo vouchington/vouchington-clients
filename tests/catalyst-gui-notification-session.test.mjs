@@ -71,6 +71,7 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
     [{ corruptUnrelated: true }, /changed an unrelated field/u],
     [{ hiddenScheduleVisible: true }, /applied notification controls did not settle/u],
     [{ hiddenSelectedDays: true }, /applied notification controls did not settle/u],
+    [{ staleTimeOnReturn: true }, /canonical notification route activation did not settle/u],
     [{ pickerDoesNotConfirm: true }, /news persisted PATCH did not settle/u],
     [{ noDeparture: true }, /departure from notification settings did not settle/u],
     [{ duplicate: true }, /multiple PATCH requests/u],
@@ -102,6 +103,12 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
       nativeSession().run({ readEvidence: undefined }),
       /readEvidence is required/u,
     )
+  })
+  it('reacquires the live session label when authentication rebuilds the shell', async () => {
+    const session = nativeSession({ replaceSessionLabel: true })
+    await session.run()
+    assert.ok(session.calls.some(call => call.url.endsWith('/identity-2/attribute/value')))
+    assert.equal(session.evidence.activations.length, 2)
   })
   it('uses one session budget instead of adding startup waits for every control', async () => {
     await assert.rejects(nativeSession({ noPatch: true }).run({ timeoutMs: 500 }), /deadline/u)

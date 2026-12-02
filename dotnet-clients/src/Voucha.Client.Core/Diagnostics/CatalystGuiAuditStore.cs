@@ -64,19 +64,13 @@ public sealed class CatalystGuiAuditStore
     }
   }
 
-  public void RecordControls(bool engagement, bool moderation, bool scheduleVisible, bool daysVisible, bool ready)
+  public void RecordControls(JsonObject controls)
   {
+    ArgumentNullException.ThrowIfNull(controls);
     lock (gate)
     {
       var previous = report["controls"];
-      report["controls"] = new JsonObject
-      {
-        ["engagement"] = engagement,
-        ["moderation"] = moderation,
-        ["scheduleVisible"] = scheduleVisible,
-        ["daysVisible"] = daysVisible,
-        ["ready"] = ready,
-      };
+      report["controls"] = controls.DeepClone();
       try { Write(); }
       catch { report["controls"] = previous; throw; }
     }
