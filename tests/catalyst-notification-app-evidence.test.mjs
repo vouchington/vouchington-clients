@@ -40,8 +40,8 @@ const corruptions = {
   'control events not released': report => {
     report.controls.ready = false
   },
-  'stale applied switch': report => {
-    report.controls.engagement = true
+  'stale applied digest': report => {
+    report.controls.preferences.news_digest_frequency = 'weekly'
   },
   'wrong applied schedule': report => {
     report.controls.scheduleVisible = false
@@ -76,6 +76,12 @@ const corruptions = {
   },
   'unchanged persisted value': report => {
     report.patches[0].after = report.patches[0].before
+  },
+  'offset instead of a named timezone': report => {
+    const timezone = 'moderation_email_timezone'
+    const index = report.patches.findIndex(patch => patch.fields.includes(timezone))
+    for (const patch of report.patches.slice(index)) patch.after[timezone] = '+01:00'
+    report.controls.preferences[timezone] = '+01:00'
   },
   'malformed snapshot': report => {
     report.patches[0].after = []

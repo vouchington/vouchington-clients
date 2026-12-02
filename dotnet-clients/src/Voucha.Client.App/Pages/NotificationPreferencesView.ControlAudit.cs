@@ -1,5 +1,7 @@
 #if DEBUG
 using System.ComponentModel;
+using System.Globalization;
+using System.Text.Json.Nodes;
 
 namespace Voucha.Client.App.Pages;
 
@@ -43,14 +45,31 @@ public sealed partial class NotificationPreferencesView
 
   partial void RecordControlAudit()
   {
-    var visible = EffectivelyVisible(this);
-    CatalystGuiAudit.Current?.RecordControls(
-        EngagementSwitch.IsToggled,
-        ModerationSwitch.IsToggled,
-        EffectivelyVisible(ScheduleControls),
-        EffectivelyVisible(DaysControls),
-        visible && model is not null && acceptControlEvents && !isSynchronizing &&
-        EngagementSwitch.IsEnabled && ModerationSwitch.IsEnabled);
+    if (CatalystGuiAudit.Current is not { } audit) return;
+    var days = new JsonArray();
+    foreach (var child in DaysControls.Children)
+    {
+      if (child is Button { FontAttributes: FontAttributes.Bold, CommandParameter: string day })
+        days.Add(int.Parse(day, CultureInfo.InvariantCulture));
+    }
+    audit.RecordControls(new JsonObject
+    {
+      ["preferences"] = new JsonObject
+      {
+        ["is_engagement_emails_enabled"] = EngagementSwitch.IsToggled,
+        ["news_digest_frequency"] = Value(NewsPicker),
+        ["is_moderation_emails_enabled"] = ModerationSwitch.IsToggled,
+        ["community_digest_frequency"] = Value(CommunityPicker),
+        ["moderation_email_cadence"] = Value(CadencePicker),
+        ["moderation_email_days_of_week"] = days,
+        ["moderation_email_time_of_day"] = TimeControl.Time?.ToString(@"hh\:mm", CultureInfo.InvariantCulture),
+        ["moderation_email_timezone"] = TimezonePicker.SelectedItem as string,
+      },
+      ["scheduleVisible"] = EffectivelyVisible(ScheduleControls),
+      ["daysVisible"] = EffectivelyVisible(DaysControls),
+      ["ready"] = EffectivelyVisible(this) && model is not null && acceptControlEvents &&
+          !isSynchronizing && EngagementSwitch.IsEnabled && ModerationSwitch.IsEnabled,
+    });
   }
 
   private static bool EffectivelyVisible(VisualElement control)

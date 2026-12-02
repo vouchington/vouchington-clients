@@ -18,6 +18,10 @@ focus dispatch followed by exactly one announcement matching the generated local
 accessibility dispatches. Observing VoiceOver's focused element and completed speech remains separate
 acceptance evidence.
 
+The applied-control audit compares the selections in all eight MAUI controls with the latest
+persisted values after editing and after reopening. It reads schedule and weekday visibility from
+the controls and their ancestors.
+
 ## Hosted evidence gate
 
 The Debug-only app audit writes `result.json.app.json` beside the Mac2 result. CI independently
