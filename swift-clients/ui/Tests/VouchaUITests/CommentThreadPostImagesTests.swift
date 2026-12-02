@@ -57,6 +57,25 @@ final class CommentThreadPostImagesTests: XCTestCase {
         XCTAssertThrowsError(try images.find(ViewType.View<AsyncImageView>.self))
     }
 
+    func testMultipleInvalidPlacementsShowBothCaptions() throws {
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: ApiFixtureLoader.data(
+            "native.posts.images.placement.default"
+        )) as? [String: Any])
+        var first = try XCTUnwrap((fixture["images"] as? [[String: Any]])?.first)
+        first["placement_id"] = ""
+        first["image_id"] = ""
+        first["caption"] = "First caption"
+        var second = first
+        second["caption"] = "Second caption"
+        let view = try section(fixturePost(changes: ["images": [first, second]]))
+        let images = try view.inspect().find(CommentThreadPostImages.self)
+
+        let texts = try images.findAll(ViewType.Text.self).map { try $0.string() }
+        XCTAssertEqual(texts.filter { $0 == "Image" }.count, 2)
+        XCTAssertTrue(texts.contains("First caption"))
+        XCTAssertTrue(texts.contains("Second caption"))
+    }
+
     func testPostCardRendersOnlyAuthorizedThumbnailOnActiveHost() throws {
         let config = try AppConfig(
             baseURL: XCTUnwrap(URL(string: "https://api.example")),

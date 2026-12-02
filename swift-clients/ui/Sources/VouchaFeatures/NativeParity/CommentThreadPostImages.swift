@@ -11,7 +11,8 @@ struct CommentThreadPostImages: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            ForEach(images) { image in
+            ForEach(images.indices, id: \.self) { index in
+                let image = images[index]
                 if let url = imageConfig.imageURL(
                     forPlacementId: image.placementId,
                     revision: image.placementRevision,
