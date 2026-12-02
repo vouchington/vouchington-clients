@@ -4,60 +4,20 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 
-if [[ $# -ne 1 || ( "$1" != 'core' && "$1" != 'ui' ) ]]; then
-  echo 'Usage: periphery-scan.sh <core|ui>' >&2
-  exit 2
-fi
+cd "$ROOT_DIR"
+PROJECT="swift-clients/apps/macOS/Voucha.xcodeproj"
+BUILD_PATH="$ROOT_DIR/swift-clients/apps/macOS/.build/periphery-index"
+CLONES_DIR="$ROOT_DIR/swift-clients/apps/macOS/.build/SourcePackages"
+INDEX_STORE="$BUILD_PATH/Index.noindex/DataStore"
 
-PACKAGE="$1"
-PACKAGE_DIR="$ROOT_DIR/swift-clients/$PACKAGE"
-BUILD_PATH="$PACKAGE_DIR/.build/periphery-index"
-SWIFT_TOOLCHAIN="${VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN:-mise}"
-
-case "$SWIFT_TOOLCHAIN" in
-  mise)
-    SWIFT_BIN="$(bash "$SCRIPT_DIR/resolve-mise-swift.sh")" || exit 1
-    SWIFT_COMMAND=(env MISE_EXEC_AUTO_INSTALL=false mise exec -- "$SWIFT_BIN")
-    ;;
-  xcode)
-    SWIFT_COMMAND=(xcrun swift)
-    ;;
-  *)
-    echo 'Error: VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN must be mise or xcode.' >&2
-    exit 2
-    ;;
-esac
-
+# Use the app entry point without compiling DEBUG-only UI-test hooks. A Debug
+# configuration keeps release signing and Turnstile configuration out of the scan.
 rm -rf -- "$BUILD_PATH"
-(
-  cd "$PACKAGE_DIR"
-  "${SWIFT_COMMAND[@]}" build \
-    --build-path .build/periphery-index \
-    --enable-index-store \
-    --build-tests \
-    --force-resolved-versions \
-    --disable-dependency-cache
-)
+bash "$SCRIPT_DIR/generate.sh" macOS
+xcodebuild -project "$PROJECT" -scheme Voucha -configuration Debug -destination 'platform=macOS' \
+  -derivedDataPath "$BUILD_PATH" -clonedSourcePackagesDirPath "$CLONES_DIR" \
+  -onlyUsePackageVersionsFromResolvedFile -disablePackageRepositoryCache \
+  build COMPILER_INDEX_STORE_ENABLE=YES CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS=
 
-BIN_PATH="$(
-  cd "$PACKAGE_DIR"
-  "${SWIFT_COMMAND[@]}" build --build-path .build/periphery-index --show-bin-path
-)"
-INDEX_STORE="$BIN_PATH/index/store"
-case "$(CDPATH='' cd -- "$BIN_PATH" && pwd -P)" in
-  "$(CDPATH='' cd -- "$BUILD_PATH" && pwd -P)"/*) ;;
-  *)
-    echo "Error: Swift build directory resolved outside the scoped build path: $BIN_PATH" >&2
-    exit 1
-    ;;
-esac
-
-[[ -d "$INDEX_STORE" ]] || {
-  echo "Error: Swift build did not create the expected index store: $INDEX_STORE" >&2
-  exit 1
-}
-
-(
-  cd "$PACKAGE_DIR"
-  periphery scan --strict --skip-build --index-store-path "$INDEX_STORE"
-)
+periphery scan --config swift-clients/.periphery.yml --project "$PROJECT" --schemes Voucha \
+  --skip-schemes-validation --skip-build --strict --index-store-path "$INDEX_STORE"

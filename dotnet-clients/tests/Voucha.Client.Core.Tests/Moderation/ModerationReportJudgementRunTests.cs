@@ -54,7 +54,7 @@ public sealed class ModerationReportJudgementRunTests
   }
 
   [Fact]
-  public async Task SuccessRequiresMatchingSavedJudgementBeforePublishingAndReleasing()
+  public async Task SuccessRequiresMatchingReportTargetBeforePublishingAndReleasing()
   {
     var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.default"))!;
     var detail = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
@@ -62,6 +62,7 @@ public sealed class ModerationReportJudgementRunTests
     list["results"]![0]!["entity_type"] = detail["report"]!["entity_type"]!.GetValue<string>();
     var matched = detail.DeepClone();
     matched["judgement"]!["id"] = "00000000-0000-7000-8000-000000000399";
+    detail["report"]!["entity_id"] = "other-entity";
     var handler = Handler(new RecordedResponse(list.ToJsonString()),
         Fixture("native.moderation.report-judgement.default", HttpStatusCode.Accepted),
         new RecordedResponse(SucceededRun), new RecordedResponse(detail.ToJsonString()),
@@ -70,15 +71,50 @@ public sealed class ModerationReportJudgementRunTests
 
     Assert.True(await model.RerunJudgementAsync(ReportId, TestContext.Current.CancellationToken));
     Assert.True(model.IsJudgementPending(ReportId));
-    Assert.Null(model.SavedJudgement(ReportId));
+    Assert.Null(model.CurrentJudgement(ReportId));
     Assert.True(await model.RefreshPendingJudgementAsync(ReportId, TestContext.Current.CancellationToken));
     Assert.False(model.IsJudgementPending(ReportId));
-    var saved = Assert.IsType<ModerationReportDetailJudgement>(model.SavedJudgement(ReportId));
+    var saved = Assert.IsType<ModerationReportDetailJudgement>(model.CurrentJudgement(ReportId));
+    Assert.Equal("00000000-0000-7000-8000-000000000399", saved.Id);
     Assert.Equal(detail["judgement"]!["public_response"]!.GetValue<string>(), saved.PublicResponse);
     Assert.Equal(detail["judgement"]!["internal_response"]!.GetValue<string>(), saved.InternalResponse);
     Assert.Single(Posts(handler));
     Assert.Equal(2, handler.Requests.Count(request => request.Method == HttpMethod.Get &&
         request.PathAndQuery == $"/api/v1/reports/{ReportId}"));
+  }
+
+  [Fact]
+  public async Task SupersededRunShowsCurrentJudgementAndReleasesAdmissionAcrossVisits()
+  {
+    const string latestJudgementId = "00000000-0000-7000-8000-000000000400";
+    var detail = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
+    detail["report"]!["entity_id"] = "post-1";
+    detail["judgement"]!["id"] = latestJudgementId;
+    var handler = Handler(Fixture("native.moderation.reports.default"),
+        Fixture("native.moderation.report-judgement.default", HttpStatusCode.Accepted),
+        Fixture("native.moderation.report-judgement-run.pending"),
+        new RecordedResponse(SucceededRun), new RecordedResponse(detail.ToJsonString()));
+    var store = new ReportJudgementAdmissionStore();
+    using var model = ViewModel(handler, 1, _ => Task.CompletedTask, store, "alice");
+    await LoadFlat(model);
+    var cancellationToken = TestContext.Current.CancellationToken;
+    Assert.True(await model.RerunJudgementAsync(ReportId, cancellationToken));
+    Assert.True(model.IsJudgementPending(ReportId));
+
+    Assert.True(await model.RefreshPendingJudgementAsync(ReportId, cancellationToken));
+
+    Assert.False(model.IsJudgementPending(ReportId));
+    var current = Assert.IsType<ModerationReportDetailJudgement>(model.CurrentJudgement(ReportId));
+    Assert.Equal(latestJudgementId, current.Id);
+    Assert.Equal("Saved recommendation for staff review.", current.InternalResponse);
+    Assert.Empty(model.RowErrors);
+    using var reopened = ViewModel(Handler(Fixture("native.moderation.reports.default")), 1,
+        _ => Task.CompletedTask, store, "alice");
+    await LoadFlat(reopened);
+    Assert.False(reopened.IsJudgementPending(ReportId));
+    Assert.Single(Posts(handler));
+    Assert.Single(handler.Requests, request => request.Method == HttpMethod.Get &&
+        request.PathAndQuery == $"/api/v1/reports/{ReportId}");
   }
 
   [Fact]
@@ -116,7 +152,7 @@ public sealed class ModerationReportJudgementRunTests
     continuePolling.SetResult();
 
     Assert.True(await rerun.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-    Assert.NotNull(model.SavedJudgement(ReportId));
+    Assert.NotNull(model.CurrentJudgement(ReportId));
     Assert.Same(context, publishedOn);
   }
 

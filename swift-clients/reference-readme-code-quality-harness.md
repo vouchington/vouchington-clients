@@ -31,18 +31,18 @@ mise exec -- ./swift-clients/tooling/harness.sh --checks build-android        # 
 | `ast-grep`      | repo-local ast-grep                  | 2    | `core/` Foundation-only and auth-framework boundary rules (see `ast-grep-rules/swift-*`) |
 | `build`         | `swift build`                        | 1    | Compile `core/` and `ui/` packages                                                       |
 | `build-android` | `bash tooling/build-android-core.sh` | 1    | Cross-compile `core/` for Android on Linux                                               |
-| `periphery`     | periphery scan                       | 1    | Unused private/internal declarations in `core/` and `ui/`                                |
+| `periphery`     | periphery scan                       | 1    | Unused declarations in the macOS app and its Swift packages                               |
 | `generate`      | xcodegen                             | 2    | Validates `apps/*/project.yml` parses and produces a project                             |
 | `test`          | `swift test`                         | 1    | Unit tests for `test-support/`, `core/`, and `ui/` packages                              |
 
-**Dead-code scan** (`periphery`): `--retain-public` is set so public API is not flagged while the
-generated iOS/iPadOS shell is outside the package scan and Android UI integration remains future
-work. Periphery is the sole unused declaration/import gate across indexed `core/` and `ui/` targets
-locally and in CI; imports of external modules that Periphery cannot index have no separate
-analyzer. Both commands first build with SwiftPM's explicit `.build/periphery-index` path and then
-pass its `out/Products/Debug/index/store` to Periphery. The macOS UI package uses Xcode's bundled
-Swift compiler because the target needs Apple SwiftUI overlays absent from mise's standalone
-toolchain. Local `test/ui` runs `bash swift-clients/tooling/test-ui.sh`, which accepts only
+**Dead-code scan** (`periphery`): The macOS app provides the production entry point for
+the Swift packages. The scan builds a fresh index with test targets and debug-only UI-test
+hooks excluded. Existing findings are tracked in [the Periphery baseline](.periphery-baseline.json).
+Check iOS and Android callers before removing an entry. SwiftPM's explicit target dependency
+import check runs separately in CI.
+
+The macOS UI package uses Xcode's bundled Swift compiler for the Apple SwiftUI overlays.
+Local `test/ui` runs `bash swift-clients/tooling/test-ui.sh`, which accepts only
 `xcrun swift` inside the selected Xcode. The standalone Swift 6.4.0 toolchain cannot compile the
 locked ViewInspector 0.10.5 sources against the Xcode 27 SDK: `MapUserTrackingMode` and other
 SwiftUI overlay types, including `VideoPlayer`, are not in scope. Xcode 27.1's bundled Apple Swift 6.4 is a supported local compiler.

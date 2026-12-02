@@ -60,6 +60,8 @@ let package = Package(
                 .product(name: "VouchaCore", package: "VouchaCore"),
                 .product(name: "VouchaAPI", package: "VouchaCore"),
                 .product(name: "VouchaAuth", package: "VouchaCore"),
+                .product(name: "VouchaModels", package: "VouchaCore"),
+                .product(name: "VouchaPersistence", package: "VouchaCore"),
                 .product(name: "VouchaTestSupport", package: "VouchaTestSupport"),
                 .product(name: "ViewInspector", package: "ViewInspector")
             ]

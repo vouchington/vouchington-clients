@@ -10,9 +10,6 @@ const resolver = fileURLToPath(
   new URL('../swift-clients/tooling/resolve-mise-swift.sh', import.meta.url),
 )
 const harness = fileURLToPath(new URL('../swift-clients/tooling/harness.sh', import.meta.url))
-const periphery = fileURLToPath(
-  new URL('../swift-clients/tooling/periphery-scan.sh', import.meta.url),
-)
 
 test('selects only an installed Swift binary inside the active mise root', async t => {
   const root = await mkdtemp(join(tmpdir(), 'voucha-mise-swift-resolver-'))
@@ -63,17 +60,12 @@ test('selects only an installed Swift binary inside the active mise root', async
   const missing = await run(join(root, 'installs/swift/missing'), systemSwift)
   assert.notEqual(missing.status, 0)
   assert.match(missing.stderr, /not installed/u)
-  for (const [script, args] of [
-    [harness, ['--checks', 'build']],
-    [periphery, ['core']],
-  ]) {
-    const result = spawnSync('bash', [script, ...args], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-    })
-    assert.notEqual(result.status, 0, `${script} must reject a missing pin`)
-    assert.match(result.stderr, /not installed/u)
-  }
+  const build = spawnSync('bash', [harness, '--checks', 'build'], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+  })
+  assert.notEqual(build.status, 0)
+  assert.match(build.stderr, /not installed/u)
 
   const outside = await run(toolchain, systemSwift)
   assert.notEqual(outside.status, 0)

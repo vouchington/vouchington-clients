@@ -112,7 +112,7 @@ public sealed partial class ModerationReportsPage
                 ("actor", ModerationLabels.Person(report.ResolverDisplayName, report.ResolverUsername, UiCopy.CurrentLocalization))));
     AddTargetLink(content, report.TargetPath ?? report.AdminActionPath);
     AddAuthoredContent(content, report.TargetContent);
-    AddJudgement(content, report.Judgement, viewModel.SavedJudgement(report.Id));
+    AddJudgement(content, report.Judgement, viewModel.CurrentJudgement(report.Id));
     AddBanEvasion(content, report.CommunityBanEvasion);
     if (report.PostModerationContext is { } context)
       AddLine(content, UiText.Localized(

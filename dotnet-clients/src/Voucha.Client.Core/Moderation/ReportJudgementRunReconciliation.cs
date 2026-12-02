@@ -12,7 +12,7 @@ internal static class ReportJudgementRunReconciliation
       string runId,
       int maximumReads,
       Func<CancellationToken, Task> delay,
-      Func<string, string, CancellationToken, Task<ModerationReportJudgementRunResponse>> read,
+      Func<string, string, CancellationToken, Task<ModerationReportJudgementRunResponse?>> read,
       CancellationToken cancellationToken)
   {
     if (maximumReads < 1 || string.IsNullOrEmpty(reportId) || string.IsNullOrEmpty(runId))
@@ -24,6 +24,8 @@ internal static class ReportJudgementRunReconciliation
     {
       cancellationToken.ThrowIfCancellationRequested();
       var run = await read(reportId, runId, cancellationToken).ConfigureAwait(true);
+      // A superseded admission has already been reconciled with the current report detail.
+      if (run is null) return;
       if (run.Status is ModerationRunStatus.Failed or ModerationRunStatus.Expired)
       {
         throw new ReportJudgementRunEndedException(run.Status);
