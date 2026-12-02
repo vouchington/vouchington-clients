@@ -1,4 +1,5 @@
 import Foundation
+import VouchaModels
 
 public struct UrlCrawl: Codable, Identifiable, Sendable {
     public let entityType: String?
