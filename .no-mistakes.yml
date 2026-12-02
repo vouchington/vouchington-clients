@@ -257,18 +257,14 @@ rules:
     scope: repository
   - rule: no-raw-ephemeral-port
     scope: repository
-    options:
-      allow:
-        # Existing contract CLI HTTP fixture. PR 2 will use the runner-aware allocator.
-        - tests/paired-contract-cli-test-support.mjs
   - rule: markdown-structure-budget
     scope: repository
-    options:
-      baselineFile: .github/no-mistakes-markdown-structure-budget.json
   - rule: markdown-reachability
     scope: repository
     options:
       rootFilenames: [AGENTS.md]
-      baselineFile: .github/no-mistakes-markdown-reachability.json
   - rule: github-actions-max-inline-script-lines
     scope: repository
+    options:
+      # Allow short orchestration blocks, including jq gates, while flagging longer scripts.
+      maxLines: 30

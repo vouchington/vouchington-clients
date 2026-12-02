@@ -50,7 +50,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           printf 'eligible=false\n' >> "$GITHUB_OUTPUT"
@@ -94,7 +93,6 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 14-line step for #825.
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/live-pr.json"
@@ -193,7 +191,7 @@ jobs:
           BASE_SHA: ${{ steps.live.outputs.base-sha }}
           EXPECTED_HEAD_SHA: ${{ steps.live.outputs.head-sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 44-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Regenerate the lock matrix in the step that isolates candidate inputs from credentials.
         run: |
           set -euo pipefail
           repair_dir="$RUNNER_TEMP/dependabot-dotnet-lock-repair"
@@ -306,7 +304,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 50-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Keep artifact validation and repair-commit construction together before the credentialed push.
         run: |
           set -euo pipefail
           locks=(

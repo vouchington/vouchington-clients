@@ -40,7 +40,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 42-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Verify the actor, author and changed paths before any checkout or write-capable job.
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/live-pr.json"
@@ -258,7 +258,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 36-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Validate the repair artifact and construct the reviewed change before the credentialed push.
         run: |
           set -euo pipefail
           materializer=swift-clients/apps/android/tooling/materialize-skip-sdk.sh

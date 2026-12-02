@@ -65,8 +65,12 @@ automatic phase detection or downgrade: the runtime artifact and trusted finaliz
 selected profile and exact ordered phase list. The Linux and macOS Swift Core jobs and Linux .NET
 job install toolchains from the exact candidate's pinned configuration. The Android host build uses
 the workflow's fixed Swift 6.3.3 host compiler and pinned Skip Swift 6.4.2 Android SDK/NDK target.
-Candidate test jobs have no GitHub token or secrets, do not persist checkout credentials, and share
-no dependency cache.
+The Swift Core and Android build jobs check out trusted workflow code at the workspace root
+to load the local toolchain action. The exact reviewed clients merge checkout stays under
+`clients-candidate`. Candidate-scoped mise commands stop their configuration search at the
+workspace boundary so they cannot inherit the trusted checkout's pins. Candidate test jobs
+have no GitHub token or secrets, do not persist
+checkout credentials, and share no dependency cache.
 
 Each native execution job uploads an untrusted, short-lived artifact. A separate trusted finalizer
 binds each artifact's ID and digest to the current workflow run and the upload action outputs,

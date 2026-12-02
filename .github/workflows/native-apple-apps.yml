@@ -56,7 +56,6 @@ jobs:
           test "$("$xcodegen_bin" --version)" = "Version: ${XCODEGEN_VERSION}"
           dirname "$xcodegen_bin" >> "$GITHUB_PATH"
       - name: Verify hosted macOS GUI session
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 14-line step for #825.
         run: |
           if [[ "$(uname -s)" != Darwin ]]; then
             echo "::error::macOS root-shell launch smoke requires a macOS GUI runner"
@@ -208,7 +207,6 @@ jobs:
         env:
           XCODE_DERIVED_DATA: ${{ github.workspace }}/ios-test-derived-data
           SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-ios-package-clones
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 24-line step for #825.
         run: |
           set -euo pipefail
           simulator_sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
@@ -348,7 +346,6 @@ jobs:
           path: ${{ runner.temp }}/ios-test-artifact
       - name: Start iPhone Simulator for launch smoke
         timeout-minutes: 3
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 21-line step for #825.
         run: |
           set -euo pipefail
           manifest="$RUNNER_TEMP/ios-test-artifact/ios-test-manifest.json"
@@ -382,7 +379,6 @@ jobs:
           skip-candidate-checkout: true
       - name: Wait for iPhone Simulator readiness
         timeout-minutes: 11
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 13-line step for #825.
         run: |
           simulator_id="$(cat "$RUNNER_TEMP/ios-launch-simulator-id")"
           boot_epoch="$(cat "$RUNNER_TEMP/ios-launch-boot-epoch")"
@@ -402,7 +398,7 @@ jobs:
         env:
           EXPECTED_ARTIFACT_RUN_ATTEMPT: ${{ needs.build-ios-tests.outputs.artifact-attempt }}
           EXPECTED_REVISION: ${{ inputs.revision-sha }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 53-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Validate the downloaded iOS build products against their manifest before unpacking.
         run: |
           set -euo pipefail
           artifact="$RUNNER_TEMP/ios-test-artifact"
@@ -601,7 +597,6 @@ jobs:
         run: test "$(xcodebuild -version | awk 'NR == 1 { print $2 }')" = 26.6
       - name: Start iPad Simulator for root-shell launch
         timeout-minutes: 3
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 22-line step for #825.
         run: |
           set -euo pipefail
           simulator_sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
@@ -632,7 +627,6 @@ jobs:
           path: ${{ runner.temp }}/ios-test-artifact
       - name: Wait for iPad Simulator readiness
         timeout-minutes: 11
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 13-line step for #825.
         run: |
           simulator_id="$(cat "$RUNNER_TEMP/ipad-launch-simulator-id")"
           boot_epoch="$(cat "$RUNNER_TEMP/ipad-launch-boot-epoch")"
@@ -652,7 +646,7 @@ jobs:
         env:
           EXPECTED_ARTIFACT_RUN_ATTEMPT: ${{ needs.build-ios-tests.outputs.artifact-attempt }}
           EXPECTED_REVISION: ${{ inputs.revision-sha }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 58-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Validate the downloaded iOS test bundle before running it on the simulator.
         run: |
           set -euo pipefail
           artifact="$RUNNER_TEMP/ios-test-artifact"

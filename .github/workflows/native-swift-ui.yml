@@ -142,7 +142,6 @@ jobs:
         if: ${{ failure() }}
         timeout-minutes: 3
         continue-on-error: true
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           collected="$RUNNER_TEMP/swift-ui-crash-reports"; mkdir -p "$collected"
