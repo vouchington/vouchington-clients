@@ -7,20 +7,25 @@ namespace Voucha.Client.Core.Tests.Moderation;
 public sealed partial class ReviewQueueExposureViewModelTests
 {
   [Fact]
-  public async Task ExposureCountUsesServerValueAndDisappearsAfterFailedRefresh()
+  public async Task ExposureCountRendersOnlyDuringFreshCooldown()
   {
+    var cooldownEnd = DateTimeOffset.UnixEpoch.AddMinutes(5);
     var exposure = new ExposureService(
         Exposure() with { Count = 7 },
-        Exposure(inCooldown: true) with { Count = 83, CountCapped = true },
+        Exposure(inCooldown: true, cooldownEndsAt: cooldownEnd) with { Count = 10 },
+        Exposure(inCooldown: true, cooldownEndsAt: cooldownEnd) with { Count = 83, CountCapped = true },
         new HttpRequestException("offline"));
     using var viewModel = Create(exposure, Post("sensitive", true, Image("image-1")));
     var cancellationToken = TestContext.Current.CancellationToken;
     Assert.False(viewModel.HasExposureReviewedCount);
 
     await viewModel.LoadAsync(cancellationToken);
-    Assert.Equal("Sensitive items revealed this hour: 7", viewModel.ExposureReviewedCount);
-    Assert.True(viewModel.HasExposureReviewedCount);
+    Assert.False(viewModel.HasExposureReviewedCount);
     Assert.True(Assert.Single(viewModel.Items).CanRevealMedia);
+
+    await viewModel.RefreshExposureAsync(cancellationToken);
+    Assert.True(viewModel.HasExposureReviewedCount);
+    Assert.Equal("Sensitive items revealed this hour: 10", viewModel.ExposureReviewedCount);
 
     await viewModel.RefreshExposureAsync(cancellationToken);
     Assert.Equal("Sensitive items revealed this hour: 83+", viewModel.ExposureReviewedCount);

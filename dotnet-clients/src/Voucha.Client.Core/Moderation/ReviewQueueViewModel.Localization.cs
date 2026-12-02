@@ -4,7 +4,7 @@ namespace Voucha.Client.Core.Moderation;
 
 public sealed partial class ReviewQueueViewModel
 {
-  public string? ExposureReviewedCount => !isExposureStale && exposureState is { } exposure
+  public string? ExposureReviewedCount => HasExposureReviewedCount && exposureState is { } exposure
       ? localization.Format(
           exposure.CountCapped
               ? UiMessageKey.NativeModerationExposureReviewedCountCapped
@@ -12,7 +12,7 @@ public sealed partial class ReviewQueueViewModel
           ("count", exposure.Count))
       : null;
 
-  public bool HasExposureReviewedCount => !isExposureStale && exposureState is not null;
+  public bool HasExposureReviewedCount => !isExposureStale && exposureState?.InCooldown == true;
 
   public ReviewQueueViewModel(
       IModerationService service,

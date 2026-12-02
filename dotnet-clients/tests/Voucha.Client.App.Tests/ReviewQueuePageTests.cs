@@ -72,6 +72,28 @@ public sealed class ReviewQueuePageTests
   }
 
   [Fact]
+  public async Task HeaderShowsCappedCountDuringCooldownAndHidesItWhenExposureIsStale()
+  {
+    var exposure = new ExposureService();
+    using var viewModel = await LoadedMediaAsync(exposure);
+    var collection = Find<CollectionView>(CreatePage(viewModel), "review-queue-items");
+    var header = Assert.IsAssignableFrom<Element>(collection.Header);
+    const string reviewedCount = "Sensitive items revealed this hour: 83+";
+
+    Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(header),
+        label => label.IsVisible && label.Text == reviewedCount);
+
+    exposure.State = new(83, true, 10, true, DateTimeOffset.UtcNow.AddMinutes(5));
+    await viewModel.RefreshExposureAsync(TestContext.Current.CancellationToken);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(header),
+        label => label.IsVisible && label.Text == reviewedCount);
+
+    viewModel.CancelExposureOperations();
+    Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(header),
+        label => label.IsVisible && label.Text == reviewedCount);
+  }
+
+  [Fact]
   public async Task RendersMutationLockedRowActions()
   {
     var service = new QueueService(
@@ -385,12 +407,13 @@ public sealed class ReviewQueuePageTests
     public List<string> RevealedPostIds { get; } = [];
     public bool HoldReveal { get; init; }
     public Exception? RevealFailure { get; init; }
+    public ModerationExposureState State { get; set; } = new(1, false, 10, false, null);
     public TaskCompletionSource RevealStarted { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Task<ModerationExposureResponse> FetchExposureAsync(
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(new ModerationExposureResponse(new(1, false, 10, false, null)));
+        Task.FromResult(new ModerationExposureResponse(State));
 
     public async Task<ModerationExposureResponse> RecordReviewQueueRevealAsync(
         string postId,
