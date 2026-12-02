@@ -77,6 +77,7 @@ final class CannedFeedURLProtocol: URLProtocol {
     private static var suspendedResponsePaths: Set<String> = []
     private static var responseSuspendedCallbacks: [String: () -> Void] = [:]
     private static var pendingResponses: [String: [PendingResponse]] = [:]
+    private static var suspendedWaiters = SuspendedResponseWaiters()
     private static var _contentTypes: [String: String] = [:]
 
     static var handlers: [String: (Data, Int)] {
@@ -256,7 +257,7 @@ final class CannedFeedURLProtocol: URLProtocol {
     }
 
     static func reset() {
-        withLock {
+        let abandoned = withLock { () -> [SuspendedResponseWaiters.Waiter] in
             _handlers = [:]
             _requestHandlers = [:]
             _queuedHandlers = [:]
@@ -267,7 +268,9 @@ final class CannedFeedURLProtocol: URLProtocol {
             suspendedResponsePaths = []
             responseSuspendedCallbacks = [:]
             pendingResponses = [:]
+            return suspendedWaiters.takeAll()
         }
+        SuspendedResponseWaiters.resume(abandoned, returning: false)
     }
 
     static func resetCapturedRequests(onWillAcquireLock: (() -> Void)? = nil) {
@@ -288,6 +291,35 @@ final class CannedFeedURLProtocol: URLProtocol {
         lock.lock()
         defer { lock.unlock() }
         return pendingResponses[path, default: []].count >= minimumCount
+    }
+
+    /// Suspends until `minimumCount` responses for `path` are suspended, resumed by
+    /// `startLoading()` itself when it parks a response, so it does not depend on how quickly the
+    /// URL loading system schedules the request. Returns false only when `timeout` elapses (or the
+    /// protocol is reset) first; the generous default only bounds a genuine hang.
+    static func waitForSuspendedResponse(
+        path: String,
+        minimumCount: Int = 1,
+        timeout: Duration = .seconds(30)
+    ) async -> Bool {
+        await withCheckedContinuation { continuation in
+            lock.lock()
+            defer { lock.unlock() }
+            if pendingResponses[path, default: []].count >= minimumCount {
+                continuation.resume(returning: true)
+                return
+            }
+            let id = UUID()
+            let timer = Task {
+                try? await Task.sleep(for: timeout)
+                let expired = withLock { suspendedWaiters.take(id: id) }
+                SuspendedResponseWaiters.resume(expired.map { [$0] } ?? [], returning: false)
+            }
+            suspendedWaiters.add(
+                .init(path: path, minimumCount: minimumCount, continuation: continuation, timeout: timer),
+                id: id
+            )
+        }
     }
 
     static func releaseNewestResponse(path: String) {
@@ -406,7 +438,9 @@ final class CannedFeedURLProtocol: URLProtocol {
             delay: delay
         ))
         let callback = responseSuspendedCallbacks.removeValue(forKey: path)
+        let satisfied = suspendedWaiters.takeSatisfied(path: path, count: pendingResponses[path, default: []].count)
         lock.unlock()
+        SuspendedResponseWaiters.resume(satisfied, returning: true)
         callback?()
         return true
     }

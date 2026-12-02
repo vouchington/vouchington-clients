@@ -287,10 +287,8 @@ final class EmailAddressManagerViewModelTests: XCTestCase {
         CannedFeedURLProtocol.suspendResponse(path: path)
 
         let loadMore = Task { await viewModel.loadMore() }
-        for _ in 0 ..< 100 where !CannedFeedURLProtocol.hasSuspendedResponse(path: path) {
-            await Task.yield()
-        }
-        XCTAssertTrue(CannedFeedURLProtocol.hasSuspendedResponse(path: path))
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
         loadMore.cancel()
         CannedFeedURLProtocol.releaseResponse(path: path)
         await loadMore.value

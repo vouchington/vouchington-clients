@@ -143,10 +143,8 @@ final class FirstPagePaginationRaceTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func waitForSuspendedResponse(path: String) async {
-        for _ in 0 ..< 200 where !CannedFeedURLProtocol.hasSuspendedResponse(path: path) {
-            try? await Task.sleep(for: .milliseconds(1))
-        }
-        XCTAssertTrue(CannedFeedURLProtocol.hasSuspendedResponse(path: path))
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
     }
 
     private func waitForCapturedRequest(path: String) async {

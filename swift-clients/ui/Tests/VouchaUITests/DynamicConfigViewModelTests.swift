@@ -385,11 +385,10 @@ final class DynamicConfigViewModelTests: XCTestCase {
     }
 
     private func waitForSuspendedNamespaceResponse(_ namespace: String) async {
-        while !CannedFeedURLProtocol.hasSuspendedResponse(
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(
             path: "/api/v1/dynamic-config/namespaces/\(namespace)"
-        ) {
-            await Task.yield()
-        }
+        )
+        XCTAssertTrue(suspended)
     }
 
     private func preciseNumericNamespace(value: Double) throws -> Data {

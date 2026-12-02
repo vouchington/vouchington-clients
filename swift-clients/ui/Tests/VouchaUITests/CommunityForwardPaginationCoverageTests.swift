@@ -281,10 +281,8 @@ final class CommunityForwardPaginationCoverageTests: NativeRouteSurfaceViewModel
     }
 
     private func waitForSuspendedResponse(path: String) async {
-        for _ in 0 ..< 200 where !CannedFeedURLProtocol.hasSuspendedResponse(path: path) {
-            try? await Task.sleep(for: .milliseconds(1))
-        }
-        XCTAssertTrue(CannedFeedURLProtocol.hasSuspendedResponse(path: path))
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
     }
 
     private var decoder: JSONDecoder {

@@ -96,13 +96,8 @@ final class PodcastPlaybackControllerChaptersTests: XCTestCase {
     }
 
     private func waitForSuspendedResponse(path: String) async throws {
-        for _ in 0 ..< 100 {
-            if CannedFeedURLProtocol.hasSuspendedResponse(path: path) {
-                return
-            }
-            try await Task.sleep(nanoseconds: 10_000_000)
-        }
-        XCTFail("Expected suspended response for \(path)")
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended, "Expected suspended response for \(path)")
     }
 
     private func waitForLoadedChapters(_ controller: PodcastPlaybackController, path: String) async throws {
