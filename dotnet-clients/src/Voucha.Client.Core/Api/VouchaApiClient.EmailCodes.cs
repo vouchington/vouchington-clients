@@ -22,8 +22,8 @@ public sealed partial class VouchaApiClient
       return new(response.ResendAfterSeconds is int seconds ? TimeSpan.FromSeconds(seconds) : null,
           RecentlySent: false);
     }
-    catch (VouchaApiException exception) when (exception is
-        { StatusCode: HttpStatusCode.TooManyRequests, ErrorCode: "email_code_recently_sent" })
+    catch (VouchaApiException exception) when (exception.StatusCode == HttpStatusCode.TooManyRequests &&
+        string.Equals(exception.ErrorCode, "email_code_recently_sent", StringComparison.Ordinal))
     {
       return new(exception.RetryAfter, RecentlySent: true);
     }
