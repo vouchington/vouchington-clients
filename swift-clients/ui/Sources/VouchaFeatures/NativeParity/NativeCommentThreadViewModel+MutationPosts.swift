@@ -70,7 +70,8 @@ extension NativeCommentThreadViewModel {
             canLock: mutationPost.canLock ?? existingPost.canLock,
             postExplicitCategories: mutationPost.postExplicitCategories ?? existingPost.postExplicitCategories,
             postHashtags: mutationPost.postHashtags ?? existingPost.postHashtags,
-            placeholderState: mutationPost.placeholderState
+            placeholderState: mutationPost.placeholderState,
+            images: mutationPost.images
         )
     }
 }

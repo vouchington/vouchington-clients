@@ -64,6 +64,28 @@ Unavailable or malformed bytes retain the existing localized, accessible fallbac
 upload's returned ready image ID is a mutation input; persisted rendering uses the returned
 placement descriptor, not that ID or the upload URL.
 
+## Authored post attachments
+
+Post detail, the feed, and profile post rows consume `post.images` from the viewer's post response.
+The producer's `view_posts` projection joins each attachment to its live public placement and
+aggregates the placement ID, revision, image ID, order and caption as `images`. A post with no
+eligible attachments has an empty array. [Pinned post projection](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/data-stores/psql/views/2026-03-03-posts.sql#L128-L155)
+
+Both the authenticated batch lookup and the anonymous snapshot read the complete view row. Detail
+spreads the masked row and the feed indexes the masked rows. Profile collections hydrate their
+viewer-filtered IDs with the same view. A successful post edit re-reads that view before returning.
+[Authenticated lookup](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/services/posts/get-with-roots-batch.mts#L40-L49) ·
+[Anonymous snapshot](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/services/posts/anonymous-snapshot-query.mts#L67-L77) ·
+[Detail response](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/api/v1/posts/post-routes/post-detail-route.mts#L135-L158) ·
+[Feed response](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/api/v1/posts/posts-routes/posts-get.mts#L89-L120) ·
+[Profile projection](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/services/posts/get-batch.mts#L52-L60) ·
+[Edit re-read](https://github.com/vouchington/vouchington/blob/d40e1f37431ab626dba6e3fdde707bdc78b15162/backend/services/posts/update.mts#L170-L188)
+
+Swift and .NET use the returned placements on detail and the first thumbnail on post cards.
+Staff use the separate review-queue reveal for in-review media. The current detail fixture has
+no inline attachment example. The rendering tests combine its envelope with the producer's
+placement fixture to exercise the native views and keep coverage for absent placements.
+
 ## Evidence limits
 
 Portable .NET App tests inspect real control properties and preview streams, with a selected-byte

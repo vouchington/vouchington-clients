@@ -3,11 +3,16 @@ using System.Text.Json.Serialization;
 namespace Voucha.Client.Core.Api;
 
 public sealed record PostImagePlacement(
-    [property: JsonPropertyName("image_id")] string ImageId,
-    [property: JsonPropertyName("placement_id")] string PlacementId,
-    [property: JsonPropertyName("placement_revision")] int PlacementRevision,
-    [property: JsonPropertyName("order_index")] int OrderIndex,
-    [property: JsonPropertyName("caption")] string Caption);
+    [property: JsonRequired, JsonPropertyName("image_id")] string ImageId,
+    [property: JsonRequired, JsonPropertyName("placement_id")] string PlacementId,
+    [property: JsonRequired, JsonPropertyName("placement_revision")] int PlacementRevision,
+    [property: JsonRequired, JsonPropertyName("order_index")] int OrderIndex,
+    [property: JsonRequired, JsonPropertyName("caption")] string Caption)
+{
+  [JsonIgnore]
+  public bool HasPlacementIdentity =>
+      !string.IsNullOrWhiteSpace(PlacementId) && !string.IsNullOrWhiteSpace(ImageId);
+}
 
 public sealed record PostImagePlacementResponse(
     [property: JsonPropertyName("images")] IReadOnlyList<PostImagePlacement> Images);

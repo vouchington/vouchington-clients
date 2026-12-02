@@ -6,7 +6,7 @@ using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Posts;
 
-public sealed record PostRow(
+public sealed partial record PostRow(
     string Id,
     UiText TitleText,
     UiText SubtitleText,
@@ -123,7 +123,6 @@ public static class PostRows
     votes?.TryGetValue(post.Id, out vote);
     var localizer = localization ?? UiLocalization.English;
     var type = PostTypeText(post.PostType);
-
     return new PostRow(
         post.Id,
         TrimmedText.NonEmpty(post.Title) is not { } title
@@ -161,7 +160,8 @@ public static class PostRows
         Provenance: post.Provenance,
         StaffProvenance: post.StaffProvenance,
         ClearanceStatus: post.ClearanceStatus,
-        ClearanceReason: post.ClearanceReason);
+        ClearanceReason: post.ClearanceReason)
+    { InlineImageCandidate = PostContentPolicy.FirstInlineImage(post) };
   }
 
   public static PostRow From(

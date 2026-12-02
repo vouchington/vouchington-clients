@@ -1,4 +1,5 @@
 import SwiftUI
+import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -7,6 +8,7 @@ public struct PostCard: View {
     @Environment(\.locale)
     var nativeUiLocale
     public let post: Post
+    public let imageConfig: AppConfig
     public let variant: CardVariant
     public let myVote: ElectionVoteChoice?
     public let canCreateVote: Bool
@@ -23,6 +25,7 @@ public struct PostCard: View {
 
     public init(
         post: Post,
+        imageConfig: AppConfig = .shared,
         variant: CardVariant = .compact,
         myVote: ElectionVoteChoice? = nil,
         canCreateVote: Bool = true,
@@ -38,6 +41,7 @@ public struct PostCard: View {
         onViewAppeals: (() -> Void)? = nil
     ) {
         self.post = post
+        self.imageConfig = imageConfig
         self.variant = variant
         self.myVote = myVote
         self.canCreateVote = canCreateVote
@@ -79,6 +83,7 @@ public struct PostCard: View {
             } else {
                 authoredBody(lineLimit: 2)
             }
+            postThumbnail
             postFooter
         }
         .padding(.vertical, Spacing.sm)
@@ -99,6 +104,7 @@ public struct PostCard: View {
                     .lineLimit(4)
             }
             authoredBody(lineLimit: 6)
+            postThumbnail
             postFooter
         }
         .padding(.vertical, Spacing.sm)

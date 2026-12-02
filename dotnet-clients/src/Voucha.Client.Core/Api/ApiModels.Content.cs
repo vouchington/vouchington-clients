@@ -52,7 +52,11 @@ public sealed record Post(
     [property: JsonPropertyName("lingua_rs_detected_language")] string? LinguaRsDetectedLanguage = null,
     [property: JsonPropertyName("provenance")] PublicContentProvenance? Provenance = null,
     [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
-    [property: JsonPropertyName("placeholder_state")] string? PlaceholderState = null);
+    [property: JsonPropertyName("placeholder_state")] string? PlaceholderState = null)
+{
+  [JsonPropertyName("images")]
+  public IReadOnlyList<PostImagePlacement>? Images { get; init; }
+}
 
 public sealed record PublicContentProvenance(
     [property: JsonPropertyName("via")] string Via,
