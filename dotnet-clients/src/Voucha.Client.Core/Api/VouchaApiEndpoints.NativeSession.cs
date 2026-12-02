@@ -4,6 +4,10 @@ namespace Voucha.Client.Core.Api;
 // Origin and Sec-Fetch headers; the API client never adds them.
 public static partial class VouchaApiEndpoints
 {
+  internal const string SessionPath = "/api/v1/session";
+  internal const string LogoutPath = "/api/v1/auth/logout";
+  internal const string NativeEmailLoginPath = "/api/v1/auth/native/email-address/login";
+
   public static ApiRequest RequestNativeEmailOtp(
       string email, string? turnstileToken = null, string? uiLocale = null) =>
       new(HttpMethod.Post, "/api/v1/auth/native/email-address/tokens")
@@ -12,7 +16,7 @@ public static partial class VouchaApiEndpoints
       };
 
   public static ApiRequest VerifyNativeEmailOtp(string email, string code) =>
-      new(HttpMethod.Post, "/api/v1/auth/native/email-address/login")
+      new(HttpMethod.Post, NativeEmailLoginPath)
       {
         Body = new VerifyEmailOtpBody(email, Auth.EmailVerificationCode.RequireValid(code)),
       };

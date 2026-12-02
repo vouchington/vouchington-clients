@@ -72,7 +72,7 @@ public static partial class VouchaApiEndpoints
 
   public static ApiRequest MyIdentity() => Get("/api/v1/my/identity");
 
-  public static ApiRequest Logout() => new(HttpMethod.Post, "/api/v1/auth/logout");
+  public static ApiRequest Logout() => new(HttpMethod.Post, LogoutPath);
 
   public static ApiRequest AuthSessions(string? after = null, int? limit = null) =>
       Get("/api/v1/auth/sessions", Query(("limit", limit), ("after", after)));

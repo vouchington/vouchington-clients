@@ -28,7 +28,7 @@ public sealed class SourceCreationBackNavigationTests
     using var handler = new ServiceHandler(state);
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var client = new VouchaApiClient(http);
-    using var services = new ServiceCollection().AddSingleton(http).AddSingleton(client)
+    using var services = new ServiceCollection().AddSingleton(client)
         .AddSingleton<IUiLocalization>(UiLocalization.English).BuildServiceProvider();
     using var news = new NewsFeedsViewModel(new ApiNewsFeedService(client));
     var owner = new NewsFeedsPage(news, new Session(), services, null!);

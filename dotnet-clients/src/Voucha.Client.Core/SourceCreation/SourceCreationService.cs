@@ -11,13 +11,13 @@ public interface ISourceCreationService
   Task<RssFeedImportStatus> ReadAsync(string importId, CancellationToken token);
 }
 
-public sealed class SourceCreationService(VouchaApiClient client, HttpClient http) : ISourceCreationService
+public sealed class SourceCreationService(VouchaApiClient client) : ISourceCreationService
 {
-  public Uri ApiOrigin => http.BaseAddress ?? throw new InvalidOperationException();
+  public Uri ApiOrigin => client.ApiOrigin;
   public Task<RssFeedImportSubmission> CreateAsync(Uri url, CancellationToken token) =>
       client.SendAsync<RssFeedImportSubmission>(VouchaApiEndpoints.CreateSource(new(url, true)), token);
-  public async Task<CreatedSourceDetail> ResolveAsync(string feedId, CancellationToken token) =>
-      (await client.SendAsync<CreatedSourceResponse>(new(HttpMethod.Get, $"/api/v1/rss-feeds/{Uri.EscapeDataString(feedId)}"), token).ConfigureAwait(false)).RssFeed;
+  public Task<CreatedSourceDetail> ResolveAsync(string feedId, CancellationToken token) =>
+      client.FetchRssFeedDetailAsync(feedId, token);
   public Task<RssFeedImportStatus> ReadAsync(string importId, CancellationToken token) =>
       client.RssFeedImportStatusAsync(importId, token);
 }

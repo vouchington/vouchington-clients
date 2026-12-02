@@ -16,6 +16,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest VerifyReAuthTotp(string code) =>
       new(HttpMethod.Post, "/api/v1/auth/mfa/re-auth/totp/verification") { Body = new ReAuthCodeBody(Auth.TotpVerificationCode.RequireValid(code)) };
 
+  internal static ApiRequest ConfirmationPasskeys(string? after) =>
+      Get("/api/v1/auth/passkeys", Query(("limit", 25), ("after", after)));
+
   public static ApiRequest ReAuthPasskeyOptions(string passkeyId) =>
       new(HttpMethod.Post, "/api/v1/auth/re-auth/passkeys/options")
       {
@@ -50,5 +53,5 @@ public static partial class VouchaApiEndpoints
       };
 
   public static ApiRequest RefreshSession(string deviceToken, string? sessionToken) =>
-      new(HttpMethod.Patch, "/api/v1/session") { Body = new RefreshSessionBody(deviceToken, sessionToken) };
+      new(HttpMethod.Patch, SessionPath) { Body = new RefreshSessionBody(deviceToken, sessionToken) };
 }

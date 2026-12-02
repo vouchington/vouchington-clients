@@ -12,8 +12,7 @@ public partial class NewsFeedsPage
   public async Task AddSourceAsync()
   {
     if (!sessionStore.Current.IsAuthenticated) return;
-    var service = new SourceCreationService(serviceProvider.GetRequiredService<VouchaApiClient>(),
-        serviceProvider.GetRequiredService<HttpClient>());
+    var service = new SourceCreationService(serviceProvider.GetRequiredService<VouchaApiClient>());
     var model = new SourceCreationViewModel(service, sessionStore,
         serviceProvider.GetRequiredService<IUiLocalization>(),
         localeController: serviceProvider.GetService<IUiLocaleController>());

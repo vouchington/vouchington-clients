@@ -27,13 +27,14 @@ public sealed class SourceCreationServiceTests
       }
       if (request.RequestUri.AbsolutePath.Contains("/my/import/", StringComparison.Ordinal))
         return new(HttpStatusCode.OK) { Content = new StringContent(ApiFixtureLoader.LoadResponse("native.rss-feeds.create.status.completed")) };
-      Assert.EndsWith(SourceCreationTests.Status("completed").Rows[0].EntityId!, request.RequestUri.AbsolutePath, StringComparison.Ordinal);
+      var feedId = SourceCreationTests.Status("completed").Rows[0].EntityId!;
+      Assert.Equal($"/api/v1/rss-feeds/{Uri.EscapeDataString(feedId)}", request.RequestUri.AbsolutePath);
       // Same narrow rss_feed/ topic_id response shape consumed by Swift RssFeedDetailResponse.
       return new(HttpStatusCode.OK) { Content = new StringContent("{\"rss_feed\":{\"id\":\"" + SourceCreationTests.Status("completed").Rows[0].EntityId + "\",\"topic_id\":\"topic\"}}") };
     });
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     http.DefaultRequestHeaders.Add("Cookie", "st=session");
-    var service = new SourceCreationService(new(http), http);
+    var service = new SourceCreationService(new(http));
     using var model = new SourceCreationViewModel(service, new SourceCreationTests.Session(), UiLocalization.English);
     model.Input = "https://example.test/feed.xml";
     await model.CreateAsync();

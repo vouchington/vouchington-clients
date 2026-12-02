@@ -1,3 +1,5 @@
+using Voucha.Client.Core.SourceCreation;
+
 namespace Voucha.Client.Core.Api;
 
 public sealed partial class VouchaApiClient
@@ -58,6 +60,11 @@ public sealed partial class VouchaApiClient
               requiredRequest.Limit),
           cancellationToken);
   }
+
+  internal async Task<CreatedSourceDetail> FetchRssFeedDetailAsync(
+      string rssFeedId, CancellationToken cancellationToken) =>
+      (await SendAsync<CreatedSourceResponse>(
+          VouchaApiEndpoints.RssFeedDetail(rssFeedId), cancellationToken).ConfigureAwait(false)).RssFeed;
 
   public Task<RssFeedCrawlsResponse> FetchRssFeedCrawlsAsync(
       string rssFeedId,

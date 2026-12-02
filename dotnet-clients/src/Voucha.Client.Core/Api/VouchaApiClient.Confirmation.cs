@@ -11,6 +11,10 @@ public sealed partial class VouchaApiClient
   {
   }
 
+  internal Task<ConfirmationPasskeyPage> FetchConfirmationPasskeysAsync(
+      string? after, CancellationToken cancellationToken) =>
+      SendAsync<ConfirmationPasskeyPage>(VouchaApiEndpoints.ConfirmationPasskeys(after), cancellationToken);
+
   private async Task<ApiRequest> ConfirmAccountChangeAsync(ApiRequest request, CancellationToken cancellationToken)
   {
     if (request.ConfirmationFactory is not { } createRequest) return request;

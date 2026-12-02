@@ -79,7 +79,7 @@ public sealed class SourceCreationPageTests
     using var http = new HttpClient(new CreateHandler()) { BaseAddress = new("https://api.test") };
     var client = new VouchaApiClient(http);
     var shell = new AppShell();
-    using var provider = new ServiceCollection().AddSingleton(http).AddSingleton(client)
+    using var provider = new ServiceCollection().AddSingleton(client)
         .AddSingleton<IUiLocalization>(UiLocalization.English).AddSingleton(shell).BuildServiceProvider();
     using var model = new NewsFeedsViewModel(new ApiNewsFeedService(client));
     var page = new NewsFeedsPage(model, new Session(), provider, null!);

@@ -80,10 +80,10 @@ public sealed class ApiModerationService(VouchaApiClient client)
       client.FetchModerationTransparencyAsync(range, after, cancellationToken);
 
   public Task<ModerationCaseCountResponse> FetchPersonalCasesAsync(
-      string apiPath,
+      PersonalModerationCaseKind caseKind,
       int limit = 25,
       CancellationToken cancellationToken = default) =>
-      client.FetchModerationCaseCountAsync(apiPath, limit, cancellationToken);
+      client.FetchModerationCaseCountAsync(caseKind, limit, cancellationToken);
 
   public Task<PersonalCommunityBansResponse> FetchPersonalCommunityBansAsync(
       string? after = null,

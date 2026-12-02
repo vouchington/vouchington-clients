@@ -10,13 +10,6 @@ ignores:
   - 'dotnet-clients/src/Voucha.Client.App/CatalystAuthNewsHandler.cs' # baseline: DEBUG GUI auth smoke replays specific wire requests from the shared fixtures.
   - 'dotnet-clients/src/Voucha.Client.App/CatalystGuiFixtureHandler.cs' # baseline: DEBUG GUI smoke routes fixture responses using their wire paths.
   - 'dotnet-clients/src/Voucha.Client.App/CatalystGuiPreflight.cs' # baseline: DEBUG GUI preflight validates fixture method and path pairs.
-  - 'dotnet-clients/src/Voucha.Client.Core/Auth/Confirmation/FreshAccountProofService.cs' # baseline: Builds a passkey-list request until the typed client method lands in #824.
-  - 'dotnet-clients/src/Voucha.Client.Core/Auth/SessionCookiePersistenceHandler.cs' # baseline: Identifies login, logout and session requests until it can share the endpoint definitions in #824.
-  - 'dotnet-clients/src/Voucha.Client.Core/Moderation/ModerationRoutes.cs' # baseline: Carries personal moderation paths until the route keys land in #824.
-  - 'dotnet-clients/src/Voucha.Client.Core/Moderation/ModerationViewModel.Pagination.cs' # baseline: Dispatches personal case pagination by path until the route keys land in #824.
-  - 'dotnet-clients/src/Voucha.Client.Core/Moderation/ModerationViewModel.PersonalCases.cs' # baseline: Dispatches personal case requests by path until the route keys land in #824.
-  - 'dotnet-clients/src/Voucha.Client.Core/SourceCreation/SourceCreationService.cs' # baseline: Builds an RSS feed request until the typed client method lands in #824.
-  - 'dotnet-clients/src/Voucha.Client.Core/SourceCreation/SourceCreationViewModel.Operations.cs' # baseline: Validates the RSS import polling path until it can share the endpoint definition in #824.
 rule:
   all:
     - any:

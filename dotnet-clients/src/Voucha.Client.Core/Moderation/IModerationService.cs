@@ -45,7 +45,7 @@ public interface IModerationService
   Task<ModerationTransparencyResponse> FetchTransparencyAsync(string range = "30d", string? after = null, CancellationToken cancellationToken = default);
 
   Task<ModerationCaseCountResponse> FetchPersonalCasesAsync(
-      string apiPath,
+      PersonalModerationCaseKind caseKind,
       int limit = 25,
       CancellationToken cancellationToken = default);
 

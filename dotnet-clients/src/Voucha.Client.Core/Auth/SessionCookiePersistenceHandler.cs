@@ -1,3 +1,5 @@
+using Voucha.Client.Core.Api;
+
 namespace Voucha.Client.Core.Auth;
 
 public sealed class SessionCookiePersistenceHandler : DelegatingHandler
@@ -29,22 +31,22 @@ public sealed class SessionCookiePersistenceHandler : DelegatingHandler
     ArgumentNullException.ThrowIfNull(request);
 
     var uri = request.RequestUri ?? throw new InvalidOperationException("Request URI is unavailable.");
-    var sessionRequest = request.Method == HttpMethod.Patch && uri.AbsolutePath == "/api/v1/session" &&
-        request.Options.TryGetValue(Voucha.Client.Core.Api.ClientMetadataHandler.CoordinatedRotation, out var coordinated) && coordinated;
+    var sessionRequest = request.Method == HttpMethod.Patch && uri.AbsolutePath == VouchaApiEndpoints.SessionPath &&
+        request.Options.TryGetValue(ClientMetadataHandler.CoordinatedRotation, out var coordinated) && coordinated;
     var authenticationIntent = request.Options.TryGetValue(
-        Voucha.Client.Core.Api.ClientMetadataHandler.AuthenticationDispatch, out var intent) ? intent : (long?)null;
+        ClientMetadataHandler.AuthenticationDispatch, out var intent) ? intent : (long?)null;
     var expectedSessionEpoch = request.Options.TryGetValue(
-        Voucha.Client.Core.Api.ClientMetadataHandler.ExpectedSessionEpoch, out var epoch) ? epoch : (long?)null;
+        ClientMetadataHandler.ExpectedSessionEpoch, out var epoch) ? epoch : (long?)null;
     var snapshot = await cookieJar.PrepareRequestAsync(
         uri, sessionRequest, authenticationIntent, expectedSessionEpoch, cancellationToken).ConfigureAwait(false);
-    var logout = uri.AbsolutePath == "/api/v1/auth/logout" && cookieJar.IsFirstParty(uri);
+    var logout = uri.AbsolutePath == VouchaApiEndpoints.LogoutPath && cookieJar.IsFirstParty(uri);
     var cookies = logout && request.Headers.TryGetValues("Cookie", out var captured)
         ? string.Join("; ", captured) : snapshot.Header;
     request.Headers.Remove("Cookie");
     if (!string.IsNullOrEmpty(cookies)) request.Headers.TryAddWithoutValidation("Cookie", cookies);
-    request.Options.Set(Voucha.Client.Core.Api.ClientMetadataHandler.SessionDispatch, (snapshot.Generation, snapshot.Revision));
+    request.Options.Set(ClientMetadataHandler.SessionDispatch, (snapshot.Generation, snapshot.Revision));
     var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-    if (request.RequestUri?.AbsolutePath != "/api/v1/auth/logout" &&
+    if (request.RequestUri?.AbsolutePath != VouchaApiEndpoints.LogoutPath &&
         !sessionRequest &&
         response.Headers.TryGetValues("Set-Cookie", out var setCookieHeaders))
     {
@@ -52,7 +54,7 @@ public sealed class SessionCookiePersistenceHandler : DelegatingHandler
       {
         using var persistTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var authenticationCommit = response.IsSuccessStatusCode &&
-            request.Options.TryGetValue(Voucha.Client.Core.Api.ClientMetadataHandler.AuthenticationTransition, out var transition) &&
+            request.Options.TryGetValue(ClientMetadataHandler.AuthenticationTransition, out var transition) &&
             transition && setCookieHeaders.Any(header =>
                 header.TrimStart().StartsWith("dt=", StringComparison.Ordinal) || header.TrimStart().StartsWith("st=", StringComparison.Ordinal));
         await cookieJar.ApplyResponseCookiesAsync(
@@ -66,7 +68,7 @@ public sealed class SessionCookiePersistenceHandler : DelegatingHandler
     }
 
     if (authenticationIntent is not null && response.IsSuccessStatusCode &&
-        uri.AbsolutePath == "/api/v1/auth/native/email-address/login" && cookieJar.IsFirstParty(uri))
+        uri.AbsolutePath == VouchaApiEndpoints.NativeEmailLoginPath && cookieJar.IsFirstParty(uri))
       await InstallBodyTokensAsync(response, authenticationIntent, cancellationToken).ConfigureAwait(false);
 
     return response;

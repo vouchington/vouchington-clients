@@ -9,13 +9,13 @@ namespace Voucha.Client.Core.Tests.Moderation;
 public sealed class ModerationPersonalCasesPaginationTests
 {
   [Fact]
-  public async Task LegacyModerationCaseCancellationTokenPositionRemainsSupported()
+  public async Task WarningsCaseCountUsesCanonicalPathAndLimit()
   {
     var handler = new RecordingHandler("""{"results":[]}""");
     var client = Client(handler);
 
     await client.FetchModerationCaseCountAsync(
-        "/api/v1/my/warnings", 25, TestContext.Current.CancellationToken);
+        PersonalModerationCaseKind.Warnings, 25, TestContext.Current.CancellationToken);
 
     Assert.Equal("/api/v1/my/warnings?limit=25", handler.Requests.Single().PathAndQuery);
   }

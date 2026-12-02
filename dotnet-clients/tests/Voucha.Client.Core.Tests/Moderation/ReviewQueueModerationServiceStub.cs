@@ -66,7 +66,7 @@ internal abstract class ReviewQueueModerationServiceStub : IModerationService
       throw new NotSupportedException();
 
   public virtual Task<ModerationCaseCountResponse> FetchPersonalCasesAsync(
-      string apiPath,
+      PersonalModerationCaseKind caseKind,
       int limit = 25,
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();

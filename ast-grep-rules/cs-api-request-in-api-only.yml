@@ -6,7 +6,6 @@ files:
   - 'dotnet-clients/src/**/*.cs'
 ignores:
   - 'dotnet-clients/src/Voucha.Client.Core/Api/**/*.cs'
-  - 'dotnet-clients/src/Voucha.Client.Core/Auth/Confirmation/FreshAccountProofService.cs' # baseline: Constructs the passkey-list request until the typed client method lands in #824.
 utils:
   using-alias:
     kind: using_directive

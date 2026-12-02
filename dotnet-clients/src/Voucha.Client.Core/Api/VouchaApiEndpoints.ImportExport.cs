@@ -21,8 +21,11 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest ImportRssFeedOpml(string opml) =>
       new(HttpMethod.Post, "/api/v1/my/import/rss-feeds") { Body = new RssFeedOpmlImportBody(opml) };
 
+  internal static string RssFeedImportStatusPath(string importId) =>
+      $"/api/v1/my/import/rss-feeds/{Path(importId)}";
+
   public static ApiRequest RssFeedImportStatus(string importId, string? after = null) =>
-      Get($"/api/v1/my/import/rss-feeds/{Path(importId)}") with
+      Get(RssFeedImportStatusPath(importId)) with
       {
         Query = after is null ? new Dictionary<string, string>(StringComparer.Ordinal) :
             new Dictionary<string, string>(StringComparer.Ordinal) { ["after"] = after },
