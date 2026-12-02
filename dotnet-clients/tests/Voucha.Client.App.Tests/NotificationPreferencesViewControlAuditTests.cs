@@ -27,6 +27,7 @@ public sealed partial class NotificationPreferencesViewTests
       Environment.SetEnvironmentVariable("CATALYST_GUI_RESULT", result);
       CatalystGuiAudit.Start(new JsonObject());
       var service = new SettingsService();
+      service.Preferences = service.Preferences with { ModerationEmailTimezone = "America/Los_Angeles" };
       using var model = new NotificationPreferencesViewModel(service);
       var view = new NotificationPreferencesView { BindingContext = model };
       var parent = new VerticalStackLayout { Children = { view } };
@@ -35,14 +36,28 @@ public sealed partial class NotificationPreferencesViewTests
       Assert.False(Controls()["ready"]!.GetValue<bool>());
       dispatcher.Release();
       Assert.True(Controls()["ready"]!.GetValue<bool>());
-      Assert.Equal(model.EngagementEmailsEnabled, Controls()["engagement"]!.GetValue<bool>());
+      Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""
+          {
+            "is_engagement_emails_enabled": true,
+            "news_digest_frequency": "weekly",
+            "is_moderation_emails_enabled": true,
+            "community_digest_frequency": "weekly",
+            "moderation_email_cadence": "selected_days",
+            "moderation_email_days_of_week": [1],
+            "moderation_email_time_of_day": "09:00",
+            "moderation_email_timezone": "America/Los_Angeles"
+          }
+          """), Controls()["preferences"]));
       Assert.True(Controls()["scheduleVisible"]!.GetValue<bool>());
+      Assert.True(Controls()["daysVisible"]!.GetValue<bool>());
 
       service.Preferences = service.Preferences with { ModerationEmailsEnabled = false };
       await model.SetModerationEmailsAsync(false, TestContext.Current.CancellationToken);
       dispatcher.Release();
-      Assert.False(Controls()["moderation"]!.GetValue<bool>());
+      Assert.False(Controls()["preferences"]!["is_moderation_emails_enabled"]!.GetValue<bool>());
       Assert.False(Controls()["scheduleVisible"]!.GetValue<bool>());
+      Assert.False(Controls()["daysVisible"]!.GetValue<bool>());
+      Assert.Equal("09:00", Controls()["preferences"]!["moderation_email_time_of_day"]!.GetValue<string>());
 
       // The audit must follow actual controls even when their state differs from the model.
       view.FindByName<VerticalStackLayout>("ScheduleControls").IsVisible = true;

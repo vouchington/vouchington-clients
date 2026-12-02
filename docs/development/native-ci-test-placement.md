@@ -222,18 +222,14 @@ A failed shard uploads its own `ios-launch-diagnostics` or `ipad-launch-diagnost
 by run, attempt, group, and shard through the `ios-launch-diagnostics` action. A final step shuts the
 Simulator down.
 
-The Mac Catalyst GUI preflight is a separate `macos-latest` job with a 10-minute limit. It builds
-the Debug MAUI app and opens one Appium Mac2 session with the shared `--ui-testing-launch-smoke`
-argument, the canonical `swift.my.identity.default` fixture, and
-`native.my.email-preferences.default`. The session opens the production app shell, routes to
-`/my/notification-settings`, requires the moderation switch to be enabled and on, toggles the
-engagement switch, and requires the news-digest picker to be enabled. It counts only when all three
-control assertions pass and nothing was skipped. Named assertion evidence is checked against the
-verified native revision and producer pin; see [the evidence contract](native-shell-notification-evidence.md).
-The other five notification controls, route focus, and the
-one-announcement proof remain open. #60 stays open for those checks. The Debug fixture transport is
-compiled out of Release. The MAUI Release job builds in the merge queue and runs linked page tests;
-those are not this session.
+The Mac Catalyst GUI preflight is a separate `macos-latest` job with a 15-minute limit. It builds
+the Debug MAUI app and runs independent root and notification sessions through pinned Appium Mac2.
+Both sessions use `--ui-testing-root-shell-smoke` and the canonical fixture transport. The
+notification session waits for the fixture identity and opens `/my/notification-settings` through
+the platform deep-link handler. The [notification acceptance guide](catalyst-notification-acceptance.md)
+lists the required control, persistence, and accessibility assertions. CI checks named evidence
+against the verified native revision and producer pin. A separate session covers email sign-in and
+News. The Debug fixture transport is compiled out of Release.
 
 Run `pnpm test` when changing native workflow routing or selected app tests. The quality command
 and native test planners do not execute the Node contract assertions that check those selectors,

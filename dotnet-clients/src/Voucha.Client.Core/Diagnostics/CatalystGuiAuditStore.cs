@@ -16,7 +16,7 @@ public sealed class CatalystGuiAuditStore
     this.path = path;
     report = new JsonObject
     {
-      ["schemaVersion"] = 3,
+      ["schemaVersion"] = 4,
       ["controls"] = null,
       ["notificationRouteActive"] = false,
       ["initialPreferences"] = initialPreferences.DeepClone(),
@@ -64,18 +64,13 @@ public sealed class CatalystGuiAuditStore
     }
   }
 
-  public void RecordControls(bool engagement, bool moderation, bool scheduleVisible, bool ready)
+  public void RecordControls(JsonObject controls)
   {
+    ArgumentNullException.ThrowIfNull(controls);
     lock (gate)
     {
       var previous = report["controls"];
-      report["controls"] = new JsonObject
-      {
-        ["engagement"] = engagement,
-        ["moderation"] = moderation,
-        ["scheduleVisible"] = scheduleVisible,
-        ["ready"] = ready,
-      };
+      report["controls"] = controls.DeepClone();
       try { Write(); }
       catch { report["controls"] = previous; throw; }
     }
