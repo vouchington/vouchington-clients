@@ -10,7 +10,7 @@ extension NativeRouteSurfaceViewModel {
         if let list = destination.entityListSurface {
             return try await loadGenericListRows(
                 client: client,
-                path: list.path,
+                kind: list.kind,
                 icon: list.icon,
                 title: list.title
             )
@@ -47,13 +47,11 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadGenericListRows(
         client: APIClient,
-        path: String,
+        kind: NativeBrowseKind,
         icon: String,
         title: UiMessageKey
     ) async throws -> [NativeRouteDestinationRow] {
-        let response: NativeGenericListResponse = try await client.send(
-            Endpoint(.GET, path: path, queryItems: [.init(name: "limit", value: "25")])
-        )
+        let response: NativeGenericListResponse = try await client.nativeBrowse(kind: kind, limit: 25)
         let imageConfig = AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL)
         if response.results.isEmpty {
             return [row(icon, appText(title), appText(.nativeSwiftRouteSurfaceNoResults))]

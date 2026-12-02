@@ -5,17 +5,20 @@ import VouchaLocalization
 extension NativeRouteSurfaceViewModel {
     func loadPostPage(client: APIClient, after: String?) async throws -> NativeForwardPage {
         let postTypes = topicPostType ?? postTypesFilter(for: destination ?? .feedPosts)
-        let endpoint: Endpoint
+        let response: NativePostFeedResponse
         if destination == .postsBrowse || destination == .storiesBrowse || topicPostCollection != nil {
-            let query = try await postListQueryItems(client: client, after: after, postTypes: postTypes)
-            endpoint = Endpoint(.GET, path: "/api/v1/posts", queryItems: query)
+            let topic = try await topicPostFilter(client: client)
+            let query = NativePostBrowseQuery(
+                sort: topicPostSort, timeRange: postTimeRangeQueryValue, topic: topic,
+                hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible, postTypes: postTypes
+            )
+            response = try await client.nativeBrowsePosts(query, after: after)
         } else {
-            endpoint = .posts(
+            response = try await client.send(.posts(
                 feedType: postFeedType, after: after, limit: 10, postTypes: postTypes,
                 timeRange: PostTimeRange.lastWeek.rawValue
-            )
+            ))
         }
-        let response: NativePostFeedResponse = try await client.send(endpoint)
         let rows = response.results.compactMap { result -> NativeForwardRow? in
             guard let post = response.posts[result.entityId ?? result.id] else { return nil }
             let subtitle: UiVerbatimText = if let userId = result.sharedByUserId {

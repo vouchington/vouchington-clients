@@ -11,21 +11,6 @@ ignores:
   - "swift-clients/apps/shared-app/AppNotificationSettingsUITesting.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/FeedFlowUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/SignInUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelBookmarkPageLoading.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelComparisons.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingBookmarks.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingCompare.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingDiscovery.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingEntities.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingFeedsPagination.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingLibrary.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingModeration.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingSaved.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingSources.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingUsersBrowsePagination.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceVoteModels.swift" # baseline: Native route metadata currently carries first-party vote path templates.
-  - "swift-clients/ui/Sources/VouchaFeatures/Settings/FreshAccountConfirmationViewModel+Methods.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/Sources/SourceCreationService.swift" # baseline: API status stream path validation before sending the first-party request.
 utils:
   endpoint-type:
     kind: user_type

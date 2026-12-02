@@ -1,3 +1,4 @@
+import VouchaAPI
 import VouchaLocalization
 import VouchaModels
 
@@ -6,7 +7,7 @@ struct NativePostDetailResponse: Decodable {
 }
 
 struct NativeEntityListSurface {
-    let path: String
+    let kind: NativeBrowseKind
     let icon: String
     let title: UiMessageKey
 }
