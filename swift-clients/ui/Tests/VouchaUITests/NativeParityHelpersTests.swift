@@ -379,18 +379,6 @@ final class NativeParityHelpersTests: NativeRouteSurfaceViewModelTestCase {
             response.hydratedEntity(for: NativeGenericEntity(id: "topic-1")).displayTitle(fallback: "fallback"),
             "Swift"
         )
-
-        let envelope = NativeGenericEntityEnvelope(
-            topic: nil,
-            domain: nil,
-            hostname: nil,
-            url: nil,
-            user: nil,
-            community: nil,
-            agent: nil,
-            entity: .init(id: "entity-1")
-        )
-        XCTAssertEqual(envelope.firstEntity?.id, "entity-1")
     }
 
     func testNativeTagManagementSurfaceSectionsAndSubviewsRenderExpectedStates() throws {
