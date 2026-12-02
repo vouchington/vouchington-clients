@@ -1,6 +1,6 @@
 # Voucha Android
 
-The Android client is a Skip Fuse 1.9.21 app targeting Android API 28 and newer. Its pinned Swift 6.4.0 Android SDK ships API 28 target triples, which sets the effective client floor even though ML Kit Prompt API itself supports API 26.
+The Android client is a Skip Fuse 1.9.21 app targeting Android API 28 and newer. Its pinned Swift 6.4.2 Android SDK ships API 28 target triples, which sets the effective client floor even though ML Kit Prompt API itself supports API 26.
 Swift compiles natively with the Swift Android SDK. Jetpack Compose renders the SwiftUI shell.
 
 ## Local models
@@ -46,7 +46,7 @@ Play Integrity, Play Store signing, and release packaging remain tracked by #662
 ```sh
 mise install
 mise install swift@6.3.3
-mise exec -- skip android sdk install --version swift-6.4.0-RELEASE_android
+mise exec -- skip android sdk install --version swift-6.4.2-RELEASE_android
 mise exec -- skip checkup --native
 # Point this shell at an installed Xcode 26.6; adjust the app name if needed.
 export DEVELOPER_DIR="/Applications/Xcode_26.6.app/Contents/Developer"
@@ -65,7 +65,7 @@ same checksum) into SwiftPM's artifact cache so the build does not live-fetch th
 both aliases also protects Android Studio and other direct Gradle callers from whichever canonical
 artifact URL their SwiftPM resolution uses.
 It covers Swift, Kotlin bridge, manifest, and Gradle changes without requiring an attached device.
-CI installs the pinned Swift 6.4.0 toolchain with mise into `RUNNER_TEMP`; the wrapper exposes that
+CI installs the pinned Swift 6.4.2 toolchain with mise into `RUNNER_TEMP`; the wrapper exposes that
 verified toolchain to Skip's Xcode-style discovery path and keeps SwiftPM SDK state job-scoped.
 Host-side SwiftPM source tests use one command everywhere: the planner, the local
 `test-android-host` host-lock check, and the macOS Android host CI job all run

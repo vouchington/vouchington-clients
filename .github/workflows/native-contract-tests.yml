@@ -530,7 +530,7 @@ jobs:
           --tmpfs /tmp:rw,exec,mode=1777
           --workdir /workspace --env HOME=/tmp --env TMPDIR=/tmp
           --env VOUCHA_CONTRACT_ROOT=/contract
-          swift:6.4.0-noble@sha256:31d14d727f4451f25e29bac9c42563a098c39ac66415e8bad970f48038e38aca
+          swift:6.4.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016
           /bin/bash -c 'swift test --package-path swift-clients/test-support --force-resolved-versions
           --build-path /tmp/voucha-test-support-build --no-parallel
           && swift test --package-path swift-clients/core --force-resolved-versions

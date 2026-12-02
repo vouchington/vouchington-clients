@@ -98,7 +98,7 @@ if [[ -n "${VOUCHA_SKIP_SWIFT_HOME:-}" ]]; then
 
   if [[ "$phase" != app-kotlin-libraries ]]; then
     MISE_SWIFT_TOOLCHAIN_ROOT="$(bash "$SCRIPT_DIR/resolve-mise-swift-toolchain.sh")"
-    SKIP_SWIFT_TOOLCHAIN="$HOME/toolchains/swift-6.4.0-RELEASE.xctoolchain"
+    SKIP_SWIFT_TOOLCHAIN="$HOME/toolchains/swift-6.4.2-RELEASE.xctoolchain"
     if [[ -e "$SKIP_SWIFT_TOOLCHAIN" || -L "$SKIP_SWIFT_TOOLCHAIN" ]]; then
       if [[ ! -L "$SKIP_SWIFT_TOOLCHAIN" || \
         "$(CDPATH='' cd -- "$SKIP_SWIFT_TOOLCHAIN" && pwd -P)" != "$MISE_SWIFT_TOOLCHAIN_ROOT" ]]; then
@@ -107,9 +107,9 @@ if [[ -n "${VOUCHA_SKIP_SWIFT_HOME:-}" ]]; then
       fi
     fi
 
-    SKIP_SWIFT_SDK_INFO="$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle/info.json"
-    SKIP_NDK_SENTINEL="$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle/swift-android/android-ndk-r30/.extraction-complete"
-    SKIP_NDK_SYSROOT="$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.0-RELEASE_android.artifactbundle/swift-android/ndk-sysroot/usr/lib/aarch64-linux-android"
+    SKIP_SWIFT_SDK_INFO="$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/info.json"
+    SKIP_NDK_SENTINEL="$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android/android-ndk-r30/.extraction-complete"
+    SKIP_NDK_SYSROOT="$HOME/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android/ndk-sysroot/usr/lib/aarch64-linux-android"
     if [[ ! -x "$SKIP_SWIFT_TOOLCHAIN/usr/bin/swift" || \
       ! -f "$SKIP_SWIFT_SDK_INFO" || \
       ! -f "$SKIP_NDK_SENTINEL" || \

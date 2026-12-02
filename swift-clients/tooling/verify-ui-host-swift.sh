@@ -12,7 +12,7 @@ fi
 fail() {
   cat >&2 <<'EOF'
 SwiftUI package tests require the selected Xcode's bundled Swift compiler (xcrun swift).
-The pinned mise Swift toolchain, including Swift 6.4.0, cannot compile the locked
+The standalone Swift 6.4.0 toolchain cannot compile the locked
 ViewInspector sources against the Xcode 27 SDK. That compiler does not see
 MapUserTrackingMode, MapInteractionModes, _MapAnnotationData,
 _DefaultAnnotatedMapContent, MapAnnotation, MapMarker, MapPin,
