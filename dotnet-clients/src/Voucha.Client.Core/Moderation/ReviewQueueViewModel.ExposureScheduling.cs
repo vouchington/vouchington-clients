@@ -14,7 +14,7 @@ public sealed partial class ReviewQueueViewModel
     var cancellation = new CancellationTokenSource();
     cooldownRefreshCancellation = cancellation;
     _ = RefreshAfterCooldownAsync(
-        Max(TimeSpan.Zero, cooldownEndsAt - utcNow()),
+        Max(TimeSpan.FromSeconds(5), cooldownEndsAt - utcNow()),
         cancellation);
   }
 
@@ -26,10 +26,7 @@ public sealed partial class ReviewQueueViewModel
     {
       await delay(wait, cancellation.Token).ConfigureAwait(true);
       if (cancellation.IsCancellationRequested) return;
-      SetExposureStale();
-      await QueueExposureRefreshAsync(
-          scheduleCooldownRefresh: false,
-          cancellation.Token).ConfigureAwait(true);
+      await QueueExposureRefreshAsync(cancellation.Token).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {

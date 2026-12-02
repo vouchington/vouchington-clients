@@ -7,6 +7,63 @@ namespace Voucha.Client.Core.Tests.Moderation;
 public sealed partial class ReviewQueueExposureViewModelTests
 {
   [Fact]
+  public async Task EarlyCooldownRefreshKeepsCountVisibleAndChecksAgainUntilServerCooldownEnds()
+  {
+    var cooldownEnd = DateTimeOffset.UnixEpoch.AddMinutes(1);
+    var exposure = new ExposureService(
+        Exposure(inCooldown: true, cooldownEndsAt: cooldownEnd) with { Count = 10 },
+        Exposure(inCooldown: true, cooldownEndsAt: cooldownEnd) with { Count = 11 },
+        Exposure());
+    var firstWake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var secondWake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var waits = new List<TimeSpan>();
+    using var viewModel = new ReviewQueueViewModel(
+        new QueueService([Post("sensitive", true, Image("image-1"))]),
+        exposure,
+        new AppConfig(new Uri("https://api.test")),
+        localization: null,
+        localeController: null,
+        utcNow: () => cooldownEnd.AddSeconds(30),
+        delay: (wait, token) =>
+        {
+          waits.Add(wait);
+          return (waits.Count == 1 ? firstWake : secondWake).Task.WaitAsync(token);
+        });
+    var cancellationToken = TestContext.Current.CancellationToken;
+    await viewModel.LoadAsync(cancellationToken);
+    Assert.Single(waits);
+    Assert.True(viewModel.HasExposureReviewedCount);
+
+    var earlyRefreshSettled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var expiryRefreshSettled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var countHiddenBeforeExpiry = false;
+    viewModel.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(viewModel.HasExposureReviewedCount) &&
+          exposure.FetchCount < 3 && !viewModel.HasExposureReviewedCount)
+        countHiddenBeforeExpiry = true;
+      if (args.PropertyName != nameof(viewModel.Items) || viewModel.Items.Single().IsRevealAvailable == false)
+        return;
+      if (exposure.FetchCount == 2) earlyRefreshSettled.TrySetResult();
+      if (exposure.FetchCount == 3) expiryRefreshSettled.TrySetResult();
+    };
+
+    firstWake.SetResult();
+    await earlyRefreshSettled.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+    Assert.Equal(2, waits.Count);
+    Assert.True(waits[1] > TimeSpan.Zero);
+    Assert.False(countHiddenBeforeExpiry);
+    Assert.Equal("Sensitive items revealed this hour: 11", viewModel.ExposureReviewedCount);
+    Assert.False(Assert.Single(viewModel.Items).CanRevealMedia);
+
+    secondWake.SetResult();
+    await expiryRefreshSettled.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+    Assert.Null(viewModel.ExposureReviewedCount);
+    Assert.True(Assert.Single(viewModel.Items).CanRevealMedia);
+    Assert.Equal(2, waits.Count);
+  }
+
+  [Fact]
   public async Task ExposureCountRendersOnlyDuringFreshCooldown()
   {
     var cooldownEnd = DateTimeOffset.UnixEpoch.AddMinutes(5);

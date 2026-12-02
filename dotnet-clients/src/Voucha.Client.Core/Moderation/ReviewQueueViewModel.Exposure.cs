@@ -20,7 +20,7 @@ public sealed partial class ReviewQueueViewModel
   private long revealOutcomeVersion;
 
   public Task RefreshExposureAsync(CancellationToken cancellationToken = default) =>
-      QueueExposureRefreshAsync(scheduleCooldownRefresh: true, cancellationToken);
+      QueueExposureRefreshAsync(cancellationToken);
 
   public Task RevealMediaAsync(
       ReviewQueueRow row,
@@ -76,7 +76,7 @@ public sealed partial class ReviewQueueViewModel
           cancellationToken))
       {
         revealedPostIds.Add(postId);
-        AcceptExposure(response.Exposure, scheduleCooldownRefresh: true);
+        AcceptExposure(response.Exposure);
       }
       else
       {
@@ -111,9 +111,7 @@ public sealed partial class ReviewQueueViewModel
       "Design",
       "CA1031:Do not catch general exception types",
       Justification = "Any exposure refresh failure must leave sensitive reveals gated.")]
-  private async Task FetchExposureAsync(
-      bool scheduleCooldownRefresh,
-      CancellationToken cancellationToken)
+  private async Task FetchExposureAsync(CancellationToken cancellationToken)
   {
     if (exposureService is null) return;
     var observedExposureLifecycleVersion = Volatile.Read(ref exposureLifecycleVersion);
@@ -129,7 +127,7 @@ public sealed partial class ReviewQueueViewModel
           observedRevealOutcomeVersion,
           cancellationToken))
       {
-        AcceptExposure(response.Exposure, scheduleCooldownRefresh);
+        AcceptExposure(response.Exposure);
       }
     }
     catch (Exception)
@@ -157,9 +155,7 @@ public sealed partial class ReviewQueueViewModel
       observedExposureLifecycleVersion == Volatile.Read(ref exposureLifecycleVersion) &&
       observedRevealOutcomeVersion == Volatile.Read(ref revealOutcomeVersion);
 
-  private void AcceptExposure(
-      ModerationExposureState next,
-      bool scheduleCooldownRefresh)
+  private void AcceptExposure(ModerationExposureState next)
   {
     exposureState = next;
     Interlocked.Increment(ref exposureAcceptanceVersion);
@@ -169,7 +165,7 @@ public sealed partial class ReviewQueueViewModel
     isExposureStale = false;
     NotifyExposureReviewedCount();
     RefreshExposureRows();
-    if (scheduleCooldownRefresh) ScheduleCooldownRefresh(next);
+    ScheduleCooldownRefresh(next);
   }
 
   private void SetExposureStale()
