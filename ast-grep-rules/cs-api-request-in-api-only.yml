@@ -1,0 +1,35 @@
+id: cs-api-request-in-api-only
+language: CSharp
+severity: error
+message: 'Construct ApiRequest in Voucha.Client.Core/Api and call a typed VouchaApiClient method from feature code.'
+files:
+  - 'dotnet-clients/src/**/*.cs'
+ignores:
+  - 'dotnet-clients/src/Voucha.Client.Core/Api/**/*.cs'
+  - 'dotnet-clients/src/Voucha.Client.Core/Auth/Confirmation/FreshAccountProofService.cs' # baseline: Constructs the passkey-list request until the typed client method lands in #824.
+rule:
+  kind: object_creation_expression
+  has:
+    field: type
+    regex: '(?:^|\.|::)@?ApiRequest$'
+examples:
+  - code: |
+      var request = new ApiRequest(HttpMethod.Get, path);
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.Core/Settings/SettingsViewModel.cs'
+  - code: |
+      var request = new global::Voucha.Client.Core.Api.ApiRequest(HttpMethod.Get, path);
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.App/Pages/SettingsPage.cs'
+  - code: |
+      var request = new ApiRequest(HttpMethod.Get, path);
+    isValid: true
+    file: 'dotnet-clients/src/Voucha.Client.Core/Api/VouchaApiEndpoints.cs'
+  - code: |
+      var request = new ApiRequest(HttpMethod.Get, path);
+    isValid: true
+    file: 'dotnet-clients/tests/Voucha.Client.Core.Tests/Api/TransportTests.cs'
+  - code: |
+      var request = new ApiRequestOptions();
+    isValid: true
+    file: 'dotnet-clients/src/Voucha.Client.Core/Settings/SettingsService.cs'

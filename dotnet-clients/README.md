@@ -67,6 +67,12 @@ builds remain in CI. The rendered page tests require the pinned MAUI workload, r
 the portable solution, and do not require the exact Xcode version used by the Mac Catalyst smoke
 build.
 
+Core and App builds run NsDepCop to keep HTTP request types in the API and MCP transport
+namespaces. The file-specific exceptions in [.editorconfig](.editorconfig) explain where
+platform wiring or transport code needs them. ReferenceTrimmer checks those two projects'
+dependency declarations. The repository's ast-grep scan checks request construction, API path
+literals, and fixture declarations in production source.
+
 Before `--exec` and any selected restore, format, RESX-path, or build check, the harness selects
 the repository-pinned .NET SDK with `mise where dotnet` and `mise which dotnet`. It requires an
 installed executable inside that mise installation root, checks its version against `global.json`,

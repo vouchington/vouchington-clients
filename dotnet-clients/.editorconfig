@@ -9,3 +9,48 @@ dotnet_diagnostic.MA0182.severity = error
 dotnet_diagnostic.MA0134.severity = error
 dotnet_diagnostic.MA0147.severity = error
 dotnet_diagnostic.MA0100.severity = error
+
+# NsDepCop is installed in the Core and App projects.
+[src/{Voucha.Client.Core,Voucha.Client.App}/**.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = error
+dotnet_diagnostic.NSDEPCOP02.severity = error
+
+# Baseline for #824: passkey listing still constructs an HTTP request.
+[src/Voucha.Client.Core/Auth/Confirmation/FreshAccountProofService.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# Stores cookies observed on the HTTP transport before they reach the session store.
+[src/Voucha.Client.Core/Auth/SessionCookiePersistenceHandler.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# The local model transport owns connect-time address pinning and redirect rejection.
+[src/Voucha.Client.Core/Chat/{LocalLLMConnectionPinning,LocalLLMRedirectNotAllowedException,OpenAICompatibleResponsesClient,OpenAICompatibleResponsesClient.Tools}.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# Uploads to presigned third-party hosts use a dedicated transport with separate pinning rules.
+[src/Voucha.Client.Core/Images/ApiImageUploadService.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# Baseline for #824: feed creation still uses the HTTP client to obtain the API origin.
+[src/Voucha.Client.Core/SourceCreation/SourceCreationService.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# The composition root builds the API client and wires platform cookie persistence and fixtures.
+[src/Voucha.Client.App/MauiProgram.Auth.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# The composition root supplies a distinct transport for presigned uploads.
+[src/Voucha.Client.App/{MauiProgram,ImageUploadHttpClient}.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# The Windows member MCP registration and transport factory wire the platform TLS handler.
+[src/Voucha.Client.App/{MauiProgram.Chat,Chat/MemberMcpHttpHandlerFactory}.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# DEBUG-only Mac Catalyst GUI smoke handlers intercept requests and replay wire responses.
+[src/Voucha.Client.App/{CatalystAuthNewsHandler,CatalystGuiFixtureHandler,CatalystGuiFixtureHandler.Startup}.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
+
+# Baseline for #824: the page resolves the HTTP client to obtain the API origin.
+[src/Voucha.Client.App/Pages/NewsFeedsPage.SourceCreation.cs]
+dotnet_diagnostic.NSDEPCOP01.severity = none
