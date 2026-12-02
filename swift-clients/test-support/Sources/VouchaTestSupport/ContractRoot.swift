@@ -113,7 +113,7 @@ public enum ContractRootError: Error, CustomStringConvertible {
     public var description: String {
         switch self {
         case let .missingEnvironment(key):
-            "Missing required \(key). Fetch Vouchington contracts before running native contract tests."
+            "Missing required \(key). Run `pnpm run contracts:pull` from the repository root and export its printed root as \(key)."
         case let .invalidRoot(path):
             "\(ContractRoot.environmentKey) must name an existing directory, got \(path)."
         case let .missingPath(path):

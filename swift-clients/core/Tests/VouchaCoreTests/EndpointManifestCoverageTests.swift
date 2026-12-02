@@ -1,6 +1,5 @@
 import Foundation
 @testable import VouchaAPI
-import VouchaTestSupport
 import XCTest
 
 final class EndpointManifestCoverageTests: XCTestCase {
@@ -49,16 +48,21 @@ private struct ManifestFixture {
 
 private enum ManifestLoader {
     static let fixtures: [ManifestFixture] = {
-        guard
-            let url = manifestURL(),
-            let data = try? Data(contentsOf: url),
-            let root = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any],
-            let rawFixtures = root["fixtures"] as? [[String: Any]]
-        else {
-            XCTFail("Could not load api-fixtures/v1/manifest.json")
+        do {
+            let url = try ApiFixtureLoader.fixtureURL("manifest.json")
+            let data = try Data(contentsOf: url)
+            guard
+                let root = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any],
+                let rawFixtures = root["fixtures"] as? [[String: Any]]
+            else {
+                XCTFail("api-fixtures/v1/manifest.json must contain a fixtures array")
+                return []
+            }
+            return rawFixtures.compactMap(ManifestFixture.init)
+        } catch {
+            XCTFail("Could not load api-fixtures/v1/manifest.json: \(error)")
             return []
         }
-        return rawFixtures.compactMap(ManifestFixture.init)
     }()
 
     static func fixture(id: String) -> ManifestFixture? {
@@ -67,13 +71,6 @@ private enum ManifestLoader {
 
     static let swiftRouteFixtures = fixtures.filter { fixture in
         fixture.hasRoute && fixture.consumers.contains { ["swift-core", "swift-ui"].contains($0) }
-    }
-
-    private static func manifestURL() -> URL? {
-        guard let root = try? ContractRoot.url(requiredPaths: ["api-fixtures/v1/manifest.json"]) else {
-            return nil
-        }
-        return root.appendingPathComponent("api-fixtures/v1/manifest.json")
     }
 }
 

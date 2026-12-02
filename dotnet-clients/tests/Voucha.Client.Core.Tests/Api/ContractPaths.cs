@@ -21,7 +21,8 @@ internal static class ContractPaths
     if (string.IsNullOrWhiteSpace(contractRoot))
     {
       throw new InvalidOperationException(
-          $"{ContractRootEnvironmentVariable} is required to locate fetched Vouchington contracts.");
+          $"{ContractRootEnvironmentVariable} is required. Run `pnpm run contracts:pull` from the repository root " +
+          $"and export its printed root as {ContractRootEnvironmentVariable}.");
     }
 
     var root = Path.GetFullPath(contractRoot);
