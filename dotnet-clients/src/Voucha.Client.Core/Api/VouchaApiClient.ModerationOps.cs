@@ -153,11 +153,11 @@ public sealed partial class VouchaApiClient
       SendAsync<ModerationTransparencyResponse>(VouchaApiEndpoints.ModerationTransparency(range, after), cancellationToken);
 
   public Task<ModerationCaseCountResponse> FetchModerationCaseCountAsync(
-      string apiPath,
+      PersonalModerationCaseKind caseKind,
       int limit = 25,
       CancellationToken cancellationToken = default) =>
       SendAsync<ModerationCaseCountResponse>(
-          VouchaApiEndpoints.ModerationCaseCount(apiPath, limit),
+          VouchaApiEndpoints.ModerationCaseCount(caseKind, limit),
           cancellationToken);
 
   public Task<PersonalCommunityBansResponse> FetchPersonalCommunityBansAsync(
@@ -165,7 +165,7 @@ public sealed partial class VouchaApiClient
       int limit = 25,
       CancellationToken cancellationToken = default) =>
       SendAsync<PersonalCommunityBansResponse>(
-          VouchaApiEndpoints.ModerationCaseCount("/api/v1/my/bans", limit, after),
+          VouchaApiEndpoints.ModerationCaseCount(PersonalModerationCaseKind.Bans, limit, after),
           cancellationToken);
 
   public Task<PersonalRemovedPostsResponse> FetchPersonalRemovedPostsAsync(

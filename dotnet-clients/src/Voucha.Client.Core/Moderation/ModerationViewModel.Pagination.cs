@@ -28,7 +28,7 @@ public sealed partial class ModerationViewModel
   private bool IsPagedPersonalCases => Context is
   {
     RouteKind: ModerationRouteKind.PersonalCases,
-    ApiPath: "/api/v1/my/bans" or "/api/v1/my/removed-posts",
+    PersonalCaseKind: PersonalModerationCaseKind.Bans or PersonalModerationCaseKind.RemovedPosts,
   };
 
   public Task LoadMoreAsync(CancellationToken cancellationToken = default) =>

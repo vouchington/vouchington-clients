@@ -7,6 +7,8 @@ public sealed partial class VouchaApiClient
 {
   private const int MaximumErrorBodyBytes = 64 * 1024;
 
+  internal Uri ApiOrigin => httpClient.BaseAddress ?? throw new InvalidOperationException();
+
   public async Task<T> SendAsync<T>(ApiRequest request, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(request);

@@ -45,7 +45,7 @@ public sealed partial class SourceCreationViewModel
         // Retain the accepted identity before validating so protocol errors can never repeat the POST.
         importId = submission.Import.Id;
         summary = submission.Import;
-        var expected = $"/api/v1/my/import/rss-feeds/{Uri.EscapeDataString(importId)}";
+        var expected = Api.VouchaApiEndpoints.RssFeedImportStatusPath(importId);
         var raw = submission.StatusUrl.OriginalString;
         var rawPath = raw;
         if (submission.StatusUrl.IsAbsoluteUri)

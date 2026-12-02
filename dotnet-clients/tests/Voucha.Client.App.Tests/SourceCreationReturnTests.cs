@@ -29,7 +29,7 @@ public sealed class SourceCreationReturnTests
     using var handler = new CreationAndListHandler();
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var client = new VouchaApiClient(http);
-    using var provider = new ServiceCollection().AddSingleton(http).AddSingleton(client)
+    using var provider = new ServiceCollection().AddSingleton(client)
         .AddSingleton<IUiLocalization>(UiLocalization.English).AddSingleton(new AppShell()).BuildServiceProvider();
     using var model = new NewsFeedsViewModel(new ApiNewsFeedService(client), NewsFeedScope.AllSources);
     var page = new AppearingPage(model, new Session(), provider);

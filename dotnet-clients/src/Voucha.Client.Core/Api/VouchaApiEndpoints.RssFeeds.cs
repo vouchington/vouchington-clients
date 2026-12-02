@@ -47,6 +47,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest CreateSource(CreateSourceBody body) =>
       new(HttpMethod.Post, "/api/v1/rss-feeds") { Body = body };
 
+  internal static ApiRequest RssFeedDetail(string rssFeedId) =>
+      Get($"/api/v1/rss-feeds/{Path(rssFeedId)}");
+
   public static ApiRequest UpdateRssFeed(string rssFeedId, object body) =>
       new(HttpMethod.Patch, $"/api/v1/rss-feeds/{Path(rssFeedId)}") { Body = body };
 

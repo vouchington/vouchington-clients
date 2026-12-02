@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Localization;
 
@@ -17,9 +18,9 @@ public static class ModerationRoutes
     ["/admin/modlog"] = new("/admin/modlog", UiMessageKey.NativeDotnetModerationModLog, ModerationRouteKind.AdminModlog),
     ["/admin/moderation-analytics"] = new("/admin/moderation-analytics", UiMessageKey.NativeDotnetModerationAnalytics, ModerationRouteKind.AdminAnalytics),
     ["/moderation-transparency"] = new("/moderation-transparency", UiMessageKey.NativeSwiftCommunityRowsModerationTransparency, ModerationRouteKind.Transparency),
-    ["/my/warnings"] = new("/my/warnings", UiMessageKey.NativeDotnetModerationWarnings, ModerationRouteKind.PersonalCases, Mine: true, ApiPath: "/api/v1/my/warnings"),
-    ["/my/bans"] = new("/my/bans", UiMessageKey.NativeDotnetModerationBans, ModerationRouteKind.PersonalCases, Mine: true, ApiPath: "/api/v1/my/bans"),
-    ["/my/removed-posts"] = new("/my/removed-posts", UiMessageKey.NativeDotnetModerationRemovedPosts, ModerationRouteKind.PersonalCases, Mine: true, ApiPath: "/api/v1/my/removed-posts"),
+    ["/my/warnings"] = new("/my/warnings", UiMessageKey.NativeDotnetModerationWarnings, ModerationRouteKind.PersonalCases, Mine: true, PersonalCaseKind: PersonalModerationCaseKind.Warnings),
+    ["/my/bans"] = new("/my/bans", UiMessageKey.NativeDotnetModerationBans, ModerationRouteKind.PersonalCases, Mine: true, PersonalCaseKind: PersonalModerationCaseKind.Bans),
+    ["/my/removed-posts"] = new("/my/removed-posts", UiMessageKey.NativeDotnetModerationRemovedPosts, ModerationRouteKind.PersonalCases, Mine: true, PersonalCaseKind: PersonalModerationCaseKind.RemovedPosts),
     ["/my/account-status"] = new("/my/account-status", UiMessageKey.NativeDotnetModerationMyAppeals, ModerationRouteKind.PersonalCases, Mine: true),
   };
 

@@ -56,16 +56,24 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest AppealResolutionDrafts(string id) =>
       new(HttpMethod.Post, $"/api/v1/appeals/{Path(id)}/resolution-drafts");
 
-  public static ApiRequest ModerationCaseCount(string apiPath, int limit = 25, string? after = null) =>
-      Get(apiPath, Query(("limit", limit), ("after", after)));
+  public static ApiRequest ModerationCaseCount(PersonalModerationCaseKind caseKind, int limit = 25, string? after = null) =>
+      Get(PersonalModerationCasePath(caseKind), Query(("limit", limit), ("after", after)));
+
+  private static string PersonalModerationCasePath(PersonalModerationCaseKind caseKind) => caseKind switch
+  {
+    PersonalModerationCaseKind.Warnings => "/api/v1/my/warnings",
+    PersonalModerationCaseKind.Bans => "/api/v1/my/bans",
+    PersonalModerationCaseKind.RemovedPosts => "/api/v1/my/removed-posts",
+    _ => throw new ArgumentOutOfRangeException(nameof(caseKind)),
+  };
 
   public static ApiRequest PersonalRemovedPosts(int limit = 25, string? after = null) =>
       Get(
-          "/api/v1/my/removed-posts",
+          PersonalModerationCasePath(PersonalModerationCaseKind.RemovedPosts),
           Query(("limit", limit), ("include_platform", "true"), ("after", after)));
 
   public static ApiRequest PersonalWarnings(int limit = 25, string? after = null) =>
-      ModerationCaseCount("/api/v1/my/warnings", limit, after);
+      ModerationCaseCount(PersonalModerationCaseKind.Warnings, limit, after);
 
   private static string? AppealStatusValue(ModerationAppealStatus? status) => status switch
   {

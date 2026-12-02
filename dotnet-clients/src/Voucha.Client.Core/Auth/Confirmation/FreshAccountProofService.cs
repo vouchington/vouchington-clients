@@ -47,11 +47,7 @@ public sealed class FreshAccountProofService(
           : VouchaApiEndpoints.VerifyReAuthTotp(code), cancellationToken).ConfigureAwait(false)).ReAuthToken;
 
   public Task<ConfirmationPasskeyPage> FetchPasskeysAsync(string? after, CancellationToken cancellationToken) =>
-      client.SendAsync<ConfirmationPasskeyPage>(new ApiRequest(HttpMethod.Get, "/api/v1/auth/passkeys")
-      {
-        Query = after is null ? new Dictionary<string, string> { ["limit"] = "25" }
-            : new Dictionary<string, string> { ["limit"] = "25", ["after"] = after },
-      }, cancellationToken);
+      client.FetchConfirmationPasskeysAsync(after, cancellationToken);
 
   public async Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken)
   {

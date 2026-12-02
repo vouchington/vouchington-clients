@@ -27,12 +27,12 @@ public sealed partial class ClientMetadataHandler(
       return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
     }
     var transition = request.Method != HttpMethod.Get && IsSessionTransition(request.RequestUri.AbsolutePath);
-    request.Options.Set(AuthenticationTransition, transition && request.RequestUri.AbsolutePath != "/api/v1/auth/logout");
+    request.Options.Set(AuthenticationTransition, transition && request.RequestUri.AbsolutePath != VouchaApiEndpoints.LogoutPath);
     if (transition &&
-        !(request.RequestUri.AbsolutePath == "/api/v1/auth/logout" &&
+        !(request.RequestUri.AbsolutePath == VouchaApiEndpoints.LogoutPath &&
           request.Options.TryGetValue(CoordinatedSignOut, out var locallyCleared) && locallyCleared))
     {
-      if (request.RequestUri.AbsolutePath == "/api/v1/auth/logout")
+      if (request.RequestUri.AbsolutePath == VouchaApiEndpoints.LogoutPath)
       {
         var cookies = await cookieJar.ClearForSignOutAsync(cookieJar.BeginSessionTransition()).ConfigureAwait(false);
         if (cookies is null) throw new OperationCanceledException("Sign-out was superseded.");
@@ -44,7 +44,7 @@ public sealed partial class ClientMetadataHandler(
     }
     ApplyMetadata(request);
     if (!request.Options.TryGetValue(ExpectedSessionEpoch, out _) &&
-        !IsSessionEndpoint(request.RequestUri) && request.RequestUri.AbsolutePath != "/api/v1/auth/logout")
+        !IsSessionEndpoint(request.RequestUri) && request.RequestUri.AbsolutePath != VouchaApiEndpoints.LogoutPath)
       await EnsureSessionBootstrapAsync(request, cancellationToken).ConfigureAwait(false);
     return await SendWithRecoveryAsync(request, cancellationToken).ConfigureAwait(false);
   }
@@ -65,7 +65,7 @@ public sealed partial class ClientMetadataHandler(
       string? deviceToken, string? sessionToken, string[] userAgent, long? expectedSessionEpoch,
       CancellationToken cancellationToken)
   {
-    using var renewal = new HttpRequestMessage(HttpMethod.Patch, new Uri(apiOrigin, "/api/v1/session"))
+    using var renewal = new HttpRequestMessage(HttpMethod.Patch, new Uri(apiOrigin, VouchaApiEndpoints.SessionPath))
     {
       Content = JsonContent.Create(deviceToken is null ? (object)new { } :
           new RefreshSessionBody(deviceToken, sessionToken!)),
@@ -95,14 +95,14 @@ public sealed partial class ClientMetadataHandler(
   }
 
   private static bool IsSessionTransition(string path) => path is
-      "/api/v1/auth/email-address/login" or "/api/v1/auth/native/email-address/login" or
+      "/api/v1/auth/email-address/login" or VouchaApiEndpoints.NativeEmailLoginPath or
       "/api/v1/auth/mfa/totp/verification" or "/api/v1/auth/passkeys/authentication/verify" or
-      "/api/v1/auth/oauth/apple/continue" or "/api/v1/auth/logout" ||
+      "/api/v1/auth/oauth/apple/continue" or VouchaApiEndpoints.LogoutPath ||
       path.StartsWith("/api/v1/auth/oauth/authorizations/", StringComparison.Ordinal) &&
       path.EndsWith("/complete", StringComparison.Ordinal);
 
   private static bool IsSessionEndpoint(Uri requestUri) =>
-      string.Equals(requestUri.AbsolutePath, "/api/v1/session", StringComparison.Ordinal);
+      string.Equals(requestUri.AbsolutePath, VouchaApiEndpoints.SessionPath, StringComparison.Ordinal);
 
   private static void Set(HttpRequestMessage request, string name, string value)
   {
