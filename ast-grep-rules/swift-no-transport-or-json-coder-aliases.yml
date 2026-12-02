@@ -1,0 +1,35 @@
+id: swift-no-transport-or-json-coder-aliases
+language: Swift
+severity: error
+message: "Use the Foundation type by name inside its owning module and expose an operation for other targets."
+files:
+  - "swift-clients/{core,ui}/Sources/**/*.swift"
+  - "swift-clients/apps/**/Sources/**/*.swift"
+  - "swift-clients/apps/shared-app/**/*.swift"
+rule:
+  kind: typealias_declaration
+  has:
+    kind: user_type
+    regex: '^(?:(?:Foundation|FoundationNetworking)\s*\.\s*)?(?:URLSession|URLRequest)$|^(?:Foundation\s*\.\s*)?JSON(?:Decoder|Encoder)$'
+examples:
+  - code: "public typealias HTTPSession = FoundationNetworking.URLSession"
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: "typealias Request = URLRequest"
+    isValid: false
+    file: "swift-clients/apps/shared-app/Example.swift"
+  - code: "public typealias Decoder = Foundation.JSONDecoder"
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaModels/Example.swift"
+  - code: "typealias Encoder = JSONEncoder"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "typealias EventBuilder = (String, JSONDecoder) -> Event?"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaModels/Example.swift"
+  - code: "typealias Task = Foundation.URLSessionTask"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: "typealias Request = URLRequest"
+    isValid: true
+    file: "swift-clients/ui/Tests/VouchaUITests/Example.swift"

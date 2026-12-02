@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 jobs:
-  periphery-swift-core:
-    name: Swift Periphery (core)
+  swift-core-imports:
+    name: Swift core explicit target imports
     if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 15
@@ -50,21 +50,21 @@ jobs:
         with:
           client-root: candidate-clients
           tool: swift
-      - uses: ./.github/actions/setup-swift-native
-        with: { tools: periphery }
-      - name: Find unused declarations in core
+      - name: Check that Swift core imports declared target dependencies
         working-directory: candidate-clients
         run: >-
-          mise exec aqua:peripheryapp/periphery@3.7.4 --
-          bash swift-clients/tooling/periphery-scan.sh core
-  periphery-swift-ui:
-    name: Swift Periphery (UI)
+          mise exec -- swift build --package-path swift-clients/core --build-tests
+          --explicit-target-dependency-import-check error
+          --force-resolved-versions --disable-dependency-cache
+  periphery-swift-production:
+    name: Swift Periphery (production)
     if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-      VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode
+      XCODEGEN_VERSION: 2.45.4
+      XCODEGEN_SHA256: 090ec29491aad50aec10631bf6e62253fed733c50f3aab0f5ffc86bc170bdbef
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,8 +84,15 @@ jobs:
         run: bash dotnet-clients/tooling/select-xcode.sh 26.6
       - uses: ./.github/actions/setup-swift-native
         with: { tools: periphery }
-      - name: Find unused declarations in UI
+      - name: Install pinned XcodeGen
+        run: |
+          xcodegen_root="$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION"
+          curl --fail --location --silent --show-error "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip" --output "$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION.zip"
+          printf '%s  %s\n' "$XCODEGEN_SHA256" "$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION.zip" -d "$xcodegen_root"
+          echo "$xcodegen_root/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Find unused declarations in the production Swift graph
         working-directory: candidate-clients
         run: >-
           mise exec aqua:peripheryapp/periphery@3.7.4 --
-          bash swift-clients/tooling/periphery-scan.sh ui
+          bash swift-clients/tooling/periphery-scan.sh

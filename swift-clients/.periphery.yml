@@ -1,0 +1,7 @@
+baseline: swift-clients/.periphery-baseline.json
+exclude_tests: true
+disable_redundant_public_analysis: true
+retain_codable_properties: true
+report_exclude:
+  # The producer owns generated localization. Keep it indexed for its references.
+  - swift-clients/ui/Sources/VouchaLocalization/Generated/**

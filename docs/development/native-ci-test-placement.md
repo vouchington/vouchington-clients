@@ -42,8 +42,9 @@ architecture, package lock, and archive before `swift test --skip-build` execute
 and exports the existing UI LCOV artifact. Both shards are required by the aggregate `Tests` gate.
 The build job has a 13-minute cap and its compile step has a 10-minute cap, allowing headroom
 above observed successful hosted durations while retaining explicit deadlines.
-The UI Periphery scan has a 20-minute job cap for the same measured-headroom reason; the core
-scan retains its 15-minute cap.
+The `Swift Periphery (production)` job has a 25-minute cap for the macOS app build and scan.
+The `Swift core explicit target imports` job has a 15-minute cap and compiles the core test
+targets to check their declared dependencies.
 
 The iOS root-shell shard also executes the hosted UIKit mutation-challenge presentation tests.
 They keep an existing list editor modal open during challenge/replay, cover cancellation and
@@ -143,10 +144,12 @@ the gate logs the overrun and `xcodebuild` still runs within the shard cap.
 gates it took p50 4 s, p95 37 s, max 104 s, and when it hangs it does not return. A hung terminate
 first checks whether the host process behind the launch pid still exists (`os.kill(pid, 0)`; a
 Simulator app is an ordinary host process): a gone process logs `stopped-late` and the gate continues,
-while a live, unsignalable, or unknown one counts as alive. A live app is reinstalled (120 seconds
-shared by uninstall and install, raised from 60 after runs 45060434211 and 45082704348 stalled about
-2 minutes), logging which command failed and for how long, and the step fails if that also hangs.
-Worst case is 330 seconds, inside the 7-minute iPhone and 9-minute iPad step caps. The gate no longer erases the Simulator: erase shuts the device down, so `xcodebuild` boots
+while a live, unsignalable, or unknown one counts as alive. Recovery uninstalls and reinstalls a
+live app. Each operation can use up to 120 seconds within the 330-second cap for the whole gate.
+In run 46835881389, uninstall took 112 seconds, leaving 8 seconds for reinstall under the old
+shared recovery deadline. Reinstall can now use time left over from preflight. The gate logs
+the failing operation and stops the shard if recovery fails or times out.
+The 330-second cap fits inside the 7-minute iPhone and 9-minute iPad step caps. The gate no longer erases the Simulator: erase shuts the device down, so `xcodebuild` boots
 it cold and repeats the data migration, which took the run 45036089782 iPad sign-in shard past its
 9-minute cap (the gate ran 245 s, then the test runner bootstrapped 5 minutes after `xcodebuild`
 started). A launch that returns no process id still fails. The Xcode launch timeout and a launch that reports no process id are the same readiness

@@ -14,13 +14,14 @@ BUDGET_SECONDS = 150
 # `simctl terminate` has its own budget. Measured over 140 passing gates it takes p50 4 s,
 # p95 37 s, max 104 s; when it hangs it does not return, so 60 s separates the two.
 TERMINATE_SECONDS = 60
-# One shared budget for the uninstall and install that replace a process terminate left alive.
+# Cap each recovery command at 120 s so a failed terminate can leave time to reinstall.
 # Runs 45060434211 (iPhone sign-in) and 45082704348 (iPad sign-in, ejected a queued PR) stalled the
 # Simulator for about 2 minutes and then recovered, so 60 s failed both; 120 s covers that stall.
-# The 150 s bundle check, uninstall, install, and launch budget plus 60 s for terminate and
-# 120 s for recovery totals 330 s. That leaves 90 s of the 420 s iPhone step cap and 210 s of the
-# 540 s iPad cap for xcodebuild.
 RECOVERY_SECONDS = 120
+# The 330 s gate cap leaves 90 s of the 420 s iPhone step cap and 210 s of the 540 s iPad
+# step cap for xcodebuild. Run 46835881389 spent 112 s uninstalling and had only 8 s left
+# for reinstall under a shared recovery deadline. Reuse spare preflight time within this cap.
+GATE_SECONDS = BUDGET_SECONDS + TERMINATE_SECONDS + RECOVERY_SECONDS
 BUNDLE_ID = "ai.voucha.ios"
 
 
@@ -63,22 +64,23 @@ def app_alive(pid: int) -> bool:
     return True
 
 
-def reset_app(simulator_id: str, app: str) -> bool:
+def reset_app(simulator_id: str, app: str, gate_deadline: float) -> bool:
     """Kill a pre-launched app that ignored terminate by removing and reinstalling it."""
-    deadline = time.monotonic() + RECOVERY_SECONDS
     log("reset")
     for step, args in (
         ("uninstall", ["xcrun", "simctl", "uninstall", simulator_id, BUNDLE_ID]),
         ("install", ["xcrun", "simctl", "install", simulator_id, app]),
     ):
         started = time.monotonic()
+        deadline = min(started + RECOVERY_SECONDS, gate_deadline)
         try:
             run(args, deadline, check=True)
         except subprocess.TimeoutExpired as error:
             elapsed = time.monotonic() - started
+            budget = max(0, deadline - started)
             print(
                 f"::warning::spawn-gate reset {step} timed out after {elapsed:.0f}s "
-                f"of the {RECOVERY_SECONDS}s budget: {stderr_detail(error.stderr)}",
+                f"of the {budget:.0f}s budget: {stderr_detail(error.stderr)}",
                 flush=True,
             )
             return False
@@ -99,7 +101,9 @@ def main() -> int:
         print("usage: ios-launch-spawn-gate.py SIMULATOR_ID APP", file=sys.stderr)
         return 2
     simulator_id, app = sys.argv[1], sys.argv[2]
-    deadline = time.monotonic() + BUDGET_SECONDS
+    started = time.monotonic()
+    deadline = started + BUDGET_SECONDS
+    gate_deadline = started + GATE_SECONDS
     step = "bundle ID check"
     try:
         bundle_id = run(
@@ -150,7 +154,7 @@ def main() -> int:
                 log("stopped-late")
                 return 0
             log(f"alive pid={pid}")
-            if not reset_app(simulator_id, app):
+            if not reset_app(simulator_id, app, gate_deadline):
                 # Erasing the device would shut it down, and xcodebuild would then cold boot it
                 # and repeat the data migration inside the same step cap. Fail closed instead.
                 print(

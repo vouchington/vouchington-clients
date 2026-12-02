@@ -104,18 +104,22 @@ describe('native group routing', () => {
     // LocalLLMPlatformWiringTests reads each platform's project.yml, Info.plist, and InfoPlist.strings.
     for (const path of [
       'swift-clients/apps/iOS/project.yml',
-      'swift-clients/apps/macOS/Info.plist',
       'swift-clients/apps/iOS/Resources/en.lproj/InfoPlist.strings',
     ])
       assert.deepEqual(route([path]), only('swift-ui', 'apple-apps'), path)
     assert.deepEqual(
-      route(['swift-clients/apps/shared-app/RootView.swift']),
-      only('swift-ui', 'apple-apps'),
-    )
-    assert.deepEqual(
       route(['swift-clients/apps/iOS/Sources/VouchaApp.swift']),
       only('swift-ui', 'apple-apps'),
     )
+  })
+
+  it('routes macOS and shared production app sources to Periphery', () => {
+    for (const path of [
+      'swift-clients/apps/macOS/Info.plist',
+      'swift-clients/apps/macOS/Sources/VouchaApp.swift',
+      'swift-clients/apps/shared-app/RootView.swift',
+    ])
+      assert.deepEqual(route([path]), only('swift-ui', 'swift-periphery', 'apple-apps'), path)
   })
 
   it('selects every group for a path no rule names', () => {

@@ -1,0 +1,156 @@
+id: swift-endpoints-in-api-only
+language: Swift
+severity: error
+message: "Construct Endpoint values and first-party API paths in VouchaAPI. Call a typed APIClient method here."
+files:
+  - "swift-clients/{core,ui}/Sources/**/*.swift"
+  - "swift-clients/apps/**/Sources/**/*.swift"
+  - "swift-clients/apps/shared-app/**/*.swift"
+ignores:
+  - "swift-clients/core/Sources/VouchaAPI/**/*.swift"
+  - "swift-clients/apps/shared-app/AppNotificationSettingsUITesting.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/apps/shared-app/FeedFlowUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/apps/shared-app/SignInUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPNetworkService.swift" # baseline: Legacy browser grant setup builds the OAuth client and MCP resource URLs until #842.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPRemoteGrantCleanup.swift" # baseline: Legacy grant revocation builds the OAuth client and MCP resource URLs until #842.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPSessionBoundService.swift" # baseline: Session-bound MCP setup builds the resource URL until #842.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelBookmarkPageLoading.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelComparisons.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingBookmarks.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingCompare.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingDiscovery.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingEntities.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingFeedsPagination.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingLibrary.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingModeration.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingSaved.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingSources.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingUsersBrowsePagination.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceVoteModels.swift" # baseline: Native route metadata currently carries first-party vote path templates.
+  - "swift-clients/ui/Sources/VouchaFeatures/Settings/FreshAccountConfirmationViewModel+Methods.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/Sources/SourceCreationService.swift" # baseline: API status stream path validation before sending the first-party request.
+utils:
+  endpoint-type:
+    kind: user_type
+    regex: '^(VouchaAPI\s*\.\s*)?Endpoint$'
+  endpoint-function-body:
+    kind: function_body
+    inside:
+      kind: function_declaration
+      has:
+        matches: endpoint-type
+rule:
+  any:
+    - kind: call_expression
+      has:
+        kind: simple_identifier
+        regex: '^Endpoint$'
+    - kind: call_expression
+      has:
+        kind: navigation_expression
+        regex: '^(VouchaAPI\s*\.\s*Endpoint(\s*\.\s*init)?|Endpoint\s*\.\s*init)$'
+    - kind: call_expression
+      has:
+        kind: prefix_expression
+        regex: '^\.\s*init$'
+      any:
+        - inside:
+            kind: property_declaration
+            field: value
+          follows:
+            kind: type_annotation
+            stopBy:
+              kind: pattern
+            has:
+              matches: endpoint-type
+        - inside:
+            any:
+              - kind: function_declaration
+              - kind: init_declaration
+            field: default_value
+          follows:
+            kind: parameter
+            stopBy:
+              kind: parameter
+            has:
+              matches: endpoint-type
+        - inside:
+            kind: statements
+            inside:
+              matches: endpoint-function-body
+        - inside:
+            kind: control_transfer_statement
+            field: result
+            regex: '^return\b'
+            inside:
+              matches: endpoint-function-body
+              stopBy:
+                any:
+                  - kind: function_body
+                  - kind: lambda_literal
+    - any:
+        - kind: line_string_literal
+        - kind: multi_line_string_literal
+        - kind: raw_string_literal
+      regex: '/api/|^#*"{1,3}\s*api/v[0-9]+/'
+examples:
+  - code: "let url = origin.appendingPathComponent(\"api/v1/topics\")"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = #\"api/v2/topics\"#"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = \"public/api/v1/topics\""
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = \"apiv1/topics\""
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let route: VouchaAPI.Endpoint = .init(path: path, method: .get)"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route(path: String) -> Endpoint { .init(path: path, method: .get) }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route(path: String) -> Endpoint { return .init(path: path, method: .get) }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func send(route: Endpoint = .init(path: defaultPath, method: .get)) {}"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route() -> Endpoint { makeRoute(options: .init()) }"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "struct Sender { init(route: Endpoint = .init(path: defaultPath, method: .get)) {} }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route(flag: Bool) -> Endpoint { if flag { return .init(path: path, method: .get) }; return makeRoute() }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route() -> Endpoint { makeRoute(options: { return .init() }) }"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func send(route: Endpoint, options: Options = .init()) {}"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func send(options: Options = .init(), route: Endpoint) {}"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let route = Endpoint(path: path, method: .get)"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let route = VouchaAPI.Endpoint.init(path: path, method: .get)"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = \"/api/v1/topics/\\(id)\""
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let path = #\"/api/v1/topics\"#"
+    isValid: false
+    file: "swift-clients/apps/android/Sources/VouchaAndroid/Example.swift"
+  - code: "let route = Endpoint(path: \"/api/v1/topics\", method: .get)"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: "let topics = try await apiClient.topics()"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

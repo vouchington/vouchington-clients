@@ -1,18 +1,26 @@
-# NOTE: This is a prevention guard on an already-clean surface — `URLSession.shared`
-# has zero usages anywhere in swift-clients/ today, including inside APIClient itself.
-# Zero live hits from `ast-grep scan` is therefore expected and correct; the rule's ability
-# to fire is proven by the `isValid: false` example below, not by live scan hits.
 id: swift-no-urlsession-shared
 language: Swift
 severity: error
 message: "Use the APIClient actor's configured URLSession — `URLSession.shared` bypasses cookie/keychain storage and auth. Route networking through VouchaAPI."
 files:
   - "swift-clients/**/*.swift"
+ignores:
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageField.swift" # baseline: Existing signed topic-image upload shares a session until its transport moves to VouchaAPI (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageUploadService.swift" # baseline: Existing signed topic-image upload shares a session until its transport moves to VouchaAPI (#823).
 rule:
   any:
     - pattern: URLSession.shared
     - pattern: Foundation.URLSession.shared
     - pattern: FoundationNetworking.URLSession.shared
+    - kind: prefix_expression
+      regex: '^\.\s*shared$'
+      follows:
+        kind: parameter
+        stopBy:
+          kind: parameter
+        has:
+          kind: user_type
+          regex: '^(?:(?:Foundation|FoundationNetworking)\s*\.\s*)?URLSession$'
 examples:
   - code: "let (data, _) = try await URLSession.shared.data(for: request)"
     isValid: false
@@ -21,5 +29,14 @@ examples:
     isValid: false
     file: "swift-clients/core/Sources/VouchaAPI/APIClient.swift"
   - code: "let session = URLSession(configuration: sessionConfig)"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaAPI/APIClient.swift"
+  - code: "func upload(session: URLSession = .shared) {}"
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaAPI/APIClient.swift"
+  - code: "func upload(cache: URLCache = .shared) {}"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaAPI/APIClient.swift"
+  - code: "func upload(session: URLSession, cache: URLCache = .shared) {}"
     isValid: true
     file: "swift-clients/core/Sources/VouchaAPI/APIClient.swift"
