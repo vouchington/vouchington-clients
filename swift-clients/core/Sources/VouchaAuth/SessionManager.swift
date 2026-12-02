@@ -70,6 +70,12 @@ public final class SessionManager {
         return nil
     }
 
+    /// Identifies the published cookie session without exposing its credentials. Routine
+    /// cookie rotation preserves this value, while a replacement sign-in changes it.
+    public var publishedSessionEpoch: UInt64? {
+        isSignedIn ? publishedSession?.epoch : nil
+    }
+
     public var currentMembershipPlan: String? {
         if case let .signedIn(_, _, membershipPlan, _, _) = state {
             return membershipPlan

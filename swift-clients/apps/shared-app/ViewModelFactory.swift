@@ -85,6 +85,7 @@ public final class ViewModelFactory {
                 keyStore: sharedKeyStore
             )
         #else
+            let appAttestationService: AppAttestationService? = nil
             let client = APIClient(
                 config: config,
                 cookieStorage: cookieStorage,
@@ -101,13 +102,11 @@ public final class ViewModelFactory {
             nativeOAuthAuthorizationStore: NativeOAuthAuthorizationStore()
         )
         factory.nativeChatMCPSession = makeNativeChatMCPSession(
-            config: config, apiClient: client, accessGroup: keychainAccessGroup,
-            currentAccountId: { [weak factory] in factory?.sessionManager.currentUserId }
+            config: config, apiClient: client, accessGroup: keychainAccessGroup, sessionManager: session,
+            appAttestation: appAttestationService
         )
         factory.installMCPSignOutCleanup()
-        #if canImport(DeviceCheck)
-            factory.appAttestationService = appAttestationService
-        #endif
+        factory.appAttestationService = appAttestationService
         return factory
     }
 

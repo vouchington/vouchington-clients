@@ -12,24 +12,30 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
     private func makeService(
         account: @escaping @MainActor () -> String? = { "member-a" },
         cleanedAccounts: CleanedAccounts = CleanedAccounts(),
-        remoteCloseTimeout: TimeInterval = 5
+        remoteCloseTimeout: TimeInterval = 5,
+        apiClient: APIClient? = nil,
+        prepareSession: (@MainActor (UInt64) async -> Void)? = nil
     ) -> NativeChatMCPSessionBoundService {
+        NativeChatMCPSessionBoundService(
+            siteOrigin: site, app: .macos, apiClient: apiClient ?? makeClient(), currentAccountId: account,
+            prepareSession: prepareSession,
+            legacyGrantCleanup: { cleanedAccounts.record($0) },
+            protocolClasses: [SessionBoundMCPURLProtocol.self],
+            remoteCloseTimeout: remoteCloseTimeout
+        )
+    }
+
+    private func makeClient() -> APIClient {
         let storage = URLSessionConfiguration.ephemeral.httpCookieStorage ?? HTTPCookieStorage()
         for (name, value) in [("dt", "device-secret"), ("st", "session-secret")] {
             if let cookie = HTTPCookie(properties: [
                 .name: name, .value: value, .domain: "example.test", .path: "/", .secure: "TRUE"
             ]) { storage.setCookie(cookie) }
         }
-        let client = APIClient(
+        return APIClient(
             config: AppConfig(baseURL: site, turnstileSiteKey: "key"),
             cookieStorage: storage,
             protocolClasses: [SessionBoundMCPURLProtocol.self]
-        )
-        return NativeChatMCPSessionBoundService(
-            siteOrigin: site, app: .macos, apiClient: client, currentAccountId: account,
-            legacyGrantCleanup: { cleanedAccounts.record($0) },
-            protocolClasses: [SessionBoundMCPURLProtocol.self],
-            remoteCloseTimeout: remoteCloseTimeout
         )
     }
 
@@ -70,18 +76,6 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
         XCTAssertTrue(mintCookie.contains("st=session-secret"))
         XCTAssertTrue(SessionBoundMCPURLProtocol.mcpBearers.allSatisfy { $0 == "Bearer token-1" })
         XCTAssertFalse(SessionBoundMCPURLProtocol.paths.contains { $0.contains(".well-known") })
-    }
-
-    func testExplicitAuthorizationIgnoresTheScopeAndNeverOpensABrowser() async throws {
-        SessionBoundMCPURLProtocol.reset()
-        let service = makeService()
-
-        let catalog = try await service.authorize(
-            accountId: "member-a", scope: "mcp.user:write", presentationWindow: nil
-        )
-
-        XCTAssertEqual(toolNames(catalog), ["server_tool"])
-        XCTAssertEqual(SessionBoundMCPURLProtocol.mintCount, 1)
     }
 
     func testRejectedBearerMintsOnceMoreThenTheCallSucceeds() async throws {
@@ -130,6 +124,27 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
         XCTAssertTrue(SessionBoundMCPURLProtocol.mcpBearers.isEmpty)
     }
 
+    func testSessionReplacementAfterEpochCheckPreventsMintForTheNewSession() async throws {
+        SessionBoundMCPURLProtocol.reset()
+        let client = makeClient()
+        let originalEpoch = client.sessionEpoch
+        var accountReads = 0
+        let service = makeService(account: {
+            accountReads += 1
+            // Model a cookie replacement after connect's final epoch check.
+            if accountReads == 2 { client.fenceSessionRequests() }
+            return "member-a"
+        }, apiClient: client)
+
+        do {
+            _ = try await service.connect(accountId: "member-a")
+            XCTFail("The superseded connection must not mint against the replacement session")
+        } catch MemberMCPTokenManager.Failure.notAuthorized {}
+
+        XCTAssertNotEqual(client.sessionEpoch, originalEpoch)
+        XCTAssertTrue(SessionBoundMCPURLProtocol.paths.isEmpty)
+    }
+
     func testDisconnectClosesWithTheLiveTokenNeverMintsAndRunsLegacyCleanup() async throws {
         SessionBoundMCPURLProtocol.reset()
         let cleaned = CleanedAccounts()
@@ -154,8 +169,7 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
         let cleaned = CleanedAccounts()
         let session = NativeChatMCPAgentSession(service: makeService(cleanedAccounts: cleaned))
 
-        await session.useAccount("member-a")
-        try await session.connect()
+        try await session.connectForSession(accountId: "member-a", epoch: 0)
 
         XCTAssertEqual(session.status, .connected)
         XCTAssertEqual(session.toolCatalog.map(toolNames), ["server_tool"])
@@ -163,6 +177,48 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
         XCTAssertNil(session.toolCatalog)
         XCTAssertEqual(session.status, .disconnected)
         XCTAssertEqual(cleaned.all, ["member-a"])
+    }
+
+    func testNewSessionForSameMemberReplacesTheBearerAndServerCatalog() async throws {
+        SessionBoundMCPURLProtocol.reset()
+        let client = makeClient()
+        let service = makeService(apiClient: client)
+        let session = NativeChatMCPAgentSession(service: service)
+        try await session.connectForSession(accountId: "member-a", epoch: client.sessionEpoch)
+        let original = try XCTUnwrap(session.connectedSnapshot())
+        let originalPostCount = SessionBoundMCPURLProtocol.mcpPostBearers.count
+
+        client.fenceSessionRequests()
+        SessionBoundMCPURLProtocol.setCatalogTool("new_server_tool")
+        try await session.connectForSession(accountId: "member-a", epoch: client.sessionEpoch)
+        await service.remoteClose?.value
+
+        XCTAssertFalse(session.isCurrent(original))
+        XCTAssertEqual(session.toolCatalog.map(toolNames), ["new_server_tool"])
+        XCTAssertEqual(SessionBoundMCPURLProtocol.mintCount, 2)
+        let replacementBearers = SessionBoundMCPURLProtocol.mcpPostBearers.dropFirst(originalPostCount)
+        XCTAssertFalse(replacementBearers.isEmpty)
+        XCTAssertTrue(replacementBearers.allSatisfy { $0 == "Bearer token-2" })
+    }
+
+    func testAttestationThatReplacesTheSessionDefersMintUntilIdentityIsRepublished() async throws {
+        SessionBoundMCPURLProtocol.reset()
+        let client = makeClient()
+        let originalEpoch = client.sessionEpoch
+        let service = makeService(apiClient: client, prepareSession: { epoch in
+            if epoch == originalEpoch { client.fenceSessionRequests() }
+        })
+        let session = NativeChatMCPAgentSession(service: service)
+
+        do {
+            try await session.connectForSession(accountId: "member-a", epoch: originalEpoch)
+            XCTFail("A connection for superseded credentials must be discarded")
+        } catch is CancellationError {}
+        XCTAssertTrue(SessionBoundMCPURLProtocol.paths.isEmpty)
+
+        try await session.connectForSession(accountId: "member-a", epoch: client.sessionEpoch)
+        XCTAssertEqual(session.status, .connected)
+        XCTAssertEqual(SessionBoundMCPURLProtocol.mintCount, 1)
     }
 
     func testStalledRemoteCloseDoesNotBlockDisconnectAndIsBounded() async throws {

@@ -20,6 +20,7 @@ public actor MemberMCPSessionTokenSource {
     private let app: MemberMCPApp
     private let resource: URL
     private let isCurrent: @Sendable () async -> Bool
+    private let sessionEpoch: UInt64
     private let now: @Sendable () -> Date
     private var current: Minted?
     private var minting: Task<Minted, Error>?
@@ -30,6 +31,7 @@ public actor MemberMCPSessionTokenSource {
         client: APIClient,
         app: MemberMCPApp,
         resource: URL,
+        expectedSessionEpoch: UInt64? = nil,
         isCurrent: @escaping @Sendable () async -> Bool = { true },
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -37,6 +39,7 @@ public actor MemberMCPSessionTokenSource {
         self.app = app
         self.resource = resource
         self.isCurrent = isCurrent
+        sessionEpoch = expectedSessionEpoch ?? client.sessionEpoch
         self.now = now
     }
 
@@ -57,26 +60,27 @@ public actor MemberMCPSessionTokenSource {
         return try await accessToken()
     }
 
-    /// The live token, if any, without minting; used for best-effort remote close.
-    public var currentAccessToken: String? {
-        cleared ? nil : current?.accessToken
-    }
-
-    /// Drops the token at sign-out or account change and fences any mint in flight.
-    public func clear() {
+    /// Drops the token, fences pending mints, and returns the old token for remote close.
+    @discardableResult
+    public func clear() -> String? {
+        let accessToken = current?.accessToken
         cleared = true
         current = nil
         minting?.cancel()
         minting = nil
         epoch += 1
+        return accessToken
     }
 
     private func admit() async throws {
+        try Task.checkCancellation()
         guard !cleared else { throw Failure.notAuthorized }
-        guard await isCurrent() else {
+        let accountIsCurrent = await isCurrent()
+        guard accountIsCurrent, client.sessionEpoch == sessionEpoch else {
             clear()
             throw Failure.notAuthorized
         }
+        try Task.checkCancellation()
         guard !cleared else { throw Failure.notAuthorized }
     }
 
@@ -92,7 +96,7 @@ public actor MemberMCPSessionTokenSource {
         defer { if epoch == mintEpoch { minting = nil } }
         let response: NativeSessionMCPTokenResponse
         do {
-            response = try await client.send(.mintNativeSessionMCPToken(app: app))
+            response = try await client.mintNativeSessionMCPToken(app: app, expectedEpoch: sessionEpoch)
         } catch VouchaError.unauthorized {
             throw Failure.notAuthorized
         } catch VouchaError.sessionExpired {

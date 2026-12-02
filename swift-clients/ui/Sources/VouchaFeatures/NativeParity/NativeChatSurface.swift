@@ -7,22 +7,17 @@ struct NativeChatSurface: View {
     var nativeUiLocale
     @State
     private var viewModel: NativeChatViewModel
-    @State
-    var mcpPresentationWindow = NativeChatMCPWindowReference()
-    let onNavigate: (String) -> Void
     let currentUserId: String?
     let mcpSession: NativeChatMCPAgentSession?
 
     init(
         client: APIClient?, routeMatch: NativeRouteMatch?,
-        currentUserId: String? = nil, mcpSession: NativeChatMCPAgentSession? = nil,
-        onNavigate: @escaping (String) -> Void = { _ in }
+        currentUserId: String? = nil, mcpSession: NativeChatMCPAgentSession? = nil
     ) {
         _viewModel = State(initialValue: NativeChatViewModel(
             client: client, routeMatch: routeMatch, mcpSession: mcpSession,
             currentMemberId: currentUserId
         ))
-        self.onNavigate = onNavigate
         self.currentUserId = currentUserId
         self.mcpSession = mcpSession
     }
@@ -40,7 +35,6 @@ struct NativeChatSurface: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(Spacing.md)
-        .background(NativeChatMCPWindowReader { mcpPresentationWindow.value = $0 })
         .task {
             await viewModel.load()
         }

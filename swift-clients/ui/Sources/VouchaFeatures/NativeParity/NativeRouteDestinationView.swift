@@ -41,8 +41,7 @@ struct NativeRouteDestinationSurface: View {
                     client: viewModel.client,
                     routeMatch: routeMatch,
                     currentUserId: currentUserId,
-                    mcpSession: nativeChatMCPSession,
-                    onNavigate: onNavigateToTargetPath
+                    mcpSession: nativeChatMCPSession
                 )
             } else if isOwnerLandingPageManagementRoute {
                 landingPageManagementContent

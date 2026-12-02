@@ -27,8 +27,7 @@ public actor MemberMCPSessionAuthorizedClient {
     /// network; await the returned task only when completion matters, for example in tests.
     @discardableResult
     public func disconnect(closeTimeout: TimeInterval = 5) async -> Task<Void, Never> {
-        let access = await tokens.currentAccessToken
-        await tokens.clear()
+        let access = await tokens.clear()
         let client = client
         return Task {
             guard let access else { return }

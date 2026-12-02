@@ -2,6 +2,15 @@ import Foundation
 import VouchaModels
 
 public extension NativeChatMCPAgentSession {
+    /// Applies a published native session and loads its catalog automatically.
+    func connectForSession(accountId: String?, epoch: UInt64?) async throws {
+        try Task.checkCancellation()
+        await useAccount(accountId, sessionEpoch: epoch)
+        try Task.checkCancellation()
+        guard self.accountId == accountId, sessionEpoch == epoch, status != .connected else { return }
+        try await connect()
+    }
+
     func refreshTools() async throws {
         guard let accountId, status == .connected else { return }
         generation += 1
@@ -47,8 +56,8 @@ public extension NativeChatMCPAgentSession {
         cancelCalls()
         if let accountId { enqueueCleanup(accountId) }
         enqueueCleanup(signingOutAccountId)
-        requestWriteAccess = false
         accountId = nil
+        sessionEpoch = nil
         toolCatalog = nil
         lastError = nil
         status = .switchingAccount

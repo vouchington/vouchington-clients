@@ -56,8 +56,6 @@ public struct RootView: View {
     @State
     var showingSignIn = false
     @State
-    var nativeChatMCPConnectTask: Task<Void, Never>?
-    @State
     var podcastPlaybackController: PodcastPlaybackController
     @Environment(\.openURL)
     var openURL
@@ -110,7 +108,6 @@ public struct RootView: View {
             }
             .task {
                 await restoreSessionAndNativeAuthorizationsOnLaunch()
-                startNativeChatMCPConnect(for: viewModelFactory.sessionManager.currentUserId)
                 await refreshLocalization()
                 await refreshFeatureFlags()
                 let nativeOAuthCoordinator = viewModelFactory.nativeOAuthAuthorizationCoordinator
@@ -120,9 +117,11 @@ public struct RootView: View {
                 viewModelFactory.uiLocaleController.update(savedUiLocale: uiLocale)
                 Task { await refreshLocalization() }
             }
-            .onChange(of: viewModelFactory.sessionManager.currentUserId) { _, accountId in
+            .task(id: nativeChatMCPIdentity) { [identity = nativeChatMCPIdentity] in
+                await connectNativeChatMCP(for: identity)
+            }
+            .onChange(of: viewModelFactory.sessionManager.currentUserId) { _, _ in
                 viewModelFactory.mutationChallengeBroker.cancel()
-                startNativeChatMCPConnect(for: accountId)
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
