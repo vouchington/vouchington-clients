@@ -100,8 +100,13 @@ public partial class SettingsPage
       Justification = "The route lifecycle must observe and recover from every preference-load failure.")]
   private async Task<bool> RunNotificationPreferencesLoadAsync()
   {
-    await SettingsScroll.ScrollToAsync(NotificationPreferencesSection, ScrollToPosition.Start, false)
-        .ConfigureAwait(true);
+    // A cold Settings page starts at the top. MAUI can replay a pre-handler scroll with a new
+    // completion source, leaving the original task pending even after the handler attaches.
+    if (SettingsScroll.Handler is not null)
+    {
+      await SettingsScroll.ScrollToAsync(NotificationPreferencesSection, ScrollToPosition.Start, false)
+          .ConfigureAwait(true);
+    }
 
     while (notificationSettingsFocused && isPageVisible)
     {
