@@ -144,6 +144,49 @@ describe('ios launch spawn gate', () => {
     assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate'])
   })
 
+  it('uses spare preflight time to reinstall after a slow recovery uninstall', () => {
+    const source = new URL('../scripts/ios-launch-spawn-gate.py', import.meta.url).pathname
+    const simulation = `
+import runpy
+import subprocess
+import sys
+from unittest.mock import patch
+
+now = 0
+operations = iter([
+    (0, "ai.voucha.ios"),  # bundle ID
+    (0, ""),              # initial uninstall
+    (31, ""),             # initial install
+    (int(sys.argv[2]), "ai.voucha.ios: 4242"),
+    (61, ""),             # terminate times out
+    (112, ""),            # recovery uninstall
+    (31, ""),             # recovery install
+])
+
+def run(args, *, timeout, **kwargs):
+    global now
+    duration, stdout = next(operations)
+    if duration > timeout:
+        now += timeout
+        raise subprocess.TimeoutExpired(args, timeout)
+    now += duration
+    return subprocess.CompletedProcess(args, 0, stdout, "")
+
+sys.argv = [sys.argv[1], "SIM", "Voucha.app"]
+with patch("time.monotonic", side_effect=lambda: now), \
+     patch("subprocess.run", side_effect=run), patch("os.kill"):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+`
+    const result = spawnSync('python3', ['-c', simulation, source, '27'], { encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /reset-uninstall 112s/u)
+    assert.match(result.stdout, /reset-install 31s/u)
+
+    const exhausted = spawnSync('python3', ['-c', simulation, source, '118'], { encoding: 'utf8' })
+    assert.equal(exhausted.status, 1)
+    assert.match(exhausted.stdout, /reset install timed out after 9s of the 9s budget/u)
+  })
+
   it('fails closed when the process cannot be signalled', { skip: process.getuid() === 0 }, () => {
     // pid 1 exists but an unprivileged caller gets EPERM, which must count as alive.
     const result = run({ terminate: 'exec sleep 30', recoveryUninstall: 'exit 1', pid: 1 })
