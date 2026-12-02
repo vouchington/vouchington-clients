@@ -186,15 +186,19 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
         let session = NativeChatMCPAgentSession(service: service)
         try await session.connectForSession(accountId: "member-a", epoch: client.sessionEpoch)
         let original = try XCTUnwrap(session.connectedSnapshot())
+        let originalPostCount = SessionBoundMCPURLProtocol.mcpPostBearers.count
 
         client.fenceSessionRequests()
         SessionBoundMCPURLProtocol.setCatalogTool("new_server_tool")
         try await session.connectForSession(accountId: "member-a", epoch: client.sessionEpoch)
+        await service.remoteClose?.value
 
         XCTAssertFalse(session.isCurrent(original))
         XCTAssertEqual(session.toolCatalog.map(toolNames), ["new_server_tool"])
         XCTAssertEqual(SessionBoundMCPURLProtocol.mintCount, 2)
-        XCTAssertEqual(SessionBoundMCPURLProtocol.mcpBearers.last, "Bearer token-2")
+        let replacementBearers = SessionBoundMCPURLProtocol.mcpPostBearers.dropFirst(originalPostCount)
+        XCTAssertFalse(replacementBearers.isEmpty)
+        XCTAssertTrue(replacementBearers.allSatisfy { $0 == "Bearer token-2" })
     }
 
     func testAttestationThatReplacesTheSessionDefersMintUntilIdentityIsRepublished() async throws {

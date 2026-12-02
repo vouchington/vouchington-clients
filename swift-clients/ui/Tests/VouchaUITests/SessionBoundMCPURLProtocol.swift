@@ -8,6 +8,7 @@ final class SessionBoundMCPURLProtocol: URLProtocol {
     private static var rejectedBearers: Set<String> = []
     private static var requests: [String] = []
     private static var bearers: [String] = []
+    private static var postBearers: [String] = []
     private static var stallDeletes = false
     private static var mintCookies: [String] = []
     private static var catalogTool = "server_tool"
@@ -22,6 +23,7 @@ final class SessionBoundMCPURLProtocol: URLProtocol {
         rejectedBearers = rejected
         requests = []
         bearers = []
+        postBearers = []
         mintCookies = []
         catalogTool = "server_tool"
     }
@@ -49,6 +51,12 @@ final class SessionBoundMCPURLProtocol: URLProtocol {
         lock.lock()
         defer { lock.unlock() }
         return bearers
+    }
+
+    static var mcpPostBearers: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return postBearers
     }
 
     static var mintCount: Int {
@@ -116,6 +124,7 @@ final class SessionBoundMCPURLProtocol: URLProtocol {
         }
         guard path == "/api/v1/mcp" else { return (404, "") }
         bearers.append(bearer)
+        if httpMethod == "POST" { postBearers.append(bearer) }
         if httpMethod == "DELETE" { return (204, "") }
         if method == "notifications/initialized" { return (202, "") }
         if rejectedBearers.contains(bearer) { return (401, "") }
