@@ -16,7 +16,11 @@ final class SettingsCredentialSurfaceTests: NativeRouteSurfaceViewModelTestCase 
             SettingsApiKeyResponse.self,
             from: ApiFixtureLoader.data("native.my.api-keys.rotate")
         )
-        model.apiKeyPagination.reset(items: [response.apiKey])
+        // The fixture's absolute expiry (2026-11-30) is now in the past, and an expired key hides the
+        // rotate action. Keep every other fixture field and move only the expiry to a relative future date.
+        var apiKey = response.apiKey
+        apiKey.expiresAt = Date().addingTimeInterval(30 * 24 * 60 * 60)
+        model.apiKeyPagination.reset(items: [apiKey])
         let owner = try APIClient.makeDecoder().decode(
             SettingsIdentityResponse.self, from: PrivateUserTestFixture.identityEnvelope()
         )
