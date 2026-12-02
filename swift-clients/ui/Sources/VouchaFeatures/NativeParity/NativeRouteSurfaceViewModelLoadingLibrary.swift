@@ -77,7 +77,7 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadProfileRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
         async let profileResponse: NativeProfileResponse = client.send(.myProfile)
-        async let linksResponse: NativeListResponse = client.send(Endpoint(.GET, path: "/api/v1/my/profile/links"))
+        async let linksResponse: NativeListResponse = client.nativeAccountSummary(.profileLinks)
         let profile = try await profileResponse
         let links = try await linksResponse
 
@@ -100,14 +100,12 @@ extension NativeRouteSurfaceViewModel {
     }
 
     private func loadAdvancedSettingsRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
-        async let apiKeysResponse: NativeApiKeysResponse = client.send(Endpoint(.GET, path: "/api/v1/my/api-keys"))
-        async let asidePreferencesResponse: NativeAsidePreferencesResponse = client.send(
-            Endpoint(.GET, path: "/api/v1/my/aside-preferences")
-        )
-        async let consentsResponse: NativeConsentsResponse = client.send(Endpoint(.GET, path: "/api/v1/my/consents"))
-        async let contributionStatusResponse: NativeContributionStatusResponse = client.send(
-            Endpoint(.GET, path: "/api/v1/my/contribution-status")
-        )
+        async let apiKeysResponse: NativeApiKeysResponse = client.nativeAccountSummary(.apiKeys)
+        async let asidePreferencesResponse: NativeAsidePreferencesResponse = client
+            .nativeAccountSummary(.asidePreferences)
+        async let consentsResponse: NativeConsentsResponse = client.nativeAccountSummary(.consents)
+        async let contributionStatusResponse: NativeContributionStatusResponse = client
+            .nativeAccountSummary(.contributionStatus)
 
         let apiKeys = try await apiKeysResponse
         let asidePreferences = try await asidePreferencesResponse

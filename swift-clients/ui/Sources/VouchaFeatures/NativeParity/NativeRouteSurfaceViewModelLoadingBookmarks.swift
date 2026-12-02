@@ -10,13 +10,13 @@ extension NativeRouteSurfaceViewModel {
         let listType = parts.count == 2 ? "following" : parts[2]
         guard parts.count == 3 || ["news-sources", "podcasts", "channels"].contains(segment) else { return nil }
 
-        if let endpoint = dismissedFriendRecommendationsEndpoint(
+        if let route = dismissedFriendRecommendationsRoute(
             userId: userId,
             segment: segment,
             listType: listType
         ) {
             return .init(
-                endpoint: endpoint,
+                route: route,
                 kind: .users,
                 icon: "person",
                 entityType: "user",
@@ -24,10 +24,10 @@ extension NativeRouteSurfaceViewModel {
             )
         }
 
-        let collection = bookmarkCollectionEndpoint(userId: userId, segment: segment, listType: listType)
+        let collection = bookmarkCollectionRoute(userId: userId, segment: segment, listType: listType)
         guard let collection else { return nil }
         return .init(
-            endpoint: collection.endpoint,
+            route: collection.route,
             kind: collection.kind,
             icon: bookmarkCollectionIcon(segment: segment),
             entityType: bookmarkEntityType(segment: segment),
@@ -38,61 +38,52 @@ extension NativeRouteSurfaceViewModel {
         )
     }
 
-    private func bookmarkCollectionEndpoint(
+    private func bookmarkCollectionRoute(
         userId: String,
         segment: String,
         listType: String
-    ) -> (endpoint: Endpoint, kind: NativeBookmarkCollectionKind)? {
+    ) -> (route: NativeBookmarkRoute, kind: NativeBookmarkCollectionKind)? {
         switch segment {
         case "posts":
-            (.userPosts(userId: userId, listType: listType), .posts)
+            (.posts(userId: userId, listType: listType), .posts)
         case "topics":
-            (bookmarkEndpoint(userId: userId, entity: "topics", listType: listType, segment: segment), .generic)
+            (bookmarkRoute(userId: userId, entity: .topics, listType: listType, segment: segment), .generic)
         case "users":
-            (bookmarkEndpoint(userId: userId, entity: "users", listType: listType, segment: segment), .generic)
+            (bookmarkRoute(userId: userId, entity: .users, listType: listType, segment: segment), .generic)
         case "rss-feed-items", "news-items", "podcast-episodes", "videos":
             (
-                bookmarkEndpoint(userId: userId, entity: "rss-feed-items", listType: listType, segment: segment),
+                bookmarkRoute(userId: userId, entity: .rssFeedItems, listType: listType, segment: segment),
                 .rssFeedItems
             )
         case "urls":
-            (bookmarkEndpoint(userId: userId, entity: "urls", listType: listType, segment: segment), .generic)
+            (bookmarkRoute(userId: userId, entity: .urls, listType: listType, segment: segment), .generic)
         case "domains":
-            (bookmarkEndpoint(userId: userId, entity: "domains", listType: listType, segment: segment), .generic)
+            (bookmarkRoute(userId: userId, entity: .domains, listType: listType, segment: segment), .generic)
         case "communities":
-            (bookmarkEndpoint(userId: userId, entity: "communities", listType: listType, segment: segment), .generic)
+            (bookmarkRoute(userId: userId, entity: .communities, listType: listType, segment: segment), .generic)
         case "news-sources", "podcasts", "channels":
-            (bookmarkEndpoint(userId: userId, entity: "rss-feeds", listType: listType, segment: segment), .rssFeeds)
+            (bookmarkRoute(userId: userId, entity: .rssFeeds, listType: listType, segment: segment), .rssFeeds)
         default:
             nil
         }
     }
 
-    private func bookmarkEndpoint(userId: String, entity: String, listType: String, segment: String) -> Endpoint {
-        Endpoint(
-            .GET,
-            path: "/api/v1/users/\(userId)/\(entity)/\(listType)",
-            queryItems: bookmarkCollectionQueryItems(segment: segment)
-        )
-    }
-
-    private func bookmarkCollectionQueryItems(segment: String) -> [URLQueryItem] {
-        switch segment {
-        case "rss-feed-items", "news-items":
-            [.init(name: "media_type", value: "article")]
-        case "podcast-episodes":
-            [.init(name: "media_type", value: "audio")]
-        case "videos":
-            [.init(name: "media_type", value: "video")]
-        case "news-sources":
-            [.init(name: "feed_type", value: "article")]
-        case "podcasts":
-            [.init(name: "feed_type", value: "podcast")]
-        case "channels":
-            [.init(name: "feed_type", value: "video")]
-        default:
-            []
+    private func bookmarkRoute(
+        userId: String,
+        entity: NativeBookmarkEntity,
+        listType: String,
+        segment: String
+    ) -> NativeBookmarkRoute {
+        let filter: NativeBookmarkFilter? = switch segment {
+        case "rss-feed-items", "news-items": .media(.article)
+        case "podcast-episodes": .media(.audio)
+        case "videos": .media(.video)
+        case "news-sources": .feed(.article)
+        case "podcasts": .feed(.podcast)
+        case "channels": .feed(.video)
+        default: nil
         }
+        return .collection(userId: userId, entity: entity, listType: listType, filter: filter)
     }
 
     private func bookmarkCollectionIcon(segment: String) -> String {
@@ -126,18 +117,18 @@ extension NativeRouteSurfaceViewModel {
         segment == "domains" ? "url_hostname" : bookmarkEntityType(segment: segment)
     }
 
-    private func dismissedFriendRecommendationsEndpoint(
+    private func dismissedFriendRecommendationsRoute(
         userId: String,
         segment: String,
         listType: String
-    ) -> Endpoint? {
+    ) -> NativeBookmarkRoute? {
         guard segment == "friend-recommendations", listType == "dismissed" else { return nil }
-        return Endpoint(.GET, path: "/api/v1/users/\(userId)/users/dismissed-recommendations")
+        return .dismissedFriends(userId: userId)
     }
 }
 
 struct NativeBookmarkCollection {
-    let endpoint: Endpoint
+    let route: NativeBookmarkRoute
     let kind: NativeBookmarkCollectionKind
     let icon: String
     let entityType: String

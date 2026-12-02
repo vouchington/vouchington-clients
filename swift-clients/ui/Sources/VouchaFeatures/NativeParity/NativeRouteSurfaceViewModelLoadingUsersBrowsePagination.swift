@@ -8,13 +8,7 @@ extension NativeRouteSurfaceViewModel {
         guard let query = routeMatch?.queryValue("q"), !query.isEmpty else {
             return NativeForwardPage(rows: [], pageInfo: nil as Page<UserSearchResult>.PageInfo?)
         }
-        var queryItems = [URLQueryItem(name: "q", value: query), URLQueryItem(name: "limit", value: "25")]
-        if let after {
-            queryItems.append(URLQueryItem(name: "after", value: after))
-        }
-        let response: Page<UserSearchResult> = try await client.send(
-            Endpoint(.GET, path: "/api/v1/users", queryItems: queryItems)
-        )
+        let response: Page<UserSearchResult> = try await client.nativeSearchUsers(query: query, after: after, limit: 25)
         let rows = response.results.enumerated().map { index, user in
             usersBrowseRow(user, index: index)
         }

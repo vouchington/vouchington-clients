@@ -284,7 +284,7 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
         )
     }
 
-    func testBookmarkCollectionMappingsCoverCollectionKindsAndQueryItems() throws {
+    func testBookmarkCollectionMappingsCoverCollectionKindsAndQueryItems() async throws {
         let cases: [(
             path: String,
             endpointPath: String,
@@ -352,6 +352,7 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
             )
         ]
 
+        let client = try makeClient()
         for testCase in cases {
             let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: testCase.path))
             let viewModel = try NativeRouteSurfaceViewModel(
@@ -361,10 +362,17 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
             )
             let collection = try XCTUnwrap(viewModel.bookmarkCollection(for: "user-1"))
 
-            XCTAssertEqual(collection.endpoint.path, testCase.endpointPath)
+            CannedFeedURLProtocol.handlers[testCase.endpointPath] = (Data(#"{"results":[]}"#.utf8), 200)
+            let _: NativeGenericListResponse = try await client.nativeBookmarkPage(collection.route, after: nil)
+            let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+
+            XCTAssertEqual(url.path, testCase.endpointPath)
             XCTAssertEqual(String(describing: collection.kind), String(describing: testCase.kind))
             XCTAssertEqual(collection.icon, testCase.icon)
-            XCTAssertEqual(collection.endpoint.queryItems, testCase.queryItems)
+            XCTAssertEqual(
+                URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [],
+                testCase.queryItems
+            )
         }
     }
 
