@@ -79,6 +79,37 @@ final class ModerationReportJudgementRunTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertEqual(requestCount(method: "GET", path: detailPath), 2)
     }
 
+    func testDetailResponseAfterDisappearanceDoesNotConsumeAdmission() async throws {
+        let store = ReportJudgementAdmissionStore()
+        let viewModel = try await loadedStaff(reads: 1, userId: "alice", store: store)
+        stubAdmission(ModerationReportsTestFixtures.judgement)
+        CannedFeedURLProtocol.handlers[runPath(admittedRunId)] = (
+            ApiFixtureLoader.data("native.moderation.report-judgement-run.succeeded"), 200
+        )
+        CannedFeedURLProtocol.handlers[detailPath] = try (
+            savedDetail(judgementId: "00000000-0000-7000-8000-000000000304"),
+            200
+        )
+        CannedFeedURLProtocol.suspendResponse(path: detailPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: detailPath) }
+        let requested = CannedFeedURLProtocol.requestBarrier(path: detailPath, method: "GET")
+        let rerun = Task { await viewModel.perform(.rerunJudgement, reportId: reportId) }
+        _ = try await requested.wait()
+        let surface = ModerationReportsSurface(
+            viewModel: viewModel, isSignedIn: true, onNavigate: { _ in }, showSignIn: {}
+        )
+        try surface.inspect().find(ViewType.VStack.self).callOnDisappear()
+        CannedFeedURLProtocol.releaseResponse(path: detailPath)
+        await rerun.value
+
+        XCTAssertNil(viewModel.savedJudgements[reportId])
+        let reopened = try await loadedStaff(reads: 1, userId: "alice", store: store)
+        XCTAssertTrue(reopened.isJudgementPending(reportId))
+        await reopened.refreshPendingJudgement(reportId)
+        XCTAssertFalse(reopened.isJudgementPending(reportId))
+        XCTAssertEqual(requestCount(method: "POST", path: admissionPath), 1)
+    }
+
     func testFailedRunStopsAndSurfacesLocalizedFailure() async throws {
         try await assertEndedRun(status: "failed", key: .nativeSwiftModerationReportsAiJudgementRunFailed)
     }

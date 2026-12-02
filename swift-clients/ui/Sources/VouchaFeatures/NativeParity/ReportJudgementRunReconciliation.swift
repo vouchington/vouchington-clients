@@ -69,6 +69,10 @@ enum ReportJudgementRunReconciliation {
 }
 
 public extension ModerationReportsViewModel {
+    internal func invalidateReportReads() {
+        generation += 1
+    }
+
     func isJudgementPending(_ reportId: String) -> Bool {
         judgementAdmissions.admission(reportId, owner: judgementOwner) != nil
     }

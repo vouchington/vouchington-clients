@@ -81,6 +81,45 @@ public sealed class ModerationReportJudgementRunTests
         request.PathAndQuery == $"/api/v1/reports/{ReportId}"));
   }
 
+  [Fact]
+  public async Task SavedJudgementPublishesOnTheCallingContextAfterAWait()
+  {
+    var detail = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
+    detail["report"]!["entity_id"] = "post-1";
+    detail["judgement"]!["id"] = "00000000-0000-7000-8000-000000000399";
+    var handler = Handler(Fixture("native.moderation.reports.default"),
+        Fixture("native.moderation.report-judgement.default", HttpStatusCode.Accepted),
+        Fixture("native.moderation.report-judgement-run.pending"),
+        new RecordedResponse(SucceededRun), new RecordedResponse(detail.ToJsonString()));
+    var continuePolling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var model = ViewModel(handler, 2, token => continuePolling.Task.WaitAsync(token));
+    await LoadFlat(model);
+    var context = new ReportUiContext();
+    SynchronizationContext? publishedOn = null;
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(ModerationReportsViewModel.StaffReports))
+        publishedOn = SynchronizationContext.Current;
+    };
+
+    var previous = SynchronizationContext.Current;
+    Task<bool> rerun;
+    SynchronizationContext.SetSynchronizationContext(context);
+    try
+    {
+      rerun = model.RerunJudgementAsync(ReportId, TestContext.Current.CancellationToken);
+    }
+    finally
+    {
+      SynchronizationContext.SetSynchronizationContext(previous);
+    }
+    continuePolling.SetResult();
+
+    Assert.True(await rerun.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+    Assert.NotNull(model.SavedJudgement(ReportId));
+    Assert.Same(context, publishedOn);
+  }
+
   [Theory]
   [InlineData("failed")]
   [InlineData("expired")]
@@ -375,4 +414,16 @@ public sealed class ModerationReportJudgementRunTests
       handler.Requests.Where(request =>
           request.Method == HttpMethod.Get &&
           request.PathAndQuery?.Contains("/judgements/", StringComparison.Ordinal) == true).ToArray();
+
+  private sealed class ReportUiContext : SynchronizationContext
+  {
+    public override void Post(SendOrPostCallback callback, object? state) =>
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+          var previous = Current;
+          SetSynchronizationContext(this);
+          try { callback(state); }
+          finally { SetSynchronizationContext(previous); }
+        });
+  }
 }

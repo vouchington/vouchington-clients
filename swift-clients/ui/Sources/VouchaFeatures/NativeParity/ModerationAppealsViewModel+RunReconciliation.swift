@@ -6,11 +6,11 @@ extension ModerationAppealsViewModel {
     func reconcileAIRun(
         for appeal: ModerationAppeal,
         admission: AppealAIRerunAdmissionStore.Admission,
+        revision: (list: Int, detail: Int),
         client: APIClient
     ) async throws {
-        let revision = loadRevision
         func isCurrent() -> Bool {
-            !Task.isCancelled && revision == loadRevision && selectedStatus == .pending
+            !Task.isCancelled && revision == (loadRevision, detailRevision) && selectedStatus == .pending
                 && appeals.contains(where: { $0.id == appeal.id })
                 && admissionStore.admission(appeal.id, for: admissionOwner)?.token == admission.token
         }

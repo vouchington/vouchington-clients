@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
@@ -67,6 +68,36 @@ public sealed class ReportJudgementPendingPageTests
     Assert.Contains(labels, text => text is not null && text.Contains(service.Saved.InternalResponse, StringComparison.Ordinal));
   }
 
+  [Fact]
+  public async Task DisappearingPageDoesNotConsumeTheHeldSavedJudgement()
+  {
+    var cancellation = TestContext.Current.CancellationToken;
+    var service = new Service(success: true, holdDetail: true);
+    using var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]),
+        judgementRunReads: 1, judgementRunDelay: _ => Task.CompletedTask);
+    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
+        ModerationReportSort.CreatedAtDesc, cancellation);
+    UiCopy.UseLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+
+    Buttons(page, "Re-run judgement").First().SendClicked();
+    await service.DetailRequested.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+    typeof(ModerationReportsPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+        .Invoke(page, null);
+    service.ReleaseDetail();
+    await PageTestWait.WaitUntilAsync(() => !model.IsQueueMutationRunning);
+
+    Assert.True(model.IsJudgementPending(service.ReportId));
+    Assert.Null(model.SavedJudgement(service.ReportId));
+    Buttons(page, "Refresh").Single().SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.IsJudgementPending(service.ReportId));
+    Assert.Equal(1, service.Posts);
+  }
+
   private static IEnumerable<Button> Buttons(Page page, string text) =>
       VisualTreeElements.Descendants<Button>(page).Where(button => button.Text == text);
 
@@ -75,11 +106,14 @@ public sealed class ReportJudgementPendingPageTests
     private readonly StaffFlatModerationReportsResponse reports;
     private readonly bool success;
     private readonly ModerationReportDetailResponse detail;
+    private readonly TaskCompletionSource<ModerationReportDetailResponse>? heldDetail;
+    public TaskCompletionSource DetailRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public ModerationReportDetailJudgement Saved => detail.Judgement!;
 
-    public Service(bool success = false)
+    public Service(bool success = false, bool holdDetail = false)
     {
       this.success = success;
+      if (holdDetail) heldDetail = new(TaskCreationOptions.RunContinuationsAsynchronously);
       var saved = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-detail.saved"))!;
       var run = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.report-judgement-run.succeeded"))!;
       saved["judgement"]!["id"] = run["judgement_id"]!.GetValue<string>();
@@ -94,8 +128,12 @@ public sealed class ReportJudgementPendingPageTests
     public int Reads { get; private set; }
     public override Task<StaffFlatModerationReportsResponse> FetchStaffReportsAsync(string? status = "pending", string? sort = null,
         string? after = null, int limit = 25, CancellationToken cancellationToken = default) => Task.FromResult(reports);
-    public override Task<ModerationReportDetailResponse> GetReportAsync(string reportId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(detail);
+    public override Task<ModerationReportDetailResponse> GetReportAsync(string reportId, CancellationToken cancellationToken = default)
+    {
+      DetailRequested.TrySetResult();
+      return heldDetail?.Task ?? Task.FromResult(detail);
+    }
+    public void ReleaseDetail() => heldDetail?.TrySetResult(detail);
     public override Task<ModerationReportJudgementResponse> RerunReportJudgementAsync(string reportId, CancellationToken cancellationToken = default)
     {
       Posts++;
