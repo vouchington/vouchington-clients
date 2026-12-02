@@ -60,7 +60,6 @@ const assertCancellationGate = block => {
 describe('cancellation-aware native reporting', () => {
   for (const [name, workflow] of [
     ['test-swift-android-cookie', android],
-    ['native-dto-fixture-parity', native],
     ['tests', native],
     ['dotnet-apps-gate', dotnetApps],
     ['validate', validate],
@@ -78,14 +77,32 @@ describe('cancellation-aware native reporting', () => {
     })
   }
 
-  it('DTO advisory reports missing outcomes and genuine fixture failures', () => {
-    const script = command(jobBlock(native, 'native-dto-fixture-parity'))
-    const env = { DOTNET_OUTCOME: 'success', SWIFT_OUTCOME: 'success' }
-    assert.equal(execute(script, env), 0)
-    for (const key of Object.keys(env)) {
-      for (const result of ['failure', 'skipped', 'cancelled', '']) {
-        assert.notEqual(execute(script, { ...env, [key]: result }), 0)
-      }
+  it('DTO advisory reports actual failures and skips incomplete outcomes', () => {
+    const block = jobBlock(native, 'native-dto-fixture-parity')
+    const script = command(block)
+    const guard = block.match(/^    if: (.+)$/mu)?.[1]
+    assert.ok(guard)
+    assert.ok(
+      guard.startsWith(
+        "${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' && (",
+      ),
+    )
+    for (const outcome of [
+      'needs.dotnet-portable.outputs.dto-fixture-parity-outcome',
+      'needs.test-swift-core.outputs.dto-fixture-parity-outcome',
+    ]) {
+      assert.ok(guard.includes(`${outcome} == 'failure'`))
+      assert.ok(guard.includes(`${outcome} == 'success'`))
+    }
+    for (const [dotnet, swift, expected] of [
+      ['success', 'success', 0],
+      ['failure', '', 1],
+      ['', 'failure', 1],
+      ['success', 'failure', 1],
+      ['', '', 0],
+      ['success', 'skipped', 0],
+    ]) {
+      assert.equal(execute(script, { DOTNET_OUTCOME: dotnet, SWIFT_OUTCOME: swift }), expected)
     }
   })
 

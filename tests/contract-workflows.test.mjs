@@ -493,7 +493,7 @@ describe('native contract workflow boundary', () => {
       'Swift parity must not rebuild the test bundle before coverage export',
     )
     assert.match(parityJob, /name: Native DTO fixture parity \(advisory\)/u)
-    assert.match(parityJob, /Report missing native DTO fields/u)
+    assert.match(parityJob, /Report native DTO parity results/u)
     assert.doesNotMatch(testsJob, /native-dto-fixture-parity/u)
   })
 })

@@ -20,9 +20,9 @@ Only `contracts/vouchington.json` may describe inputs from `vouchington/vouching
   a wrong SHA or missing path.
 
 A producer change that affects shared API fixtures or native localization lands in Vouchington
-first; the paired client change is a one-line `commit` bump to that merged main commit. Until it
-merges, keep the client pull request draft and dependency-blocked (CI rejects a pin that is not
-reachable from producer `main`).
+first; follow the [contract publication order](docs/contracts.md#bumping-the-pin) for pending
+claims and paired client changes. Until it merges, keep the client pull request draft and
+dependency-blocked (CI rejects a pin that is not reachable from producer `main`).
 
 ## Quality and changed-file tests
 

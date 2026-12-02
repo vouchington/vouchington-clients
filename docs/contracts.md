@@ -43,8 +43,15 @@ byte-for-byte. It never writes this repository.
 
 ## Bumping the pin
 
-A change that needs a new producer contract lands in Vouchington first. Then the paired client
-change is a one-line pin bump:
+A change that needs a new producer contract lands in Vouchington first. Producer changes alone do
+not affect clients, which use their immutable pin. If a declared native localization consumer has
+not landed on client `main`, mark the claim `pending: true` in the producer. Clear `pending`
+upstream once every declared consumer has a product reference on client `main`. This
+prevents strict unused-claim validation from failing while the consumer is being published.
+
+After the producer change merges, update the pin in the same client pull request as the matching
+product references when needed. A pin-only change can fail strict validation if it precedes those
+references:
 
 ```sh
 gh api repos/vouchington/vouchington/commits/main --jq .sha   # edit "commit" in contracts/vouchington.json
