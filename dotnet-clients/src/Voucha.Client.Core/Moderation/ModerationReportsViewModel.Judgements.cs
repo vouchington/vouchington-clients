@@ -18,6 +18,7 @@ public sealed partial class ModerationReportsViewModel
   {
     var origin = FindStaffReport(reportId);
     if (!IsStaff || origin is null || IsQueueInteractionBlocked) return false;
+    cancellationToken.ThrowIfCancellationRequested();
     var revision = generation;
     if (judgementOwner is null)
     {
@@ -31,7 +32,8 @@ public sealed partial class ModerationReportsViewModel
       ModerationReportJudgementResponse admission;
       try
       {
-        admission = await service.RerunReportJudgementAsync(reportId, cancellationToken).ConfigureAwait(true);
+        // Keep the acknowledgement recoverable when the page stops waiting for reads.
+        admission = await service.RerunReportJudgementAsync(reportId, CancellationToken.None).ConfigureAwait(true);
       }
       catch (HttpRequestException error) when (error.StatusCode is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError &&
           error.StatusCode != HttpStatusCode.RequestTimeout)
