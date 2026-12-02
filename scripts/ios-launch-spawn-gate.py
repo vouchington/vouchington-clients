@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Install and spawn the iOS launch-smoke app, then stop it, with a budget per operation."""
+"""Clean-install and spawn the iOS launch-smoke app, then stop it within bounded deadlines."""
 
 import os
 import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Optional, Union
 
-# Install and launch share one budget; p95 is 52 s and 78 s, and a gate that runs past it
-# still lets xcodebuild start.
+# Uninstall, install, and launch share one budget. Install and launch had p95 of 52 s and
+# 78 s. An unfinished uninstall blocks xcodebuild because it may still remove the app.
 BUDGET_SECONDS = 150
 # `simctl terminate` has its own budget. Measured over 140 passing gates it takes p50 4 s,
 # p95 37 s, max 104 s; when it hangs it does not return, so 60 s separates the two.
@@ -40,6 +41,13 @@ def run(args: list[str], deadline: float, *, check: bool) -> subprocess.Complete
     )
 
 
+def stderr_detail(stderr: Optional[Union[str, bytes]]) -> str:
+    # TimeoutExpired carries bytes even with text=True.
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode(errors="replace")
+    return (stderr or "").strip() or "no stderr"
+
+
 def app_alive(pid: int) -> bool:
     """Whether the host process behind `simctl launch` still exists; any doubt counts as alive."""
     if pid <= 1:
@@ -67,23 +75,17 @@ def reset_app(simulator_id: str, app: str) -> bool:
             run(args, deadline, check=True)
         except subprocess.TimeoutExpired as error:
             elapsed = time.monotonic() - started
-            # TimeoutExpired carries bytes even with text=True.
-            captured = error.stderr or b""
-            if isinstance(captured, bytes):
-                captured = captured.decode(errors="replace")
-            detail = captured.strip() or "no stderr"
             print(
                 f"::warning::spawn-gate reset {step} timed out after {elapsed:.0f}s "
-                f"of the {RECOVERY_SECONDS}s budget: {detail}",
+                f"of the {RECOVERY_SECONDS}s budget: {stderr_detail(error.stderr)}",
                 flush=True,
             )
             return False
         except subprocess.CalledProcessError as error:
             elapsed = time.monotonic() - started
-            detail = (error.stderr or "").strip() or "no stderr"
             print(
                 f"::warning::spawn-gate reset {step} failed exit={error.returncode} "
-                f"after {elapsed:.0f}s: {detail}",
+                f"after {elapsed:.0f}s: {stderr_detail(error.stderr)}",
                 flush=True,
             )
             return False
@@ -97,9 +99,8 @@ def main() -> int:
         return 2
     simulator_id, app = sys.argv[1], sys.argv[2]
     deadline = time.monotonic() + BUDGET_SECONDS
+    step = "bundle ID check"
     try:
-        log("install")
-        run(["xcrun", "simctl", "install", simulator_id, app], deadline, check=True)
         bundle_id = run(
             [
                 "/usr/libexec/PlistBuddy",
@@ -116,7 +117,14 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        log("launch")
+        step = "uninstall"
+        log(step)
+        run(["xcrun", "simctl", "uninstall", simulator_id, bundle_id], deadline, check=True)
+        step = "install"
+        log(step)
+        run(["xcrun", "simctl", "install", simulator_id, app], deadline, check=True)
+        step = "launch"
+        log(step)
         launched = run(
             ["xcrun", "simctl", "launch", simulator_id, bundle_id],
             deadline,
@@ -151,9 +159,17 @@ def main() -> int:
                 )
                 return 1
         log("stopped")
-    except subprocess.TimeoutExpired:
-        print("::warning::Spawn gate exceeded 150s; continuing to xcodebuild", file=sys.stderr)
-        return 0
+    except subprocess.TimeoutExpired as error:
+        detail = stderr_detail(error.stderr)
+        if step in ("install", "launch"):
+            print(
+                f"::warning::Spawn gate exceeded {BUDGET_SECONDS}s; continuing to xcodebuild "
+                f"after {step} timed out: {detail}",
+                file=sys.stderr,
+            )
+            return 0
+        print(f"::error::spawn-gate {step} exhausted the {BUDGET_SECONDS}s budget: {detail}", file=sys.stderr)
+        return 1
     except subprocess.CalledProcessError as error:
         if error.stdout:
             print(error.stdout, end="")

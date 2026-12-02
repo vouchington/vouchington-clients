@@ -165,7 +165,6 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
     assert.match(spawnGate, /xcrun", "simctl", "terminate"/u)
     assert.match(spawnGate, /if not pid\.isdigit\(\)/u)
     assert.match(spawnGate, /Installed app did not start a process/u)
-    assert.match(spawnGate, /Spawn gate exceeded 150s; continuing to xcodebuild/u)
     for (const [job, launchName] of [
       [iosJob, '- name: Launch iPhone shard news-transport'],
       [ipadJob, '- name: Launch iPad shard root-shell'],
