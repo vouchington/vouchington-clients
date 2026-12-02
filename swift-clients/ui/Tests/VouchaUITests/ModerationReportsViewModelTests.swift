@@ -1,6 +1,7 @@
 import Foundation
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -423,8 +424,7 @@ final class ModerationReportsViewModelTests: NativeRouteSurfaceViewModelTestCase
             ]
         )
         let reports = try JSONDecoder.vouchaFixtureDecoder.decode(
-            StaffFlatModerationReportsResponse.self,
-            from: data
+            StaffFlatModerationReportsResponse.self, from: data
         ).reports
         let byId = Dictionary(uniqueKeysWithValues: reports.map { ($0.id, $0) })
         let resolvingActions: [ModerationReportAction] = [

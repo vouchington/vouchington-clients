@@ -1,5 +1,6 @@
 import VouchaAPI
 @testable import VouchaFeatures
+import VouchaTestSupport
 import XCTest
 
 @MainActor

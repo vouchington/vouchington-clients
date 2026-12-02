@@ -42,11 +42,6 @@ struct AppLaunchContent: View {
     }
 
     #if DEBUG
-        private static var isUITestingFixtureEnabled: Bool {
-            ProcessInfo.processInfo.arguments.contains(fediverseUITestingArgument)
-                || isNotificationSettingsFixtureEnabled
-        }
-
         private static var isNotificationSettingsFixtureEnabled: Bool {
             ProcessInfo.processInfo.arguments.contains(notificationSettingsUITestingArgument)
         }

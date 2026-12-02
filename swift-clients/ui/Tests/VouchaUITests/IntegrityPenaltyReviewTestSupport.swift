@@ -2,6 +2,7 @@ import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 
 @MainActor
 enum IntegrityPenaltyReviewTestSupport {

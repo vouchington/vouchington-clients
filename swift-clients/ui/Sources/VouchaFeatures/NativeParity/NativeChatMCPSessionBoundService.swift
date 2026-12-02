@@ -93,7 +93,7 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
         }
         let currentAccountId = currentAccountId
         let tokens = MemberMCPSessionTokenSource(
-            client: apiClient, app: app, resource: siteOrigin.appendingPathComponent("api/v1/mcp"),
+            client: apiClient, app: app, resource: MemberMCPClient.resourceURL(siteOrigin: siteOrigin),
             isCurrent: { await MainActor.run { currentAccountId() == accountId } }
         )
         let client = try MemberMCPClient(siteOrigin: siteOrigin, protocolClasses: protocolClasses)

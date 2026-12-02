@@ -9,7 +9,6 @@ files:
 ignores:
   - "swift-clients/apps/shared-app/AppLaunchContent.swift" # baseline: DEBUG-only launch modes select app integration test fixtures.
   - "swift-clients/apps/shared-app/FeedFlowUITestingFixture.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
-  - "swift-clients/core/Sources/VouchaAPI/ApiFixtureJSONDecoder.swift" # baseline: Existing fixture decoder is exposed by the production package until relocation (#823).
   - "swift-clients/core/Sources/VouchaModels/FixtureCoverageModels.swift" # baseline: FixtureReference is also a production API list result used by feed and hostname models.
 rule:
   any:

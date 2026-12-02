@@ -5,6 +5,7 @@ import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -142,15 +143,13 @@ final class NativeTopicLogoLocalPreviewTests: NativeRouteSurfaceViewModelTestCas
         imageBaseURL: URL,
         uploadState: NativeTopicImageFieldUploadState
     ) throws -> NativeTopicImageField {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [CannedFeedURLProtocol.self]
-        return try NativeTopicImageField(
+        try NativeTopicImageField(
             title: .nativeSwiftTopicManagementFieldsLogoImage,
             previewWidth: 64,
             imageId: imageId,
             placement: placement,
             client: makeClient(),
-            uploadSession: URLSession(configuration: configuration),
+            uploadProtocolClasses: [CannedFeedURLProtocol.self],
             imageBaseURL: imageBaseURL,
             uploadState: uploadState
         )

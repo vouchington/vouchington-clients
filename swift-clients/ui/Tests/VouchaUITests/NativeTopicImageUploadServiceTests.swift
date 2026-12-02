@@ -30,15 +30,12 @@ final class NativeTopicImageUploadServiceTests: XCTestCase {
 
     func testUploadsAndCompletesImage() async throws {
         configureSuccessfulUpload()
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [TopicImageUploadURLProtocol.self]
-        let session = URLSession(configuration: configuration)
         let imageURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("topic-image.png")
         try Data([0x89, 0x50, 0x4E, 0x47]).write(to: imageURL)
         defer { try? FileManager.default.removeItem(at: imageURL) }
         let service = try NativeTopicImageUploadService(
             client: makeUploadClient(),
-            session: session,
+            uploadProtocolClasses: [TopicImageUploadURLProtocol.self],
             uploadStatePollDelayNanoseconds: 0
         )
 
@@ -113,11 +110,9 @@ final class NativeTopicImageUploadServiceTests: XCTestCase {
             200
         )
         TopicImageUploadURLProtocol.handlers["/upload"] = (Data("{}".utf8), 500)
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [TopicImageUploadURLProtocol.self]
         let failingService = try NativeTopicImageUploadService(
             client: makeUploadClient(),
-            session: URLSession(configuration: configuration)
+            uploadProtocolClasses: [TopicImageUploadURLProtocol.self]
         )
 
         do {
@@ -151,7 +146,7 @@ final class NativeTopicImageUploadServiceTests: XCTestCase {
         )
         let blockedService = try NativeTopicImageUploadService(
             client: makeUploadClient(),
-            session: URLSession(configuration: configuration),
+            uploadProtocolClasses: [TopicImageUploadURLProtocol.self],
             maxUploadStatePolls: 1,
             uploadStatePollDelayNanoseconds: 0
         )

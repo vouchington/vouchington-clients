@@ -1,6 +1,7 @@
 import Foundation
 @testable import VouchaAPI
 @testable import VouchaPersistence
+import VouchaTestSupport
 import XCTest
 
 final class DynamicConfigTests: XCTestCase {

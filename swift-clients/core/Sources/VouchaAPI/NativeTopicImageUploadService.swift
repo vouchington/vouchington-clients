@@ -1,28 +1,34 @@
 import Foundation
-import VouchaAPI
+#if !canImport(Darwin)
+    import FoundationNetworking
+#endif
 import VouchaCore
 import VouchaModels
 
-struct NativeTopicImageUploadService {
+public struct NativeTopicImageUploadService {
     private static let maximumUploadBytes = 50 * 1_024 * 1_024
     let client: APIClient?
     let session: URLSession
     let maxUploadStatePolls: Int
     let uploadStatePollDelayNanoseconds: UInt64
 
-    init(
+    public init(
         client: APIClient?,
-        session: URLSession = .shared,
+        uploadProtocolClasses: [AnyClass]? = nil,
         maxUploadStatePolls: Int = 15,
         uploadStatePollDelayNanoseconds: UInt64 = 2_000_000_000
     ) {
         self.client = client
-        self.session = session
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        if let uploadProtocolClasses { configuration.protocolClasses = uploadProtocolClasses }
+        session = URLSession(configuration: configuration)
         self.maxUploadStatePolls = maxUploadStatePolls
         self.uploadStatePollDelayNanoseconds = uploadStatePollDelayNanoseconds
     }
 
-    func uploadImage(data: Data, contentType: String) async throws -> String {
+    public func uploadImage(data: Data, contentType: String) async throws -> String {
         guard let client else {
             throw VouchaError.api(statusCode: 0, preconditionCode: nil)
         }
@@ -33,17 +39,10 @@ struct NativeTopicImageUploadService {
             .imageUploadUrl(contentType: contentType, contentLength: data.count)
         )
         let upload = uploadEnvelope.upload
-        let uploadURL = upload.uploadUrl
-        try ImageUploadService.validateUploadURL(uploadURL)
-
-        var request = URLRequest(url: uploadURL)
-        request.httpMethod = "PUT"
-        request.setValue(upload.contentType, forHTTPHeaderField: "Content-Type")
-
-        let (_, response) = try await session.upload(for: request, from: data)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200 ..< 300).contains(status) else {
-            throw VouchaError.api(statusCode: status, preconditionCode: nil)
+        do {
+            try await ImageUploadService.upload(data: data, to: upload, session: session)
+        } catch let ImageUploadServiceError.uploadFailed(statusCode) {
+            throw VouchaError.api(statusCode: statusCode, preconditionCode: nil)
         }
 
         let completed: ImageUploadCompletionResponse = try await client

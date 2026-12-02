@@ -1,5 +1,6 @@
 @testable import VouchaAPI
 @testable import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class UserTagEndpointTests: XCTestCase {

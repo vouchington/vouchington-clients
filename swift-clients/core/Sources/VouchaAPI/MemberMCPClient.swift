@@ -17,6 +17,18 @@ public actor MemberMCPClient {
         case closed
     }
 
+    public static func resourceURL(siteOrigin: URL) -> URL {
+        siteOrigin.appendingPathComponent("api/v1/mcp")
+    }
+
+    public static func clientID(siteOrigin: URL, app: MemberMCPApp) -> URL {
+        siteOrigin.appendingPathComponent("api/v1/oauth/native-clients/\(app.rawValue)")
+    }
+
+    public static func redirectURI(siteOrigin: URL, app: MemberMCPApp) -> URL {
+        siteOrigin.appendingPathComponent("oauth/native/\(app.rawValue)/callback")
+    }
+
     let endpoint: URL
     let configuration: URLSessionConfiguration
     let responseTimeout: TimeInterval
@@ -40,7 +52,7 @@ public actor MemberMCPClient {
               origin?.path.isEmpty == true || origin?.path == "/"
         else { throw Failure.invalidOrigin }
         guard responseTimeout.isFinite, responseTimeout > 0 else { throw Failure.invalidResponse }
-        endpoint = siteOrigin.appendingPathComponent("api/v1/mcp")
+        endpoint = Self.resourceURL(siteOrigin: siteOrigin)
         self.responseTimeout = responseTimeout
         retryCooldown = MemberMCPRetryCooldown(uptime: retryUptime, date: retryDate)
         let config = URLSessionConfiguration.ephemeral
