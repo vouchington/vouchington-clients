@@ -31,6 +31,7 @@ public actor MemberMCPSessionTokenSource {
         client: APIClient,
         app: MemberMCPApp,
         resource: URL,
+        expectedSessionEpoch: UInt64? = nil,
         isCurrent: @escaping @Sendable () async -> Bool = { true },
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -38,7 +39,7 @@ public actor MemberMCPSessionTokenSource {
         self.app = app
         self.resource = resource
         self.isCurrent = isCurrent
-        sessionEpoch = client.sessionEpoch
+        sessionEpoch = expectedSessionEpoch ?? client.sessionEpoch
         self.now = now
     }
 

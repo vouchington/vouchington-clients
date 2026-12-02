@@ -224,6 +224,7 @@ final class MemberMCPSessionTokenSourceTests: XCTestCase {
             cookieStorage: IsolatedHTTPCookieStorage.make(), protocolClasses: [SessionMCPMintProtocol.self]
         )
         let original = source(client: client)
+        let originalEpoch = client.sessionEpoch
         _ = try await original.accessToken()
 
         client.fenceSessionRequests()
@@ -231,6 +232,10 @@ final class MemberMCPSessionTokenSourceTests: XCTestCase {
         await assertNotAuthorized { _ = try await original.accessToken() }
         let dropped = await original.clear()
         XCTAssertNil(dropped)
+        let stale = MemberMCPSessionTokenSource(
+            client: client, app: .macos, resource: resource, expectedSessionEpoch: originalEpoch
+        )
+        await assertNotAuthorized { _ = try await stale.accessToken() }
         let replacement = try await source(client: client).accessToken()
         XCTAssertEqual(replacement, "token-2")
         XCTAssertEqual(SessionMCPMintProtocol.seen(host: host).count, 2)
