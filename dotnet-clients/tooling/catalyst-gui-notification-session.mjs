@@ -136,6 +136,7 @@ export async function assertNotificationControls(request, sessionId, options = {
       // Resolve only the first matching button. Extra all-elements and
       // displayed queries on the open MAUI sheet exhausted the hosted step.
       const done = await find("amType == 'XCUIElementTypeButton' AND label == 'Done'", null, 'predicate string')
+      assert.equal((await report()).patches.length, patchCount, `${field} saved before picker confirmation`)
       await click(done)
     })
     await waitControls()

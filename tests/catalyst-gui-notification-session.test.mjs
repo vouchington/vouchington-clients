@@ -63,6 +63,11 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
       assert.ok(session.calls[next + 2].url.endsWith('/picker-done/click'))
     }
   })
+  it('rejects a save caused by scrolling before clicking Done', async () => {
+    const session = nativeSession({ persistWhileScrolling: true })
+    await assert.rejects(session.run(), /news saved before picker confirmation/u)
+    assert.ok(!session.calls.some(call => call.url.endsWith('/picker-done/click')))
+  })
   for (const [fault, message] of [
     [{ stale: true }, /stale element reference/u],
     [{ unsupported: true }, /Mac2 unknown command/u],

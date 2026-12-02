@@ -30,12 +30,12 @@ ten checks under `issue-60-hosted-controls-and-accessibility-dispatch` and requi
 `manualAcceptanceRequired: true` for remaining assistive-technology acceptance. Missing prerequisites,
 wrong values, duplicate PATCHes or announcements, and deadline overruns fail the existing lane.
 
-In [run 46825620440](https://github.com/vouchington/vouchington-clients/actions/runs/46825620440),
-Return left the picker sheet open after the news-digest PATCH. The driver now resolves the native
-wheel once, scrolls to the next choice, resolves the first matching Done button, and clicks it.
-The persisted PATCH and the settled controls are required before the next gesture. Earlier
-all-elements and displayed calls repeatedly re-snapshotted the open sheet in
-[run 43181942430](https://github.com/vouchington/vouchington-clients/actions/runs/43181942430).
+In [run 46828667714](https://github.com/vouchington/vouchington-clients/actions/runs/46828667714),
+scrolling the news-digest wheel saved the selection while the sheet was still open. XCTest located
+Done, then timed out resolving the button for the click. On Mac Catalyst, the four notification
+pickers now use MAUI's `WhenFinished` update mode to keep scrolling from triggering saves. The
+driver resolves the wheel and the first matching Done button, requires zero new PATCHes before
+clicking Done, and waits for the persisted PATCH and settled controls before the next gesture.
 The session keeps the 140-second total and the existing three-minute workflow step limit. The
 mutation phase has a 100-second cap to cover the added controls within that total.
 

@@ -192,6 +192,7 @@ export function nativeSession(fault = {}, fixture = {}) {
           deltaY: pickers[editor.control][2],
         })
         editor.scrolled = true
+        if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
         return { value: null }
       }
       if (body.script === 'macos: keys') {
