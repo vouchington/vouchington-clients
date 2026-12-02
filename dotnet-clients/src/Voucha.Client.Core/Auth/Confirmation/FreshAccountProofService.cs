@@ -12,7 +12,7 @@ public interface IReAuthProviderAssertion
 public interface IFreshAccountProofService
 {
   Task<ReAuthMethodsResponse> DiscoverAsync(CancellationToken cancellationToken);
-  Task RequestEmailAsync(CancellationToken cancellationToken);
+  Task<EmailCodeSendResult> RequestEmailAsync(CancellationToken cancellationToken);
   Task<string> VerifyCodeAsync(bool email, string code, CancellationToken cancellationToken);
   Task<ConfirmationPasskeyPage> FetchPasskeysAsync(string? after, CancellationToken cancellationToken);
   Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken);
@@ -38,8 +38,8 @@ public sealed class FreshAccountProofService(
   public Task<ReAuthMethodsResponse> DiscoverAsync(CancellationToken cancellationToken) =>
       client.SendAsync<ReAuthMethodsResponse>(VouchaApiEndpoints.ReAuthMethods(), cancellationToken);
 
-  public Task RequestEmailAsync(CancellationToken cancellationToken) =>
-      client.SendAsync(VouchaApiEndpoints.RequestReAuthEmailToken(), cancellationToken);
+  public Task<EmailCodeSendResult> RequestEmailAsync(CancellationToken cancellationToken) =>
+      client.RequestReAuthEmailCodeAsync(cancellationToken);
 
   public async Task<string> VerifyCodeAsync(bool email, string code, CancellationToken cancellationToken) =>
       (await client.SendAsync<ReAuthTokenResponse>(email
