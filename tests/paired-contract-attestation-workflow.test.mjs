@@ -163,6 +163,14 @@ it('keeps native test execution opt-in, isolated, and informational', async () =
   assert.match(linux, /working-directory: clients-candidate[\s\S]*mise exec -- dotnet test/u)
   assert.match(macSwift, /client-root: clients-candidate[\s\S]*tool: swift/u)
   assert.match(macSwift, /working-directory: clients-candidate[\s\S]*mise exec swift/u)
+  for (const block of [linux, macSwift]) {
+    assert.match(block, /^    env:\n      MISE_CEILING_PATHS: \$\{\{ github\.workspace \}\}/mu)
+  }
+  const materializeSkip = stepBlock(
+    android,
+    'Install checksummed Skip Android SDK for the candidate build',
+  )
+  assert.match(materializeSkip, /MISE_CEILING_PATHS: \$\{\{ github\.workspace \}\}/u)
   assert.match(macSwift, /swift-clients\/core/u)
   assert.match(workflow, /INPUT_NATIVE_TEST_PROFILE: \$\{\{ inputs\.native_test_profile \}\}/u)
   assert.match(workflow, /NATIVE_TEST_PROFILE: \$\{\{ inputs\.native_test_profile \}\}/u)

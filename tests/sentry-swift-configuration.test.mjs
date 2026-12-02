@@ -82,7 +82,7 @@ describe('Swift Sentry configuration', () => {
       assert.match(app, /startIfConfigured\(\)[\s\S]*ViewModelFactory\.makeDefault\(\)/u)
     }
     const inventory = await readFile(
-      join(root, 'docs/development/apple-privacy-inventory.md'),
+      join(root, 'docs/development/apple-privacy-inventory-details.md'),
       'utf8',
     )
     assert.match(inventory, /NSPrivacyCollectedDataTypeCrashData/u)

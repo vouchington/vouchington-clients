@@ -24,7 +24,7 @@ with the app's manifest or assume that its default linkage describes the configu
 app integration. The app explicitly declares `NSPrivacyCollectedDataTypeCrashData` and
 `NSPrivacyCollectedDataTypePerformanceData` as linked because it
 adds the opaque account ID. Effective linkage of the SDK's other diagnostics remains
-part of the release-owner review below.
+part of the [release-owner's open decisions](apple-privacy-inventory.md#open-decisions).
 [Pinned Sentry SDK release](https://github.com/getsentry/sentry-cocoa/releases/tag/9.31.0).
 
 `SentryAppSupport.swift` and `SentryLaunchPlan.swift` start Sentry only with a valid

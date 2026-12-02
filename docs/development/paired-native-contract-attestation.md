@@ -67,7 +67,9 @@ job install toolchains from the exact candidate's pinned configuration. The Andr
 the workflow's fixed Swift 6.3.3 host compiler and pinned Skip Swift 6.4.2 Android SDK/NDK target.
 The Swift Core and Android build jobs check out trusted workflow code at the workspace root
 to load the local toolchain action. The exact reviewed clients merge checkout stays under
-`clients-candidate`. Candidate test jobs have no GitHub token or secrets, do not persist
+`clients-candidate`. Candidate-scoped mise commands stop their configuration search at the
+workspace boundary so they cannot inherit the trusted checkout's pins. Candidate test jobs
+have no GitHub token or secrets, do not persist
 checkout credentials, and share no dependency cache.
 
 Each native execution job uploads an untrusted, short-lived artifact. A separate trusted finalizer
