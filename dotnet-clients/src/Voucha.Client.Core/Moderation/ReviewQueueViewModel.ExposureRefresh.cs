@@ -5,20 +5,17 @@ public sealed partial class ReviewQueueViewModel
   private readonly object exposureRefreshSync = new();
   private Task exposureRefreshSettlement = Task.CompletedTask;
 
-  private Task QueueExposureRefreshAsync(
-      bool scheduleCooldownRefresh,
-      CancellationToken cancellationToken)
+  private Task QueueExposureRefreshAsync(CancellationToken cancellationToken, bool isCooldownRefresh = false)
   {
     if (exposureService is null) return Task.CompletedTask;
     var requestedLifecycleVersion = Volatile.Read(ref exposureLifecycleVersion);
     lock (exposureRefreshSync)
     {
-      var retryOnlyIfStale = !exposureRefreshSettlement.IsCompleted;
+      var retryOnlyIfStale = !isCooldownRefresh && !exposureRefreshSettlement.IsCompleted;
       exposureRefreshSettlement = RunQueuedExposureRefreshAsync(
           exposureRefreshSettlement,
           requestedLifecycleVersion,
           retryOnlyIfStale,
-          scheduleCooldownRefresh,
           cancellationToken);
       return exposureRefreshSettlement;
     }
@@ -28,7 +25,6 @@ public sealed partial class ReviewQueueViewModel
       Task precedingRefresh,
       long requestedLifecycleVersion,
       bool retryOnlyIfStale,
-      bool scheduleCooldownRefresh,
       CancellationToken cancellationToken)
   {
     await precedingRefresh.ConfigureAwait(true);
@@ -38,6 +34,6 @@ public sealed partial class ReviewQueueViewModel
     {
       return;
     }
-    await FetchExposureAsync(scheduleCooldownRefresh, cancellationToken).ConfigureAwait(true);
+    await FetchExposureAsync(cancellationToken).ConfigureAwait(true);
   }
 }
