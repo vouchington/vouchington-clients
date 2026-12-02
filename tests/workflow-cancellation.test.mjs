@@ -81,19 +81,16 @@ describe('cancellation-aware native reporting', () => {
     const block = jobBlock(native, 'native-dto-fixture-parity')
     const script = command(block)
     const guard = block.match(/^    if: (.+)$/mu)?.[1]
-    assert.ok(guard)
-    assert.ok(
-      guard.startsWith(
-        "${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' && (",
-      ),
+    const dotnetOutcome = 'needs.dotnet-portable.outputs.dto-fixture-parity-outcome'
+    const swiftOutcome = 'needs.test-swift-core.outputs.dto-fixture-parity-outcome'
+    assert.equal(
+      guard,
+      [
+        "${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' &&",
+        `(${dotnetOutcome} == 'failure' || ${swiftOutcome} == 'failure' ||`,
+        `(${dotnetOutcome} == 'success' && ${swiftOutcome} == 'success')) }}`,
+      ].join(' '),
     )
-    for (const outcome of [
-      'needs.dotnet-portable.outputs.dto-fixture-parity-outcome',
-      'needs.test-swift-core.outputs.dto-fixture-parity-outcome',
-    ]) {
-      assert.ok(guard.includes(`${outcome} == 'failure'`))
-      assert.ok(guard.includes(`${outcome} == 'success'`))
-    }
     for (const [dotnet, swift, expected] of [
       ['success', 'success', 0],
       ['failure', '', 1],
