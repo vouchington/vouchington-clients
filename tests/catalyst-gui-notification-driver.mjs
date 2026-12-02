@@ -107,9 +107,16 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (path === '/element') {
       assert.equal(method, 'POST')
       if (editor) {
-        assert.deepEqual(body, { using: 'class name', value: 'XCUIElementTypePickerWheel' })
         assert.ok(Object.hasOwn(pickers, editor.control))
-        return { value: { ELEMENT: 'picker-wheel' } }
+        if (!editor.scrolled) {
+          assert.deepEqual(body, { using: 'class name', value: 'XCUIElementTypePickerWheel' })
+          return { value: { ELEMENT: 'picker-wheel' } }
+        }
+        assert.deepEqual(body, {
+          using: 'predicate string',
+          value: "amType == 'XCUIElementTypeButton' AND label == 'Done'",
+        })
+        return { value: { ELEMENT: 'picker-done' } }
       }
       assert.equal(body.using, 'accessibility id')
       if (body.value === 'auth-session-label') {
@@ -129,6 +136,12 @@ export function nativeSession(fault = {}, fixture = {}) {
       return { value: { error: 'stale element reference' } }
     if (/^\/element\/identity-\d+\/attribute\/value$/u.test(path))
       return { value: 'Signed in as alice' }
+    if (path === '/element/picker-done/click') {
+      assert.ok(editor?.scrolled)
+      if (!fault.pickerDoesNotConfirm) persist(...pickers[editor.control].slice(0, 2))
+      editor = null
+      return { value: null }
+    }
     const match = /^\/element\/([^/]+)\/(.*)$/u.exec(path)
     if (match) {
       const [, id, command] = match
@@ -182,14 +195,9 @@ export function nativeSession(fault = {}, fixture = {}) {
         return { value: null }
       }
       if (body.script === 'macos: keys') {
-        if (editor?.control === 'hours') {
-          assert.deepEqual(args.keys, ['XCUIKeyboardKeyUpArrow', 'XCUIKeyboardKeyReturn'])
-          persist('moderation_email_time_of_day', '10:00')
-        } else {
-          assert.ok(editor?.scrolled)
-          assert.deepEqual(args.keys, ['XCUIKeyboardKeyReturn'])
-          if (!fault.pickerDoesNotConfirm) persist(...pickers[editor.control].slice(0, 2))
-        }
+        assert.equal(editor?.control, 'hours')
+        assert.deepEqual(args.keys, ['XCUIKeyboardKeyUpArrow', 'XCUIKeyboardKeyReturn'])
+        persist('moderation_email_time_of_day', '10:00')
         editor = null
         return { value: null }
       }
