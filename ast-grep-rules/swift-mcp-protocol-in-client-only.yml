@@ -1,0 +1,37 @@
+id: swift-mcp-protocol-in-client-only
+language: Swift
+severity: error
+message: "Keep MCP paths and JSON-RPC wire values in the VouchaAPI MCP client."
+files:
+  - "swift-clients/{core,ui}/Sources/**/*.swift"
+  - "swift-clients/apps/**/Sources/**/*.swift"
+  - "swift-clients/apps/shared-app/**/*.swift"
+ignores:
+  - "swift-clients/core/Sources/VouchaAPI/MemberMCP*.swift"
+  - "swift-clients/core/Sources/VouchaAPI/MCPResponseReader*.swift"
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPNetworkService.swift" # baseline: Existing MCP grant setup or cleanup builds its resource URL in the feature (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPRemoteGrantCleanup.swift" # baseline: Existing MCP grant setup or cleanup builds its resource URL in the feature (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPSessionBoundService.swift" # baseline: Existing MCP grant setup or cleanup builds its resource URL in the feature (#823).
+rule:
+  all:
+    - any:
+        - kind: line_string_literal
+        - kind: multi_line_string_literal
+        - kind: raw_string_literal
+    - regex: 'api/v1/mcp|"(tools/call|jsonrpc)"'
+examples:
+  - code: 'let resource = origin.appendingPathComponent("api/v1/mcp")'
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: 'let method = #"tools/call"#'
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: 'let version = payload["jsonrpc"]'
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: 'let version = payload["jsonrpc"]'
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaAPI/MCPResponseReader.swift"
+  - code: 'let tool = try await client.callTool(name: "search")'
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

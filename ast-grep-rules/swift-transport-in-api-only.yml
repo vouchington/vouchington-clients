@@ -1,0 +1,44 @@
+id: swift-transport-in-api-only
+language: Swift
+severity: error
+message: "Keep URLSession and URLRequest in VouchaAPI or the pinned local LLM transport."
+files:
+  - "swift-clients/{core,ui}/Sources/**/*.swift"
+  - "swift-clients/apps/**/Sources/**/*.swift"
+  - "swift-clients/apps/shared-app/**/*.swift"
+ignores:
+  - "swift-clients/core/Sources/VouchaAPI/**/*.swift"
+  - "swift-clients/core/Sources/VouchaCore/OpenAICompatibleResponsesClient.swift"
+  - "swift-clients/core/Sources/VouchaCore/LocalLLMConnectionPinning.swift"
+  - "swift-clients/apps/shared-app/AppNotificationSettingsUITesting.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/apps/shared-app/FeedFlowUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/apps/shared-app/SignInUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/apps/shared-app/SourceCreationUITestingResponses.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/ui/Sources/VouchaDesignSystem/ProviderEmbedPreview.swift" # baseline: WebKit uses URLRequest for external provider previews.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageField.swift" # baseline: Existing direct transport for signed topic-image uploads until the VouchaAPI migration (#823).
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageUploadService.swift" # baseline: Existing direct transport for signed topic-image uploads until the VouchaAPI migration (#823).
+rule:
+  all:
+    - any:
+        - kind: simple_identifier
+        - kind: type_identifier
+    - regex: '^(URLSession|URLRequest)$'
+examples:
+  - code: "let request = Foundation.URLRequest(url: url)"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func fetch(using session: URLSession) {}"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let request = URLRequest(url: url)"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: "let request = URLRequest(url: url)"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaCore/LocalLLMConnectionPinning.swift"
+  - code: "let request = URLRequest(url: url)"
+    isValid: true
+    file: "swift-clients/ui/Tests/VouchaUITests/Example.swift"
+  - code: "let configuration = URLSessionConfiguration.ephemeral"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

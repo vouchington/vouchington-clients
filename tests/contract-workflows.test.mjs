@@ -152,8 +152,8 @@ describe('native contract workflow boundary', () => {
     const candidateJobs = workflow.slice(workflow.indexOf('  verify:'))
 
     for (const job of [
-      'periphery-swift-core:',
-      'periphery-swift-ui:',
+      'swift-core-imports:',
+      'periphery-swift-production:',
       'test-swift-core-linux:',
       'test-swift-core:',
       'test-swift-android-cookie:',
@@ -171,8 +171,7 @@ describe('native contract workflow boundary', () => {
       validation,
       /bash swift-clients\/tooling\/harness\.sh --checks fmt,lint,lint-tests/u,
     )
-    assert.match(workflow, /periphery-scan\.sh core/u)
-    assert.match(workflow, /periphery-scan\.sh ui/u)
+    assert.match(workflow, /bash swift-clients\/tooling\/periphery-scan\.sh/u)
     assert.match(workflow, /--enable-code-coverage/u)
     assert.match(
       workflow,
@@ -229,8 +228,8 @@ describe('native contract workflow boundary', () => {
   it('uses the exact native runner labels for Swift jobs', async () => {
     const workflow = await readAllNativeWorkflows()
     for (const job of [
-      'periphery-swift-core',
-      'periphery-swift-ui',
+      'swift-core-imports',
+      'periphery-swift-production',
       'test-swift-core',
       'build-swift-android',
       'test-swift-android-libs',

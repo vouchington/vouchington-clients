@@ -1,0 +1,57 @@
+id: swift-json-coding-in-api-or-models
+language: Swift
+severity: error
+message: "Construct JSONDecoder and JSONEncoder in VouchaAPI or VouchaModels."
+files:
+  - "swift-clients/{core,ui}/Sources/**/*.swift"
+  - "swift-clients/apps/**/Sources/**/*.swift"
+  - "swift-clients/apps/shared-app/**/*.swift"
+ignores:
+  - "swift-clients/core/Sources/{VouchaAPI,VouchaModels}/**/*.swift"
+  - "swift-clients/apps/android/Sources/VouchaAndroid/AndroidCookieSnapshotRecovery.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/apps/android/Sources/VouchaAndroid/AndroidPendingChatTurn.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/apps/android/Sources/VouchaAndroid/AndroidPendingTurnStore.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/apps/android/Sources/VouchaAndroid/AndroidSessionCookieStorage.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/apps/shared-app/AppSectionPreferences.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/apps/shared-app/SourceCreationUITestingResponses.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/core/Sources/VouchaAuth/PlatformFreshPasskeyAssertion.swift" # baseline: Bridges the AuthenticationServices assertion into its JSON payload.
+  - "swift-clients/core/Sources/VouchaCore/LocalLLMSettings+FilePersistence.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/core/Sources/VouchaCore/LocalLLMSettings.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/core/Sources/VouchaCore/NativeBlueskyLinkStore.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/core/Sources/VouchaCore/NativeOAuthAuthorizationStore+Callback.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/core/Sources/VouchaCore/NativeOAuthAuthorizationStore.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/core/Sources/VouchaCore/OpenAICompatibleResponsesClient.swift" # baseline: The pinned local LLM client owns its external wire format.
+  - "swift-clients/core/Sources/VouchaPersistence/FeatureFlagOverrideStore.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/core/Sources/VouchaPersistence/MemoryDiskCacheStore.swift" # baseline: Encodes or decodes the owning module’s local persisted state.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPContentFact.swift" # baseline: Decodes an MCP tool result into a feature-specific display fact.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPFact.swift" # baseline: Decodes an MCP tool result into a feature-specific display fact.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPFeedPostFact.swift" # baseline: Decodes an MCP tool result into a feature-specific display fact.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPFeedReferralLinkFact.swift" # baseline: Decodes an MCP tool result into a feature-specific display fact.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPFeedRssItemFact.swift" # baseline: Decodes an MCP tool result into a feature-specific display fact.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPProfileFact.swift" # baseline: Decodes an MCP tool result into a feature-specific display fact.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativePostComposeViewModel+Helpers.swift" # baseline: Encodes the local compose draft snapshot.
+  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicRecommendationViewModel+Mutations.swift" # baseline: Existing recommendation draft encoding is owned by the feature.
+rule:
+  kind: call_expression
+  has:
+    any:
+      - kind: simple_identifier
+        regex: '^(JSONDecoder|JSONEncoder)$'
+      - kind: navigation_expression
+        regex: '^(Foundation\s*\.\s*JSON(Decoder|Encoder)(\s*\.\s*init)?|JSON(Decoder|Encoder)\s*\.\s*init)$'
+examples:
+  - code: "let decoder = JSONDecoder()"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let encoder = Foundation.JSONEncoder.init()"
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaPersistence/Example.swift"
+  - code: "let decoder = JSONDecoder()"
+    isValid: true
+    file: "swift-clients/core/Sources/VouchaModels/Example.swift"
+  - code: "let decoder = JSONDecoder()"
+    isValid: true
+    file: "swift-clients/test-support/Sources/VouchaTestSupport/Example.swift"
+  - code: "func decode(using decoder: JSONDecoder) {}"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

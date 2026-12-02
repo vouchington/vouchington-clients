@@ -311,12 +311,10 @@ fi
 # ── periphery: dead-code scan ─────────────────────────────────────────────────
 if contains periphery; then
   if [[ "$IS_DARWIN" != "true" ]]; then
-    echo "  periphery/core - (skipped: macOS only; packages are not Linux-portable yet)"
-    echo "  periphery/ui   - (skipped: macOS only; packages are not Linux-portable yet)"
+    echo "  periphery - (skipped: requires the macOS application build)"
     SKIPPED=$((SKIPPED + 2))
   elif command -v periphery >/dev/null 2>&1; then
-    run_check "periphery/core" bash "$SWIFT_DIR/tooling/with-build-lock.sh" bash "$SWIFT_DIR/tooling/periphery-scan.sh" core
-    run_check "periphery/ui" env VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN=xcode bash "$SWIFT_DIR/tooling/with-build-lock.sh" bash "$SWIFT_DIR/tooling/periphery-scan.sh" ui
+    run_check "periphery" bash "$SWIFT_DIR/tooling/with-build-lock.sh" bash "$SWIFT_DIR/tooling/periphery-scan.sh"
   else
     run_check "periphery" missing_periphery
   fi

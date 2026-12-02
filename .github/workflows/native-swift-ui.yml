@@ -63,6 +63,7 @@ jobs:
         working-directory: candidate-clients
         run: >-
           xcrun swift build --package-path swift-clients/ui --build-tests
+          --explicit-target-dependency-import-check error
           --force-resolved-versions --disable-dependency-cache --enable-code-coverage
       - name: Package exact UI test products
         timeout-minutes: 3

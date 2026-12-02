@@ -1,0 +1,53 @@
+id: swift-no-test-helpers-in-production
+language: Swift
+severity: error
+message: "Keep fixtures and test doubles in test targets or VouchaTestSupport."
+files:
+  - "swift-clients/{core,ui}/Sources/**/*.swift"
+  - "swift-clients/apps/**/Sources/**/*.swift"
+  - "swift-clients/apps/shared-app/**/*.swift"
+ignores:
+  - "swift-clients/apps/shared-app/AppLaunchContent.swift" # baseline: DEBUG-only launch modes select app integration test fixtures.
+  - "swift-clients/apps/shared-app/FeedFlowUITestingFixture.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
+  - "swift-clients/core/Sources/VouchaAPI/ApiFixtureJSONDecoder.swift" # baseline: Existing fixture decoder is exposed by the production package until relocation (#823).
+  - "swift-clients/core/Sources/VouchaModels/FixtureCoverageModels.swift" # baseline: FixtureReference is also a production API list result used by feed and hostname models.
+rule:
+  any:
+    - kind: simple_identifier
+      regex: '^vouchaFixture'
+    - any:
+        - kind: class_declaration
+        - kind: protocol_declaration
+        - kind: typealias_declaration
+        - kind: function_declaration
+        - kind: associatedtype_declaration
+      has:
+        field: name
+        regex: '^[A-Za-z_0-9]*(Fixture|Mock|Fake|Stub)[A-Za-z_0-9]*$'
+    - kind: property_declaration
+      has:
+        field: name
+        kind: pattern
+        regex: '^[A-Za-z_0-9]*(Fixture|Mock|Fake|Stub)[A-Za-z_0-9]*$'
+examples:
+  - code: "struct BookmarkFixture {}"
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaModels/Example.swift"
+  - code: "protocol StubFeedTransport {}"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func makeMockClient() {}"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let cacheFake = Cache()"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let decoder = JSONDecoder.vouchaFixtureDecoder"
+    isValid: false
+    file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
+  - code: "struct BookmarkFixture {}"
+    isValid: true
+    file: "swift-clients/test-support/Sources/VouchaTestSupport/Example.swift"
+  - code: 'let label = "Fake"'
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

@@ -139,7 +139,7 @@ test('portable Swift uses mise while Apple UI package operations use selected Xc
   const harness = read('swift-clients/tooling/harness.sh')
   const workflow = readAllNativeWorkflows()
   const uiJob = nativeJobBlock('test-swift-ui')
-  const uiPeripheryJob = nativeJobBlock('periphery-swift-ui')
+  const peripheryJob = nativeJobBlock('periphery-swift-production')
   const macAppJob = nativeJobBlock('build-macos-app')
   const iosAppJob = nativeJobBlock('build-ios-app')
   const iosBuildJob = nativeJobBlock('build-ios-tests')
@@ -154,8 +154,7 @@ test('portable Swift uses mise while Apple UI package operations use selected Xc
   assert.match(workflow, /mise exec -- swift test --package-path swift-clients\/core/u)
   assert.match(uiJob, /select-xcode\.sh 26\.6/u)
   assert.match(uiJob, /xcrun swift test --package-path swift-clients\/ui/u)
-  assert.match(uiPeripheryJob, /select-xcode\.sh 26\.6/u)
-  assert.match(uiPeripheryJob, /VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode/u)
+  assert.match(peripheryJob, /select-xcode\.sh 26\.6/u)
   assert.match(macAppJob, /xcodebuild -project/u)
   assert.doesNotMatch(macAppJob, /mise exec -- swift/u)
   assert.match(iosAppJob, /needs: build-ios-tests\n[\s\S]*?runs-on: macos-latest/u)
@@ -179,36 +178,31 @@ test('portable Swift uses mise while Apple UI package operations use selected Xc
   assert.match(iosAppJob, /^    timeout-minutes: 25$/mu)
 })
 
-test('Periphery scans the index store produced by its selected Swift compiler', () => {
+test('Periphery scans the macOS application index without test usage', () => {
   const scan = read('swift-clients/tooling/periphery-scan.sh')
   const harness = read('swift-clients/tooling/harness.sh')
-  const corePeripheryJob = nativeJobBlock('periphery-swift-core')
-  const uiPeripheryJob = nativeJobBlock('periphery-swift-ui')
+  const config = read('swift-clients/.periphery.yml')
+  const peripheryJob = nativeJobBlock('periphery-swift-production')
 
-  assert.match(scan, /--build-path \.build\/periphery-index/u)
-  assert.match(scan, /--enable-index-store/u)
-  assert.match(scan, /--build-tests/u)
-  assert.match(scan, /--force-resolved-versions/u)
-  assert.match(scan, /--disable-dependency-cache/u)
-  assert.match(scan, /--show-bin-path/u)
-  assert.match(scan, /INDEX_STORE="\$BIN_PATH\/index\/store"/u)
-  assert.match(scan, /outside the scoped build path/u)
-  assert.match(scan, /periphery scan --strict --skip-build --index-store-path "\$INDEX_STORE"/u)
-  assert.match(scan, /mise\)\s+SWIFT_BIN="\$\(bash "\$SCRIPT_DIR\/resolve-mise-swift\.sh"\)"/u)
-  assert.match(
-    scan,
-    /SWIFT_COMMAND=\(env MISE_EXEC_AUTO_INSTALL=false mise exec -- "\$SWIFT_BIN"\)/u,
-  )
-  assert.match(scan, /xcode\)\s+SWIFT_COMMAND=\(xcrun swift\)/u)
-  assert.match(harness, /periphery-scan\.sh" core/u)
-  assert.match(harness, /periphery-scan\.sh" ui/u)
-  assert.doesNotMatch(harness, /\.build\/debug\/index\/store/u)
-  assert.match(corePeripheryJob, /tool: swift/u)
-  assert.doesNotMatch(corePeripheryJob, /VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode/u)
-  assert.match(uiPeripheryJob, /VOUCHA_PERIPHERY_SWIFT_TOOLCHAIN: xcode/u)
-  assert.doesNotMatch(uiPeripheryJob, /setup-mise-toolchain/u)
-  assert.match(corePeripheryJob, /periphery-scan\.sh core/u)
-  assert.match(uiPeripheryJob, /periphery-scan\.sh ui/u)
+  assert.match(scan, /xcodebuild .* -scheme Voucha/u)
+  assert.match(scan, /build COMPILER_INDEX_STORE_ENABLE=YES/u)
+  assert.doesNotMatch(scan, /build-for-testing|--build-tests/u)
+  assert.match(scan, /INDEX_STORE="\$BUILD_PATH\/Index\.noindex\/DataStore"/u)
+  assert.match(scan, /--strict --index-store-path "\$INDEX_STORE"/u)
+  assert.match(config, /exclude_tests: true/u)
+  assert.match(config, /baseline: swift-clients\/\.periphery-baseline\.json/u)
+  assert.doesNotMatch(config, /retain_public/u)
+  assert.match(harness, /periphery-scan\.sh"/u)
+  assert.match(peripheryJob, /bash swift-clients\/tooling\/periphery-scan\.sh/u)
+})
+
+test('CI checks explicit SwiftPM target imports in core and UI', () => {
+  for (const job of ['swift-core-imports', 'build-swift-ui-tests']) {
+    assert.match(
+      nativeJobBlock(job),
+      /swift build --package-path swift-clients\/(core|ui)[\s\S]*?--explicit-target-dependency-import-check error/u,
+    )
+  }
 })
 
 test('native mise setup selects only its requested SDK and Swift runtime libraries', () => {

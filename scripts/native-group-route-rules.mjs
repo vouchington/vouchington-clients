@@ -89,8 +89,7 @@ export const routeRules = Object.freeze([
       'scripts/test-plan-shadow.mjs',
     ],
   },
-  // Every Swift group builds core, ui, and test-support (the Android warm key hashes them); tooling is
-  // shared. The one tooling file the MAUI app also reads is listed first.
+  // The MAUI app also reads the Turnstile test keys.
   {
     groups: [...swiftGroups, 'dotnet-apps'],
     paths: ['swift-clients/tooling/turnstile-test-site-keys.txt'],
@@ -106,15 +105,16 @@ export const routeRules = Object.freeze([
     ],
   },
   { groups: ['android'], paths: ['swift-clients/apps/android/'] },
-  // UI tests read Apple app files as text: *SourceTests read sources, and LocalLLMPlatformWiringTests
-  // builds apps/<platform>/{project.yml,Info.plist,Resources/...} paths, so route whole directories.
+  {
+    groups: ['swift-ui', 'swift-periphery', 'apple-apps'],
+    paths: ['swift-clients/apps/macOS/', 'swift-clients/apps/shared-app/'],
+  },
+  // UI tests also read Apple app files.
   {
     groups: ['swift-ui', 'apple-apps'],
     paths: [
       'swift-clients/apps/iOS/',
-      'swift-clients/apps/macOS/',
       'swift-clients/apps/shared-app-tests/',
-      'swift-clients/apps/shared-app/',
       'swift-clients/apps/shared-tests/',
     ],
   },
