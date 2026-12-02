@@ -71,19 +71,28 @@ public sealed class NativeBlueskyLinkCoordinatorTests
     Assert.Equal(1, session.RefreshCount);
   }
 
-  [Fact]
-  public async Task CallbackExpiresAtInjectedClockBoundary()
+  [Theory]
+  [InlineData(-1, NativeBlueskyLinkState.Connected, 1)]
+  [InlineData(0, NativeBlueskyLinkState.Expired, 0)]
+  public async Task CallbackUsesInjectedClockAtExpiryBoundary(
+      int ticksFromExpiry, NativeBlueskyLinkState expectedState, int expectedRefreshCount)
   {
-    var now = new DateTimeOffset(2026, 7, 29, 21, 0, 0, TimeSpan.Zero);
-    var persistence = new MemoryPersistence
-    {
-      Pending = new("flow", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", now.AddMinutes(-10)),
-    };
-    var coordinator = Make(new RecordingHandler("null"), persistence, new RecordingBrowser(), now: () => now);
+    // A pending flow near the upper date limit is still active on the system clock.
+    var pending = new PendingNativeBlueskyLink(
+        "flow", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", DateTimeOffset.MaxValue.AddDays(-1));
+    var persistence = new MemoryPersistence { Pending = pending };
+    var session = new RecordingSessionStore { IdentitiesAfterRefresh = [LinkedIdentity()] };
+    var coordinator = Make(
+        new RecordingHandler("", System.Net.HttpStatusCode.NoContent),
+        persistence,
+        new RecordingBrowser(),
+        session,
+        now: () => pending.ExpiresAt.AddTicks(ticksFromExpiry));
     var callback = new Uri("voucha://auth/bluesky/callback?flow_id=flow&completion_token=token");
 
     Assert.True(await coordinator.HandleCallbackAsync(callback, TestContext.Current.CancellationToken));
-    Assert.Equal(NativeBlueskyLinkState.Expired, coordinator.State);
+    Assert.Equal(expectedState, coordinator.State);
+    Assert.Equal(expectedRefreshCount, session.RefreshCount);
     Assert.Null(persistence.Pending);
   }
 
