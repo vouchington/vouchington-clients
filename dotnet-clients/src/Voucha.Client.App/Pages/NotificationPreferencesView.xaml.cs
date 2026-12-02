@@ -1,3 +1,8 @@
+#if MACCATALYST
+using ApplePicker = Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.Picker;
+using PickerUpdateMode = Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.UpdateMode;
+#endif
+
 namespace Voucha.Client.App.Pages;
 
 public sealed partial class NotificationPreferencesView : ContentView, Voucha.Client.Core.Localization.IUiLocaleChangeListener
@@ -11,6 +16,13 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
   public NotificationPreferencesView()
   {
     InitializeComponent();
+#if MACCATALYST
+    // Wait for Done before saving so scrolling the sheet does not disable its picker.
+    ApplePicker.SetUpdateMode(NewsPicker, PickerUpdateMode.WhenFinished);
+    ApplePicker.SetUpdateMode(CommunityPicker, PickerUpdateMode.WhenFinished);
+    ApplePicker.SetUpdateMode(CadencePicker, PickerUpdateMode.WhenFinished);
+    ApplePicker.SetUpdateMode(TimezonePicker, PickerUpdateMode.WhenFinished);
+#endif
     BindingContextChanged += OnBindingContextChanged;
     InitializeControlAudit();
   }
