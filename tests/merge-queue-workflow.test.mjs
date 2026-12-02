@@ -127,7 +127,7 @@ describe('merge queue CI (#705)', () => {
     ]) {
       assert.ok(
         header(name).includes(
-          `if: \${{ github.event_name != 'push' && !cancelled() && ${route} != 'true' }}`,
+          `if: \${{ github.event_name != 'push' && !cancelled() && ${route} != 'true'`,
         ),
         name,
       )

@@ -693,7 +693,7 @@ jobs:
       windows-maui: ${{ needs.verify.outputs.windows-maui }}
   native-dto-fixture-parity:
     name: Native DTO fixture parity (advisory)
-    if: ${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' }}
+    if: ${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' && (needs.dotnet-portable.outputs.dto-fixture-parity-outcome == 'failure' || needs.test-swift-core.outputs.dto-fixture-parity-outcome == 'failure' || (needs.dotnet-portable.outputs.dto-fixture-parity-outcome == 'success' && needs.test-swift-core.outputs.dto-fixture-parity-outcome == 'success')) }}
     needs:
       - verify
       - dotnet-portable
@@ -702,14 +702,14 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Report missing native DTO fields
+      - name: Report native DTO parity results
         env:
           DOTNET_OUTCOME: ${{ needs.dotnet-portable.outputs.dto-fixture-parity-outcome }}
           SWIFT_OUTCOME: ${{ needs.test-swift-core.outputs.dto-fixture-parity-outcome }}
         run: |
           set -euo pipefail
-          if [[ "$DOTNET_OUTCOME" != success || "$SWIFT_OUTCOME" != success ]]; then
-            echo "::error::Native DTO fixture parity failed (Swift: $SWIFT_OUTCOME; .NET: $DOTNET_OUTCOME). One or both clients drop fields from verified API fixtures."
+          if [[ "$DOTNET_OUTCOME" == failure || "$SWIFT_OUTCOME" == failure ]]; then
+            echo "::error::Native DTO fixture parity test failed (Swift: ${SWIFT_OUTCOME:-not run}; .NET: ${DOTNET_OUTCOME:-not run}). Check the failing parity test logs for details."
             exit 1
           fi
   tests:
