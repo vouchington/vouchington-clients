@@ -11,6 +11,7 @@ public sealed partial class NotificationPreferencesView
     EngagementSwitch.PropertyChanged += OnAuditPropertyChanged;
     ModerationSwitch.PropertyChanged += OnAuditPropertyChanged;
     ScheduleControls.PropertyChanged += OnAuditPropertyChanged;
+    DaysControls.PropertyChanged += OnAuditPropertyChanged;
     ParentChanged += OnAuditParentChanged;
   }
 
@@ -47,6 +48,7 @@ public sealed partial class NotificationPreferencesView
         EngagementSwitch.IsToggled,
         ModerationSwitch.IsToggled,
         EffectivelyVisible(ScheduleControls),
+        EffectivelyVisible(DaysControls),
         visible && model is not null && acceptControlEvents && !isSynchronizing &&
         EngagementSwitch.IsEnabled && ModerationSwitch.IsEnabled);
   }

@@ -20,16 +20,16 @@ const evidence = () => notificationEvidence(records(), revision, producer)
 describe('Catalyst control and dispatch evidence validation', () => {
   it('derives aggregate counts from the named successful records', () => {
     assert.deepEqual(evidence(), {
-      schemaVersion: 3,
+      schemaVersion: 4,
       platform: 'Mac Catalyst',
       runtime: 'Debug Mac2',
-      scope: 'issue-60-hosted-switches-and-accessibility-dispatch',
+      scope: 'issue-60-hosted-controls-and-accessibility-dispatch',
       manualAcceptanceRequired: true,
       nativeRevision: revision,
       producerCommit: producer,
       checks: records(),
-      total: 4,
-      passed: 4,
+      total: 10,
+      passed: 10,
       failed: 0,
       skipped: 0,
     })
