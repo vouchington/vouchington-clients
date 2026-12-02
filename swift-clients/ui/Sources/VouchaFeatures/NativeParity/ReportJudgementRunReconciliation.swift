@@ -169,13 +169,8 @@ public extension ModerationReportsViewModel {
                       detail.report.entityType == report.entityType,
                       let judgement = detail.judgement,
                       !judgement.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return run }
-                defer { judgementAdmissions.remove(reportId, owner: judgementOwner, token: token) }
-                guard judgement.id == judgementId else {
-                    // The detail is the current report projection when another judgement supersedes this run.
-                    savedJudgements[detail.report.id] = judgement
-                    return run
-                }
-                savedJudgements[reportId] = judgement
+                savedJudgements[reportId] = (judgement, judgement.id == judgementId ? runId : nil)
+                judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
             }
             return run
         }

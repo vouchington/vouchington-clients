@@ -103,9 +103,10 @@ public sealed class ModerationReportJudgementRunTests
     Assert.True(await model.RefreshPendingJudgementAsync(ReportId, cancellationToken));
 
     Assert.False(model.IsJudgementPending(ReportId));
-    var saved = Assert.IsType<ModerationReportDetailJudgement>(model.SavedJudgement(ReportId));
-    Assert.Equal(latestJudgementId, saved.Id);
-    Assert.Equal("Saved recommendation for staff review.", saved.InternalResponse);
+    Assert.Null(model.SavedJudgement(ReportId));
+    var current = Assert.IsType<ModerationReportDetailJudgement>(model.CurrentJudgement(ReportId));
+    Assert.Equal(latestJudgementId, current.Id);
+    Assert.Equal("Saved recommendation for staff review.", current.InternalResponse);
     Assert.Empty(model.RowErrors);
     using var reopened = ViewModel(Handler(Fixture("native.moderation.reports.default")), 1,
         _ => Task.CompletedTask, store, "alice");

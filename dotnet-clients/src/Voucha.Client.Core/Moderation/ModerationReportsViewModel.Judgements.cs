@@ -7,7 +7,10 @@ namespace Voucha.Client.Core.Moderation;
 public sealed partial class ModerationReportsViewModel
 {
   public ModerationReportDetailJudgement? SavedJudgement(string reportId) =>
-      savedJudgements.GetValueOrDefault(reportId);
+      savedJudgements.TryGetValue(reportId, out var saved) && saved.ConfirmedRunId is not null ? saved.Judgement : null;
+
+  public ModerationReportDetailJudgement? CurrentJudgement(string reportId) =>
+      savedJudgements.TryGetValue(reportId, out var saved) ? saved.Judgement : null;
 
   public bool IsJudgementPending(string reportId) => judgementAdmissions.Contains(judgementOwner, reportId);
 
@@ -82,11 +85,7 @@ public sealed partial class ModerationReportsViewModel
                 report.Id == id && report.EntityType == origin.EntityType && report.EntityId == origin.EntityId &&
                 !string.IsNullOrWhiteSpace(judgement.Id))
             {
-              if (judgement.Id == run.JudgementId)
-                savedJudgements[id] = judgement;
-              else
-                // The detail is the current report projection when another judgement supersedes this run.
-                savedJudgements[report.Id] = judgement;
+              savedJudgements[id] = (judgement, judgement.Id == run.JudgementId ? admittedRun : null);
               judgementAdmissions.Remove(judgementOwner, id, token);
               OnPropertyChanged(nameof(StaffReports));
             }

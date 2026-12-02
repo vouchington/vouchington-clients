@@ -6,7 +6,7 @@ import VouchaModels
 extension StaffModerationReportCard {
     @ViewBuilder
     var judgement: some View {
-        let saved = viewModel.savedJudgements[report.id]
+        let saved = viewModel.savedJudgements[report.id]?.judgement
         let listed = report.judgement
         if let action = saved?.recommendedAction ?? listed?.recommendedAction,
            let internalResponse = saved?.internalResponse ?? listed?.internalResponse,

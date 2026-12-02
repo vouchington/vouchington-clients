@@ -16,7 +16,8 @@ public sealed partial class ModerationReportsViewModel :
   private readonly HashSet<string> selectedIds = new(StringComparer.Ordinal);
   private readonly HashSet<string> actionIds = new(StringComparer.Ordinal);
   private readonly HashSet<string> successfulReportIds = new(StringComparer.Ordinal);
-  private readonly Dictionary<string, ModerationReportDetailJudgement> savedJudgements = new(StringComparer.Ordinal);
+  private readonly Dictionary<string, (ModerationReportDetailJudgement Judgement, string? ConfirmedRunId)> savedJudgements =
+      new(StringComparer.Ordinal);
   private readonly Dictionary<string, UiText> rowErrors = new(StringComparer.Ordinal);
   private readonly IDisposable? localeSubscription;
   private readonly ReportJudgementAdmissionStore judgementAdmissions;
