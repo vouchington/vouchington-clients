@@ -124,6 +124,27 @@ final class NativeChatMCPSessionBoundServiceTests: XCTestCase {
         XCTAssertTrue(SessionBoundMCPURLProtocol.mcpBearers.isEmpty)
     }
 
+    func testSessionReplacementAfterEpochCheckPreventsMintForTheNewSession() async throws {
+        SessionBoundMCPURLProtocol.reset()
+        let client = makeClient()
+        let originalEpoch = client.sessionEpoch
+        var accountReads = 0
+        let service = makeService(account: {
+            accountReads += 1
+            // Model a cookie replacement after connect's final epoch check.
+            if accountReads == 2 { client.fenceSessionRequests() }
+            return "member-a"
+        }, apiClient: client)
+
+        do {
+            _ = try await service.connect(accountId: "member-a")
+            XCTFail("The superseded connection must not mint against the replacement session")
+        } catch MemberMCPTokenManager.Failure.notAuthorized {}
+
+        XCTAssertNotEqual(client.sessionEpoch, originalEpoch)
+        XCTAssertTrue(SessionBoundMCPURLProtocol.paths.isEmpty)
+    }
+
     func testDisconnectClosesWithTheLiveTokenNeverMintsAndRunsLegacyCleanup() async throws {
         SessionBoundMCPURLProtocol.reset()
         let cleaned = CleanedAccounts()
