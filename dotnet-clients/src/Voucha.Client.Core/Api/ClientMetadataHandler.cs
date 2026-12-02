@@ -43,7 +43,8 @@ public sealed partial class ClientMetadataHandler(
       else request.Options.Set(AuthenticationDispatch, cookieJar.BeginAuthentication());
     }
     ApplyMetadata(request);
-    if (!IsSessionEndpoint(request.RequestUri) && request.RequestUri.AbsolutePath != "/api/v1/auth/logout")
+    if (!request.Options.TryGetValue(ExpectedSessionEpoch, out _) &&
+        !IsSessionEndpoint(request.RequestUri) && request.RequestUri.AbsolutePath != "/api/v1/auth/logout")
       await EnsureSessionBootstrapAsync(request, cancellationToken).ConfigureAwait(false);
     return await SendWithRecoveryAsync(request, cancellationToken).ConfigureAwait(false);
   }
@@ -55,11 +56,14 @@ public sealed partial class ClientMetadataHandler(
       await cookieJar.WaitForRenewalAsync(cancellationToken).ConfigureAwait(false);
     if (cookieJar.HasDeviceCookie) return;
     var userAgent = ReadUserAgent(request);
-    await cookieJar.RenewAsync((dt, st, renewalToken) => RotateAsync(dt, st, userAgent, renewalToken), bootstrap: true, cancellationToken).ConfigureAwait(false);
+    await cookieJar.RenewAsync((dt, st, renewalToken) =>
+        RotateAsync(dt, st, userAgent, expectedSessionEpoch: null, renewalToken),
+        bootstrap: true, cancellationToken).ConfigureAwait(false);
   }
 
   private async Task<NativeSessionRefreshResponse> RotateAsync(
-      string? deviceToken, string? sessionToken, string[] userAgent, CancellationToken cancellationToken)
+      string? deviceToken, string? sessionToken, string[] userAgent, long? expectedSessionEpoch,
+      CancellationToken cancellationToken)
   {
     using var renewal = new HttpRequestMessage(HttpMethod.Patch, new Uri(apiOrigin, "/api/v1/session"))
     {
@@ -68,6 +72,7 @@ public sealed partial class ClientMetadataHandler(
     };
     if (userAgent.Length > 0) renewal.Headers.TryAddWithoutValidation("User-Agent", userAgent);
     renewal.Options.Set(CoordinatedRotation, true);
+    if (expectedSessionEpoch is { } epoch) renewal.Options.Set(ExpectedSessionEpoch, epoch);
     ApplyMetadata(renewal);
     using var response = await base.SendAsync(renewal, cancellationToken).ConfigureAwait(false);
     if (!response.IsSuccessStatusCode)

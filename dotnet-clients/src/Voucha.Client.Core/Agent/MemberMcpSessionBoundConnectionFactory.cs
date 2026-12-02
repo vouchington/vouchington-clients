@@ -20,10 +20,11 @@ public sealed class MemberMcpSessionBoundConnectionFactory(
   public Task<IMemberMcpSessionConnection> CreateAsync(string accountId, CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var tokens = new MemberMcpSessionTokenSource(
-        api, new Uri(siteOrigin, "/api/v1/mcp"), clientApp,
-        stillCurrent: () => sessionStore.Current.Identity?.Id == accountId);
-    var client = new MemberMcpClient(siteOrigin, createHandler?.Invoke());
+    var binding = sessionStore.Current.MemberBinding;
+    if (binding.AccountId != accountId) throw new McpUnauthorizedException();
+    bool IsCurrent() => sessionStore.Current.MemberBinding == binding;
+    var client = new MemberMcpClient(siteOrigin, createHandler?.Invoke()) { IsCurrentNativeSession = IsCurrent };
+    var tokens = new MemberMcpSessionTokenSource(api, client.Resource, clientApp, binding.Epoch, IsCurrent);
     return Task.FromResult<IMemberMcpSessionConnection>(new MemberMcpSessionBoundConnection(client, tokens));
   }
 }

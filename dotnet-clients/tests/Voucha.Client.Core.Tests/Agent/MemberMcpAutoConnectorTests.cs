@@ -20,6 +20,32 @@ public sealed partial class MemberMcpSessionTests
   }
 
   [Fact]
+  public async Task ReplacingTheNativeSessionForTheSameAccountReconnectsWithoutUserAction()
+  {
+    var sessionStore = new FakeSessionStore("account-a");
+    var factory = new FakeFactory();
+    using var session = new MemberMcpSession(sessionStore, new FakeStore(), factory);
+    using var connector = new MemberMcpAutoConnector(sessionStore, session);
+    await connector.ConnectIfSignedInAsync();
+    var previous = Assert.IsType<MemberMcpConnectedSnapshot>(session.ConnectedSnapshot());
+    var reconnected = new TaskCompletionSource<MemberMcpConnectedSnapshot>(
+        TaskCreationOptions.RunContinuationsAsynchronously);
+    session.Changed += (_, _) =>
+    {
+      if (session.ConnectedSnapshot() is { } snapshot)
+        reconnected.TrySetResult(snapshot);
+    };
+
+    sessionStore.SetAccount("account-a", sessionEpoch: 1);
+    var next = await reconnected.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+    Assert.Equal(previous.AccountId, next.AccountId);
+    Assert.False(session.MatchesAccountEpoch(previous));
+    Assert.True(session.IsCurrent(next));
+    Assert.Equal(2, factory.Created);
+  }
+
+  [Fact]
   public async Task AutoConnectorDoesNothingWithoutAMemberSession()
   {
     var factory = new FakeFactory();

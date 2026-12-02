@@ -52,7 +52,7 @@ public sealed partial class CookieSessionStore :
     {
       lock (syncLock)
       {
-        return current;
+        return current.NativeSessionEpoch == cookieJar.NativeSessionEpoch ? current : SessionSnapshot.Anonymous;
       }
     }
   }
@@ -68,7 +68,8 @@ public sealed partial class CookieSessionStore :
 
   public void ApplyCommittedOAuthDisconnect(OAuthBrokerProvider provider)
   {
-    var identity = Current.Identity;
+    var snapshot = Current;
+    var identity = snapshot.Identity;
     if (identity is null) return;
     var disconnectedIdentity = provider switch
     {
@@ -80,7 +81,7 @@ public sealed partial class CookieSessionStore :
       OAuthBrokerProvider.Google => identity with { GoogleAccount = null },
       _ => throw new ArgumentOutOfRangeException(nameof(provider)),
     };
-    SetCurrent(new SessionSnapshot(disconnectedIdentity));
+    SetCurrent(snapshot with { Identity = disconnectedIdentity });
   }
 
   private Task RefreshCoreAsync(
@@ -125,10 +126,12 @@ public sealed partial class CookieSessionStore :
         if (generation != refreshGeneration || cookieGeneration != cookieJar.Generation) return;
         identityRequestGeneration = generation;
       }
+      var nativeSessionEpoch = cookieJar.NativeSessionEpoch;
       var response = await client
           .FetchMyIdentityAsync(cancellationToken)
           .ConfigureAwait(false);
-      if (cookieGeneration == cookieJar.Generation) SetCurrent(generation, new SessionSnapshot(response.Identity));
+      if (cookieGeneration == cookieJar.Generation)
+        SetCurrent(generation, new SessionSnapshot(response.Identity) { NativeSessionEpoch = nativeSessionEpoch });
     }
     catch (UnauthorizedAccessException)
     {
@@ -162,7 +165,7 @@ public sealed partial class CookieSessionStore :
   {
     lock (syncLock)
     {
-      if (current == snapshot) return;
+      if (current == snapshot || !CanPublish(snapshot)) return;
       current = snapshot;
     }
 
@@ -173,10 +176,13 @@ public sealed partial class CookieSessionStore :
   {
     lock (syncLock)
     {
-      if (generation != refreshGeneration || current == snapshot) return;
+      if (generation != refreshGeneration || current == snapshot || !CanPublish(snapshot)) return;
       current = snapshot;
     }
 
     SessionChanged?.Invoke(this, new SessionChangedEventArgs(snapshot));
   }
+
+  private bool CanPublish(SessionSnapshot snapshot) =>
+      !snapshot.IsAuthenticated || snapshot.NativeSessionEpoch == cookieJar.NativeSessionEpoch;
 }

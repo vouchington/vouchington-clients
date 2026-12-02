@@ -28,6 +28,8 @@ public sealed partial class VouchaApiClient
       message.Options.Set(ClientMetadataHandler.RepeatableJson, true);
       message.Options.Set(ClientMetadataHandler.CoordinatedRotation, request.IsCoordinatedSessionRotation);
       message.Options.Set(ClientMetadataHandler.CoordinatedSignOut, request.IsCoordinatedSignOut);
+      if (request.ExpectedSessionEpoch is { } epoch)
+        message.Options.Set(ClientMetadataHandler.ExpectedSessionEpoch, epoch);
       foreach (var (name, value) in headers) message.Headers.TryAddWithoutValidation(name, value);
       if (bytes is not null)
       {

@@ -14,7 +14,7 @@ public sealed partial class MemberMcpSession
     {
       if (disposed || Status != MemberMcpSessionStatus.Connected ||
           active is null || accountId is null || Tools is not { } catalog ||
-          sessionStore.Current.Identity?.Id != accountId) return null;
+          !IsCurrentSession()) return null;
       return new MemberMcpConnectedSnapshot(accountId, generation, catalog.Clone(), activeCancellation!.Token,
           accountEpoch);
     }
@@ -38,14 +38,13 @@ public sealed partial class MemberMcpSession
     ArgumentNullException.ThrowIfNull(snapshot);
     lock (gate)
       return !disposed && accountId == snapshot.AccountId && accountEpoch == snapshot.AccountEpoch &&
-          sessionStore.Current.Identity?.Id == snapshot.AccountId;
+          IsCurrentSession();
   }
 
   private bool IsCurrentLocked(MemberMcpConnectedSnapshot snapshot) =>
       !disposed && Status == MemberMcpSessionStatus.Connected && active is not null &&
       accountId == snapshot.AccountId && accountEpoch == snapshot.AccountEpoch &&
-      generation == snapshot.Revision &&
-      sessionStore.Current.Identity?.Id == snapshot.AccountId;
+      generation == snapshot.Revision && IsCurrentSession();
 
   public Task<McpToolResult> CallToolAsync(
       MemberMcpConnectedSnapshot snapshot, string name, JsonElement arguments,

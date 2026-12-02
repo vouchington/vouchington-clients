@@ -77,14 +77,74 @@ public sealed partial class SessionRecoveryTests
     Assert.Contains("old-st", fixture.Persistence.Value!);
   }
 
-  private sealed class ReviewDispatchGate(int ordinal, HttpMessageHandler inner) : DelegatingHandler(inner)
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task MintRecoveryCannotRotateOrReplayUsingReplacementCookies(bool pauseReplay)
+  {
+    const string mintPath = "/api/v1/oauth/native-session-tokens";
+    var cancellationToken = TestContext.Current.CancellationToken;
+    using var fixture = new RecoveryFixture();
+    await fixture.SeedAsync();
+    var gate = new ReviewDispatchGate(pauseReplay ? 2 : 1,
+        new SessionCookiePersistenceHandler(fixture.Jar, fixture.Terminal),
+        pauseReplay ? mintPath : "/api/v1/session");
+    using var http = new HttpClient(new ClientMetadataHandler(
+        new(ClientPlatform.Windows, "1.0"), Origin, fixture.Jar, gate))
+    { BaseAddress = Origin };
+    var mintRequests = 0;
+    fixture.Terminal.Other = _ =>
+    {
+      Interlocked.Increment(ref mintRequests);
+      return Task.FromResult(Json(HttpStatusCode.Unauthorized, new { code = "AUTH_REQUIRED" }));
+    };
+    var mint = new VouchaApiClient(http).MintNativeSessionMcpTokenAsync(
+        "windows", fixture.Jar.NativeSessionEpoch, cancellationToken);
+    try
+    {
+      await gate.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+      await fixture.Jar.StoreSessionTokensAsync(
+          "replacement-dt", "replacement-st", TimeSpan.FromHours(1), TimeSpan.FromHours(1), cancellationToken);
+    }
+    finally { gate.Release.TrySetResult(); }
+
+    await Assert.ThrowsAsync<UnauthorizedAccessException>(() => mint);
+    Assert.Equal(pauseReplay ? 1 : 0, fixture.Terminal.RenewCount);
+    Assert.Equal(1, mintRequests);
+    Assert.Equal("replacement-st", fixture.Jar.CookieContainer.GetCookies(Origin)["st"]?.Value);
+  }
+
+  [Fact]
+  public async Task RecoveryForASupersededNativeSessionCannotRenewReplacementCookies()
+  {
+    var cancellationToken = TestContext.Current.CancellationToken;
+    using var fixture = new RecoveryFixture();
+    await fixture.SeedAsync();
+    var previousEpoch = fixture.Jar.NativeSessionEpoch;
+    await fixture.Jar.StoreSessionTokensAsync(
+        "replacement-dt", "replacement-st", TimeSpan.FromHours(1), TimeSpan.FromHours(1), cancellationToken);
+    var renewals = 0;
+
+    await Assert.ThrowsAsync<UnauthorizedAccessException>(() => fixture.Jar.RenewAsync((_, _, _) =>
+    {
+      Interlocked.Increment(ref renewals);
+      return Task.FromException<NativeSessionRefreshResponse>(
+          new InvalidOperationException("The replacement session was selected for renewal."));
+    }, bootstrap: false, previousEpoch, cancellationToken));
+
+    Assert.Equal(0, renewals);
+    Assert.Equal("replacement-st", fixture.Jar.CookieContainer.GetCookies(Origin)["st"]?.Value);
+  }
+
+  private sealed class ReviewDispatchGate(int ordinal, HttpMessageHandler inner, string path = "/api/v1/posts")
+      : DelegatingHandler(inner)
   {
     private int requests;
     public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-      if (request.RequestUri!.AbsolutePath == "/api/v1/posts" && Interlocked.Increment(ref requests) == ordinal)
+      if (request.RequestUri!.AbsolutePath == path && Interlocked.Increment(ref requests) == ordinal)
       {
         Entered.TrySetResult();
         await Release.Task.WaitAsync(cancellationToken);

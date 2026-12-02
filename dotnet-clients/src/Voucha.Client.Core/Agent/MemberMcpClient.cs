@@ -21,6 +21,9 @@ public sealed partial class MemberMcpClient : IDisposable, IAsyncDisposable
   private bool initialized;
   private bool closed;
 
+  internal Uri Resource => endpoint;
+  internal Func<bool>? IsCurrentNativeSession { private get; init; }
+
   [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "HttpClient owns and disposes the handler.")]
   public MemberMcpClient(
       Uri siteOrigin, HttpMessageHandler? handler = null, TimeSpan? responseTimeout = null,
@@ -129,11 +132,12 @@ public sealed partial class MemberMcpClient : IDisposable, IAsyncDisposable
         throw new McpSessionExpiredException();
       version = protocolVersion;
       requestSession = sessionId;
-      if (initialized && requestSession is not null && sessionId == requestSession)
+      if (IsCurrentNativeSession is null && initialized && requestSession is not null && sessionId == requestSession)
         sessionAccessToken = accessToken;
     }
     if (version is not null) request.Headers.TryAddWithoutValidation("MCP-Protocol-Version", version);
     if (requestSession is not null) request.Headers.TryAddWithoutValidation("Mcp-Session-Id", requestSession);
+    RequireCurrentNativeSession();
     using var response = await client.SendAsync(
         request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
     ThrowIfTransportRejected(response, requestSession);
@@ -155,6 +159,11 @@ public sealed partial class MemberMcpClient : IDisposable, IAsyncDisposable
         response.Content, id, accessToken, replySession,
         method == "initialize" ? SupportedProtocolVersion : version, responseBudget.Token).ConfigureAwait(false);
     return result;
+  }
+
+  private void RequireCurrentNativeSession()
+  {
+    if (IsCurrentNativeSession?.Invoke() is false) throw new McpUnauthorizedException();
   }
 
   public void Dispose()

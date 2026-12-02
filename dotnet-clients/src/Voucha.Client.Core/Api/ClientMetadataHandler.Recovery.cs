@@ -7,6 +7,7 @@ public sealed partial class ClientMetadataHandler
   internal static readonly HttpRequestOptionsKey<long> AuthenticationDispatch = new("Voucha.AuthenticationDispatch");
   internal static readonly HttpRequestOptionsKey<bool> AuthenticationTransition = new("Voucha.AuthenticationTransition");
   internal static readonly HttpRequestOptionsKey<(long Generation, long Revision)> SessionDispatch = new("Voucha.SessionDispatch");
+  internal static readonly HttpRequestOptionsKey<long> ExpectedSessionEpoch = new("Voucha.ExpectedSessionEpoch");
 
   internal static readonly HttpRequestOptionsKey<bool> CoordinatedSignOut = new("Voucha.CoordinatedSignOut");
 
@@ -24,6 +25,7 @@ public sealed partial class ClientMetadataHandler
         IsRecoveryExcluded(request.RequestUri!.AbsolutePath) ||
         !request.Options.TryGetValue(SessionDispatch, out var dispatched)) return response;
     var generation = dispatched.Generation;
+    var expectedEpoch = request.Options.TryGetValue(ExpectedSessionEpoch, out var epoch) ? epoch : (long?)null;
     HttpResponseMessage? retried = null;
     try
     {
@@ -36,10 +38,12 @@ public sealed partial class ClientMetadataHandler
       if (dispatched.Revision == cookieJar.CredentialRevision)
       {
         var userAgent = ReadUserAgent(request);
-        await cookieJar.RenewAsync((dt, st, renewalToken) => RotateAsync(dt, st, userAgent, renewalToken), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await cookieJar.RenewAsync((dt, st, renewalToken) => RotateAsync(dt, st, userAgent, expectedEpoch, renewalToken),
+            bootstrap: false, expectedEpoch, cancellationToken).ConfigureAwait(false);
       }
       if (generation != cookieJar.Generation) return response;
       using var replay = new HttpRequestMessage(request.Method, request.RequestUri);
+      if (expectedEpoch is { } expected) replay.Options.Set(ExpectedSessionEpoch, expected);
       foreach (var header in request.Headers)
         if (!string.Equals(header.Key, "Cookie", StringComparison.OrdinalIgnoreCase))
           replay.Headers.TryAddWithoutValidation(header.Key, header.Value);

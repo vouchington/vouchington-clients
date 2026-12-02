@@ -11,7 +11,6 @@ public sealed class MemberMcpSessionBoundConnection : IMemberMcpSessionConnectio
 {
   private readonly MemberMcpClient client;
   private readonly MemberMcpSessionTokenSource tokens;
-  private bool disconnected;
 
   public MemberMcpSessionBoundConnection(MemberMcpClient client, MemberMcpSessionTokenSource tokens)
   {
@@ -37,6 +36,8 @@ public sealed class MemberMcpSessionBoundConnection : IMemberMcpSessionConnectio
       string name, JsonElement arguments, CancellationToken cancellationToken) =>
       WithTokenAsync(access => client.CallToolAsync(name, arguments, access, cancellationToken), cancellationToken);
 
+  internal void ClearToken() => tokens.Clear();
+
   /// <summary>A 401 re-mints once; a second 401 surfaces as unauthorized.</summary>
   private async Task<T> WithTokenAsync<T>(Func<string, Task<T>> call, CancellationToken cancellationToken)
   {
@@ -52,10 +53,7 @@ public sealed class MemberMcpSessionBoundConnection : IMemberMcpSessionConnectio
   /// <summary>Closes the remote session with an already-minted token and never mints a new one.</summary>
   public async Task DisconnectAsync(CancellationToken cancellationToken)
   {
-    if (disconnected) return;
-    disconnected = true;
-    var access = tokens.CurrentAccessToken();
-    tokens.Clear();
+    var access = tokens.TakeAccessTokenForClose();
     if (access is null) return;
     try { await client.CloseAsync(access, cancellationToken).ConfigureAwait(false); }
     catch (McpUnauthorizedException) { }

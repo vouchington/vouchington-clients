@@ -41,7 +41,7 @@ public sealed partial class MemberMcpClient
       lock (sessionGate)
       {
         initialized = true;
-        sessionAccessToken = sessionId is null ? null : accessToken;
+        if (IsCurrentNativeSession is null && sessionId is not null) sessionAccessToken = accessToken;
       }
     }
     catch
@@ -74,6 +74,7 @@ public sealed partial class MemberMcpClient
     request.Headers.TryAddWithoutValidation("MCP-Protocol-Version", SupportedProtocolVersion);
     if (sessionId is { } session) request.Headers.TryAddWithoutValidation("Mcp-Session-Id", session);
     retryCooldown.Check();
+    RequireCurrentNativeSession();
     using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
     ThrowIfTransportRejected(response, null);
     if (response.StatusCode != HttpStatusCode.Accepted)

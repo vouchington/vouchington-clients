@@ -7,17 +7,6 @@ namespace Voucha.Client.Core.Agent;
 public sealed class MemberMcpControlsViewModel(MemberMcpSession session) : ObservableObject
 {
   private bool hasError;
-  public bool RequestWriteAccess
-  {
-    get => session.RequestWriteAccess;
-    set
-    {
-      session.RequestWriteAccess = value;
-      OnPropertyChanged();
-    }
-  }
-  public bool CanAuthorize => HasMemberSession && !IsBusy;
-
   public bool HasMemberSession => session.HasMemberSession;
   public bool IsConnected => session.Status == MemberMcpSessionStatus.Connected;
   public bool IsBusy => session.Status == MemberMcpSessionStatus.Connecting;
@@ -36,9 +25,7 @@ public sealed class MemberMcpControlsViewModel(MemberMcpSession session) : Obser
   {
     hasError = false;
     Refresh();
-    var scope = RequestWriteAccess ? "mcp.user:read mcp.user:write" : "mcp.user:read";
-    if (session.HasActiveConnection) await session.AuthorizeAsync(scope, cancellationToken).ConfigureAwait(true);
-    else await session.ConnectAsync(scope, cancellationToken).ConfigureAwait(true);
+    await session.ConnectAsync(cancellationToken).ConfigureAwait(true);
     Refresh();
   }
 
@@ -85,9 +72,7 @@ public sealed class MemberMcpControlsViewModel(MemberMcpSession session) : Obser
     OnPropertyChanged(nameof(HasMemberSession));
     OnPropertyChanged(nameof(IsConnected));
     OnPropertyChanged(nameof(IsBusy));
-    OnPropertyChanged(nameof(RequestWriteAccess));
     OnPropertyChanged(nameof(CanConnect));
-    OnPropertyChanged(nameof(CanAuthorize));
     OnPropertyChanged(nameof(CanDisconnect));
     OnPropertyChanged(nameof(HasError));
     OnPropertyChanged(nameof(ToolNames));
