@@ -114,12 +114,21 @@ public sealed class ReportJudgementPendingPageTests
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
 
-    Buttons(page, "Re-run judgement").First().SendClicked();
+    var rerun = Buttons(page, "Re-run judgement").First();
+    var clickFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    // The click handler re-enables the original button after its final render.
+    rerun.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(rerun.IsEnabled) && rerun.IsEnabled)
+        clickFinished.TrySetResult();
+    };
+
+    rerun.SendClicked();
     await service.AdmissionRequested.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
     typeof(ModerationReportsPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
         .Invoke(page, null);
     service.ReleaseAdmission();
-    await PageTestWait.WaitUntilAsync(() => !model.IsQueueMutationRunning);
+    await clickFinished.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
 
     Assert.True(model.IsJudgementPending(service.ReportId));
     Assert.Equal(0, service.Reads);
