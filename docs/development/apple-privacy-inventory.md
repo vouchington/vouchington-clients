@@ -42,7 +42,7 @@ These are the current committed pins, not versions copied from the earlier inven
 
 | Package       | Version / revision                                  | Shipping and manifest evidence                                                                                                                          |
 | ------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| swift-crypto  | 5.1.1 / `f8fad2f95ad67b45f6340c0960e2396094d67e07`  | Core/UI locks; shipped cryptographic products include their privacy resources.                                                                          |
+| swift-crypto  | 5.2.0 / `b0b1963823fe828065ef49c09c8c9489f43cf7be`  | Core/UI locks; shipped cryptographic products include their privacy resources.                                                                          |
 | swift-asn1    | 1.7.1 / `a9a5efd40eaf558a2bcd48d64b1d1646be686008`  | Transitive shipped dependency; no standalone privacy manifest.                                                                                          |
 | SwiftSoup     | 2.14.3 / `e7f85f4d3dd91ca9a1e94d3328aa1ed5120a8c0f` | UI lock, used by `VouchaDesignSystem`; no standalone privacy manifest.                                                                                  |
 | ViewInspector | 0.10.5 / `2dacb6e514be19379c605a5a11564d0f3fea89d9` | Test-only; not a product dependency of either app.                                                                                                      |
