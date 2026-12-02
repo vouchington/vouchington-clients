@@ -67,7 +67,7 @@ public extension APIClient {
         try await send(Endpoint(.GET, path: "/api/v1/users/\(userId)/\(entity.rawValue)/saved"))
     }
 
-    func nativeAccountSummary<T: Decodable>(_ route: NativeAccountSummaryRoute) async throws -> T {
+    func accountSummary<T: Decodable>(_ route: NativeAccountSummaryRoute) async throws -> T {
         let endpoint: Endpoint = switch route {
         case .profileLinks: .myProfileLinks
         case .apiKeys: Endpoint(.GET, path: "/api/v1/my/api-keys")
