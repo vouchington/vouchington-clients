@@ -42,20 +42,18 @@ public sealed class AuthenticationService
     this.oauthAuthorizationDiscarder = oauthAuthorizationDiscarder;
   }
 
-  public Task RequestEmailOtpAsync(
+  public Task<EmailCodeSendResult> RequestEmailOtpAsync(
       string email,
       string turnstileToken,
       CancellationToken cancellationToken = default) =>
       RequestEmailOtpAsync(email, turnstileToken, null, cancellationToken);
 
-  public Task RequestEmailOtpAsync(
+  public Task<EmailCodeSendResult> RequestEmailOtpAsync(
       string email,
       string turnstileToken,
       string? uiLocale,
       CancellationToken cancellationToken = default) =>
-      client.SendAsync(
-          VouchaApiEndpoints.RequestNativeEmailOtp(email, turnstileToken, uiLocale),
-          cancellationToken);
+      client.RequestNativeEmailCodeAsync(email, turnstileToken, uiLocale, cancellationToken);
 
   public async Task<MfaChallenge?> VerifyEmailOtpAsync(
       string email,
