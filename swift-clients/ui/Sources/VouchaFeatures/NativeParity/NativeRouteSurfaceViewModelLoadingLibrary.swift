@@ -77,7 +77,7 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadProfileRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
         async let profileResponse: NativeProfileResponse = client.send(.myProfile)
-        async let linksResponse: NativeListResponse = client.nativeAccountSummary(.profileLinks)
+        async let linksResponse: NativeListResponse = client.accountSummary(.profileLinks)
         let profile = try await profileResponse
         let links = try await linksResponse
 
@@ -100,12 +100,12 @@ extension NativeRouteSurfaceViewModel {
     }
 
     private func loadAdvancedSettingsRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
-        async let apiKeysResponse: NativeApiKeysResponse = client.nativeAccountSummary(.apiKeys)
+        async let apiKeysResponse: NativeApiKeysResponse = client.accountSummary(.apiKeys)
         async let asidePreferencesResponse: NativeAsidePreferencesResponse = client
-            .nativeAccountSummary(.asidePreferences)
-        async let consentsResponse: NativeConsentsResponse = client.nativeAccountSummary(.consents)
+            .accountSummary(.asidePreferences)
+        async let consentsResponse: NativeConsentsResponse = client.accountSummary(.consents)
         async let contributionStatusResponse: NativeContributionStatusResponse = client
-            .nativeAccountSummary(.contributionStatus)
+            .accountSummary(.contributionStatus)
 
         let apiKeys = try await apiKeysResponse
         let asidePreferences = try await asidePreferencesResponse
