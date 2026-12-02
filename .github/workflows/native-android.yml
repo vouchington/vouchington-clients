@@ -58,6 +58,7 @@ jobs:
       - name: Resolve Java for Android SDK setup
         if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         shell: bash
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           if java -version >/dev/null 2>&1; then
@@ -168,6 +169,7 @@ jobs:
         if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         env:
           CANDIDATE_REVISION: ${{ inputs.revision-sha }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
         run: |
           set -euo pipefail
           [[ "$(git -C candidate-clients rev-parse HEAD)" == "$CANDIDATE_REVISION" ]]
@@ -372,6 +374,7 @@ jobs:
           CANDIDATE_REVISION: ${{ inputs.revision-sha }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
           WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 70-line step for #825.
         run: |
           python3 - <<'PYTHON'
           import json, os, re, stat, time

@@ -1,0 +1,116 @@
+{
+  ".claude/README.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  ".codex/README.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  ".cursor/README.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  ".grok/README.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "CODE_OF_CONDUCT.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "CONTRIBUTING.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "MIGRATION.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "README.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "SECURITY.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/contracts.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/apple-privacy-inventory.md": {
+    "state": "depth",
+    "depth": 3,
+    "reason": "Existing page needs an approved index route within the navigation budget."
+  },
+  "docs/development/catalyst-notification-acceptance.md": {
+    "state": "depth",
+    "depth": 3,
+    "reason": "Existing page needs an approved index route within the navigation budget."
+  },
+  "docs/development/contracts-diff.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/fresh-account-confirmation.md": {
+    "state": "depth",
+    "depth": 3,
+    "reason": "Existing page needs an approved index route within the navigation budget."
+  },
+  "docs/development/ios-release-archive.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/linux-agent-setup.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/macos-app-shell-flows.md": {
+    "state": "depth",
+    "depth": 2,
+    "reason": "Existing page needs an approved index route within the navigation budget."
+  },
+  "docs/development/macos-unsigned-archive.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/native-core-ui-flows.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/native-mcp-facts-inventory.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/native-media-parity.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/native-shell-launch-proof.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/development/native-shell-notification-evidence.md": {
+    "state": "depth",
+    "depth": 2,
+    "reason": "Existing page needs an approved index route within the navigation budget."
+  },
+  "docs/development/paired-native-contract-attestation.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/overview/architecture/reference-native-clients-current-footprint.md": {
+    "state": "depth",
+    "depth": 2,
+    "reason": "Existing page needs an approved index route within the navigation budget."
+  },
+  "docs/prompts/scheduled/simplify.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  },
+  "docs/release/android-play-policy-checklist.md": {
+    "state": "unreachable",
+    "reason": "Existing page needs a link from the repository documentation index."
+  }
+}

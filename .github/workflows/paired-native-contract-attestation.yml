@@ -1,3 +1,4 @@
+# no-mistakes-disable-file github-actions-script-expressions -- Baseline the existing candidate revision marker interpolation for #825.
 name: Paired native contract review evidence
 run-name: >-
   Paired native contract evidence for producer PR ${{ inputs.producer_pull_request }} and clients PR ${{ inputs.clients_pull_request }}
@@ -395,11 +396,13 @@ jobs:
           VOUCHA_CONTRACT_ROOT: ${{ runner.temp }}/paired-contract/contracts
         run: node scripts/contracts-pull.mjs
       - name: Set up Swift toolchain
+        # no-mistakes-disable-next-line github-actions-local-action-checkout -- The trusted-revision checkout supplies this action under trusted-clients.
         uses: ./trusted-clients/.github/actions/setup-mise-toolchain
         with:
           client-root: clients-candidate
           tool: swift
       - name: Set up candidate-pinned .NET toolchain
+        # no-mistakes-disable-next-line github-actions-local-action-checkout -- The trusted-revision checkout supplies this action under trusted-clients.
         uses: ./trusted-clients/.github/actions/setup-mise-toolchain
         with:
           client-root: clients-candidate
@@ -444,6 +447,7 @@ jobs:
           persist-credentials: false
           allow-unsafe-pr-checkout: true
       - name: Set up candidate-pinned Swift toolchain
+        # no-mistakes-disable-next-line github-actions-local-action-checkout -- The trusted-revision checkout supplies this action under trusted-clients.
         uses: ./trusted-clients/.github/actions/setup-mise-toolchain
         with:
           client-root: clients-candidate
@@ -502,12 +506,14 @@ jobs:
           VOUCHA_CONTRACT_ROOT: ${{ runner.temp }}/paired-contract/contracts
         run: node scripts/contracts-pull.mjs
       - name: Set up trusted Swift toolchain
+        # no-mistakes-disable-next-line github-actions-local-action-checkout -- The trusted-revision checkout supplies this action under trusted-clients.
         uses: ./trusted-clients/.github/actions/setup-mise-toolchain
         with:
           client-root: trusted-clients
           tool: swift
       - name: Select Xcode 26.6 and prepare Java
         working-directory: trusted-clients
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 14-line step for #825.
         run: |
           bash dotnet-clients/tooling/select-xcode.sh 26.6
           if java -version >/dev/null 2>&1; then
@@ -551,6 +557,7 @@ jobs:
           VOUCHA_SKIP_SWIFT_HOME: ${{ runner.temp }}/skip-swift-home
           GRADLE_USER_HOME: ${{ runner.temp }}/skip-swift-home/.cache/voucha/gradle
           VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST: '1'
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 15-line step for #825.
         run: |
           set -euo pipefail
           mkdir -p "$VOUCHA_SKIP_SWIFT_HOME"
@@ -625,6 +632,7 @@ jobs:
             build-tools;36.0.0
             system-images;android-35;google_apis;x86_64
       - name: Download and install pinned Android emulator 37.2.12.0
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 17-line step for #825.
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/emulator-linux_x64-16428233.zip"
