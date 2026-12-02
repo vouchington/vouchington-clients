@@ -36,14 +36,14 @@ enum ApiFixtureLoader {
     }
 
     private static let manifest: [ApiFixtureManifestEntry] = {
-        do {
+        let decoded = Result {
             let manifestURL = try fixtureURL("manifest.json")
             let data = try Data(contentsOf: manifestURL)
             return try JSONDecoder().decode(ApiFixtureManifest.self, from: data).fixtures
-        } catch {
-            XCTFail("Could not load api-fixtures/v1/manifest.json: \(error)")
-            return []
         }
+        let fixtures = try? decoded.get()
+        XCTAssertNotNil(fixtures, "Could not load api-fixtures/v1/manifest.json: \(decoded)")
+        return fixtures ?? []
     }()
 
     private static func fixtureURL(
