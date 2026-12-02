@@ -31,7 +31,7 @@ public sealed partial class MemberMcpTokenManager
         if (redemptionRevision != revision || redeemTask is { IsCompleted: false }) continue;
       }
       if (tokens is null) throw new McpUnauthorizedException();
-      if (tokens.AcquiredAt.AddSeconds(tokens.ExpiresIn - 30) <= DateTimeOffset.UtcNow)
+      if (tokens.AcquiredAt.AddSeconds(tokens.ExpiresIn - 30) <= tokenClient.Now())
         return await RefreshAsync(cancellationToken).ConfigureAwait(false);
       return tokens.AccessToken;
     }

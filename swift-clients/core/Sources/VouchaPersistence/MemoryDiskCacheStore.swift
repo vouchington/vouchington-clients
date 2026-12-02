@@ -6,12 +6,14 @@ public actor MemoryDiskCacheStore: CacheStore {
         let expiresAt: Date?
     }
 
+    private let now: @Sendable () -> Date
     private var memory: [String: Entry] = [:]
     private let diskURL: URL
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    public init(directory: URL? = nil) {
+    public init(directory: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.now = now
         let base =
             directory
                 ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -43,7 +45,7 @@ public actor MemoryDiskCacheStore: CacheStore {
 
     public func set(key: String, value: some Codable & Sendable, ttl: TimeInterval? = nil) async {
         guard let data = try? encoder.encode(value) else { return }
-        let expires = ttl.map { Date().addingTimeInterval($0) }
+        let expires = ttl.map { now().addingTimeInterval($0) }
         let entry = Entry(data: data, expiresAt: expires)
         memory[key] = entry
         let file = diskURL.appendingPathComponent(safeKey(key))
@@ -65,7 +67,7 @@ public actor MemoryDiskCacheStore: CacheStore {
 
     private func isExpired(_ entry: Entry) -> Bool {
         guard let expires = entry.expiresAt else { return false }
-        return Date() > expires
+        return now() > expires
     }
 
     private func safeKey(_ key: String) -> String {

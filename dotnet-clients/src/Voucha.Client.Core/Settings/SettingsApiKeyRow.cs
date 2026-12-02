@@ -8,7 +8,8 @@ public sealed record SettingsApiKeyRow(
     UiText TypeText,
     IUiLocalization Localization,
     bool IsAdministrator,
-    bool IsSecretOperationBusy = false)
+    bool IsSecretOperationBusy = false,
+    Func<DateTimeOffset>? Now = null)
 {
   public string Label => ProtocolValue.Label;
 
@@ -22,7 +23,7 @@ public sealed record SettingsApiKeyRow(
       (ProtocolValue.ExpiresAt is null || ProtocolValue.ExpiresAt - ProtocolValue.CreatedAt > TimeSpan.FromDays(90));
 
   public bool CanRotate => ProtocolValue.RevokedAt is null && ProtocolValue.ReplacedByApiKeyId is null &&
-      (ProtocolValue.ExpiresAt is null || ProtocolValue.ExpiresAt > DateTimeOffset.UtcNow);
+      (ProtocolValue.ExpiresAt is null || ProtocolValue.ExpiresAt > (Now?.Invoke() ?? DateTimeOffset.UtcNow));
 
   public bool CanRotateNow => CanRotate && !IsSecretOperationBusy;
 
@@ -30,7 +31,7 @@ public sealed record SettingsApiKeyRow(
       ? UiMessageKey.NativeApiKeysRevoked
       : ProtocolValue.ReplacedByApiKeyId is not null
           ? UiMessageKey.NativeApiKeysReplaced
-          : ProtocolValue.ExpiresAt <= DateTimeOffset.UtcNow
+          : ProtocolValue.ExpiresAt <= (Now?.Invoke() ?? DateTimeOffset.UtcNow)
               ? UiMessageKey.NativeApiKeysExpired
               : IsAdministratorInvalid ? UiMessageKey.NativeApiKeysAdministratorInvalid : UiMessageKey.NativeApiKeysActive);
 

@@ -72,6 +72,22 @@ public sealed class NativeBlueskyLinkCoordinatorTests
   }
 
   [Fact]
+  public async Task CallbackExpiresAtInjectedClockBoundary()
+  {
+    var now = new DateTimeOffset(2026, 7, 29, 21, 0, 0, TimeSpan.Zero);
+    var persistence = new MemoryPersistence
+    {
+      Pending = new("flow", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", now.AddMinutes(-10)),
+    };
+    var coordinator = Make(new RecordingHandler("null"), persistence, new RecordingBrowser(), now: () => now);
+    var callback = new Uri("voucha://auth/bluesky/callback?flow_id=flow&completion_token=token");
+
+    Assert.True(await coordinator.HandleCallbackAsync(callback, TestContext.Current.CancellationToken));
+    Assert.Equal(NativeBlueskyLinkState.Expired, coordinator.State);
+    Assert.Null(persistence.Pending);
+  }
+
+  [Fact]
   public async Task ResumeExpiresOldFlow()
   {
     var persistence = new MemoryPersistence
@@ -257,12 +273,14 @@ public sealed class NativeBlueskyLinkCoordinatorTests
       RecordingHandler handler,
       MemoryPersistence persistence,
       RecordingBrowser browser,
-      ISessionStore? session = null) =>
+      ISessionStore? session = null,
+      Func<DateTimeOffset>? now = null) =>
       new(
           new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }, new TestAccountChangeConfirmation()),
           persistence,
           browser,
-          session ?? new RecordingSessionStore());
+          session ?? new RecordingSessionStore(),
+          now);
 
   private static User LinkedIdentity() =>
       new("user-1", "alice", BlueskyAccount: new("did:plc:alice", "alice.bsky.social"));

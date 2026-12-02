@@ -35,7 +35,11 @@ extension SettingsViewModelActionCoverageTests {
             defer { CannedFeedURLProtocol.releaseResponse(path: path) }
 
             let didLogout = LogoutExpectation()
-            let model = try SettingsViewModel(client: makeClient()) { didLogout.value = true }
+            let model = try SettingsViewModel(
+                client: makeClient(),
+                onLogoutRequired: { didLogout.value = true },
+                now: { SettingsCredentialsTestData.apiKeyNow }
+            )
             await model.load()
             if transition == "account" { model.deleteConfirmation = "delete my account" }
             let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: method)
@@ -68,7 +72,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testStaleRotationUnauthorizedCannotClearNewOwnerSecret() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -103,7 +107,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldIdentityCannotReauthorizeAfterCurrentSessionLogout() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
 
         let identityPath = "/api/v1/my/identity"

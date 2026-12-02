@@ -19,7 +19,7 @@ public sealed partial class SessionCookieJar
     {
       if (generation != Generation) throw new OperationCanceledException("Credential replacement was superseded.");
       var before = (ReadCookie("dt")?.Value, ReadCookie("st")?.Value);
-      var now = DateTimeOffset.UtcNow;
+      var now = currentTime();
       var deviceExpiry = now.Add(deviceLifetime);
       var sessionExpiry = now.Add(sessionLifetime);
       SetCookie("dt", deviceToken, deviceExpiry);

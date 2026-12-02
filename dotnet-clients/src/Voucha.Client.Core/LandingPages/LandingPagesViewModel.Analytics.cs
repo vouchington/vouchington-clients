@@ -108,7 +108,7 @@ public sealed partial class LandingPagesViewModel
       var response = await fetchMembership(cancellationToken).ConfigureAwait(true);
       if (!string.Equals(SelectedPage?.Id, requestedPageId, StringComparison.Ordinal) ||
           selectedPageAnalyticsLoadGeneration != requestGeneration) return false;
-      SetCanViewAnalytics(response.Membership.CanViewLandingPageAnalytics());
+      SetCanViewAnalytics(response.Membership.CanViewLandingPageAnalytics(now));
       return canViewAnalytics;
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

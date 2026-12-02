@@ -98,7 +98,8 @@ public sealed partial class SettingsViewModel
               UiTaxonomy.ApiKeyType(apiKey.Type),
               localization,
               IsApiKeyAdministrator,
-              !CanStartApiKeySecretOperation)).ToArray();
+              !CanStartApiKeySecretOperation,
+              now)).ToArray();
 
   public IReadOnlyList<SettingsLocalLLMEndpointRow> LocalizedLocalLLMEndpoints =>
       LocalLLMEndpoints.Select(profile =>

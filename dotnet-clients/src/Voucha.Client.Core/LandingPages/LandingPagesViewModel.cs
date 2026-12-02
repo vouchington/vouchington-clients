@@ -11,6 +11,7 @@ public sealed partial class LandingPagesViewModel :
 {
   private readonly ILandingPagesService service;
   private readonly IUiLocalization localization;
+  private readonly Func<DateTimeOffset> now;
   private bool canViewAnalytics;
   private readonly Func<CancellationToken, Task<MembershipResponse>>? fetchMembership;
   private readonly IDisposable? localeSubscription;
@@ -27,12 +28,14 @@ public sealed partial class LandingPagesViewModel :
       IUiLocalization? localization = null,
       IUiLocaleController? localeController = null,
       bool canViewAnalytics = true,
-      Func<CancellationToken, Task<MembershipResponse>>? fetchMembership = null)
+      Func<CancellationToken, Task<MembershipResponse>>? fetchMembership = null,
+      Func<DateTimeOffset>? now = null)
   {
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     this.localization = localization ?? UiLocalization.English;
     this.canViewAnalytics = canViewAnalytics;
     this.fetchMembership = fetchMembership;
+    this.now = now ?? (() => DateTimeOffset.UtcNow);
     InitializePicker();
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
   }

@@ -14,7 +14,8 @@ import Foundation
             serviceName: String,
             keychainKey: String,
             accessGroup: String?,
-            backend: Backend = .security
+            backend: Backend = .security,
+            now: () -> Date = { Date() }
         ) -> [HTTPCookie] {
             var query = baseQuery(
                 serviceName: serviceName,
@@ -29,7 +30,7 @@ import Foundation
                   let raw = try? PropertyListSerialization.propertyList(from: data, format: nil)
                   as? [[HTTPCookiePropertyKey: Any]]
             else { return [] }
-            let now = Date()
+            let now = now()
             let survivors = raw.compactMap { properties -> (HTTPCookie, [HTTPCookiePropertyKey: Any])? in
                 let normalized = KeychainCookieExpiration.propertiesByAddingAbsoluteExpiryIfNeeded(properties)
                 guard !KeychainCookieExpiration.isExpired(

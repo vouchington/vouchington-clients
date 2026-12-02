@@ -4,12 +4,17 @@ import Foundation
 #endif
 
 final class AndroidCookieSnapshotRecovery {
+    private let now: () -> Date
     private let secrets: any AndroidEndpointSecretStoring
     private let key: String
     private let cookieStorage: HTTPCookieStorage
     private(set) var unreadableSnapshotCanBeDiscarded = false
 
-    init(secrets: any AndroidEndpointSecretStoring, key: String, cookieStorage: HTTPCookieStorage) {
+    init(
+        secrets: any AndroidEndpointSecretStoring, key: String, cookieStorage: HTTPCookieStorage,
+        now: @escaping () -> Date = { Date() }
+    ) {
+        self.now = now
         self.secrets = secrets
         self.key = key
         self.cookieStorage = cookieStorage
@@ -37,7 +42,7 @@ final class AndroidCookieSnapshotRecovery {
             throw error
         }
         unreadableSnapshotCanBeDiscarded = false
-        for record in records where record.expires.map({ $0 > Date() }) ?? true {
+        for record in records where record.expires.map({ $0 > now() }) ?? true {
             if let cookie = record.cookie {
                 cookieStorage.setCookie(cookie)
             }

@@ -36,7 +36,7 @@ public partial class SettingsPage
   {
     UpdateBlueskySectionVisibility();
     if (!BlueskySection.IsVisible) return;
-    await blueskyCoordinator.ResumeAsync(DateTimeOffset.UtcNow).ConfigureAwait(true);
+    await blueskyCoordinator.ResumeAsync().ConfigureAwait(true);
     RefreshBlueskyPresentation();
   }
 

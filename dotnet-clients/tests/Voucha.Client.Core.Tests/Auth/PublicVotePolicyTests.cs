@@ -122,11 +122,13 @@ public sealed class PublicVotePolicyTests
   [Fact]
   public void LandingAnalyticsPolicyDeniesExpiredMembership()
   {
+    var now = new DateTimeOffset(2026, 7, 29, 21, 0, 0, TimeSpan.Zero);
     var membership = new Membership(
-        "membership", "membership-1", "user-1", "plus", "active", DateTimeOffset.UtcNow.AddMonths(-1), DateTimeOffset.UtcNow.AddSeconds(-1),
-        null, null, true, null, null, null, null, null, false, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow,
+        "membership", "membership-1", "user-1", "plus", "active", now.AddMonths(-1), now,
+        null, null, true, null, null, null, null, null, false, null, now, now,
         new MembershipSku("sku-1", "plus", new Money(500, "usd"), "monthly", "price-1"));
 
-    Assert.False(membership.CanViewLandingPageAnalytics());
+    Assert.True(membership.CanViewLandingPageAnalytics(() => now.AddTicks(-1)));
+    Assert.False(membership.CanViewLandingPageAnalytics(() => now));
   }
 }

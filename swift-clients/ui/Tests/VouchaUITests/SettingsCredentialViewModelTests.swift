@@ -11,7 +11,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys"] = (
             ApiFixtureLoader.data("native.my.api-keys.create"), 201
         )
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Coding agent"
         await model.loadCredentialSettings()
@@ -64,7 +64,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testCatalogueAndAuthorizationFailuresRetainTruthfulGrantState() async throws {
         seedCredentials()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.loadCredentialSettings()
         XCTAssertEqual(model.oauthGrants.map(\.id), ["one"])
         CannedFeedURLProtocol.handlers["/api/v1/scopes"] = (Data("{".utf8), 200)

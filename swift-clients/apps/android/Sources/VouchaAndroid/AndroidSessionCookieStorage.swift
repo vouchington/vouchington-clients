@@ -26,7 +26,8 @@ final class AndroidSessionCookieStorage: @unchecked Sendable {
     init(
         secrets: any AndroidEndpointSecretStoring = AndroidCheckedCookieSecretStore(),
         baseURL: URL = AppConfig.shared.baseURL,
-        captureRecords: ((HTTPCookieStorage) -> [CookieRecord])? = nil
+        captureRecords: ((HTTPCookieStorage) -> [CookieRecord])? = nil,
+        now: @escaping () -> Date = { Date() }
     ) {
         guard let key = AndroidSessionCookieNamespace.key(for: baseURL) else {
             preconditionFailure("Android authentication requires an HTTP(S) API origin")
@@ -41,9 +42,14 @@ final class AndroidSessionCookieStorage: @unchecked Sendable {
         self.key = key
         self.captureRecords = captureRecords ?? { storage in
             (storage.cookies ?? []).compactMap(CookieRecord.init(cookie:))
-                .filter { $0.expires.map { $0 > Date() } ?? true }
+                .filter { $0.expires.map { $0 > now() } ?? true }
         }
-        snapshotRecovery = AndroidCookieSnapshotRecovery(secrets: secrets, key: key, cookieStorage: cookieStorage)
+        snapshotRecovery = AndroidCookieSnapshotRecovery(
+            secrets: secrets,
+            key: key,
+            cookieStorage: cookieStorage,
+            now: now
+        )
         restoreCookies()
     }
 

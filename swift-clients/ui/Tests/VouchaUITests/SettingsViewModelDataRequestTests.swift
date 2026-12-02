@@ -12,7 +12,7 @@ final class SettingsViewModelDataRequestTests: NativeRouteSurfaceViewModelTestCa
             dataRequestJSON(status: "ready", downloadURL: "https://example.com/export.zip"),
             200
         )
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeClient(), now: { Date(timeIntervalSince1970: 1_796_083_200) })
         await viewModel.load()
 
         CannedFeedURLProtocol.capturedMethods = []
@@ -35,7 +35,7 @@ final class SettingsViewModelDataRequestTests: NativeRouteSurfaceViewModelTestCa
             ),
             200
         )
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeClient(), now: { Date(timeIntervalSince1970: 1_796_083_200) })
 
         await viewModel.load()
 
@@ -50,10 +50,10 @@ final class SettingsViewModelDataRequestTests: NativeRouteSurfaceViewModelTestCa
             (dataRequestJSON(status: "pending", downloadURL: nil), 200, 0),
             (dataRequestJSON(status: "processing", downloadURL: nil), 200, 0),
             (dataRequestJSON(status: "ready", downloadURL: "not-a-url"), 200, 0),
-            (dataRequestJSON(status: "ready", downloadURL: "https://example.com/export.zip"), 200, 0)
+            (ApiFixtureLoader.data("native.users.data-request.default"), 200, 0)
         ]
 
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeClient(), now: { Date(timeIntervalSince1970: 1_796_083_200) })
         await viewModel.load()
 
         XCTAssertTrue(viewModel.shouldPollDataRequest)
@@ -62,7 +62,10 @@ final class SettingsViewModelDataRequestTests: NativeRouteSurfaceViewModelTestCa
         await viewModel.pollDataRequestIfNeeded(sleep: { _ in })
 
         XCTAssertEqual(viewModel.dataRequest?.status, .ready)
-        XCTAssertEqual(viewModel.dataRequestDownloadURL, URL(string: "https://example.com/export.zip"))
+        XCTAssertEqual(
+            viewModel.dataRequestDownloadURL,
+            URL(string: "https://exports.example.test/user-abc/export.zip")
+        )
         XCTAssertFalse(viewModel.shouldPollDataRequest)
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedURLs.filter { $0.path == "/api/v1/users/user-1/data-request" }.count,
