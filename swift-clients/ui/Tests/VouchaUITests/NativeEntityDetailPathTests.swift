@@ -51,31 +51,6 @@ final class NativeEntityDetailPathTests: XCTestCase {
         )
     }
 
-    func testBookmarkSourcesUseTopicSlugThenTopicIdThenFeedId() {
-        let cases: [(String?, String?, String)] = [
-            ("topic slug", "topic-id", "/source/topic%20slug"),
-            (nil, "topic/id", "/source/topic%2Fid"),
-            (nil, nil, "/source/feed%20id")
-        ]
-
-        for (slug, topicId, expected) in cases {
-            let topic: NativeRssFeedTopicSummary? = if slug != nil || topicId != nil {
-                NativeRssFeedTopicSummary(id: topicId, slug: slug)
-            } else {
-                nil
-            }
-            let feed = NativeRssFeedSummary(
-                id: "feed id",
-                title: "Source",
-                feedType: "article",
-                rssFeedUrl: .init(url: "https://example.test/feed"),
-                hostname: nil,
-                topic: topic
-            )
-            XCTAssertEqual(NativeRouteSurfaceViewModel.bookmarkedFeedPath(feed), expected)
-        }
-    }
-
     func testProfileSourcesUseTopicSlugThenTopicIdThenFeedId() {
         let cases: [(String?, String?, String)] = [
             ("topic slug", "topic-id", "/source/topic%20slug"),

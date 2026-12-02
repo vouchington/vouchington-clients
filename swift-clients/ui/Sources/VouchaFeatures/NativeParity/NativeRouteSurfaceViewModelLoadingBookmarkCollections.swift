@@ -3,14 +3,6 @@ import VouchaLocalization
 import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
-    static func bookmarkedFeedPath(_ feed: NativeRssFeedSummary) -> String {
-        NativeEntityDetailPath.source(
-            feedId: feed.id,
-            topicId: feed.topic?.id,
-            topicSlug: feed.topic?.slug
-        )
-    }
-
     func bookmarkedFeedItemTitle(_ item: NativeRssFeedItemSummary) -> UiVerbatimText {
         .userContent(item.title ?? item.data?.title ?? item.rssFeed?.title
             ?? URL(string: item.link ?? item.data?.link ?? item.rssFeed?.rssFeedUrl?.url ?? "")?.host
