@@ -1,10 +1,13 @@
 import Foundation
 @testable import VouchaAPI
-import VouchaTestSupport
 import XCTest
 
 final class EndpointManifestCoverageTests: XCTestCase {
-    func testEveryManifestFixtureIsRepresentedInTheSwiftCoverageRegistry() {
+    func testEveryManifestFixtureIsRepresentedInTheSwiftCoverageRegistry() throws {
+        let fixtures = try ManifestLoader.fixtures.get()
+        let swiftRouteFixtures = fixtures.filter { fixture in
+            fixture.hasRoute && fixture.consumers.contains { ["swift-core", "swift-ui"].contains($0) }
+        }
         let registeredIds = Set(EndpointManifestCoverage.registry.map(\.id))
         let duplicateIds = Dictionary(grouping: EndpointManifestCoverage.registry, by: \.id)
             .filter { $0.value.count > 1 }
@@ -13,7 +16,7 @@ final class EndpointManifestCoverageTests: XCTestCase {
         XCTAssertTrue(duplicateIds.isEmpty, "Duplicate Swift endpoint registrations: \(duplicateIds)")
 
         let unaccounted = ApiFixtureCoveragePolicy.unregistered(
-            ManifestLoader.swiftRouteFixtures.map { FixtureCoverageCandidate(id: $0.id, pending: $0.pending) },
+            swiftRouteFixtures.map { FixtureCoverageCandidate(id: $0.id, pending: $0.pending) },
             registered: registeredIds
         )
         XCTAssertTrue(
@@ -22,14 +25,15 @@ final class EndpointManifestCoverageTests: XCTestCase {
                 "\(unaccounted)"
         )
 
-        let stale = registeredIds.subtracting(Set(ManifestLoader.fixtures.map(\.id)))
+        let stale = registeredIds.subtracting(Set(fixtures.map(\.id)))
         XCTAssertTrue(stale.isEmpty, "Unexpected stale manifest coverage entries: \(stale.sorted())")
     }
 
     func testManifestRegisteredEndpointsMatchTheirFixtureShape() throws {
+        let fixtures = try ManifestLoader.fixtures.get()
         for registration in EndpointManifestCoverage.registry {
             try XCTContext.runActivity(named: registration.id) { _ in
-                let fixture = try XCTUnwrap(ManifestLoader.fixture(id: registration.id))
+                let fixture = try XCTUnwrap(fixtures.first { $0.id == registration.id })
                 try assertManifestEndpoint(registration.makeEndpoint(), matches: fixture)
             }
         }
@@ -48,32 +52,13 @@ private struct ManifestFixture {
 }
 
 private enum ManifestLoader {
-    static let fixtures: [ManifestFixture] = {
-        guard
-            let url = manifestURL(),
-            let data = try? Data(contentsOf: url),
-            let root = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any],
-            let rawFixtures = root["fixtures"] as? [[String: Any]]
-        else {
-            XCTFail("Could not load api-fixtures/v1/manifest.json")
-            return []
-        }
-        return rawFixtures.compactMap(ManifestFixture.init)
-    }()
-
-    static func fixture(id: String) -> ManifestFixture? {
-        fixtures.first { $0.id == id }
-    }
-
-    static let swiftRouteFixtures = fixtures.filter { fixture in
-        fixture.hasRoute && fixture.consumers.contains { ["swift-core", "swift-ui"].contains($0) }
-    }
-
-    private static func manifestURL() -> URL? {
-        guard let root = try? ContractRoot.url(requiredPaths: ["api-fixtures/v1/manifest.json"]) else {
-            return nil
-        }
-        return root.appendingPathComponent("api-fixtures/v1/manifest.json")
+    static let fixtures = Result<[ManifestFixture], Error> {
+        let url = try ApiFixtureLoader.fixtureURL("manifest.json")
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+        let root = try XCTUnwrap(json as? [String: Any], "Expected a fixture manifest object")
+        let fixtures = try XCTUnwrap(root["fixtures"] as? [[String: Any]], "Expected fixtures")
+        return fixtures.compactMap(ManifestFixture.init)
     }
 }
 

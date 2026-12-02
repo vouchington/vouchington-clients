@@ -53,10 +53,7 @@ final class AppConfigTests: XCTestCase {
 final class ApiFixtureLoaderTests: XCTestCase {
     func testContractRootRequiresExplicitEnvironment() {
         XCTAssertThrowsError(try ContractRoot.url(environment: [:])) { error in
-            XCTAssertEqual(
-                String(describing: error),
-                "Missing required VOUCHA_CONTRACT_ROOT. Fetch Vouchington contracts before running native contract tests."
-            )
+            XCTAssertTrue(String(describing: error).contains("VOUCHA_CONTRACT_ROOT"))
         }
     }
 
@@ -84,10 +81,7 @@ final class ApiFixtureLoaderTests: XCTestCase {
         }
 
         XCTAssertThrowsError(try ContractRoot.url(environment: [:])) { error in
-            XCTAssertEqual(
-                String(describing: error),
-                "Missing required VOUCHA_CONTRACT_ROOT. Fetch Vouchington contracts before running native contract tests."
-            )
+            XCTAssertTrue(String(describing: error).contains("VOUCHA_CONTRACT_ROOT"))
         }
     }
 

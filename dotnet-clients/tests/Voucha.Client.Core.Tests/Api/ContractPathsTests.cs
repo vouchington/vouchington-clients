@@ -10,6 +10,7 @@ public sealed class ContractPathsTests
     var error = Assert.Throws<InvalidOperationException>(() => ContractPaths.ApiFixturesV1Root(null));
 
     Assert.Contains("VOUCHA_CONTRACT_ROOT", error.Message, StringComparison.Ordinal);
+    Assert.Contains("pnpm run contracts:pull", error.Message, StringComparison.Ordinal);
   }
 
   [Fact]

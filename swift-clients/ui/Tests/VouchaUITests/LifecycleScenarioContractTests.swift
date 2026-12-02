@@ -7,10 +7,9 @@ import XCTest
 final class LifecycleScenarioContractTests: NativeRouteSurfaceViewModelTestCase {
     func testContractRootRequiresExplicitEnvironment() {
         XCTAssertThrowsError(try ContractRoot.url(environment: [:])) { error in
-            XCTAssertEqual(
-                String(describing: error),
-                "Missing required VOUCHA_CONTRACT_ROOT. Fetch Vouchington contracts before running native contract tests."
-            )
+            let diagnostic = String(describing: error)
+            XCTAssertTrue(diagnostic.contains("VOUCHA_CONTRACT_ROOT"), diagnostic)
+            XCTAssertTrue(diagnostic.contains("pnpm run contracts:pull"), diagnostic)
         }
     }
 
