@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { listenOnFetchSafeLoopback } from 'vouchington-tooling/integration-test-helpers'
 import { captureSpawn } from './fixture-files.mjs'
 
 const clientsRepository = 'vouchington/vouchington-clients'
@@ -90,10 +91,9 @@ export async function startFakeGitHub() {
     response.statusCode = 404
     response.end(JSON.stringify({ message: 'unexpected route' }))
   })
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  const address = server.address()
+  const apiURL = await listenOnFetchSafeLoopback(server)
   return {
-    apiURL: `http://127.0.0.1:${address.port}`,
+    apiURL,
     close: () =>
       new Promise((resolve, reject) => server.close(error => (error ? reject(error) : resolve()))),
   }

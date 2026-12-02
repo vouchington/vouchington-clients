@@ -138,6 +138,25 @@ it('keeps native test execution opt-in, isolated, and informational', async () =
     assert.doesNotMatch(block, /GITHUB_TOKEN:|github\.token|secrets\.|actions\/cache/u)
     assert.match(block, /persist-credentials: false/u)
   }
+  for (const [block, checkoutName] of [
+    [linux, 'Check out trusted toolchain setup'],
+    [macSwift, 'Check out trusted toolchain setup'],
+    [android, 'Check out trusted workflow tooling'],
+  ]) {
+    const trusted = stepBlock(block, checkoutName)
+    assert.match(trusted, /ref: \$\{\{ github\.sha \}\}/u)
+    assert.match(trusted, /persist-credentials: false/u)
+    assert.doesNotMatch(trusted, /^\s+path:/mu)
+    const candidate = stepBlock(block, 'Check out exact reviewed clients snapshot')
+    assert.match(candidate, /ref: \$\{\{ needs\.resolve\.outputs\.clients_merge_sha \}\}/u)
+    assert.match(candidate, /path: clients-candidate/u)
+    assert.match(candidate, /persist-credentials: false/u)
+    assert.match(candidate, /allow-unsafe-pr-checkout: true/u)
+    assert.ok(block.indexOf(trusted) < block.indexOf(candidate))
+    assert.ok(
+      block.indexOf(candidate) < block.indexOf('uses: ./.github/actions/setup-mise-toolchain'),
+    )
+  }
   assert.match(linux, /client-root: clients-candidate[\s\S]*tool: swift/u)
   assert.match(linux, /client-root: clients-candidate[\s\S]*tool: dotnet/u)
   assert.match(linux, /working-directory: clients-candidate[\s\S]*mise exec swift/u)
@@ -157,6 +176,15 @@ it('keeps native test execution opt-in, isolated, and informational', async () =
   const testApkCopy = android.indexOf('cp "$test_apk"')
   assert.ok(androidTestAssembly > android.indexOf('--phase app'))
   assert.ok(androidTestAssembly < testApkCopy)
+  const buildApks = stepBlock(android, 'Run host tests and build app/test APKs')
+  assert.match(
+    buildApks,
+    /CLIENTS_MERGE_SHA: \$\{\{ needs\.resolve\.outputs\.clients_merge_sha \}\}/u,
+  )
+  assert.match(
+    buildApks,
+    /printf '%s\\n' "\$CLIENTS_MERGE_SHA" > "\$RUNNER_TEMP\/paired-apks\/candidate-revision\.txt"/u,
+  )
   assert.match(android, /HOME="\$VOUCHA_SKIP_SWIFT_HOME"/u)
   assert.match(android, /CFFIXED_USER_HOME="\$VOUCHA_SKIP_SWIFT_HOME"/u)
   assert.match(

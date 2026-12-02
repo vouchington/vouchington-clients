@@ -40,7 +40,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 43-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Resolve event identity before checkout so the checkout consumes only the validated revision.
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = pull_request ]; then
@@ -280,7 +280,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 49-line step for #825.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Validate event identity and checkout agreement before passing the candidate to test jobs.
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
@@ -524,7 +524,6 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Test core and test-support packages
         working-directory: candidate-clients
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 13-line step for #825.
         run: >-
           docker run --rm
           --user "$(id -u):$(id -g)"
@@ -735,7 +734,6 @@ jobs:
         env:
           DOCS_ONLY_ROUTE: ${{ needs.verify.outputs.docs-only }}
           NEEDS_JSON: ${{ toJSON(needs) }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 22-line step for #825.
         run: |
           set -euo pipefail
           jq -e --arg docs "$DOCS_ONLY_ROUTE" '

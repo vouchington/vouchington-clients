@@ -25,37 +25,7 @@ The fixtures below were read from Vouchington commit `d9a5b03f8d0f00f861bbf6d758
 
 ## Shipped targets
 
-Store code lives in the app target that owns that store. Portable Swift core stays Foundation-only.
-`Voucha.Client.Core` does not reference MAUI or `Windows.Services.Store`. Shared code owns the
-contract session, the outbox, and the lifecycle model. Adapters own the store SDK.
-
-| Target                                            | Shipped floor                                         | Store API                  |
-| ------------------------------------------------- | ----------------------------------------------------- | -------------------------- |
-| Swift iOS and iPadOS, `ai.voucha.ios`             | iOS 17.4 (`swift-clients/apps/iOS/project.yml`)       | StoreKit 2                 |
-| Swift macOS, `ai.voucha.macos`                    | macOS 14.4 (`swift-clients/apps/macOS/project.yml`)   | StoreKit 2                 |
-| Swift Android, application id `ai.voucha.android` | minSdk 28, `arm64-v8a` (`swift-clients/apps/android`) | Play Billing Library 9.1.0 |
-| .NET Windows                                      | `net10.0-windows10.0.26100.0`, minimum `10.0.17763.0` | `Windows.Services.Store`   |
-| .NET Mac Catalyst                                 | `net10.0-maccatalyst`, minimum Mac Catalyst 15.0      | None                       |
-
-Android's Play application id is `PRODUCT_BUNDLE_IDENTIFIER` in `swift-clients/apps/android/Skip.env`
-(`ai.voucha.android`). `ANDROID_PACKAGE_NAME` is `voucha.android` and is the Kotlin package, not the
-Play package used in a subscription deep link. The plans fixture uses `ai.voucha.android`.
-
-`Windows.Services.Store` was introduced in Windows 10, version 1607 (`10.0.14393.0`). The Windows
-app's `TargetPlatformMinVersion` is `10.0.17763.0`, so the app does not also target
-`Windows.ApplicationModel.Store`. Mac Catalyst keeps the shared read model for parity tests and does
-not call StoreKit or the Microsoft Store. The shipping Apple apps are the Swift apps. The shipping
-Windows app is the MAUI Windows target. Its `ApplicationId` is `ai.voucha.dotnet`; that string is not
-the Microsoft Store application id in the catalog.
-
-Play Billing Library 9.1.0 (18 June 2026) requires Android API 23 or newer and is documented against
-compile SDK 35. minSdk 28 satisfies the library floor. That compile SDK is the library floor. Google
-Play's target API policy, updated 16 October 2026, requires new apps and app updates to target
-Android 16 (API 36) from 31 August 2026. A granted extension runs only to 1 November 2026. This app
-sets `targetSdk` from the Skip compile SDK. #89 stops if that SDK is below 35, and it does not submit
-a Play build while the compile and target SDK are below 36 unless a granted extension is in force.
-The Android billing dependency is `com.android.billingclient:billing-ktx:9.1.0`, added only in the
-Android app module. The app does not call the Billing Choice or external-payment APIs added in 9.1.0.
+See [shipped targets](native-store-billing-products.md#shipped-targets).
 
 ## Shared contract session
 
@@ -93,45 +63,7 @@ portal session.
 
 ## Product and SKU presentation
 
-`GET /api/v1/memberships/plans` returns `products` and `benefit_catalog`. Each product has a canonical
-`id`, `plan`, and `interval`, plus `providers[]`. A provider row has `provider`, `environment`,
-`application_id`, store `product_id`, `base_plan_id`, `offer_id`, `sku_id`, and `price`. Store
-`price` values in the fixture are null. The store SDK is the price source. Stripe rows are not
-purchasable in the native apps. Their amounts are not shown as the native price.
-
-The client shows a product only when one provider row matches the running store and application:
-
-| App                  | Provider          | Application id                                 |
-| -------------------- | ----------------- | ---------------------------------------------- |
-| Swift iOS and iPadOS | `apple_app_store` | `ai.voucha.ios`                                |
-| Swift macOS          | `apple_app_store` | `ai.voucha.macos`                              |
-| Swift Android        | `google_play`     | `ai.voucha.android`                            |
-| .NET Windows         | `microsoft_store` | the `microsoft_store` rows the catalog returns |
-
-The sample plans fixture has an Apple row only for `ai.voucha.ios`, a Play row for
-`ai.voucha.android`, and a Microsoft row whose `application_id` is `Voucha`. Windows selects
-`microsoft_store` rows and purchases the launch payload. It does not compare that application id with
-`ai.voucha.dotnet`. macOS currently has no matching row. That gap is an open decision below.
-
-Localized store prices:
-
-- Apple: `Product.products(for:)` then `Product.displayName`, `Product.description`, and
-  `Product.displayPrice`.
-- Play: `BillingClient.queryProductDetailsAsync` for `ProductType.SUBS`. The selected
-  `SubscriptionOfferDetails` pricing phase supplies `PricingPhase.getFormattedPrice()`.
-- Microsoft: `StoreContext.GetAssociatedStoreProductsAsync` or `GetStoreProductsAsync` for the launch
-  `product_id`. The localized price is the `StorePrice` on that `StoreProduct` or `StoreSku`.
-
-`benefit_catalog` is rendered with the existing localized benefit keys. `free` is a catalog value,
-not a product. `membership: null` with no effective source is the free state.
-
-Play offer selection uses the launch payload, not a client promotion. Find the
-`SubscriptionOfferDetails` whose base plan id equals `launch.base_plan_id`. When `offer_id` is
-non-null, also match that offer id. When `offer_id` is null, use the offer whose offer id is null.
-Pass that offer token to `ProductDetailsParams.setOfferToken`. If nothing matches, do not launch
-billing and do not substitute another offer. An empty offer token is an error in Play Billing
-Library 9. The sample plans and Play launch fixtures do not describe the same product. That mismatch is
-open decision 7. The two fixtures are not a verified paired Play flow.
+See [product and sku presentation](native-store-billing-products.md#product-and-sku-presentation).
 
 ## Apple StoreKit 2
 
@@ -312,114 +244,23 @@ one Store ID.
 
 ## Upgrade, downgrade, and cancel
 
-Same-provider changes follow the store. Cross-provider purchase attempts stop at `409` and do not
-open a second store.
-
-| Store     | Upgrade and downgrade                                                                                         | Cancel                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Apple     | Purchase the new product id. Apple applies subscription-group timing.                                         | iOS and iPadOS: `showManageSubscriptions(in:)`. macOS: open decision.    |
-| Play      | Product replacement params plus `setOldPurchaseToken` when a mode is supplied. The new token is the evidence. | Play subscriptions deep link.                                            |
-| Microsoft | No in-place change. A new intent purchases another SKU when the server returns `201`.                         | Open decision. The client does not call the publisher billing-state API. |
-
-A pending switch on `memberships/me` (`pending.switches[]` with `eligible_at`) stays visible until
-that source becomes effective. The client does not promote `is_effective: false` to the current plan.
+See [upgrade, downgrade, and cancel](native-store-billing-lifecycle.md#upgrade-downgrade-and-cancel).
 
 ## Pending, interrupted, and offline recovery
 
-| Situation                                                      | Client behavior                                                                                                                                            |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store approval pending (Ask to Buy, unexpected Play `PENDING`) | Show pending. Submit the pending Play token, using the nested token for `PendingPurchaseUpdate`. Submit Apple evidence only after a transaction exists.    |
-| Store UI cancelled                                             | Clear the in-flight sheet. Keep the last `memberships/me`.                                                                                                 |
-| Network or store outage before payment                         | Keep the purchase-intent idempotency key and retry the launch.                                                                                             |
-| Evidence not accepted                                          | Keep the secure outbox and retry the same verification idempotency key.                                                                                    |
-| App relaunch or new device                                     | Walk unfinished Apple transactions, current entitlements, Play purchases, and the Microsoft collection. Submit missing evidence. Refresh `memberships/me`. |
-| Backend delay                                                  | Show the verification `pending` state; keep the default backoff.                                                                                           |
-| Refund, revocation, or renewal                                 | Submit the new observation. Render the next `memberships/me` source status.                                                                                |
-| Expired Microsoft keys                                         | Mint a new pair and submit a new verification.                                                                                                             |
-
-The last successful `memberships/me` may stay on screen during an outage, labeled as the last
-confirmed server snapshot. It is not a newly granted plan.
+See [pending, interrupted, and offline recovery](native-store-billing-lifecycle.md#pending-interrupted-and-offline-recovery).
 
 ## Lifecycle UX and accessibility
 
-The visible plan is `membership.plan` when `membership` is non-null. Sources, switches, verifications,
-and financial operations explain how that plan was reached. They do not override it.
-
-The lifecycle fixture is the contract example: `membership` is null, a revoked Stripe Plus source is
-not effective, an Apple Pro source is active at the store but `is_effective` is false until
-`2027-01-01`, one grant is pending, one automatic refund is pending, a Play verification is
-`conflict` with `competing_direct_source`, and a Microsoft verification is `rejected` with
-`wrong_account`. The screen shows free or the last effective plan, the future switch, the pending
-refund, and the two verification outcomes together.
-
-| Screen state                                 | Contract source                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Free                                         | `native.memberships.me.default.json`: `membership`, `management`, and `sources` empty                                                 |
-| Catalog and store price                      | `native.memberships.plans.default.json` plus the store price API                                                                      |
-| Purchase in flight                           | Local, after `201` and before the store result                                                                                        |
-| Store pending                                | Apple `.pending`, or an unexpected Play `PurchaseState.PENDING`                                                                       |
-| Verification pending                         | `verification-status.pending` and the `202` verification body, `status: pending`                                                      |
-| Verified, waiting for projection             | `verification-status.verified`, `reason_code: verified`, then refresh `memberships/me`                                                |
-| Conflict                                     | `verification-status.conflict`, `reason_code: competing_direct_source`; purchase-intent `409`                                         |
-| Rejected                                     | `verification-status.rejected`, `reason_code: wrong_account` in the fixture                                                           |
-| Effective plan                               | `membership.status`: `active`, `cancelled`, `expired`, `past_due`, or `paused`                                                        |
-| Source revoked, paused, or not yet effective | `sources[]` in `native.memberships.me.lifecycle.default.json`                                                                         |
-| Scheduled renewal                            | `sources[].renewal` and `should_auto_renew`                                                                                           |
-| Pending grant, switch, or refund             | `pending.grants`, `pending.switches`, `pending.financial_operations`                                                                  |
-| Management                                   | `management.destination`: `apple_subscriptions`, `google_play_subscriptions`, `microsoft_services_subscriptions`, or `billing_portal` |
-
-Other documented verification reason codes, from the request contract, use the same rejected or
-conflict presentation: `expired`, `invalid_evidence`, `missing_account_token`, `purchase_pending`,
-`revoked`, `stale_evidence`, `wrong_application`, `wrong_environment`, and `wrong_product`.
-`purchase_pending` stays on the pending screen rather than the rejected screen. Financial operation
-kinds are `automatic_refund`, `ineligible_purchase_reversal`, `cancel_source`, and
-`collision_resolution`, with status `pending` or `failed`.
-
-Every state has a text label. Color is not the only signal. Purchase, restore, and manage controls
-are buttons with localized accessibility names and hints. A disabled control exposes why it is
-disabled, including a future `eligible_at`. Status changes use an accessibility announcement. Copy
-goes through `UiMessageKey` on Swift and generated MAUI resources on .NET. The apps do not show a
-contact-support recovery string.
+See [lifecycle ux and accessibility](native-store-billing-lifecycle.md#lifecycle-ux-and-accessibility).
 
 ## Fixture map
 
-| Flow                                         | Fixture path under `api-fixtures/v1/responses/`                                                                                                                                                                                                               | HTTP                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Plans and provider SKUs                      | `native.memberships.plans.default.json`                                                                                                                                                                                                                       | `GET /api/v1/memberships/plans` `200`                            |
-| Empty current membership                     | `native.memberships.me.default.json`                                                                                                                                                                                                                          | `GET /api/v1/memberships/me` `200`                               |
-| Lifecycle, revocation, future switch, refund | `native.memberships.me.lifecycle.default.json`                                                                                                                                                                                                                | `GET /api/v1/memberships/me` `200`                               |
-| Apple launch                                 | `native.memberships.purchase-intent.apple.default.json`                                                                                                                                                                                                       | `POST /api/v1/membership-purchase-intents` `201`                 |
-| Play launch                                  | `native.memberships.purchase-intent.google.default.json`                                                                                                                                                                                                      | same route `201`                                                 |
-| Microsoft launch                             | `native.memberships.purchase-intent.microsoft.default.json`                                                                                                                                                                                                   | same route `201`                                                 |
-| Ineligible launch                            | `native.memberships.purchase-intent.conflict.default.json`                                                                                                                                                                                                    | same route `409`                                                 |
-| Stripe launch, not used by native purchase   | `native.memberships.purchase-intent.stripe.default.json`                                                                                                                                                                                                      | same route `201`                                                 |
-| Accepted evidence                            | `native.memberships.verification.pending.default.json`                                                                                                                                                                                                        | `POST /api/v1/membership-verifications` `202`                    |
-| Status pending, verified, conflict, rejected | `native.memberships.verification-status.pending.default.json`, `native.memberships.verification-status.verified.default.json`, `native.memberships.verification-status.conflict.default.json`, `native.memberships.verification-status.rejected.default.json` | `GET /api/v1/membership-verifications/:verificationId` `200`     |
-| Microsoft service tickets                    | `native.memberships.microsoft.service-tickets.default.json`                                                                                                                                                                                                   | `POST /api/v1/memberships/microsoft-store/service-tickets` `200` |
-
-The published Apple verification request in `api-fixtures/v1/manifest.json` is
-`{ evidence: { signed_transaction }, idempotency_key, provider: apple_app_store, purchase_intent_id }`.
-The request schema `MembershipVerificationRequestBody` types `evidence` as an open object. Play and
-Microsoft do not have published verification request fixtures. That gap is an open decision.
+See [fixture map](native-store-billing-evidence.md#fixture-map).
 
 ## Evidence required for #89
 
-Unit tests use fixtures and store doubles. Integration tests run the shared session against a scripted
-HTTP stack and the adapter boundary. Provider-sandbox runs are separate and are not implied by a
-green unit run.
-
-| Case                  | Unit                                                                                                                                                       | Integration                                                    | Provider sandbox                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Purchase              | Launch payload mapping, `201` decoding, evidence outbox                                                                                                    | Intent, store double success, `202`, then `memberships/me`     | StoreKit purchase, Play license-tester purchase, Microsoft Store sandbox purchase |
-| Restore               | Unfinished Apple transactions, Play `queryPurchasesAsync`, Microsoft collection                                                                            | Restore control resubmits only missing evidence                | Sandbox restore on a second install                                               |
-| Replacement           | No Play replacement call without a mode; a launched replacement includes `setOldPurchaseToken`; Apple purchases the new product id                         | `409` does not open a sheet; `201` does                        | Apple subscription-group change and a Play replacement once a mode exists         |
-| Pending               | Apple `.pending` submits nothing; an unexpected Play `PENDING` submits its pending token, nested for `PendingPurchaseUpdate`, and does not become the plan | Poll stays on `purchase_pending`                               | Ask to Buy. Prepaid Play plans are out of scope                                   |
-| Recovery              | Outbox survives relaunch; Microsoft refresh after `invalid_evidence`                                                                                       | Backoff                                                        | Airplane mode, then the same purchase completing                                  |
-| Refund and revocation | `sources[].status` `revoked` and `pending.financial_operations`                                                                                            | Lifecycle fixture renders refund and revocation together       | Store refund and family-sharing revoke                                            |
-| Renewal               | A new transaction id gets a new idempotency key                                                                                                            | `should_auto_renew` and `renewal` render from `memberships/me` | Sandbox renewal for each store                                                    |
-
-StoreKit Testing in Xcode, Play test tracks, and the Microsoft Store sandbox are the sandbox tools.
-This decision records no sandbox run.
+See [evidence required for #89](native-store-billing-evidence.md#evidence-required-for-89).
 
 ## Implementation tasks for #89
 

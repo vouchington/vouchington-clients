@@ -47,7 +47,6 @@ runs:
       env:
         MISE_BIN_DIR: ${{ steps.dir.outputs.bin }}
         MISE_VERSION: ${{ inputs.version }}
-      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 12-line step for #825.
       run: |
         set -euo pipefail
         # mise-action tolerates a failed signed-checksum fetch; a binary-only cache would never be repaired.

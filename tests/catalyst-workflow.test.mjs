@@ -83,7 +83,13 @@ test('the app shard retains the original full Release Build, pinned tools and lo
   )
   assert.match(build, /--configuration Release --framework net10\.0-maccatalyst/u)
   assert.ok(build.includes('-p:VouchaTurnstileSiteKey=0x4AAAAAAAAexample'))
-  assert.ok(build.includes('"-p:RuntimeIdentifier=${{ steps.rid.outputs.runtime_identifier }}"'))
+  for (const command of [graph, build]) {
+    assert.match(
+      command,
+      /RUNTIME_IDENTIFIER: \$\{\{ steps\.rid\.outputs\.runtime_identifier \}\}/u,
+    )
+    assert.ok(command.includes('"-p:RuntimeIdentifier=$RUNTIME_IDENTIFIER"'))
+  }
   assert.match(build, /--no-restore -clp:PerformanceSummary/u)
   assert.doesNotMatch(build, /-t:|Skip|BuildProjectReferences=false|continue-on-error|\|\| true/u)
 })

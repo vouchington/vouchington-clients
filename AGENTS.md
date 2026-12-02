@@ -1,6 +1,7 @@
 # Voucha native clients
 
-Work from this repository root. Native client source has its own scoped instructions in
+Work from this repository root. See the [documentation index](docs/README.md) for repository
+guidance. Native client source has its own scoped instructions in
 `swift-clients/AGENTS.md` and `dotnet-clients/AGENTS.md`; read them before changing either tree.
 
 ## Cross-repository contracts
