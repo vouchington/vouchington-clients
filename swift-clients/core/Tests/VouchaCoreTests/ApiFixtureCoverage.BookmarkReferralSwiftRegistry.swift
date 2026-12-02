@@ -1,4 +1,12 @@
 import VouchaModels
+import VouchaTestSupport
+
+private typealias BookmarkRssFeedItemsResponse = BookmarkRssFeedItemsFixture<
+    RssFeedItem, Page<RssFeedItem>.PageInfo, DecodedJSONValue, UrlEmbed
+>
+private typealias BookmarkRssFeedsResponse = BookmarkRssFeedsFixture<
+    RssFeedSource, Page<RssFeedSource>.PageInfo, RssFeedElectionSummary
+>
 
 let bookmarkReferralSwiftCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.topic-recommendations.top-hashtags.default") {
