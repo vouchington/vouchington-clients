@@ -64,3 +64,11 @@ The App regression exercises the real MAUI template cache, production settings-r
 production notification focus method; it verifies that the ordinary Settings route hides the
 notification section and records audit departure. The GUI still sends the real outbound URL and
 requires the departure audit before returning; no synthetic route or audit mutation is substituted.
+
+The first deep link from the Session page also exercises a cold Settings page. In
+[run 46822333828](https://github.com/vouchington/vouchington-clients/actions/runs/46822333828), the
+link opened Settings and the preference load stalled before activation. MAUI can call
+`OnAppearing` before attaching the scroll handler. Replaying a queued scroll replaces the
+completion source and leaves the original await unresolved. A cold page starts at the top and
+loads preferences without requesting that scroll. An attached page still scrolls the section
+into view before focusing the heading.
