@@ -33,13 +33,39 @@ ignores:
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicRecommendationViewModel+Mutations.swift" # baseline: Existing recommendation draft encoding is owned by the feature.
 rule:
   kind: call_expression
-  has:
-    any:
-      - kind: simple_identifier
-        regex: '^(JSONDecoder|JSONEncoder)$'
-      - kind: navigation_expression
-        regex: '^(Foundation\s*\.\s*JSON(Decoder|Encoder)(\s*\.\s*init)?|JSON(Decoder|Encoder)\s*\.\s*init)$'
+  any:
+    - has:
+        any:
+          - kind: simple_identifier
+            regex: '^(JSONDecoder|JSONEncoder)$'
+          - kind: navigation_expression
+            regex: '^(Foundation\s*\.\s*JSON(Decoder|Encoder)(\s*\.\s*init)?|JSON(Decoder|Encoder)\s*\.\s*init)$'
+    - has:
+        kind: prefix_expression
+        regex: '^\.\s*init$'
+      inside:
+        kind: property_declaration
+        field: value
+      follows:
+        kind: type_annotation
+        stopBy:
+          kind: pattern
+        has:
+          kind: user_type
+          regex: '^(Foundation\s*\.\s*)?JSON(Decoder|Encoder)$'
 examples:
+  - code: "let decoder: JSONDecoder = .init()"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "private let encoder: Foundation.JSONEncoder = .init()"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let options: Options = .init(), decoder: JSONDecoder = makeDecoder()"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "let decoder: JSONDecoder = existingDecoder"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
   - code: "let decoder = JSONDecoder()"
     isValid: false
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

@@ -26,6 +26,16 @@ ignores:
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceVoteModels.swift" # baseline: Native route metadata currently carries first-party vote path templates.
   - "swift-clients/ui/Sources/VouchaFeatures/Settings/FreshAccountConfirmationViewModel+Methods.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/Sources/SourceCreationService.swift" # baseline: API status stream path validation before sending the first-party request.
+utils:
+  endpoint-type:
+    kind: user_type
+    regex: '^(VouchaAPI\s*\.\s*)?Endpoint$'
+  endpoint-function-body:
+    kind: function_body
+    inside:
+      kind: function_declaration
+      has:
+        matches: endpoint-type
 rule:
   any:
     - kind: call_expression
@@ -36,12 +46,81 @@ rule:
       has:
         kind: navigation_expression
         regex: '^(VouchaAPI\s*\.\s*Endpoint(\s*\.\s*init)?|Endpoint\s*\.\s*init)$'
+    - kind: call_expression
+      has:
+        kind: prefix_expression
+        regex: '^\.\s*init$'
+      any:
+        - inside:
+            kind: property_declaration
+            field: value
+          follows:
+            kind: type_annotation
+            stopBy:
+              kind: pattern
+            has:
+              matches: endpoint-type
+        - inside:
+            any:
+              - kind: function_declaration
+              - kind: init_declaration
+            field: default_value
+          follows:
+            kind: parameter
+            stopBy:
+              kind: parameter
+            has:
+              matches: endpoint-type
+        - inside:
+            kind: statements
+            inside:
+              matches: endpoint-function-body
+        - inside:
+            kind: control_transfer_statement
+            field: result
+            regex: '^return\b'
+            inside:
+              matches: endpoint-function-body
+              stopBy:
+                any:
+                  - kind: function_body
+                  - kind: lambda_literal
     - any:
         - kind: line_string_literal
         - kind: multi_line_string_literal
         - kind: raw_string_literal
       regex: '/api/'
 examples:
+  - code: "let route: VouchaAPI.Endpoint = .init(path: path, method: .get)"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route(path: String) -> Endpoint { .init(path: path, method: .get) }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route(path: String) -> Endpoint { return .init(path: path, method: .get) }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func send(route: Endpoint = .init(path: defaultPath, method: .get)) {}"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route() -> Endpoint { makeRoute(options: .init()) }"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "struct Sender { init(route: Endpoint = .init(path: defaultPath, method: .get)) {} }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route(flag: Bool) -> Endpoint { if flag { return .init(path: path, method: .get) }; return makeRoute() }"
+    isValid: false
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func route() -> Endpoint { makeRoute(options: { return .init() }) }"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func send(route: Endpoint, options: Options = .init()) {}"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
+  - code: "func send(options: Options = .init(), route: Endpoint) {}"
+    isValid: true
+    file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
   - code: "let route = Endpoint(path: path, method: .get)"
     isValid: false
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
