@@ -123,6 +123,9 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 idOrSlug: "test-community",
                 range: "30d"
             ),
+            "native.communities.moderator-stats.placement": Endpoint.communityModeratorStats(
+                idOrSlug: "test-community"
+            ),
             "web.communities.moderator-stats.default": Endpoint.communityModeratorStats(idOrSlug: "test-community"),
             "web.communities.moderator-vacation.default": Endpoint.communityModeratorVacation(
                 idOrSlug: "test-community"

@@ -113,6 +113,9 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "web.communities.moderation-analytics.default") {
             Endpoint.communityModerationAnalytics(idOrSlug: "test-community", range: "30d")
         },
+        ManifestRegisteredEndpoint(id: "native.communities.moderator-stats.placement") {
+            Endpoint.communityModeratorStats(idOrSlug: "test-community")
+        },
         ManifestRegisteredEndpoint(id: "web.communities.moderator-stats.default") {
             Endpoint.communityModeratorStats(idOrSlug: "test-community")
         },
