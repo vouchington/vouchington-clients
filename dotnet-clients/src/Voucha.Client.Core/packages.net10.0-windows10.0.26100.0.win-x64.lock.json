@@ -7,6 +7,18 @@
         "requested": "[1.5.2, )",
         "resolved": "1.5.2",
         "contentHash": "LVZ7rrr6GHbhERhTgVDarVygl1e6KwE96pronA90LBOMacDhxR4lB+xYLjn/vlnUu+xbOB2RM9fuCPEx5bdyWA=="
+      },
+      "NsDepCop": {
+        "type": "Direct",
+        "requested": "[3.3.0, )",
+        "resolved": "3.3.0",
+        "contentHash": "y+6b1rK9fHm60A5twITBuFTtVWufXymP9oBZDizyFDeuZizLa8w/dxJQ4PObOMugAEHBrCbOMGfG5LYLWtB7pw=="
+      },
+      "ReferenceTrimmer": {
+        "type": "Direct",
+        "requested": "[3.5.13, )",
+        "resolved": "3.5.13",
+        "contentHash": "uLH5tr4EHR405vHe5Y33qBNvp4uBB8S3DdN5TUg0QFAKQM4NHBF7PhMUXh9xGBzJlAnRDXLtVEHcMhvGVWtFJg=="
       }
     },
     "net10.0-windows10.0.26100/win-x64": {}

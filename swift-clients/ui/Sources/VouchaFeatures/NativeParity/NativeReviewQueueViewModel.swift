@@ -77,6 +77,7 @@ final class NativeReviewQueueViewModel {
     var revealContextRevision = 0
 
     let client: APIClient?
+    let now: @Sendable () -> Date
     let cooldownSleep: @Sendable (UInt64) async throws -> Void
     let isSignedIn: Bool
     let isAdministrator: Bool
@@ -86,10 +87,12 @@ final class NativeReviewQueueViewModel {
         client: APIClient?,
         isSignedIn: Bool,
         isAdministrator: Bool,
+        now: @escaping @Sendable () -> Date = { Date() },
         cooldownSleep: @escaping @Sendable (UInt64) async throws -> Void = {
             try await Task.sleep(nanoseconds: $0)
         }
     ) {
+        self.now = now
         self.client = client
         self.cooldownSleep = cooldownSleep
         self.isSignedIn = isSignedIn

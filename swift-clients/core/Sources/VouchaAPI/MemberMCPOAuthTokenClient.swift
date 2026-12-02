@@ -8,6 +8,7 @@ public actor MemberMCPOAuthTokenClient {
 
     private struct ProtocolError: Decodable { let error: String }
 
+    nonisolated let now: @Sendable () -> Date
     private let endpoint: URL
     private let revocationEndpoint: URL
     private let clientId: URL
@@ -25,11 +26,13 @@ public actor MemberMCPOAuthTokenClient {
         metadata: MemberMCPOAuthMetadata,
         clientId: URL,
         resource: URL,
-        protocolClasses: [AnyClass]? = nil
+        protocolClasses: [AnyClass]? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) throws {
         guard metadata.tokenEndpoint.scheme == "https", metadata.revocationEndpoint.scheme == "https",
               clientId.scheme == "https",
               resource.scheme == "https" else { throw Failure.invalidResponse }
+        self.now = now
         endpoint = metadata.tokenEndpoint
         revocationEndpoint = metadata.revocationEndpoint
         self.clientId = clientId
@@ -94,7 +97,7 @@ public actor MemberMCPOAuthTokenClient {
            let error = try? JSONDecoder().decode(ProtocolError.self, from: body),
            error.error == "invalid_grant" { throw Failure.invalidGrant }
         guard http.statusCode == 200 else { throw Failure.httpStatus(http.statusCode) }
-        let tokens = try JSONDecoder().decode(MemberMCPOAuthTokens.self, from: body)
+        let tokens = try MemberMCPOAuthTokens.decodeGrant(body, receivedAt: now())
         guard tokens.tokenType.caseInsensitiveCompare("Bearer") == .orderedSame, !tokens.accessToken.isEmpty,
               !tokens.refreshToken.isEmpty, tokens.expiresIn > 0
         else { throw Failure.invalidResponse }

@@ -26,7 +26,8 @@ final class LandingPagesAnalyticsViewModelTests: NativeRouteSurfaceViewModelTest
         let viewModel = try LandingPagesViewModel(
             client: makeClient(),
             canViewAnalytics: false,
-            requiresAuthoritativeAnalyticsMembership: true
+            requiresAuthoritativeAnalyticsMembership: true,
+            now: { Date(timeIntervalSince1970: 1_796_083_200) }
         )
         viewModel.setActivePage(makePage())
 

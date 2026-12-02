@@ -53,7 +53,10 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Maui.MediaElement" />
     <PackageReference Include="Sentry.Maui" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug">
+      <!-- AddDebug is DEBUG-only. Release shares the platform lockfile with Debug. -->
+      <NoWarn Condition="'$(Configuration)' != 'Debug'">RT0003</NoWarn>
+    </PackageReference>
     <PackageReference Include="Microsoft.Maui.Controls" />
   </ItemGroup>
 

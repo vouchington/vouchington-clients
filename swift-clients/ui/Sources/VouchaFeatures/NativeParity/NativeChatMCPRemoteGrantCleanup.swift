@@ -17,7 +17,7 @@ enum NativeChatMCPRemoteGrantCleanup {
         let activeClient: MemberMCPClient?
     }
 
-    static func start(_ input: Input) {
+    static func start(_ input: Input, now: @escaping @Sendable () -> Date = { Date() }) {
         guard !input.grants.isEmpty else { return }
         _ = Task {
             let metadata: MemberMCPOAuthMetadata
@@ -42,7 +42,7 @@ enum NativeChatMCPRemoteGrantCleanup {
             for grant in input.grants where grant.scope == currentScope {
                 if let activeClient = input.activeClient,
                    grant.tokens.expiresIn > 30,
-                   grant.tokens.acquiredAt.addingTimeInterval(TimeInterval(grant.tokens.expiresIn - 30)) > Date() {
+                   grant.tokens.acquiredAt.addingTimeInterval(TimeInterval(grant.tokens.expiresIn - 30)) > now() {
                     _ = Task { try? await activeClient.close(accessToken: grant.tokens.accessToken) }
                 }
                 _ = Task { try? await tokenClient.revoke(grant.tokens.refreshToken) }

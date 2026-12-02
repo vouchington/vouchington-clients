@@ -12,7 +12,7 @@ extension SessionCookieCoordinator {
     func commit(
         _ cookies: [HTTPCookie], stamp: Stamp, persist: (() throws -> Void)?,
         clearPersistence: (() throws -> Void)? = nil, rotated: Bool = false,
-        authenticated: Bool = false, establishingSession: Bool = false
+        authenticated: Bool = false, establishingSession: Bool = false, now: Date = Date()
     ) throws {
         try lock.withLock {
             try check(stamp)
@@ -27,7 +27,7 @@ extension SessionCookieCoordinator {
             var snapshot = previous
             for cookie in cookies {
                 snapshot.removeAll { $0.name == cookie.name && $0.domain == cookie.domain && $0.path == cookie.path }
-                if cookie.expiresDate.map({ $0 > Date() }) ?? true { snapshot.append(cookie) }
+                if cookie.expiresDate.map({ $0 > now }) ?? true { snapshot.append(cookie) }
             }
             if !Self.sameSnapshot(previous, snapshot) {
                 try persistSnapshot(

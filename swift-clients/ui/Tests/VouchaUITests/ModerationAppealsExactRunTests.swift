@@ -282,12 +282,57 @@ final class ModerationAppealsExactRunTests: NativeRouteSurfaceViewModelTestCase 
 
     func testFailedPolledRunKeepsItsOwnTerminalStatusAfterAdmissionReleases() async throws {
         let (model, appeal) = try await setup()
-        CannedFeedURLProtocol.handlers[runPath] = (run("failed"), 200)
-        CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.appeal(requestedRunStatus: "failed")), 200)
+        model.setDraft("Staff edit", for: appeal)
+        CannedFeedURLProtocol.handlers[runPath] = try (sharedRun("failed"), 200)
+        let detailReads = CannedFeedURLProtocol.capturedPathCount(path)
         await model.rerunAI(for: appeal)
         XCTAssertNil(model.pendingAIReruns[appeal.id])
         let shown = try XCTUnwrap(model.appeals.first)
         XCTAssertEqual(model.aiDraftStatusKey(for: shown), ModerationAIRunStatus.failed.appealDraftKey)
+        XCTAssertEqual(model.drafts[appeal.id], "Staff edit")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), detailReads)
+    }
+
+    func testExpiredPolledRunReleasesAdmissionWithoutOverwritingNewerRequestedStatus() async throws {
+        let (model, appeal) = try await setup()
+        CannedFeedURLProtocol.handlers[runPath] = try (sharedRun("active"), 200)
+        await model.rerunAI(for: appeal)
+        CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.appeal(
+            requestedRunId: "newer-run", requestedRunStatus: "active"
+        )), 200)
+        await model.loadDetail(id: appeal.id)
+        let latest = try XCTUnwrap(model.appeals.first)
+        CannedFeedURLProtocol.handlers[runPath] = try (sharedRun("expired"), 200)
+        await model.refreshPendingAIRerun(for: latest)
+
+        XCTAssertNil(model.pendingAIReruns[appeal.id])
+        XCTAssertEqual(model.appeals.first?.aiDraftRequestedRunId, "newer-run")
+        XCTAssertEqual(model.appeals.first?.aiDraftRequestedRunStatus, .active)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("\(path)/resolution-drafts"), 1)
+    }
+
+    func testLateTerminalRunDoesNotFollowStaffToAnotherAppeal() async throws {
+        let (model, appeal) = try await setup()
+        CannedFeedURLProtocol.handlers[runPath] = try (sharedRun("failed"), 200)
+        CannedFeedURLProtocol.suspendResponse(path: runPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: runPath) }
+        let requested = CannedFeedURLProtocol.requestBarrier(path: runPath, method: "GET")
+        let rerun = Task { await model.rerunAI(for: appeal) }
+        _ = try await requested.wait()
+
+        try ModerationAppealDetail(viewModel: model, id: appeal.id).inspect().scrollView().callOnDisappear()
+        let otherId = "appeal-2"
+        CannedFeedURLProtocol.handlers["/api/v1/appeals/\(otherId)"] = (
+            Support.envelope(Support.appeal(id: otherId)), 200
+        )
+        await model.loadDetail(id: otherId)
+        CannedFeedURLProtocol.releaseResponse(path: runPath)
+        await rerun.value
+
+        XCTAssertEqual(model.detailModerationAppeal?.id, otherId)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertNotNil(model.pendingAIReruns[appeal.id])
     }
 
     func testRequestedRunStatusKeysCoverEveryStatus() {
@@ -314,5 +359,12 @@ final class ModerationAppealsExactRunTests: NativeRouteSurfaceViewModelTestCase 
         Data("""
         {"run_id":"\(id ?? runId)","status":"\(status)","ai_drafted_at":null,"latest_lifecycle_change_id":null}
         """.utf8)
+    }
+
+    private func sharedRun(_ status: String) throws -> Data {
+        let fixture = ApiFixtureLoader.data("native.moderation.appeals.resolution-draft-run.\(status)")
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        body["run_id"] = runId
+        return try JSONSerialization.data(withJSONObject: body)
     }
 }

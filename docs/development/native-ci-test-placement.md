@@ -133,11 +133,12 @@ setup, then waits for `bootstatus` before unpacking, so the bundle extract does 
 CoreSimulator. The verify-and-unpack step has a 6-minute cap on the iPhone legs and the iPad job:
 passing unpacks took 8 to 176 seconds across seven recent runs, and the former 3-minute cap failed
 the iPhone News leg of run 44121822954 on a starved runner.
-After `bootstatus`, the leg installs the verified `Voucha.app` on that simulator, requires
-`simctl launch` to report a numeric process id, and stops that process before `xcodebuild`.
-That spawn gate gives install and launch one 150-second budget and still runs `xcodebuild` when
-it runs out; every passing gate observed before the cap finished in under two minutes, and a longer
-gate pushed the sign-in leg past its former 9-minute job cap after the test had already passed.
+After `bootstatus`, the spawn gate checks the bundle ID, uninstalls any existing Voucha app, and
+installs the verified `Voucha.app`. It requires `simctl launch` to report a numeric process ID
+and stops that process before `xcodebuild`. The gate accepts a fresh Simulator where no copy
+is installed. An uninstall failure stops the shard before install. Uninstall, install, and launch
+share one 150-second budget. If the uninstall finishes and install or launch exhausts the budget,
+the gate logs the overrun and `xcodebuild` still runs within the shard cap.
 `simctl terminate` has its own 60-second budget, not what is left of the 150: across 140 passing
 gates it took p50 4 s, p95 37 s, max 104 s, and when it hangs it does not return. A hung terminate
 first checks whether the host process behind the launch pid still exists (`os.kill(pid, 0)`; a
@@ -212,10 +213,11 @@ about 125 s for News transport, 175 s for feed, 230 s for the root shell, sign-i
 groups are balanced near 8-9 minutes and 8 minutes of launches. Each shard is its own step with
 `if: !cancelled()`, so every shard runs after an earlier failure, the failing step names the shard,
 and the job fails at the end. The `ios-launch-shard` action runs one shard against the booted
-Simulator, with a result bundle per shard. The spawn gate reinstalls the app for fresh state and the
-News transport shard runs first on the fresh Simulator. A failed shard uploads its own
-`ios-launch-diagnostics` or `ipad-launch-diagnostics` artifact, named by run, attempt, group, and
-shard through the `ios-launch-diagnostics` action. A final step shuts the Simulator down.
+Simulator, with a result bundle per shard. Each spawn gate removes the preceding app installation
+before installing its verified product. The News transport shard runs first on the fresh Simulator.
+A failed shard uploads its own `ios-launch-diagnostics` or `ipad-launch-diagnostics` artifact, named
+by run, attempt, group, and shard through the `ios-launch-diagnostics` action. A final step shuts the
+Simulator down.
 
 The Mac Catalyst GUI preflight is a separate `macos-latest` job with a 10-minute limit. It builds
 the Debug MAUI app and opens one Appium Mac2 session with the shared `--ui-testing-launch-smoke`

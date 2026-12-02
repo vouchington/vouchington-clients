@@ -10,16 +10,37 @@ final class MembershipGrantErrorPresentationTests: NativeRouteSurfaceViewModelTe
         CannedFeedURLProtocol.queuedHandlers["/api/v1/membership-grants"] = [
             (Data(#"{"message":"Choose another SKU."}"#.utf8), 422, 0)
         ]
+        let viewModel = try configuredViewModel()
+
+        await viewModel.grant()
+
+        XCTAssertEqual(viewModel.submissionMessage, .userContent("Choose another SKU."))
+    }
+
+    func testGrantLimitUsesCatalogCopyAndPreservesSelection() async throws {
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/memberships/plans"] = [(plansResponse, 200, 0)]
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/membership-grants"] = [
+            (Data(#"{"code":"MEMBERSHIP_GRANT_LIMIT_REACHED","message":"Backend capacity detail"}"#.utf8), 409, 0)
+        ]
+        let viewModel = try configuredViewModel()
+
+        await viewModel.grant()
+
+        XCTAssertEqual(viewModel.submissionMessage, .message(.sharedMembershipGrantLimit))
+        XCTAssertEqual(viewModel.selectedUser?.id, "user-1")
+        XCTAssertEqual(viewModel.selectedPlan, .pro)
+        XCTAssertEqual(viewModel.selectedSkuId, "sku-pro")
+        XCTAssertEqual(viewModel.durationDays, "30")
+    }
+
+    private func configuredViewModel() throws -> MembershipGrantViewModel {
         let viewModel = try MembershipGrantViewModel(client: makeClient())
         viewModel.plans = try ["pro": [sku()]]
         viewModel.selectedUser = try user()
         viewModel.selectPlan(.pro)
         viewModel.selectedSkuId = "sku-pro"
         viewModel.durationDays = "30"
-
-        await viewModel.grant()
-
-        XCTAssertEqual(viewModel.submissionMessage, .userContent("Choose another SKU."))
+        return viewModel
     }
 
     private func sku() throws -> MembershipSkuSummary {

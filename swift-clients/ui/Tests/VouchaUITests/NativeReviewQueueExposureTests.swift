@@ -282,6 +282,7 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
             client: makeClient(),
             isSignedIn: true,
             isAdministrator: true,
+            now: { Date(timeIntervalSince1970: 1_796_083_200) },
             cooldownSleep: { try await sleepProbe.sleep(nanoseconds: $0) }
         )
 
@@ -317,6 +318,7 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
             client: makeClient(),
             isSignedIn: true,
             isAdministrator: true,
+            now: { Date(timeIntervalSince1970: 1_796_083_200) },
             cooldownSleep: { try await sleepProbe.sleep(nanoseconds: $0) }
         )
 

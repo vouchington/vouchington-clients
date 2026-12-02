@@ -11,6 +11,7 @@ namespace Voucha.Client.App.Pages;
 public partial class SettingsPage : ContentPage
 {
   private readonly SettingsViewModel viewModel;
+  private readonly Func<DateTimeOffset> now;
   private readonly ISessionStore sessionStore;
   private readonly IServiceProvider serviceProvider;
   private readonly EmailAddressManagerViewModel emailAddressViewModel;
@@ -31,10 +32,12 @@ public partial class SettingsPage : ContentPage
       INotificationSettingsAccessibilityCoordinator notificationAccessibility,
       NativeBlueskyLinkCoordinator blueskyCoordinator,
       NativeOAuthAuthorizationCoordinator oauthCoordinator,
-      INavigationViewerProvider navigationViewerProvider)
+      INavigationViewerProvider navigationViewerProvider,
+      Func<DateTimeOffset>? now = null)
   {
     InitializeComponent();
     this.viewModel = viewModel;
+    this.now = now ?? (() => DateTimeOffset.UtcNow);
     this.sessionStore = sessionStore;
     this.serviceProvider = serviceProvider;
     this.blueskyCoordinator = blueskyCoordinator;

@@ -40,7 +40,7 @@ test('CLI binds the selected real cache to the checked-out candidate, toolchain 
   await mkdir(cacheRoot, { recursive: true })
   await writeFile(join(cacheRoot, key), 'compiled Kotlin output')
   const sources = [
-    ['.mise.toml', '[tools]\nswift="6.4.0"\n'],
+    ['.mise.toml', '[tools]\nswift="6.4.2"\n'],
     ['swift-clients/apps/android/Package.resolved', '{"pins":[]}'],
     ['swift-clients/apps/android/Android/settings.gradle.kts', '// settings'],
     ['swift-clients/apps/android/Android/app/build.gradle.kts', '// app'],

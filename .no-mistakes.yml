@@ -1,3 +1,6 @@
+reportUnusedDisableDirectives: report
+reportUnusedAllowEntries: report
+
 tests:
   swift:
     packages:
@@ -152,3 +155,120 @@ rules:
     rule: swift-viewmodel-main-actor
     scope: repository
     include: [swift-clients/**/*.swift]
+  - rule: github-actions-job-timeouts
+    scope: repository
+  - rule: github-actions-pinned-hash
+    scope: repository
+  - rule: github-actions-job-permissions
+    scope: repository
+  - rule: github-actions-checkout-credentials
+    scope: repository
+    options:
+      defaultBranch: main
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      commands:
+        - command: [pnpm, install]
+          requireArgs: [--frozen-lockfile]
+          message: CI installs from the reviewed lockfile.
+  - rule: github-actions-download-integrity
+    scope: repository
+  - rule: github-actions-env-policy
+    scope: repository
+    options:
+      required:
+        PNPM_CONFIG_MINIMUM_RELEASE_AGE: '10080'
+  - rule: github-actions-docker-host-ports
+    scope: repository
+  - rule: github-actions-no-poll-wait-job
+    scope: repository
+    options:
+      pollCommands: [gh run view, gh run list, gh pr checks]
+  - rule: workflow-topology-policy
+    scope: repository
+    options:
+      requiredDirectEdges:
+        - ['.github/workflows/validate.yml#tooling-lint', '.github/workflows/validate.yml#validate']
+        - [
+            '.github/workflows/native-contract-tests.yml#verify',
+            '.github/workflows/native-contract-tests.yml#tests',
+          ]
+      forbidConcurrencyGroupCollisions: true
+  - rule: github-actions-no-required-pr-path-filters
+    scope: repository
+    options:
+      # Both required checks run for pull requests and merge queue groups.
+      workflows: [.github/workflows/validate.yml, .github/workflows/native-contract-tests.yml]
+  - rule: dependabot-cooldown-policy
+    scope: repository
+    options:
+      minimumDays: 7
+      requireOpenPullRequestsLimit: true
+      # First-party packages are also listed in the pnpm release-age policy above.
+      allowedCooldownExcludes:
+        - coverage-check
+        - no-mistakes
+        - no-mistakes-darwin-arm64
+        - no-mistakes-linux-arm64-gnu
+        - no-mistakes-linux-x64-gnu
+        - no-mistakes-win32-x64-msvc
+        - vouchington-tooling
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['{scripts,tests,ts-shared}/**/*.{js,cjs,mjs,ts,cts,mts}']
+      ruleIds: [max-lines, radix, unicorn/prefer-node-protocol]
+      banBlanketDisable: true
+  - rule: swift-no-unguarded-darwin-import
+    scope: repository
+  - rule: ast-grep-ignore-freshness
+    scope: repository
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets:
+        [oxlintrc, knip, dependabot, sgconfig, coverage-rules, pnpm-workspace-filters, no-mistakes]
+  - rule: workspace-package-cycles
+    scope: repository
+  - rule: no-git-identity-mutation
+    scope: repository
+  - rule: test-no-retries
+    scope: repository
+    options:
+      testCommands:
+        - [pnpm, test]
+        - [pnpm, run, test]
+        - [pnpm, run, 'test:coverage']
+        - [node, --test]
+        - [dotnet, test]
+        - [swift, test]
+  - rule: bash-empty-array-nounset
+    scope: repository
+    options:
+      files: ['**/*.sh', 'dev/*']
+  - rule: markdown-link-display-text
+    scope: repository
+  - rule: markdown-mermaid-validation
+    scope: repository
+  - rule: github-actions-script-expressions
+    scope: repository
+  - rule: github-actions-local-action-checkout
+    scope: repository
+  - rule: no-raw-ephemeral-port
+    scope: repository
+    options:
+      allow:
+        # Existing contract CLI HTTP fixture. PR 2 will use the runner-aware allocator.
+        - tests/paired-contract-cli-test-support.mjs
+  - rule: markdown-structure-budget
+    scope: repository
+    options:
+      baselineFile: .github/no-mistakes-markdown-structure-budget.json
+  - rule: markdown-reachability
+    scope: repository
+    options:
+      rootFilenames: [AGENTS.md]
+      baselineFile: .github/no-mistakes-markdown-reachability.json
+  - rule: github-actions-max-inline-script-lines
+    scope: repository

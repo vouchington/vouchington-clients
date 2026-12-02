@@ -10,6 +10,7 @@ public actor APIClient {
     let session: URLSession
     let cookieStorage: HTTPCookieStorage
     let persistCookies: (@Sendable () -> Void)?
+    let now: @Sendable () -> Date
     let decoder: JSONDecoder
     let encoder: JSONEncoder
     let logger = VouchaLogger(category: "APIClient")
@@ -37,8 +38,10 @@ public actor APIClient {
         sessionConfiguration: URLSessionConfiguration? = nil,
         persistCookies: (@Sendable () -> Void)? = nil,
         persistCookiesChecked: (@Sendable () throws -> Void)? = nil,
-        clearCookiesChecked: (@Sendable () throws -> Void)? = nil
+        clearCookiesChecked: (@Sendable () throws -> Void)? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.now = now
         self.signer = signer
         self.metadata = metadata
         imageBaseURL = config.imageBaseURL
@@ -68,10 +71,6 @@ public actor APIClient {
         session = configuredSession
         decoder = Self.makeDecoder()
         encoder = Self.makeEncoder()
-    }
-
-    public func send<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
-        try await send(endpoint, allowingStatusCodes: [])
     }
 
     func applySigningIfNeeded(_ request: URLRequest, method: String) async -> URLRequest {
@@ -170,6 +169,10 @@ public actor APIClient {
 }
 
 public extension APIClient {
+    func send<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
+        try await send(endpoint, allowingStatusCodes: [])
+    }
+
     func contributionStatus(action: String? = nil) async throws -> ContributionStatusResponse {
         try await send(.contributionStatus(action: action))
     }

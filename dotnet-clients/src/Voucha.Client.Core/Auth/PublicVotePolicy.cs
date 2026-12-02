@@ -39,14 +39,14 @@ public static class PublicVotePolicy
   public static bool CanViewLandingPageAnalytics(this SessionSnapshot session)
     => session.HasPlusOrProMembershipPlan();
 
-  public static bool CanViewLandingPageAnalytics(this Membership? membership)
-    => membership.HasActivePlusOrProMembership();
+  public static bool CanViewLandingPageAnalytics(this Membership? membership, Func<DateTimeOffset>? now = null)
+    => membership.HasActivePlusOrProMembership(now);
 
-  public static bool HasActivePlusOrProMembership(this Membership? membership)
+  public static bool HasActivePlusOrProMembership(this Membership? membership, Func<DateTimeOffset>? now = null)
   {
     if (membership is null ||
         (membership.Status is not "active" and not "past_due") ||
-        (membership.ExpiresAt is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)) return false;
+        (membership.ExpiresAt is { } expiresAt && expiresAt <= (now?.Invoke() ?? DateTimeOffset.UtcNow))) return false;
     return string.Equals(membership.Plan, "plus", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(membership.Plan, "pro", StringComparison.OrdinalIgnoreCase);
   }

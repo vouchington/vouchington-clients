@@ -23,7 +23,7 @@ public sealed partial class SessionCookieJar
     await sync.WaitAsync(cancellationToken).ConfigureAwait(false);
     try
     {
-      var now = DateTimeOffset.UtcNow;
+      var now = currentTime();
       var pending = new List<(string Name, string Value, DateTimeOffset Expires)>();
       foreach (var (name, value) in new[] { ("dt", deviceToken), ("st", sessionToken) })
       {

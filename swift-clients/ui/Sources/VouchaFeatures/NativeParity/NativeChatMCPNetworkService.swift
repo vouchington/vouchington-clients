@@ -23,6 +23,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
     private let tokenStore: any MemberMCPOAuthTokenStore
     private let browserCode: BrowserCode
     private let protocolClasses: [AnyClass]?
+    private let now: @Sendable () -> Date
     private var context: Context?
     private var activeAccountId: String?
     private var generation = 0
@@ -34,13 +35,15 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         app: MemberMCPApp,
         tokenStore: any MemberMCPOAuthTokenStore,
         browserCode: @escaping BrowserCode,
-        protocolClasses: [AnyClass]? = nil
+        protocolClasses: [AnyClass]? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) throws {
         self.siteOrigin = siteOrigin
         self.app = app
         self.tokenStore = tokenStore
         self.browserCode = browserCode
         self.protocolClasses = protocolClasses
+        self.now = now
         discovery = try MemberMCPOAuthDiscovery(siteOrigin: siteOrigin, protocolClasses: protocolClasses)
     }
 
@@ -138,7 +141,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         let clientId = siteOrigin.appendingPathComponent("api/v1/oauth/native-clients/\(app.rawValue)")
         let resource = siteOrigin.appendingPathComponent("api/v1/mcp")
         let tokenClient = try MemberMCPOAuthTokenClient(
-            metadata: metadata, clientId: clientId, resource: resource, protocolClasses: protocolClasses
+            metadata: metadata, clientId: clientId, resource: resource, protocolClasses: protocolClasses, now: now
         )
         let tokens = MemberMCPTokenManager(accountId: accountId, store: tokenStore, tokenClient: tokenClient)
         let client = try MemberMCPClient(siteOrigin: siteOrigin, protocolClasses: protocolClasses)
@@ -179,7 +182,7 @@ private extension NativeChatMCPNetworkService {
             grants: grants, accountId: accountId, siteOrigin: siteOrigin,
             app: app, discovery: discovery, protocolClasses: protocolClasses,
             knownMetadata: current.metadata, activeClient: current.client
-        ))
+        ), now: now)
     }
 }
 

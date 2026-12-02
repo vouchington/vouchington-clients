@@ -7,7 +7,7 @@ public sealed class AppealAIRerunAdmissionStore
   internal readonly record struct OwnerKey(
       string IdentityId, string Scheme, string Host, int Port, string BasePath);
 
-  internal sealed record Admission(Guid Token, string? RunId)
+  internal sealed record Admission(Guid Token, string? RunId, string? BaselineRunId)
   {
     internal bool IsReconciled(ModerationAppeal appeal) =>
         RunId is not null &&
@@ -52,7 +52,7 @@ public sealed class AppealAIRerunAdmissionStore
     lock (pending)
     {
       if (pending.ContainsKey((owner.Value, appeal.Id))) return false;
-      admission = new Admission(Guid.NewGuid(), null);
+      admission = new Admission(Guid.NewGuid(), null, appeal.AiDraftRequestedRunId);
       pending[(owner.Value, appeal.Id)] = admission;
     }
     Changed?.Invoke(owner.Value, appeal.Id);

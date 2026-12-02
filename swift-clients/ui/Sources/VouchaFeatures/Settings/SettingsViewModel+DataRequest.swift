@@ -6,7 +6,7 @@ public extension SettingsViewModel {
             let dataRequest,
             dataRequest.status == .ready,
             let downloadURL = dataRequest.downloadURL,
-            dataRequest.expiresAt.map({ $0 > Date() }) ?? false,
+            dataRequest.expiresAt.map({ $0 > now() }) ?? false,
             let url = URL(string: downloadURL),
             url.scheme != nil
         else {

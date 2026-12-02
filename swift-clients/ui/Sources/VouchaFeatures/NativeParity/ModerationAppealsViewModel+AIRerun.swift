@@ -5,6 +5,7 @@ import VouchaModels
 
 struct AppealAIRerunBaseline: Equatable {
     var runId: String?
+    let previousRequestedRunId: String?
 
     func isReconciled(in appeal: ModerationAppeal) -> Bool {
         (runId != nil && appeal.aiDraftRunId == runId)
@@ -67,8 +68,9 @@ extension ModerationAppealsViewModel {
         guard canRefreshAIRerun(appeal), let client,
               let admission = admissionStore.admission(appeal.id, for: admissionOwner)
         else { return }
+        let revision = (loadRevision, detailRevision)
         _ = await withMutation(appeal.id) {
-            try await reconcileAIRun(for: appeal, admission: admission, client: client)
+            try await reconcileAIRun(for: appeal, admission: admission, revision: revision, client: client)
         }
     }
 }

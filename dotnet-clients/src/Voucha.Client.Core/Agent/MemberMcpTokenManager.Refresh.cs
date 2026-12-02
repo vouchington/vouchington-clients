@@ -72,7 +72,7 @@ public sealed partial class MemberMcpTokenManager
       return rotated.AccessToken;
     }
     if (latest is not null && latest.AccessToken != rejectedAccessToken &&
-        latest.AcquiredAt.AddSeconds(latest.ExpiresIn - 30) > DateTimeOffset.UtcNow)
+        latest.AcquiredAt.AddSeconds(latest.ExpiresIn - 30) > tokenClient.Now())
       return latest.AccessToken;
 
     var current = await store.LoadAsync(scope).ConfigureAwait(false)
@@ -97,10 +97,10 @@ public sealed partial class MemberMcpTokenManager
       return rotated.AccessToken;
     }
     if (latest is not null && latest.AccessToken != rejectedAccessToken &&
-        latest.AcquiredAt.AddSeconds(latest.ExpiresIn - 30) > DateTimeOffset.UtcNow)
+        latest.AcquiredAt.AddSeconds(latest.ExpiresIn - 30) > tokenClient.Now())
       return latest.AccessToken;
     if (current.AccessToken != rejectedAccessToken &&
-        current.AcquiredAt.AddSeconds(current.ExpiresIn - 30) > DateTimeOffset.UtcNow)
+        current.AcquiredAt.AddSeconds(current.ExpiresIn - 30) > tokenClient.Now())
       return current.AccessToken;
     return await RefreshAsync(cancellationToken).ConfigureAwait(false);
   }

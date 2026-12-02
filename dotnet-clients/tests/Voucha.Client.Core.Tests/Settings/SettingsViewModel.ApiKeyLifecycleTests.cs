@@ -1,7 +1,9 @@
 using System.Net;
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Settings;
@@ -69,18 +71,34 @@ public sealed partial class SettingsViewModelActionsTests
   public async Task RenderRowsDistinguishInvalidAdministratorExpiredAndReplacedKeys()
   {
     var service = new RecordingSettingsService { UserRoles = ["administrator"] };
-    var model = new SettingsViewModel(service);
+    var now = new DateTimeOffset(2026, 7, 29, 21, 0, 0, TimeSpan.Zero);
+    var model = new SettingsViewModel(service, now: () => now);
     await model.LoadAsync(TestContext.Current.CancellationToken);
     var row = Assert.Single(model.LocalizedApiKeys);
     Assert.True(row.IsAdministratorInvalid);
     Assert.Contains("invalid", row.LocalizedStatus, StringComparison.OrdinalIgnoreCase);
     Assert.True(row.CanRotate);
-    var expired = row with { ProtocolValue = row.ProtocolValue with { ExpiresAt = DateTimeOffset.UtcNow.AddDays(-1) } };
+    var expired = row with { ProtocolValue = row.ProtocolValue with { ExpiresAt = now } };
     Assert.Contains("Expired", expired.LocalizedStatus, StringComparison.OrdinalIgnoreCase);
     Assert.False(expired.CanRotate);
     var replaced = row with { ProtocolValue = row.ProtocolValue with { ReplacedByApiKeyId = "new-key" } };
     Assert.Contains("Replaced", replaced.LocalizedStatus, StringComparison.OrdinalIgnoreCase);
     Assert.False(replaced.CanRotate);
+  }
+
+  [Fact]
+  public void DecodedRotatedKeyUsesControlledExpiryClock()
+  {
+    var response = JsonSerializer.Deserialize<ApiKeyCreationResponse>(
+        ApiFixtureLoader.LoadResponse("native.my.api-keys.rotate"), VouchaApiJson.Options)!;
+    var now = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+    var row = new SettingsApiKeyRow(response.ApiKey, UiText.Verbatim("MCP"), UiLocalization.English, false, Now: () => now);
+
+    Assert.True(row.CanRotate);
+    Assert.Contains("active", row.LocalizedStatus, StringComparison.OrdinalIgnoreCase);
+    now = response.ApiKey.ExpiresAt!.Value;
+    Assert.False(row.CanRotate);
+    Assert.Contains("expired", row.LocalizedStatus, StringComparison.OrdinalIgnoreCase);
   }
 
   [Fact]

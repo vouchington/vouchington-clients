@@ -1,9 +1,18 @@
 import Foundation
 import VouchaAPI
+import VouchaLocalization
 import VouchaModels
 
 extension NativeReviewQueueViewModel {
     private static let minimumCooldownRefetchDelayNanoseconds: UInt64 = 5_000_000_000
+
+    var exposureReviewedCount: UiMessage? {
+        guard !exposureIsStale, let exposureState, exposureState.inCooldown else { return nil }
+        let key: UiMessageKey = exposureState.countCapped
+            ? .nativeModerationExposureReviewedCountCapped
+            : .nativeModerationExposureReviewedCount
+        return UiMessage(key, numberParameters: ["count": Double(exposureState.count)])
+    }
 
     func canRevealMedia(postId: String) -> Bool {
         guard !revealedPostIds.contains(postId),
@@ -96,7 +105,7 @@ extension NativeReviewQueueViewModel {
         cancelScheduledCooldownRefetch()
         guard exposure.inCooldown, let cooldownEndsAt = exposure.cooldownEndsAt else { return }
         let scheduleRevision = cooldownRefetchRevision
-        let serverDelayNanoseconds = UInt64(max(0, cooldownEndsAt.timeIntervalSinceNow) * 1_000_000_000)
+        let serverDelayNanoseconds = UInt64(max(0, cooldownEndsAt.timeIntervalSince(now())) * 1_000_000_000)
         let delayNanoseconds = max(Self.minimumCooldownRefetchDelayNanoseconds, serverDelayNanoseconds)
         let cooldownSleep = cooldownSleep
         cooldownRefetchTask = Task { [weak self] in

@@ -66,6 +66,31 @@ public sealed class MembershipGrantViewModelTests
   }
 
   [Fact]
+  public async Task GrantLimitUsesCatalogCopyAndPreservesSelections()
+  {
+    var service = new Service
+    {
+      GrantError = new VouchaApiException(
+          HttpStatusCode.Conflict,
+          """{"code":"MEMBERSHIP_GRANT_LIMIT_REACHED","message":"Backend capacity detail"}"""),
+    };
+    var viewModel = new MembershipGrantViewModel(service);
+    await viewModel.LoadPlansAsync(TestContext.Current.CancellationToken);
+    viewModel.SelectUser(User());
+    viewModel.SelectedPlan = MembershipGrantPlanSlug.Plus;
+    viewModel.SelectedSku = viewModel.AvailableSkus.Single();
+    viewModel.DurationDays = "30";
+
+    Assert.False(await viewModel.GrantAsync(TestContext.Current.CancellationToken));
+
+    Assert.Equal(UiMessageKey.SharedMembershipGrantLimit, viewModel.Error?.Key);
+    Assert.Equal("user-1", viewModel.SelectedUser?.Id);
+    Assert.Equal(MembershipGrantPlanSlug.Plus, viewModel.SelectedPlan);
+    Assert.Equal("sku-1", viewModel.SelectedSku?.Id);
+    Assert.Equal("30", viewModel.DurationDays);
+  }
+
+  [Fact]
   public async Task SelectionSuppressesDelayedSearchAndPlansCacheAfterSuccess()
   {
     var service = new Service { Search = new TaskCompletionSource<UsersSearchResponse>() };

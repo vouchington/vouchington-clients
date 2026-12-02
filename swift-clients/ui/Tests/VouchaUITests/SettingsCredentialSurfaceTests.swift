@@ -11,20 +11,23 @@ import XCTest
 @MainActor
 final class SettingsCredentialSurfaceTests: NativeRouteSurfaceViewModelTestCase {
     func testApiKeySectionRendersExpiryStatusAndRotateActionFromCanonicalFixture() throws {
-        let model = SettingsViewModel(client: nil)
+        let model = SettingsViewModel(client: nil, now: { SettingsCredentialsTestData.apiKeyNow })
         let response = try APIClient.makeDecoder().decode(
             SettingsApiKeyResponse.self,
             from: ApiFixtureLoader.data("native.my.api-keys.rotate")
         )
-        // The fixture's absolute expiry (2026-11-30) is now in the past, and an expired key hides the
-        // rotate action. Keep every other fixture field and move only the expiry to a relative future date.
-        var apiKey = response.apiKey
-        apiKey.expiresAt = Date().addingTimeInterval(30 * 24 * 60 * 60)
-        model.apiKeyPagination.reset(items: [apiKey])
+        model.apiKeyPagination.reset(items: [response.apiKey])
         let owner = try APIClient.makeDecoder().decode(
             SettingsIdentityResponse.self, from: PrivateUserTestFixture.identityEnvelope()
         )
         model.apply(identity: owner.identity)
+        XCTAssertEqual(model.apiKeyStatus(response.apiKey), .nativeApiKeysActive)
+        XCTAssertTrue(model.canRotateApiKey(response.apiKey))
+        let expiry = try XCTUnwrap(response.apiKey.expiresAt)
+        let expiredModel = SettingsViewModel(client: nil, now: { expiry })
+        expiredModel.apply(identity: owner.identity)
+        XCTAssertEqual(expiredModel.apiKeyStatus(response.apiKey), .nativeApiKeysExpired)
+        XCTAssertFalse(expiredModel.canRotateApiKey(response.apiKey))
         let surface = SettingsSurface(viewModel: model)
         let section = try surface.apiKeysSection.inspect()
 

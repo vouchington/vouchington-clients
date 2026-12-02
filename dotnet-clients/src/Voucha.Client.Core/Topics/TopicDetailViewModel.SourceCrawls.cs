@@ -86,7 +86,7 @@ public sealed partial class TopicDetailViewModel
     try
     {
       var response = await ApiClient.FetchMembershipAsync(cancellationToken).ConfigureAwait(true);
-      SetCanViewPaidSourceCrawlHistory(response.Membership.HasActivePlusOrProMembership());
+      SetCanViewPaidSourceCrawlHistory(response.Membership.HasActivePlusOrProMembership(now));
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {

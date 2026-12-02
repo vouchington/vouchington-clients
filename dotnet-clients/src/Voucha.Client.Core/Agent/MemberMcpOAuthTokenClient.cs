@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Voucha.Client.Core.Agent;
 
@@ -10,6 +11,7 @@ public sealed class MemberMcpOAuthTokenClient : IDisposable
   private readonly Uri revocationEndpoint;
   private readonly Uri clientId;
   private readonly Uri resource;
+  internal Func<DateTimeOffset> Now { get; }
 
   internal MemberMcpOAuthTokenScope ScopeFor(string accountId) =>
       new(accountId, issuerIdentifier, resource, clientId);
@@ -20,7 +22,8 @@ public sealed class MemberMcpOAuthTokenClient : IDisposable
       MemberMcpOAuthMetadata metadata,
       Uri clientId,
       Uri resource,
-      HttpMessageHandler? handler = null)
+      HttpMessageHandler? handler = null,
+      Func<DateTimeOffset>? now = null)
   {
     ArgumentNullException.ThrowIfNull(metadata);
     ArgumentNullException.ThrowIfNull(clientId);
@@ -29,6 +32,7 @@ public sealed class MemberMcpOAuthTokenClient : IDisposable
         metadata.RevocationEndpoint.Scheme != Uri.UriSchemeHttps ||
         clientId.Scheme != Uri.UriSchemeHttps || resource.Scheme != Uri.UriSchemeHttps)
       throw new ArgumentException("HTTPS OAuth endpoints and resource are required.");
+    Now = now ?? (() => DateTimeOffset.UtcNow);
     endpoint = metadata.TokenEndpoint;
     revocationEndpoint = metadata.RevocationEndpoint;
     this.clientId = clientId;
@@ -94,12 +98,14 @@ public sealed class MemberMcpOAuthTokenClient : IDisposable
     }
     if (response.StatusCode != HttpStatusCode.OK)
       throw new HttpRequestException("MCP OAuth token grant failed.", null, response.StatusCode);
-    var tokens = await response.Content.ReadFromJsonAsync<MemberMcpOAuthTokens>(cancellationToken).ConfigureAwait(false);
+    var grant = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken).ConfigureAwait(false);
+    var tokens = grant.Deserialize<MemberMcpOAuthTokens>(JsonSerializerOptions.Web);
     if (tokens is null || !string.Equals(tokens.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase) ||
         tokens.ExpiresIn <= 0 ||
         string.IsNullOrEmpty(tokens.AccessToken) || string.IsNullOrEmpty(tokens.RefreshToken))
       throw new InvalidDataException("MCP OAuth token grant returned invalid tokens.");
-    return tokens;
+    return grant.EnumerateObject().Any(property => property.Name.Equals("acquired_at", StringComparison.OrdinalIgnoreCase))
+        ? tokens : tokens with { AcquiredAt = Now() };
   }
 
   public void Dispose() => client.Dispose();

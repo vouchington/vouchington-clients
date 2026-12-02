@@ -1,0 +1,49 @@
+id: cs-no-fixture-types-in-src
+language: CSharp
+severity: error
+message: 'Declare fixture, mock, fake and stub types under dotnet-clients/tests.'
+files:
+  - 'dotnet-clients/src/**/*.cs'
+ignores:
+  - 'dotnet-clients/src/Voucha.Client.App/CatalystGuiFixtureHandler.cs' # baseline: DEBUG-only transport handler for the Mac Catalyst GUI smoke runner.
+  - 'dotnet-clients/src/Voucha.Client.App/CatalystGuiFixtureHandler.Startup.cs' # baseline: DEBUG-only startup partial for the same GUI smoke handler.
+rule:
+  all:
+    - any:
+        - kind: class_declaration
+        - kind: record_declaration
+        - kind: struct_declaration
+        - kind: interface_declaration
+        - kind: enum_declaration
+        - kind: delegate_declaration
+    - has:
+        field: name
+        regex: 'Fixture|Mock|Fake|Stub'
+examples:
+  - code: |
+      internal class NewsFeedFixture {}
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.Core/NewsFeeds/NewsFeedFixture.cs'
+  - code: |
+      internal record struct FakeIdentity(string Name);
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.Core/Auth/FakeIdentity.cs'
+  - code: |
+      internal delegate void ItemMock();
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.App/ItemMock.cs'
+  - code: |
+      internal interface IStubService {}
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.App/StubService.cs'
+  - code: |
+      internal class NewsFeedFixture {}
+    isValid: true
+    file: 'dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/NewsFeedFixture.cs'
+  - code: |
+      internal class NewsFeedService
+      {
+          public void ReadFixture() {}
+      }
+    isValid: true
+    file: 'dotnet-clients/src/Voucha.Client.Core/NewsFeeds/NewsFeedService.cs'

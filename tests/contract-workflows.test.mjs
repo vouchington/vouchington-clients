@@ -203,7 +203,7 @@ describe('native contract workflow boundary', () => {
     assert.match(workflow, /Upload xctest crash reports[\s\S]*swift-ui-crash-reports/u)
     assert.match(
       workflow,
-      /swift:6\.4\.0-noble@sha256:31d14d727f4451f25e29bac9c42563a098c39ac66415e8bad970f48038e38aca/u,
+      /swift:6\.4\.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016/u,
     )
     assert.match(workflow, /xcodegen-\$XCODEGEN_VERSION\.zip/u)
     assert.match(

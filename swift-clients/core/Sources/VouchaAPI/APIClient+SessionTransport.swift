@@ -48,7 +48,7 @@ extension APIClient {
             stamp: stamp,
             persist: checkedPersistence,
             clearPersistence: checkedClearPersistence,
-            establishingSession: establishesSession && successful
+            establishingSession: establishesSession && successful, now: now()
         )
     }
 

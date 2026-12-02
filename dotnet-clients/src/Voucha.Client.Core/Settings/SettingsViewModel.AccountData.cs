@@ -59,7 +59,7 @@ public sealed partial class SettingsViewModel
 
     var isDownloadAvailable = string.Equals(DataRequest.Status, "ready", StringComparison.OrdinalIgnoreCase)
         && DataRequest.ExpiresAt is { } expiresAt
-        && expiresAt > DateTimeOffset.UtcNow;
+        && expiresAt > now();
     DataRequestDownloadUrl = isDownloadAvailable ? DataRequest.DownloadUrl : null;
     CanDownloadDataRequest = DataRequestDownloadUrl is not null;
     LocalizedDataRequestStatus = localization.Format(

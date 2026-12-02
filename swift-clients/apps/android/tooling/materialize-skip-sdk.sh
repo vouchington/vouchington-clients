@@ -5,18 +5,18 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=swift-clients/tooling/cached-archive.sh
 source "$SCRIPT_DIR/../../../tooling/cached-archive.sh"
 
-SWIFT_VERSION="6.4.0"
+SWIFT_VERSION="6.4.2"
 SWIFT_TOOLCHAIN_ID="swift-${SWIFT_VERSION}-RELEASE"
 SWIFT_ANDROID_SDK_ID="${SWIFT_TOOLCHAIN_ID}_android"
 SWIFT_ANDROID_SDK_URL="https://download.swift.org/swift-${SWIFT_VERSION}-release/android-sdk/${SWIFT_TOOLCHAIN_ID}/${SWIFT_ANDROID_SDK_ID}.artifactbundle.tar.gz"
-SWIFT_ANDROID_SDK_CHECKSUM="21fb555122a3d801ad943d48df7ebffdd8824de61c25c180bb792d3edaee0b43"
+SWIFT_ANDROID_SDK_CHECKSUM="4d6ad63ea74becd58e123ff58b1b48c3be5ec0db0dff0ea5abe37ac007dd3233"
 ANDROID_NDK_VERSION="r30"
 ANDROID_NDK_URL="https://dl.google.com/android/repository/android-ndk-${ANDROID_NDK_VERSION}-darwin.zip"
 ANDROID_NDK_SHA1="c060be96767eefbb8e0a27796d6f43115fc1a0c4"
-SKIP_VERSION="1.9.21"
+SKIP_VERSION="1.9.23"
 SKIP_MACOS_ZIP_URL="https://source.skip.tools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
 SKIP_MACOS_GITHUB_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
-SKIP_MACOS_ZIP_SHA256="1143f4c604a429f0130f4e48a02a1cf830ca1a2db9b0ba318362c67407e53ad9"
+SKIP_MACOS_ZIP_SHA256="2a68e9cb6f4491b7f94e6c13b93cbae2736053980f3126e71345c6d8f15f5c9f"
 
 if [[ -z "${VOUCHA_SKIP_SWIFT_HOME:-}" ]]; then
   echo "VOUCHA_SKIP_SWIFT_HOME must be set to a job-scoped home." >&2

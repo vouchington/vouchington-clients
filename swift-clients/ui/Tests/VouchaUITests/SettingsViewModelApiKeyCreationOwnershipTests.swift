@@ -7,7 +7,7 @@ import XCTest
 extension SettingsViewModelActionCoverageTests {
     func testHeldCreationCannotPublishOriginalOwnerSecretAfterIdentityChanges() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -50,7 +50,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldCreationRevealsSecretOnlyAfterSameOwnerIsReconfirmed() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -93,7 +93,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldCreationErrorCannotReplaceNewOwnersReloadState() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -136,7 +136,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldCreationBlocksRotationUntilItsOneTimeSecretIsDismissed() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -176,7 +176,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testDisplayedCreationSecretIsPrivateDuringReloadAndRestoredOnlyForSameOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -218,7 +218,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testDisplayedCreationSecretIsDiscardedWhenReloadConfirmsAnotherOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -257,7 +257,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testOldOwnersHeldUnauthorizedCreationCannotInvalidateNewOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -293,7 +293,7 @@ extension SettingsViewModelActionCoverageTests {
 
     func testCurrentUnauthorizedCreationDuringIdentityReloadDoesNotLeavePermanentLoading() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)

@@ -19,7 +19,7 @@ public sealed partial class MemberMcpSessionConnection : IMemberMcpSessionConnec
   public MemberMcpSessionConnection(
       Uri siteOrigin, string accountId, MemberMcpOAuthMetadata metadata,
       IMemberMcpAccountTokenStore store, IMemberMcpSystemBrowser browser,
-      Func<HttpMessageHandler>? createHandler = null)
+      Func<HttpMessageHandler>? createHandler = null, Func<DateTimeOffset>? now = null)
   {
     this.siteOrigin = siteOrigin;
     this.metadata = metadata;
@@ -28,7 +28,7 @@ public sealed partial class MemberMcpSessionConnection : IMemberMcpSessionConnec
     this.browser = browser;
     var resource = new Uri(siteOrigin, "/api/v1/mcp");
     var clientId = new Uri(siteOrigin, "/api/v1/oauth/native-clients/windows");
-    tokenClient = new MemberMcpOAuthTokenClient(metadata, clientId, resource, createHandler?.Invoke());
+    tokenClient = new MemberMcpOAuthTokenClient(metadata, clientId, resource, createHandler?.Invoke(), now);
     tokens = new MemberMcpTokenManager(accountId, store, tokenClient);
     client = new MemberMcpClient(siteOrigin, createHandler?.Invoke());
     authorized = new MemberMcpAuthorizedClient(client, tokens);

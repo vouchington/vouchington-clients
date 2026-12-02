@@ -8,8 +8,10 @@ public sealed class NativeBlueskyLinkCoordinator(
     VouchaApiClient client,
     INativeBlueskyLinkPersistence persistence,
     INativeExternalBrowser browser,
-    ISessionStore sessionStore) : ObservableObject
+    ISessionStore sessionStore,
+    Func<DateTimeOffset>? utcNow = null) : ObservableObject
 {
+  private readonly Func<DateTimeOffset> currentTime = utcNow ?? (() => DateTimeOffset.UtcNow);
   private NativeBlueskyLinkState state;
   private string? errorCode;
 
@@ -32,7 +34,7 @@ public sealed class NativeBlueskyLinkCoordinator(
       var response = await client.BeginNativeBlueskyAccountLinkAsync(
           handle.Trim(), proof.Challenge, cancellationToken).ConfigureAwait(true);
       if (response.FlowId is not { Length: > 0 } flowId) throw new InvalidOperationException("Native link flow was not returned.");
-      await persistence.WriteAsync(new(flowId, proof.Verifier, now ?? DateTimeOffset.UtcNow), cancellationToken)
+      await persistence.WriteAsync(new(flowId, proof.Verifier, now ?? currentTime()), cancellationToken)
           .ConfigureAwait(true);
       if (!await browser.OpenAsync(response.RedirectUrl, cancellationToken).ConfigureAwait(true))
       {
@@ -64,7 +66,7 @@ public sealed class NativeBlueskyLinkCoordinator(
     if (!query.TryGetValue("completion_token", out var token) || string.IsNullOrWhiteSpace(token)) return false;
     if (!await persistence.ClaimCallbackAsync(flowId, token, cancellationToken).ConfigureAwait(true)) return false;
     var pending = await persistence.ReadAsync(cancellationToken).ConfigureAwait(true);
-    if (pending is null || DateTimeOffset.UtcNow >= pending.ExpiresAt)
+    if (pending is null || currentTime() >= pending.ExpiresAt)
     {
       await persistence.ClearAsync(cancellationToken).ConfigureAwait(true);
       State = NativeBlueskyLinkState.Expired;
@@ -74,11 +76,11 @@ public sealed class NativeBlueskyLinkCoordinator(
     return true;
   }
 
-  public async Task ResumeAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+  public async Task ResumeAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)
   {
     var pending = await persistence.ReadAsync(cancellationToken).ConfigureAwait(true);
     if (pending is null) return;
-    if (now >= pending.ExpiresAt)
+    if ((now ?? currentTime()) >= pending.ExpiresAt)
     {
       await persistence.ClearAsync(cancellationToken).ConfigureAwait(true);
       State = NativeBlueskyLinkState.Expired;

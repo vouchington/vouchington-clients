@@ -10,6 +10,7 @@ public sealed partial class SessionCookieJar : IDisposable
   private readonly Uri apiBaseUrl;
   private readonly ISessionCookiePersistence persistence;
   private readonly TimeProvider renewalTimeProvider;
+  private readonly Func<DateTimeOffset> currentTime;
   private readonly SemaphoreSlim sync = new(1, 1);
   private volatile bool isRestored;
   private string? lastSerializedCookies;
@@ -19,12 +20,14 @@ public sealed partial class SessionCookieJar : IDisposable
       CookieContainer cookieContainer,
       Uri apiBaseUrl,
       ISessionCookiePersistence persistence,
-      TimeProvider? timeProvider = null)
+      TimeProvider? timeProvider = null,
+      Func<DateTimeOffset>? now = null)
   {
     this.cookieContainer = cookieContainer ?? throw new ArgumentNullException(nameof(cookieContainer));
     this.apiBaseUrl = apiBaseUrl ?? throw new ArgumentNullException(nameof(apiBaseUrl));
     this.persistence = persistence ?? throw new ArgumentNullException(nameof(persistence));
     renewalTimeProvider = timeProvider ?? TimeProvider.System;
+    currentTime = now ?? (() => DateTimeOffset.UtcNow);
   }
 
   public CookieContainer CookieContainer => cookieContainer;

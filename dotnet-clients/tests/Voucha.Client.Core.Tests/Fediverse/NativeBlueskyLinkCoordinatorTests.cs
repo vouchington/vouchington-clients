@@ -71,6 +71,31 @@ public sealed class NativeBlueskyLinkCoordinatorTests
     Assert.Equal(1, session.RefreshCount);
   }
 
+  [Theory]
+  [InlineData(-1, NativeBlueskyLinkState.Connected, 1)]
+  [InlineData(0, NativeBlueskyLinkState.Expired, 0)]
+  public async Task CallbackUsesInjectedClockAtExpiryBoundary(
+      int ticksFromExpiry, NativeBlueskyLinkState expectedState, int expectedRefreshCount)
+  {
+    // A pending flow near the upper date limit is still active on the system clock.
+    var pending = new PendingNativeBlueskyLink(
+        "flow", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", DateTimeOffset.MaxValue.AddDays(-1));
+    var persistence = new MemoryPersistence { Pending = pending };
+    var session = new RecordingSessionStore { IdentitiesAfterRefresh = [LinkedIdentity()] };
+    var coordinator = Make(
+        new RecordingHandler("", System.Net.HttpStatusCode.NoContent),
+        persistence,
+        new RecordingBrowser(),
+        session,
+        now: () => pending.ExpiresAt.AddTicks(ticksFromExpiry));
+    var callback = new Uri("voucha://auth/bluesky/callback?flow_id=flow&completion_token=token");
+
+    Assert.True(await coordinator.HandleCallbackAsync(callback, TestContext.Current.CancellationToken));
+    Assert.Equal(expectedState, coordinator.State);
+    Assert.Equal(expectedRefreshCount, session.RefreshCount);
+    Assert.Null(persistence.Pending);
+  }
+
   [Fact]
   public async Task ResumeExpiresOldFlow()
   {
@@ -257,12 +282,14 @@ public sealed class NativeBlueskyLinkCoordinatorTests
       RecordingHandler handler,
       MemoryPersistence persistence,
       RecordingBrowser browser,
-      ISessionStore? session = null) =>
+      ISessionStore? session = null,
+      Func<DateTimeOffset>? now = null) =>
       new(
           new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }, new TestAccountChangeConfirmation()),
           persistence,
           browser,
-          session ?? new RecordingSessionStore());
+          session ?? new RecordingSessionStore(),
+          now);
 
   private static User LinkedIdentity() =>
       new("user-1", "alice", BlueskyAccount: new("did:plc:alice", "alice.bsky.social"));

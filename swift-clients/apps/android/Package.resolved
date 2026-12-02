@@ -1,13 +1,13 @@
 {
-  "originHash" : "decf98890c104747633bf90d346b5f454c9083b5980763902b061810a4e583fb",
+  "originHash" : "d8465c1b9f642f9178de2b5b41c2f2b34ecb38dd24a1c2803e74aefb7a8533ca",
   "pins" : [
     {
       "identity" : "skip",
       "kind" : "remoteSourceControl",
       "location" : "https://source.skip.tools/skip.git",
       "state" : {
-        "revision" : "3dfa66fff39837ffce12e5eaa6039922c191ae3a",
-        "version" : "1.9.21"
+        "revision" : "2dfdf1e62fe9188ce7755eb8c8789a04408a870a",
+        "version" : "1.9.23"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-crypto.git",
       "state" : {
-        "revision" : "3280a5f72874d2f73bf25551bbb64f524c76d834",
-        "version" : "5.1.2"
+        "revision" : "b0b1963823fe828065ef49c09c8c9489f43cf7be",
+        "version" : "5.2.0"
       }
     },
     {
