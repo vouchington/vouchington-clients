@@ -24,7 +24,7 @@ public sealed class CommunityModeratorStatsAvatarRenderingTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application();
-    var responses = ModeratorResponses(ModeratorStatsFixtureWithMemberPlacement());
+    var responses = ModeratorResponses(Fixture("native.communities.moderator-stats.placement"));
     var apiClient = new VouchaApiClient(new HttpClient(new RouteResponseHandler(responses))
     {
       BaseAddress = new Uri("https://api.test"),
@@ -42,9 +42,9 @@ public sealed class CommunityModeratorStatsAvatarRenderingTests
         TestContext.Current.CancellationToken);
 
     var stat = Assert.Single(model.Moderation, row => row.Id == "user-1");
-    Assert.Equal("testuser", stat.Title);
-    Assert.Equal("3", stat.Detail);
-    Assert.Equal("00000000-0000-7000-8000-000000000301", stat.ProfileImagePlacement?.PlacementId);
+    Assert.Equal("mara_mod", stat.Title);
+    Assert.Equal("16", stat.Detail);
+    Assert.Equal("00000000-0000-7000-8000-000000000399", stat.ProfileImagePlacement?.PlacementId);
     var collection = Assert.IsType<CollectionView>(typeof(CommunitySectionPage)
         .GetField("rowsView", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
         .GetValue(page));
@@ -60,7 +60,7 @@ public sealed class CommunityModeratorStatsAvatarRenderingTests
     Assert.Equal(new GridLength(40), template.ColumnDefinitions[0].Width);
     Assert.Equal(GridLength.Star, template.ColumnDefinitions[1].Width);
     Assert.Equal(8d, template.ColumnSpacing);
-    Assert.Equal(new Uri($"{imageHost}/images/placements/00000000-0000-7000-8000-000000000301/2/00000000-0000-7000-8000-000000000201?w=96"),
+    Assert.Equal(new Uri($"{imageHost}/images/placements/00000000-0000-7000-8000-000000000399/3/00000000-0000-7000-8000-000000000299?w=96"),
         Assert.IsType<UriImageSource>(image.Source).Uri);
 
     template.BindingContext = stat with { ProfileImagePlacement = null };
@@ -166,15 +166,6 @@ public sealed class CommunityModeratorStatsAvatarRenderingTests
     var manifest = JsonNode.Parse(File.ReadAllText(ContractPaths.ApiFixture("manifest.json")))!;
     var path = manifest["fixtures"]!.AsArray().Single(entry => (string?)entry?["id"] == id)!["bodyFile"]!.GetValue<string>();
     return File.ReadAllText(ContractPaths.ApiFixture(path));
-  }
-
-  private static string ModeratorStatsFixtureWithMemberPlacement()
-  {
-    var stats = JsonNode.Parse(Fixture("web.communities.moderator-stats.default"))!;
-    var members = JsonNode.Parse(Fixture("web.communities.members.default"))!;
-    stats["users"]!["user-1"]!["profile_image_placement"] =
-        members["users"]!["user-1"]!["profile_image_placement"]!.DeepClone();
-    return stats.ToJsonString();
   }
 
   private sealed class RouteResponseHandler(IReadOnlyDictionary<string, string> responses) : HttpMessageHandler

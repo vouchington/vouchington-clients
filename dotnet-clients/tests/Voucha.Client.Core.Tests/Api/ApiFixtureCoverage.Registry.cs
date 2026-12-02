@@ -84,6 +84,7 @@ internal static partial class ApiFixtureCoverage
     ["web.communities.moderation-analytics.default"] = typeof(CommunityModerationAnalyticsResponse),
     ["web.communities.modmail-messages.default"] = typeof(CommunityModmailMessageListResponse),
     ["web.communities.modlog.default"] = typeof(ModlogResponse),
+    ["native.communities.moderator-stats.placement"] = typeof(CommunityModeratorStatsResponse),
     ["web.communities.moderator-stats.default"] = typeof(CommunityModeratorStatsResponse),
     ["web.communities.moderator-vacation.default"] = typeof(ModeratorVacationResponse),
     ["native.moderation.context.member"] = typeof(UserModerationContextResponse),

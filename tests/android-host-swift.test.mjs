@@ -95,12 +95,12 @@ test('rejects xcrun resolving Swift outside the selected Xcode', async t => {
   assert.match(result.stderr, /outside selected Xcode/u)
 })
 
-test('accepts both Apple and swift.org mise Swift 6.4 banners and rejects another version', async t => {
+test('accepts both Apple and swift.org mise Swift 6.4.2 banners and rejects another version', async t => {
   const root = await mkdtemp(join(tmpdir(), 'voucha-managed-android-swift-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const bin = join(root, 'bin')
   const miseData = join(root, 'mise')
-  const toolchain = join(miseData, 'installs/swift/6.4.0')
+  const toolchain = join(miseData, 'installs/swift/6.4.2')
   const swiftPath = join(toolchain, 'usr/bin/swift')
   await mkdir(bin, { recursive: true })
   await mkdir(dirname(swiftPath), { recursive: true })
@@ -111,8 +111,9 @@ test('accepts both Apple and swift.org mise Swift 6.4 banners and rejects anothe
   )
 
   for (const [banner, expectedCode] of [
-    ['Apple Swift version 6.4 (swift-6.4-RELEASE)', 0],
-    ['Swift version 6.4 (swift-6.4-RELEASE)', 0],
+    ['Apple Swift version 6.4.2 (swift-6.4.2-RELEASE)', 0],
+    ['Swift version 6.4.2 (swift-6.4.2-RELEASE)', 0],
+    ['Swift version 6.4 (swift-6.4-RELEASE)', 1],
     ['Swift version 6.3.3 (swift-6.3.3-RELEASE)', 1],
   ]) {
     await writeBashExecutable(swiftPath, `printf '%s\\n' '${banner}'`)

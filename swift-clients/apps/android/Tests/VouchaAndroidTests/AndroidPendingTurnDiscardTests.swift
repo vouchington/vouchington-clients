@@ -67,6 +67,7 @@ final class AndroidPendingTurnDiscardTests: XCTestCase {
         XCTAssertFalse(firstDiscard)
         XCTAssertTrue(viewModel.pendingStoreLoadFailed)
         XCTAssertTrue(viewModel.pendingStoreDiscardFailed)
+        XCTAssertFalse(viewModel.canRetryPendingTurnLoad)
         XCTAssertEqual(store.records[ownerA]?.count, 1)
         XCTAssertTrue(store.ownerKeys.contains(ownerA))
         XCTAssertTrue(store.discardMarkers.contains(ownerA))

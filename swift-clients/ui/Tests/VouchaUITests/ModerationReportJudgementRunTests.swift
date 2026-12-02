@@ -22,19 +22,92 @@ final class ModerationReportJudgementRunTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertNil(viewModel.actionErrors[reportId])
     }
 
-    func testSucceededRunStopsBeforeTheBoundWithoutAnotherAdmission() async throws {
+    func testSucceededRunPublishesOnlyItsSavedJudgementWithoutAnotherAdmission() async throws {
         let viewModel = try await loadedStaff(reads: 4)
         stubAdmission(ModerationReportsTestFixtures.judgement)
-        CannedFeedURLProtocol.queuedHandlers[runPath(admittedRunId)] = try [
+        let completed = ApiFixtureLoader.data("native.moderation.report-judgement-run.succeeded")
+        CannedFeedURLProtocol.queuedHandlers[runPath(admittedRunId)] = [
             (pendingRun, 200, 0),
-            (schemaRun(status: "succeeded", judgementId: "00000000-0000-7000-8000-000000000399"), 200, 0)
+            (completed, 200, 0)
         ]
+        CannedFeedURLProtocol.handlers[detailPath] = try (savedDetail(), 200)
 
         await viewModel.perform(.rerunJudgement, reportId: reportId)
 
+        XCTAssertTrue(viewModel.isJudgementPending(reportId))
+        let report = try XCTUnwrap(viewModel.staffReports.first { $0.id == reportId })
+        let card = StaffModerationReportCard(
+            report: report,
+            viewModel: viewModel,
+            onNavigate: { _ in },
+            onConfirm: { _ in }
+        )
+        XCTAssertThrowsError(try card.inspect().find(text: "Saved recommendation for staff review."))
+        CannedFeedURLProtocol.handlers[runPath(admittedRunId)] = (completed, 200)
+        CannedFeedURLProtocol.handlers[detailPath] = try (
+            savedDetail(judgementId: "00000000-0000-7000-8000-000000000304"),
+            200
+        )
+        await viewModel.refreshPendingJudgement(reportId)
+
+        XCTAssertFalse(viewModel.isJudgementPending(reportId))
+        XCTAssertNoThrow(try card.inspect().find(text: "Saved recommendation for staff review."))
+        XCTAssertFalse(try card.inspect().find(button: "Re-run judgement").isDisabled())
         XCTAssertEqual(requestCount(method: "POST", path: admissionPath), 1)
-        XCTAssertEqual(requestCount(method: "GET", path: runPath(admittedRunId)), 2)
+        XCTAssertEqual(requestCount(method: "GET", path: runPath(admittedRunId)), 3)
+        XCTAssertEqual(requestCount(method: "GET", path: detailPath), 2)
+        XCTAssertEqual(requestCount(method: "GET", path: "/api/v1/reports"), 1)
         XCTAssertNil(viewModel.actionErrors[reportId])
+    }
+
+    func testUnavailableSavedJudgementRetainsAdmissionForGetOnlyRecovery() async throws {
+        let viewModel = try await loadedStaff(reads: 1)
+        stubAdmission(ModerationReportsTestFixtures.judgement)
+        CannedFeedURLProtocol.handlers[runPath(admittedRunId)] = (
+            ApiFixtureLoader.data("native.moderation.report-judgement-run.succeeded"), 200
+        )
+        CannedFeedURLProtocol.handlers[detailPath] = (Data("{}".utf8), 404)
+        await viewModel.perform(.rerunJudgement, reportId: reportId)
+        XCTAssertTrue(viewModel.isJudgementPending(reportId))
+
+        CannedFeedURLProtocol.handlers[detailPath] = try (
+            savedDetail(judgementId: "00000000-0000-7000-8000-000000000304", entityId: "other-entity"), 200
+        )
+        await viewModel.refreshPendingJudgement(reportId)
+        XCTAssertTrue(viewModel.isJudgementPending(reportId))
+        XCTAssertEqual(requestCount(method: "POST", path: admissionPath), 1)
+        XCTAssertEqual(requestCount(method: "GET", path: detailPath), 2)
+    }
+
+    func testDetailResponseAfterDisappearanceDoesNotConsumeAdmission() async throws {
+        let store = ReportJudgementAdmissionStore()
+        let viewModel = try await loadedStaff(reads: 1, userId: "alice", store: store)
+        stubAdmission(ModerationReportsTestFixtures.judgement)
+        CannedFeedURLProtocol.handlers[runPath(admittedRunId)] = (
+            ApiFixtureLoader.data("native.moderation.report-judgement-run.succeeded"), 200
+        )
+        CannedFeedURLProtocol.handlers[detailPath] = try (
+            savedDetail(judgementId: "00000000-0000-7000-8000-000000000304"),
+            200
+        )
+        CannedFeedURLProtocol.suspendResponse(path: detailPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: detailPath) }
+        let requested = CannedFeedURLProtocol.requestBarrier(path: detailPath, method: "GET")
+        let rerun = Task { await viewModel.perform(.rerunJudgement, reportId: reportId) }
+        _ = try await requested.wait()
+        let surface = ModerationReportsSurface(
+            viewModel: viewModel, isSignedIn: true, onNavigate: { _ in }, showSignIn: {}
+        )
+        try surface.inspect().find(ViewType.VStack.self).callOnDisappear()
+        CannedFeedURLProtocol.releaseResponse(path: detailPath)
+        await rerun.value
+
+        XCTAssertNil(viewModel.savedJudgements[reportId])
+        let reopened = try await loadedStaff(reads: 1, userId: "alice", store: store)
+        XCTAssertTrue(reopened.isJudgementPending(reportId))
+        await reopened.refreshPendingJudgement(reportId)
+        XCTAssertFalse(reopened.isJudgementPending(reportId))
+        XCTAssertEqual(requestCount(method: "POST", path: admissionPath), 1)
     }
 
     func testFailedRunStopsAndSurfacesLocalizedFailure() async throws {
@@ -288,6 +361,24 @@ final class ModerationReportJudgementRunTests: NativeRouteSurfaceViewModelTestCa
 
     private var admissionPath: String {
         "/api/v1/reports/\(reportId)/judgements"
+    }
+
+    private var detailPath: String {
+        "/api/v1/reports/\(reportId)"
+    }
+
+    private func savedDetail(judgementId: String? = nil, entityId: String = "post-1") throws -> Data {
+        let fixture = ApiFixtureLoader.data("native.moderation.report-detail.saved")
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        var report = try XCTUnwrap(body["report"] as? [String: Any])
+        report["entity_id"] = entityId
+        body["report"] = report
+        if let judgementId {
+            var judgement = try XCTUnwrap(body["judgement"] as? [String: Any])
+            judgement["id"] = judgementId
+            body["judgement"] = judgement
+        }
+        return try JSONSerialization.data(withJSONObject: body)
     }
 
     private var pendingRun: Data {

@@ -39,7 +39,11 @@ public sealed partial class ModerationReportsViewModel
       {
         await LoadStaffPageAsync(append, requestGeneration, token).ConfigureAwait(true);
       }
-      if (generation == requestGeneration) State = LoadState.Loaded;
+      if (generation == requestGeneration)
+      {
+        if (!append) savedJudgements.Clear();
+        State = LoadState.Loaded;
+      }
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {

@@ -20,6 +20,8 @@ public sealed partial class ModerationReportsPage : ContentPage
   private readonly Picker sortPicker = new();
   private readonly HybridPaginationControl paginationControl = new() { PaginationId = "moderation-reports" };
   private CancellationTokenSource? loadCancellation;
+  private CancellationTokenSource? judgementCancellation;
+  private CancellationToken JudgementToken => (judgementCancellation ??= new()).Token;
   private bool applyingPickerState;
 
   public ModerationReportsPage(ModerationReportsViewModel viewModel)
@@ -90,6 +92,9 @@ public sealed partial class ModerationReportsPage : ContentPage
   protected override void OnDisappearing()
   {
     loadCancellation?.Cancel();
+    judgementCancellation?.Cancel();
+    judgementCancellation?.Dispose();
+    judgementCancellation = null;
     base.OnDisappearing();
   }
 

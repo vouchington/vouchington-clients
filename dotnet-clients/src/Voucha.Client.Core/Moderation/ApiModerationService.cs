@@ -18,6 +18,9 @@ public sealed class ApiModerationService(VouchaApiClient client)
   public Task<ModerationReportResolutionResponse> ResolveReportAsync(string reportId, ModerationReportResolution status, CancellationToken cancellationToken = default) =>
       client.ResolveModerationReportAsync(reportId, status, cancellationToken);
 
+  public Task<ModerationReportDetailResponse> GetReportAsync(string reportId, CancellationToken cancellationToken = default) =>
+      client.GetModerationReportAsync(reportId, cancellationToken);
+
   public Task<ModerationReportJudgementResponse> RerunReportJudgementAsync(string reportId, CancellationToken cancellationToken = default) =>
       client.RerunModerationReportJudgementAsync(reportId, cancellationToken);
 

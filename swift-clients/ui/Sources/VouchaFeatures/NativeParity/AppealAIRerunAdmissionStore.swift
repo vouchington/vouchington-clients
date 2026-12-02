@@ -53,7 +53,9 @@ final class AppealAIRerunAdmissionStore {
 
     func admit(_ appeal: ModerationAppeal, for owner: AppealAIRerunOwner?) -> Admission? {
         guard let owner, pendingByOwner[owner]?[appeal.id] == nil else { return nil }
-        let admission = Admission(token: UUID(), baseline: AppealAIRerunBaseline())
+        let admission = Admission(
+            token: UUID(), baseline: AppealAIRerunBaseline(previousRequestedRunId: appeal.aiDraftRequestedRunId)
+        )
         pendingByOwner[owner, default: [:]][appeal.id] = admission
         return admission
     }

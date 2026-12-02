@@ -32,18 +32,18 @@ case "$resolved_swift_bin" in
     ;;
 esac
 mise_data_root="$(CDPATH='' cd -- "$MISE_DATA_DIR" && pwd -P)"
-expected_root="$mise_data_root/installs/swift/6.4.0"
+expected_root="$mise_data_root/installs/swift/6.4.2"
 
 if [[ "$toolchain_root" != "$expected_root" || \
   ! -f "$toolchain_root/Info.plist" || \
   ! -x "$toolchain_root/usr/bin/swift" ]]; then
-  echo "mise did not resolve the expected Swift 6.4.0 toolchain under $expected_root." >&2
+  echo "mise did not resolve the expected Swift 6.4.2 toolchain under $expected_root." >&2
   exit 1
 fi
 
 swift_version="$("$swift_bin" --version | sed -n -E '1s/^(Apple )?Swift version ([^ (]+).*/\2/p')"
-if [[ "$swift_version" != 6.4 && "$swift_version" != 6.4.0 ]]; then
-  echo "Swift 6.4.0 managed by mise is required; found ${swift_version:-no Swift version}." >&2
+if [[ "$swift_version" != 6.4.2 ]]; then
+  echo "Swift 6.4.2 managed by mise is required; found ${swift_version:-no Swift version}." >&2
   exit 1
 fi
 

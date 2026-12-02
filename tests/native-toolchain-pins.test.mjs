@@ -40,7 +40,7 @@ test('mise, global.json, and MAUI CI select the Xcode-compatible .NET 10 SDK set
   }
 })
 
-test('Swift 6.4.0 and its Android SDK and NDK archives stay aligned', () => {
+test('Swift 6.4.2 and its Android SDK and NDK archives stay aligned', () => {
   const mise = read('.mise.toml')
   const images = read('dev/linux-native-images.sh')
   const workflow = readAllNativeWorkflows()
@@ -54,11 +54,11 @@ test('Swift 6.4.0 and its Android SDK and NDK archives stay aligned', () => {
   )
   const androidPrePush = read('swift-clients/apps/android/tooling/pre-push.sh')
 
-  assert.match(mise, /^swift = "6\.4\.0"$/mu)
-  assert.match(images, /swift:6\.4\.0-noble@sha256:[0-9a-f]{64}/u)
-  assert.equal((workflow.match(/swift:6\.4\.0-noble@sha256:[0-9a-f]{64}/gu) ?? []).length, 2)
-  assert.match(linuxAndroid, /SWIFT_ANDROID_SDK_VERSION="6\.4\.0"/u)
-  assert.match(macAndroid, /SWIFT_VERSION="6\.4\.0"/u)
+  assert.match(mise, /^swift = "6\.4\.2"$/mu)
+  assert.match(images, /swift:6\.4\.2-noble@sha256:[0-9a-f]{64}/u)
+  assert.equal((workflow.match(/swift:6\.4\.2-noble@sha256:[0-9a-f]{64}/gu) ?? []).length, 2)
+  assert.match(linuxAndroid, /SWIFT_ANDROID_SDK_VERSION="6\.4\.2"/u)
+  assert.match(macAndroid, /SWIFT_VERSION="6\.4\.2"/u)
   assert.match(linuxAndroid, /ANDROID_NDK_VERSION="r30"/u)
   assert.match(
     linuxAndroid,
