@@ -17,8 +17,9 @@ TERMINATE_SECONDS = 60
 # One shared budget for the uninstall and install that replace a process terminate left alive.
 # Runs 45060434211 (iPhone sign-in) and 45082704348 (iPad sign-in, ejected a queued PR) stalled the
 # Simulator for about 2 minutes and then recovered, so 60 s failed both; 120 s covers that stall.
-# Worst case: 150 install and launch + 60 terminate + 120 recovery = 330 s, which leaves 90 s of
-# the 420 s iPhone step cap and 210 s of the 540 s iPad cap for xcodebuild.
+# The 150 s bundle check, uninstall, install, and launch budget plus 60 s for terminate and
+# 120 s for recovery totals 330 s. That leaves 90 s of the 420 s iPhone step cap and 210 s of the
+# 540 s iPad cap for xcodebuild.
 RECOVERY_SECONDS = 120
 BUNDLE_ID = "ai.voucha.ios"
 
