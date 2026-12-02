@@ -466,9 +466,7 @@ final class SettingsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func waitForSuspendedResponse(_ path: String) async {
-        for _ in 0 ..< 100 where !CannedFeedURLProtocol.hasSuspendedResponse(path: path) {
-            await Task.yield()
-        }
-        XCTAssertTrue(CannedFeedURLProtocol.hasSuspendedResponse(path: path))
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
     }
 }
