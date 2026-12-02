@@ -20,6 +20,7 @@ runs:
       env:
         SHARD: ${{ inputs.shard }}
         PREFIX: ${{ inputs.prefix }}
+      # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Baseline this existing 11-line step for #825.
       run: |
         diagnostics="$RUNNER_TEMP/$PREFIX-$SHARD-diagnostics"
         mkdir -p "$diagnostics"
