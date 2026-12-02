@@ -3,16 +3,20 @@ import assert from 'node:assert/strict'
 const headingId = 'notification-preferences-heading'
 const fieldNames = {
   engagement: 'is_engagement_emails_enabled',
+  news: 'news_digest_frequency',
   moderation: 'is_moderation_emails_enabled',
+  community: 'community_digest_frequency',
+  cadence: 'moderation_email_cadence',
+  days: 'moderation_email_days_of_week',
+  time: 'moderation_email_time_of_day',
+  timezone: 'moderation_email_timezone',
 }
 
-// Hosted CI exercises native switches only. Picker/time/day gestures remain
-// manual acceptance for #60; do not open their native sheets in this lane. The persisted report is
-// mandatory: an accepted key/click alone never establishes that a setting changed.
 // Mac2 commands: https://appium.github.io/appium-mac2-driver/latest/reference/execute-methods/
 export async function assertNotificationControls(request, sessionId, options = {}) {
   if (typeof options.readEvidence !== 'function') throw new Error('readEvidence is required for persisted notification acceptance')
   assert.ok(typeof options.expectedAnnouncement === 'string' && options.expectedAnnouncement.length > 0, 'expectedAnnouncement from generated localization is required')
+  assert.ok(typeof options.username === 'string' && options.username.length > 0, 'fixture username is required')
   const now = options.now ?? Date.now
   const sleep = options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   const deadline = now() + (options.timeoutMs ?? 140_000)
@@ -62,22 +66,24 @@ export async function assertNotificationControls(request, sessionId, options = {
   const sectionId = 'notification-preferences-section'
   let section
   const path = (element, suffix) => `/element/${encodeURIComponent(element)}/${suffix}`
-  const find = async (id, budget = 10_000, scope = section) => poll(id, async () => {
+  const find = (id, scope = section, using = 'accessibility id') => poll(id, async () => {
     try {
-      const value = await command('POST', scope ? path(scope, 'element') : '/element', { using: 'accessibility id', value: id })
+      const value = await command('POST', scope ? path(scope, 'element') : '/element', { using, value: id })
       return value?.['element-6066-11e4-a52e-4f735466cecf'] ?? value?.ELEMENT
     } catch (error) {
       if (/no such element/iu.test(error.message)) return undefined
       throw error
     }
-  }, Boolean, budget)
+  }, Boolean)
   const click = element => command('POST', path(element, 'click'), {})
+  const attribute = (element, name) => command('GET', path(element, `attribute/${name}`))
   const execute = (script, args) => command('POST', '/execute/sync', { script: `macos: ${script}`, args: [args] })
+  const deepLink = route => execute('deepLink', { url: `voucha://my/${route}`, ...(options.bundleId ? { bundleId: options.bundleId } : {}) })
   const report = async () => {
     assertDeadline()
     const value = await options.readEvidence()
     assertDeadline()
-    assert.equal(value?.schemaVersion, 3, 'unsupported notification app report')
+    assert.equal(value?.schemaVersion, 4, 'unsupported notification app report')
     assert.ok(value.initialPreferences && Array.isArray(value.patches), 'missing notification app report data')
     return value
   }
@@ -93,8 +99,8 @@ export async function assertNotificationControls(request, sessionId, options = {
     const key = fieldNames[field]
     assert.deepEqual(patch.fields, [key], `${field} PATCH must contain exactly its API field`)
     assert.deepEqual(patch.before, state, `${field} PATCH started from stale persisted state`)
-    const expectedState = { ...state, [key]: expected }
-    assert.deepEqual(patch.after, expectedState, `${field} PATCH changed an unrelated field or failed to persist`)
+    const selected = typeof expected === 'function' ? await expected() : expected
+    assert.deepEqual(patch.after, { ...state, [key]: selected }, `${field} PATCH changed an unrelated field or failed to persist`)
     state = patch.after
     patchCount += 1
   }
@@ -102,11 +108,12 @@ export async function assertNotificationControls(request, sessionId, options = {
       value.controls?.ready === true &&
       value.controls.engagement === expected.is_engagement_emails_enabled &&
       value.controls.moderation === expected.is_moderation_emails_enabled &&
-      value.controls.scheduleVisible === expected.is_moderation_emails_enabled
+      value.controls.scheduleVisible === expected.is_moderation_emails_enabled &&
+      value.controls.daysVisible === (expected.is_moderation_emails_enabled && expected.moderation_email_cadence === 'selected_days')
   const waitControls = () => poll('applied notification controls', report, value => controlsMatch(value, state))
   const exposeHeading = async () => {
     // A fresh section after each route activation bounds every descendant lookup.
-    section = await find(sectionId, 10_000, null)
+    section = await find(sectionId, null)
     await find(headingId)
   }
   const toggle = async field => {
@@ -115,6 +122,28 @@ export async function assertNotificationControls(request, sessionId, options = {
     await mutate(field, !state[fieldNames[field]], () => click(element))
     // Persistence precedes UI synchronization. The app records actual properties
     // after event release; do not snapshot a transitioning control to poll it.
+    await waitControls()
+  }
+  const pick = async (field, controlId, expected, deltaY) => {
+    const control = await find(controlId)
+    await mutate(field, expected, async () => {
+      await click(control)
+      const wheel = await find('XCUIElementTypePickerWheel', null, 'class name')
+      await execute('scroll', { elementId: wheel, deltaX: 0, deltaY })
+      // Send the confirmation to the app so XCTest does not re-snapshot the
+      // open MAUI action sheet to resolve a Done element after scrolling.
+      await execute('keys', { keys: ['XCUIKeyboardKeyReturn'] })
+    })
+    await waitControls()
+  }
+  const changeTime = async () => {
+    const time = await find('notification-time')
+    const hours = await find("amType == 'XCUIElementTypeTextField' AND label MATCHES[c] 'hours?'", time, 'predicate string')
+    assert.equal(state[fieldNames.time], '09:00', 'fixture must start at 09:00')
+    await mutate('time', '10:00', async () => {
+      await click(hours)
+      await execute('keys', { keys: ['XCUIKeyboardKeyUpArrow', 'XCUIKeyboardKeyReturn'] })
+    })
     await waitControls()
   }
   let scheduleExposed = false
@@ -138,9 +167,18 @@ export async function assertNotificationControls(request, sessionId, options = {
       assert.equal(announcements[0].text, options.expectedAnnouncement, 'announcement dispatch must match generated localization')
     }
   }
-  const initial = await poll('initial applied notification controls and dispatch', async () => {
+  const startup = await poll('notification fixture startup', async () => {
     try { return await report() } catch (error) { if (error.code === 'ENOENT') return undefined; throw error }
-  }, value => value && controlsMatch(value, value.initialPreferences) && value.accessibilityDispatches?.some(item => item.kind === 'announcement'), 75_000)
+  }, Boolean, 75_000)
+  assert.equal(startup.activations.length, 0, 'fixture must launch before the notification route is activated')
+  const identity = await find('auth-session-label', null)
+  await poll('authenticated fixture identity', async () =>
+    await attribute(identity, 'value') || await attribute(identity, 'label'),
+  value => typeof value === 'string' && value.includes(options.username), 75_000)
+  await deepLink('notification-settings')
+  const initial = await poll('initial canonical notification route activation', report, value =>
+    controlsMatch(value, value.initialPreferences) && value.accessibilityDispatches?.some(item => item.kind === 'announcement'), 75_000)
+  assert.equal(initial.activations.length, 1, 'initial deep link must activate the route exactly once')
   assertDispatches(initial)
   assert.equal(initial.notificationRouteActive, true, 'initial notification route must be active')
   assert.ok(typeof initial.initialPreferences.moderation_email_timezone === 'string' && initial.initialPreferences.moderation_email_timezone.length > 0, 'canonical fixture must provide a saved timezone')
@@ -149,24 +187,46 @@ export async function assertNotificationControls(request, sessionId, options = {
   patchCount = 0
   await exposeHeading()
   passed('heading-exposed')
-  beginPhase('mutations', 45_000)
+  beginPhase('mutations', 95_000)
   await toggle('engagement')
   passed('engagement-mutation-persisted')
+  await pick('news', 'notification-news-digest', 'daily', 32)
+  passed('news-digest-mutation-persisted')
+  await pick('community', 'notification-community-digest', 'daily', 32)
+  passed('community-digest-mutation-persisted')
   if (!state.is_moderation_emails_enabled) await toggle('moderation')
   await schedule(true)
+  assert.equal((await waitControls()).controls.daysVisible, false, 'daily cadence must hide selected days')
+  await pick('cadence', 'notification-cadence', 'selected_days', -32)
+  assert.equal((await waitControls()).controls.daysVisible, true, 'selected-days cadence must show days')
+  passed('cadence-mutation-persisted')
+  const saturday = await find('notification-day-6')
+  assert.ok(!state[fieldNames.days].includes(6), 'fixture must start with Saturday unselected')
+  await mutate('days', [...state[fieldNames.days], 6], () => click(saturday))
+  await waitControls()
+  passed('days-mutation-persisted')
+  await changeTime()
+  passed('time-mutation-persisted')
+  await pick('timezone', 'notification-timezone', async () => {
+    await waitControls()
+    const timezone = await attribute(await find('notification-timezone'), 'value')
+    assert.ok(typeof timezone === 'string' && timezone !== state[fieldNames.timezone], 'choose another native timezone')
+    return timezone
+  }, -32)
+  passed('timezone-mutation-persisted')
   await toggle('moderation')
   await schedule(false)
   await toggle('moderation')
   await schedule(true)
   passed('moderation-visibility-and-hidden-preservation')
   beginPhase('departure', 10_000)
-  await execute('deepLink', { url: 'voucha://my/preferences', ...(options.bundleId ? { bundleId: options.bundleId } : {}) })
+  await deepLink('preferences')
   // Settings routes share a native page: Mac2 displayed reports existence,
   // not whether the notification section is logically active. Read the app's
   // applied-route audit instead of repeatedly snapshotting a retained heading.
   await poll('departure from notification settings', report, value => value.notificationRouteActive === false)
   beginPhase('return', 10_000)
-  await execute('deepLink', { url: 'voucha://my/notification-settings', ...(options.bundleId ? { bundleId: options.bundleId } : {}) })
+  await deepLink('notification-settings')
   const activated = await poll('canonical notification route activation', report, value => {
     const latest = value.activations?.at(-1)
     return controlsMatch(value, state) && value.activations.length > initial.activations.length && value.accessibilityDispatches?.some(item => item.activationId === latest.activationId && item.kind === 'announcement')
@@ -177,6 +237,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   await sleep(250)
   assertDeadline()
   const final = await report()
+  assert.equal(final.activations.length, 2, 'notification route must only activate twice')
   assertDispatches(final)
   assert.equal(final.patches.length, patchCount, 'route activation unexpectedly mutated preferences')
   assertDeadline()

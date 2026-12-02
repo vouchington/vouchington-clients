@@ -72,7 +72,6 @@ describe('Mac Catalyst GUI preflight', () => {
     assert.match(job, /catalyst-gui-preflight\.mjs --root-session/u)
     assert.match(job, /root-result\.json/u)
     assert.match(job, /catalyst-gui-preflight\.mjs --session/u)
-    assert.match(sessionScript, /--ui-testing-launch-smoke/u)
     assert.match(job, /pgrep -qx WindowServer/u)
     assert.match(job, /refusing to skip the Mac Catalyst GUI preflight/u)
     assert.match(
@@ -124,8 +123,9 @@ describe('Mac Catalyst GUI preflight', () => {
     assert.match(sessionScript, /--ui-testing-root-shell-smoke/u)
     assert.match(
       sessionScript,
-      /if \(rootShell\) await assertRootShellControls\(request, sessionId\)\n\s+else \{\n\s+const inputs = notificationInputs\(process\.env\.VOUCHA_CONTRACT_ROOT\)\n\s+checks = await assertNotificationControls\(request, sessionId, \{/u,
+      /if \(rootShell\) await assertRootShellControls\(request, sessionId\)/u,
     )
+    assert.match(sessionScript, /checks = await assertNotificationControls\(request, sessionId,/u)
     assert.match(preflightSource, /CatalystGuiLaunchOptions/u)
     assert.match(notificationScript, /toggle\('engagement'\)/u)
     assert.match(notificationScript, /toggle\('moderation'\)/u)

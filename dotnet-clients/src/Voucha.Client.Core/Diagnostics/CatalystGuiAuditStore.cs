@@ -16,7 +16,7 @@ public sealed class CatalystGuiAuditStore
     this.path = path;
     report = new JsonObject
     {
-      ["schemaVersion"] = 3,
+      ["schemaVersion"] = 4,
       ["controls"] = null,
       ["notificationRouteActive"] = false,
       ["initialPreferences"] = initialPreferences.DeepClone(),
@@ -64,7 +64,7 @@ public sealed class CatalystGuiAuditStore
     }
   }
 
-  public void RecordControls(bool engagement, bool moderation, bool scheduleVisible, bool ready)
+  public void RecordControls(bool engagement, bool moderation, bool scheduleVisible, bool daysVisible, bool ready)
   {
     lock (gate)
     {
@@ -74,6 +74,7 @@ public sealed class CatalystGuiAuditStore
         ["engagement"] = engagement,
         ["moderation"] = moderation,
         ["scheduleVisible"] = scheduleVisible,
+        ["daysVisible"] = daysVisible,
         ["ready"] = ready,
       };
       try { Write(); }

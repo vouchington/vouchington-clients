@@ -27,8 +27,8 @@ internal sealed class CatalystGuiAudit
 
   internal void Patch(JsonObject patch, JsonObject before, JsonObject after) => store.Patch(patch, before, after);
 
-  internal void RecordControls(bool engagement, bool moderation, bool scheduleVisible, bool ready) =>
-      store.RecordControls(engagement, moderation, scheduleVisible, ready);
+  internal void RecordControls(bool engagement, bool moderation, bool scheduleVisible, bool daysVisible, bool ready) =>
+      store.RecordControls(engagement, moderation, scheduleVisible, daysVisible, ready);
 
   internal void Activate(string canonicalPath) => store.Activate(canonicalPath);
 

@@ -46,19 +46,22 @@ const corruptions = {
   'wrong applied schedule': report => {
     report.controls.scheduleVisible = false
   },
+  'hidden selected-days controls': report => {
+    report.controls.daysVisible = false
+  },
   'unknown applied-control claim': report => {
     report.controls.nativePixelsVerified = true
   },
   'missing patches': report => {
     report.patches = null
   },
-  'missing hosted switch mutation': report => {
-    report.patches.pop()
+  'missing hosted cadence mutation': report => {
+    report.patches.splice(3, 1)
   },
   'multiple patch fields': report => {
     report.patches[0].fields.push('news_digest_frequency')
   },
-  'manual control mutation claimed as hosted': report => {
+  'incorrect first hosted mutation': report => {
     report.patches[0].fields = ['news_digest_frequency']
     report.patches[0].after = { ...report.initialPreferences, news_digest_frequency: 'daily' }
   },

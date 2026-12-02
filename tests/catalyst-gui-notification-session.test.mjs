@@ -6,7 +6,7 @@ import { nativeSession } from './catalyst-gui-notification-driver.mjs'
 import { validateNotificationAppEvidence } from '../scripts/catalyst-notification-app-evidence.mjs'
 
 describe('notification Mac2 native gestures and persisted acceptance', () => {
-  it('drives the hosted switches and audits each exact PATCH', async () => {
+  it('drives all eight controls and audits each exact PATCH', async () => {
     const session = nativeSession()
     const checks = await session.run()
     assert.deepEqual(
@@ -14,15 +14,33 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
       [
         'heading-exposed',
         'engagement-mutation-persisted',
+        'news-digest-mutation-persisted',
+        'community-digest-mutation-persisted',
+        'cadence-mutation-persisted',
+        'days-mutation-persisted',
+        'time-mutation-persisted',
+        'timezone-mutation-persisted',
         'moderation-visibility-and-hidden-preservation',
         'canonical-route-focus-and-announcement-dispatched',
       ],
     )
     assert.ok(checks.every(check => check.status === 'passed'))
-    assert.equal(session.evidence.patches.length, 3)
-    assert.ok(session.calls.some(call => call.body?.script === 'macos: deepLink'))
+    validateNotificationAppEvidence(session.evidence, {
+      preferences: session.evidence.initialPreferences,
+      announcement: 'Notification settings opened',
+    })
+    assert.deepEqual(
+      session.calls
+        .filter(call => call.body?.script === 'macos: deepLink')
+        .map(call => call.body.args[0].url),
+      [
+        'voucha://my/notification-settings',
+        'voucha://my/preferences',
+        'voucha://my/notification-settings',
+      ],
+    )
   })
-  it('supports a saved disabled moderation switch without losing any manual values', async () => {
+  it('supports saved disabled moderation without losing any schedule values', async () => {
     const preferences = nativeSession().evidence.initialPreferences
     preferences.is_moderation_emails_enabled = false
     const session = nativeSession({}, { preferences })
@@ -31,27 +49,20 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
       preferences,
       announcement: 'Notification settings opened',
     })
-    assert.equal(session.evidence.patches.length, 4)
+    assert.equal(session.evidence.patches.length, 10)
   })
-  it('does not open manual controls or query picker-sheet elements', async () => {
+  it('queries only the native wheel while a sheet is open', async () => {
     const session = nativeSession()
     await session.run()
-    assert.ok(session.calls.length < 70, 'hosted command count remains bounded')
-    assert.ok(
-      session.calls
-        .filter(call => call.url.endsWith('/click'))
-        .every(call => /notification-(?:engagement|moderation)-\d+\/click$/u.test(call.url)),
-    )
-    assert.ok(
-      session.calls
-        .filter(call => call.body?.script)
-        .every(call => call.body.script === 'macos: deepLink'),
-    )
-    assert.ok(
-      session.calls
-        .filter(call => call.body?.using)
-        .every(call => call.body.using === 'accessibility id'),
-    )
+    const wheels = session.calls.filter(call => call.body?.value === 'XCUIElementTypePickerWheel')
+    assert.equal(wheels.length, 4)
+    for (const wheel of wheels) {
+      const next = session.calls.indexOf(wheel) + 1
+      assert.deepEqual(
+        session.calls.slice(next, next + 2).map(call => call.body?.script),
+        ['macos: scroll', 'macos: keys'],
+      )
+    }
   })
   for (const [fault, message] of [
     [{ stale: true }, /stale element reference/u],
@@ -59,6 +70,8 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
     [{ wrongField: true }, /exactly its API field/u],
     [{ corruptUnrelated: true }, /changed an unrelated field/u],
     [{ hiddenScheduleVisible: true }, /applied notification controls did not settle/u],
+    [{ hiddenSelectedDays: true }, /applied notification controls did not settle/u],
+    [{ pickerDoesNotConfirm: true }, /news persisted PATCH did not settle/u],
     [{ noDeparture: true }, /departure from notification settings did not settle/u],
     [{ duplicate: true }, /multiple PATCH requests/u],
     [{ noPatch: true }, /engagement persisted PATCH did not settle/u],
@@ -72,9 +85,10 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
   }
   it('retries only a transient missing native element during initial load', async () => {
     const session = nativeSession({ missingOnce: true })
-    assert.equal((await session.run()).length, 4)
+    assert.equal((await session.run()).length, 10)
     assert.ok(
       session.calls
+        .filter(call => call.body?.value === 'notification-preferences-section')
         .slice(0, 2)
         .every(
           call =>
@@ -122,6 +136,7 @@ it('cancels in-flight native requests and rejects a response that arrives past t
       {
         readEvidence: async () => session.evidence,
         expectedAnnouncement: 'Notification settings opened',
+        username: 'alice',
         now: () => clock,
         timeoutMs: 500,
       },
@@ -175,7 +190,7 @@ it('uses the applied-route audit when the shared Settings page retains its headi
   const departure = session.calls.findIndex(
     call => call.body?.args?.[0]?.url === 'voucha://my/preferences',
   )
-  const returning = session.calls.findIndex(
+  const returning = session.calls.findLastIndex(
     call => call.body?.args?.[0]?.url === 'voucha://my/notification-settings',
   )
   assert.ok(departure >= 0 && returning > departure)
@@ -213,9 +228,15 @@ it('never schedules a negative delay after an evidence read crosses its poll dea
 
 for (const [phase, matches, duration] of [
   ['readiness', call => call.url.endsWith('/element'), 75_001],
-  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 45_001],
+  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 95_001],
   ['departure', call => call.body?.args?.[0]?.url === 'voucha://my/preferences', 10_001],
-  ['return', call => call.body?.args?.[0]?.url === 'voucha://my/notification-settings', 10_001],
+  [
+    'return',
+    (call, evidence) =>
+      call.body?.args?.[0]?.url === 'voucha://my/notification-settings' &&
+      evidence.activations.length === 2,
+    10_001,
+  ],
 ]) {
   it(`enforces the ${phase} budget before the shared deadline`, async () => {
     const session = nativeSession()
@@ -224,7 +245,7 @@ for (const [phase, matches, duration] of [
       assertNotificationControls(
         async (...args) => {
           const response = await session.request(...args)
-          if (matches(session.calls.at(-1))) clock = duration
+          if (matches(session.calls.at(-1), session.evidence)) clock += duration
           return response
         },
         'native',
@@ -236,6 +257,7 @@ for (const [phase, matches, duration] of [
           },
           readEvidence: async () => structuredClone(session.evidence),
           expectedAnnouncement: 'Notification settings opened',
+          username: 'alice',
         },
       ),
       new RegExp(`${phase} phase exceeded its deadline`, 'u'),
@@ -245,17 +267,19 @@ for (const [phase, matches, duration] of [
 
 it('waits for initial route, delayed applied controls, and return readiness before scoped native calls', async () => {
   const session = nativeSession({ initialDelayReads: 3, uiDelayReads: 3, returnDelayReads: 3 })
-  assert.equal((await session.run()).length, 4)
+  assert.equal((await session.run()).length, 10)
   const globals = session.calls.filter(call => call.url === '/session/native/element')
-  assert.equal(globals.length, 2, 'one section lookup per route activation')
-  assert.ok(globals.every(call => call.body.value === 'notification-preferences-section'))
+  assert.deepEqual(
+    globals.map(call => call.body.value),
+    [
+      'auth-session-label',
+      'notification-preferences-section',
+      ...Array(4).fill('XCUIElementTypePickerWheel'),
+      'notification-preferences-section',
+    ],
+  )
   assert.equal(
-    session.calls.some(
-      call =>
-        call.url.endsWith('/elements') ||
-        call.url.includes('/attribute/') ||
-        call.url.endsWith('/displayed'),
-    ),
+    session.calls.some(call => call.url.endsWith('/elements') || call.url.endsWith('/displayed')),
     false,
   )
   assert.equal(
@@ -272,7 +296,7 @@ it('does not send another gesture while persisted controls still reject events',
   assert.equal(session.calls.filter(call => call.url.endsWith('/click')).length, 1)
 })
 
-it('finishes unchanged phase budgets with the observed 2.6-second native call cost', async () => {
+it('finishes within the shared session budget at the observed 2.6-second native call cost', async () => {
   const session = nativeSession()
   let clock = 0
   const checks = await assertNotificationControls(
@@ -290,10 +314,11 @@ it('finishes unchanged phase budgets with the observed 2.6-second native call co
       },
       readEvidence: session.readEvidence,
       expectedAnnouncement: 'Notification settings opened',
+      username: 'alice',
     },
   )
-  assert.equal(checks.length, 4)
-  assert.equal(session.evidence.patches.length, 3)
-  assert.ok(clock < 45_000)
-  assert.ok(session.calls.length <= 13)
+  assert.equal(checks.length, 10)
+  assert.equal(session.evidence.patches.length, 9)
+  assert.ok(clock < 140_000)
+  assert.ok(session.calls.length <= 44)
 })
