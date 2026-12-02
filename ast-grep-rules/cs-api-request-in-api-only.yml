@@ -7,11 +7,41 @@ files:
 ignores:
   - 'dotnet-clients/src/Voucha.Client.Core/Api/**/*.cs'
   - 'dotnet-clients/src/Voucha.Client.Core/Auth/Confirmation/FreshAccountProofService.cs' # baseline: Constructs the passkey-list request until the typed client method lands in #824.
+utils:
+  using-alias:
+    kind: using_directive
+    has:
+      field: name
+      pattern: $ALIAS
+  api-request-type:
+    any:
+      - regex: '(?:^|\.|::)@?ApiRequest$'
+      - all:
+          - kind: identifier
+          - pattern: $ALIAS
+          - inside:
+              # Stop at the nearest declaration of this alias, including when it names another type.
+              stopBy:
+                has:
+                  matches: using-alias
+              has:
+                all:
+                  - matches: using-alias
+                  - regex: '=\s*(?:@?\w+\s*::\s*)?(?:@?\w+\s*\.\s*)*@?ApiRequest\s*;$'
 rule:
-  kind: object_creation_expression
-  has:
-    field: type
-    regex: '(?:^|\.|::)@?ApiRequest$'
+  any:
+    - kind: object_creation_expression
+      has:
+        field: type
+        matches: api-request-type
+    - kind: implicit_object_creation_expression
+      inside:
+        kind: variable_declarator
+        inside:
+          kind: variable_declaration
+          has:
+            field: type
+            matches: api-request-type
 examples:
   - code: |
       var request = new ApiRequest(HttpMethod.Get, path);
@@ -20,6 +50,38 @@ examples:
   - code: |
       var request = new global::Voucha.Client.Core.Api.ApiRequest(HttpMethod.Get, path);
     isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.App/Pages/SettingsPage.cs'
+  - code: |
+      ApiRequest request = new(HttpMethod.Get, path);
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.Core/Settings/SettingsViewModel.cs'
+  - code: |
+      using Request = global::Voucha.Client.Core.Api.ApiRequest;
+      var request = new Request(HttpMethod.Get, path);
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.App/Pages/SettingsPage.cs'
+  - code: |
+      namespace Feature
+      {
+          using Request = Voucha.Client.Core.Api.ApiRequest;
+          internal class SettingsPage
+          {
+              private Request request = new(HttpMethod.Get, path);
+          }
+      }
+    isValid: false
+    file: 'dotnet-clients/src/Voucha.Client.App/Pages/SettingsPage.cs'
+  - code: |
+      using Request = Voucha.Client.Core.Api.ApiRequest;
+      namespace Feature
+      {
+          using Request = Feature.LocalRequest;
+          internal class SettingsPage
+          {
+              private Request request = new();
+          }
+      }
+    isValid: true
     file: 'dotnet-clients/src/Voucha.Client.App/Pages/SettingsPage.cs'
   - code: |
       var request = new ApiRequest(HttpMethod.Get, path);
