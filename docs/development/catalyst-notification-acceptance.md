@@ -30,12 +30,14 @@ ten checks under `issue-60-hosted-controls-and-accessibility-dispatch` and requi
 `manualAcceptanceRequired: true` for remaining assistive-technology acceptance. Missing prerequisites,
 wrong values, duplicate PATCHes or announcements, and deadline overruns fail the existing lane.
 
-On hosted macOS, resolving the native Done button took 30.4 seconds and subsequent displayed calls
-repeatedly re-snapshotted the open sheet in [run 43181942430](https://github.com/vouchington/vouchington-clients/actions/runs/43181942430).
-The driver resolves the native wheel once, sends one scroll gesture, and sends Return to the app
-without looking up the Done button. A missing persisted PATCH fails even when Mac2 accepts the keys.
+In [run 46825620440](https://github.com/vouchington/vouchington-clients/actions/runs/46825620440),
+Return left the picker sheet open after the news-digest PATCH. The driver now resolves the native
+wheel once, scrolls to the next choice, resolves the first matching Done button, and clicks it.
+The persisted PATCH and the settled controls are required before the next gesture. Earlier
+all-elements and displayed calls repeatedly re-snapshotted the open sheet in
+[run 43181942430](https://github.com/vouchington/vouchington-clients/actions/runs/43181942430).
 The session keeps the 140-second total and the existing three-minute workflow step limit. The
-mutation phase has a 95-second cap to cover the added controls within that total.
+mutation phase has a 100-second cap to cover the added controls within that total.
 
 ## Local verification
 

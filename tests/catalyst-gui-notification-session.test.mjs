@@ -51,17 +51,16 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
     })
     assert.equal(session.evidence.patches.length, 10)
   })
-  it('queries only the native wheel while a sheet is open', async () => {
+  it('queries the native wheel and Done button once per sheet', async () => {
     const session = nativeSession()
     await session.run()
     const wheels = session.calls.filter(call => call.body?.value === 'XCUIElementTypePickerWheel')
     assert.equal(wheels.length, 4)
     for (const wheel of wheels) {
       const next = session.calls.indexOf(wheel) + 1
-      assert.deepEqual(
-        session.calls.slice(next, next + 2).map(call => call.body?.script),
-        ['macos: scroll', 'macos: keys'],
-      )
+      assert.equal(session.calls[next].body.script, 'macos: scroll')
+      assert.equal(session.calls[next + 1].body.using, 'predicate string')
+      assert.ok(session.calls[next + 2].url.endsWith('/picker-done/click'))
     }
   })
   for (const [fault, message] of [
@@ -235,7 +234,7 @@ it('never schedules a negative delay after an evidence read crosses its poll dea
 
 for (const [phase, matches, duration] of [
   ['readiness', call => call.url.endsWith('/element'), 75_001],
-  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 95_001],
+  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 100_001],
   ['departure', call => call.body?.args?.[0]?.url === 'voucha://my/preferences', 10_001],
   [
     'return',
@@ -281,7 +280,10 @@ it('waits for initial route, delayed applied controls, and return readiness befo
     [
       'auth-session-label',
       'notification-preferences-section',
-      ...Array(4).fill('XCUIElementTypePickerWheel'),
+      ...Array.from({ length: 4 }, () => [
+        'XCUIElementTypePickerWheel',
+        "amType == 'XCUIElementTypeButton' AND label == 'Done'",
+      ]).flat(),
       'notification-preferences-section',
     ],
   )
@@ -327,5 +329,5 @@ it('finishes within the shared session budget at the observed 2.6-second native 
   assert.equal(checks.length, 10)
   assert.equal(session.evidence.patches.length, 9)
   assert.ok(clock < 140_000)
-  assert.ok(session.calls.length <= 44)
+  assert.ok(session.calls.length <= 46)
 })

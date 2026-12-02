@@ -133,9 +133,10 @@ export async function assertNotificationControls(request, sessionId, options = {
       await click(control)
       const wheel = await find('XCUIElementTypePickerWheel', null, 'class name')
       await execute('scroll', { elementId: wheel, deltaX: 0, deltaY })
-      // Send the confirmation to the app so XCTest does not re-snapshot the
-      // open MAUI action sheet to resolve a Done element after scrolling.
-      await execute('keys', { keys: ['XCUIKeyboardKeyReturn'] })
+      // Resolve only the first matching button. Extra all-elements and
+      // displayed queries on the open MAUI sheet exhausted the hosted step.
+      const done = await find("amType == 'XCUIElementTypeButton' AND label == 'Done'", null, 'predicate string')
+      await click(done)
     })
     await waitControls()
   }
@@ -188,7 +189,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   patchCount = 0
   await exposeHeading()
   passed('heading-exposed')
-  beginPhase('mutations', 95_000)
+  beginPhase('mutations', 100_000)
   await toggle('engagement')
   passed('engagement-mutation-persisted')
   await pick('news', 'notification-news-digest', 'daily', 32)
