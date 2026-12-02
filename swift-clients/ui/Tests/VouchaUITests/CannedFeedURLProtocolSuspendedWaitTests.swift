@@ -27,7 +27,15 @@ final class CannedFeedURLProtocolSuspendedWaitTests: XCTestCase {
     func testWaitReturnsImmediatelyWhenAResponseIsAlreadySuspended() async throws {
         CannedFeedURLProtocol.suspendResponse(path: path)
         try startLoading()
-        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        // Wait until the response is known to be parked, so the next call cannot race `startLoading()`.
+        let parked = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(parked)
+        // The response is already suspended, so this must take the early-return branch: a 1ms timeout
+        // would expire and return false if the call parked instead.
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(
+            path: path,
+            timeout: .milliseconds(1)
+        )
         XCTAssertTrue(suspended)
     }
 
