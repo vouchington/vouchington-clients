@@ -15,7 +15,7 @@ public sealed partial class EmailAddressManagerViewModel :
   private IReadOnlyList<EmailAddress> emailAddresses = [];
   private string emailAddress = string.Empty;
   private string otp = string.Empty;
-  private string? errorMessage;
+  private UiText? errorText;
   private string? successMessage;
   private bool isAwaitingVerification;
   private bool isBusy;
@@ -60,11 +60,7 @@ public sealed partial class EmailAddressManagerViewModel :
     set => SetProperty(ref otp, EmailVerificationCode.Normalize(value ?? string.Empty));
   }
 
-  public string? ErrorMessage
-  {
-    get => errorMessage;
-    private set => SetProperty(ref errorMessage, value);
-  }
+  public string? ErrorMessage => errorText is { } text ? localization.Resolve(text) : null;
 
   public string? SuccessMessage
   {
@@ -99,7 +95,7 @@ public sealed partial class EmailAddressManagerViewModel :
   {
     if (string.IsNullOrWhiteSpace(EmailAddress))
     {
-      ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpEnterEmail);
+      SetError(UiText.Localized(UiMessageKey.NativeDotnetCsharpEnterEmail));
       return false;
     }
 
@@ -116,7 +112,7 @@ public sealed partial class EmailAddressManagerViewModel :
   {
     if (!EmailVerificationCode.IsValid(Otp))
     {
-      ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpEnterVerificationCode);
+      SetError(UiText.Localized(UiMessageKey.NativeDotnetCsharpEnterVerificationCode));
       return false;
     }
 
@@ -132,7 +128,7 @@ public sealed partial class EmailAddressManagerViewModel :
   private async Task<bool> RunAsync(Func<Task> operation)
   {
     IsBusy = true;
-    ErrorMessage = null;
+    SetError(null);
     SuccessMessage = null;
     try
     {
@@ -142,8 +138,13 @@ public sealed partial class EmailAddressManagerViewModel :
     catch (OperationCanceledException) { return false; }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      ErrorMessage = ex is VouchaApiException
-          ? localization.Localize(UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96) : ex.Message;
+      SetError(ex switch
+      {
+        VouchaApiException { ErrorCode: "EMAIL_ADDRESS_LIMIT_REACHED" } =>
+            UiText.Localized(UiMessageKey.SettingsEmailLimit),
+        VouchaApiException => UiText.Localized(UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96),
+        _ => UiText.Verbatim(ex.Message),
+      });
       return false;
     }
     finally
@@ -151,6 +152,8 @@ public sealed partial class EmailAddressManagerViewModel :
       IsBusy = false;
     }
   }
+
+  private void SetError(UiText? value) => SetProperty(ref errorText, value, nameof(ErrorMessage));
 
   public void OnUiLocaleChanged()
   {

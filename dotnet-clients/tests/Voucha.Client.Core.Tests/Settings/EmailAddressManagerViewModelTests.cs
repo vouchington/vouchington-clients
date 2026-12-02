@@ -1,4 +1,6 @@
+using System.Net;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Settings;
 using Xunit;
 
@@ -48,6 +50,55 @@ public sealed class EmailAddressManagerViewModelTests
   }
 
   [Fact]
+  public async Task EmailLimitCopyRefreshesWhenLocaleChanges()
+  {
+    var service = new RecordingEmailAddressService
+    {
+      VerificationFailure = new VouchaApiException(
+          HttpStatusCode.BadRequest, """{"code":"EMAIL_ADDRESS_LIMIT_REACHED","message":"Email address limit reached"}"""),
+    };
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(controller);
+    using var viewModel = new EmailAddressManagerViewModel(service, localization, controller)
+    {
+      EmailAddress = "user@example.com",
+      Otp = "ABCDEFGH23",
+    };
+    var cancellationToken = TestContext.Current.CancellationToken;
+    await viewModel.RequestVerificationAsync(cancellationToken);
+
+    Assert.False(await viewModel.VerifyAsync(cancellationToken));
+    Assert.Equal(localization.Localize(UiMessageKey.SettingsEmailLimit), viewModel.ErrorMessage);
+    Assert.True(viewModel.IsAwaitingVerification);
+    Assert.Null(viewModel.SuccessMessage);
+
+    var english = viewModel.ErrorMessage;
+    controller.ApplySavedLocale("fr");
+    Assert.NotEqual(english, viewModel.ErrorMessage);
+    Assert.Equal(localization.Localize(UiMessageKey.SettingsEmailLimit), viewModel.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task InvalidVerificationCodeUsesTheExistingError()
+  {
+    var service = new RecordingEmailAddressService
+    {
+      VerificationFailure = new VouchaApiException(
+          HttpStatusCode.BadRequest, """{"message":"Invalid or expired verification code"}"""),
+    };
+    using var viewModel = new EmailAddressManagerViewModel(service)
+    {
+      EmailAddress = "user@example.com",
+      Otp = "ABCDEFGH23",
+    };
+
+    Assert.False(await viewModel.VerifyAsync(TestContext.Current.CancellationToken));
+    Assert.Equal(
+        UiLocalization.English.Localize(UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96),
+        viewModel.ErrorMessage);
+  }
+
+  [Fact]
   public async Task EmailAddressIsRequiredBeforeRequestingVerification()
   {
     var viewModel = new EmailAddressManagerViewModel(new RecordingEmailAddressService());
@@ -80,6 +131,7 @@ public sealed class EmailAddressManagerViewModelTests
   {
     public int VerifyCalls { get; private set; }
     public string? VerifiedToken { get; private set; }
+    public VouchaApiException? VerificationFailure { get; init; }
     public EmailAddressListResponse InitialResponse { get; init; } = new([]);
     public EmailAddressListResponse ContinuationResponse { get; init; } = new([]);
     public string? ContinuationAfter { get; private set; }
@@ -108,6 +160,7 @@ public sealed class EmailAddressManagerViewModelTests
     {
       VerifyCalls++;
       VerifiedToken = token;
+      if (VerificationFailure is not null) return Task.FromException<EmailAddressListResponse>(VerificationFailure);
       return Task.FromResult(new EmailAddressListResponse([
         new EmailAddress(emailAddress, true, DateTimeOffset.Parse("2026-07-11T12:00:00Z")),
       ]));
