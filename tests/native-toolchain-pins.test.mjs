@@ -200,7 +200,7 @@ test('CI checks explicit SwiftPM target imports in core and UI', () => {
   for (const job of ['swift-core-imports', 'build-swift-ui-tests']) {
     assert.match(
       nativeJobBlock(job),
-      /swift build --package-path swift-clients\/(core|ui)[\s\S]*?--explicit-target-dependency-import-check error/u,
+      /swift build --package-path swift-clients\/(core|ui) --build-tests[\s\S]*?--explicit-target-dependency-import-check error/u,
     )
   }
 })

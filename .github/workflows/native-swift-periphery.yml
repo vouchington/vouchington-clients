@@ -53,7 +53,7 @@ jobs:
       - name: Check that Swift core imports declared target dependencies
         working-directory: candidate-clients
         run: >-
-          mise exec -- swift build --package-path swift-clients/core
+          mise exec -- swift build --package-path swift-clients/core --build-tests
           --explicit-target-dependency-import-check error
           --force-resolved-versions --disable-dependency-cache
   periphery-swift-production:

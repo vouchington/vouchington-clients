@@ -42,8 +42,9 @@ architecture, package lock, and archive before `swift test --skip-build` execute
 and exports the existing UI LCOV artifact. Both shards are required by the aggregate `Tests` gate.
 The build job has a 13-minute cap and its compile step has a 10-minute cap, allowing headroom
 above observed successful hosted durations while retaining explicit deadlines.
-The UI Periphery scan has a 20-minute job cap for the same measured-headroom reason; the core
-scan retains its 15-minute cap.
+The `Swift Periphery (production)` job has a 25-minute cap for the macOS app build and scan.
+The `Swift core explicit target imports` job has a 15-minute cap and compiles the core test
+targets to check their declared dependencies.
 
 The iOS root-shell shard also executes the hosted UIKit mutation-challenge presentation tests.
 They keep an existing list editor modal open during challenge/replay, cover cancellation and

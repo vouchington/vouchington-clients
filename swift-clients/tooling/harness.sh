@@ -312,7 +312,7 @@ fi
 if contains periphery; then
   if [[ "$IS_DARWIN" != "true" ]]; then
     echo "  periphery - (skipped: requires the macOS application build)"
-    SKIPPED=$((SKIPPED + 2))
+    SKIPPED=$((SKIPPED + 1))
   elif command -v periphery >/dev/null 2>&1; then
     run_check "periphery" bash "$SWIFT_DIR/tooling/with-build-lock.sh" bash "$SWIFT_DIR/tooling/periphery-scan.sh"
   else
