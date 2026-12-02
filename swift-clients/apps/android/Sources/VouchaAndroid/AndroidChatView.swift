@@ -76,6 +76,12 @@ struct AndroidChatView: View {
                     .foregroundStyle(.red)
                     .padding(.horizontal)
             }
+            if viewModel.showsTranscriptLoadRetry {
+                Button(message(.nativeCommonRetry)) {
+                    Task { await viewModel.retryConversationLoad() }
+                }
+                .disabled(viewModel.isLoadingConversations || viewModel.isLoadingMessages)
+            }
             if viewModel.pendingStoreLoadFailed {
                 if !viewModel.pendingStoreDiscardFailed {
                     Button(message(.nativeCommonRetry)) {
@@ -84,14 +90,6 @@ struct AndroidChatView: View {
                     .disabled(!viewModel.canRetryPendingTurnLoad)
                 }
             } else {
-                if viewModel.transcriptLoadFailed,
-                   viewModel.apiClient != nil,
-                   viewModel.pendingTurnForSelectedConversation == nil {
-                    Button(message(.nativeCommonRetry)) {
-                        Task { await viewModel.retryConversationLoad() }
-                    }
-                    .disabled(viewModel.isLoadingConversations || viewModel.isLoadingMessages)
-                }
                 if viewModel.pendingTurnForSelectedConversation != nil {
                     Button(message(.nativeCommonRetry)) {
                         Task { await viewModel.retryPendingTurn() }

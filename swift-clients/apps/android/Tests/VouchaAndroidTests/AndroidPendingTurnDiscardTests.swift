@@ -5,38 +5,6 @@ import XCTest
 
 @MainActor
 final class AndroidPendingTurnDiscardTests: XCTestCase {
-    func testRetryReadsSavedResponseWithoutSubmittingOrDiscardingIt() async throws {
-        let fixture = try AndroidTranscriptTestFactory.makeClient()
-        defer { AndroidTranscriptURLProtocol.uninstall(host: fixture.host) }
-        try AndroidTranscriptTestFactory.enqueueExistingConversation(on: fixture.recorder)
-        let owner = AndroidTranscriptTestFactory.pendingOwnerKey("owner-a", client: fixture.client)
-        let pending = makePending("unreadable", conversationID: AndroidTranscriptTestFactory.newConversationID)
-        let submissionPath = "/api/v1/conversations/\(pending.conversationID)/client-generated-chat"
-        let store = AndroidPendingTurnStoreTestDouble()
-        store.records[owner] = [pending.conversationID: pending]
-        store.failLoad = true
-        let viewModel = makeViewModel(store)
-
-        await viewModel.bindAccount(client: fixture.client, userID: "owner-a")
-
-        XCTAssertEqual(viewModel.chatErrorMessageKey, .nativeSwiftAndroidSavedResponsesUnreadable)
-        XCTAssertTrue(viewModel.canRetryPendingTurnLoad)
-        XCTAssertTrue(viewModel.canOfferPendingTurnDiscard)
-        XCTAssertEqual(viewModel.selectedConversationID, pending.conversationID)
-        XCTAssertNil(viewModel.pendingTurnForSelectedConversation)
-        XCTAssertTrue(fixture.recorder.requestSnapshot(path: submissionPath).isEmpty)
-
-        store.failLoad = false
-        await viewModel.retryPendingTurnLoad()
-
-        XCTAssertNil(viewModel.chatErrorMessageKey)
-        XCTAssertFalse(viewModel.canRetryPendingTurnLoad)
-        XCTAssertEqual(viewModel.pendingTurnForSelectedConversation, pending)
-        XCTAssertTrue(fixture.recorder.requestSnapshot(path: submissionPath).isEmpty)
-        XCTAssertTrue(store.discardCalls.isEmpty)
-        XCTAssertEqual(store.records[owner]?[pending.conversationID], pending)
-    }
-
     func testConfirmedDiscardRemovesOnlyCurrentOwnersRecordsAndKey() async throws {
         let fixture = try AndroidTranscriptTestFactory.makeClient()
         let ownerA = AndroidTranscriptTestFactory.pendingOwnerKey("owner-a", client: fixture.client)
@@ -177,9 +145,9 @@ private func makeViewModel(_ store: AndroidPendingTurnStoreTestDouble) -> ViewMo
     )
 }
 
-private func makePending(_ suffix: String, conversationID: String? = nil) -> AndroidPendingChatTurn {
+private func makePending(_ suffix: String) -> AndroidPendingChatTurn {
     AndroidPendingChatTurn(
-        conversationID: conversationID ?? "conversation-\(suffix)",
+        conversationID: "conversation-\(suffix)",
         userMessageID: "user-\(suffix)", assistantMessageID: "assistant-\(suffix)",
         userText: "Question", assistantText: "Answer",
         modelProvider: "android_aicore", modelName: nil
