@@ -11,8 +11,9 @@ final class FreshAccountConfirmationViewTests: XCTestCase {
     func testEmailPaneOffersExplicitSendAndVerificationAndCanonicalFailureCopy() throws {
         let model = try makeModel()
         let view = FreshAccountConfirmationView(model: model)
-        XCTAssertNoThrow(try view.inspect().find(text: "Re-authenticate"))
-        XCTAssertNoThrow(try view.inspect().find(text: "Verify your identity to change your sign-in settings."))
+        XCTAssertNoThrow(try view.inspect().find(text: "Confirm it's you"))
+        XCTAssertNoThrow(try view.inspect()
+            .find(text: "For your security, confirm it's you before changing how you sign in."))
         XCTAssertNoThrow(try view.inspect().find(button: "Send code"))
         model.emailSent = true
         model.code = "abcdefgh23"
@@ -27,7 +28,7 @@ final class FreshAccountConfirmationViewTests: XCTestCase {
     func testConfirmationContentScrollsSoEveryMethodAndCancelStayReachable() throws {
         let model = try makeModel()
         let scroll = try FreshAccountConfirmationView(model: model).inspect().find(ViewType.ScrollView.self)
-        XCTAssertNoThrow(try scroll.find(text: "Re-authenticate"))
+        XCTAssertNoThrow(try scroll.find(text: "Confirm it's you"))
         XCTAssertNoThrow(try scroll.find(button: "Cancel"))
     }
 
