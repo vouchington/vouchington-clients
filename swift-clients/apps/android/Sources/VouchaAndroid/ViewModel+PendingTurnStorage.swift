@@ -13,6 +13,11 @@ struct AndroidPendingOwnerDiscardInFlight {
 }
 
 extension ViewModel {
+    var canRetryPendingTurnLoad: Bool {
+        pendingStoreLoadFailed && !pendingStoreDiscardFailed && !pendingStoreIsLoading &&
+            !accountExitIsInProgress && currentPendingTurnOwnerID != nil
+    }
+
     var canOfferPendingTurnDiscard: Bool {
         (pendingStoreLoadFailed || !pendingTurns.isEmpty) && currentPendingTurnOwnerID != nil && apiClient != nil &&
             !pendingStoreIsLoading && !accountExitIsInProgress && !isGenerating &&
@@ -115,9 +120,7 @@ extension ViewModel {
     }
 
     func retryPendingTurnLoad() async {
-        guard pendingStoreLoadFailed, !pendingStoreDiscardFailed,
-              !pendingStoreIsLoading, !accountExitIsInProgress,
-              let ownerID = currentPendingTurnOwnerID else { return }
+        guard canRetryPendingTurnLoad, let ownerID = currentPendingTurnOwnerID else { return }
         await loadPendingTurns(ownerID: ownerID)
     }
 
