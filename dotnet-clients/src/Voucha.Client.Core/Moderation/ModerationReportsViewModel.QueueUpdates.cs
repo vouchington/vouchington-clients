@@ -95,6 +95,7 @@ public sealed partial class ModerationReportsViewModel
     {
       selectedIds.Remove(id);
       rowErrors.Remove(id);
+      savedJudgements.Remove(id);
     }
     OnPropertyChanged(nameof(SelectedIds));
     OnPropertyChanged(nameof(RowErrors));
@@ -136,6 +137,7 @@ public sealed partial class ModerationReportsViewModel
         if (!response.PageInfo.HasNextPage) break;
       }
       if (generation != requestGeneration || finalPageInfo is null) return;
+      savedJudgements.Clear();
       Clusters = refreshedClusters;
       DuplicateClusters = refreshedDuplicates;
       groupedPageCount = acceptedPages;

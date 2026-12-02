@@ -17,6 +17,9 @@ internal abstract class ReviewQueueModerationServiceStub : IModerationService
   public virtual Task<ModerationReportResolutionResponse> ResolveReportAsync(string reportId, ModerationReportResolution status, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
+  public virtual Task<ModerationReportDetailResponse> GetReportAsync(string reportId, CancellationToken cancellationToken = default) =>
+      throw new NotImplementedException();
+
   public virtual Task<ModerationReportJudgementResponse> RerunReportJudgementAsync(string reportId, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 

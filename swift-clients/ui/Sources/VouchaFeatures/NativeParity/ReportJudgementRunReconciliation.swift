@@ -78,7 +78,7 @@ public extension ModerationReportsViewModel {
     }
 
     func refreshPendingJudgement(_ reportId: String) async {
-        guard viewerTier.isStaff, let client, report(id: reportId) != nil,
+        guard viewerTier.isStaff, let client, let report = report(id: reportId),
               let admission = judgementAdmissions.admission(reportId, owner: judgementOwner),
               let runId = admission.runId, !isQueueActionInProgress
         else { return }
@@ -86,7 +86,13 @@ public extension ModerationReportsViewModel {
         defer { isMutatingQueue = false }
         actionErrors[reportId] = nil
         do {
-            try await readAdmittedJudgement(reportId, runId: runId, token: admission.token, client: client)
+            try await readAdmittedJudgement(
+                report,
+                runId: runId,
+                token: admission.token,
+                revision: generation,
+                client: client
+            )
         } catch {
             actionErrors[reportId] = message(for: error)
         }
@@ -97,6 +103,7 @@ public extension ModerationReportsViewModel {
         client: APIClient
     ) async throws {
         guard let reserved = judgementAdmissions.admit(report.id, owner: judgementOwner) else { return }
+        let revision = generation
         let admission: ModerationReportJudgementResponse
         do {
             admission = try await client.send(.rerunModerationReportJudgement(reportId: report.id))
@@ -120,22 +127,44 @@ public extension ModerationReportsViewModel {
         }
         guard !admission.runId.isEmpty else { return }
         judgementAdmissions.record(admission.runId, reportId: report.id, owner: judgementOwner, token: reserved.token)
-        try await readAdmittedJudgement(report.id, runId: admission.runId, token: reserved.token, client: client)
+        try await readAdmittedJudgement(
+            report,
+            runId: admission.runId,
+            token: reserved.token,
+            revision: revision,
+            client: client
+        )
     }
 
-    private func readAdmittedJudgement(_ reportId: String, runId: String, token: UUID, client: APIClient) async throws {
-        let revision = generation
+    private func readAdmittedJudgement(
+        _ report: StaffModerationReport, runId: String, token: UUID, revision: Int, client: APIClient
+    ) async throws {
+        func isCurrent() -> Bool {
+            !Task.isCancelled && revision == generation && self.report(id: report.id) != nil
+                && judgementAdmissions.admission(report.id, owner: judgementOwner)?.token == token
+        }
         try await ReportJudgementRunReconciliation.read(
-            reportId: reportId, runId: runId, maximumReads: judgementRunReads, delay: judgementRunDelay
+            reportId: report.id, runId: runId, maximumReads: judgementRunReads, delay: judgementRunDelay
         ) { reportId, runId in
+            guard isCurrent() else { throw CancellationError() }
             let run: ModerationReportJudgementRunResponse = try await client.send(
                 .moderationReportJudgementRun(reportId: reportId, runId: runId)
             )
-            guard !Task.isCancelled, revision == self.generation, self.report(id: reportId) != nil,
-                  self.judgementAdmissions.admission(reportId, owner: self.judgementOwner)?.token == token,
-                  run.runId == runId else { throw CancellationError() }
-            if run.status != .active {
-                self.judgementAdmissions.remove(reportId, owner: self.judgementOwner, token: token)
+            guard isCurrent(), run.runId == runId else { throw CancellationError() }
+            switch run.status {
+            case .active:
+                return run
+            case .failed, .expired:
+                judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
+            case .succeeded:
+                guard let judgementId = run.judgementId, !judgementId.isEmpty else { return run }
+                let detail = try await client.fetchModerationReport(reportId: reportId)
+                guard isCurrent() else { throw CancellationError() }
+                guard detail.report.id == reportId, detail.report.entityId == report.entityId,
+                      detail.report.entityType == report.entityType,
+                      let judgement = detail.judgement, judgement.id == judgementId else { return run }
+                savedJudgements[reportId] = judgement
+                judgementAdmissions.remove(reportId, owner: judgementOwner, token: token)
             }
             return run
         }

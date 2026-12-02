@@ -5,6 +5,7 @@ import VouchaModels
 
 struct AppealAIRerunBaseline: Equatable {
     var runId: String?
+    let previousRequestedRunId: String?
 
     func isReconciled(in appeal: ModerationAppeal) -> Bool {
         (runId != nil && appeal.aiDraftRunId == runId)
