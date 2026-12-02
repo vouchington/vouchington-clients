@@ -260,19 +260,27 @@ final class NativeChatMCPAgentSessionTests: XCTestCase {
         )
         let disconnected = try chat.mcpControls().inspect()
         XCTAssertNoThrow(try disconnected.find(text: uiEnglish(.nativeSwiftChatMcpAuthorizationRequired)))
-        XCTAssertNoThrow(try disconnected.find(button: uiEnglish(.nativeSwiftChatMcpConnect)))
-
-        let connect = Task { try await session.connect() }
+        XCTAssertThrowsError(try disconnected.find(ViewType.Toggle.self))
+        XCTAssertThrowsError(try disconnected.find(button: uiEnglish(.nativeSwiftTagManagementViewPlans)))
+        XCTAssertThrowsError(try disconnected.find(button: uiEnglish(.nativeCredentialsChooseScopes)))
+        try disconnected.find(button: uiEnglish(.nativeSwiftChatMcpConnect)).tap()
         await service.waitForConnect()
         service.finishConnect(with: .object(["tools": .array([
             .object(["name": .string("read_post")])
         ])]))
-        try await connect.value
+        XCTAssertEqual(service.connectedAccounts, ["member-a"])
+        // The button owns the connection task; wait until it publishes the catalog.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while session.status == .connecting, ContinuousClock.now < deadline {
+            await Task.yield()
+        }
+        XCTAssertEqual(session.status, .connected)
 
         let connected = try chat.mcpControls().inspect()
         XCTAssertNoThrow(try connected.find(text: uiEnglish(.nativeSwiftChatMcpConnected)))
         XCTAssertNoThrow(try connected.find(button: uiEnglish(.nativeSwiftChatMcpRefresh)))
         XCTAssertNoThrow(try connected.find(button: uiEnglish(.nativeSwiftChatMcpDisconnect)))
+        XCTAssertThrowsError(try connected.find(button: uiEnglish(.nativeCredentialsChooseScopes)))
         XCTAssertNoThrow(try connected.find(text: "read_post"))
     }
 

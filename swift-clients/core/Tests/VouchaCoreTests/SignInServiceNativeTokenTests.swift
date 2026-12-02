@@ -60,15 +60,20 @@ final class SignInServiceNativeTokenTests: XCTestCase {
         return (client, service, jar, host, transport)
     }
 
-    func testBodyTokensAreInstalledBeforeSessionRefresh() async throws {
-        let (_, service, jar, host, transport) = try setup()
+    func testNativeOTPLoginInstallsCookiesForSessionRefreshAndMCPMint() async throws {
+        let (client, service, jar, host, transport) = try setup()
         defer { SessionRecoveryProtocol.remove(host) }
         let device = Self.jwt("device"), session = Self.jwt("session")
+        let resource = "http://\(host)/api/v1/mcp"
+        let mintJSON = #"{"access_token":"fixture-mcp","expires_in":3600,"resource":"\#(resource)","#
+            + #""scope":"mcp.user:read","token_type":"Bearer"}"#
         transport.handler = { request, _ in
             switch request.url!.path {
             case "/api/v1/auth/native/email-address/login":
                 .init(status: 200, body: self.loginBody(dt: device, st: session))
             case "/api/v1/session": SessionRecoveryTransport.tokens("fresh", uid: "user")
+            case "/api/v1/oauth/native-session-tokens":
+                .init(status: 200, body: Data(mintJSON.utf8))
             default: .init(status: 200, body: ApiFixtureLoader.data("swift.my.identity.default"))
             }
         }
@@ -79,6 +84,21 @@ final class SignInServiceNativeTokenTests: XCTestCase {
         XCTAssertTrue(cookieHeader.contains("dt=\(device)"))
         XCTAssertTrue(cookieHeader.contains("st=\(session)"))
         XCTAssertNotNil(jar.cookies?.first { $0.name == "st" }?.expiresDate)
+
+        let mint = try await client.mintNativeSessionMCPToken(app: .macos, expectedEpoch: client.sessionEpoch)
+        XCTAssertEqual(mint.accessToken, "fixture-mcp")
+        let requests = transport.captured
+        let mintRequest = try XCTUnwrap(requests.last)
+        XCTAssertEqual(mintRequest.url?.path, "/api/v1/oauth/native-session-tokens")
+        let mintCookies = try XCTUnwrap(mintRequest.value(forHTTPHeaderField: "Cookie"))
+        XCTAssertTrue(mintCookies.contains("dt=d-fresh"))
+        XCTAssertTrue(mintCookies.contains("st=s-fresh"))
+        let loginRequest = try XCTUnwrap(requests.first)
+        for request in [loginRequest, mintRequest] {
+            let names = (request.allHTTPHeaderFields ?? [:]).keys.map { $0.lowercased() }
+            XCTAssertFalse(names.contains("origin"))
+            XCTAssertFalse(names.contains { $0.hasPrefix("sec-fetch-") })
+        }
     }
 
     func testReplacingAWeakerExistingCookieStillSetsSecureAndHttpOnly() async throws {

@@ -9,6 +9,37 @@ import XCTest
 final class SessionRecoveryMutationChallengeTests: XCTestCase {
     private struct Empty: Decodable {}
 
+    func testNativeMCPMintNeverPromptsForBrowserChallenge() async throws {
+        let fixture = try setup()
+        defer { SessionRecoveryProtocol.remove(fixture.host) }
+        fixture.transport.handler = { _, _ in Self.challenge }
+        await fixture.client.setMutationChallengeHandler {
+            XCTFail("A session MCP mint must not present a browser challenge")
+            return "proof"
+        }
+
+        do {
+            _ = try await fixture.client.mintNativeSessionMCPToken(
+                app: .macos, expectedEpoch: fixture.client.sessionEpoch
+            )
+            XCTFail("Expected the original forbidden response")
+        } catch VouchaError.forbidden {}
+        XCTAssertEqual(fixture.transport.captured.count, 1)
+    }
+
+    func testNativeMCPMintDoesNotSendWithAReplacedCookieSession() async throws {
+        let fixture = try setup()
+        defer { SessionRecoveryProtocol.remove(fixture.host) }
+        let epoch = fixture.client.sessionEpoch
+        fixture.client.fenceSessionRequests()
+
+        do {
+            _ = try await fixture.client.mintNativeSessionMCPToken(app: .macos, expectedEpoch: epoch)
+            XCTFail("Expected the stale caller to be fenced before sending")
+        } catch is CancellationError {}
+        XCTAssertTrue(fixture.transport.captured.isEmpty)
+    }
+
     func testTypedAndRawRecoveryThenChallengeUseCurrentCredentialsWithoutReencoding() async throws {
         try await assertSuccessfulOrder(recoveryFirst: true)
     }

@@ -1,15 +1,38 @@
+import Crypto
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
 @testable import VouchaAPI
+import VouchaAuth
 import VouchaCore
 import XCTest
 
 final class MemberMCPSessionTokenSourceTests: XCTestCase {
-    private struct Signer: RequestSigning {
-        func signingHeaders(method _: String, path _: String, body _: Data?) async throws -> [String: String]? {
-            [RequestSignatureHeader.keyId: "key-1", RequestSignatureHeader.assertion: "assertion-1"]
+    private struct AttestProvider: AppAttestProviding {
+        let isSupported = true
+
+        func generateKey() async throws -> String {
+            throw CancellationError()
+        }
+
+        func attestKey(_: String, clientDataHash _: Data) async throws -> Data {
+            throw CancellationError()
+        }
+
+        func generateAssertion(_ keyId: String, clientDataHash: Data) async throws -> Data {
+            let canonical = """
+            VOUCHA-REQSIG-v1
+            POST
+            /api/v1/oauth/native-session-tokens
+            2e8b770fcb2b1219d3d92317a830826ce15e353e47aa80539a54573582685092
+            1700000000
+            mint-nonce
+            """
+            guard keyId == "key-1", clientDataHash == Data(SHA256.hash(data: Data(canonical.utf8))) else {
+                throw CancellationError()
+            }
+            return Data("assertion-1".utf8)
         }
     }
 
@@ -55,9 +78,9 @@ final class MemberMCPSessionTokenSourceTests: XCTestCase {
 
     private func source(
         signer: (any RequestSigning)? = nil, clock: Clock = Clock(), current: Flag = Flag(),
-        storage: HTTPCookieStorage = IsolatedHTTPCookieStorage.make()
+        storage: HTTPCookieStorage = IsolatedHTTPCookieStorage.make(), client: APIClient? = nil
     ) -> MemberMCPSessionTokenSource {
-        let client = APIClient(
+        let client = client ?? APIClient(
             config: AppConfig(baseURL: URL(string: "https://api.test")!, turnstileSiteKey: "key"),
             cookieStorage: storage, protocolClasses: [SessionMCPMintProtocol.self], signer: signer
         )
@@ -107,11 +130,24 @@ final class MemberMCPSessionTokenSourceTests: XCTestCase {
     }
 
     func testAppleMintCarriesTheAppAttestSignature() async throws {
-        _ = try await source(signer: Signer()).accessToken()
+        let keyStore = AppAttestKeyStore(serviceName: "ai.voucha.test.\(UUID().uuidString)")
+        keyStore.save(keyId: "key-1")
+        defer { keyStore.clear() }
+        let signer = AppAttestRequestSigner(
+            provider: AttestProvider(),
+            keyStore: keyStore,
+            isEnabled: { true },
+            now: { Date(timeIntervalSince1970: 1_700_000_000) },
+            makeNonce: { "mint-nonce" }
+        )
+
+        _ = try await source(signer: signer).accessToken()
 
         let headers = try XCTUnwrap(SessionMCPMintProtocol.seen(host: host).first).headers
         XCTAssertEqual(headers[RequestSignatureHeader.keyId.lowercased()], "key-1")
-        XCTAssertEqual(headers[RequestSignatureHeader.assertion.lowercased()], "assertion-1")
+        XCTAssertEqual(headers[RequestSignatureHeader.assertion], Data("assertion-1".utf8).base64EncodedString())
+        XCTAssertEqual(headers[RequestSignatureHeader.timestamp], "1700000000")
+        XCTAssertEqual(headers[RequestSignatureHeader.nonce], "mint-nonce")
     }
 
     func testMintsAgainAfterExpiry() async throws {
@@ -166,7 +202,7 @@ final class MemberMCPSessionTokenSourceTests: XCTestCase {
 
         await assertNotAuthorized { _ = try await pending.value }
         await assertNotAuthorized { _ = try await source.accessToken() }
-        let live = await source.currentAccessToken
+        let live = await source.clear()
         XCTAssertNil(live)
     }
 
@@ -178,8 +214,26 @@ final class MemberMCPSessionTokenSourceTests: XCTestCase {
         current.set(false)
 
         await assertNotAuthorized { _ = try await source.accessToken() }
-        let live = await source.currentAccessToken
+        let live = await source.clear()
         XCTAssertNil(live)
+    }
+
+    func testSessionReplacementDropsTheTokenEvenWhenTheAccountIsUnchanged() async throws {
+        let client = try APIClient(
+            config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://api.test")), turnstileSiteKey: "key"),
+            cookieStorage: IsolatedHTTPCookieStorage.make(), protocolClasses: [SessionMCPMintProtocol.self]
+        )
+        let original = source(client: client)
+        _ = try await original.accessToken()
+
+        client.fenceSessionRequests()
+
+        await assertNotAuthorized { _ = try await original.accessToken() }
+        let dropped = await original.clear()
+        XCTAssertNil(dropped)
+        let replacement = try await source(client: client).accessToken()
+        XCTAssertEqual(replacement, "token-2")
+        XCTAssertEqual(SessionMCPMintProtocol.seen(host: host).count, 2)
     }
 
     func testUnauthorizedMintIsNotAuthorizedAndForbiddenIsSurfaced() async throws {

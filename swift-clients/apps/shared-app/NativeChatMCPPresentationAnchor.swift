@@ -1,5 +1,6 @@
 import Foundation
 import VouchaAPI
+import VouchaAuth
 import VouchaCore
 import VouchaFeatures
 
@@ -10,7 +11,8 @@ extension ViewModelFactory {
         config: AppConfig,
         apiClient: APIClient,
         accessGroup: String?,
-        currentAccountId: @escaping @MainActor () -> String?
+        sessionManager: SessionManager,
+        appAttestation: AppAttestationService?
     ) -> NativeChatMCPAgentSession? {
         #if targetEnvironment(macCatalyst)
             return nil
@@ -26,7 +28,20 @@ extension ViewModelFactory {
                 siteOrigin: siteOrigin,
                 app: app,
                 apiClient: apiClient,
-                currentAccountId: currentAccountId,
+                currentAccountId: { [weak sessionManager] in
+                    guard let sessionManager, sessionManager.publishedSessionEpoch == apiClient.sessionEpoch
+                    else { return nil }
+                    return sessionManager.currentUserId
+                },
+                prepareSession: { [weak sessionManager] epoch in
+                    guard let appAttestation, apiClient.sessionEpoch == epoch else { return }
+                    let key = try? await appAttestation.deviceId()
+                    guard key != nil, apiClient.sessionEpoch != epoch,
+                          sessionManager?.publishedSessionEpoch == epoch else { return }
+                    // Registration can replace the cookies. Publish the new identity
+                    // before RootView starts an MCP connection for that session.
+                    await sessionManager?.refresh()
+                },
                 legacyGrantCleanup: NativeChatMCPSessionBoundService.legacyGrantCleanup(
                     siteOrigin: siteOrigin, app: app, tokenStore: tokenStore
                 )

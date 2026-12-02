@@ -11,6 +11,7 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
 
     private struct Context {
         let accountId: String
+        let sessionEpoch: UInt64
         let authorized: MemberMCPSessionAuthorizedClient
     }
 
@@ -18,6 +19,7 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
     private let app: MemberMCPApp
     private let apiClient: APIClient
     private let currentAccountId: @MainActor () -> String?
+    private let prepareSession: (@MainActor (UInt64) async -> Void)?
     private let legacyGrantCleanup: (@MainActor (String) async throws -> Void)?
     private let protocolClasses: [AnyClass]?
     private var context: Context?
@@ -32,6 +34,7 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
         app: MemberMCPApp,
         apiClient: APIClient,
         currentAccountId: @escaping @MainActor () -> String?,
+        prepareSession: (@MainActor (UInt64) async -> Void)? = nil,
         legacyGrantCleanup: (@MainActor (String) async throws -> Void)? = nil,
         protocolClasses: [AnyClass]? = nil,
         remoteCloseTimeout: TimeInterval = 5
@@ -41,23 +44,24 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
         self.app = app
         self.apiClient = apiClient
         self.currentAccountId = currentAccountId
+        self.prepareSession = prepareSession
         self.legacyGrantCleanup = legacyGrantCleanup
         self.protocolClasses = protocolClasses
     }
 
-    public func connect(accountId: String, presentationWindow _: AnyObject?) async throws -> DecodedJSONValue {
+    public func connect(accountId: String) async throws -> DecodedJSONValue {
         try Task.checkCancellation()
+        if let context, context.accountId != accountId { throw Failure.accountMismatch }
+        guard currentAccountId() == accountId else { throw MemberMCPTokenManager.Failure.notAuthorized }
+        let sessionEpoch = apiClient.sessionEpoch
         generation += 1
         let expected = generation
+        await prepareSession?(sessionEpoch)
+        try Task.checkCancellation()
+        guard generation == expected, sessionEpoch == apiClient.sessionEpoch, currentAccountId() == accountId
+        else { throw CancellationError() }
         let current = try makeContext(accountId)
         return try await listAllTools(current, generation: expected)
-    }
-
-    /// The requested scope is ignored: server plan policy owns read/write authority.
-    public func authorize(
-        accountId: String, scope _: String, presentationWindow: AnyObject?
-    ) async throws -> DecodedJSONValue {
-        try await connect(accountId: accountId, presentationWindow: presentationWindow)
     }
 
     public func refreshTools(accountId: String) async throws -> DecodedJSONValue {
@@ -87,18 +91,16 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
     }
 
     private func makeContext(_ accountId: String) throws -> Context {
-        if let context {
-            guard context.accountId == accountId else { throw Failure.accountMismatch }
-            return context
-        }
+        if let context { return context }
         let currentAccountId = currentAccountId
+        let sessionEpoch = apiClient.sessionEpoch
+        let client = try MemberMCPClient(siteOrigin: siteOrigin, protocolClasses: protocolClasses)
         let tokens = MemberMCPSessionTokenSource(
-            client: apiClient, app: app, resource: siteOrigin.appendingPathComponent("api/v1/mcp"),
+            client: apiClient, app: app, resource: client.resource,
             isCurrent: { await MainActor.run { currentAccountId() == accountId } }
         )
-        let client = try MemberMCPClient(siteOrigin: siteOrigin, protocolClasses: protocolClasses)
         let made = Context(
-            accountId: accountId,
+            accountId: accountId, sessionEpoch: sessionEpoch,
             authorized: MemberMCPSessionAuthorizedClient(client: client, tokens: tokens)
         )
         context = made
@@ -107,7 +109,9 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
 
     private func assertCurrent(_ accountId: String, generation: Int) throws {
         try Task.checkCancellation()
-        guard self.generation == generation, context?.accountId == accountId else { throw CancellationError() }
+        guard self.generation == generation, context?.accountId == accountId,
+              currentAccountId() == accountId, context?.sessionEpoch == apiClient.sessionEpoch
+        else { throw CancellationError() }
     }
 
     private func listAllTools(_ current: Context, generation: Int) async throws -> DecodedJSONValue {

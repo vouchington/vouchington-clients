@@ -22,7 +22,6 @@ public final class NativeChatMCPAgentSession {
         case failed
     }
 
-    public var requestWriteAccess = false
     public internal(set) var accountId: String?
     public internal(set) var status: Status = .disconnected
     public internal(set) var toolCatalog: DecodedJSONValue?
@@ -30,6 +29,7 @@ public final class NativeChatMCPAgentSession {
     public internal(set) var revision = 0
 
     let service: any NativeChatMCPServicing
+    var sessionEpoch: UInt64?
     var generation = 0
     var operation: Task<DecodedJSONValue, Error>?
     private var pendingCleanupAccountIds: [String] = []
@@ -39,8 +39,9 @@ public final class NativeChatMCPAgentSession {
         self.service = service
     }
 
-    public func useAccount(_ nextAccountId: String?) async {
-        guard nextAccountId != accountId || !pendingCleanupAccountIds.isEmpty else { return }
+    public func useAccount(_ nextAccountId: String?, sessionEpoch nextEpoch: UInt64? = nil) async {
+        guard nextAccountId != accountId || nextEpoch != sessionEpoch || !pendingCleanupAccountIds.isEmpty
+        else { return }
         generation += 1
         revision += 1
         let currentGeneration = generation
@@ -48,8 +49,8 @@ public final class NativeChatMCPAgentSession {
         operation = nil
         cancelCalls()
         let previousAccountId = accountId
-        requestWriteAccess = false
         accountId = nextAccountId
+        sessionEpoch = nextEpoch
         toolCatalog = nil
         lastError = nil
         if let previousAccountId { enqueueCleanup(previousAccountId) }
@@ -66,7 +67,7 @@ public final class NativeChatMCPAgentSession {
         status = .disconnected
     }
 
-    public func connect(presentationWindow: AnyObject? = nil, scope: String? = nil) async throws {
+    public func connect() async throws {
         guard let accountId, status != .switchingAccount, status != .connecting else { return }
         generation += 1
         revision += 1
@@ -79,14 +80,7 @@ public final class NativeChatMCPAgentSession {
         let task = Task {
             try await drainPendingCleanup()
             try Task.checkCancellation()
-            if let scope {
-                return try await service.authorize(
-                    accountId: accountId,
-                    scope: scope,
-                    presentationWindow: presentationWindow
-                )
-            }
-            return try await service.connect(accountId: accountId, presentationWindow: presentationWindow)
+            return try await service.connect(accountId: accountId)
         }
         operation = task
         do {
@@ -99,13 +93,8 @@ public final class NativeChatMCPAgentSession {
         } catch {
             guard generation == currentGeneration, self.accountId == accountId else { return }
             toolCatalog = nil
-            if scope != nil, let catalog = try? await service.refreshTools(accountId: accountId) {
-                guard generation == currentGeneration, self.accountId == accountId else { return }
-                toolCatalog = try? NativeChatMCPToolCatalog.validatedCapacity(catalog)
-            }
-            guard generation == currentGeneration, self.accountId == accountId else { return }
             lastError = .verbatim(error.localizedDescription)
-            status = toolCatalog == nil ? .failed : .connected
+            status = .failed
             operation = nil
             throw error
         }

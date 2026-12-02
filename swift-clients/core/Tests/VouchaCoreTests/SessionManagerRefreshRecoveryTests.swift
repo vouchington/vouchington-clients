@@ -20,6 +20,7 @@ final class SessionManagerRefreshRecoveryTests: XCTestCase {
         await fixture.manager.restoreSession()
 
         XCTAssertFalse(fixture.manager.isSignedIn)
+        XCTAssertNil(fixture.manager.publishedSessionEpoch)
         XCTAssertNotNil(fixture.manager.lastRefreshErrorMessage)
         XCTAssertEqual(fixture.jar.cookies?.map(\.value), ["saved-session"])
         XCTAssertEqual(fixture.transport.requestPaths(), ["/api/v1/session"])
@@ -28,6 +29,7 @@ final class SessionManagerRefreshRecoveryTests: XCTestCase {
 
         XCTAssertTrue(recovered)
         XCTAssertTrue(fixture.manager.isSignedIn)
+        XCTAssertEqual(fixture.manager.publishedSessionEpoch, fixture.manager.client.sessionEpoch)
         XCTAssertNil(fixture.manager.lastRefreshErrorMessage)
         XCTAssertEqual(Set(fixture.jar.cookies?.map(\.name) ?? []), ["dt", "st"])
         XCTAssertEqual(fixture.transport.requestPaths().count, 3)
@@ -54,9 +56,27 @@ final class SessionManagerRefreshRecoveryTests: XCTestCase {
 
         XCTAssertFalse(unauthorized)
         XCTAssertFalse(fixture.manager.isSignedIn)
+        XCTAssertNil(fixture.manager.publishedSessionEpoch)
         XCTAssertNil(fixture.manager.uiLocale)
         XCTAssertNil(fixture.manager.lastRefreshErrorMessage)
         XCTAssertEqual(fixture.transport.requestPaths().count, 2)
+    }
+
+    func testPublishedSessionEpochSurvivesRotationAndChangesAfterReplacement() async throws {
+        let identity = ApiFixtureLoader.data("swift.my.identity.default")
+        let fixture = try makeSession(responses: Array(repeating: .http(200, identity), count: 3))
+        defer { SessionRefreshURLProtocol.unregister(host: fixture.host) }
+
+        await fixture.manager.restoreSession()
+        let original = try XCTUnwrap(fixture.manager.publishedSessionEpoch)
+        await fixture.manager.refresh()
+        XCTAssertEqual(fixture.manager.publishedSessionEpoch, original)
+
+        fixture.manager.client.fenceSessionRequests()
+        XCTAssertEqual(fixture.manager.publishedSessionEpoch, original)
+        await fixture.manager.refresh()
+        XCTAssertEqual(fixture.manager.publishedSessionEpoch, fixture.manager.client.sessionEpoch)
+        XCTAssertNotEqual(fixture.manager.publishedSessionEpoch, original)
     }
 
     func testSignedInStateWaitsForPersistenceAcknowledgementAndFailureStaysRetryable() async throws {

@@ -17,7 +17,11 @@ public actor MemberMCPClient {
         case closed
     }
 
-    let endpoint: URL
+    public nonisolated var resource: URL {
+        endpoint
+    }
+
+    nonisolated let endpoint: URL
     let configuration: URLSessionConfiguration
     let responseTimeout: TimeInterval
     var retryCooldown: MemberMCPRetryCooldown

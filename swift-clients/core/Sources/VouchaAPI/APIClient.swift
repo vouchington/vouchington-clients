@@ -182,14 +182,6 @@ public extension APIClient {
             try await ensureSessionBootstrap()
         }
         let (data, response) = try await executeBuffered(endpoint)
-        if let http = response as? HTTPURLResponse, !allowedStatusCodes.contains(http.statusCode) {
-            try validate(response: response, data: data)
-        }
-        let decodeData = data.isEmpty ? Data("{}".utf8) : data
-        do {
-            return try decoder.decode(T.self, from: decodeData)
-        } catch let error as DecodingError {
-            throw VouchaError.decodingFailed(error)
-        }
+        return try decodeResponse(data, response: response, allowingStatusCodes: allowedStatusCodes)
     }
 }

@@ -5,6 +5,20 @@ import VouchaCore
 #endif
 
 extension APIClient {
+    func decodeResponse<T: Decodable>(
+        _ data: Data, response: URLResponse, allowingStatusCodes allowedStatusCodes: Set<Int> = []
+    ) throws -> T {
+        if let http = response as? HTTPURLResponse, !allowedStatusCodes.contains(http.statusCode) {
+            try validate(response: response, data: data)
+        }
+        let decodeData = data.isEmpty ? Data("{}".utf8) : data
+        do {
+            return try decoder.decode(T.self, from: decodeData)
+        } catch let error as DecodingError {
+            throw VouchaError.decodingFailed(error)
+        }
+    }
+
     var checkedPersistence: (() throws -> Void)? {
         if let persistCookiesChecked { return persistCookiesChecked }
         return persistCookies
