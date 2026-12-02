@@ -30,24 +30,3 @@ public struct Hostname: Codable, Identifiable, Sendable {
         case votesCountDown, votesCountUp, votesScoreNet
     }
 }
-
-public struct Url: Codable, Identifiable, Sendable {
-    public let entityType: String?
-    public let id: String
-    public let hostname: Hostname?
-    @RequiredNullable
-    public var canonicalUrlId: String?
-    public let pathname: String
-    public let searchParams: [String: String]?
-    public let url: String
-
-    private enum CodingKeys: String, CodingKey {
-        case entityType = "__entityType"
-        case id
-        case hostname
-        case canonicalUrlId
-        case pathname
-        case searchParams
-        case url
-    }
-}
