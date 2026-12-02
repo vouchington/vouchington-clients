@@ -26,7 +26,8 @@ public sealed partial class ReviewQueueViewModel
     {
       await delay(wait, cancellation.Token).ConfigureAwait(true);
       if (cancellation.IsCancellationRequested) return;
-      await QueueExposureRefreshAsync(cancellation.Token).ConfigureAwait(true);
+      // An accepted concurrent response cancels this timer. A canceled read leaves it current.
+      await QueueExposureRefreshAsync(cancellation.Token, isCooldownRefresh: true).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {

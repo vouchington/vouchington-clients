@@ -378,9 +378,12 @@ public sealed partial class ReviewQueueExposureViewModelTests
     {
       FetchCount++;
       var result = results.Dequeue();
-      return result is Exception failure
-          ? Task.FromException<ModerationExposureResponse>(failure)
-          : Task.FromResult(new ModerationExposureResponse((ModerationExposureState)result));
+      return result switch
+      {
+        Exception failure => Task.FromException<ModerationExposureResponse>(failure),
+        Task<ModerationExposureResponse> pending => pending,
+        _ => Task.FromResult(new ModerationExposureResponse((ModerationExposureState)result)),
+      };
     }
 
     public async Task<ModerationExposureResponse> RecordReviewQueueRevealAsync(

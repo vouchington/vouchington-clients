@@ -64,6 +64,44 @@ public sealed partial class ReviewQueueExposureViewModelTests
   }
 
   [Fact]
+  public async Task CooldownTimerStillRefreshesAfterAnOverlappingReadIsCanceled()
+  {
+    var cancellationToken = TestContext.Current.CancellationToken;
+    await Task.Run(async () =>
+    {
+      // Completing the wake inline queues the timer before the overlapping read can settle.
+      var timer = new TaskCompletionSource();
+      var overlappingRead = new TaskCompletionSource<ModerationExposureResponse>();
+      var expiryRefreshSettled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+      var exposure = new ExposureService(
+          Exposure(inCooldown: true, cooldownEndsAt: DateTimeOffset.UnixEpoch.AddMinutes(1)),
+          overlappingRead.Task,
+          Exposure());
+      using var viewModel = Create(exposure, (_, _) => timer.Task,
+          Post("sensitive", true, Image("image-1")));
+      await viewModel.LoadAsync(cancellationToken);
+      using var overlappingCancellation = new CancellationTokenSource();
+      var refresh = viewModel.RefreshExposureAsync(overlappingCancellation.Token);
+      Assert.Equal(2, exposure.FetchCount);
+      viewModel.PropertyChanged += (_, args) =>
+      {
+        if (args.PropertyName == nameof(viewModel.Items) && viewModel.Items.Single().CanRevealMedia)
+          expiryRefreshSettled.TrySetResult();
+      };
+
+      timer.SetResult();
+      Assert.True(viewModel.HasExposureReviewedCount);
+      overlappingCancellation.Cancel();
+      overlappingRead.SetResult(new ModerationExposureResponse(Exposure()));
+      await refresh;
+
+      await expiryRefreshSettled.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+      Assert.Equal(3, exposure.FetchCount);
+      Assert.False(viewModel.HasExposureReviewedCount);
+    }, cancellationToken);
+  }
+
+  [Fact]
   public async Task ExposureCountRendersOnlyDuringFreshCooldown()
   {
     var cooldownEnd = DateTimeOffset.UnixEpoch.AddMinutes(5);
