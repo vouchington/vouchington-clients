@@ -35,10 +35,6 @@
     "state": "unreachable",
     "reason": "Existing page needs a link from the repository documentation index."
   },
-  "docs/contracts.md": {
-    "state": "unreachable",
-    "reason": "Existing page needs a link from the repository documentation index."
-  },
   "docs/development/apple-privacy-inventory.md": {
     "state": "depth",
     "depth": 3,
@@ -97,8 +93,9 @@
     "reason": "Existing page needs an approved index route within the navigation budget."
   },
   "docs/development/paired-native-contract-attestation.md": {
-    "state": "unreachable",
-    "reason": "Existing page needs a link from the repository documentation index."
+    "state": "depth",
+    "depth": 2,
+    "reason": "Existing page needs an approved index route within the navigation budget."
   },
   "docs/overview/architecture/reference-native-clients-current-footprint.md": {
     "state": "depth",
