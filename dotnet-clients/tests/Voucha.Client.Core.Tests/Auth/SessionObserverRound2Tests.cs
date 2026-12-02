@@ -31,7 +31,6 @@ public sealed partial class SessionRecoveryTests
     var connection = new Round2McpConnection();
     using var mcp = new MemberMcpSession(fixture.Store, grants, new Round2McpFactory(connection));
     await mcp.ConnectAsync(TestContext.Current.CancellationToken);
-    mcp.RequestWriteAccess = true;
     var snapshots = new List<SessionSnapshot>();
     fixture.Store.SessionChanged += (_, args) => snapshots.Add(args.Snapshot);
     var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -70,7 +69,6 @@ public sealed partial class SessionRecoveryTests
     Assert.Equal("user-1", member.CurrentMemberId);
     Assert.Equal("conversation-1", chat.ConversationId);
     Assert.Equal(MemberMcpSessionStatus.Connected, mcp.Status);
-    Assert.True(mcp.RequestWriteAccess);
     Assert.NotNull(mcp.Tools);
     Assert.Equal(0, connection.DisconnectCalls);
     Assert.Equal("retained-access", (await grants.LoadAsync(scope))?.AccessToken);

@@ -26,6 +26,7 @@ public sealed partial class MemberMcpSession : IDisposable
   private CancellationTokenSource? activeCancellation;
   private IMemberMcpSessionConnection? active;
   private string? accountId;
+  private long nativeSessionEpoch;
   private long generation;
   private long accountEpoch;
   private bool disposed;
@@ -40,24 +41,17 @@ public sealed partial class MemberMcpSession : IDisposable
     this.store = store;
     this.factory = factory;
     lifetimeToken = lifetime.Token;
-    accountId = sessionStore.Current.Identity?.Id;
+    (accountId, nativeSessionEpoch) = sessionStore.Current.MemberBinding;
     cleanupTail = Task.CompletedTask;
     sessionStore.SessionChanged += OnSessionChanged;
   }
 
   public event EventHandler? Changed;
   public MemberMcpSessionStatus Status { get; private set; }
-  internal bool HasActiveConnection
-  {
-    get
-    {
-      lock (gate) return !disposed && active is not null && Status != MemberMcpSessionStatus.Disconnected &&
-          sessionStore.Current.Identity?.Id == accountId;
-    }
-  }
-  public bool RequestWriteAccess { get; set; }
   public JsonElement? Tools { get; private set; }
   public bool HasMemberSession => sessionStore.Current.Identity is not null;
+
+  private bool IsCurrentSession() => sessionStore.Current.MemberBinding == (accountId, nativeSessionEpoch);
 
   public Task ConnectAsync(CancellationToken cancellationToken = default) => ConnectAsync(null, cancellationToken);
 
@@ -84,8 +78,8 @@ public sealed partial class MemberMcpSession : IDisposable
           }
           ThrowIfDisposed();
           account = accountId ?? throw new InvalidOperationException("A member session is required.");
-          if (sessionStore.Current.Identity?.Id != account)
-            throw new OperationCanceledException("The member account changed.");
+          if (!IsCurrentSession())
+            throw new OperationCanceledException("The member session changed.");
           if (active is not null)
           {
             operation.Release();
@@ -112,8 +106,8 @@ public sealed partial class MemberMcpSession : IDisposable
       token.ThrowIfCancellationRequested();
       lock (gate)
       {
-        if (generation != revision || accountId != account || sessionStore.Current.Identity?.Id != account)
-          throw new OperationCanceledException("The member account changed.");
+        if (generation != revision || !IsCurrentSession())
+          throw new OperationCanceledException("The member session changed.");
         active = created;
         activeCancellation = new CancellationTokenSource();
         created = null;

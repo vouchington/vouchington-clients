@@ -20,7 +20,8 @@ public sealed partial class SessionCookieJar
 
   public long Generation => Interlocked.Read(ref generation);
 
-  private long RenewalEpoch => Interlocked.Read(ref renewalEpoch);
+  // Credential replacement and removal advance this epoch. Renewal keeps the same native session.
+  internal long NativeSessionEpoch => Interlocked.Read(ref renewalEpoch);
 
   public event EventHandler? SessionInvalidated;
 
@@ -54,17 +55,26 @@ public sealed partial class SessionCookieJar
     }
   }
 
-  public async Task RenewAsync(
+  public Task RenewAsync(
       Func<string?, string?, CancellationToken, Task<NativeSessionRefreshResponse>> renew,
       bool bootstrap = false,
-      CancellationToken cancellationToken = default)
+      CancellationToken cancellationToken = default) =>
+      RenewAsync(renew, bootstrap, expectedSessionEpoch: null, cancellationToken);
+
+  internal async Task RenewAsync(
+      Func<string?, string?, CancellationToken, Task<NativeSessionRefreshResponse>> renew,
+      bool bootstrap,
+      long? expectedSessionEpoch,
+      CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(renew);
     await RestoreAsync(cancellationToken).ConfigureAwait(false);
     Task shared;
     lock (renewalLock)
     {
-      var epoch = RenewalEpoch;
+      var epoch = NativeSessionEpoch;
+      if (expectedSessionEpoch is { } expected && expected != epoch)
+        throw new UnauthorizedAccessException("The native session changed before renewal.");
       if (renewalTask is null || renewalTask.IsCompleted || renewalTaskEpoch != epoch)
       {
         renewalTaskEpoch = epoch;
@@ -96,7 +106,7 @@ public sealed partial class SessionCookieJar
       await sync.WaitAsync(cancellationToken).ConfigureAwait(false);
       try
       {
-        if (epoch != RenewalEpoch) throw new UnauthorizedAccessException("Session changed during renewal.");
+        if (epoch != NativeSessionEpoch) throw new UnauthorizedAccessException("Session changed during renewal.");
         if (revision != CredentialRevision) return;
         var now = currentTime();
         SetCookie("dt", replacement.Dt, now.AddSeconds(replacement.Dte), replacement.Secure);
@@ -134,7 +144,7 @@ public sealed partial class SessionCookieJar
     await sync.WaitAsync(cancellationToken).ConfigureAwait(false);
     try
     {
-      if (epoch != RenewalEpoch) throw new UnauthorizedAccessException("Session changed before renewal.");
+      if (epoch != NativeSessionEpoch) throw new UnauthorizedAccessException("Session changed before renewal.");
       return (ReadCookie("dt")?.Value, ReadCookie("st")?.Value, CredentialRevision);
     }
     finally
@@ -148,7 +158,7 @@ public sealed partial class SessionCookieJar
     await sync.WaitAsync().ConfigureAwait(false);
     try
     {
-      if (epoch != RenewalEpoch || revision != CredentialRevision) return;
+      if (epoch != NativeSessionEpoch || revision != CredentialRevision) return;
       await ClearUnlockedAsync(preserveAuthentication: true, cancellationToken: CancellationToken.None).ConfigureAwait(false);
     }
     finally

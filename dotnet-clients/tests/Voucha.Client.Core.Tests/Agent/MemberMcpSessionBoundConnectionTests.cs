@@ -91,22 +91,62 @@ public sealed class MemberMcpSessionBoundConnectionTests
     Assert.Empty(mint.Requests);
   }
 
-  [Fact]
-  public async Task FactoryBindsTokensToTheAccountAndMcpResource()
+  [Theory]
+  [InlineData("account-b", 0)]
+  [InlineData("account-a", 1)]
+  public async Task FactoryRejectsTheOldConnectionWhenAccountOrNativeSessionChanges(
+      string nextAccount, long nextEpoch)
   {
     var account = "account-a";
+    long epoch = 0;
     var mint = new MintHandler();
     var api = new VouchaApiClient(new HttpClient(mint) { BaseAddress = Site });
     var factory = new MemberMcpSessionBoundConnectionFactory(
-        Site, api, new FixedSession(() => account), new NoLegacyFactory(), () => new McpHandler());
+        Site, api, new FixedSession(() => account, () => epoch), new NoLegacyFactory(), () => new McpHandler());
     await using var connection = await factory.CreateAsync("account-a", TestContext.Current.CancellationToken);
     await connection.ListToolsAsync(TestContext.Current.CancellationToken);
 
-    account = "account-b";
+    account = nextAccount;
+    epoch = nextEpoch;
 
     await Assert.ThrowsAsync<McpUnauthorizedException>(
         () => connection.CallToolAsync("server_tool", JsonDocument.Parse("{}").RootElement,
             TestContext.Current.CancellationToken));
+    Assert.Single(mint.Requests);
+  }
+
+  [Fact]
+  public async Task SessionReplacementDuringInitializationStopsSubsequentMcpRequests()
+  {
+    var cancellationToken = TestContext.Current.CancellationToken;
+    long epoch = 0;
+    var initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var mcp = new McpHandler
+    {
+      BeforeInitializeReply = async token =>
+      {
+        initialized.TrySetResult();
+        await release.Task.WaitAsync(token);
+      },
+    };
+    var mint = new MintHandler();
+    using var http = new HttpClient(mint) { BaseAddress = Site };
+    var factory = new MemberMcpSessionBoundConnectionFactory(Site, new VouchaApiClient(http),
+        new FixedSession(() => "account-a", () => epoch), new NoLegacyFactory(), () => mcp);
+    await using var connection = await factory.CreateAsync("account-a", cancellationToken);
+    var connect = connection.ConnectAndListToolsAsync(cancellationToken);
+
+    try
+    {
+      await initialized.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+      epoch++;
+    }
+    finally { release.TrySetResult(); }
+
+    await Assert.ThrowsAsync<McpUnauthorizedException>(() => connect);
+    Assert.Equal("Bearer token-1", Assert.Single(mcp.Bearers));
+    Assert.Single(mint.Requests);
   }
 
   [Fact]
@@ -115,10 +155,10 @@ public sealed class MemberMcpSessionBoundConnectionTests
     var api = new VouchaApiClient(new HttpClient(new MintHandler()) { BaseAddress = Site });
 
     Assert.Throws<ArgumentNullException>(() => new MemberMcpSessionBoundConnectionFactory(
-        Site, api, new FixedSession(() => "account-a"), null!));
+        Site, api, new FixedSession(() => "account-a", () => 0), null!));
     var legacy = new NoLegacyFactory();
     Assert.Same(legacy, new MemberMcpSessionBoundConnectionFactory(
-        Site, api, new FixedSession(() => "account-a"), legacy).LegacyGrantRevocationFactory);
+        Site, api, new FixedSession(() => "account-a", () => 0), legacy).LegacyGrantRevocationFactory);
   }
 
   private sealed class NoLegacyFactory : IMemberMcpSessionConnectionFactory
@@ -131,13 +171,13 @@ public sealed class MemberMcpSessionBoundConnectionTests
       new(new MemberMcpClient(Site, mcp),
           new MemberMcpSessionTokenSource(
               new VouchaApiClient(new HttpClient(mint) { BaseAddress = Site }),
-              new Uri(Site, "/api/v1/mcp"), "windows"));
+              new Uri(Site, "/api/v1/mcp"), "windows", 0, () => true));
 
-  private sealed class FixedSession(Func<string> account) : Voucha.Client.Core.Auth.ISessionStore
+  private sealed class FixedSession(Func<string> account, Func<long> epoch) : Voucha.Client.Core.Auth.ISessionStore
   {
     public event EventHandler<Voucha.Client.Core.Auth.SessionChangedEventArgs>? SessionChanged { add { } remove { } }
     public Voucha.Client.Core.Auth.SessionSnapshot Current =>
-        new(new User(account(), "member"));
+        new(new User(account(), "member")) { NativeSessionEpoch = epoch() };
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
@@ -149,6 +189,7 @@ public sealed class MemberMcpSessionBoundConnectionTests
     public List<string?> DeleteBearers { get; } = [];
     public bool RejectFirstToken { get; init; }
     public bool RejectAll { get; init; }
+    public Func<CancellationToken, Task>? BeforeInitializeReply { get; init; }
 
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
@@ -163,6 +204,8 @@ public sealed class MemberMcpSessionBoundConnectionTests
       Bearers.Add(bearer);
       using var rpc = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
       var method = rpc.RootElement.GetProperty("method").GetString();
+      if (method == "initialize" && BeforeInitializeReply is not null)
+        await BeforeInitializeReply(cancellationToken);
       if (method != "notifications/initialized" && (RejectAll || RejectFirstToken && bearer == "Bearer token-1"))
         return new HttpResponseMessage(HttpStatusCode.Unauthorized);
       if (method == "notifications/initialized") return new HttpResponseMessage(HttpStatusCode.Accepted);

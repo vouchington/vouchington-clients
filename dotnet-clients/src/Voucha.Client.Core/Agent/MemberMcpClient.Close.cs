@@ -34,6 +34,7 @@ public sealed partial class MemberMcpClient
     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     request.Headers.TryAddWithoutValidation("Mcp-Session-Id", closingSession);
     if (version is not null) request.Headers.TryAddWithoutValidation("MCP-Protocol-Version", version);
+    RequireCurrentNativeSession();
     using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
     if (response.StatusCode == HttpStatusCode.Unauthorized) throw new McpUnauthorizedException();
     if (response.StatusCode is not (HttpStatusCode.OK or HttpStatusCode.Accepted or

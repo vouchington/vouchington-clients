@@ -469,7 +469,6 @@ public sealed partial class ChatViewModelProviderTests
       if (disconnected) accountCancellation.Cancel();
     }
     public MemberMcpConnectedSnapshot? ConnectedMcpSnapshot() => catalogHidden ? null : snapshot;
-    public bool MatchesAccount(string accountId) => currentAccount == accountId;
     public bool MatchesAccountEpoch(MemberMcpConnectedSnapshot candidate) =>
         currentAccount == candidate.AccountId && accountEpoch == candidate.AccountEpoch;
     public bool IsCurrent(MemberMcpConnectedSnapshot candidate) =>

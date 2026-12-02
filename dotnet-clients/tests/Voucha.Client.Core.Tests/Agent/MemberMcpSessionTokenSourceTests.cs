@@ -2,6 +2,8 @@ using System.Net;
 using System.Text;
 using Voucha.Client.Core.Agent;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Tests.Auth;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Agent;
@@ -11,10 +13,19 @@ public sealed class MemberMcpSessionTokenSourceTests
   private static readonly Uri Resource = new("https://api.test/api/v1/mcp");
 
   [Fact]
-  public async Task MintsOnceWithNativeHeadersAndNoBrowserMetadata()
+  public async Task MintsOnceWithNativeSessionCookiesAndNoBrowserMetadata()
   {
+    var cancellationToken = TestContext.Current.CancellationToken;
+    var origin = new Uri("https://api.test");
     var handler = new MintHandler();
-    using var source = Source(handler);
+    using var jar = new SessionCookieJar(new CookieContainer(), origin, new TestSessionCookiePersistence());
+    await jar.StoreSessionTokensAsync("device", "session", TimeSpan.FromHours(1), TimeSpan.FromHours(1), cancellationToken);
+    using var http = new HttpClient(new ClientMetadataHandler(
+        new ClientMetadata(ClientPlatform.Windows, "1.0"), origin, jar,
+        new SessionCookiePersistenceHandler(jar, handler)))
+    { BaseAddress = origin };
+    using var source = new MemberMcpSessionTokenSource(
+        new VouchaApiClient(http), Resource, "windows", jar.NativeSessionEpoch, () => true);
 
     var first = await source.AccessTokenAsync(TestContext.Current.CancellationToken);
     var second = await source.AccessTokenAsync(TestContext.Current.CancellationToken);
@@ -24,6 +35,8 @@ public sealed class MemberMcpSessionTokenSourceTests
     var request = Assert.Single(handler.Requests);
     Assert.Equal("/api/v1/oauth/native-session-tokens", request.Path);
     Assert.Equal("1", request.Headers["x-voucha-native-mcp-mint"]);
+    Assert.Contains("dt=device", request.Headers["Cookie"], StringComparison.Ordinal);
+    Assert.Contains("st=session", request.Headers["Cookie"], StringComparison.Ordinal);
     Assert.Equal("""{"client_app":"windows"}""", request.Body);
     Assert.DoesNotContain(request.Headers.Keys, name =>
         name.Equals("Origin", StringComparison.OrdinalIgnoreCase) ||
@@ -81,6 +94,7 @@ public sealed class MemberMcpSessionTokenSourceTests
     var handler = new MintHandler { Hold = gate.Task };
     using var source = Source(handler);
     var pending = source.AccessTokenAsync(TestContext.Current.CancellationToken);
+    await handler.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
     source.Clear();
     gate.SetResult();
@@ -88,7 +102,7 @@ public sealed class MemberMcpSessionTokenSourceTests
     await Assert.ThrowsAsync<McpUnauthorizedException>(() => pending);
     await Assert.ThrowsAsync<McpUnauthorizedException>(
         () => source.AccessTokenAsync(TestContext.Current.CancellationToken));
-    Assert.Null(source.CurrentAccessToken());
+    Assert.Null(source.TakeAccessTokenForClose());
   }
 
   [Fact]
@@ -99,12 +113,13 @@ public sealed class MemberMcpSessionTokenSourceTests
     var handler = new MintHandler { Hold = gate.Task };
     using var source = Source(handler, stillCurrent: () => current);
     var pending = source.AccessTokenAsync(TestContext.Current.CancellationToken);
+    await handler.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
     current = false;
     gate.SetResult();
 
     await Assert.ThrowsAsync<McpUnauthorizedException>(() => pending);
-    Assert.Null(source.CurrentAccessToken());
+    Assert.Null(source.TakeAccessTokenForClose());
     await Assert.ThrowsAsync<McpUnauthorizedException>(
         () => source.AccessTokenAsync(TestContext.Current.CancellationToken));
   }
@@ -122,6 +137,23 @@ public sealed class MemberMcpSessionTokenSourceTests
     Assert.Equal(HttpStatusCode.Forbidden, error.StatusCode);
   }
 
+  [Fact]
+  public async Task ClosingAfterSessionReplacementDropsTheCachedToken()
+  {
+    var isCurrent = true;
+    var handler = new MintHandler();
+    using var source = Source(handler, stillCurrent: () => isCurrent);
+    Assert.Equal("token-1", await source.AccessTokenAsync(TestContext.Current.CancellationToken));
+
+    isCurrent = false;
+
+    Assert.Null(source.TakeAccessTokenForClose());
+    isCurrent = true;
+    await Assert.ThrowsAsync<McpUnauthorizedException>(
+        () => source.AccessTokenAsync(TestContext.Current.CancellationToken));
+    Assert.Single(handler.Requests);
+  }
+
   [Theory]
   [InlineData("https://other.test/api/v1/mcp", "Bearer", 3600)]
   [InlineData("https://api.test/api/v1/mcp", "MAC", 3600)]
@@ -135,50 +167,48 @@ public sealed class MemberMcpSessionTokenSourceTests
   }
 
   [Fact]
-  public async Task SessionBackedMintSendsTheSharedClientSessionCookiesOverTheWire()
+  public async Task SessionReplacementBeforeDispatchCannotMintWithTheNewSessionsCookies()
   {
-    using var listener = new HttpListener();
-    var port = FreePort();
-    var origin = new Uri($"http://127.0.0.1:{port}");
-    listener.Prefixes.Add(origin + "");
-    listener.Start();
-    var seen = Task.Run(async () =>
-    {
-      var context = await listener.GetContextAsync();
-      var cookie = context.Request.Headers["Cookie"];
-      var json = $$"""{"access_token":"t","expires_in":3600,"resource":"{{origin}}api/v1/mcp","scope":"mcp.user:read","token_type":"Bearer"}""";
-      var bytes = Encoding.UTF8.GetBytes(json);
-      context.Response.ContentType = "application/json";
-      await context.Response.OutputStream.WriteAsync(bytes);
-      context.Response.Close();
-      return cookie;
-    });
-    var container = new CookieContainer();
-    container.Add(origin, new Cookie("dt", "device-secret", "/"));
-    container.Add(origin, new Cookie("st", "session-secret", "/"));
-    using var http = new HttpClient(new SocketsHttpHandler { CookieContainer = container, UseCookies = true })
-    { BaseAddress = origin };
+    var cancellationToken = TestContext.Current.CancellationToken;
+    var origin = new Uri("https://api.test");
+    var terminal = new MintHandler();
+    using var jar = new SessionCookieJar(new CookieContainer(), origin, new TestSessionCookiePersistence());
+    await jar.StoreSessionTokensAsync("device", "session", TimeSpan.FromHours(1), TimeSpan.FromHours(1), cancellationToken);
+    var dispatch = new HeldDispatch(new SessionCookiePersistenceHandler(jar, terminal));
+    using var http = new HttpClient(dispatch) { BaseAddress = origin };
     using var source = new MemberMcpSessionTokenSource(
-        new VouchaApiClient(http), new Uri(origin, "/api/v1/mcp"), "windows");
+        new VouchaApiClient(http), Resource, "windows", jar.NativeSessionEpoch, () => true);
+    var mint = source.AccessTokenAsync(cancellationToken);
 
-    await source.AccessTokenAsync(TestContext.Current.CancellationToken);
+    await dispatch.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+    try
+    {
+      await jar.StoreSessionTokensAsync("device", "replacement", TimeSpan.FromHours(1), TimeSpan.FromHours(1), cancellationToken);
+    }
+    finally { dispatch.Release.TrySetResult(); }
 
-    var cookie = await seen.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-    Assert.Contains("dt=device-secret", cookie, StringComparison.Ordinal);
-    Assert.Contains("st=session-secret", cookie, StringComparison.Ordinal);
+    await Assert.ThrowsAsync<McpUnauthorizedException>(() => mint);
+    Assert.Empty(terminal.Requests);
   }
 
-  private static int FreePort()
+  private sealed class HeldDispatch(HttpMessageHandler inner) : DelegatingHandler(inner)
   {
-    using var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-    probe.Start();
-    return ((IPEndPoint)probe.LocalEndpoint).Port;
+    internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Entered.TrySetResult();
+      await Release.Task.WaitAsync(cancellationToken);
+      return await base.SendAsync(request, cancellationToken);
+    }
   }
 
   private static MemberMcpSessionTokenSource Source(
       MintHandler handler, TestClock? clock = null, Func<bool>? stillCurrent = null) =>
       new(new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }),
-          Resource, "windows", stillCurrent, clock);
+          Resource, "windows", 0, stillCurrent ?? (() => true), clock);
 
   internal sealed class TestClock : TimeProvider
   {
@@ -192,6 +222,7 @@ public sealed class MemberMcpSessionTokenSourceTests
   internal sealed class MintHandler : HttpMessageHandler
   {
     public List<Seen> Requests { get; } = [];
+    public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public Task? Hold { get; init; }
     public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
     public string ResponseResource { get; init; } = "https://api.test/api/v1/mcp";
@@ -204,6 +235,7 @@ public sealed class MemberMcpSessionTokenSourceTests
       var headers = request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value));
       Requests.Add(new Seen(request.RequestUri!.AbsolutePath,
           await request.Content!.ReadAsStringAsync(cancellationToken), headers));
+      Entered.TrySetResult();
       if (Hold is not null) await Hold.WaitAsync(cancellationToken);
       var json = Status == HttpStatusCode.OK
           ? $$"""{"access_token":"token-{{Requests.Count}}","expires_in":{{ExpiresIn}},"resource":"{{ResponseResource}}","scope":"mcp.user:read","token_type":"{{TokenType}}"}"""

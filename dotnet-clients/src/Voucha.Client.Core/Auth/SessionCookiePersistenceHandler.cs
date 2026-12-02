@@ -33,7 +33,10 @@ public sealed class SessionCookiePersistenceHandler : DelegatingHandler
         request.Options.TryGetValue(Voucha.Client.Core.Api.ClientMetadataHandler.CoordinatedRotation, out var coordinated) && coordinated;
     var authenticationIntent = request.Options.TryGetValue(
         Voucha.Client.Core.Api.ClientMetadataHandler.AuthenticationDispatch, out var intent) ? intent : (long?)null;
-    var snapshot = await cookieJar.PrepareRequestAsync(uri, sessionRequest, cancellationToken, authenticationIntent).ConfigureAwait(false);
+    var expectedSessionEpoch = request.Options.TryGetValue(
+        Voucha.Client.Core.Api.ClientMetadataHandler.ExpectedSessionEpoch, out var epoch) ? epoch : (long?)null;
+    var snapshot = await cookieJar.PrepareRequestAsync(
+        uri, sessionRequest, authenticationIntent, expectedSessionEpoch, cancellationToken).ConfigureAwait(false);
     var logout = uri.AbsolutePath == "/api/v1/auth/logout" && cookieJar.IsFirstParty(uri);
     var cookies = logout && request.Headers.TryGetValues("Cookie", out var captured)
         ? string.Join("; ", captured) : snapshot.Header;

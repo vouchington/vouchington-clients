@@ -5,12 +5,13 @@ public sealed partial class SessionCookieJar
   public Task WaitForRenewalAsync(CancellationToken cancellationToken = default)
   {
     lock (renewalLock)
-      return (renewalTaskEpoch == RenewalEpoch && renewalTask is { IsCompleted: false } pending ? pending : Task.CompletedTask)
+      return (renewalTaskEpoch == NativeSessionEpoch && renewalTask is { IsCompleted: false } pending ? pending : Task.CompletedTask)
           .WaitAsync(cancellationToken);
   }
 
   internal async Task<(long Generation, long Revision, string Header)> PrepareRequestAsync(
-      Uri uri, bool sessionRequest, CancellationToken cancellationToken, long? authenticationIntent = null)
+      Uri uri, bool sessionRequest, long? authenticationIntent, long? expectedSessionEpoch,
+      CancellationToken cancellationToken)
   {
     await RestoreAsync(cancellationToken).ConfigureAwait(false);
     while (true)
@@ -21,7 +22,9 @@ public sealed partial class SessionCookieJar
       {
         lock (renewalLock)
         {
-          pending = !sessionRequest && authenticationIntent is null && renewalTaskEpoch == RenewalEpoch && renewalTask is { IsCompleted: false } ? renewalTask : null;
+          if (expectedSessionEpoch is { } epoch && epoch != NativeSessionEpoch)
+            throw new UnauthorizedAccessException("The native session changed before dispatch.");
+          pending = !sessionRequest && authenticationIntent is null && renewalTaskEpoch == NativeSessionEpoch && renewalTask is { IsCompleted: false } ? renewalTask : null;
           if (pending is null)
           {
             if (authenticationIntent is { } intent && !IsAuthenticationCurrent(intent))

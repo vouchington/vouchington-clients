@@ -21,12 +21,12 @@ public sealed partial class MemberMcpSession
     lock (gate)
     {
       if (disposed) return;
-      var next = args.Snapshot.Identity?.Id;
-      if (next == accountId) return;
+      var next = sessionStore.Current.MemberBinding;
+      if (next == (accountId, nativeSessionEpoch)) return;
       var prior = accountId;
-      RequestWriteAccess = false;
-      accountId = next;
+      (accountId, nativeSessionEpoch) = next;
       accountEpoch++;
+      if (active is MemberMcpSessionBoundConnection sessionBound) sessionBound.ClearToken();
       _ = QueueCleanup(prior);
     }
   }
@@ -61,6 +61,11 @@ public sealed partial class MemberMcpSession
         active = null;
         activeCancellation?.Dispose();
         activeCancellation = null;
+      }
+      if (connection is MemberMcpSessionBoundConnection)
+      {
+        _ = DisconnectBestEffortAsync(connection);
+        connection = null;
       }
       var drain = connection is MemberMcpSessionConnection live ? live.BeginLocalSignOutAsync() : null;
       IReadOnlyList<MemberMcpStoredGrant> grants;

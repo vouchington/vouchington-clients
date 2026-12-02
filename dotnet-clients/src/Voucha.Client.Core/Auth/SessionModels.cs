@@ -6,6 +6,8 @@ namespace Voucha.Client.Core.Auth;
 public sealed record SessionSnapshot(User? Identity)
 {
   public bool IsAuthenticated => Identity is not null;
+  internal long NativeSessionEpoch { get; init; }
+  internal (string? AccountId, long Epoch) MemberBinding => (Identity?.Id, NativeSessionEpoch);
 
   public static SessionSnapshot Anonymous { get; } = new(default(User?));
 }

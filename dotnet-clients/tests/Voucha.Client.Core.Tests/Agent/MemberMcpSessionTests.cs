@@ -340,9 +340,9 @@ public sealed partial class MemberMcpSessionTests
       SetAccount(null);
       return Task.CompletedTask;
     }
-    public void SetAccount(string? id)
+    public void SetAccount(string? id, long sessionEpoch = 0)
     {
-      Current = Snapshot(id);
+      Current = Snapshot(id) with { NativeSessionEpoch = sessionEpoch };
       SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
     }
     private static SessionSnapshot Snapshot(string? id) =>

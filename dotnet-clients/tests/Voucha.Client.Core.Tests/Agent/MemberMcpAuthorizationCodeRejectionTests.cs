@@ -21,9 +21,9 @@ public sealed partial class MemberMcpSessionTests
         () => new RejectedCodeTransport(origin));
     using var session = new MemberMcpSession(new FakeSessionStore("account-a"), store, factory);
     await session.ConnectAsync(TestContext.Current.CancellationToken);
-    var controls = new MemberMcpControlsViewModel(session) { RequestWriteAccess = true };
+    var controls = new MemberMcpControlsViewModel(session);
 
-    await Assert.ThrowsAnyAsync<Exception>(() => controls.ConnectAsync(TestContext.Current.CancellationToken));
+    await Assert.ThrowsAnyAsync<Exception>(() => session.AuthorizeAsync(LegacyWriteScope, TestContext.Current.CancellationToken));
     await session.WhenSettledAsync();
     var callback = browser.Response ?? throw new InvalidOperationException("The fake browser must receive a callback.");
     using var callbackResponse = await callback.WaitAsync(TestContext.Current.CancellationToken);

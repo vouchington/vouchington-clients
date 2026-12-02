@@ -19,6 +19,8 @@ public sealed record ApiRequest(HttpMethod Method, string Path)
 
   internal bool IsCoordinatedSignOut { get; init; }
 
+  internal long? ExpectedSessionEpoch { get; init; }
+
   [JsonIgnore]
   public Func<string, ApiRequest>? ConfirmationFactory { get; init; }
 
