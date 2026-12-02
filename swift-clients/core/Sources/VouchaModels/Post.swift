@@ -68,6 +68,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public var updatedById: String?
     public let postExplicitCategories: [PostExplicitCategory]?
     public let postHashtags: [PostHashtag]?
+    public let images: [PostImagePlacement]?
 
     /** compatibility initializer is in Post+Compatibility.swift */
     private enum TransportCodingKeys: String, CodingKey {
@@ -80,7 +81,7 @@ public struct Post: Codable, Identifiable, Sendable {
         case lockedAt, lockedById, canEditContent, canDelete, canLock
         case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
         case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
-        case spamDetectionResults, spamDetectionScore, updatedById, postExplicitCategories, postHashtags
+        case spamDetectionResults, spamDetectionScore, updatedById, postExplicitCategories, postHashtags, images
     }
 }
 
@@ -118,7 +119,8 @@ extension Post {
         canLock: Bool? = nil,
         postExplicitCategories: [PostExplicitCategory]? = nil,
         postHashtags: [PostHashtag]? = nil,
-        placeholderState: String? = nil
+        placeholderState: String? = nil,
+        images: [PostImagePlacement]? = nil
     ) {
         entityType = nil
         self.id = id
@@ -167,6 +169,7 @@ extension Post {
         self.postExplicitCategories = postExplicitCategories
         self.postHashtags = postHashtags
         self.placeholderState = placeholderState
+        self.images = images
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -181,6 +184,6 @@ extension Post {
         case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
         case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
         case spamDetectionResults, spamDetectionScore, updatedById
-        case postExplicitCategories, postHashtags
+        case postExplicitCategories, postHashtags, images
     }
 }

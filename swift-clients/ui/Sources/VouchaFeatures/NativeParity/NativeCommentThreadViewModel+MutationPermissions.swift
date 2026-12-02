@@ -31,7 +31,8 @@ extension NativeCommentThreadViewModel {
             canEditContent: mutationPost.canEditContent ?? true,
             canDelete: mutationPost.canDelete ?? true,
             canLock: mutationPost.canLock ?? rootPost?.canLock ?? false,
-            placeholderState: mutationPost.placeholderState
+            placeholderState: mutationPost.placeholderState,
+            images: mutationPost.images
         )
     }
 }

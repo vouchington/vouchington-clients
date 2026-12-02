@@ -89,6 +89,10 @@ struct CommentThreadPostSection: View {
 
                 if !isCollapsed {
                     postBody
+                    if isRoot, post.canShowInlineImages(isStaffViewer: isStaffViewer), let images = post.images,
+                       !images.isEmpty {
+                        CommentThreadPostImages(images: images, imageConfig: imageConfig)
+                    }
                     if post.canShowAuthoredMedia(isStaffViewer: isStaffViewer),
                        let embed {
                         ProviderEmbedPreview(embed: embed)

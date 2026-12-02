@@ -34,6 +34,7 @@ public partial class App : Application
         Resources["UiLocaleVersion"] = new UiLocaleVersion(localeController);
         Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(localization);
         Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(config, 96);
+        Resources["PostPlacementImageSource960"] = new PlacementImageSourceConverter(config, 960);
         RefreshLocalizedResources();
     }
 

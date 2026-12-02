@@ -43,11 +43,21 @@ byte-for-byte. It never writes this repository.
 
 ## Bumping the pin
 
-A change that needs a new producer contract lands in Vouchington first. Then the paired client
-change is a one-line pin bump:
+A change that needs a new producer contract lands in Vouchington first. Clients use their
+immutable pin until a client change updates it. When the new pin includes native localization
+claims, put the pin bump and the matching product references in the same client pull request so
+contract staging sees both.
+
+If a client pin needs to advance before the matching references can land, mark the affected claims
+`pending: true` in the producer. Clear `pending` upstream once every declared consumer has a
+product reference on client `main`. The next pin bump picks up strict validation for those claims.
+
+Set `producer_pr_number` to the merged producer pull request number. Use the SHA it reports as
+`commit` in `contracts/vouchington.json`, then verify the updated contract.
 
 ```sh
-gh api repos/vouchington/vouchington/commits/main --jq .sha   # edit "commit" in contracts/vouchington.json
+gh pr view "$producer_pr_number" --repo vouchington/vouchington --json mergeCommit --jq .mergeCommit.oid
+# Update contracts/vouchington.json before pulling.
 pnpm run contracts:pull && pnpm run contracts:check
 ```
 

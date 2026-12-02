@@ -39,6 +39,32 @@ public sealed class PostContentPresentationTests
   }
 
   [Theory]
+  [InlineData("approved", false, false, false, "placement", true)]
+  [InlineData("in_review", false, false, false, "placement", true)]
+  [InlineData("in_review", true, false, false, "placement", false)]
+  [InlineData("rejected", true, false, false, "placement", false)]
+  [InlineData("approved", false, true, false, "placement", false)]
+  [InlineData("approved", false, false, true, "placement", false)]
+  [InlineData("approved", false, false, false, "", false)]
+  [InlineData("approved", false, false, false, null, false)]
+  public void InlineImageUsesFirstPlacementAndRespectsCurrentViewer(
+      string clearance, bool staff, bool deleted, bool placeholder, string? placementId, bool visible)
+  {
+    var placement = placementId is null ? null : new PostImagePlacement("image", placementId, 3, 0, "Title");
+    var post = new Post("post", "discussion", "Title", null, null,
+        ClearanceStatus: clearance,
+        DeletedAt: deleted ? DateTimeOffset.UnixEpoch : null,
+        PlaceholderState: placeholder ? "deleted" : null)
+    {
+      Images = placement is null ? null : [placement, new("other", "second-placement", 1, 1, "")],
+    };
+    var row = PostRows.From(post, null, null, null) with { IsStaffViewer = staff };
+
+    Assert.Equal(visible, row.HasInlineImage);
+    Assert.Equal(visible ? placement : null, row.InlineImage);
+  }
+
+  [Theory]
   [InlineData("pending")]
   [InlineData("in_review")]
   [InlineData("approved")]

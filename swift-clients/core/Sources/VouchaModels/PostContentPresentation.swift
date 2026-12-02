@@ -19,6 +19,12 @@ public extension Post {
         return .unavailable
     }
 
+    /// Inline placements were authorized by the server; staff review uses its separate reveal gate.
+    func canShowInlineImages(isStaffViewer: Bool) -> Bool {
+        !isCommentPlaceholder && deletedAt == nil && clearanceStatus != .rejected &&
+            !(isStaffViewer && clearanceStatus == .inReview)
+    }
+
     /// Web keeps media visible to staff even when the staff member is also the author.
     func canShowAuthoredMedia(isStaffViewer: Bool = false) -> Bool {
         !isCommentPlaceholder && (clearanceStatus != .rejected || isStaffViewer)
