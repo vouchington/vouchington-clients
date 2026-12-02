@@ -72,25 +72,23 @@ public sealed class ReviewQueuePageTests
   }
 
   [Fact]
-  public async Task HeaderShowsCappedCountDuringCooldownAndHidesItWhenExposureIsStale()
+  public async Task PageShowsCappedCountDuringCooldownAndHidesItWhenExposureIsStale()
   {
     var exposure = new ExposureService();
     using var viewModel = await LoadedMediaAsync(exposure);
-    var collection = Find<CollectionView>(CreatePage(viewModel), "review-queue-items");
-    var header = Assert.IsAssignableFrom<Element>(collection.Header);
+    var page = CreatePage(viewModel);
+    var countLabel = Find<Label>(page, "review-queue-exposure-count");
     const string reviewedCount = "Sensitive items revealed this hour: 83+";
 
-    Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(header),
-        label => label.IsVisible && label.Text == reviewedCount);
+    Assert.False(countLabel.IsVisible);
 
     exposure.State = new(83, true, 10, true, DateTimeOffset.UtcNow.AddMinutes(5));
     await viewModel.RefreshExposureAsync(TestContext.Current.CancellationToken);
-    Assert.Contains(VisualTreeElements.Descendants<Label>(header),
-        label => label.IsVisible && label.Text == reviewedCount);
+    Assert.Equal(reviewedCount, countLabel.Text);
+    Assert.True(countLabel.IsVisible);
 
     viewModel.CancelExposureOperations();
-    Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(header),
-        label => label.IsVisible && label.Text == reviewedCount);
+    Assert.False(countLabel.IsVisible);
   }
 
   [Fact]

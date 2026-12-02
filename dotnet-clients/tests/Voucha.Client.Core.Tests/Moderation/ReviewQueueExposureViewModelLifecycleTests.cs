@@ -15,7 +15,8 @@ public sealed partial class ReviewQueueExposureViewModelTests
         Exposure(inCooldown: true, cooldownEndsAt: cooldownEnd) with { Count = 10 },
         Exposure(inCooldown: true, cooldownEndsAt: cooldownEnd) with { Count = 83, CountCapped = true },
         new HttpRequestException("offline"));
-    using var viewModel = Create(exposure, Post("sensitive", true, Image("image-1")));
+    var delay = new ControlledDelay();
+    using var viewModel = Create(exposure, delay.Invoke, Post("sensitive", true, Image("image-1")));
     var cancellationToken = TestContext.Current.CancellationToken;
     Assert.False(viewModel.HasExposureReviewedCount);
 
