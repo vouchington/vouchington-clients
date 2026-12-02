@@ -2,6 +2,9 @@
 
 Native Swift client apps for the [Voucha](https://voucha.ai) platform.
 
+The [native transport and Keychain threat model](../docs/overview/architecture/native-transport-and-keychain-threat-model.md)
+records the rationale for Apple client hardening decisions.
+
 ## Contents
 
 - <a id="status"></a>[Status](reference-readme-status.md)
