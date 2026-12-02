@@ -48,13 +48,13 @@ examples:
   - code: "let route = VouchaAPI.Endpoint.init(path: path, method: .get)"
     isValid: false
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
-  - code: 'let path = "/api/v1/topics/\(id)"'
+  - code: "let path = \"/api/v1/topics/\\(id)\""
     isValid: false
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
-  - code: 'let path = #"/api/v1/topics"#'
+  - code: "let path = #\"/api/v1/topics\"#"
     isValid: false
     file: "swift-clients/apps/android/Sources/VouchaAndroid/Example.swift"
-  - code: 'let route = Endpoint(path: "/api/v1/topics", method: .get)'
+  - code: "let route = Endpoint(path: \"/api/v1/topics\", method: .get)"
     isValid: true
     file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
   - code: "let topics = try await apiClient.topics()"

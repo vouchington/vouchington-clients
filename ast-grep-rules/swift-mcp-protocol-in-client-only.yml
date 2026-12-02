@@ -20,18 +20,18 @@ rule:
         - kind: raw_string_literal
     - regex: 'api/v1/mcp|"(tools/call|jsonrpc)"'
 examples:
-  - code: 'let resource = origin.appendingPathComponent("api/v1/mcp")'
+  - code: "let resource = origin.appendingPathComponent(\"api/v1/mcp\")"
     isValid: false
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
-  - code: 'let method = #"tools/call"#'
+  - code: "let method = #\"tools/call\"#"
     isValid: false
     file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
-  - code: 'let version = payload["jsonrpc"]'
+  - code: "let version = payload[\"jsonrpc\"]"
     isValid: false
     file: "swift-clients/core/Sources/VouchaAPI/Example.swift"
-  - code: 'let version = payload["jsonrpc"]'
+  - code: "let version = payload[\"jsonrpc\"]"
     isValid: true
     file: "swift-clients/core/Sources/VouchaAPI/MCPResponseReader.swift"
-  - code: 'let tool = try await client.callTool(name: "search")'
+  - code: "let tool = try await client.callTool(name: \"search\")"
     isValid: true
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"

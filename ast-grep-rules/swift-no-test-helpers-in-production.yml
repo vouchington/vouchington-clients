@@ -48,6 +48,6 @@ examples:
   - code: "struct BookmarkFixture {}"
     isValid: true
     file: "swift-clients/test-support/Sources/VouchaTestSupport/Example.swift"
-  - code: 'let label = "Fake"'
+  - code: "let label = \"Fake\""
     isValid: true
     file: "swift-clients/ui/Sources/VouchaFeatures/Example.swift"
