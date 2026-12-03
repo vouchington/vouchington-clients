@@ -24,8 +24,8 @@ importers:
         specifier: 6.48.0
         version: 6.48.0
       no-mistakes:
-        specifier: 0.109.125
-        version: 0.109.125
+        specifier: 0.109.128
+        version: 0.109.128
       oxfmt:
         specifier: 0.80.0
         version: 0.80.0
@@ -34,7 +34,7 @@ importers:
         version: 1.95.0
       vouchington-tooling:
         specifier: 5.0.3
-        version: 5.0.3(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.125)(supports-color@7.2.0)
+        version: 5.0.3(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.128)(supports-color@7.2.0)
 
 packages:
 
@@ -1585,30 +1585,30 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-  no-mistakes-darwin-arm64@0.109.125:
-    resolution: {integrity: sha512-pIjohMsM1gQ5imql38+1SQhqEcODekwb5D8DozJNl9HzK92hsT1Qm2Bn8SMksnjkVjZ2iUd/5Jnh25CJVgds7g==}
+  no-mistakes-darwin-arm64@0.109.128:
+    resolution: {integrity: sha512-/qxUogzqTfgoHLM0jCmRcgHzzZNH3QWOE/MPXmk77tyypYl6/t7KWWKFqI9MrPpamhB0uda2yLwYvw25mCjTjA==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.109.125:
-    resolution: {integrity: sha512-9yBtTF6/vtKfYFwEx8Pbcxb+prLP6ozpAPwieifNQ7TIR7s60GtuK/S6hhz58XmGE9IjC0ono9ICsYMIVG5M4Q==}
+  no-mistakes-linux-arm64-gnu@0.109.128:
+    resolution: {integrity: sha512-zef7OHeircXmJ3B0qkFSrHa60CnbrJk3sNO39bOuaKh3ElYY+MK//hXxfzTVtrTm4TjtEGIpbQpfB8MpZGZGeA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.109.125:
-    resolution: {integrity: sha512-7a5b5gabCOrjGX7UFmNcRo4jBvr0k4nuUtlqREvNI1niTpOlWOygd5CmdDu7U1EmQRXU8h/CtJozg2L/HTwWfg==}
+  no-mistakes-linux-x64-gnu@0.109.128:
+    resolution: {integrity: sha512-IKqSOlBaCZXUpOpndIHrpscdS4R6ssMULbCVDGcUMMpFwNOpOKjrgWwXtlUhUgQRHidR6lld7YdpzsdzVA+vxA==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.109.125:
-    resolution: {integrity: sha512-0OnT0DtxE9j4XsP+xUZbYABTZAaj+nFWpOgogTDusDVnc/uDGyDJbKlqdXU1Nmtsfz9ErBp4woMgZ/kxx1iXog==}
+  no-mistakes-win32-x64-msvc@0.109.128:
+    resolution: {integrity: sha512-OH/oJLcZCxqAQWM1uV6nDSRG4WIoxHD0sHXkBwd+SSA/wCXUG63X0vlEjHLTDmc8XfvcXA6ZD+3BidMeJXp5Fg==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.109.125:
-    resolution: {integrity: sha512-o8UbcyvY2yLsoJ/esdXCn16Zy8weJcEs+pioMW6vkBRqKgh4Jqp2E80xFxFfTt8CzvGSwTk20U9ag0jaUY4dRg==}
+  no-mistakes@0.109.128:
+    resolution: {integrity: sha512-6kPrqv+5afzRTdnbC/fS20zJfrlqHv4s3X0CdE/kqFlcNUAKR6xXkOCTR+WIlJapHFcGfqIwSX5HgfHJBUDtkA==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -3519,24 +3519,24 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  no-mistakes-darwin-arm64@0.109.125:
+  no-mistakes-darwin-arm64@0.109.128:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.109.125:
+  no-mistakes-linux-arm64-gnu@0.109.128:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.109.125:
+  no-mistakes-linux-x64-gnu@0.109.128:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.109.125:
+  no-mistakes-win32-x64-msvc@0.109.128:
     optional: true
 
-  no-mistakes@0.109.125:
+  no-mistakes@0.109.128:
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.109.125
-      no-mistakes-linux-arm64-gnu: 0.109.125
-      no-mistakes-linux-x64-gnu: 0.109.125
-      no-mistakes-win32-x64-msvc: 0.109.125
+      no-mistakes-darwin-arm64: 0.109.128
+      no-mistakes-linux-arm64-gnu: 0.109.128
+      no-mistakes-linux-x64-gnu: 0.109.128
+      no-mistakes-win32-x64-msvc: 0.109.128
 
   node-stream-zip@1.16.0: {}
 
@@ -3859,7 +3859,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vouchington-tooling@5.0.3(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.125)(supports-color@7.2.0):
+  vouchington-tooling@5.0.3(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.128)(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -3875,7 +3875,7 @@ snapshots:
     optionalDependencies:
       '@libpg-query/parser': 18.0.0
       '@typescript/typescript6': 6.0.2
-      no-mistakes: 0.109.125
+      no-mistakes: 0.109.128
     transitivePeerDependencies:
       - '@typescript/native'
       - '@vitest/coverage-v8'
