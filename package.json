@@ -53,7 +53,7 @@
     "dependency-cruiser": "18.9.0",
     "husky": "9.1.7",
     "knip": "6.48.0",
-    "no-mistakes": "0.109.128",
+    "no-mistakes": "0.109.129",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "vouchington-tooling": "5.0.3"
