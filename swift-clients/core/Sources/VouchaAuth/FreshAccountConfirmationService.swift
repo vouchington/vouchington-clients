@@ -23,8 +23,9 @@ public struct FreshAccountConfirmationService: Sendable {
         try await client.send(.reAuthMethods)
     }
 
-    public func sendEmail() async throws {
-        let _: EmptyResponse = try await client.send(.requestReAuthEmailToken)
+    @discardableResult
+    public func sendEmail() async throws -> Int? {
+        try await client.requestReAuthEmailCode().resendAfterSeconds
     }
 
     public func verifyEmail(_ code: String) async throws -> String {

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import VouchaAPI
 import VouchaAuth
 import VouchaCore
 import VouchaLocalization
@@ -27,6 +28,9 @@ public final class EmailOTPViewModel {
     /// Stable VM for the MFA challenge step; set once when verifyCode succeeds with MFA required.
     public private(set) var mfaChallengeVM: MFAChallengeViewModel?
     private let signInService: SignInService
+    private let now: () -> Date
+    public private(set) var resendDeadline: Date?
+    public private(set) var recentlySent = false
 
     /// Creates a view model backed by the given sign-in service.
     public init(
@@ -34,9 +38,11 @@ public final class EmailOTPViewModel {
         uiLocale: UiLocale = UiLocaleResolver.resolve(savedUiLocale: nil),
         initialEmail: String? = nil,
         initialCode: String? = nil,
-        initialTurnstileToken: String? = nil
+        initialTurnstileToken: String? = nil,
+        now: @escaping () -> Date = { Date() }
     ) {
         self.signInService = signInService
+        self.now = now
         self.uiLocale = uiLocale.rawValue
         email = initialEmail ?? ""
         code = initialCode ?? ""
@@ -53,7 +59,17 @@ public final class EmailOTPViewModel {
     /// Whether `requestCode()` can proceed: either a Turnstile token is present, or App Attest
     /// can stand in for it. UI layers use this to enable the Send Code button.
     public var canRequestCode: Bool {
-        !email.isEmpty && !isLoading && (turnstileToken != nil || signInService.canBypassTurnstileWithAppAttest)
+        !email
+            .isEmpty && !isLoading && remainingSeconds == 0 &&
+            (turnstileToken != nil || signInService.canBypassTurnstileWithAppAttest)
+    }
+
+    public var remainingSeconds: Int {
+        max(0, Int(ceil(resendDeadline?.timeIntervalSince(now()) ?? 0)))
+    }
+
+    private func startCooldown(_ seconds: Int?) {
+        resendDeadline = seconds.flatMap { $0 > 0 ? now().addingTimeInterval(TimeInterval($0)) : nil }
     }
 
     public var canVerifyCode: Bool {
@@ -62,7 +78,7 @@ public final class EmailOTPViewModel {
 
     /// Requests an OTP code for the entered email address.
     public func requestCode() async {
-        guard !email.isEmpty, !isLoading else { return }
+        guard !email.isEmpty, !isLoading, remainingSeconds == 0 else { return }
         guard turnstileToken != nil || signInService.canBypassTurnstileWithAppAttest else {
             errorMessage = localizedVerificationRequired
             return
@@ -70,11 +86,17 @@ public final class EmailOTPViewModel {
         isLoading = true
         errorMessage = nil
         do {
-            try await signInService.requestEmailOTP(
+            let seconds = try await signInService.requestEmailOTP(
                 email: email,
                 turnstileToken: turnstileToken,
                 uiLocale: uiLocale
             )
+            startCooldown(seconds)
+            recentlySent = false
+            step = .enterCode
+        } catch let error as EmailCodeRecentlySent {
+            startCooldown(error.retryAfter)
+            recentlySent = true
             step = .enterCode
         } catch let error as VouchaError where error.isTurnstileTokenRequired {
             // The App Attest bypass looked available (`canBypassTurnstileWithAppAttest`) but
@@ -85,6 +107,7 @@ public final class EmailOTPViewModel {
         } catch {
             errorMessage = .verbatim(error.localizedDescription)
         }
+        turnstileToken = nil
         isLoading = false
     }
 
