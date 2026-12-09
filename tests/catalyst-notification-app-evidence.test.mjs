@@ -40,11 +40,14 @@ const corruptions = {
   'control events not released': report => {
     report.controls.ready = false
   },
-  'stale applied switch': report => {
-    report.controls.engagement = true
+  'stale applied digest': report => {
+    report.controls.preferences.news_digest_frequency = 'weekly'
   },
   'wrong applied schedule': report => {
     report.controls.scheduleVisible = false
+  },
+  'hidden selected-days controls': report => {
+    report.controls.daysVisible = false
   },
   'unknown applied-control claim': report => {
     report.controls.nativePixelsVerified = true
@@ -52,13 +55,13 @@ const corruptions = {
   'missing patches': report => {
     report.patches = null
   },
-  'missing hosted switch mutation': report => {
-    report.patches.pop()
+  'missing hosted cadence mutation': report => {
+    report.patches.splice(3, 1)
   },
   'multiple patch fields': report => {
     report.patches[0].fields.push('news_digest_frequency')
   },
-  'manual control mutation claimed as hosted': report => {
+  'incorrect first hosted mutation': report => {
     report.patches[0].fields = ['news_digest_frequency']
     report.patches[0].after = { ...report.initialPreferences, news_digest_frequency: 'daily' }
   },
@@ -73,6 +76,12 @@ const corruptions = {
   },
   'unchanged persisted value': report => {
     report.patches[0].after = report.patches[0].before
+  },
+  'offset instead of a named timezone': report => {
+    const timezone = 'moderation_email_timezone'
+    const index = report.patches.findIndex(patch => patch.fields.includes(timezone))
+    for (const patch of report.patches.slice(index)) patch.after[timezone] = '+01:00'
+    report.controls.preferences[timezone] = '+01:00'
   },
   'malformed snapshot': report => {
     report.patches[0].after = []

@@ -72,7 +72,7 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
     ],
     'app evidence',
   )
-  assert.equal(report.schemaVersion, 3, 'unsupported app evidence schema')
+  assert.equal(report.schemaVersion, 4, 'unsupported app evidence schema')
   assert.equal(report.notificationRouteActive, true, 'final notification route must be active')
   assert.deepEqual(
     report.initialPreferences,
@@ -82,14 +82,20 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
   assert.ok(Array.isArray(report.patches), 'app evidence patches must be an array')
   const transitions = [
     ['is_engagement_emails_enabled', !preferences.is_engagement_emails_enabled],
+    ['news_digest_frequency', 'daily'],
+    ['community_digest_frequency', 'daily'],
     ...(!preferences.is_moderation_emails_enabled ? [['is_moderation_emails_enabled', true]] : []),
+    ['moderation_email_cadence', 'selected_days'],
+    ['moderation_email_days_of_week', [...preferences.moderation_email_days_of_week, 6]],
+    ['moderation_email_time_of_day', '10:00'],
+    ['moderation_email_timezone'],
     ['is_moderation_emails_enabled', false],
     ['is_moderation_emails_enabled', true],
   ]
   assert.equal(
     report.patches.length,
     transitions.length,
-    'hosted switch mutation sequence is required',
+    'hosted control mutation sequence is required',
   )
   let state = preferences
   for (const [index, patch] of report.patches.entries()) {
@@ -107,21 +113,32 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
       { ...state, [field]: patch.after[field] },
       'PATCH changed hidden or unrelated values',
     )
-    assert.equal(field, transitions[index][0], 'hosted preflight only mutates switches')
-    assert.equal(patch.after[field], transitions[index][1], 'unexpected hosted switch value')
+    const [expectedField, expectedValue] = transitions[index]
+    assert.equal(field, expectedField, 'unexpected hosted preference mutation')
+    if (field === 'moderation_email_timezone') {
+      const timezone = patch.after[field]
+      assert.ok(
+        typeof timezone === 'string' &&
+          /^(?:UTC|[A-Za-z_+-]+(?:\/[A-Za-z0-9_+.-]+)+)$/u.test(timezone),
+        'selected timezone must be a named system zone',
+      )
+      new Intl.DateTimeFormat('en', { timeZone: timezone })
+    } else {
+      assert.deepEqual(patch.after[field], expectedValue, 'unexpected hosted preference value')
+    }
     state = patch.after
   }
   keys(
     report.controls,
-    ['engagement', 'moderation', 'scheduleVisible', 'ready'],
+    ['preferences', 'scheduleVisible', 'daysVisible', 'ready'],
     'applied controls',
   )
   assert.deepEqual(
     report.controls,
     {
-      engagement: state.is_engagement_emails_enabled,
-      moderation: state.is_moderation_emails_enabled,
+      preferences: state,
       scheduleVisible: true,
+      daysVisible: true,
       ready: true,
     },
     'controls must be applied and interactive after final activation',

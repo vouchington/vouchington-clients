@@ -18,8 +18,13 @@ export const inputs = {
 
 export function appReport() {
   const report = {
-    schemaVersion: 3,
-    controls: { engagement: false, moderation: true, scheduleVisible: true, ready: true },
+    schemaVersion: 4,
+    controls: {
+      preferences: null,
+      scheduleVisible: true,
+      daysVisible: true,
+      ready: true,
+    },
     notificationRouteActive: true,
     initialPreferences: structuredClone(inputs.preferences),
     patches: [],
@@ -29,6 +34,12 @@ export function appReport() {
   let state = structuredClone(inputs.preferences)
   for (const [field, value] of [
     ['is_engagement_emails_enabled', false],
+    ['news_digest_frequency', 'daily'],
+    ['community_digest_frequency', 'daily'],
+    ['moderation_email_cadence', 'selected_days'],
+    ['moderation_email_days_of_week', [1, 2, 3, 6]],
+    ['moderation_email_time_of_day', '10:00'],
+    ['moderation_email_timezone', 'Africa/Abidjan'],
     ['is_moderation_emails_enabled', false],
     ['is_moderation_emails_enabled', true],
   ]) {
@@ -36,6 +47,7 @@ export function appReport() {
     report.patches.push({ fields: [field], before: state, after })
     state = after
   }
+  report.controls.preferences = structuredClone(state)
   for (const activationId of [1, 2]) {
     report.activations.push({ activationId, canonicalPath: '/my/notification-settings' })
     report.accessibilityDispatches.push(

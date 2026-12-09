@@ -2,6 +2,7 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Settings;
 using Xunit;
 
@@ -9,6 +10,34 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class NotificationPreferencesViewTests
 {
+  [Fact]
+  public async Task ColdNotificationRouteLoadsPreferencesBeforeTheScrollHandlerAttaches()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application
+    {
+      Resources =
+      {
+        ["Headline"] = new Style(typeof(Label)),
+        ["Body"] = new Style(typeof(Label)),
+        ["Metadata"] = new Style(typeof(Label)),
+      },
+    };
+    var service = new SettingsService();
+    using var settings = new SettingsViewModel(service);
+    using var preferences = new NotificationPreferencesViewModel(service);
+    var page = new SettingsPage(settings);
+    Assert.Null(page.FindByName<ScrollView>("SettingsScroll").Handler);
+    var match = NativeDeepLinkResolver.Resolve("/my/notification-settings", new NavigationViewer(true, [])).Match;
+
+    await page.ApplyAppearingNotificationRouteForTestAsync(Assert.IsType<NativeRouteMatch>(match), preferences)
+        .WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+
+    Assert.True(page.NotificationSectionVisibleForTest);
+    Assert.True(Find<Switch>(page, "notification-engagement").IsToggled);
+    Assert.True(Find<Switch>(page, "notification-moderation").IsToggled);
+  }
+
   [Fact]
   public async Task RenderedModerationScheduleAppearsAndDisappearsAfterPreferenceMutations()
   {

@@ -8,14 +8,20 @@ import {
 export const notificationChecks = [
   'heading-exposed',
   'engagement-mutation-persisted',
+  'news-digest-mutation-persisted',
+  'community-digest-mutation-persisted',
+  'cadence-mutation-persisted',
+  'days-mutation-persisted',
+  'time-mutation-persisted',
+  'timezone-mutation-persisted',
   'moderation-visibility-and-hidden-preservation',
   'canonical-route-focus-and-announcement-dispatched',
 ]
 const context = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   platform: 'Mac Catalyst',
   runtime: 'Debug Mac2',
-  scope: 'issue-60-hosted-switches-and-accessibility-dispatch',
+  scope: 'issue-60-hosted-controls-and-accessibility-dispatch',
   manualAcceptanceRequired: true,
 }
 

@@ -111,7 +111,7 @@ function stagedSession() {
   const fixtureRoot = join(root, 'api-fixtures', 'v1')
   mkdirSync(join(fixtureRoot, 'responses'), { recursive: true })
   const fixtures = [
-    ['swift.my.identity.default', '/api/v1/my/identity', '{}'],
+    ['swift.my.identity.default', '/api/v1/my/identity', '{"identity":{"username":"alice"}}'],
     [
       'native.my.email-preferences.default',
       '/api/v1/my/email-preferences',
@@ -155,11 +155,12 @@ globalThis.fetch = async (url, options) => {
   let value = null
   if (path === '/status') value = { ready: true }
   else if (path === '/session') {
-    rootShell = payload.capabilities.alwaysMatch['appium:arguments'].includes('--ui-testing-root-shell-smoke')
+    rootShell = process.env.CATALYST_TEST_MODE === '--root-session'
     value = { sessionId: 'root-session' }
     if (!rootShell) writeFileSync(process.env.CATALYST_GUI_RESULT + '.app.json', JSON.stringify(notification.evidence))
   }
   else if (path.endsWith('/source')) value = '<root-session />'
+  else if (path.endsWith('/screenshot')) value = 'dGVzdC1pbWFnZQ=='
   else if (!rootShell && options.method !== 'DELETE') {
     const response = await notification.request(options.method, path.replace('/session/root-session/', '/session/native/'), payload)
     value = response.value
@@ -192,6 +193,7 @@ function runSession(fixture, mode, hidden, revision = nativeRevision, failNotifi
       CATALYST_APPIUM_PREFIX: join(fixture.root, 'appium'),
       CATALYST_GUI_RESULT: fixture.result,
       CATALYST_TEST_LOG: fixture.log,
+      CATALYST_TEST_MODE: mode,
       CATALYST_TEST_FAIL_NOTIFICATION: String(failNotification),
       CATALYST_NATIVE_REVISION: mode === '--root-session' ? '' : revision,
       ...(hidden ? { CATALYST_TEST_HIDDEN: hidden } : {}),
@@ -212,8 +214,8 @@ describe('Mac Catalyst session orchestration with external WebDriver protocol do
           assert.equal(existsSync(`${fixture.result}.app.json`), false)
         } else {
           validateNotificationEvidence(result, nativeRevision, producerCommit)
-          assert.equal(result.total, 4)
-          assert.equal(result.schemaVersion, 3)
+          assert.equal(result.total, 10)
+          assert.equal(result.schemaVersion, 4)
           assert.deepEqual(
             result.checks,
             notificationChecks.map(name => ({ name, status: 'passed' })),
@@ -227,7 +229,7 @@ describe('Mac Catalyst session orchestration with external WebDriver protocol do
         assert.equal(created.payload.capabilities.alwaysMatch['appium:noReset'], false)
         assert.equal(created.payload.capabilities.alwaysMatch['appium:skipAppKill'], false)
         assert.deepEqual(created.payload.capabilities.alwaysMatch['appium:arguments'], [
-          mode === '--root-session' ? '--ui-testing-root-shell-smoke' : '--ui-testing-launch-smoke',
+          '--ui-testing-root-shell-smoke',
         ])
         assert.ok(
           requests.some(
@@ -239,7 +241,11 @@ describe('Mac Catalyst session orchestration with external WebDriver protocol do
             requests
               .filter(request => request.payload?.script === 'macos: deepLink')
               .map(request => request.payload.args[0].url),
-            ['voucha://my/preferences', 'voucha://my/notification-settings'],
+            [
+              'voucha://my/notification-settings',
+              'voucha://my/preferences',
+              'voucha://my/notification-settings',
+            ],
           )
           assert.equal(requests.filter(request => request.path === '/session').length, 1)
         }
@@ -260,7 +266,7 @@ describe('Mac Catalyst session orchestration with external WebDriver protocol do
       )
       assert.equal(existsSync(fixture.result), false)
       const appReport = JSON.parse(readFileSync(`${fixture.result}.app.json`, 'utf8'))
-      assert.equal(new Set(appReport.patches.flatMap(patch => patch.fields)).size, 2)
+      assert.equal(new Set(appReport.patches.flatMap(patch => patch.fields)).size, 8)
       assert.equal(appReport.activations.length, 2)
       const requests = readFileSync(fixture.log, 'utf8')
         .trim()
@@ -297,6 +303,10 @@ describe('Mac Catalyst session orchestration with external WebDriver protocol do
       assert.equal(existsSync(fixture.result), false)
       assert.equal(existsSync(`${fixture.result}.app.json`), true)
       assert.equal(existsSync(join(fixture.root, 'source.xml')), false)
+      assert.equal(
+        readFileSync(join(fixture.root, 'notification-failure.png'), 'utf8'),
+        'test-image',
+      )
       const requests = readFileSync(fixture.log, 'utf8')
         .trim()
         .split('\n')
