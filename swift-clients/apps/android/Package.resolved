@@ -1,13 +1,13 @@
 {
-  "originHash" : "d8465c1b9f642f9178de2b5b41c2f2b34ecb38dd24a1c2803e74aefb7a8533ca",
+  "originHash" : "7d985d37e6ed9a6d250c94757b50db74660a875e1c3753789b9ecd3a01902c05",
   "pins" : [
     {
       "identity" : "skip",
       "kind" : "remoteSourceControl",
       "location" : "https://source.skip.tools/skip.git",
       "state" : {
-        "revision" : "2dfdf1e62fe9188ce7755eb8c8789a04408a870a",
-        "version" : "1.9.23"
+        "revision" : "e668a11c106a5707116e126922d4b23947dad005",
+        "version" : "1.9.24"
       }
     },
     {
