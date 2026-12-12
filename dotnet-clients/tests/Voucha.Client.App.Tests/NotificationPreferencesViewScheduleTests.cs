@@ -11,6 +11,29 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class NotificationPreferencesViewTests
 {
   [Fact]
+  public async Task SavingNewsDigestDoesNotRestoreTheOldPickerSelectionDuringEnablementRefresh()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application { Resources = { ["Headline"] = new Style(typeof(Label)), ["Body"] = new Style(typeof(Label)) } };
+    var service = new SettingsService();
+    using var model = new NotificationPreferencesViewModel(service);
+    var view = new NotificationPreferencesView { BindingContext = model };
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    view.SynchronizeControls();
+    var news = Find<Picker>(view, "notification-news-digest");
+    Assert.Equal("weekly", model.NewsDigestFrequency);
+    news.SelectedItem = model.DigestOptions.Single(option => option.Value == "daily");
+    var selections = new List<object?>();
+    news.SelectedIndexChanged += (_, _) => selections.Add(news.SelectedItem);
+    service.Preferences = service.Preferences with { NewsDigestFrequency = "daily" };
+
+    await model.SetNewsDigestAsync("daily", TestContext.Current.CancellationToken);
+
+    Assert.Empty(selections);
+    Assert.Equal("daily", Assert.IsType<SettingsOptionViewModel>(news.SelectedItem).Value);
+  }
+
+  [Fact]
   public async Task ColdNotificationRouteLoadsPreferencesBeforeTheScrollHandlerAttaches()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

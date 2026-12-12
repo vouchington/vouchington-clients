@@ -156,6 +156,13 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
   }
   private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
   {
+    // Pending mutations refresh enablement before applying the new value. Rebinding
+    // the pickers here would restore the previous selection inside the change event.
+    if (e.PropertyName == nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.IsDaysEnabled))
+    {
+      if (model is not null) SynchronizeDays(model);
+      return;
+    }
     if (e.PropertyName is nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.EngagementEmailsEnabled) or
         nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.ModerationEmailsEnabled) or
         nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.DigestOptions) or
@@ -165,7 +172,6 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
         nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.ModerationEmailCadence) or
         nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.ModerationEmailTimeOfDay) or
         nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.ModerationEmailTimezone) or
-        nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.IsDaysEnabled) or
         nameof(Voucha.Client.Core.Settings.NotificationPreferencesViewModel.ModerationEmailDaysOfWeek))
     {
       if (model is not null) SynchronizeControls();
