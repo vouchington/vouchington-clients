@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
-import { listenOnFetchSafeLoopback } from 'vouchington-tooling/integration-test-helpers'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
+import { runnerPortPolicy } from 'vouchington-tooling/runner-port-policy'
 import { captureSpawn } from './fixture-files.mjs'
 
 const clientsRepository = 'vouchington/vouchington-clients'
@@ -91,7 +92,11 @@ export async function startFakeGitHub() {
     response.statusCode = 404
     response.end(JSON.stringify({ message: 'unexpected route' }))
   })
-  const apiURL = await listenOnFetchSafeLoopback(server)
+  const apiURL = await listenOnFetchSafeLoopback(server, {
+    reservedRanges: [
+      { first: runnerPortPolicy.reservedPortStart, last: runnerPortPolicy.reservedPortEnd },
+    ],
+  })
   return {
     apiURL,
     close: () =>

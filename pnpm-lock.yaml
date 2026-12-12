@@ -11,6 +11,9 @@ importers:
       '@ast-grep/cli':
         specifier: 0.51.3
         version: 0.51.3
+      '@vouchington/utils':
+        specifier: 0.15.0
+        version: 0.15.0
       coverage-check:
         specifier: 0.18.1
         version: 0.18.1
@@ -1017,6 +1020,10 @@ packages:
   '@typescript/typescript6@6.0.2':
     resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
     hasBin: true
+
+  '@vouchington/utils@0.15.0':
+    resolution: {integrity: sha512-RYBaD4g2yK0asJZKhwy4CJ5Rh9CnvI1D+HWcje4oOr/dCIrCJIQYsMXUMJx5vThMV3X1ifu14iYLM4Q3yUDNOw==}
+    engines: {node: '>=24.0.0'}
 
   acorn-jsx-walk@2.0.0:
     resolution: {integrity: sha512-uuo6iJj4D4ygkdzd6jPtcxs8vZgDX9YFIkqczGImoypX2fQ4dVImmu3UzA4ynixCIMTrEOWW+95M2HuBaCEOVA==}
@@ -2748,6 +2755,8 @@ snapshots:
   '@typescript/typescript6@6.0.2':
     dependencies:
       '@typescript/old': typescript@6.0.3
+
+  '@vouchington/utils@0.15.0': {}
 
   acorn-jsx-walk@2.0.0: {}
 
