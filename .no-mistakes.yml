@@ -106,6 +106,8 @@ rules:
     scope: repository
     options:
       permanentPackages:
+        - name: '@vouchington/utils'
+          reason: First-party Fetch-safe loopback listeners for paired contract tests.
         - name: coverage-check
           reason: First-party native patch-coverage utility.
         - name: no-mistakes
@@ -207,6 +209,7 @@ rules:
       requireOpenPullRequestsLimit: true
       # First-party packages are also listed in the pnpm release-age policy above.
       allowedCooldownExcludes:
+        - '@vouchington/utils'
         - coverage-check
         - no-mistakes
         - no-mistakes-darwin-arm64

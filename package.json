@@ -49,6 +49,7 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
+    "@vouchington/utils": "0.15.0",
     "coverage-check": "0.18.1",
     "dependency-cruiser": "18.9.0",
     "husky": "9.1.7",
