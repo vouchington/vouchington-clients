@@ -11,24 +11,26 @@ Mac Catalyst shell jobs to succeed. A missing GUI prerequisite or skipped select
 runtime lane. The runner and fixture contracts are described in
 [native CI test placement](native-ci-test-placement.md).
 
-| Lane              | Current evidence                                                                     | Remaining acceptance owner                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Swift macOS       | Root shell, email OTP sign-in, selected video/podcast/posts navigation               | [#80](https://github.com/vouchington/vouchington-clients/issues/80), [#77](https://github.com/vouchington/vouchington-clients/issues/77) |
-| Swift iPhone      | Selected root/feed/sign-in simulator executions                                      | [#78](https://github.com/vouchington/vouchington-clients/issues/78), #77                                                                 |
-| Swift iPad        | Root-shell simulator execution                                                       | #78, #77                                                                                                                                 |
-| .NET Mac Catalyst | Running production shell through a Debug fixture seam; partial notification controls | [#60](https://github.com/vouchington/vouchington-clients/issues/60), #78                                                                 |
+| Lane              | Current evidence                                                             | Remaining acceptance owner                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Swift macOS       | Root shell, email OTP sign-in, selected video/podcast/posts navigation       | [#80](https://github.com/vouchington/vouchington-clients/issues/80), [#77](https://github.com/vouchington/vouchington-clients/issues/77) |
+| Swift iPhone      | Selected root/feed/sign-in simulator executions                              | [#78](https://github.com/vouchington/vouchington-clients/issues/78), #77                                                                 |
+| Swift iPad        | Root-shell simulator execution                                               | #78, #77                                                                                                                                 |
+| .NET Mac Catalyst | Production shell, all notification controls, focus and announcement dispatch | [#60](https://github.com/vouchington/vouchington-clients/issues/60) (VoiceOver observation), #78                                         |
 
 These lanes provide hosted runtime evidence. They do not establish physical-device behavior,
 signed production installation, store delivery, or notification permission/push delivery on a device.
 
 ## Catalyst partial-evidence gate
 
-The Catalyst GUI session records a named check only after its real Appium assertion succeeds:
-heading exposure, an engagement switch PATCH, moderation schedule visibility with hidden-value
-preservation, and canonical-route focus/announcement dispatch. Schema 3 identifies this as partial
-hosted switch evidence and requires `manualAcceptanceRequired: true`. Picker, time, weekday, and
-VoiceOver interaction acceptance remains a [#60 manual blocker](catalyst-notification-acceptance.md).
-Totals are derived from the named checks rather than a handwritten success count.
+Mac2 drives both switches, the news, community, cadence and timezone pickers, the weekday
+buttons and the time control. It verifies that edits persist across navigation and that hiding
+the schedule preserves its values. The [evidence validator](../../scripts/catalyst-notification-evidence.mjs)
+defines the schema and the required `notificationChecks`.
+
+The lane verifies heading exposure and focus and announcement dispatch on each notification
+route activation. Only [VoiceOver observation](catalyst-notification-acceptance.md) remains
+manual for #60. A person must confirm where focus lands and what VoiceOver finishes speaking.
 
 CI validates the exact current check set, successful outcomes, evidence schema, platform and scope,
 and the verified native revision and pinned producer commit. Missing, duplicate, unexpected,

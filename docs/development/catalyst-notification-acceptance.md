@@ -25,10 +25,12 @@ the controls and their ancestors.
 ## Hosted evidence gate
 
 The Debug-only app audit writes `result.json.app.json` beside the Mac2 result. CI independently
-validates both reports against the native revision and the pinned producer inputs. Schema 4 names
-ten checks under `issue-60-hosted-controls-and-accessibility-dispatch` and requires
-`manualAcceptanceRequired: true` for remaining assistive-technology acceptance. Missing prerequisites,
-wrong values, duplicate PATCHes or announcements, and deadline overruns fail the existing lane.
+validates both reports against the native revision and the pinned producer inputs. The
+[evidence validator](../../scripts/catalyst-notification-evidence.mjs) defines the schema version
+and scope in `context` and lists the required checks in `notificationChecks`. Manual acceptance
+remains necessary because dispatch alone cannot establish VoiceOver focus or speech completion.
+Missing prerequisites, wrong values, duplicate PATCHes or announcements, and deadline overruns
+fail the lane.
 
 In [run 46828667714](https://github.com/vouchington/vouchington-clients/actions/runs/46828667714),
 scrolling the news-digest wheel saved the selection while the sheet was still open. XCTest located
@@ -36,8 +38,11 @@ Done, then timed out resolving the button for the click. On Mac Catalyst, the fo
 pickers now use MAUI's `WhenFinished` update mode to keep scrolling from triggering saves. The
 driver resolves the wheel and the first matching Done button, requires zero new PATCHes before
 clicking Done, and waits for the persisted PATCH and settled controls before the next gesture.
-The session keeps the 140-second total and the existing three-minute workflow step limit. The
-mutation phase has a 100-second cap to cover the added controls within that total.
+
+The [Mac2 session driver](../../dotnet-clients/tooling/catalyst-gui-notification-session.mjs)
+sets the overall deadline with `timeoutMs` and caps the mutation phase with `beginPhase('mutations', …)`.
+The [`dotnet-catalyst-gui` job](../../.github/workflows/native-dotnet-apps.yml) sets `timeout-minutes`
+on the step that launches both sessions.
 
 ## Local verification
 
