@@ -149,7 +149,14 @@ export async function assertNotificationControls(request, sessionId, options = {
     assert.equal(state[fieldNames.time], '09:00', 'fixture must start at 09:00')
     await mutate('time', '10:00', async () => {
       await execute('click', { x: rect.x + 12, y: rect.y + rect.height / 2 })
-      await execute('keys', { keys: ['XCUIKeyboardKeyUpArrow', 'XCUIKeyboardKeyReturn'] })
+      await options.captureTimeEditor?.()
+      const wheel = await findOnce('XCUIElementTypePickerWheel', null, 'class name')
+      if (wheel) {
+        await execute('scroll', { elementId: wheel, deltaX: 0, deltaY: -32 })
+        await execute('keys', { keys: ['XCUIKeyboardKeyEscape'] })
+      } else {
+        await execute('keys', { keys: ['1', '0', 'XCUIKeyboardKeyReturn'] })
+      }
     })
     await waitControls()
   }

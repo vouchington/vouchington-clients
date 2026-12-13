@@ -177,13 +177,13 @@ async function writePageSource(request, sessionId) {
   }
 }
 
-async function writeNotificationScreenshot(sessionId, resultPath) {
+async function writeNotificationScreenshot(sessionId, resultPath, name = 'notification-failure.png') {
   try {
     const { value } = await request('GET', `/session/${sessionId}/screenshot`, undefined, {
       signal: AbortSignal.timeout(2_000),
     })
     if (typeof value === 'string' && value.length > 0)
-      writeFileSync(join(dirname(resultPath), 'notification-failure.png'), Buffer.from(value, 'base64'))
+      writeFileSync(join(dirname(resultPath), name), Buffer.from(value, 'base64'))
   } catch {
     // The screenshot is best-effort; keep the original gesture failure.
   }
@@ -195,7 +195,10 @@ async function session(rootShell = false) {
   rmSync(resultPath, { force: true })
   const appEvidencePath = `${resultPath}.app.json`
   rmSync(appEvidencePath, { force: true })
-  if (!rootShell) rmSync(join(dirname(resultPath), 'notification-failure.png'), { force: true })
+  if (!rootShell) {
+    for (const name of ['notification-failure.png', 'notification-time-editor.png'])
+      rmSync(join(dirname(resultPath), name), { force: true })
+  }
   const { commit } = JSON.parse(readFileSync('contracts/vouchington.json', 'utf8'))
   const nativeRevision = process.env.CATALYST_NATIVE_REVISION
   const appPath = process.env.CATALYST_APP_PATH
@@ -239,6 +242,7 @@ async function session(rootShell = false) {
         const inputs = notificationInputs(process.env.VOUCHA_CONTRACT_ROOT)
         const { identity } = JSON.parse(readFileSync(sharedIdentityFixture(process.env.VOUCHA_CONTRACT_ROOT), 'utf8'))
         checks = await assertNotificationControls(request, sessionId, {
+          captureTimeEditor: () => writeNotificationScreenshot(sessionId, resultPath, 'notification-time-editor.png'),
           readEvidence: () => JSON.parse(readFileSync(appEvidencePath, 'utf8')),
           expectedAnnouncement: inputs.announcement,
           username: identity?.username,

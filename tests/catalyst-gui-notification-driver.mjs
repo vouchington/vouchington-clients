@@ -106,6 +106,12 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (fault.stale && path.endsWith('/click')) throw new Error('stale element reference')
     if (path === '/element') {
       assert.equal(method, 'POST')
+      if (editor?.control === 'hours') {
+        assert.deepEqual(body, { using: 'class name', value: 'XCUIElementTypePickerWheel' })
+        return fault.timeWheel
+          ? { value: { ELEMENT: 'hour-wheel' } }
+          : { value: { error: 'no such element', message: 'inline editor' } }
+      }
       if (editor) {
         assert.ok(Object.hasOwn(pickers, editor.control))
         if (!editor.scrolled) {
@@ -181,6 +187,11 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (path === '/execute/sync') {
       const args = body.args[0]
       if (body.script === 'macos: scroll') {
+        if (editor?.control === 'hours') {
+          assert.deepEqual(args, { elementId: 'hour-wheel', deltaX: 0, deltaY: -32 })
+          editor.scrolled = true
+          return { value: null }
+        }
         assert.ok(Object.hasOwn(pickers, editor?.control))
         assert.deepEqual(args, {
           elementId: 'picker-wheel',
@@ -199,7 +210,10 @@ export function nativeSession(fault = {}, fixture = {}) {
       }
       if (body.script === 'macos: keys') {
         assert.equal(editor?.control, 'hours')
-        assert.deepEqual(args.keys, ['XCUIKeyboardKeyUpArrow', 'XCUIKeyboardKeyReturn'])
+        assert.deepEqual(
+          args.keys,
+          editor.scrolled ? ['XCUIKeyboardKeyEscape'] : ['1', '0', 'XCUIKeyboardKeyReturn'],
+        )
         persist('moderation_email_time_of_day', '10:00')
         editor = null
         return { value: null }
