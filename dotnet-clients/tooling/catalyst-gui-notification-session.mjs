@@ -143,10 +143,12 @@ export async function assertNotificationControls(request, sessionId, options = {
   }
   const changeTime = async () => {
     const time = await find('notification-time')
-    const hours = await find("amType == 'XCUIElementTypeTextField' AND label MATCHES[c] 'hours?'", time, 'predicate string')
+    // Catalyst exposes a single inline time editor. The pinned English fixture
+    // renders the hour at the leading edge, before the minutes and AM/PM.
+    const rect = await command('GET', path(time, 'rect'))
     assert.equal(state[fieldNames.time], '09:00', 'fixture must start at 09:00')
     await mutate('time', '10:00', async () => {
-      await click(hours)
+      await execute('click', { x: rect.x + 12, y: rect.y + rect.height / 2 })
       await execute('keys', { keys: ['XCUIKeyboardKeyUpArrow', 'XCUIKeyboardKeyReturn'] })
     })
     await waitControls()

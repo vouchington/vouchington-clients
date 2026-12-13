@@ -148,13 +148,6 @@ export function nativeSession(fault = {}, fixture = {}) {
       assert.equal(evidence.controls.ready, true, 'no native snapshots during transitions')
       assert.equal(editor, null, 'no additional snapshots while an editor is open')
       if (command === 'element') {
-        if (controls.get(id) === 'notification-time') {
-          assert.equal(body.using, 'predicate string')
-          assert.match(body.value, /XCUIElementTypeTextField.*hours/u)
-          controls.clear()
-          controls.set('hours', 'hours')
-          return { value: { ELEMENT: 'hours' } }
-        }
         assert.equal(id, 'section-' + sectionGeneration, 'refresh scope after route transitions')
         assert.equal(body.using, 'accessibility id')
         if (body.value === 'notification-moderation-schedule')
@@ -165,6 +158,12 @@ export function nativeSession(fault = {}, fixture = {}) {
       }
       const control = controls.get(id)
       assert.ok(control, 'never reuse a descendant across mutation or layout changes')
+      if (control === 'notification-time') {
+        assert.equal(command, 'rect')
+        controls.clear()
+        editor = { control }
+        return { value: { x: 35, y: 460, width: 900, height: 24 } }
+      }
       assert.equal(command, 'click')
       controls.clear()
       if (Object.hasOwn(switches, control)) {
@@ -174,10 +173,7 @@ export function nativeSession(fault = {}, fixture = {}) {
         assert.equal(evidence.controls.daysVisible, true)
         persist('moderation_email_days_of_week', [...state.moderation_email_days_of_week, 6])
       } else {
-        assert.ok(
-          control === 'hours' || Object.hasOwn(pickers, control),
-          'unexpected clicked control',
-        )
+        assert.ok(Object.hasOwn(pickers, control), 'unexpected clicked control')
         editor = { control, scrolled: false }
       }
       return { value: null }
@@ -193,6 +189,12 @@ export function nativeSession(fault = {}, fixture = {}) {
         })
         editor.scrolled = true
         if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
+        return { value: null }
+      }
+      if (body.script === 'macos: click') {
+        assert.equal(editor?.control, 'notification-time')
+        assert.deepEqual(args, { x: 47, y: 472 })
+        editor = { control: 'hours' }
         return { value: null }
       }
       if (body.script === 'macos: keys') {
