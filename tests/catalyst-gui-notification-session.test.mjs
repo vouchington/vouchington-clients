@@ -6,12 +6,6 @@ import { nativeSession } from './catalyst-gui-notification-driver.mjs'
 import { validateNotificationAppEvidence } from '../scripts/catalyst-notification-app-evidence.mjs'
 
 describe('notification Mac2 native gestures and persisted acceptance', () => {
-  it('scrolls the native hour wheel when the editor exposes one', async () => {
-    const session = nativeSession({ timeWheel: true })
-    await session.run()
-    assert.ok(session.calls.some(call => call.body?.args?.[0]?.elementId === 'hour-wheel'))
-  })
-
   it('drives all eight controls and audits each exact PATCH', async () => {
     const session = nativeSession()
     const checks = await session.run()
@@ -60,11 +54,7 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
   it('queries the native wheel and Done button once per sheet', async () => {
     const session = nativeSession()
     await session.run()
-    const wheels = session.calls.filter(
-      (call, index) =>
-        call.body?.value === 'XCUIElementTypePickerWheel' &&
-        session.calls[index - 1].body?.script !== 'macos: click',
-    )
+    const wheels = session.calls.filter(call => call.body?.value === 'XCUIElementTypePickerWheel')
     assert.equal(wheels.length, 4)
     for (const wheel of wheels) {
       const next = session.calls.indexOf(wheel) + 1
@@ -295,8 +285,7 @@ it('waits for initial route, delayed applied controls, and return readiness befo
     [
       'auth-session-label',
       'notification-preferences-section',
-      ...Array.from({ length: 4 }, (_, index) => [
-        ...(index === 3 ? ['XCUIElementTypePickerWheel'] : []),
+      ...Array.from({ length: 4 }, () => [
         'XCUIElementTypePickerWheel',
         "amType == 'XCUIElementTypeButton' AND label == 'Done'",
       ]).flat(),
@@ -345,5 +334,5 @@ it('finishes within the shared session budget at the observed 2.6-second native 
   assert.equal(checks.length, 10)
   assert.equal(session.evidence.patches.length, 9)
   assert.ok(clock < 140_000)
-  assert.ok(session.calls.length <= 47)
+  assert.ok(session.calls.length <= 46)
 })

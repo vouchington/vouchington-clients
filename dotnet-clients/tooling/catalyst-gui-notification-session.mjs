@@ -147,16 +147,10 @@ export async function assertNotificationControls(request, sessionId, options = {
     // renders the hour at the leading edge, before the minutes and AM/PM.
     const rect = await command('GET', path(time, 'rect'))
     assert.equal(state[fieldNames.time], '09:00', 'fixture must start at 09:00')
-    await mutate('time', '10:00', async () => {
+    await mutate('time', '08:00', async () => {
       await execute('click', { x: rect.x + 12, y: rect.y + rect.height / 2 })
-      await options.captureTimeEditor?.()
-      const wheel = await findOnce('XCUIElementTypePickerWheel', null, 'class name')
-      if (wheel) {
-        await execute('scroll', { elementId: wheel, deltaX: 0, deltaY: -32 })
-        await execute('keys', { keys: ['XCUIKeyboardKeyEscape'] })
-      } else {
-        await execute('keys', { keys: ['1', '0', 'XCUIKeyboardKeyReturn'] })
-      }
+      // The native editor commits each digit immediately. Use one digit for one PATCH.
+      await execute('keys', { keys: ['8'] })
     })
     await waitControls()
   }
