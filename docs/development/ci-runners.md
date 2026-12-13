@@ -27,7 +27,8 @@ required Xcode version is unavailable. A missing toolchain must not turn an unru
 separate required job with a 10-minute limit. It does not add steps to the MAUI smoke job.
 
 Do not add `self-hosted`, other `windows-*`, or unlisted `ubuntu-*` / `macos-*` labels. The three
-Windows jobs run only for their relevant source/toolchain changes; Windows app packaging and signing remain out of scope.
+Windows jobs are routed by changed paths before merge and always run on pushes to `main`.
+Windows app packaging and signing remain out of scope.
 
 Hosted VMs are single-job and discarded after the run. Jobs check out the revision they execute and
 must not run persistent-workspace cleanup, restore a trusted base only to wipe the disk, or isolate

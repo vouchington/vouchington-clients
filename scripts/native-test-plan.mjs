@@ -4,11 +4,17 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 function usable(plan) {
+  const accounted = new Set()
+  for (const { test_file, reasons } of plan.selected_tests ?? []) {
+    accounted.add(test_file)
+    for (const reason of reasons ?? []) accounted.add(reason.changed_file)
+  }
   return (
     plan.fallback_triggered === false &&
     plan.warnings?.length === 0 &&
     plan.changed_files?.length > 0 &&
-    plan.selected_tests?.length > 0
+    plan.selected_tests?.length > 0 &&
+    plan.changed_files.every(file => accounted.has(file) || file.startsWith('docs/'))
   )
 }
 
@@ -35,8 +41,7 @@ export function testFilter(plan, framework, scope, read = file => readFileSync(f
       ? /\bfunc\s+test|:\s*(?:XCTest\.)?XCTestCase\b/u
       : /\[(?:\w+\.)*\w*(?:Fact|Theory|Test)\b/u
     if (!identifiers.some(name => name.endsWith('Tests')) && !hasTest.test(source)) {
-      // Sampling also picks non-test support files. A changed or impacted helper is uncertain.
-      if (reasons?.length && reasons.every(r => r.changed_file === '*sample*')) continue
+      if (swift && reasons?.length && !plan.changed_files.includes(file)) continue
       return ''
     }
     if (!identifiers.length || identifiers.some(name => !/^[A-Za-z_]\w*$/u.test(name))) return ''
@@ -94,7 +99,11 @@ export function select(env, plan = planRange, commonBase = mainBase, read) {
       const combined = plan(env, base)
       if (!usable(combined) || !usable(entry)) return ''
       return testFilter(
-        { ...entry, selected_tests: [...entry.selected_tests, ...combined.selected_tests] },
+        {
+          ...entry,
+          changed_files: [...entry.changed_files, ...combined.changed_files],
+          selected_tests: [...entry.selected_tests, ...combined.selected_tests],
+        },
         FRAMEWORK,
         SCOPE,
         read,

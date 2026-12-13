@@ -4,11 +4,12 @@ import { test } from 'node:test'
 import { select, testFilter } from '../scripts/native-test-plan.mjs'
 import { nativeJobBlock } from './native-workflows.mjs'
 
+const reasons = [{ changed_file: 'source' }]
 const plan = {
   changed_files: ['source'],
   fallback_triggered: false,
   warnings: [],
-  selected_tests: [{ test_file: 'Tests/Suite.swift' }],
+  selected_tests: [{ test_file: 'Tests/Suite.swift', reasons }],
 }
 const swift = (changes, source = 'final class FeedTests: XCTestCase {}') =>
   testFilter({ ...plan, ...changes }, 'swift', 'Tests', () => source)
@@ -30,7 +31,7 @@ test('filters XCTest classes and extensions, including multiple declarations per
 test('forms a VSTest disjunction of class names', () => {
   assert.equal(
     testFilter(
-      { ...plan, selected_tests: [{ test_file: 'Tests/Suite.cs' }] },
+      { ...plan, selected_tests: [{ test_file: 'Tests/Suite.cs', reasons }] },
       'dotnet',
       'Tests',
       () =>
@@ -40,13 +41,47 @@ test('forms a VSTest disjunction of class names', () => {
   )
 })
 
+test('an untraced XAML change alongside a traced view model requires the full suite', () => {
+  const source = 'Core/FeedViewModel.cs'
+  assert.equal(
+    testFilter(
+      {
+        ...plan,
+        changed_files: [source, 'App/ImportExportPage.xaml'],
+        selected_tests: [{ test_file: 'Tests/FeedTests.cs', reasons: [{ changed_file: source }] }],
+      },
+      'dotnet',
+      'Tests',
+      () => 'class FeedTests {}',
+    ),
+    '',
+  )
+})
+
+test('only unchanged Swift helpers may be skipped alongside a test', () => {
+  const helper = 'Tests/StoryFixture.swift'
+  const filter = changed_files =>
+    testFilter(
+      {
+        ...plan,
+        changed_files,
+        selected_tests: [...plan.selected_tests, { test_file: helper, reasons }],
+      },
+      'swift',
+      'Tests',
+      file => (file === helper ? 'struct StoryFixture {}' : 'class FeedTests {}'),
+    )
+  assert.equal(filter(['source']), '[.](FeedTests)/')
+  assert.equal(filter(['source', helper]), '')
+})
+
 test('uncertain plans leave the original suite intact', () => {
   for (const changes of [
     { fallback_triggered: true },
     { warnings: ['partial'] },
     { changed_files: [] },
     { selected_tests: [] },
-    { selected_tests: [{ test_file: 'Tests/../Other.swift' }] },
+    { selected_tests: [{ test_file: 'Tests/../Other.swift', reasons }] },
   ]) {
     assert.equal(swift(changes), '')
   }
@@ -101,8 +136,9 @@ test('keeps the event base and honors a contract change earlier in the queue', (
     '',
   )
   assert.deepEqual(calls, [env.BASE_SHA, main])
+  assert.equal(run({ ...plan, changed_files: ['source', 'untraced'] }), '')
   assert.equal(
-    run({ ...plan, selected_tests: [{ test_file: 'Tests/Earlier.swift' }] }),
+    run({ ...plan, selected_tests: [{ test_file: 'Tests/Earlier.swift', reasons }] }),
     '[.](EntryTests|EarlierTests)/',
   )
 })
