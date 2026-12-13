@@ -84,12 +84,13 @@ public sealed class ReportJudgementPendingPageTests
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
 
-    Buttons(page, "Re-run judgement").First().SendClicked();
+    var clickFinished = ClickAndWaitForRenderAsync(Buttons(page, "Re-run judgement").First());
     await service.DetailRequested.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
     typeof(ModerationReportsPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
         .Invoke(page, null);
     service.ReleaseDetail();
-    await PageTestWait.WaitUntilAsync(() => !model.IsQueueMutationRunning);
+    await clickFinished.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+    Assert.False(model.IsQueueMutationRunning);
 
     Assert.True(model.IsJudgementPending(service.ReportId));
     Assert.Null(model.CurrentJudgement(service.ReportId));
@@ -113,21 +114,12 @@ public sealed class ReportJudgementPendingPageTests
     foreach (var key in UiMessageKey.All)
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
-    var rerun = Buttons(page, "Re-run judgement").First();
-    var clickFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-    // The click handler re-enables the original button after its final render.
-    rerun.PropertyChanged += (_, args) =>
-    {
-      if (args.PropertyName == nameof(rerun.IsEnabled) && rerun.IsEnabled)
-        clickFinished.TrySetResult();
-    };
-
-    rerun.SendClicked();
+    var clickFinished = ClickAndWaitForRenderAsync(Buttons(page, "Re-run judgement").First());
     await service.AdmissionRequested.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
     typeof(ModerationReportsPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
         .Invoke(page, null);
     service.ReleaseAdmission();
-    await clickFinished.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+    await clickFinished.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
 
     Assert.True(model.IsJudgementPending(service.ReportId));
     Assert.Equal(0, service.Reads);
@@ -137,6 +129,20 @@ public sealed class ReportJudgementPendingPageTests
     await PageTestWait.WaitUntilAsync(() => !model.IsJudgementPending(service.ReportId));
     Assert.Equal(1, service.Posts);
     Assert.Equal(1, service.Reads);
+  }
+
+  private static Task ClickAndWaitForRenderAsync(Button rerun)
+  {
+    var clickFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    // The click handler re-enables the original button after its final render.
+    rerun.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(rerun.IsEnabled) && rerun.IsEnabled)
+        clickFinished.TrySetResult();
+    };
+
+    rerun.SendClicked();
+    return clickFinished.Task;
   }
 
   private static IEnumerable<Button> Buttons(Page page, string text) =>
