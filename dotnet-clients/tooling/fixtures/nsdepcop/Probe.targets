@@ -1,0 +1,11 @@
+<Project>
+  <Target Name="ProbeHttpRules" DependsOnTargets="BuildCoreHttpChildAnalyzer">
+    <ItemGroup>
+      <_ProbeAnalyzer Include="@(Analyzer)" Condition="'%(Filename)' == 'NsDepCop.Analyzer' or '%(Filename)' == 'DotNet.Glob' or ('$(ProbeProject)' == 'Core' and '%(Filename)' == 'CoreHttpChildAnalyzer')" />
+    </ItemGroup>
+    <Csc Sources="$(MSBuildThisFileDirectory)Dependencies.cs" TargetType="Library"
+         References="@(ReferencePath)" NoStandardLib="true" Analyzers="@(_ProbeAnalyzer)"
+         AdditionalFiles="$(MSBuildProjectDirectory)/../Voucha.Client.$(ProbeProject)/config.nsdepcop"
+         OutputAssembly="$(IntermediateOutputPath)Probe$(ProbeProject).dll" />
+  </Target>
+</Project>

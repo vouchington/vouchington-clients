@@ -69,7 +69,13 @@ build.
 
 Core and App builds run NsDepCop to keep HTTP request types in the API and MCP transport
 namespaces. The file-specific exceptions in [.editorconfig](.editorconfig) explain where
-platform wiring or transport code needs them. ReferenceTrimmer checks those two projects'
+platform wiring or transport code needs them. Core checks HTTP child namespaces with
+[CoreHttpChildAnalyzer](tooling/CoreHttpChildAnalyzer.cs) because NsDepCop gives a wildcard
+denial priority over the Api and Agent exceptions. The build harness checks both policies. Run
+`mise exec -- ./dotnet-clients/tooling/harness.sh --exec bash tooling/fixtures/nsdepcop/check.sh`
+after restore to check the fixture separately.
+
+ReferenceTrimmer checks those two projects'
 dependency declarations. The repository's ast-grep scan checks explicit `ApiRequest` construction
 and target-typed variable initializers, including same-file aliases. It also checks API path
 literals and fixture declarations in production source.

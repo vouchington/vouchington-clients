@@ -20,6 +20,7 @@ describe('Windows MAUI compile routing', () => {
       'dotnet-clients/src/Voucha.Client.Core/Chat/ChatConversationViewModel.cs',
       'dotnet-clients/src/Voucha.Client.App/Platforms/Windows/App.xaml.cs',
       'dotnet-clients/Directory.Build.targets',
+      'dotnet-clients/tooling/CoreHttpChildAnalyzer.cs',
       'global.json',
       '.mise.toml',
       'dotnet-clients/NuGet.config',
