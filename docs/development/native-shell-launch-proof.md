@@ -31,16 +31,15 @@ marker; this change retains that assertion and adds a visible, hittable control.
 - iPhone and iPad use actual Simulator app launches followed by the Xcode UI-test target. Each
   dedicated root execution must report exactly one passed case, zero failures, and zero skips.
   Failure diagnostics and `.xcresult` artifacts remain available.
-- Catalyst retains its GUI console preflight and Debug fixture transport. `--root-session` starts
-  the production DI-created `AppShell` without the notification-navigation override. Mac2 must
-  find the session heading, email input, and send-code action displayed; the action must also be
-  enabled. A separately launched `--session` retains the notification interaction checks owned by
-  [#60](https://github.com/vouchington/vouchington-clients/issues/60).
-- Catalyst writes `root-result.json` and `result.json` separately. The root result must contain
-  three passed runtime control checks, zero failed checks, and zero skips. The notification result
-  retains the [partial-evidence gate](native-shell-notification-evidence.md#catalyst-partial-evidence-gate):
-  four named successful checks, the exact evidence schema and scope, and matching native and pinned
-  producer revisions. These are Mac2 assertions, not XCTest case counts or full notification parity.
+- Both Catalyst Mac2 sessions start the production DI-created `AppShell` with Debug fixtures
+  and no notification-navigation override. After GUI console preflight, `--root-session` verifies
+  that the session heading, email input and send-code action are visible and the action is enabled.
+  The independent `--session` waits for the fixture identity in Session, then opens notification
+  settings through the platform deep link.
+- Catalyst writes `root-result.json` and `result.json` separately. All root control checks must pass.
+  The notification result must pass every [`notificationChecks` entry](../../scripts/catalyst-notification-evidence.mjs)
+  and satisfy the [partial-evidence gate](native-shell-notification-evidence.md#catalyst-partial-evidence-gate)
+  for schema, scope and native and producer revisions.
   Any launch, visibility, or result-validation failure fails the required job; a build or mocked
   protocol test cannot produce a native launch pass.
 - Appium requests a fresh app launch and termination on session deletion, so the root argument

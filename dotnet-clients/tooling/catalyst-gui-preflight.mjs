@@ -8,7 +8,7 @@ import { assertRootShellControls } from './catalyst-gui-root-session.mjs'
 import { notificationEvidence } from '../../scripts/catalyst-notification-evidence.mjs'
 import { notificationInputs, notificationLocalizationFile, validateNotificationAppEvidence } from '../../scripts/catalyst-notification-app-evidence.mjs'
 
-const launchArgument = '--ui-testing-launch-smoke'
+const launchArgument = '--ui-testing-root-shell-smoke'
 const bundleId = 'ai.voucha.dotnet'
 const appiumPort = 4723
 const requiredFixtures = [
@@ -177,12 +177,25 @@ async function writePageSource(request, sessionId) {
   }
 }
 
+async function writeNotificationScreenshot(sessionId, resultPath) {
+  try {
+    const { value } = await request('GET', `/session/${sessionId}/screenshot`, undefined, {
+      signal: AbortSignal.timeout(2_000),
+    })
+    if (typeof value === 'string' && value.length > 0)
+      writeFileSync(join(dirname(resultPath), 'notification-failure.png'), Buffer.from(value, 'base64'))
+  } catch {
+    // The screenshot is best-effort; keep the original gesture failure.
+  }
+}
+
 async function session(rootShell = false) {
   const resultPath = process.env.CATALYST_GUI_RESULT
   if (!resultPath) throw new Error('CATALYST_GUI_RESULT is required')
   rmSync(resultPath, { force: true })
   const appEvidencePath = `${resultPath}.app.json`
   rmSync(appEvidencePath, { force: true })
+  if (!rootShell) rmSync(join(dirname(resultPath), 'notification-failure.png'), { force: true })
   const { commit } = JSON.parse(readFileSync('contracts/vouchington.json', 'utf8'))
   const nativeRevision = process.env.CATALYST_NATIVE_REVISION
   const appPath = process.env.CATALYST_APP_PATH
@@ -207,7 +220,7 @@ async function session(rootShell = false) {
           'appium:appPath': appPath,
           'appium:noReset': false,
           'appium:skipAppKill': false,
-          'appium:arguments': [rootShell ? '--ui-testing-root-shell-smoke' : launchArgument],
+          'appium:arguments': [launchArgument],
           'appium:environment': {
             VOUCHA_CONTRACT_ROOT: process.env.VOUCHA_CONTRACT_ROOT,
             CATALYST_GUI_RESULT: process.env.CATALYST_GUI_RESULT,
@@ -224,15 +237,18 @@ async function session(rootShell = false) {
       if (rootShell) await assertRootShellControls(request, sessionId)
       else {
         const inputs = notificationInputs(process.env.VOUCHA_CONTRACT_ROOT)
+        const { identity } = JSON.parse(readFileSync(sharedIdentityFixture(process.env.VOUCHA_CONTRACT_ROOT), 'utf8'))
         checks = await assertNotificationControls(request, sessionId, {
           readEvidence: () => JSON.parse(readFileSync(appEvidencePath, 'utf8')),
           expectedAnnouncement: inputs.announcement,
+          username: identity?.username,
           bundleId,
         })
         validateNotificationAppEvidence(JSON.parse(readFileSync(appEvidencePath, 'utf8')), inputs)
       }
     } catch (error) {
       if (rootShell) await writePageSource(request, sessionId)
+      else await writeNotificationScreenshot(sessionId, resultPath)
       throw error
     }
     const result = rootShell

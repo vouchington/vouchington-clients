@@ -8,6 +8,11 @@ public partial class SettingsPage
   {
     try
     {
+#if MACCATALYST
+      // Let UIKit finish committing Done before a save disables the active picker.
+      if (e.Field is "news" or "community" or "cadence" or "timezone")
+        await Task.Yield();
+#endif
       switch (e.Field)
       {
         case "engagement": await notificationPreferences.SetEngagementEmailsAsync((bool)e.Value!); break;
