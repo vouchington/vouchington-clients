@@ -224,7 +224,7 @@ A failed shard uploads its own `ios-launch-diagnostics` or `ipad-launch-diagnost
 by run, attempt, group, and shard through the `ios-launch-diagnostics` action. A final step shuts the
 Simulator down.
 
-The Mac Catalyst GUI preflight is a separate `macos-latest` job with a 15-minute limit. It builds
+The Mac Catalyst GUI preflight is a separate `macos-latest` job. It builds
 the Debug MAUI app and runs independent root and notification sessions through pinned Appium Mac2.
 Both sessions use `--ui-testing-root-shell-smoke` and the canonical fixture transport. The
 notification session waits for the fixture identity and opens `/my/notification-settings` through
@@ -232,6 +232,12 @@ the platform deep-link handler. The [notification acceptance guide](catalyst-not
 lists the required control, persistence, and accessibility assertions. CI checks named evidence
 against the verified native revision and producer pin. A separate session covers email sign-in and
 News. The Debug fixture transport is compiled out of Release.
+
+The [workflow](../../.github/workflows/native-dotnet-apps.yml) gives the root and notification
+sessions five minutes because Appium lookups accumulate across all eight controls. Hosted runs
+after [#839](https://github.com/vouchington/vouchington-clients/pull/839) took 69–180 seconds.
+On December 13, 2026 (UTC), [run 49069173092](https://github.com/vouchington/vouchington-clients/actions/runs/49069173092/job/150938986629)
+hit the step limit at 192 seconds while Mac2 was still finding the heading on return to Settings.
 
 Run `pnpm test` when changing native workflow routing or selected app tests. The quality command
 and native test planners do not execute the Node contract assertions that check those selectors,

@@ -239,7 +239,7 @@ it('never schedules a negative delay after an evidence read crosses its poll dea
 
 for (const [phase, matches, duration] of [
   ['readiness', call => call.url.endsWith('/element'), 75_001],
-  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 100_001],
+  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 130_001],
   ['departure', call => call.body?.args?.[0]?.url === 'voucha://my/preferences', 10_001],
   [
     'return',
@@ -310,13 +310,13 @@ it('does not send another gesture while persisted controls still reject events',
   assert.equal(session.calls.filter(call => call.url.endsWith('/click')).length, 1)
 })
 
-it('finishes within the shared session budget at the observed 2.6-second native call cost', async () => {
+it('finishes within the shared session budget at the observed 3-second native call cost', async () => {
   const session = nativeSession()
   let clock = 0
   const checks = await assertNotificationControls(
     async (...args) => {
       const result = await session.request(...args)
-      clock += 2600
+      clock += 3000
       return result
     },
     'native',
@@ -333,6 +333,6 @@ it('finishes within the shared session budget at the observed 2.6-second native 
   )
   assert.equal(checks.length, 10)
   assert.equal(session.evidence.patches.length, 9)
-  assert.ok(clock < 140_000)
+  assert.ok(clock < 170_000)
   assert.ok(session.calls.length <= 46)
 })

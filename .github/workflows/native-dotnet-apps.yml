@@ -279,7 +279,7 @@ jobs:
     name: Mac Catalyst GUI preflight
     if: ${{ inputs.docs-only != 'true' }}
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       actions: read
       contents: read
@@ -403,7 +403,7 @@ jobs:
             exit 1
           fi
       - name: Launch the root shell and notification settings sessions
-        timeout-minutes: 3
+        timeout-minutes: 5
         working-directory: candidate-clients
         env:
           CATALYST_APPIUM_PREFIX: ${{ runner.temp }}/catalyst-appium

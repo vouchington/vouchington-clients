@@ -86,7 +86,9 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
   it('keeps Catalyst flow evidence separate and requires its strict validator', () => {
     const job = nativeJobBlock('dotnet-catalyst-gui')
     const flow = stepBlock(job, 'Exercise Catalyst email sign-in and News controls')
-    assert.match(job, /\n    timeout-minutes: 15\n/u)
+    assert.match(job, /\n    timeout-minutes: 30\n/u)
+    const launch = stepBlock(job, 'Launch the root shell and notification settings sessions')
+    assert.ok(launch.includes('timeout-minutes: 5\n'))
     assert.match(flow, /timeout-minutes: 5\n/u)
     assert.match(flow, /Contents\/Resources\/auth-news-contract/u)
     assert.match(flow, /catalyst-gui-auth-news\.mjs --stage-fixture "\$staged"/u)
