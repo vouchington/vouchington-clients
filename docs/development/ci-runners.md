@@ -86,8 +86,7 @@ only then runs mise-action. mise-action finds the binary, checks it against the 
 without the network, and skips the download. Only a `push` to `main` saves the cache, keyed on the mise
 version, `runner.os` and `runner.arch`; pull requests and merge groups restore only. Tool installs stay
 uncached (`cache: false`). To bump mise, change the version in all three. The first `main` push per
-runner OS and architecture refills the cache, and the `build-swift-android` warm marker hashes the
-action, so that push rebuilds instead of skipping. Until then a key miss downloads as before. There are
+runner OS and architecture refills the cache. Until then a key miss downloads as before. There are
 no retries.
 
 ## pnpm
@@ -155,7 +154,7 @@ Reported task and category durations may overlap and are not a critical-path sum
 
 The Ubuntu test-library job shares the Linux SDK and NDK download key with `build-android-core`,
 which warms it on main. The pinned Swift container resolves the frozen Android package and runs
-the same test-library phase. No extra test-library job runs on main.
+the same test-library phase. The job runs on main even on a cache hit.
 
 The macOS Android archive and Gradle caches restore by pinned input keys on every run. Gradle's
 task-output build cache is separate from its user home: local builds use the canonical Darwin
