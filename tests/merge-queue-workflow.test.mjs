@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import {
@@ -80,6 +81,19 @@ describe('merge queue CI (#705)', () => {
   it('reads github.event.before only where a main push supplies it', () => {
     const users = jobs.filter(name => jobBlock(native, name).includes('github.event.before'))
     assert.deepEqual(users, ['produce', 'verify'])
+  })
+
+  it('verifies the standalone reporter before running it without checkout', async () => {
+    const job = jobBlockOf('report-main-failure')
+    const script = await readFile(new URL('../scripts/report-main-failure.mjs', import.meta.url))
+    const digest = createHash('sha256').update(script).digest('hex')
+    assert.ok(!job.includes('actions/checkout'))
+    assert.ok(job.includes(`REPORTER_SHA256: ${digest}`))
+    const verify = job.indexOf(
+      'echo "$REPORTER_SHA256  scripts/report-main-failure.mjs" | sha256sum --check',
+    )
+    assert.ok(verify >= 0)
+    assert.ok(job.indexOf('run: node scripts/report-main-failure.mjs') > verify)
   })
 
   it('runs every native suite on main, including cached builds', () => {

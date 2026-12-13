@@ -765,10 +765,21 @@ jobs:
     permissions:
       issues: write
     steps:
-      - name: Open a regression issue for the full run
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Fetch and verify the standalone reporter
+        env:
+          REPORTER_SHA256: 5da571f98aecb8346d5ccaef1f40eb8ea4024429bbfc11f07493d21f9ced4d2b
+        run: |
+          set -euo pipefail
+          mkdir -p scripts
+          curl --fail --silent --show-error --output scripts/report-main-failure.mjs \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/scripts/report-main-failure.mjs"
+          echo "$REPORTER_SHA256  scripts/report-main-failure.mjs" | sha256sum --check
+      - name: Report the full run failure
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Native full suite failed on main at $GITHUB_SHA" \
-            --body "Investigate [run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Check the range since the last green main run for missed tests and add a planner regression case if confirmed."
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/report-main-failure.mjs
