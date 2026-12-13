@@ -22,21 +22,23 @@ export function testFilter(plan, framework, scope, read = file => readFileSync(f
     if (!resolve(file).startsWith(resolve(scope) + '/') || !file.endsWith(swift ? '.swift' : '.cs'))
       return ''
     const source = read(file)
+    // Include every class in a test file, including nonstandard names alongside *Tests.
+    // Extra helper names are harmless. Never narrow on a helper alone.
     const declarations = swift
-      ? /\b(?:class|extension)\s+([A-Za-z_]\w*Tests)\b/gu
-      : /\bclass\s+([A-Za-z_]\w*Tests)\b/gu
-    const matches = [...source.matchAll(declarations)]
-    if (!matches.length) {
+      ? /\b(?:class|extension)\s+(?!\[|func\b|var\b)([^\s:{<]+)/gu
+      : /\bclass\s+([^\s:{<(]+)/gu
+    const identifiers = [...source.matchAll(declarations)].map(match => match[1])
+    if (swift && /@(?:Suite|Test)\b/u.test(source)) return ''
+    const hasTest = swift
+      ? /\bfunc\s+test|:\s*(?:XCTest\.)?XCTestCase\b/u
+      : /\[(?:\w+\.)*\w*(?:Fact|Theory|Test)\b/u
+    if (!identifiers.some(name => name.endsWith('Tests')) && !hasTest.test(source)) {
       // Sampling also picks non-test support files. A changed or impacted helper is uncertain.
-      if (
-        reasons?.length &&
-        reasons.every(r => r.changed_file === '*sample*') &&
-        !/\bfunc\s+test|@Test|\[(?:Fact|Theory|Test)/u.test(source)
-      )
-        continue
+      if (reasons?.length && reasons.every(r => r.changed_file === '*sample*')) continue
       return ''
     }
-    for (const [, name] of matches) names.add(name)
+    if (!identifiers.length || identifiers.some(name => !/^[A-Za-z_]\w*$/u.test(name))) return ''
+    for (const name of identifiers) names.add(name)
   }
   if (!names.size) return ''
   const filter = swift

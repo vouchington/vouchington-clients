@@ -15,12 +15,12 @@ const swift = (changes, source = 'final class FeedTests: XCTestCase {}') =>
 
 test('filters XCTest classes and extensions, including multiple declarations per file', () => {
   const pattern = new RegExp(
-    swift({}, 'extension FeedTests {}\nfinal class NewsTests: XCTestCase {}'),
+    swift({}, 'extension FeedTests {}\nfinal class NewsSpecs: XCTestCase {}'),
     'u',
   )
   assert.ok(pattern.test('VouchaCoreTests.FeedTests/testFeed'))
-  assert.ok(pattern.test('VouchaUITests.NewsTests/testNews'))
-  assert.ok(!pattern.test('VouchaUITests.OtherNewsTests/testNews'))
+  assert.ok(pattern.test('VouchaUITests.NewsSpecs/testNews'))
+  assert.ok(!pattern.test('VouchaUITests.OtherNewsSpecs/testNews'))
 })
 
 test('forms a VSTest disjunction of class names', () => {
@@ -29,9 +29,9 @@ test('forms a VSTest disjunction of class names', () => {
       { ...plan, selected_tests: [{ test_file: 'Tests/Suite.cs' }] },
       'dotnet',
       'Tests',
-      () => 'public sealed class ATests {}\npublic partial class BTests {}',
+      () => 'public sealed class ATests {}\npublic partial class BSpecs {}',
     ),
-    'FullyQualifiedName~.ATests.|FullyQualifiedName~.BTests.',
+    'FullyQualifiedName~.ATests.|FullyQualifiedName~.BSpecs.',
   )
 })
 
@@ -46,6 +46,8 @@ test('uncertain plans leave the original suite intact', () => {
     assert.equal(swift(changes), '')
   }
   assert.equal(swift({}, 'struct Helper {}'), '')
+  assert.equal(swift({}, 'class FeedTests {} class Café: XCTestCase {}'), '')
+  assert.equal(swift({}, 'class FeedTests {} @Test func feed() {}'), '')
   assert.equal(swift({}, '@Suite struct Other {}'), '')
 })
 
