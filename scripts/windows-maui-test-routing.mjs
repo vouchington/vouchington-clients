@@ -19,6 +19,7 @@ const windowsMauiPaths = [
   'dotnet-clients/Directory.Packages.props',
   'dotnet-clients/NuGet.config',
   'dotnet-clients/src/',
+  'dotnet-clients/tooling/CoreHttpChildAnalyzer.cs',
   'dotnet-clients/tooling/restore-locks.sh',
   'scripts/changed-file-route.mjs',
   'scripts/windows-maui-test-routing.mjs',
