@@ -26,8 +26,8 @@ This workspace contains the .NET client stack for Voucha. The product target is 
 - Deep linking: `voucha` protocol activation on Windows and Mac Catalyst, with MAUI lifecycle hooks and an app-shell coordinator that selects existing native targets or opens Session for login links.
 - Post compose: native signed-in post/community-post creation for discussions, reviews, data points, links, articles, and blogs. CAPTCHA-gated submissions open the shared MAUI Turnstile challenge and send the resulting token; local development can opt into omitting it with `VOUCHA_POST_COMPOSE_CAPTCHA_BYPASS=true`, which only succeeds against backends already configured with `SKIP_CAPTCHA_VERIFICATION=true`.
 - CI: portable restore/build/test plus Core changed-line coverage at 80% on Linux, rendered
-  MAUI page tests plus a Mac Catalyst smoke build on macOS, and changed-file-routed Windows image
-  decoder tests. Do not run `Voucha.DotNet.sln` on macOS.
+  MAUI page tests plus a Mac Catalyst smoke build on macOS, and Windows image decoder tests
+  (path-routed before merge, always run on a `main` push). Do not run `Voucha.DotNet.sln` on macOS.
   App coverage is explicitly exempt because the platform app shell is not instrumentable by
   Coverlet. See [native CI test placement](../docs/development/native-ci-test-placement.md).
 - Local models: Windows uses the Windows system language model through the Windows App SDK, while
@@ -163,7 +163,7 @@ Unlike ordinary development, this lock boundary uses a fresh job-scoped SDK root
 exact `sdk.version` declared in the repository-root `global.json`; this prevents `latestFeature` from selecting a newer SDK
 left by an earlier job on a persistent runner.
 
-Windows packaging can be built locally on Windows. CI compiles the actual Windows MAUI app on `windows-latest` for relevant source and toolchain changes, without packaging or signing. The same runner compiles and reads the pinned Windows App SDK 1.8 language-model WinMD when that surface probe changes. That probe does not generate text. Mac Catalyst remains the rendered App test host.
+Windows packaging can be built locally on Windows. CI compiles the actual Windows MAUI app on `windows-latest` without packaging or signing. The same runner compiles and reads the pinned Windows App SDK 1.8 language-model WinMD. Both are path-routed before merge and always run on a `main` push. That probe does not generate text. Mac Catalyst remains the rendered App test host.
 
 ## Structure
 
