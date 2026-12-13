@@ -10,11 +10,7 @@ extension NativeRouteSurfaceViewModel {
         case .fediverseInstances:
             return try await loadFediverseInstanceRows(client: client)
         case .communitiesBrowse:
-            let response: NativeGenericListResponse = try await client.send(Endpoint(
-                .GET,
-                path: "/api/v1/communities",
-                queryItems: [URLQueryItem(name: "limit", value: "25")]
-            ))
+            let response: NativeGenericListResponse = try await client.nativeCommunities(limit: 25)
             return response.results.map {
                 let community = response.hydratedEntity(for: $0)
                 return row(

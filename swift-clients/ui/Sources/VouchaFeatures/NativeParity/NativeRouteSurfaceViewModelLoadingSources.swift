@@ -21,13 +21,7 @@ extension NativeRouteSurfaceViewModel {
             return sourceRows(from: response.results)
         }
 
-        let response: NativeRssFeedsPageResponse = try await client.send(
-            Endpoint(
-                .GET,
-                path: "/api/v1/rss-feeds",
-                queryItems: [.init(name: "limit", value: "8"), .init(name: "sort", value: "trending")]
-            )
-        )
+        let response: NativeRssFeedsPageResponse = try await client.nativeTrendingRssFeeds(limit: 8)
         return sourceRows(from: response.results)
     }
 

@@ -35,7 +35,7 @@ extension NativeRouteSurfaceViewModel {
         case "/reports":
             return try await loadModerationCountRows(
                 client: client,
-                path: "/api/v1/reports",
+                route: .reports,
                 title: .nativeSwiftRouteSurfaceReports,
                 icon: "flag"
             )
@@ -106,21 +106,21 @@ extension NativeRouteSurfaceViewModel {
         case _ where path.contains("warnings"):
             try await loadModerationCountRows(
                 client: client,
-                path: "/api/v1/my/warnings",
+                route: .warnings,
                 title: .nativeSwiftRouteSurfaceWarnings,
                 icon: "exclamationmark.triangle"
             )
         case _ where path.contains("bans"):
             try await loadModerationCountRows(
                 client: client,
-                path: "/api/v1/my/bans",
+                route: .bans,
                 title: .nativeSwiftCommunitiesBans,
                 icon: "hand.raised"
             )
         case _ where path.contains("removed-posts"):
             try await loadModerationCountRows(
                 client: client,
-                path: "/api/v1/my/removed-posts",
+                route: .removedPosts,
                 title: .nativeSwiftRouteSurfaceRemovedPosts,
                 icon: "trash"
             )
@@ -160,13 +160,11 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadModerationCountRows(
         client: APIClient,
-        path: String,
+        route: NativeModerationCountRoute,
         title: UiMessageKey,
         icon: String
     ) async throws -> [NativeRouteDestinationRow] {
-        let response: NativeListResponse = try await client.send(Endpoint(.GET, path: path, queryItems: [
-            URLQueryItem(name: "limit", value: "25")
-        ]))
+        let response: NativeListResponse = try await client.nativeModerationCount(route)
         return [row(icon, appText(title), countText(response.results.count, item: "item"))]
     }
 }

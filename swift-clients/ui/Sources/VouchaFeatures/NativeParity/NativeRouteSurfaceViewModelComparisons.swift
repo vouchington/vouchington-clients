@@ -56,13 +56,7 @@ struct NativeHostnameCompareResponse: Decodable {
 
 extension NativeRouteSurfaceViewModel {
     func loadTopicCompareRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
-        let bootstrap: NativeTopicsBootstrapResponse = try await client.send(
-            Endpoint(
-                .GET,
-                path: "/api/v1/topics",
-                queryItems: [.init(name: "limit", value: "2"), .init(name: "sort", value: "hot")]
-            )
-        )
+        let bootstrap: NativeTopicsBootstrapResponse = try await client.nativeTopicBootstrap(limit: 2, sort: "hot")
         guard bootstrap.results.count >= 2 else { return rows }
 
         let topicIds = bootstrap.results.prefix(2).map(\.id)
@@ -75,13 +69,7 @@ extension NativeRouteSurfaceViewModel {
 
     func loadTopicCompareRows(client: APIClient, slugs: [String]) async throws -> [NativeRouteDestinationRow] {
         guard slugs.count == 2 else { return rows }
-        let compare: NativeTopicCompareResponse = try await client.send(
-            Endpoint(
-                .GET,
-                path: "/api/v1/topics/compare",
-                queryItems: [.init(name: "slugs", value: slugs.joined(separator: ","))]
-            )
-        )
+        let compare: NativeTopicCompareResponse = try await client.nativeCompareTopics(slugs: slugs)
         let topics = compare.topics.values
         guard let comparedFirst = topics.first(where: { $0.slug == slugs[0] }),
               let comparedSecond = topics.first(where: { $0.slug == slugs[1] }) else { return rows }
@@ -124,13 +112,7 @@ extension NativeRouteSurfaceViewModel {
             }
         }.prefix(10)
         guard !uniqueIds.isEmpty else { return rows }
-        let compare: NativeHostnameCompareResponse = try await client.send(
-            Endpoint(
-                .GET,
-                path: "/api/v1/hostnames/compare",
-                queryItems: [.init(name: "ids", value: uniqueIds.joined(separator: ","))]
-            )
-        )
+        let compare: NativeHostnameCompareResponse = try await client.nativeCompareHostnames(ids: Array(uniqueIds))
         let hostnames = uniqueIds.compactMap { id in
             compare.hostnames[id] ?? compare.hostnames.values.first { $0.hostname == id }
         }
