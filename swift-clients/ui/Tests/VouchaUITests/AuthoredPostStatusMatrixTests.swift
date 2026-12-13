@@ -3,6 +3,7 @@ import ViewInspector
 import VouchaAPI
 import VouchaDesignSystem
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor

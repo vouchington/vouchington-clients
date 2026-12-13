@@ -58,7 +58,7 @@ public actor MemberMCPOAuthDiscovery {
     }
 
     public func discover() async throws -> MemberMCPOAuthMetadata {
-        let resource = siteOrigin.appendingPathComponent("api/v1/mcp")
+        let resource = MemberMCPClient.resourceURL(siteOrigin: siteOrigin)
         let url = siteOrigin.appendingPathComponent(".well-known/oauth-protected-resource/api/v1/mcp")
         let protected: MCPResourceMetadataDocument = try await read(url)
         guard protected.resource == resource, protected.authorizationServers.count == 1,

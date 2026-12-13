@@ -1,7 +1,7 @@
-import Foundation
-import VouchaFeatures
-
 #if DEBUG
+    import Foundation
+    import VouchaFeatures
+
     enum NotificationSettingsUITestingHooks {
         static let activated = Notification.Name("notification-settings-ui-testing-activated")
 

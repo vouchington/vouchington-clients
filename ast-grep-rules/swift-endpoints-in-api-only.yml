@@ -11,9 +11,6 @@ ignores:
   - "swift-clients/apps/shared-app/AppNotificationSettingsUITesting.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/FeedFlowUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/SignInUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPNetworkService.swift" # baseline: Legacy browser grant setup builds the OAuth client and MCP resource URLs until #842.
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPRemoteGrantCleanup.swift" # baseline: Legacy grant revocation builds the OAuth client and MCP resource URLs until #842.
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeChatMCPSessionBoundService.swift" # baseline: Session-bound MCP setup builds the resource URL until #842.
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelBookmarkPageLoading.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelComparisons.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).
   - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteSurfaceViewModelLoadingBookmarks.swift" # baseline: Existing first-party route owned by the feature until typed APIClient migration (#823).

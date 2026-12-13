@@ -1,5 +1,6 @@
 @testable import VouchaAPI
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class GrowthMetricsDecodingTests: XCTestCase {

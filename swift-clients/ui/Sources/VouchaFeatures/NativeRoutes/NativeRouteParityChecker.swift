@@ -32,10 +32,6 @@ public struct NativeRouteParityChecker: Sendable {
         return destination
     }
 
-    public func isMapped(_ webPath: String) -> Bool {
-        destinationIdentifier(for: webPath) != nil
-    }
-
     private func matchingRoute(for webPath: String) -> (entry: NativeRouteCatalogEntry, match: NativeRouteMatch)? {
         for entry in entries {
             if let match = entry.match(webPath) {

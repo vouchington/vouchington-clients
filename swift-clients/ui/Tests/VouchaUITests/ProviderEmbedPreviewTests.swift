@@ -2,6 +2,7 @@ import SwiftUI
 import ViewInspector
 @testable import VouchaDesignSystem
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 extension ProviderEmbedPlayerSheet: PopupPresenter {
