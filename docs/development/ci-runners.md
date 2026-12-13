@@ -71,10 +71,13 @@ uses the PR number or ref. Only pull requests cancel in progress. Main has one a
 one pending slot. A newer push can replace the pending run, so investigate the range since
 the last green main run.
 
-If the aggregate or DTO check fails on main, a separate job with Issues write permission opens
-a regression issue linking the run. Check for an omitted class, reproduce against the verified
-range and add a regression test for any confirmed selection gap. The issue job runs no checkout
-or candidate code. See [native test selection](native-ci-test-placement-routing.md#native-test-selection).
+If the aggregate or DTO check fails on main, a separate job with Issues write permission comments
+on the open GitHub Actions regression report or opens one if none matches. Each report links to
+the failing run attempt. Check for an omitted class, reproduce against the verified range and add
+a regression test for any confirmed selection gap. The job skips checkout and fetches only
+`scripts/report-main-failure.mjs`. It verifies the file against the workflow’s pinned SHA-256
+before execution. When changing the script, update `REPORTER_SHA256` in the workflow.
+See [native test selection](native-ci-test-placement-routing.md#native-test-selection).
 
 ## mise binary cache
 

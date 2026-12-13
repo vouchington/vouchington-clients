@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import {
@@ -90,6 +91,19 @@ describe('merge queue CI (#705)', () => {
     assert.deepEqual(users, ['produce', 'verify', 'build-swift-android'])
   })
 
+  it('verifies the standalone reporter before running it without checkout', async () => {
+    const job = jobBlockOf('report-main-failure')
+    const script = await readFile(new URL('../scripts/report-main-failure.mjs', import.meta.url))
+    const digest = createHash('sha256').update(script).digest('hex')
+    assert.ok(!job.includes('actions/checkout'))
+    assert.ok(job.includes(`REPORTER_SHA256: ${digest}`))
+    const verify = job.indexOf(
+      'echo "$REPORTER_SHA256  scripts/report-main-failure.mjs" | sha256sum --check',
+    )
+    assert.ok(verify >= 0)
+    assert.ok(job.indexOf('run: node scripts/report-main-failure.mjs') > verify)
+  })
+
   it('runs every native suite on main, including cached builds', () => {
     for (const job of jobs.filter(name => name !== 'report-main-failure')) {
       assert.doesNotMatch(header(job), /github.event_name (?:!= 'push'|== 'merge_group')/u, job)
@@ -97,9 +111,6 @@ describe('merge queue CI (#705)', () => {
     assert.doesNotMatch(allNative, /steps.warm|warm-only|github.event_name != 'push'/u)
     assert.match(native, /group: native-contract-tests-.*github.ref/u)
     assert.match(header('report-main-failure'), /failure\(\).*github.event_name == 'push'/u)
-    assert.ok(
-      jobBlockOf('report-main-failure').includes('run: node scripts/report-main-failure.mjs'),
-    )
   })
 
   it('runs test steps on pushes', () => {
