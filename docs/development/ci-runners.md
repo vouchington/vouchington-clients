@@ -8,8 +8,9 @@ the closed allowlist:
 - `ubuntu-latest` is used for Linux work that needs Docker, a tool container, or a full GitHub
   Ubuntu image.
 - `macos-latest` is used for macOS native build, test, and dead-code checks.
-- `windows-latest` runs changed-file-routed .NET `BitmapDecoder` tests, the pinned Windows App SDK
-  language-model surface probe, and the actual Windows MAUI app compile check. These exercise
+- `windows-latest` runs .NET `BitmapDecoder` tests, the pinned Windows App SDK language-model
+  surface probe, and the actual Windows MAUI app compile check: path-routed on pull requests and
+  merge groups, and always on a `main` push. These exercise
   Windows-only source and WinUI. The surface probe reads restored package metadata and compiles the
   projected admission APIs. It does not generate with the language model.
 

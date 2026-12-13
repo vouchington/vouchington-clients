@@ -267,16 +267,17 @@ Portable .NET tests must not run on macOS. HttpClient and the Core suite do not 
 this repository. Coverage and DTO parity are Linux-only extras on the same job, not a reason to
 keep a second OS.
 
-The Windows decoder test is a separate, changed-file-routed test project that links only the
-Windows image decoder helper. It runs when the helper, its consumer/tests, pinned SDK or package
-graph, and its CI routing/policy change. It does not build or test the full MAUI Windows app.
+The Windows decoder test is a separate test project that links only the Windows image decoder
+helper. Before merge it runs when the helper, its consumer/tests, pinned SDK or package graph, and
+its CI routing/policy change; it always runs on a `main` push. It does not build or test the full
+MAUI Windows app.
 The isolated mise SDK does not install workloads, while the repository's `global.json` pins a
 workload manifest version. This workload-free project passes `MSBuildEnableWorkloadResolver=false`
 only to its locked restore and test commands so MSBuild does not fail while probing absent
 workload manifests; the Windows target and WinRT decoder tests still compile and run.
 
-The Windows language-model surface probe is a separate changed-file-routed test project. It
-restores the same `Microsoft.WindowsAppSDK` 1.8.260710003 pin as the app, compiles projection
+The Windows language-model surface probe is a separate test project, path-routed before merge
+like the decoder test and always run on a `main` push. It restores the same `Microsoft.WindowsAppSDK` 1.8.260710003 pin as the app, compiles projection
 bindings for `GetUsablePromptLength`, `CreateContext`, `GenerateResponseAsync`, and
 `LanguageModelOptions`, and reads the restored `Microsoft.WindowsAppSDK.AI` 1.8.79 WinMD. The
 hosted job records prompt-length admission and the absence of an answer-token reservation member.
@@ -298,13 +299,15 @@ filter) unless the new OS compiles different source or links a different network
 
 See [CI runners](ci-runners.md) for the hosted label allowlist.
 
-The Windows MAUI app compiles on `windows-latest` when .NET source, dependency or toolchain files change. This checks the actual `#if WINDOWS` and WinUI build graph; portable Core tests remain Linux-only. It uses committed Windows RID locks and the mise-managed SDK/workload set, with signing and packaging disabled. It always runs on a main push.
+The Windows MAUI app compiles on `windows-latest`. Before merge it runs when .NET source, dependency or toolchain files change; it always runs on a `main` push. This checks the actual `#if WINDOWS` and WinUI build graph; portable Core tests remain Linux-only. It uses committed Windows RID locks and the mise-managed SDK/workload set, with signing and packaging disabled.
 
 The Windows image preview, MAUI, and language-model surface routes share
 `scripts/changed-file-route.mjs`. A pull request routes on its verified
 `base_sha..revision_sha` range; a merge group routes on `merge-base(origin/main, head)..head`, the
-same whole-ref range as the docs-only route below. On every event, a diff that cannot be computed
-(a missing base or a refused fetch) runs the Windows job instead of failing `verify`.
+same whole-ref range as the docs-only route below. A push sets all three routes to `true` without
+computing a diff (the `verify` job outputs in `.github/workflows/native-contract-tests.yml`). On a
+pull request or merge group, a diff that cannot be computed (a missing base or a refused fetch)
+runs the Windows job instead of failing `verify`.
 
 ## Group routing
 
