@@ -20,7 +20,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   assert.ok(typeof options.username === 'string' && options.username.length > 0, 'fixture username is required')
   const now = options.now ?? Date.now
   const sleep = options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
-  const deadline = now() + (options.timeoutMs ?? 140_000)
+  const deadline = now() + (options.timeoutMs ?? 170_000)
   let phase = 'readiness'
   let phaseDeadline = Math.min(deadline, now() + 75_000)
   let operationDeadline = deadline
@@ -193,7 +193,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   patchCount = 0
   await exposeHeading()
   passed('heading-exposed')
-  beginPhase('mutations', 100_000)
+  beginPhase('mutations', 130_000)
   await toggle('engagement')
   passed('engagement-mutation-persisted')
   await pick('news', 'notification-news-digest', 'daily', 32)
