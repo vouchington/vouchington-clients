@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { testFilter } from '../scripts/native-test-plan.mjs'
+import { select, testFilter } from '../scripts/native-test-plan.mjs'
 import { nativeJobBlock } from './native-workflows.mjs'
 
 const plan = {
@@ -67,4 +67,35 @@ test('plans only on PRs and queue candidates and passes filters as data', () => 
       /uses: .\/.github\/actions\/native-test-plan[\s\S]*base-sha: .*base-sha[\s\S]*head-sha: .*revision-sha[\s\S]*NATIVE_TEST_FILTER/u,
     )
   }
+})
+
+test('keeps the event base and honors a contract change earlier in the queue', () => {
+  const env = {
+    GITHUB_EVENT_NAME: 'merge_group',
+    BASE_SHA: 'b'.repeat(40),
+    HEAD_SHA: 'c'.repeat(40),
+    FRAMEWORK: 'swift',
+    SCOPE: 'Tests',
+  }
+  const main = 'a'.repeat(40)
+  const calls = []
+  const run = combined =>
+    select(
+      env,
+      (_, base) => {
+        calls.push(base)
+        return base === main ? combined : plan
+      },
+      () => main,
+      file => (file.includes('Earlier') ? 'class EarlierTests {}' : 'class EntryTests {}'),
+    )
+  assert.equal(
+    run({ ...plan, changed_files: ['contracts/vouchington.json'], fallback_triggered: true }),
+    '',
+  )
+  assert.deepEqual(calls, [env.BASE_SHA, main])
+  assert.equal(
+    run({ ...plan, selected_tests: [{ test_file: 'Tests/Earlier.swift' }] }),
+    '[.](EntryTests|EarlierTests)/',
+  )
 })

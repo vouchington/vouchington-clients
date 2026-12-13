@@ -3,16 +3,19 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+function usable(plan) {
+  return (
+    plan.fallback_triggered === false &&
+    plan.warnings?.length === 0 &&
+    plan.changed_files?.length > 0 &&
+    plan.selected_tests?.length > 0
+  )
+}
+
 // The planner's execution_targets can cover the entire project even for a small file plan.
 // Only pass identifiers to the runner. Never execute commands from the plan.
 export function testFilter(plan, framework, scope, read = file => readFileSync(file, 'utf8')) {
-  if (
-    plan.fallback_triggered !== false ||
-    plan.warnings?.length !== 0 ||
-    !plan.changed_files?.length ||
-    !plan.selected_tests?.length
-  )
-    return ''
+  if (!usable(plan)) return ''
   const swift = framework === 'swift'
   const names = new Set()
   for (const { test_file: file, reasons } of plan.selected_tests) {
@@ -42,7 +45,7 @@ export function testFilter(plan, framework, scope, read = file => readFileSync(f
   return filter.length <= 16000 ? filter : ''
 }
 
-function select({ FRAMEWORK, SCOPE, BASE_SHA, HEAD_SHA }) {
+function planRange({ FRAMEWORK, SCOPE, HEAD_SHA }, base) {
   const output = execFileSync(
     'pnpm',
     [
@@ -53,7 +56,7 @@ function select({ FRAMEWORK, SCOPE, BASE_SHA, HEAD_SHA }) {
       FRAMEWORK,
       '--json',
       '--base',
-      BASE_SHA,
+      base,
       '--head',
       HEAD_SHA,
       '--include-glob',
@@ -65,7 +68,33 @@ function select({ FRAMEWORK, SCOPE, BASE_SHA, HEAD_SHA }) {
     ],
     { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 26 },
   )
-  return testFilter(JSON.parse(output), FRAMEWORK, SCOPE)
+  return JSON.parse(output)
+}
+
+function mainBase(head) {
+  return execFileSync('git', ['merge-base', 'origin/main', head], { encoding: 'utf8' }).trim()
+}
+
+// The event base can itself be a queue commit. Retain the per-entry selection and
+// include everything selected for the combination, including earlier full-suite triggers.
+export function select(env, plan = planRange, commonBase = mainBase, read) {
+  const { FRAMEWORK, SCOPE, BASE_SHA, HEAD_SHA, GITHUB_EVENT_NAME } = env
+  const entry = plan(env, BASE_SHA)
+  if (GITHUB_EVENT_NAME === 'merge_group') {
+    const base = commonBase(HEAD_SHA)
+    if (!/^[a-f0-9]{40}$/u.test(base)) return ''
+    if (base !== BASE_SHA) {
+      const combined = plan(env, base)
+      if (!usable(combined) || !usable(entry)) return ''
+      return testFilter(
+        { ...entry, selected_tests: [...entry.selected_tests, ...combined.selected_tests] },
+        FRAMEWORK,
+        SCOPE,
+        read,
+      )
+    }
+  }
+  return testFilter(entry, FRAMEWORK, SCOPE, read)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

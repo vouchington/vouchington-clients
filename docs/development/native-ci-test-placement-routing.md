@@ -11,7 +11,9 @@ On PRs and merge groups, `.github/actions/native-test-plan` runs the pinned
 `no-mistakes tests plan swift` or `dotnet` in the prepared candidate. It uses the same planner
 as `pnpm run test:plan:swift` and `test:plan:dotnet`, requesting scoped JSON instead of commands.
 The range starts at the verified PR base or `merge_group.base_sha` and ends at the tested merge
-revision. Main skips planning and runs every suite.
+revision. When earlier queued entries separate that base from the common ancestor with
+`origin/main`, the job also plans the entire combination and unions the selections. A fallback
+in either range runs the full suite. Main skips planning and runs every suite.
 
 The planner can emit a package or project command for a small file selection.
 `scripts/native-test-plan.mjs` reads the selected files to build XCTest class filters for
