@@ -1,5 +1,10 @@
 # Native Ci Test Placement Routing
 
+The `Tests` gate follows the reusable workflows across runner changes. The Linux import check
+and macOS production scan remain in `swift-periphery`. In `android`, the Linux test-library
+build and the macOS host tests and app build must all pass before the cookie proof can succeed.
+The existing route outputs still control when either group can be skipped.
+
 ## Shadow test planning on pull requests
 
 Pull request runs also compute `no-mistakes tests plan` for the PR diff and compare it with the

@@ -261,5 +261,6 @@ if [[ "$phase" == test-libs || "$phase" == all ]]; then
 
   skip android test \
     --package-path "$ANDROID_PACKAGE_DIR" \
+    --arch aarch64 \
     --build-test-libs "$TEST_LIBRARIES_DIR"
 fi

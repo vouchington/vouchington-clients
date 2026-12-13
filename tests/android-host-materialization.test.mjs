@@ -92,10 +92,13 @@ test('native test-library CI retains cross-compilation without APK or emulator s
     .split('  test-swift-android-libs:\n')[1]
     .split('  test-swift-android-host:\n')[0]
   assert.doesNotMatch(libs, /Resolve Java|Setup Android SDK|select-xcode/u)
-  assert.match(libs, /setup-mise-toolchain[\s\S]*tool: swift/u)
-  assert.match(libs, /prepare-android-archives/u)
-  assert.match(libs, /VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST: '1'/u)
-  assert.match(libs, /ANDROID_BUILD_PHASE: test-libs/u)
+  assert.match(libs, /build-android-core\.sh --test-libs/u)
+  const script = await readFile(
+    new URL('swift-clients/tooling/build-android-core.sh', repository),
+    'utf8',
+  )
+  assert.match(script, /resolve --force-resolved-versions/u)
+  assert.match(script, /VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST=1 .*--phase test-libs/u)
 })
 
 test('host and library shards skip Node dependencies while preserving contract identity', async () => {
@@ -112,7 +115,7 @@ test('host and library shards skip Node dependencies while preserving contract i
     assert.match(job, /producer-run-attempt:.*inputs\.contract-run-attempt/u)
     assert.match(job, /producer-run-id:.*github\.run_id/u)
     assert.match(job, /skip-candidate-install: true/u)
-    assert.match(job, /--force-resolved-versions/u)
+    if (name === 'test-swift-android-host') assert.match(job, /--force-resolved-versions/u)
     assert.doesNotMatch(job, /(?:pnpm|npm) (?:run|exec|install) /u)
   }
   const action = await readFile(

@@ -126,6 +126,21 @@ fi
 export ANDROID_NDK_HOME="$ANDROID_NDK_PATH"
 "$sdk_path/scripts/setup-android-sdk.sh"
 
+if [[ "${1:-}" == --test-libs ]]; then
+  # Skip looks for versioned toolchains containing usr/bin/swift. The pinned
+  # Linux image installs Swift directly under /usr.
+  export SWIFT_TOOLCHAIN_DIR="$SWIFT_ANDROID_CACHE_ROOT/toolchains"
+  export SWIFT_SDK_HOME="${sdk_path%/*/*}"
+  export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+  toolchain="$SWIFT_TOOLCHAIN_DIR/swift-$SWIFT_ANDROID_SDK_VERSION-RELEASE"
+  mkdir -p "$toolchain"
+  ln -sfn /usr "$toolchain/usr"
+  android="$ROOT_DIR/swift-clients/apps/android"
+  swift package --package-path "$android" resolve --force-resolved-versions
+  VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST=1 bash "$android/tooling/pre-push.sh" --phase test-libs
+  exit 0
+fi
+
 swift build \
   --package-path "$CORE_DIR" \
   --swift-sdk "$SWIFT_ANDROID_TARGET_TRIPLE" \

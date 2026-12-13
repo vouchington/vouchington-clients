@@ -24,10 +24,8 @@ jobs:
   swift-core-imports:
     name: Swift core explicit target imports
     if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,18 +40,12 @@ jobs:
           github-token: ${{ github.token }}
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
-      - name: Select Xcode 26.6 Apple SDK and Swift compiler
-        working-directory: candidate-clients
-        run: bash dotnet-clients/tooling/select-xcode.sh 26.6
-      - name: Set up mise-managed Swift compiler
-        uses: ./.github/actions/setup-mise-toolchain
-        with:
-          client-root: candidate-clients
-          tool: swift
       - name: Check that Swift core imports declared target dependencies
         working-directory: candidate-clients
         run: >-
-          mise exec -- swift build --package-path swift-clients/core --build-tests
+          docker run --rm --volume "$PWD:/workspace" --workdir /workspace
+          swift:6.4.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016
+          swift build --package-path swift-clients/core --build-tests
           --explicit-target-dependency-import-check error
           --force-resolved-versions --disable-dependency-cache
   periphery-swift-production:

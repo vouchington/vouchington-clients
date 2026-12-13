@@ -39,7 +39,6 @@ const warmOnPush = [
   'verify',
   'dotnet-portable',
   'build-swift-android',
-  'test-swift-android-libs',
   'build-android-core',
   'build-macos-app',
   'build-ios-tests',
@@ -138,7 +137,6 @@ describe('merge queue CI (#705)', () => {
     const steps = [
       ['dotnet-portable', 'Test portable solution with coverage'],
       ['dotnet-portable', 'Enforce Core patch coverage'],
-      ['test-swift-android-libs', 'Build the selected Android validation phase'],
       ['build-android-core', 'Build Android core package'],
       ['build-macos-app', 'Launch macOS root shell, sidebar feeds, and email sign-in'],
       ['build-ios-tests', 'Build selected iPhone test products'],
@@ -186,7 +184,7 @@ describe('warm jobs are a no-op when their cache is already warm', () => {
   }
 
   it('probes only on a main push with lookup-only and guards every later step', () => {
-    for (const job of ['build-swift-android', 'test-swift-android-libs', 'dotnet-catalyst-gui']) {
+    for (const job of ['build-swift-android', 'dotnet-catalyst-gui']) {
       const { probe, later } = afterProbe(job)
       assert.ok(probe.includes(`if: \${{ ${pushOnlyMain} }}`), job)
       assert.match(probe, /uses: actions\/cache\/restore@[0-9a-f]{40}/u)
@@ -229,11 +227,7 @@ describe('warm jobs are a no-op when their cache is already warm', () => {
     const archives = allNative.match(
       /path: ~\/\.cache\/voucha\/swift-android\/downloads\n\s+key: (.*)/u,
     )[1]
-    const action = readFileSync(
-      new URL('../.github/actions/prepare-android-archives/action.yml', import.meta.url),
-      'utf8',
-    )
-    assert.ok(action.includes(`key: ${archives}`))
+    assert.ok(jobBlock(native, 'build-android-core').includes(`key: ${archives}`))
     const appium = allNative.match(
       /path: \$\{\{ runner\.temp \}\}\/catalyst-appium\n\s+key: (.*)/u,
     )[1]

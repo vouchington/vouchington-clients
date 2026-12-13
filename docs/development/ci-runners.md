@@ -78,15 +78,12 @@ scoped to its `gh-readonly-queue/...` ref and cannot be restored by pull request
 `merge_group` runs can restore `main` caches. So cache saves stay on the `main` push; an ejected
 queue group must not create a cache entry.
 
-A warm job is a no-op when its cache already exists. Three jobs probe first, on a main push only,
+A warm job is a no-op when its cache already exists. Two jobs probe first, on a main push only,
 with `actions/cache/restore` and `lookup-only: true`, and guard every later step with
 `steps.warm.outputs.cache-hit != 'true'` (pull requests and merge groups skip the probe, so nothing
 changes for them):
 
-- `test-swift-android-libs` probes the checksummed-archive key (a hash of `materialize-skip-sdk.sh`,
-  the same key `prepare-android-archives` restores) and `dotnet-catalyst-gui` probes the static
-  Appium Mac2 key. Both keys already depend only on real inputs, so a hit skips the whole job after
-  the checkout.
+- `dotnet-catalyst-gui` probes the static Appium Mac2 key. A hit skips setup after checkout.
 - `build-swift-android` saves its Gradle task-output cache under a per-revision chain key, so that
   key can never hit on a new merge. The probe instead looks up a small marker cache keyed on the
   inputs the app build reads: the Android app, the core and UI sources (not their tests), the shared
@@ -177,7 +174,7 @@ but omits candidate pnpm installation; its candidate tooling uses Node builtins,
 Gradle. Extracted Swift, Android SDK, and NDK toolchains are materialized in the job. The existing
 cookie runtime job also reports the stable `Swift Android Skip` check: it first requires the app
 job, host tests, and test libraries to succeed, then runs the full cookie restart proof. `Tests`
-requires that job's result directly. The job budget is 35 minutes, a safety bound and not evidence
+requires the Android reusable workflow to succeed. The job budget is 35 minutes, a safety bound and not evidence
 that the under-ten-minute target has been met.
 The dedicated host job runs the planner-selected source tests with
 `run-android-host-swift-tests.sh --package-path swift-clients/apps/android --filter
@@ -186,12 +183,16 @@ path, and the later emulator instrumentation uses the exact candidate APKs. The 
 records a pinned `--profile` summary.
 Reported task and category durations may overlap and are not a critical-path sum.
 
-The Android archive and Gradle caches restore by pinned input keys on every run. Gradle's
+The Ubuntu test-library job shares the Linux SDK and NDK download key with `build-android-core`,
+which warms it on main. The pinned Swift container resolves the frozen Android package and runs
+the same test-library phase. No extra test-library job runs on main.
+
+The macOS Android archive and Gradle caches restore by pinned input keys on every run. Gradle's
 task-output build cache is separate from its user home: local builds use the canonical Darwin
 temporary directory, while GitHub Actions uses a private stable runner-home path because cache
 archives retain absolute paths across hosts. The app job restores the task-output cache. Test-library validation uses SwiftPM without Gradle, so it does not download
 that cache. The app job uses the same checked task-output path that `pre-push.sh` gives Gradle. Only a `main` push writes a missing key:
-the test-library phase saves the shared checksummed-download archive after SDK materialization,
+the app job saves the macOS checksummed downloads after SDK materialization,
 and the app job saves its Gradle user home and task-output snapshot after APK upload. The
 task-output save accepts at most 512 MiB of logical regular-file bytes, 100,000 members, and a
 30-second scan; an oversized cache simply stays job-scoped. Full app tasks and candidate APK
