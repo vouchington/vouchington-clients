@@ -6,9 +6,10 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import test from 'node:test'
 
+import manifest from '../package.json' with { type: 'json' }
+
 const execFileAsync = promisify(execFile)
 const repositoryRoot = resolve(import.meta.dirname, '..')
-const coverageCli = join(repositoryRoot, 'node_modules/coverage-check/bin/coverage-check.mjs')
 const corePath = 'dotnet-clients/src/Voucha.Client.Core/CoverageFixture.cs'
 const appPath = 'dotnet-clients/src/Voucha.Client.App/CoverageFixture.cs'
 const docsPath = 'docs/coverage-fixture.md'
@@ -33,10 +34,11 @@ async function coverageFixture(t, { changedPath = corePath } = {}) {
     timeout: 120_000,
   })
   await mkdir(join(sourcePath, '..'), { recursive: true })
-  await writeFile(
-    sourcePath,
-    'namespace CoverageFixture;\npublic static class Sample\n{\n    public static int Value => 1;\n}\n',
-  )
+  const source = value =>
+    changedPath.endsWith('.swift')
+      ? `func value() -> Int { return ${value} }\n`
+      : `namespace CoverageFixture;\npublic static class Sample\n{\n    public static int Value => ${value};\n}\n`
+  await writeFile(sourcePath, source(1))
   const git = async (...args) => execFileAsync('git', args, { cwd: candidate })
   await git('init', '--quiet', '-b', 'main')
   await git('add', changedPath)
@@ -52,10 +54,7 @@ async function coverageFixture(t, { changedPath = corePath } = {}) {
   )
   const { stdout: baseOutput } = await git('rev-parse', 'HEAD')
   const base = baseOutput.trim()
-  await writeFile(
-    sourcePath,
-    'namespace CoverageFixture;\npublic static class Sample\n{\n    public static int Value => 2;\n}\n',
-  )
+  await writeFile(sourcePath, source(2))
   await git('add', changedPath)
   await git(
     '-c',
@@ -112,30 +111,17 @@ test('the Core gate maps nested candidate paths before enforcing patch coverage'
   const fixture = await coverageFixture(t)
   await writeCoverage(fixture, 0)
 
-  const oldInvocation = await execFileAsync(
-    process.execPath,
-    [
-      coverageCli,
-      'check',
-      '--rules',
-      '.coverage-rules.yml',
-      '--artifacts',
-      'dotnet-clients/TestResults/core',
-      '--require-artifact',
-      'lcov.info',
-      '--fail-on-empty',
-      '--base',
-      fixture.environment.COVERAGE_BASE,
-      '--head',
-      'HEAD',
-    ],
-    { cwd: fixture.candidate, env: fixture.environment },
-  )
-  assert.match(oldInvocation.stderr, /contributed 0 coverable lines/u)
+  const result = await runCoverage(fixture)
+  assert.equal(result.code, 1, result.stderr)
+  assert.ok(result.stdout.includes(corePath), result.stdout)
+  assert.match(result.stdout, /0\.0% \(0\/1\)/u)
+})
 
-  const correctedInvocation = await runCoverage(fixture)
-  assert.notEqual(correctedInvocation.code, 0)
-  assert.match(correctedInvocation.stdout, /0\.0% \(0\/1\)/u)
+test('the Core gate explicitly strips the candidate checkout prefix', () => {
+  assert.match(
+    manifest.scripts['coverage:dotnet-core'],
+    /(?:^|\s)--strip-prefix\s+"\$PWD\/"(?:\s|$)/u,
+  )
 })
 
 test('the Core gate accepts coverage for changed executable lines', async t => {
@@ -155,6 +141,28 @@ test('App changes retain their zero-percent rule', async t => {
   const result = await runCoverage(fixture)
   assert.equal(result.code, 0, result.stderr)
   assert.match(result.stdout, /Voucha\.Client\.App.*0\.0%/u)
+})
+
+test('the Swift gate rejects an uncovered change in Core', async t => {
+  const changedPath = 'swift-clients/core/Sources/VouchaCore/Example.swift'
+  const fixture = await coverageFixture(t, { changedPath })
+  fixture.environment.BASE_SHA = fixture.environment.COVERAGE_BASE
+  await mkdir(join(fixture.candidate, 'scripts'))
+  const script = 'scripts/swift-coverage.mjs'
+  await copyFile(join(repositoryRoot, script), join(fixture.candidate, script))
+  for (const suite of ['core', 'ui']) {
+    const directory = join(fixture.candidate, 'coverage', suite)
+    await mkdir(directory, { recursive: true })
+    await writeFile(
+      join(directory, 'lcov.info'),
+      suite === 'core'
+        ? `SF:${changedPath}\nDA:1,0\nend_of_record\n`
+        : 'SF:swift-clients/ui/Sources/Unrelated.swift\nDA:1,1\nend_of_record\n',
+    )
+  }
+  const result = await runCoverage(fixture, 'coverage:swift')
+  assert.equal(result.code, 1, result.stderr)
+  assert.ok(result.stdout.includes(changedPath), result.stdout)
 })
 
 test('documentation-only changes pass when the report has no matching coverable lines', async t => {
