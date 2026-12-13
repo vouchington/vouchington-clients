@@ -15,9 +15,13 @@ const swift = (changes, source = 'final class FeedTests: XCTestCase {}') =>
 
 test('filters XCTest classes and extensions, including multiple declarations per file', () => {
   const pattern = new RegExp(
-    swift({}, 'extension FeedTests {}\nfinal class NewsSpecs: XCTestCase {}'),
+    swift(
+      {},
+      'extension FeedTests {}\nfinal class NewsSpecs: XCTestCase {}\nprivate extension Module.Helper {}',
+    ),
     'u',
   )
+  assert.notEqual(pattern.source, '(?:)')
   assert.ok(pattern.test('VouchaCoreTests.FeedTests/testFeed'))
   assert.ok(pattern.test('VouchaUITests.NewsSpecs/testNews'))
   assert.ok(!pattern.test('VouchaUITests.OtherNewsSpecs/testNews'))
@@ -29,7 +33,8 @@ test('forms a VSTest disjunction of class names', () => {
       { ...plan, selected_tests: [{ test_file: 'Tests/Suite.cs' }] },
       'dotnet',
       'Tests',
-      () => 'public sealed class ATests {}\npublic partial class BSpecs {}',
+      () =>
+        'public sealed class ATests {}\npublic partial class BSpecs { T Decode<T>() where T : class => Read<T>(); string source = "public class Page"; }',
     ),
     'FullyQualifiedName~.ATests.|FullyQualifiedName~.BSpecs.',
   )

@@ -26,8 +26,10 @@ export function testFilter(plan, framework, scope, read = file => readFileSync(f
     // Extra helper names are harmless. Never narrow on a helper alone.
     const declarations = swift
       ? /\b(?:class|extension)\s+(?!\[|func\b|var\b)([^\s:{<]+)/gu
-      : /\bclass\s+([^\s:{<(]+)/gu
-    const identifiers = [...source.matchAll(declarations)].map(match => match[1])
+      : /\bclass\s+([^\s:{<(]+)(?=\s*[:{<(])/gu
+    const identifiers = [...source.matchAll(declarations)].map(([, name]) =>
+      swift ? name.split('.').at(-1) : name,
+    )
     if (swift && /@(?:Suite|Test)\b/u.test(source)) return ''
     const hasTest = swift
       ? /\bfunc\s+test|:\s*(?:XCTest\.)?XCTestCase\b/u
