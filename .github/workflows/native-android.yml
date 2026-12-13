@@ -113,7 +113,7 @@ jobs:
         if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         timeout-minutes: 14
         with:
-          save-cache: false
+          save-cache: true
       - name: Resolve Android Swift package with shared artifact cache
         if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         working-directory: candidate-clients
@@ -227,8 +227,8 @@ jobs:
           key: ${{ steps.warm.outputs.cache-primary-key }}
   test-swift-android-libs:
     name: Swift Android test-libs
-    if: ${{ inputs.docs-only != 'true' }}
-    runs-on: macos-latest
+    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -245,55 +245,26 @@ jobs:
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
           skip-candidate-install: true
-      - name: Skip the main archive warm when the archives are cached
-        id: warm
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Restore checksummed Swift Android archives
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          lookup-only: true
           path: ~/.cache/voucha/swift-android/downloads
-          key: ${{ runner.os }}-swift-android-archives-${{ hashFiles('candidate-clients/swift-clients/apps/android/tooling/materialize-skip-sdk.sh') }}
-      - name: Set up mise-managed Swift compiler
-        uses: ./.github/actions/setup-mise-toolchain
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
-        with:
-          client-root: candidate-clients
-          tool: swift
-      - name: Configure Skip Swift home
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
-        run: mkdir -p "$RUNNER_TEMP/skip-swift-home" && echo "VOUCHA_SKIP_SWIFT_HOME=$RUNNER_TEMP/skip-swift-home" >> "$GITHUB_ENV"
-      - name: Remove obsolete Swift Android executable cache
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
-        run: |
-          cache_root="$HOME/.cache/voucha/swift-android"
-          for cache_path in "$HOME/.cache" "$HOME/.cache/voucha" "$cache_root"; do
-            [[ ! -L "$cache_path" && ( ! -e "$cache_path" || -d "$cache_path" ) ]] || { echo "unsafe Swift Android cache path: $cache_path" >&2; exit 1; }
-          done
-          rm -rf -- "$cache_root/extracted"
-      - name: Prepare checksummed Swift Android SDK and archives
-        uses: ./.github/actions/prepare-android-archives
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
-        timeout-minutes: 14
-        with:
-          save-cache: true
-      - name: Resolve Android Swift package with shared artifact cache
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
+          key: ${{ runner.os }}-swift-android-archives-${{ hashFiles('candidate-clients/swift-clients/tooling/build-android-core.sh') }}
+      - name: Prefetch Swift Android SDK and NDK archives
         working-directory: candidate-clients
-        run: |
-          resolve_log="$RUNNER_TEMP/android-swift-resolve.log"
-          mise exec -- swift package --disable-keychain --disable-netrc resolve --package-path swift-clients/apps/android --force-resolved-versions 2>&1 | tee "$resolve_log"
-          ! grep -E 'Downloading binary artifact' "$resolve_log"
-      - name: Build the selected Android validation phase
-        if: ${{ github.event_name != 'push' }}
-        working-directory: candidate-clients
-        env:
-          VOUCHA_SKIP_SWIFT_HOME: ${{ runner.temp }}/skip-swift-home
-          VOUCHA_BUILD_LOCK_COMMAND_TIMEOUT_SECONDS: 600
-          VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST: '1'
-          ANDROID_BUILD_PHASE: test-libs
         run: |
           export VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR="$HOME/.cache/voucha/swift-android/downloads"
-          mise exec -- bash swift-clients/apps/android/tooling/pre-push.sh --phase "$ANDROID_BUILD_PHASE"
+          bash swift-clients/tooling/build-android-core.sh --fetch
+      - name: Build Android test libraries and harness
+        working-directory: candidate-clients
+        run: >-
+          docker run --rm
+          --volume "$PWD:/workspace"
+          --volume "$HOME/.cache/voucha/swift-android/downloads:/opt/swift-android-downloads:ro"
+          --workdir /workspace --env HOME=/root --env RUNNER_TEMP=/tmp --env TMPDIR=/tmp
+          --env VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR=/opt/swift-android-downloads --env VOUCHA_SWIFT_ANDROID_OFFLINE=1
+          swift:6.4.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016
+          /bin/bash swift-clients/tooling/build-android-core.sh --test-libs
   test-swift-android-host:
     name: Swift Android host tests
     if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}

@@ -573,6 +573,7 @@ jobs:
         run: >-
           mise exec -- swift test --package-path swift-clients/core
           --force-resolved-versions --disable-dependency-cache --enable-code-coverage
+          --explicit-target-dependency-import-check error
           --skip 'VouchaCoreTests.ApiFixtureCoverageTests/testRegisteredFixturesRoundTripThroughTheirDTO'
       - name: Export deterministic core LCOV
         working-directory: candidate-clients

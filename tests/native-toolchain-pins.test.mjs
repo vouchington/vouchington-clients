@@ -56,7 +56,7 @@ test('Swift 6.4.2 and its Android SDK and NDK archives stay aligned', () => {
 
   assert.match(mise, /^swift = "6\.4\.2"$/mu)
   assert.match(images, /swift:6\.4\.2-noble@sha256:[0-9a-f]{64}/u)
-  assert.equal((workflow.match(/swift:6\.4\.2-noble@sha256:[0-9a-f]{64}/gu) ?? []).length, 2)
+  assert.equal((workflow.match(/swift:6\.4\.2-noble@sha256:[0-9a-f]{64}/gu) ?? []).length, 4)
   assert.match(linuxAndroid, /SWIFT_ANDROID_SDK_VERSION="6\.4\.2"/u)
   assert.match(macAndroid, /SWIFT_VERSION="6\.4\.2"/u)
   assert.match(linuxAndroid, /ANDROID_NDK_VERSION="r30"/u)

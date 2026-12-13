@@ -26,10 +26,10 @@ file with `grep -l '^  <job>:' .github/workflows/native-*.yml`.
 | Portable .NET (`Voucha.DotNet.sln`), Core patch coverage, .NET DTO parity                            | `ubuntu-latest`  | Same test code, no meaningful Linux-vs-macOS branches                              |
 | Portable Swift core + `test-support`                                                                 | `ubuntu-latest`  | FoundationNetworking, Glibc sockets, Linux cookie storage, `swift-crypto`          |
 | Swift core full suite (including portable tests), Darwin/Security slice, core LCOV, Swift DTO parity | `macos-latest`   | Full core suite exercises Darwin `URLSession`, Security/Keychain, `xcrun llvm-cov` |
-| Swift UI, Periphery, Android Skip, macOS app smoke                                                   | `macos-latest`   | SwiftUI, Xcode, a logged-in macOS GUI session, and Skip host tools                 |
+| Swift UI, Periphery, Android app and host tests, macOS app smoke                                     | `macos-latest`   | SwiftUI, Xcode, a logged-in macOS GUI session, and Skip Gradle integration         |
 | Android encrypted cookie restart instrumentation                                                     | `ubuntu-latest`  | Runs the candidate Android APKs on one API 35 Google APIs emulator with KVM        |
 | iOS Simulator app launch smoke                                                                       | `macos-latest`   | Generated Xcode project, iOS Simulator SDK, and actual app launch                  |
-| Swift Android core compile                                                                           | `ubuntu-latest`  | Cross-compile in the pinned Swift container                                        |
+| Swift Android core, test libraries and core import check                                             | `ubuntu-latest`  | Cross-compile in the pinned Swift container                                        |
 | .NET MAUI App tests and Mac Catalyst smoke                                                           | `macos-latest`   | MAUI workload and Mac Catalyst RID                                                 |
 | Mac Catalyst GUI preflight                                                                           | `macos-latest`   | One Debug Appium Mac2 session on the production notification shell                 |
 | .NET Windows local-image decoder                                                                     | `windows-latest` | `#if WINDOWS` WinRT `BitmapDecoder` and `BitmapEncoder` implementation             |
@@ -44,7 +44,8 @@ The build job has a 13-minute cap and its compile step has a 10-minute cap, allo
 above observed successful hosted durations while retaining explicit deadlines.
 The `Swift Periphery (production)` job has a 25-minute cap for the macOS app build and scan.
 The `Swift core explicit target imports` job has a 15-minute cap and compiles the core test
-targets to check their declared dependencies.
+targets in the pinned Linux Swift container. The existing macOS coverage build also passes
+`--explicit-target-dependency-import-check error` so Darwin-only imports remain checked.
 
 The iOS root-shell shard also executes the hosted UIKit mutation-challenge presentation tests.
 They keep an existing list editor modal open during challenge/replay, cover cancellation and
@@ -53,6 +54,8 @@ use an inert provider boundary instead of loading the external Turnstile SDK. Th
 test-products build includes their unit-test target; the shard requires all seven selected tests
 (root launch plus six presentation cases) to pass without skips.
 
+Skip ships a Linux CLI, but `VouchaAndroidTests` depends on the application target, whose
+`ContentView.swift` imports SwiftUI unconditionally. The host suite needs the Apple SDK.
 The Android host-test shard installs only the matching Swift 6.3.3 host compiler after verifying
 Xcode 26.6. Its archive preparation verifies and seeds the pinned Skip binary for SwiftPM; it
 never installs the Android SDK, NDK, or Swift 6.4 cross-compiler. Frozen package resolution uses
@@ -61,7 +64,7 @@ Host-only archive seeding has its own small helper; the full Android materialize
 inputs stay independent of host setup edits. Both helpers use the same explicit Skip pins, checked
 by a regression. This duplicates four pin declarations to preserve the actual dependency boundary;
 it does not guarantee cache availability or an under-ten-minute APK job.
-The test-library shard retains the Swift 6.4 Android SDK and its pinned NDK, builds the Android
+The Ubuntu test-library shard explicitly targets aarch64 for both Skip commands. It retains the Swift 6.4 Android SDK and its pinned NDK, builds the Android
 test runner, verifies its compatibility link, and builds the test libraries and harness. It does
 not build an APK or launch an emulator, so it needs no Java or Android platform/build-tools setup.
 

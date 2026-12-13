@@ -228,31 +228,26 @@ describe('native contract workflow boundary', () => {
   it('uses the exact native runner labels for Swift jobs', async () => {
     const workflow = await readAllNativeWorkflows()
     for (const job of [
-      'swift-core-imports',
       'periphery-swift-production',
       'test-swift-core',
       'build-swift-android',
-      'test-swift-android-libs',
       'test-swift-android-host',
       'test-swift-ui',
       'build-macos-app',
     ])
       assert.match(jobBlock(workflow, job), /runs-on: macos-latest/u)
-    for (const job of ['test-swift-core-linux', 'build-android-core'])
+    for (const job of [
+      'test-swift-core-linux',
+      'build-android-core',
+      'swift-core-imports',
+      'test-swift-android-libs',
+    ])
       assert.match(jobBlock(workflow, job), /runs-on: ubuntu-latest/u)
-    assert.match(
-      jobBlock(workflow, 'test-swift-core-linux'),
-      /swift test --package-path swift-clients\/core/u,
-    )
-    assert.match(
-      jobBlock(workflow, 'test-swift-core-linux'),
-      /swift test --package-path swift-clients\/test-support/u,
-    )
-    assert.match(jobBlock(workflow, 'test-swift-core-linux'), /--user "\$\(id -u\):\$\(id -g\)"/u)
-    assert.match(
-      jobBlock(workflow, 'test-swift-core-linux'),
-      /--build-path \/tmp\/voucha-core-build/u,
-    )
+    const linux = jobBlock(workflow, 'test-swift-core-linux')
+    assert.match(linux, /swift test --package-path swift-clients\/core/u)
+    assert.match(linux, /swift test --package-path swift-clients\/test-support/u)
+    assert.match(linux, /--user "\$\(id -u\):\$\(id -g\)"/u)
+    assert.match(linux, /--build-path \/tmp\/voucha-core-build/u)
     assert.doesNotMatch(workflow, /clean: false/u)
   })
 

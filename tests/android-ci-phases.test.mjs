@@ -297,7 +297,7 @@ test('invalid phase options fail before touching build state or launching comman
 
 test('stable Android fan-in rejects every failed, cancelled or skipped phase', async () => {
   const workflow = readReusableWorkflow('native-android')
-  for (const job of ['build-swift-android', 'test-swift-android-libs', 'test-swift-android-host']) {
+  for (const job of ['build-swift-android', 'test-swift-android-host']) {
     const block = workflow.split(`  ${job}:\n`)[1].split(/^  [a-z][^\n]*:\n/mu)[0]
     assert.match(block, /runs-on: macos-latest\n    timeout-minutes: (?:20|35)\n/u)
   }

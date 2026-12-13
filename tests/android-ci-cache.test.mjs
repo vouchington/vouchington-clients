@@ -24,11 +24,12 @@ test('Android caches restore on all runs and save only completed trusted main ph
   )
   assert.doesNotMatch(app, /(?:pnpm|npm) (?:run|exec|install) /u)
 
-  for (const job of [app, libs, host]) {
+  for (const job of [app, host]) {
     assert.match(job, /uses: \.\/\.github\/actions\/prepare-android-archives/u)
   }
-  assert.match(libs, /save-cache: true/u)
-  for (const job of [app, host]) assert.match(job, /save-cache: false/u)
+  assert.match(app, /save-cache: true/u)
+  assert.match(host, /save-cache: false/u)
+  assert.match(libs, /actions\/cache\/restore@/u)
   assert.match(archives, /uses: actions\/cache\/restore@[0-9a-f]{40}/u)
   assert.match(archives, /uses: actions\/cache\/save@[0-9a-f]{40}/u)
   assert.match(
