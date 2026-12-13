@@ -11,19 +11,15 @@ extension NativeRouteSurfaceViewModel {
             return []
         }
 
-        async let postsResponse: NativeListResponse = client.send(Endpoint(
-            .GET,
-            path: "/api/v1/users/\(userId)/posts/saved"
-        ))
-        async let feedItemsResponse: NativeListResponse = client.send(
-            Endpoint(.GET, path: "/api/v1/users/\(userId)/rss-feed-items/saved")
+        async let postsResponse: NativeListResponse = client.nativeSavedSummary(userId: userId, entity: .posts)
+        async let feedItemsResponse: NativeListResponse = client.nativeSavedSummary(
+            userId: userId,
+            entity: .rssFeedItems
         )
-        async let urlsResponse: NativeListResponse = client.send(Endpoint(
-            .GET,
-            path: "/api/v1/users/\(userId)/urls/saved"
-        ))
-        async let communitiesResponse: NativeListResponse = client.send(
-            Endpoint(.GET, path: "/api/v1/users/\(userId)/communities/saved")
+        async let urlsResponse: NativeListResponse = client.nativeSavedSummary(userId: userId, entity: .urls)
+        async let communitiesResponse: NativeListResponse = client.nativeSavedSummary(
+            userId: userId,
+            entity: .communities
         )
 
         let posts = try await postsResponse

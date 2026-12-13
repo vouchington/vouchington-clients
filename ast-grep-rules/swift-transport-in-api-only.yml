@@ -15,8 +15,6 @@ ignores:
   - "swift-clients/apps/shared-app/SignInUITestingURLProtocol.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/apps/shared-app/SourceCreationUITestingResponses.swift" # baseline: DEBUG-only app integration test transport holds literal request and fixture contracts.
   - "swift-clients/ui/Sources/VouchaDesignSystem/ProviderEmbedPreview.swift" # baseline: WebKit uses URLRequest for external provider previews.
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageField.swift" # baseline: Existing direct transport for signed topic-image uploads until the VouchaAPI migration (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageUploadService.swift" # baseline: Existing direct transport for signed topic-image uploads until the VouchaAPI migration (#823).
 rule:
   all:
     - any:

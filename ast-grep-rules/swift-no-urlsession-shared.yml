@@ -4,9 +4,6 @@ severity: error
 message: "Use the APIClient actor's configured URLSession — `URLSession.shared` bypasses cookie/keychain storage and auth. Route networking through VouchaAPI."
 files:
   - "swift-clients/**/*.swift"
-ignores:
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageField.swift" # baseline: Existing signed topic-image upload shares a session until its transport moves to VouchaAPI (#823).
-  - "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicImageUploadService.swift" # baseline: Existing signed topic-image upload shares a session until its transport moves to VouchaAPI (#823).
 rule:
   any:
     - pattern: URLSession.shared

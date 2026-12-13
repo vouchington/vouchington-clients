@@ -27,10 +27,8 @@ enum NativeChatMCPRemoteGrantCleanup {
                 guard let discovered = try? await input.discovery.discover() else { return }
                 metadata = discovered
             }
-            let clientId = input.siteOrigin.appendingPathComponent(
-                "api/v1/oauth/native-clients/\(input.app.rawValue)"
-            )
-            let resource = input.siteOrigin.appendingPathComponent("api/v1/mcp")
+            let clientId = MemberMCPClient.clientID(siteOrigin: input.siteOrigin, app: input.app)
+            let resource = MemberMCPClient.resourceURL(siteOrigin: input.siteOrigin)
             let currentScope = MemberMCPOAuthTokenScope(
                 accountId: input.accountId, issuerIdentifier: metadata.issuerIdentifier,
                 resource: resource, clientId: clientId

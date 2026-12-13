@@ -1,3 +1,4 @@
+import VouchaAPI
 import VouchaLocalization
 import VouchaModels
 
@@ -6,7 +7,7 @@ struct NativePostDetailResponse: Decodable {
 }
 
 struct NativeEntityListSurface {
-    let path: String
+    let kind: NativeBrowseKind
     let icon: String
     let title: UiMessageKey
 }
@@ -89,21 +90,6 @@ struct NativeGenericListResponse: Decodable {
             description: item.rssFeed?.title,
             summary: item.mediaType
         )
-    }
-}
-
-struct NativeGenericEntityEnvelope: Decodable {
-    let topic: NativeGenericEntity?
-    let domain: NativeGenericEntity?
-    let hostname: NativeGenericEntity?
-    let url: NativeGenericEntity?
-    let user: NativeGenericEntity?
-    let community: NativeGenericEntity?
-    let agent: NativeGenericEntity?
-    let entity: NativeGenericEntity?
-
-    var firstEntity: NativeGenericEntity? {
-        topic ?? domain ?? hostname ?? url ?? user ?? community ?? agent ?? entity
     }
 }
 

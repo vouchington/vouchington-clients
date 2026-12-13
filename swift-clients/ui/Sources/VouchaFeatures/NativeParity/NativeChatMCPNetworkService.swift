@@ -82,7 +82,7 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         let request = try MemberMCPOAuthRequest(
             siteOrigin: siteOrigin, app: app, issuerIdentifier: current.metadata.issuerIdentifier,
             authorizationEndpoint: current.metadata.authorizationEndpoint,
-            redirectURI: siteOrigin.appendingPathComponent("oauth/native/\(app.rawValue)/callback"), scope: scope
+            redirectURI: MemberMCPClient.redirectURI(siteOrigin: siteOrigin, app: app), scope: scope
         )
         let code = try await browserCode(request, presentationWindow)
         try assertCurrent(accountId, generation: expectedGeneration)
@@ -138,8 +138,8 @@ public final class NativeChatMCPNetworkService: NativeChatMCPServicing {
         }
         try Task.checkCancellation()
         guard self.generation == generation, activeAccountId == accountId else { throw CancellationError() }
-        let clientId = siteOrigin.appendingPathComponent("api/v1/oauth/native-clients/\(app.rawValue)")
-        let resource = siteOrigin.appendingPathComponent("api/v1/mcp")
+        let clientId = MemberMCPClient.clientID(siteOrigin: siteOrigin, app: app)
+        let resource = MemberMCPClient.resourceURL(siteOrigin: siteOrigin)
         let tokenClient = try MemberMCPOAuthTokenClient(
             metadata: metadata, clientId: clientId, resource: resource, protocolClasses: protocolClasses, now: now
         )

@@ -1,6 +1,7 @@
 import Foundation
 import VouchaAPI
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class PaginationFixtureConsumptionTests: XCTestCase {
