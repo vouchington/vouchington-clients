@@ -357,6 +357,7 @@ if contains build; then
     exit 1
   fi
   run_check "build" "$SCRIPT_DIR/with-build-lock.sh" "$VOUCHA_DOTNET_HOST" build "$SOLUTION" --configuration Release --no-restore -p:UseSharedCompilation=false -nodeReuse:false
+  run_check "nsdepcop" "$SCRIPT_DIR/with-build-lock.sh" bash "$SCRIPT_DIR/fixtures/nsdepcop/check.sh"
 fi
 
 echo "----------------------"

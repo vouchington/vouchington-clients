@@ -1,5 +1,4 @@
 <NsDepCopConfig MaxIssueCount="1000">
-  <Allowed From="*" To="/^(?!System\.Net\.Http(?:\.|$)).*$/" />
   <!-- Features classify network failures without building or sending HTTP requests. -->
   <Allowed From="*" To="System.Net.Http">
     <VisibleMembers>
@@ -8,4 +7,7 @@
   </Allowed>
   <Allowed From="Voucha.Client.Core.Api.*" To="System.Net.Http.*" />
   <Allowed From="Voucha.Client.Core.Agent.*" To="System.Net.Http.*" />
+  <!-- Equal From matches use the first rule. Keep the unrestricted fallback last. -->
+  <Allowed From="*" To="*" />
+  <!-- CoreHttpChildAnalyzer checks descendants because Disallowed would override Api and Agent. -->
 </NsDepCopConfig>

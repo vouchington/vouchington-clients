@@ -10,4 +10,20 @@
       Condition="!Exists('$(MSBuildThisFileDirectory)Localization/Generated/UiMessageKey.g.cs')"
       Text="Generated native localization is missing. Run 'pnpm run contracts:pull' from the repository root." />
   </Target>
+  <!-- Compile against the same Roslyn and NsDepCop assemblies as the consuming compiler. -->
+  <Target Name="BuildCoreHttpChildAnalyzer" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences"
+          Inputs="../../tooling/CoreHttpChildAnalyzer.cs;$(MSBuildProjectFullPath);@(Analyzer);$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll"
+          Outputs="$(IntermediateOutputPath)CoreHttpChildAnalyzer.dll">
+    <ItemGroup>
+      <_NsDepCop Include="@(Analyzer)" Condition="'%(Filename)' == 'NsDepCop.Analyzer'" />
+      <_AnalyzerReference Include="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis*.dll" />
+      <_AnalyzerReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'System.Runtime' or '%(Filename)' == 'System.Collections.Immutable' or '%(Filename)' == 'netstandard'" />
+      <FileWrites Include="$(IntermediateOutputPath)CoreHttpChildAnalyzer.dll" />
+      <Analyzer Include="$(IntermediateOutputPath)CoreHttpChildAnalyzer.dll" />
+    </ItemGroup>
+    <!-- NsDepCop targets Roslyn 5.0. The SDK unifies it with the compiler's newer 5.x assemblies. -->
+    <Csc DisabledWarnings="1701" Sources="../../tooling/CoreHttpChildAnalyzer.cs" TargetType="Library"
+         References="@(_AnalyzerReference);@(_NsDepCop)" NoStandardLib="true" Deterministic="true"
+         OutputAssembly="$(IntermediateOutputPath)CoreHttpChildAnalyzer.dll" />
+  </Target>
 </Project>
