@@ -8,7 +8,6 @@ import test from 'node:test'
 
 const execFileAsync = promisify(execFile)
 const repositoryRoot = resolve(import.meta.dirname, '..')
-const coverageCli = join(repositoryRoot, 'node_modules/coverage-check/bin/coverage-check.mjs')
 const corePath = 'dotnet-clients/src/Voucha.Client.Core/CoverageFixture.cs'
 const appPath = 'dotnet-clients/src/Voucha.Client.App/CoverageFixture.cs'
 const docsPath = 'docs/coverage-fixture.md'
@@ -112,30 +111,11 @@ test('the Core gate maps nested candidate paths before enforcing patch coverage'
   const fixture = await coverageFixture(t)
   await writeCoverage(fixture, 0)
 
-  const oldInvocation = await execFileAsync(
-    process.execPath,
-    [
-      coverageCli,
-      'check',
-      '--rules',
-      '.coverage-rules.yml',
-      '--artifacts',
-      'dotnet-clients/TestResults/core',
-      '--require-artifact',
-      'lcov.info',
-      '--fail-on-empty',
-      '--base',
-      fixture.environment.COVERAGE_BASE,
-      '--head',
-      'HEAD',
-    ],
-    { cwd: fixture.candidate, env: fixture.environment },
-  )
-  assert.match(oldInvocation.stderr, /contributed 0 coverable lines/u)
-
-  const correctedInvocation = await runCoverage(fixture)
-  assert.notEqual(correctedInvocation.code, 0)
-  assert.match(correctedInvocation.stdout, /0\.0% \(0\/1\)/u)
+  const result = await runCoverage(fixture)
+  assert.equal(result.code, 1, result.stderr)
+  assert.ok(result.stdout.includes(corePath), result.stdout)
+  assert.match(result.stdout, /0\.0% \(0\/1\)/u)
+  assert.doesNotMatch(result.stderr, /stripped it automatically/u)
 })
 
 test('the Core gate accepts coverage for changed executable lines', async t => {
