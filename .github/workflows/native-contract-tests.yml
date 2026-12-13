@@ -228,9 +228,9 @@ jobs:
       contract-run-attempt: ${{ needs.produce.outputs.contract-run-attempt }}
       base-sha: ${{ steps.identity.outputs.base_sha }}
       revision-sha: ${{ steps.identity.outputs.revision_sha }}
-      windows-image-preview: ${{ steps.windows-image-preview-route.outputs.windows-image-preview }}
-      windows-language-model-surface: ${{ steps.windows-language-model-surface-route.outputs.windows-language-model-surface }}
-      windows-maui: ${{ steps.windows-maui-route.outputs.windows-maui }}
+      windows-image-preview: ${{ github.event_name == 'push' && 'true' || steps.windows-image-preview-route.outputs.windows-image-preview }}
+      windows-language-model-surface: ${{ github.event_name == 'push' && 'true' || steps.windows-language-model-surface-route.outputs.windows-language-model-surface }}
+      windows-maui: ${{ github.event_name == 'push' && 'true' || steps.windows-maui-route.outputs.windows-maui }}
       route-swift-ui: ${{ steps.native-group-route.outputs.route-swift-ui }}
       route-swift-periphery: ${{ steps.native-group-route.outputs.route-swift-periphery }}
       route-android: ${{ steps.native-group-route.outputs.route-android }}
@@ -429,14 +429,21 @@ jobs:
       - name: Restore, format, analyze, validate RESX, and build
         working-directory: candidate-clients
         run: ./dotnet-clients/tooling/harness.sh
+      - uses: ./.github/actions/native-test-plan
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          framework: dotnet
+          scope: dotnet-clients/tests/Voucha.Client.Core.Tests
+          base-sha: ${{ needs.verify.outputs.base-sha }}
+          head-sha: ${{ needs.verify.outputs.revision-sha }}
       - name: Test portable solution with coverage
-        if: ${{ github.event_name != 'push' }}
         working-directory: candidate-clients
         run: >-
           ./dotnet-clients/tooling/harness.sh --exec
           dotnet test Voucha.DotNet.sln
           --configuration Release --no-build
-          --filter "FullyQualifiedName!~ApiFixtureCoverageTests.FixtureFieldsRoundTripThroughTheDto"
+          --filter "FullyQualifiedName!~ApiFixtureCoverageTests.FixtureFieldsRoundTripThroughTheDto${NATIVE_TEST_FILTER:+&($NATIVE_TEST_FILTER)}"
           --logger trx
           --collect:"XPlat Code Coverage"
           --results-directory TestResults/core --
@@ -444,7 +451,7 @@ jobs:
           "DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile=**/obj/**"
       - name: Test .NET DTO fixture parity separately
         id: dotnet-dto-fixture-parity
-        if: ${{ github.event_name != 'push' && !cancelled() }}
+        if: ${{ !cancelled() }}
         continue-on-error: true
         working-directory: candidate-clients
         run: >-
@@ -453,7 +460,6 @@ jobs:
           --configuration Release --no-build
           --filter "FullyQualifiedName~ApiFixtureCoverageTests.FixtureFieldsRoundTripThroughTheDto"
       - name: Normalize Core coverage report
-        if: ${{ github.event_name != 'push' }}
         working-directory: candidate-clients/dotnet-clients
         run: |
           set -euo pipefail
@@ -464,7 +470,6 @@ jobs:
           }
           cp "$reports" TestResults/core/lcov.info
       - name: Upload .NET Core LCOV
-        if: ${{ github.event_name != 'push' }}
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:
@@ -473,24 +478,11 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Enforce Core patch coverage
-        if: ${{ github.event_name != 'push' }}
         working-directory: candidate-clients
         env:
           COVERAGE_BASE: ${{ needs.verify.outputs.base-sha }}
           COVERAGE_HEAD: ${{ needs.verify.outputs.revision-sha }}
         run: pnpm run coverage:dotnet-core
-      - name: Shadow test plan (advisory)
-        if: ${{ github.event_name == 'pull_request' && !cancelled() }}
-        timeout-minutes: 2
-        continue-on-error: true
-        uses: ./.github/actions/test-plan-shadow
-        with:
-          framework: dotnet
-          label: dotnet-core
-          scope: dotnet-clients/tests/Voucha.Client.Core.Tests
-          base-sha: ${{ needs.verify.outputs.base-sha }}
-          head-sha: ${{ needs.verify.outputs.revision-sha }}
-          results-dir: ${{ github.workspace }}/candidate-clients/dotnet-clients/TestResults/core
   swift-periphery:
     needs: verify
     if: ${{ needs.verify.outputs.route-swift-periphery == 'true' }}
@@ -504,7 +496,7 @@ jobs:
       revision-sha: ${{ needs.verify.outputs.revision-sha }}
   test-swift-core-linux:
     name: Swift core tests (Linux)
-    if: ${{ github.event_name != 'push' && needs.verify.outputs.docs-only != 'true' }}
+    if: ${{ needs.verify.outputs.docs-only != 'true' }}
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -522,6 +514,14 @@ jobs:
           github-token: ${{ github.token }}
           producer-run-attempt: ${{ needs.verify.outputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
+      - uses: ./.github/actions/native-test-plan
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          framework: swift
+          scope: swift-clients/core/Tests
+          base-sha: ${{ needs.verify.outputs.base-sha }}
+          head-sha: ${{ needs.verify.outputs.revision-sha }}
       - name: Test core and test-support packages
         working-directory: candidate-clients
         run: >-
@@ -531,16 +531,17 @@ jobs:
           --volume "$VOUCHA_CONTRACT_ROOT:/contract:ro"
           --tmpfs /tmp:rw,exec,mode=1777
           --workdir /workspace --env HOME=/tmp --env TMPDIR=/tmp
+          --env NATIVE_TEST_FILTER
           --env VOUCHA_CONTRACT_ROOT=/contract
           swift:6.4.2-noble@sha256:97b9d09f1e922ee794067ea8eec4874083c97d2d5027a6a409e398d82ebca016
           /bin/bash -c 'swift test --package-path swift-clients/test-support --force-resolved-versions
           --build-path /tmp/voucha-test-support-build --no-parallel
           && swift test --package-path swift-clients/core --force-resolved-versions
-          --build-path /tmp/voucha-core-build --no-parallel
+          --build-path /tmp/voucha-core-build --no-parallel ${NATIVE_TEST_FILTER:+--filter "$NATIVE_TEST_FILTER"}
           --skip "VouchaCoreTests.ApiFixtureCoverageTests/testRegisteredFixturesRoundTripThroughTheirDTO"'
   test-swift-core:
     name: Swift core tests
-    if: ${{ github.event_name != 'push' && needs.verify.outputs.docs-only != 'true' }}
+    if: ${{ needs.verify.outputs.docs-only != 'true' }}
     needs: verify
     runs-on: macos-latest
     timeout-minutes: 22
@@ -568,12 +569,21 @@ jobs:
         with:
           client-root: candidate-clients
           tool: swift
+      - uses: ./.github/actions/native-test-plan
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          framework: swift
+          scope: swift-clients/core/Tests
+          base-sha: ${{ needs.verify.outputs.base-sha }}
+          head-sha: ${{ needs.verify.outputs.revision-sha }}
       - name: Test core package with coverage
         working-directory: candidate-clients
         run: >-
           mise exec -- swift test --package-path swift-clients/core
           --force-resolved-versions --disable-dependency-cache --enable-code-coverage
           --explicit-target-dependency-import-check error
+          ${NATIVE_TEST_FILTER:+--filter "$NATIVE_TEST_FILTER"}
           --skip 'VouchaCoreTests.ApiFixtureCoverageTests/testRegisteredFixturesRoundTripThroughTheirDTO'
       - name: Export deterministic core LCOV
         working-directory: candidate-clients
@@ -596,17 +606,6 @@ jobs:
           mise exec -- swift test --package-path swift-clients/core
           --force-resolved-versions --disable-dependency-cache
           --filter 'VouchaCoreTests.ApiFixtureCoverageTests/testRegisteredFixturesRoundTripThroughTheirDTO'
-      - name: Shadow test plan (advisory)
-        if: ${{ github.event_name == 'pull_request' && !cancelled() }}
-        timeout-minutes: 2
-        continue-on-error: true
-        uses: ./.github/actions/test-plan-shadow
-        with:
-          framework: swift
-          label: swift-core
-          scope: swift-clients/core/Tests
-          base-sha: ${{ needs.verify.outputs.base-sha }}
-          head-sha: ${{ needs.verify.outputs.revision-sha }}
   android:
     needs: verify
     if: ${{ needs.verify.outputs.route-android == 'true' }}
@@ -633,7 +632,7 @@ jobs:
       revision-sha: ${{ needs.verify.outputs.revision-sha }}
   swift-patch-coverage:
     name: Swift patch coverage
-    if: ${{ github.event_name != 'push' && needs.verify.outputs.route-swift-ui == 'true' }}
+    if: ${{ needs.verify.outputs.route-swift-ui == 'true' }}
     needs: [verify, test-swift-core, swift-ui]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -693,7 +692,7 @@ jobs:
       windows-maui: ${{ needs.verify.outputs.windows-maui }}
   native-dto-fixture-parity:
     name: Native DTO fixture parity (advisory)
-    if: ${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' && (needs.dotnet-portable.outputs.dto-fixture-parity-outcome == 'failure' || needs.test-swift-core.outputs.dto-fixture-parity-outcome == 'failure' || (needs.dotnet-portable.outputs.dto-fixture-parity-outcome == 'success' && needs.test-swift-core.outputs.dto-fixture-parity-outcome == 'success')) }}
+    if: ${{ !cancelled() && needs.verify.outputs.docs-only != 'true' && (needs.dotnet-portable.outputs.dto-fixture-parity-outcome == 'failure' || needs.test-swift-core.outputs.dto-fixture-parity-outcome == 'failure' || (needs.dotnet-portable.outputs.dto-fixture-parity-outcome == 'success' && needs.test-swift-core.outputs.dto-fixture-parity-outcome == 'success')) }}
     needs:
       - verify
       - dotnet-portable
@@ -714,7 +713,7 @@ jobs:
           fi
   tests:
     name: Tests
-    if: ${{ github.event_name != 'push' && !cancelled() }}
+    if: ${{ !cancelled() }}
     needs:
       - produce
       - verify
@@ -758,3 +757,18 @@ jobs:
                   $routes[$routed[.key]] == "false"))
             end
           ' <<<"$NEEDS_JSON"
+  report-main-failure:
+    if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [tests, native-dto-fixture-parity]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open a regression issue for the full run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Native full suite failed on main at $GITHUB_SHA" \
+            --body "Investigate [run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Check the range since the last green main run for missed tests and add a planner regression case if confirmed."

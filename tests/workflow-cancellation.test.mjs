@@ -86,7 +86,7 @@ describe('cancellation-aware native reporting', () => {
     assert.equal(
       guard,
       [
-        "${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' &&",
+        "${{ !cancelled() && needs.verify.outputs.docs-only != 'true' &&",
         `(${dotnetOutcome} == 'failure' || ${swiftOutcome} == 'failure' ||`,
         `(${dotnetOutcome} == 'success' && ${swiftOutcome} == 'success')) }}`,
       ].join(' '),

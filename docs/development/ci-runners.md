@@ -40,13 +40,6 @@ are not cached. Shared pnpm stores restore on every run. A missing primary key i
 the frozen install on a `push` to `refs/heads/main`. Pull requests and merge-queue runs restore and
 install, and they do not save. Another job may reserve that key first; the lost save does not fail the run.
 
-The Mac Catalyst app job (`dotnet-maui`) and the Windows MAUI app job (`dotnet-windows-maui`) do
-not run on a `main` push, so nothing saves the `nuget-maui-*` or `nuget-windows-maui-*` package
-caches. Pull requests and merge groups still restore them, and still run the locked restores and
-the app builds on a miss. The rendered-page job and the Mac Catalyst GUI preflight restore the same
-`nuget-maui-*` key, so they also start cold once the existing entry is evicted. That costs one NuGet
-download per run; it is accepted rather than rebuilding the app on `main` only to save a cache.
-
 The Windows image decoder NuGet cache keeps the main-only save policy, after the job's tests succeed.
 Its exact key, package paths, and workload-specific restore prefix stay the same. A PR with new
 dependencies may restore a main prefix and download the missing packages, but it does not save a
@@ -71,39 +64,16 @@ no `pull_request` or `before` payload.
 `Tests` gate requires each caller job to succeed, or to be skipped with its route `false`; the .NET
 group ends in a gate job that keeps the route-gated skip rules for its MAUI and Windows jobs.
 
-A push to `main` no longer runs tests. It is a build-and-warm path: it keeps the
-remaining cache saves, and it skips the test jobs, the MAUI app builds,
-the test steps inside warm jobs, and the `Tests` aggregate. Caches saved by a `merge_group` run are
-scoped to its `gh-readonly-queue/...` ref and cannot be restored by pull requests or `main`, while
-`merge_group` runs can restore `main` caches. So cache saves stay on the `main` push; an ejected
-queue group must not create a cache entry.
+A push to `main` runs the full native suites, including Windows and Release Catalyst, and keeps
+cache saves and symbol uploads. A cache hit cannot skip a test. The workflow concurrency group
+uses the PR number or ref. Only pull requests cancel in progress. Main has one active run and
+one pending slot. A newer push can replace the pending run, so investigate the range since
+the last green main run.
 
-A warm job is a no-op when its cache already exists. Two jobs probe first, on a main push only,
-with `actions/cache/restore` and `lookup-only: true`, and guard every later step with
-`steps.warm.outputs.cache-hit != 'true'` (pull requests and merge groups skip the probe, so nothing
-changes for them):
-
-- `dotnet-catalyst-gui` probes the static Appium Mac2 key. A hit skips setup after checkout.
-- `build-swift-android` saves its Gradle task-output cache under a per-revision chain key, so that
-  key can never hit on a new merge. The probe instead looks up a small marker cache keyed on the
-  inputs the app build reads: the Android app, the core and UI sources (not their tests), the shared
-  tooling, `contracts/vouchington.json`, `.mise.toml`, the Android and mise composite actions, and
-  this workflow file. A hit means the same source set already built on `main` and saved its caches,
-  so the build is skipped and no cache is saved under a new key. A miss builds as before, then saves
-  the marker last, so a failed build never records one. Merges that only touch tooling
-  dependencies, such as the `no-mistakes` bumps, hit.
-- `build-macos-app` and `build-ios-tests` pass `warm-only` to `resolve-swift-packages`, which only
-  looks the clones cache up and fetches packages on a miss. Their build steps already skip on a push.
-
-`dotnet-maui` and `dotnet-windows-maui` skip a `main` push. They only compiled unsigned CI binaries
-that nothing ships, saved a NuGet cache, and uploaded `voucha-dotnet@<sha>` debug files that match
-only those binaries (measured on main push run 45042094835: 437 s on macOS and 284 s on Windows).
-The Mac Catalyst Release build runs on merge groups only; a pull request compiles the Debug app in `dotnet-catalyst-gui` instead. The Windows build keeps pull requests and merge groups. See
-[native Sentry releases](native-sentry-releases.md#trusted-uploads) for the .NET upload.
-
-Add a new required test to a `merge_group`-capable job without a `github.event_name != 'push'`
-condition only if it also warms a cache or uploads symbols; do not build only to warm a cache. `tests/merge-queue-workflow.test.mjs`
-pins the job list that remains on a `main` push.
+If the aggregate or DTO check fails on main, a separate job with Issues write permission opens
+a regression issue linking the run. Check for an omitted class, reproduce against the verified
+range and add a regression test for any confirmed selection gap. The issue job runs no checkout
+or candidate code. See [native test selection](native-ci-test-placement-routing.md#native-test-selection).
 
 ## mise binary cache
 

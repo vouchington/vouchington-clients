@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { testFilter } from '../scripts/native-test-plan.mjs'
+import { nativeJobBlock } from './native-workflows.mjs'
+
+const plan = {
+  changed_files: ['source'],
+  fallback_triggered: false,
+  warnings: [],
+  selected_tests: [{ test_file: 'Tests/Suite.swift' }],
+}
+const swift = (changes, source = 'final class FeedTests: XCTestCase {}') =>
+  testFilter({ ...plan, ...changes }, 'swift', 'Tests', () => source)
+
+test('filters XCTest classes and extensions, including multiple declarations per file', () => {
+  const pattern = new RegExp(
+    swift({}, 'extension FeedTests {}\nfinal class NewsTests: XCTestCase {}'),
+    'u',
+  )
+  assert.ok(pattern.test('VouchaCoreTests.FeedTests/testFeed'))
+  assert.ok(pattern.test('VouchaUITests.NewsTests/testNews'))
+  assert.ok(!pattern.test('VouchaUITests.OtherNewsTests/testNews'))
+})
+
+test('forms a VSTest disjunction of class names', () => {
+  assert.equal(
+    testFilter(
+      { ...plan, selected_tests: [{ test_file: 'Tests/Suite.cs' }] },
+      'dotnet',
+      'Tests',
+      () => 'public sealed class ATests {}\npublic partial class BTests {}',
+    ),
+    'FullyQualifiedName~.ATests.|FullyQualifiedName~.BTests.',
+  )
+})
+
+test('uncertain plans leave the original suite intact', () => {
+  for (const changes of [
+    { fallback_triggered: true },
+    { warnings: ['partial'] },
+    { changed_files: [] },
+    { selected_tests: [] },
+    { selected_tests: [{ test_file: 'Tests/../Other.swift' }] },
+  ]) {
+    assert.equal(swift(changes), '')
+  }
+  assert.equal(swift({}, 'struct Helper {}'), '')
+  assert.equal(swift({}, '@Suite struct Other {}'), '')
+})
+
+test('plans only on PRs and queue candidates and passes filters as data', () => {
+  const action = readFileSync('.github/actions/native-test-plan/action.yml', 'utf8')
+  assert.match(
+    action,
+    /github.event_name == 'pull_request' \|\| github.event_name == 'merge_group'/u,
+  )
+  for (const job of [
+    'test-swift-core',
+    'test-swift-core-linux',
+    'test-swift-ui',
+    'dotnet-portable',
+    'dotnet-maui-tests',
+  ]) {
+    assert.match(
+      nativeJobBlock(job),
+      /uses: .\/.github\/actions\/native-test-plan[\s\S]*base-sha: .*base-sha[\s\S]*head-sha: .*revision-sha[\s\S]*NATIVE_TEST_FILTER/u,
+    )
+  }
+})

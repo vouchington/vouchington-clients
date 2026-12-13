@@ -21,19 +21,19 @@ file with `grep -l '^  <job>:' .github/workflows/native-*.yml`.
 
 ## Default placement
 
-| Workload                                                                                             | Runner           | Why                                                                                |
-| ---------------------------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
-| Portable .NET (`Voucha.DotNet.sln`), Core patch coverage, .NET DTO parity                            | `ubuntu-latest`  | Same test code, no meaningful Linux-vs-macOS branches                              |
-| Portable Swift core + `test-support`                                                                 | `ubuntu-latest`  | FoundationNetworking, Glibc sockets, Linux cookie storage, `swift-crypto`          |
-| Swift core full suite (including portable tests), Darwin/Security slice, core LCOV, Swift DTO parity | `macos-latest`   | Full core suite exercises Darwin `URLSession`, Security/Keychain, `xcrun llvm-cov` |
-| Swift UI, Periphery, Android app and host tests, macOS app smoke                                     | `macos-latest`   | SwiftUI, Xcode, a logged-in macOS GUI session, and Skip Gradle integration         |
-| Android encrypted cookie restart instrumentation                                                     | `ubuntu-latest`  | Runs the candidate Android APKs on one API 35 Google APIs emulator with KVM        |
-| iOS Simulator app launch smoke                                                                       | `macos-latest`   | Generated Xcode project, iOS Simulator SDK, and actual app launch                  |
-| Swift Android core, test libraries and core import check                                             | `ubuntu-latest`  | Cross-compile in the pinned Swift container                                        |
-| .NET MAUI App tests and Mac Catalyst smoke                                                           | `macos-latest`   | MAUI workload and Mac Catalyst RID                                                 |
-| Mac Catalyst GUI preflight                                                                           | `macos-latest`   | One Debug Appium Mac2 session on the production notification shell                 |
-| .NET Windows local-image decoder                                                                     | `windows-latest` | `#if WINDOWS` WinRT `BitmapDecoder` and `BitmapEncoder` implementation             |
-| .NET Windows language-model surface                                                                  | `windows-latest` | Pinned Windows App SDK 1.8 WinMD admission and answer-headroom probe               |
+| Workload                                                                                        | Runner           | Why                                                                           |
+| ----------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------- |
+| Portable .NET (`Voucha.DotNet.sln`), Core patch coverage, .NET DTO parity                       | `ubuntu-latest`  | Same test code, no meaningful Linux-vs-macOS branches                         |
+| Portable Swift core + `test-support`                                                            | `ubuntu-latest`  | FoundationNetworking, Glibc sockets, Linux cookie storage, `swift-crypto`     |
+| Swift core suite (including portable tests), Darwin/Security slice, core LCOV, Swift DTO parity | `macos-latest`   | Core suite exercises Darwin `URLSession`, Security/Keychain, `xcrun llvm-cov` |
+| Swift UI, Periphery, Android app and host tests, macOS app smoke                                | `macos-latest`   | SwiftUI, Xcode, a logged-in macOS GUI session, and Skip Gradle integration    |
+| Android encrypted cookie restart instrumentation                                                | `ubuntu-latest`  | Runs the candidate Android APKs on one API 35 Google APIs emulator with KVM   |
+| iOS Simulator app launch smoke                                                                  | `macos-latest`   | Generated Xcode project, iOS Simulator SDK, and actual app launch             |
+| Swift Android core, test libraries and core import check                                        | `ubuntu-latest`  | Cross-compile in the pinned Swift container                                   |
+| .NET MAUI App tests and Mac Catalyst smoke                                                      | `macos-latest`   | MAUI workload and Mac Catalyst RID                                            |
+| Mac Catalyst GUI preflight                                                                      | `macos-latest`   | One Debug Appium Mac2 session on the production notification shell            |
+| .NET Windows local-image decoder                                                                | `windows-latest` | `#if WINDOWS` WinRT `BitmapDecoder` and `BitmapEncoder` implementation        |
+| .NET Windows language-model surface                                                             | `windows-latest` | Pinned Windows App SDK 1.8 WinMD admission and answer-headroom probe          |
 
 The Swift UI CI build and test shards both use `macos-latest` with the selected Xcode. The build
 shard compiles the complete coverage-enabled test product and transfers only its test bundle,
@@ -90,13 +90,12 @@ Linux rows are the cheapest job that can run that work. They do not make a secon
 Required dual-OS says that suite also compiles a different stack.
 
 The Mac Catalyst path has two macOS jobs on pull requests and three on a merge group. The
-rendered-page job verifies all twelve committed NuGet locks and runs the complete MAUI page test
+rendered-page job verifies all twelve committed NuGet locks and runs the planned MAUI page test
 suite. The Mac Catalyst GUI preflight builds the Debug app (no trimming, no AOT) on pull requests
 and merge groups, so a pull request already compiles the Mac Catalyst app. The Release app job
 (`dotnet-maui`) restores the locked graph and pinned SDK, workload, Xcode, and host RID, then runs
 the full Release app build, including managed compilation, trimming, AOT, native linking, and
-bundle creation. It runs on `merge_group` only: it is skipped on a pull request and on a `main`
-push. Release-only and AOT-only breakage is therefore caught in the merge queue, not on the pull
+bundle creation. It runs on merge groups and main pushes. Release-only and AOT-only breakage is therefore caught in the merge queue, not on the pull
 request. The aggregate Tests gate accepts a skipped `dotnet-maui` only when the event is
 `pull_request`; a merge group still requires it to succeed. Each job checks out and restores its
 own exact candidate, and the NuGet cache key is shared and holds packages only, so no Debug and
@@ -242,9 +241,9 @@ Run `pnpm test` when changing native workflow routing or selected app tests. The
 and native test planners do not execute the Node contract assertions that check those selectors,
 result predicates and fixture-root wiring.
 
-## Shadow test planning on pull requests
+## Native test selection
 
-See [shadow test planning on pull requests](native-ci-test-placement-routing.md#shadow-test-planning-on-pull-requests).
+See [native test selection](native-ci-test-placement-routing.md#native-test-selection).
 
 ## Required dual-OS
 
@@ -297,10 +296,10 @@ filter) unless the new OS compiles different source or links a different network
 
 See [CI runners](ci-runners.md) for the hosted label allowlist.
 
-The Windows MAUI app compiles on `windows-latest` when .NET source, dependency or toolchain files change. This checks the actual `#if WINDOWS` and WinUI build graph; portable Core tests remain Linux-only. It uses committed Windows RID locks and the mise-managed SDK/workload set, with signing and packaging disabled. It runs on pull requests and merge groups only, never on a `main` push.
+The Windows MAUI app compiles on `windows-latest` when .NET source, dependency or toolchain files change. This checks the actual `#if WINDOWS` and WinUI build graph; portable Core tests remain Linux-only. It uses committed Windows RID locks and the mise-managed SDK/workload set, with signing and packaging disabled. It always runs on a main push.
 
 The Windows image preview, MAUI, and language-model surface routes share
-`scripts/changed-file-route.mjs`. A pull request or `main` push routes on its verified
+`scripts/changed-file-route.mjs`. A pull request routes on its verified
 `base_sha..revision_sha` range; a merge group routes on `merge-base(origin/main, head)..head`, the
 same whole-ref range as the docs-only route below. On every event, a diff that cannot be computed
 (a missing base or a refused fetch) runs the Windows job instead of failing `verify`.

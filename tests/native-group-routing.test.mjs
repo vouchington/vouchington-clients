@@ -371,11 +371,7 @@ describe('native group routing in the workflow', () => {
 
   it('runs Swift patch coverage only when the Swift UI group runs', () => {
     const coverage = jobBlock(entry, 'swift-patch-coverage')
-    assert.ok(
-      coverage.includes(
-        "    if: ${{ github.event_name != 'push' && needs.verify.outputs.route-swift-ui == 'true' }}\n",
-      ),
-    )
+    assert.ok(coverage.includes("    if: ${{ needs.verify.outputs.route-swift-ui == 'true' }}\n"))
     assert.match(coverage, /^ {4}needs: \[verify, test-swift-core, swift-ui\]$/mu)
   })
 

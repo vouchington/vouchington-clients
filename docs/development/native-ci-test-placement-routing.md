@@ -5,31 +5,32 @@ and macOS production scan remain in `swift-periphery`. In `android`, the Linux t
 build and the macOS host tests and app build must all pass before the cookie proof can succeed.
 The existing route outputs still control when either group can be skipped.
 
-## Shadow test planning on pull requests
+## Native test selection
 
-Pull request runs also compute `no-mistakes tests plan` for the PR diff and compare it with the
-full suite that already ran. This is advisory: the full suite still runs everywhere, every shadow
-step uses `continue-on-error`, and `merge_group` and `push` runs never execute the step. The
-`.github/actions/test-plan-shadow` action calls `scripts/test-plan-shadow.mjs`, which writes the
-counts to the job summary and to a `test-plan-shadow-<label>` artifact, and reuses the
-`pnpm install` that `prepare-native-contract` already ran.
+On PRs and merge groups, `.github/actions/native-test-plan` runs the pinned
+`no-mistakes tests plan swift` or `dotnet` in the prepared candidate. It uses the same planner
+as `pnpm run test:plan:swift` and `test:plan:dotnet`, requesting scoped JSON instead of commands.
+The range starts at the verified PR base or `merge_group.base_sha` and ends at the tested merge
+revision. Main skips planning and runs every suite.
 
-| Label         | Job                 | Suites compared            | Results read          |
-| ------------- | ------------------- | -------------------------- | --------------------- |
-| `swift-core`  | `test-swift-core`   | `swift-clients/core/Tests` | none (plan size only) |
-| `swift-ui`    | `test-swift-ui`     | `swift-clients/ui/Tests`   | none (plan size only) |
-| `dotnet-core` | `dotnet-portable`   | `Voucha.Client.Core.Tests` | `dotnet test` TRX     |
-| `dotnet-app`  | `dotnet-maui-tests` | `Voucha.Client.App.Tests`  | none (plan size only) |
+The planner can emit a package or project command for a small file selection.
+`scripts/native-test-plan.mjs` reads the selected files to build XCTest class filters for
+Swift core (Linux and macOS) and UI, and VSTest filters for portable Core and MAUI Release and
+Debug. Test support, DTO parity and dedicated Debug fixture checks stay separate. Failed,
+empty, oversized, warned or ambiguous plans run the full suite. Configured full-suite triggers
+include `contracts/**`, Swift manifests and .NET project inputs. Sampled support files without
+tests contribute no class. Simulator launches, macOS smoke, Catalyst GUI and builds, Android,
+Windows and Periphery keep path routing. A unit-test class filter cannot select their work.
 
-`test-swift-core-linux` and `test-swift-android-host` are not shadowed: the first runs inside a
-container with a tmpfs workspace, the second skips the candidate `pnpm install`, and the shadow step
-must not add install time. The Swift jobs are plan-only because SwiftPM writes XCTest xunit output only for parallel runs and `--parallel` would change what runs. The portable .NET step passes `--logger trx`, which only adds a results file and selects no tests.
+Coverage-check still consumes the selected run's LCOV with the same patch thresholds and artifact
+requirements. A selection that misses coverage can fail CI. Add the missing tests or widen selection
+before merging. The planner never authorizes a job skip. The separate validate workflow retains
+its tooling, build and lint gates.
 
-`no-mistakes tests audit` needs per-test-file execution traces (`executed_files`) that these suites
-do not collect, so the script marks every observation `trace_complete: false`. The audit then reports
-selection overlap but cannot prove a changed-code miss. The usable miss signal is
-`failedMissedByPlan`: failed test classes that the planned command would not run. That is judged from the plan's `execution_targets` (a project or a `--filter` regex), not from the selected file list, because `--filter VouchaCoreTests` or `dotnet test <project>` runs more than the selected files. `unselectedTestFiles` is a file-selection statistic only. A plan that falls
-back to the full suite (for example when `contracts/**` changes) selects everything and reports zero.
+Shadow reports measured file counts. Only portable .NET supplied TRX failures, and the old
+miss check compared whole execution targets. Without per-test executed-file traces,
+`tests audit` cannot establish that selected tests covered a change. `impacted-checks` also
+lists configured checks, but cannot select individual launches or replace the workflow gates.
 
 ## Group routing
 
@@ -55,7 +56,7 @@ The first matching row owns a path; a changed path selects the union of its grou
 | `swift-clients/apps/shared-app/**`, `shared-app-tests/**`, `shared-tests/**`, `iOS/**`, `macOS/**` (the UI tests read app sources, `project.yml`, `Info.plist` and `InfoPlist.strings`)                                                                | `swift-ui` (source tests read them), `apple-apps`       |
 | `.coverage-rules.yml`, `scripts/swift-coverage.mjs`, `scripts/swift-ui-test-artifact.py`                                                                                                                                                               | `swift-ui`                                              |
 | `scripts/verify-ios-test-tar.py`, `ios-launch-spawn-gate.py`, `resolve-swift-packages.sh`                                                                                                                                                              | `apple-apps`                                            |
-| `scripts/test-plan-shadow*.mjs`                                                                                                                                                                                                                        | `swift-ui`, `dotnet-apps`                               |
+| `scripts/native-test-plan.mjs`                                                                                                                                                                                                                         | `swift-ui`, `dotnet-apps`                               |
 | `dotnet-clients/tooling/select-xcode.sh`                                                                                                                                                                                                               | `swift-ui`, `swift-periphery`, `android`, `dotnet-apps` |
 | `dotnet-clients/tooling/{harness,with-build-lock,resx-apostrophe-path}.sh`                                                                                                                                                                             | none (only `dotnet-portable` runs them)                 |
 | other `dotnet-clients/**`, `.editorconfig`, `scripts/catalyst-*`, `scripts/windows-*-routing.mjs`                                                                                                                                                      | `dotnet-apps`                                           |

@@ -39,7 +39,7 @@ permissions:
 jobs:
   dotnet-maui-tests:
     name: .NET MAUI rendered pages
-    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    if: ${{ inputs.docs-only != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 10
     env:
@@ -111,6 +111,14 @@ jobs:
         run: >-
           dotnet build dotnet-clients/tests/Voucha.Client.App.Tests/Voucha.Client.App.Tests.csproj
           --configuration Release --no-restore
+      - uses: ./.github/actions/native-test-plan
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          framework: dotnet
+          scope: dotnet-clients/tests/Voucha.Client.App.Tests
+          base-sha: ${{ inputs.base-sha }}
+          head-sha: ${{ inputs.revision-sha }}
       - name: Test rendered MAUI pages
         timeout-minutes: 18
         working-directory: candidate-clients
@@ -121,7 +129,7 @@ jobs:
         run: |
           mkdir -p "$VSTEST_DUMP_PATH" "$VSTEST_DUMP_TEMP_PATH"
           dotnet test dotnet-clients/tests/Voucha.Client.App.Tests/Voucha.Client.App.Tests.csproj \
-            --configuration Release --no-build \
+            --configuration Release --no-build ${NATIVE_TEST_FILTER:+--filter "$NATIVE_TEST_FILTER"} \
             --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type mini \
             --results-directory "$RUNNER_TEMP/voucha-maui-test-results"
@@ -129,7 +137,7 @@ jobs:
         working-directory: candidate-clients
         run: >-
           dotnet test dotnet-clients/tests/Voucha.Client.App.Tests/Voucha.Client.App.Tests.csproj
-          --configuration Debug --no-restore
+          --configuration Debug --no-restore ${NATIVE_TEST_FILTER:+--filter "$NATIVE_TEST_FILTER"}
       - name: Test Debug Catalyst fixtures and session isolation
         timeout-minutes: 3
         working-directory: candidate-clients
@@ -163,20 +171,9 @@ jobs:
           path: ${{ runner.temp }}/voucha-maui-test-results
           retention-days: 7
           if-no-files-found: warn
-      - name: Shadow test plan (advisory)
-        if: ${{ github.event_name == 'pull_request' && !cancelled() }}
-        timeout-minutes: 2
-        continue-on-error: true
-        uses: ./.github/actions/test-plan-shadow
-        with:
-          framework: dotnet
-          label: dotnet-app
-          scope: dotnet-clients/tests/Voucha.Client.App.Tests
-          base-sha: ${{ inputs.base-sha }}
-          head-sha: ${{ inputs.revision-sha }}
   dotnet-maui:
     name: .NET MAUI Mac Catalyst
-    if: ${{ github.event_name == 'merge_group' && inputs.docs-only != 'true' }}
+    if: ${{ github.event_name != 'pull_request' && inputs.docs-only != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 30
     env:
@@ -291,17 +288,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Skip the main warm when Appium Mac2 is cached
-        id: warm
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          lookup-only: true
-          path: ${{ runner.temp }}/catalyst-appium
-          key: ${{ runner.os }}-appium-3.8.0-mac2-4.5.0
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -310,7 +298,6 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         with:
           path: |
             ${{ runner.temp }}/voucha-dotnet-cache
@@ -323,19 +310,16 @@ jobs:
       - name: Restore Appium Mac2
         id: catalyst-appium-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         with:
           path: ${{ runner.temp }}/catalyst-appium
           key: ${{ runner.os }}-appium-3.8.0-mac2-4.5.0
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         with:
           client-root: candidate-clients
           tool: dotnet
       - name: Detect pinned MAUI workload
         id: workload
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         working-directory: candidate-clients
         run: |
           set -euo pipefail
@@ -347,19 +331,17 @@ jobs:
             echo 'install=true' >>"$GITHUB_OUTPUT"
           fi
       - name: Install pinned MAUI workload
-        if: ${{ steps.workload.outputs.install == 'true' && steps.warm.outputs.cache-hit != 'true' }}
+        if: ${{ steps.workload.outputs.install == 'true' }}
         timeout-minutes: 3
         working-directory: candidate-clients
         run: >-
           dotnet workload install maui-maccatalyst
           --configfile dotnet-clients/NuGet.config
       - name: Select compatible Xcode
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         working-directory: candidate-clients
         run: bash dotnet-clients/tooling/select-xcode.sh 26.6
       - name: Detect host Mac Catalyst RID
         id: rid
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         shell: bash
         run: |
           case "$(uname -m)" in
@@ -369,7 +351,6 @@ jobs:
           esac
           echo "runtime_identifier=$rid" >>"$GITHUB_OUTPUT"
       - name: Install Appium Mac2
-        if: ${{ steps.warm.outputs.cache-hit != 'true' }}
         timeout-minutes: 2
         env:
           CATALYST_APPIUM_PREFIX: ${{ runner.temp }}/catalyst-appium
@@ -387,7 +368,6 @@ jobs:
           test -x "$prefix/node_modules/.bin/appium"
           test -d "$prefix/home/node_modules/appium-mac2-driver/WebDriverAgentMac"
       - name: Restore the Debug Mac Catalyst graph
-        if: ${{ github.event_name != 'push' }}
         timeout-minutes: 2
         working-directory: candidate-clients
         env:
@@ -399,7 +379,6 @@ jobs:
           dotnet restore dotnet-clients/src/Voucha.Client.Core/Voucha.Client.Core.csproj \
             -p:Configuration=Debug -p:TargetFramework=net10.0 --locked-mode
       - name: Build the Debug app and the Mac2 host
-        if: ${{ github.event_name != 'push' }}
         timeout-minutes: 6
         working-directory: candidate-clients
         env:
@@ -424,7 +403,6 @@ jobs:
             exit 1
           fi
       - name: Launch the root shell and notification settings sessions
-        if: ${{ github.event_name != 'push' }}
         timeout-minutes: 3
         working-directory: candidate-clients
         env:
@@ -466,7 +444,6 @@ jobs:
           node dotnet-clients/tooling/catalyst-gui-preflight.mjs --session
           node scripts/catalyst-notification-evidence.mjs "$CATALYST_GUI_RESULT" "$CATALYST_NATIVE_REVISION"
       - name: Exercise Catalyst email sign-in and News controls
-        if: ${{ github.event_name != 'push' }}
         timeout-minutes: 5
         working-directory: candidate-clients
         env:
@@ -486,14 +463,14 @@ jobs:
           node dotnet-clients/tooling/catalyst-gui-auth-news.mjs --session
           node scripts/catalyst-auth-news-evidence.mjs "$CATALYST_FLOWS_RESULT" "$CATALYST_NATIVE_REVISION"
       - name: Save Appium Mac2 from main
-        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.catalyst-appium-cache.outputs.cache-hit != 'true') && steps.warm.outputs.cache-hit != 'true' }}
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.catalyst-appium-cache.outputs.cache-hit != 'true') }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/catalyst-appium
           key: ${{ steps.catalyst-appium-cache.outputs.cache-primary-key }}
       - name: Upload Catalyst control and dispatch evidence
-        if: ${{ github.event_name != 'push' && success() }}
+        if: ${{ success() }}
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:
@@ -504,7 +481,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Upload Catalyst auth and News evidence
-        if: ${{ github.event_name != 'push' && success() }}
+        if: ${{ success() }}
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:
@@ -513,7 +490,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Upload failed Catalyst GUI diagnostics
-        if: ${{ github.event_name != 'push' && failure() }}
+        if: ${{ failure() }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
@@ -568,7 +545,6 @@ jobs:
           NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/voucha-windows-nuget-http-cache
         run: dotnet restore dotnet-clients/tests/Voucha.Client.WindowsImagePreview.Tests/Voucha.Client.WindowsImagePreview.Tests.csproj --locked-mode --configfile dotnet-clients/NuGet.config -p:MSBuildEnableWorkloadResolver=false
       - name: Test the Windows image decoder
-        if: ${{ github.event_name != 'push' }}
         working-directory: candidate-clients
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/voucha-windows-nuget-packages
@@ -586,7 +562,7 @@ jobs:
           key: ${{ steps.windows-image-preview-nuget-cache.outputs.cache-primary-key }}
   dotnet-windows-maui:
     name: .NET MAUI Windows
-    if: ${{ github.event_name != 'push' && inputs.windows-maui == 'true' && inputs.docs-only != 'true' }}
+    if: ${{ inputs.windows-maui == 'true' && inputs.docs-only != 'true' }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -714,7 +690,6 @@ jobs:
           NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/voucha-windows-nuget-http-cache
         run: dotnet restore dotnet-clients/tests/Voucha.Client.WindowsLanguageModelSurface.Tests/Voucha.Client.WindowsLanguageModelSurface.Tests.csproj --locked-mode --configfile dotnet-clients/NuGet.config -p:MSBuildEnableWorkloadResolver=false
       - name: Probe the pinned Windows language-model surface
-        if: ${{ github.event_name != 'push' }}
         working-directory: candidate-clients
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/voucha-windows-nuget-packages
@@ -732,7 +707,7 @@ jobs:
           key: ${{ steps.windows-language-model-surface-nuget-cache.outputs.cache-primary-key }}
   dotnet-apps-gate:
     name: .NET app jobs gate
-    if: ${{ github.event_name != 'push' && !cancelled() }}
+    if: ${{ !cancelled() }}
     needs:
       - dotnet-maui-tests
       - dotnet-maui

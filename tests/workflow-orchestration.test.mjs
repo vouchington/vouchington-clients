@@ -46,10 +46,7 @@ describe('event-driven CI orchestration', () => {
       /group: native-contract-tests-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/u,
     )
     assert.match(workflow, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/u)
-    assert.match(
-      workflow,
-      / {2}tests:\n\s+name: Tests\n\s+if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}/u,
-    )
+    assert.match(workflow, / {2}tests:\n\s+name: Tests\n\s+if: \$\{\{ !cancelled\(\) \}\}/u)
     // The route-gated .NET skips live in the .NET apps gate; the entry gate requires every need to
     // succeed, except a platform caller skipped by its own false route output.
     assert.match(
