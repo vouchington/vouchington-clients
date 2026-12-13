@@ -7,7 +7,7 @@ const jobBlock = (workflow, job) => readJobBlock(workflow, job, `missing workflo
 const stepBlock = (job, name) => readStepBlock(job, name, `missing workflow step ${name}`)
 
 describe('MAUI App test diagnostics', () => {
-  it('keeps the full Catalyst App suite and saves bounded hang diagnostics on failure', () => {
+  it('keeps the planned Catalyst App suite and saves bounded hang diagnostics on failure', () => {
     const workflow = readReusableWorkflow('native-dotnet-apps')
     const maui = jobBlock(workflow, 'dotnet-maui-tests')
     const test = stepBlock(maui, 'Test rendered MAUI pages')
@@ -18,9 +18,9 @@ describe('MAUI App test diagnostics', () => {
     const testCommand = test.replace(/\\\n\s*/gu, ' ').replace(/\s+/gu, ' ')
     assert.match(
       testCommand,
-      /dotnet test dotnet-clients\/tests\/Voucha\.Client\.App\.Tests\/Voucha\.Client\.App\.Tests\.csproj --configuration Release --no-build --logger "console;verbosity=detailed" --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type mini/u,
+      /dotnet test dotnet-clients\/tests\/Voucha\.Client\.App\.Tests\/Voucha\.Client\.App\.Tests\.csproj --configuration Release --no-build \$\{NATIVE_TEST_FILTER:\+--filter "\$NATIVE_TEST_FILTER"\} --logger "console;verbosity=detailed" --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type mini/u,
     )
-    assert.doesNotMatch(testCommand, /--filter(?:\s|=)/u)
+    assert.match(testCommand, /--filter(?:\s|=)/u)
     assert.match(
       test,
       /VSTEST_DUMP_PATH: \$\{\{ runner\.temp \}\}\/voucha-maui-test-results\/dumps/u,

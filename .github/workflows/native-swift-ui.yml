@@ -31,7 +31,7 @@ permissions:
 jobs:
   build-swift-ui-tests:
     name: Swift UI build for testing
-    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    if: ${{ inputs.docs-only != 'true' }}
     outputs:
       artifact-attempt: ${{ github.run_attempt }}
     runs-on: macos-latest
@@ -87,7 +87,6 @@ jobs:
           retention-days: 7
   test-swift-ui:
     name: Swift UI tests and coverage
-    if: ${{ github.event_name != 'push' }}
     needs: build-swift-ui-tests
     outputs:
       artifact-attempt: ${{ github.run_attempt }}
@@ -132,12 +131,21 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP"
           touch "$RUNNER_TEMP/swift-ui-test-start-marker"
+      - uses: ./.github/actions/native-test-plan
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          framework: swift
+          scope: swift-clients/ui/Tests
+          base-sha: ${{ inputs.base-sha }}
+          head-sha: ${{ inputs.revision-sha }}
       - name: Test UI package with coverage
         timeout-minutes: 8
         working-directory: candidate-clients
         run: >-
           xcrun swift test --package-path swift-clients/ui
           --skip-build --force-resolved-versions --disable-dependency-cache --enable-code-coverage
+          ${NATIVE_TEST_FILTER:+--filter "$NATIVE_TEST_FILTER"}
       - name: Collect xctest crash reports
         if: ${{ failure() }}
         timeout-minutes: 3
@@ -177,14 +185,3 @@ jobs:
           path: candidate-clients/coverage/ui/lcov.info
           retention-days: 7
           if-no-files-found: error
-      - name: Shadow test plan (advisory)
-        if: ${{ github.event_name == 'pull_request' && !cancelled() }}
-        timeout-minutes: 2
-        continue-on-error: true
-        uses: ./.github/actions/test-plan-shadow
-        with:
-          framework: swift
-          label: swift-ui
-          scope: swift-clients/ui/Tests
-          base-sha: ${{ inputs.base-sha }}
-          head-sha: ${{ inputs.revision-sha }}

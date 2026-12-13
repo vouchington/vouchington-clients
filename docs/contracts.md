@@ -70,7 +70,8 @@ workflow, which stages the producer pull request's merge commit instead of the p
 
 ## CI
 
-The native test workflow runs for pull requests and merge-queue groups, and every push to `main` runs only its cache-warming and symbol-upload jobs. Its producer job reads the
+The native test workflow plans tests for pull requests and merge groups. Pushes to `main`
+run full suites, warm caches and upload symbols. Its producer job reads the
 candidate's pin as data and asks GitHub whether the commit is reachable from producer `main`
 (`compare/<sha>...main` must be `identical` or `ahead`) before it checks out or installs anything
 from Vouchington, so privileged jobs only execute merged producer code. It then checks out exactly

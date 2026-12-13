@@ -51,8 +51,9 @@ pinned Swift 6.4 compiler for Core, Linux, and Android.
 
 CI runs pinned SwiftFormat and SwiftLint containers on Linux, while the macOS runner image owns
 Periphery installation and native compiler checks. Linux owns portable core and `test-support`
-tests. macOS still runs the full core suite so Darwin `URLSession`, Security/Keychain, core LCOV,
-and Swift DTO parity are exercised; those jobs compile different stacks. See
+tests. macOS runs planned core tests on PRs and merge groups and the full core suite on pushes
+to `main`. It covers Darwin `URLSession`, Security/Keychain, core LCOV,
+and Swift DTO parity. See
 [native CI test placement](../docs/development/native-ci-test-placement.md). The local harness uses
 `vouchington-tooling`'s `with-host-lock` primitive for compiler-heavy commands, so Core, UI,
 Periphery, and Android builds share the same per-user lock without copying a Vouchington CI helper.
@@ -115,9 +116,9 @@ Swift 6.4 remains the separate Android SDK and Gradle toolchain. The planner als
 `bash swift-clients/tooling/test-ui.sh` and pass the same `--filter`; the mise `swift` shim is
 not a supported UI compiler.
 
-This is a local/pre-push planning aid only. GitHub's native Swift workflow intentionally remains
-full-suite: it runs core, UI, and Android test/build coverage rather than consuming a narrowed
-planner result. The Core and UI LCOV reports are checked with `pnpm run coverage:swift`; its
+PRs and merge groups use uncapped CI plans for core on Linux and macOS and UI on macOS.
+Empty or uncertain plans run the full suite. Pushes to `main` run every suite in full.
+The Core and UI LCOV reports are checked with `pnpm run coverage:swift`; its
 `.coverage-rules.yml` keeps app shells, package manifests, opt-in integration tests, and the
 Apple Intelligence descriptor measurement exempt while requiring 90% patch coverage for all other
 Swift sources.

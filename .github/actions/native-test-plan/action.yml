@@ -1,0 +1,28 @@
+name: Plan native tests
+description: Set NATIVE_TEST_FILTER for the selected suite, defaulting to all tests.
+inputs:
+  framework:
+    description: swift or dotnet
+    required: true
+  scope:
+    description: Test source directory
+    required: true
+  base-sha:
+    description: Verified event base
+    required: true
+  head-sha:
+    description: Verified candidate revision
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Select native test classes
+      if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+      shell: bash
+      working-directory: candidate-clients
+      env:
+        FRAMEWORK: ${{ inputs.framework }}
+        SCOPE: ${{ inputs.scope }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+      run: node scripts/native-test-plan.mjs

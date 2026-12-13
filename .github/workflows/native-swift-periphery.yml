@@ -23,7 +23,7 @@ permissions:
 jobs:
   swift-core-imports:
     name: Swift core explicit target imports
-    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    if: ${{ inputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,7 +50,7 @@ jobs:
           --force-resolved-versions --disable-dependency-cache
   periphery-swift-production:
     name: Swift Periphery (production)
-    if: ${{ github.event_name != 'push' && inputs.docs-only != 'true' }}
+    if: ${{ inputs.docs-only != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 25
     env:

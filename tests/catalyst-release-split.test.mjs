@@ -9,8 +9,8 @@ const release = jobBlock(workflow, 'dotnet-maui')
 const preflight = jobBlock(workflow, 'dotnet-catalyst-gui')
 const aggregate = jobBlock(workflow, 'dotnet-apps-gate')
 
-test('the Release (AOT) Mac Catalyst build runs on merge_group only', () => {
-  assert.match(release, /\n {4}if: \$\{\{ github\.event_name == 'merge_group' && /u)
+test('the Release (AOT) Mac Catalyst build runs on merge_group and main', () => {
+  assert.match(release, /\n {4}if: \$\{\{ github\.event_name != 'pull_request' && /u)
   assert.match(release, /--configuration Release --framework net10\.0-maccatalyst/u)
   assert.doesNotMatch(release, /--configuration Debug/u)
   assert.doesNotMatch(release, /github\.event_name == 'pull_request'/u)
@@ -20,7 +20,7 @@ test('the pull_request path builds Mac Catalyst as Debug without AOT', () => {
   assert.match(preflight, /\n {4}if: \$\{\{ inputs\.docs-only != 'true' \}\}/u)
   const build = preflight.slice(preflight.indexOf('- name: Build the Debug app'))
   assert.match(build, /--configuration Debug --framework net10\.0-maccatalyst/u)
-  assert.match(build, /if: \$\{\{ github\.event_name != 'push' \}\}/u)
+  assert.doesNotMatch(build, /if: \$\{\{ github\.event_name != 'push' \}\}/u)
   assert.doesNotMatch(preflight, /PublishAot|--configuration Release|-p:Configuration=Release/u)
 })
 

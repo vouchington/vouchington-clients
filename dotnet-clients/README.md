@@ -110,9 +110,9 @@ dotnet restore dotnet-clients/tests/Voucha.Client.App.Tests/Voucha.Client.App.Te
 ./dotnet-clients/tooling/with-build-lock.sh dotnet test dotnet-clients/tests/Voucha.Client.App.Tests/Voucha.Client.App.Tests.csproj --configuration Release --no-restore
 ```
 
-This affects local and pre-push planning only. GitHub's native .NET workflow intentionally remains
-full-suite: the Linux portable job tests `Voucha.DotNet.sln` once, while the macOS MAUI job builds
-and tests `Voucha.Client.App.Tests` separately and verifies the native lock inventory.
+PRs and merge groups use uncapped CI plans for portable Core on Linux and MAUI App on macOS.
+An empty or uncertain plan runs the full suite. Pushes to `main` run both suites in full.
+The macOS job builds and tests `Voucha.Client.App.Tests` separately and verifies the native lock inventory.
 
 CI collects LCOV from the portable Core test suite and runs the published `coverage-check` policy
 engine against `.coverage-rules.yml`, requiring `lcov.info` and failing empty or missing reports.

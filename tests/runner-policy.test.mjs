@@ -104,7 +104,7 @@ describe('GitHub-hosted runner policy', () => {
         const mauiJob = jobBlock(workflow, 'dotnet-windows-maui')
         assert.match(
           mauiJob,
-          /if: \$\{\{ github\.event_name != 'push' && inputs\.windows-maui == 'true' && inputs\.docs-only != 'true' \}\}/u,
+          /if: \$\{\{ inputs\.windows-maui == 'true' && inputs\.docs-only != 'true' \}\}/u,
         )
         assert.match(mauiJob, /timeout-minutes: 30/u)
       }

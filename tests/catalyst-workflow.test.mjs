@@ -27,7 +27,7 @@ test('rendered pages and full Catalyst build run independently and both remain r
   }
 })
 
-test('the rendered shard preserves the complete test suite, locked dependencies and failure diagnostics', () => {
+test('the rendered shard preserves the planned suite, locked dependencies and failure diagnostics', () => {
   assert.ok(
     step(rendered, 'Verify all twelve committed NuGet locks').includes('restore-locks.sh verify'),
   )
@@ -46,7 +46,7 @@ test('the rendered shard preserves the complete test suite, locked dependencies 
   )
   assert.match(tests, /--configuration Release --no-build/u)
   assert.match(tests, /--blame-hang --blame-hang-timeout 2m --blame-hang-dump-type mini/u)
-  assert.doesNotMatch(tests, /--filter|continue-on-error|\|\| true/u)
+  assert.doesNotMatch(tests, /continue-on-error|\|\| true/u)
   const diagnostics = step(rendered, 'Upload failed MAUI test diagnostics')
   assert.ok(diagnostics.includes('if: ${{ failure() || cancelled() }}'))
   assert.doesNotMatch(app, /Build rendered MAUI page tests|Test rendered MAUI pages/u)

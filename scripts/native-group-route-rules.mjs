@@ -51,8 +51,7 @@ export const routeRules = Object.freeze([
     groups: [group],
     paths: [`.github/workflows/native-${group}.yml`],
   })),
-  // Scripts one group runs. Swift patch coverage runs only with swift-ui; test-plan-shadow is the
-  // advisory plan in swift-ui and dotnet-apps.
+  // Scripts one group runs. Swift patch coverage runs only with swift-ui; native-test-plan runs in swift-ui and dotnet-apps.
   {
     groups: ['swift-ui'],
     paths: [
@@ -83,11 +82,7 @@ export const routeRules = Object.freeze([
   },
   {
     groups: ['swift-ui', 'dotnet-apps'],
-    paths: [
-      'scripts/test-plan-shadow-audit.mjs',
-      'scripts/test-plan-shadow-results.mjs',
-      'scripts/test-plan-shadow.mjs',
-    ],
+    paths: ['scripts/native-test-plan.mjs'],
   },
   // The MAUI app also reads the Turnstile test keys.
   {

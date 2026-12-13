@@ -213,7 +213,7 @@ describe('native workflow structure', () => {
 
   it('keeps the .NET apps gate able to fail a wrongly skipped job', () => {
     const gate = nativeJobBlock('dotnet-apps-gate')
-    assert.match(gate, /^ {4}if: \$\{\{ github\.event_name != 'push' && !cancelled\(\) \}\}$/mu)
+    assert.match(gate, /^ {4}if: \$\{\{ !cancelled\(\) \}\}$/mu)
     assert.match(gate, /^ {4}permissions: \{\}$/mu)
     const needs = /^ {4}needs:\n((?: {6}- [\w-]+\n)+)/mu.exec(gate)[1]
     const gated = [...needs.matchAll(/- ([\w-]+)/gu)].map(match => match[1]).sort()
@@ -230,10 +230,10 @@ describe('native workflow structure', () => {
     }
   })
 
-  it('lets a moved job skip only on a push or a docs-only route outside .NET', () => {
+  it('lets a moved job skip only on a docs-only route outside .NET', () => {
     // The Tests gate no longer sees these jobs one by one: their caller is green when they skip.
     // A skip is therefore safe only when the job's own condition can skip nothing else.
-    const allowed = /^(?:github\.event_name != 'push'|!cancelled\(\)|inputs\.docs-only != 'true')$/u
+    const allowed = /^(?:!cancelled\(\)|inputs\.docs-only != 'true')$/u
     for (const file of reusableWorkflowFiles.filter(name => name !== 'native-dotnet-apps.yml')) {
       const workflow = readReusableWorkflow(file)
       for (const id of jobIds(workflow)) {

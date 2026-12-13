@@ -25,8 +25,8 @@ const routeOutputs = selected =>
 
 export const allGroupsRoute = Object.freeze(routeOutputs(new Set(nativeGroups)))
 
-// A push to main warms caches, so every group runs. An empty diff is anomalous, so it also runs
-// everything. Otherwise a group runs when any changed path selects it.
+// Main runs full suites in every group. An anomalous empty diff also runs everything.
+// Otherwise a group runs when any changed path selects it.
 export function routeNativeGroups(paths, eventName) {
   if (eventName === 'push' || paths.length === 0) return { ...allGroupsRoute }
   return routeOutputs(new Set(paths.flatMap(groupsForPath)))

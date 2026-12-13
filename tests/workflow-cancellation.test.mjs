@@ -34,7 +34,7 @@ const statusPredicate = (expression, cancelled, success) => {
     .trim()
     .replace(/^\$\{\{\s*|\s*\}\}$/gu, '')
     .replace(/\s+/gu, '')
-    // Main pushes only warm caches; the status predicate that remains is what is under test.
+    // Strip the event guard to test the status predicate independently.
     .replace(/^github\.event_name!='push'&&/u, '')
     // A docs-only change skips the job outright; the status predicate is what is under test.
     .replace(/&&(?:needs\.verify\.outputs|inputs)\.docs-only!='true'$/u, '')
@@ -86,7 +86,7 @@ describe('cancellation-aware native reporting', () => {
     assert.equal(
       guard,
       [
-        "${{ github.event_name != 'push' && !cancelled() && needs.verify.outputs.docs-only != 'true' &&",
+        "${{ !cancelled() && needs.verify.outputs.docs-only != 'true' &&",
         `(${dotnetOutcome} == 'failure' || ${swiftOutcome} == 'failure' ||`,
         `(${dotnetOutcome} == 'success' && ${swiftOutcome} == 'success')) }}`,
       ].join(' '),

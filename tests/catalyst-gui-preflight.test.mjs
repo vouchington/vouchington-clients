@@ -65,7 +65,7 @@ describe('Mac Catalyst GUI preflight', () => {
     assert.doesNotMatch(job, /uses: actions\/cache@/u)
     assert.match(
       job,
-      /Save Appium Mac2 from main\n\s+if: \$\{\{ \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.catalyst-appium-cache\.outputs\.cache-hit != 'true'\) && steps\.warm\.outputs\.cache-hit != 'true' \}\}/u,
+      /Save Appium Mac2 from main\n\s+if: \$\{\{ \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.catalyst-appium-cache\.outputs\.cache-hit != 'true'\) \}\}/u,
     )
     assert.match(job, /catalyst-gui-preflight\.mjs --stage-fixture/u)
     assert.match(job, /-p:CodesignEntitlements=/u)
@@ -80,7 +80,7 @@ describe('Mac Catalyst GUI preflight', () => {
     )
     assert.match(
       job,
-      /Upload Catalyst control and dispatch evidence\n\s+if: \$\{\{ github\.event_name != 'push' && success\(\) \}\}/u,
+      /Upload Catalyst control and dispatch evidence\n\s+if: \$\{\{ success\(\) \}\}/u,
     )
     assert.match(job, /result\.json\.app\.json\n\s+retention-days: 7\n\s+if-no-files-found: error/u)
     assert.equal(

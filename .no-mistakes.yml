@@ -46,6 +46,10 @@ test_plan:
             - swift-clients/ui/Package.swift
             - swift-clients/apps/android/Package.swift
     environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies
       prePush:
         groups:
           - type: direct
@@ -73,6 +77,10 @@ test_plan:
             - dotnet-clients/Directory.Build.targets
             - dotnet-clients/Directory.Packages.props
     environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies
       prePush:
         groups:
           - type: direct
