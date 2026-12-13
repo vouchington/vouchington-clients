@@ -28,7 +28,8 @@ internal sealed class FreshAccountProofServiceStub : IFreshAccountProofService
   public Func<Task<string>> Verification { get; set; } = () => Task.FromResult("proof-token");
   public Func<string?, ConfirmationPasskeyPage> Page { get; set; } = _ => new([new("owned-passkey", "Device")], new(null, false, null));
   public Task<ReAuthMethodsResponse> DiscoverAsync(CancellationToken cancellationToken) => Task.FromResult(Methods);
-  public Task RequestEmailAsync(CancellationToken cancellationToken) { EmailRequests++; return Task.CompletedTask; }
+  public Task<EmailCodeSendResult> RequestEmailAsync(CancellationToken cancellationToken)
+  { EmailRequests++; return Task.FromResult(new EmailCodeSendResult(null, RecentlySent: false)); }
   public Task<string> VerifyCodeAsync(bool email, string code, CancellationToken cancellationToken)
   { Codes.Add((email, code)); return Verification(); }
   public Task<ConfirmationPasskeyPage> FetchPasskeysAsync(string? after, CancellationToken cancellationToken)

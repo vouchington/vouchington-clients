@@ -140,6 +140,7 @@ public actor APIClient {
                 || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
                 throw CommunityBanLiftFailure(statusCode: status, code: code ?? "", cap: payload?.cap)
             }
+            try validateEmailCodeSend(response: http, code: code)
             if status == 409 || status == 429, [
                 "IDEMPOTENCY_KEY_REUSED",
                 "CONTRIBUTION_ADMISSION_IN_PROGRESS",

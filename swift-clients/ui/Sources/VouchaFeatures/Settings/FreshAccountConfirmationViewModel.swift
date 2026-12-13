@@ -29,13 +29,18 @@ public final class FreshAccountConfirmationViewModel {
     var context: AccountConfirmationContext?
     var continuation: CheckedContinuation<String, Error>?
     private var isAdmitting = false
+    private let now: () -> Date
+    public private(set) var resendDeadline: Date?
+    public internal(set) var recentlySent = false
     var generation = UUID()
 
     public init(
         client: APIClient,
         broker: NativeOAuthAuthorizationCoordinator? = nil,
-        googleAssertion: (any FreshProviderAssertion)? = nil
+        googleAssertion: (any FreshProviderAssertion)? = nil,
+        now: @escaping () -> Date = { Date() }
     ) {
+        self.now = now
         self.googleAssertion = googleAssertion
         self.broker = broker
         service = FreshAccountConfirmationService(client: client)
@@ -59,6 +64,8 @@ public final class FreshAccountConfirmationViewModel {
         methods = nil
         errorMessage = nil
         emailSent = false
+        recentlySent = false
+        resendDeadline = nil
         appleChallenge = nil
         brokerFlowID = nil
         passkeyPagination.reset(items: [])
@@ -118,15 +125,32 @@ public final class FreshAccountConfirmationViewModel {
     }
 
     public func sendEmail() async {
-        guard methods?.hasEmail == true else { return }
+        guard methods?.hasEmail == true, remainingSeconds == 0 else { return }
         let owner = generation
         await verifyOperation {
-            try await self.service.sendEmail()
-            guard await self.hasCurrentContext(owner) else { throw CancellationError() }
-            self.emailSent = true
-            self.code = ""
+            do {
+                let seconds = try await self.service.sendEmail()
+                guard await self.hasCurrentContext(owner) else { throw CancellationError() }
+                self.startCooldown(seconds)
+                self.emailSent = true
+                self.recentlySent = false
+                self.code = ""
+            } catch let error as EmailCodeRecentlySent {
+                guard await self.hasCurrentContext(owner) else { throw CancellationError() }
+                self.startCooldown(error.retryAfter)
+                self.emailSent = true
+                self.recentlySent = true
+            }
             return nil
         }
+    }
+
+    private func startCooldown(_ seconds: Int?) {
+        resendDeadline = seconds.flatMap { $0 > 0 ? now().addingTimeInterval(TimeInterval($0)) : nil }
+    }
+
+    public var remainingSeconds: Int {
+        max(0, Int(ceil(resendDeadline?.timeIntervalSince(now()) ?? 0)))
     }
 
     public func verifyCode() async {
