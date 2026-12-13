@@ -31,7 +31,7 @@ const cacheCheck = join(
 )
 const stateCli = join(repositoryRoot, 'swift-clients/apps/android/tooling/android-state-cli.mjs')
 
-const revisionA = 'a'.repeat(40)
+const inputs = 'a'.repeat(64)
 const revisionB = 'b'.repeat(40)
 const revisionC = 'c'.repeat(40)
 const baseCacheEvent = {
@@ -40,59 +40,27 @@ const baseCacheEvent = {
   RUNNER_ARCH: 'ARM64',
   TASK_CACHE_CONFIG_HASH: 'f'.repeat(64),
   CANDIDATE_REVISION: revisionB,
-  PREVIOUS_MAIN_REVISION: revisionA,
+  TASK_CACHE_INPUT_HASH: inputs,
   GITHUB_EVENT_NAME: 'push',
   GITHUB_REF: 'refs/heads/main',
 }
 
-test('revision-chain keys seed each successful main source revision with a compatible fallback', () => {
+test('unchanged Android inputs hit the same task cache across main revisions, PRs and merge groups', () => {
   const path = '/Users/runner/.cache/voucha/gradle-build-cache'
   const main = selectGradleTaskCache(baseCacheEvent, path)
-  assert.match(main.cacheKey, new RegExp(`-${revisionB}-app$`, 'u'))
-  assert.equal(main.previousKey, main.cacheKey.replace(revisionB, revisionA))
-  assert.notEqual(
-    selectGradleTaskCache({ ...baseCacheEvent, CANDIDATE_REVISION: revisionC }, path).cacheKey,
-    main.cacheKey,
-    'a new main source revision must receive a new immutable save key',
-  )
-  const pr = selectGradleTaskCache(
-    {
-      ...baseCacheEvent,
-      GITHUB_EVENT_NAME: 'pull_request',
-      GITHUB_REF: 'refs/pull/123/merge',
-      PR_BASE_REVISION: revisionA,
-      CANDIDATE_REVISION: revisionC,
-    },
+  for (const event of ['push', 'pull_request', 'merge_group']) {
+    const next = selectGradleTaskCache(
+      { ...baseCacheEvent, GITHUB_EVENT_NAME: event, CANDIDATE_REVISION: revisionC },
+      path,
+    )
+    assert.equal(next.cacheKey, main.cacheKey)
+  }
+  const changed = selectGradleTaskCache(
+    { ...baseCacheEvent, TASK_CACHE_INPUT_HASH: 'd'.repeat(64) },
     path,
   )
-  assert.equal(pr.cacheKey, main.previousKey)
-  const mergeGroup = selectGradleTaskCache(
-    {
-      ...baseCacheEvent,
-      GITHUB_EVENT_NAME: 'merge_group',
-      GITHUB_REF: 'refs/heads/gh-readonly-queue/main/pr-1-abc',
-      PR_BASE_REVISION: revisionA,
-      CANDIDATE_REVISION: revisionC,
-    },
-    path,
-  )
-  assert.equal(mergeGroup.cacheKey, pr.cacheKey, 'a merge group restores its base main cache')
-  assert.equal(mergeGroup.previousKey, undefined)
-  assert.throws(
-    () =>
-      selectGradleTaskCache(
-        { ...baseCacheEvent, GITHUB_EVENT_NAME: 'merge_group', PR_BASE_REVISION: '' },
-        path,
-      ),
-    /exact base/u,
-  )
-  assert.equal(pr.previousKey, undefined, 'a pull request must not restore a predecessor or save')
-  assert.equal(
-    pr.compatiblePrefix,
-    main.compatiblePrefix,
-    'a base revision gap can reuse the default-branch namespace',
-  )
-  assert.ok(pr.cacheKey.startsWith(pr.compatiblePrefix))
+  assert.notEqual(changed.cacheKey, main.cacheKey)
+  assert.ok(main.cacheKey.startsWith(changed.compatiblePrefix))
   const kotlin = selectGradleTaskCache(
     { ...baseCacheEvent, TASK_CACHE_KIND: 'kotlin-libraries' },
     path,
@@ -126,15 +94,15 @@ test('revision-chain keys seed each successful main source revision with a compa
   assert.notEqual(selectGradleTaskCache(baseCacheEvent, `${path}-other`).cacheKey, main.cacheKey)
 })
 
-test('task-cache key selection fails closed for malformed events and zero predecessor', () => {
+test('task-cache key selection fails closed for malformed events and hashes', () => {
   const path = '/Users/runner/.cache/voucha/gradle-build-cache'
   for (const invalid of [
     { RUNNER_OS: 'macOS/other' },
     { RUNNER_ARCH: '' },
     { TASK_CACHE_CONFIG_HASH: '' },
     { TASK_CACHE_CONFIG_HASH: 'short' },
-    { CANDIDATE_REVISION: 'main' },
-    { CANDIDATE_REVISION: '' },
+    { TASK_CACHE_INPUT_HASH: '' },
+    { TASK_CACHE_INPUT_HASH: revisionB },
   ]) {
     assert.throws(() => selectGradleTaskCache({ ...baseCacheEvent, ...invalid }, path))
   }
@@ -145,16 +113,6 @@ test('task-cache key selection fails closed for malformed events and zero predec
       /kind/u,
     )
   }
-  assert.equal(
-    selectGradleTaskCache({ ...baseCacheEvent, PREVIOUS_MAIN_REVISION: '0'.repeat(40) }, path)
-      .previousKey,
-    undefined,
-    'a new main branch has no predecessor cache to restore',
-  )
-  assert.throws(
-    () => selectGradleTaskCache({ ...baseCacheEvent, PREVIOUS_MAIN_REVISION: '' }, path),
-    /previous revision/u,
-  )
   assert.throws(
     () =>
       selectGradleTaskCache({ ...baseCacheEvent, GITHUB_EVENT_NAME: 'workflow_dispatch' }, path),
@@ -163,14 +121,6 @@ test('task-cache key selection fails closed for malformed events and zero predec
   assert.throws(
     () => selectGradleTaskCache({ ...baseCacheEvent, GITHUB_REF: 'refs/heads/other' }, path),
     /only accepts/u,
-  )
-  assert.throws(
-    () =>
-      selectGradleTaskCache(
-        { ...baseCacheEvent, GITHUB_EVENT_NAME: 'pull_request', PR_BASE_REVISION: '' },
-        path,
-      ),
-    /exact base/u,
   )
   assert.throws(
     () => selectGradleTaskCache(baseCacheEvent, '/tmp/cache\ninvalid'),
@@ -192,7 +142,6 @@ test('selector CLI emits a compatible PR fallback and rejects malformed kinds be
       ...baseCacheEvent,
       GITHUB_EVENT_NAME: 'pull_request',
       GITHUB_REF: 'refs/pull/123/merge',
-      PR_BASE_REVISION: revisionA,
       CANDIDATE_REVISION: revisionC,
       TASK_CACHE_KIND: 'kotlin-libraries',
     }
@@ -212,17 +161,12 @@ test('selector CLI emits a compatible PR fallback and rejects malformed kinds be
         }),
     )
     assert.equal(fields.path, cachePath)
-    assert.equal(fields['previous-key'], '', 'a PR has no previous-main revision fallback')
-    assert.match(fields['cache-key'], new RegExp(`-${revisionA}-kotlin-libraries$`, 'u'))
-    assert.ok(
-      !fields['cache-key'].includes(revisionC),
-      'PR lookup uses its base rather than its head',
-    )
+    assert.equal(fields['cache-key'], fields['compatible-prefix'] + inputs + '-kotlin-libraries')
     const main = selectGradleTaskCache(baseCacheEvent, cachePath)
     assert.equal(
       fields['compatible-prefix'],
       main.compatiblePrefix,
-      'a missing base cache can fall back to compatible main snapshots of either kind',
+      'a missing input hash key can fall back to compatible main snapshots of either kind',
     )
     assert.ok(main.cacheKey.startsWith(fields['compatible-prefix']))
     assert.ok(fields['cache-key'].startsWith(fields['compatible-prefix']))

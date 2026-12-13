@@ -3,6 +3,33 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { readReusableWorkflow } from './native-workflows.mjs'
 
+test('an exact Android input hit skips the main task save while APK build and upload still run', () => {
+  const app = readReusableWorkflow('native-android').split('  test-swift-android-libs:')[0]
+  const steps = app.split('      - name: ')
+  const select = steps.find(step => step.includes('id: android-task-cache-path'))
+  assert.ok(
+    select.includes(
+      "TASK_CACHE_INPUT_HASH: ${{ hashFiles('candidate-clients/swift-clients/apps/android/**'",
+    ),
+  )
+  assert.ok(select.includes("'!candidate-clients/swift-clients/core/Tests/**'"))
+  assert.ok(select.includes("'!candidate-clients/swift-clients/ui/Tests/**'"))
+  assert.ok(app.indexOf(select) < app.indexOf('Resolve Android Swift package'))
+  for (const name of [
+    'Build the selected Android validation phase',
+    'Package exact candidate Android app and instrumentation APKs',
+    'Upload candidate Android APKs for runtime proof',
+  ]) {
+    const step = steps.find(value => value.startsWith(name))
+    assert.ok(step)
+    assert.ok(!step.includes('\n        if:'))
+  }
+  const bound = steps.find(step => step.includes('id: android-task-cache-save'))
+  assert.ok(bound.includes("steps.android-task-cache.outputs.cache-hit != 'true'"))
+  const save = steps.find(step => step.startsWith('Save Gradle task-output cache'))
+  assert.ok(save.includes("steps.android-task-cache-save.outputs.save == 'true'"))
+})
+
 test('Android caches restore on all runs and save only completed trusted main phases', async () => {
   const workflow = readReusableWorkflow('native-android')
   const archives = await readFile(
@@ -69,7 +96,7 @@ test('Android caches restore on all runs and save only completed trusted main ph
     assert.match(job, /key: \$\{\{ steps\.android-task-cache-path\.outputs\.cache-key \}\}/u)
     assert.match(
       job,
-      /restore-keys: \|\n\s+\$\{\{ steps\.android-task-cache-path\.outputs\.previous-key \}\}\n\s+\$\{\{ steps\.android-task-cache-path\.outputs\.compatible-prefix \}\}/u,
+      /restore-keys: \|\n\s+\$\{\{ steps\.android-task-cache-path\.outputs\.compatible-prefix \}\}/u,
     )
     assert.doesNotMatch(job, /Restore prior main Gradle task-output cache/u)
   }

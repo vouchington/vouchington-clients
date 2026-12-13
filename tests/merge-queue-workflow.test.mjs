@@ -77,17 +77,9 @@ describe('merge queue CI (#705)', () => {
     assert.ok(verify.includes('unsupported native test event'))
   })
 
-  it('uses the merge-group base as the Gradle task cache base revision', () => {
-    assert.ok(
-      jobBlock(native, 'build-swift-android').includes(
-        'PR_BASE_REVISION: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}',
-      ),
-    )
-  })
-
   it('reads github.event.before only where a main push supplies it', () => {
     const users = jobs.filter(name => jobBlock(native, name).includes('github.event.before'))
-    assert.deepEqual(users, ['produce', 'verify', 'build-swift-android'])
+    assert.deepEqual(users, ['produce', 'verify'])
   })
 
   it('runs every native suite on main, including cached builds', () => {

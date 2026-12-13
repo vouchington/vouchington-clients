@@ -171,10 +171,11 @@ Pull requests still compile from source on a miss, but do not write large per-PR
 that compete with the default-branch entries. The archive key follows the checksum-bearing
 materialization script, so an unrelated workflow edit does not invalidate verified downloads.
 The task-output key partitions runner OS, architecture, canonical cache path, pinned Swift/Skip/
-Gradle configuration, candidate revision, and snapshot kind (`app`). A pull request first requests
-its exact base revision; a `main` push requests its own revision (for reruns), then its exact
-predecessor. The job falls back to a compatible prefix within the same OS, architecture, path, and
-configuration partition. Gradle still fingerprints task inputs and executes missing work. Pull
+Gradle configuration, Android input hash, and snapshot kind (`app`). All runs try the exact input
+hash before falling back to a compatible snapshot for the same OS, architecture, path, and
+configuration. An exact hit skips only the task-output save. The app job still builds and uploads
+both APKs for runtime proof. If the entry is evicted, the next successful `main` build can save it
+again. Gradle still fingerprints task inputs and executes missing work. Pull
 requests never publish persistent snapshots.
 
 A missing compatible cache or changed configuration still requires a cold build. The single app
