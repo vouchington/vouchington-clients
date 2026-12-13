@@ -1,15 +1,24 @@
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Settings;
 
 namespace Voucha.Client.App.Pages;
 
 public sealed partial class SettingsPage
 {
-  // Route-only tests exercise the production focus lifecycle before page appearance or loading.
-  private readonly NotificationPreferencesViewModel notificationPreferences = null!;
+  private NotificationPreferencesViewModel notificationPreferences = null!;
   private readonly INotificationSettingsAccessibilityCoordinator notificationAccessibility = new RouteAccessibility();
-  private readonly bool isPageVisible = false;
+  private bool isPageVisible;
 
   public bool NotificationSectionVisibleForTest => NotificationPreferencesSection.IsVisible;
+
+  public Task ApplyAppearingNotificationRouteForTestAsync(
+      NativeRouteMatch match, NotificationPreferencesViewModel preferences)
+  {
+    notificationPreferences = preferences;
+    NotificationPreferencesSection.BindingContext = preferences;
+    isPageVisible = true;
+    return ApplyRouteMatchAsync(match);
+  }
 
   private void UpdateBlueskySectionVisibility() { }
 
