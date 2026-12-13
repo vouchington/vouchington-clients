@@ -34,7 +34,7 @@ const statusPredicate = (expression, cancelled, success) => {
     .trim()
     .replace(/^\$\{\{\s*|\s*\}\}$/gu, '')
     .replace(/\s+/gu, '')
-    // Main pushes only warm caches; the status predicate that remains is what is under test.
+    // Strip the event guard to test the status predicate independently.
     .replace(/^github\.event_name!='push'&&/u, '')
     // A docs-only change skips the job outright; the status predicate is what is under test.
     .replace(/&&(?:needs\.verify\.outputs|inputs)\.docs-only!='true'$/u, '')

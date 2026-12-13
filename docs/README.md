@@ -49,7 +49,7 @@
 
 - [CI runner policy](development/ci-runners.md) explains runner selection, caching, and the merge queue.
 - [Native test placement](development/native-ci-test-placement.md) explains which environments run each suite.
-- [Native test routing](development/native-ci-test-placement-routing.md) covers routing groups and shadow test planning.
+- [Native test routing](development/native-ci-test-placement-routing.md) covers routing groups and native test selection.
 - [Frozen installs](development/reference-dependency-updates-frozen-install-policy.md) explains dependency updates and lockfile policy.
 - [App-shell launch evidence](development/native-shell-launch-proof.md) explains which checks prove that the native shells launch.
 - [App-shell and notification evidence](development/native-shell-notification-evidence.md) identifies the checks for cross-platform parity.

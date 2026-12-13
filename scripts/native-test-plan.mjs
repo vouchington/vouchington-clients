@@ -49,7 +49,7 @@ export function testFilter(plan, framework, scope, read = file => readFileSync(f
   return filter.length <= 16000 ? filter : ''
 }
 
-function planRange({ FRAMEWORK, SCOPE, HEAD_SHA }, base) {
+export function nativePlan(FRAMEWORK, SCOPE, changes) {
   const output = execFileSync(
     'pnpm',
     [
@@ -59,10 +59,9 @@ function planRange({ FRAMEWORK, SCOPE, HEAD_SHA }, base) {
       'plan',
       FRAMEWORK,
       '--json',
-      '--base',
-      base,
-      '--head',
-      HEAD_SHA,
+      '--environment',
+      'ci',
+      ...changes,
       '--include-glob',
       SCOPE + '/**',
       '--timeout',
@@ -73,6 +72,10 @@ function planRange({ FRAMEWORK, SCOPE, HEAD_SHA }, base) {
     { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 26 },
   )
   return JSON.parse(output)
+}
+
+function planRange({ FRAMEWORK, SCOPE, HEAD_SHA }, base) {
+  return nativePlan(FRAMEWORK, SCOPE, ['--base', base, '--head', HEAD_SHA])
 }
 
 function mainBase(head) {

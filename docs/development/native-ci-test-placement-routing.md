@@ -10,7 +10,8 @@ The existing route outputs still control when either group can be skipped.
 On PRs and merge groups, `.github/actions/native-test-plan` runs the pinned
 `no-mistakes tests plan swift` or `dotnet` in the prepared candidate. It uses the same planner
 as `pnpm run test:plan:swift` and `test:plan:dotnet`, requesting scoped JSON instead of commands.
-The range starts at the verified PR base or `merge_group.base_sha` and ends at the tested merge
+The `ci` environment selects direct and dependent tests without the local pre-push limits
+or sampling. The range starts at the verified PR base or `merge_group.base_sha` and ends at the tested merge
 revision. When earlier queued entries separate that base from the common ancestor with
 `origin/main`, the job also plans the entire combination and unions the selections. A fallback
 in either range runs the full suite. Main skips planning and runs every suite.
@@ -20,8 +21,7 @@ The planner can emit a package or project command for a small file selection.
 Swift core (Linux and macOS) and UI, and VSTest filters for portable Core and MAUI Release and
 Debug. Test support, DTO parity and dedicated Debug fixture checks stay separate. Failed,
 empty, oversized, warned or ambiguous plans run the full suite. Configured full-suite triggers
-include `contracts/**`, Swift manifests and .NET project inputs. Sampled support files without
-tests contribute no class. Simulator launches, macOS smoke, Catalyst GUI and builds, Android,
+include `contracts/**`, Swift manifests and .NET project inputs. Simulator launches, macOS smoke, Catalyst GUI and builds, Android,
 Windows and Periphery keep path routing. A unit-test class filter cannot select their work.
 
 Coverage-check still consumes the selected run's LCOV with the same patch thresholds and artifact
@@ -29,9 +29,7 @@ requirements. A selection that misses coverage can fail CI. Add the missing test
 before merging. The planner never authorizes a job skip. The separate validate workflow retains
 its tooling, build and lint gates.
 
-Shadow reports measured file counts. Only portable .NET supplied TRX failures, and the old
-miss check compared whole execution targets. Without per-test executed-file traces,
-`tests audit` cannot establish that selected tests covered a change. `impacted-checks` also
+Without per-test executed-file traces, `tests audit` cannot establish that selected tests covered a change. `impacted-checks` also
 lists configured checks, but cannot select individual launches or replace the workflow gates.
 
 ## Group routing

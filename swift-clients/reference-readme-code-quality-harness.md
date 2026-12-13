@@ -115,9 +115,9 @@ Swift 6.4 remains the separate Android SDK and Gradle toolchain. The planner als
 `bash swift-clients/tooling/test-ui.sh` and pass the same `--filter`; the mise `swift` shim is
 not a supported UI compiler.
 
-This is a local/pre-push planning aid only. GitHub's native Swift workflow intentionally remains
-full-suite: it runs core, UI, and Android test/build coverage rather than consuming a narrowed
-planner result. The Core and UI LCOV reports are checked with `pnpm run coverage:swift`; its
+PRs and merge groups use uncapped CI plans for core on Linux and macOS and UI on macOS.
+Empty or uncertain plans run the full suite. Pushes to `main` run every suite in full.
+The Core and UI LCOV reports are checked with `pnpm run coverage:swift`; its
 `.coverage-rules.yml` keeps app shells, package manifests, opt-in integration tests, and the
 Apple Intelligence descriptor measurement exempt while requiring 90% patch coverage for all other
 Swift sources.
