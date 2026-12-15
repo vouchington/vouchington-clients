@@ -18,8 +18,8 @@ importers:
         specifier: 0.18.2
         version: 0.18.2
       dependency-cruiser:
-        specifier: 18.9.0
-        version: 18.9.0
+        specifier: 18.9.1
+        version: 18.9.1
       husky:
         specifier: 9.1.7
         version: 9.1.7
@@ -27,8 +27,8 @@ importers:
         specifier: 6.53.0
         version: 6.53.0
       no-mistakes:
-        specifier: 0.109.139
-        version: 0.109.139
+        specifier: 0.109.140
+        version: 0.109.140
       oxfmt:
         specifier: 0.82.0
         version: 0.82.0
@@ -37,7 +37,7 @@ importers:
         version: 1.97.0
       vouchington-tooling:
         specifier: 6.0.0
-        version: 6.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.139)(supports-color@7.2.0)
+        version: 6.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.140)(supports-color@7.2.0)
 
 packages:
 
@@ -1136,8 +1136,8 @@ packages:
   deep-is@0.1.4:
     resolution: {integrity: sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==}
 
-  dependency-cruiser@18.9.0:
-    resolution: {integrity: sha512-b6fjm/8OI0HYRW3Mo/y6GlUMPk//3LPBxd0CsEaPNDJXospJDYG8rpyoz/Izk5xTkfYWEMYl8cTQWupgpmkBOg==}
+  dependency-cruiser@18.9.1:
+    resolution: {integrity: sha512-lZMYHa2KCOL5HH6meS+MDiyhfjQmx2eDh3zx//QEjkiAEwbmS4lu0gfklRuHy1vUXMR2/IqfaZ+6FFuGC5gU6Q==}
     engines: {node: ^22||^24||>=26}
     hasBin: true
 
@@ -1155,8 +1155,8 @@ packages:
   eight-colors@1.3.3:
     resolution: {integrity: sha512-4B54S2Qi4pJjeHmCbDIsveQZWQ/TSSQng4ixYJ9/SYHHpeS5nYK0pzcHvWzWUfRsvJQjwoIENhAwqg59thQceg==}
 
-  enhanced-resolve@5.27.0:
-    resolution: {integrity: sha512-Do6BB2xzlcc/odFg+XEYyneAx4T/WfywO71yw9ePS2tVfRsf7JVR4mUeELadIeHzixkzbG5DpluiEFPi2WGfYQ==}
+  enhanced-resolve@5.27.2:
+    resolution: {integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==}
     engines: {node: '>=10.13.0'}
 
   es-errors@1.3.0:
@@ -1330,8 +1330,8 @@ packages:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
     engines: {node: '>= 4'}
 
-  ignore@7.0.16:
-    resolution: {integrity: sha512-52N+Y4HRMOJmbLmr+DqO4iSRyyB7N52gm7PWCT6h0p978+oKbqHCB7gIJIwZvBUsjlSdWbrBFqUSmIFNZMpn0A==}
+  ignore@7.0.17:
+    resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
     engines: {node: '>= 4'}
 
   imurmurhash@0.1.4:
@@ -1593,30 +1593,30 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-  no-mistakes-darwin-arm64@0.109.139:
-    resolution: {integrity: sha512-0OzbQMIGjFLAZFlk/gxfMNosex6TT9h9ERRil4pN4eSrE06Yn3PrYr6FQi6wE9BGAVqzQxxU1Zo3z95J3f4zog==}
+  no-mistakes-darwin-arm64@0.109.140:
+    resolution: {integrity: sha512-q+8s6fYS+kDG13NfS9c1NSNFduCfNnpPnvSxdOQzBb5fKSMPn///fIwKs1SbYkePNkwfAZQA2x4D0CJf828C3Q==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.109.139:
-    resolution: {integrity: sha512-5iP2HzsF04pAjqhmx4TvC1u4tVFKyE2UeM0b/vjZsgmHzlwoubhsgdyeGFO+xgReP4TC6JwDNmtyvEM5XRBZqA==}
+  no-mistakes-linux-arm64-gnu@0.109.140:
+    resolution: {integrity: sha512-CB0YOX3RJM02jyRP4HOzHqIjHKGBBgKLrB/xc2A99ISY4jHYqV/TMar0azSaf6ihhm3h7K+xvBNHUwRfSBO83w==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.109.139:
-    resolution: {integrity: sha512-JUS6rUm6ByTMPqrORbjtnu2dwdPqAYS/AYHhAlQ5fhHLEWlQ92Uh1cR8rtGhEgSQcJU8Xtg0H4wF9dTgmPGf6w==}
+  no-mistakes-linux-x64-gnu@0.109.140:
+    resolution: {integrity: sha512-Ou+S9E4u9j8qjtAHTdtdGSLgbOEJeaJuoSm2npv2dVnp4c1jDwbwN3xF2iMS0a9IbhBWSFHc7V16cB3zc4YNJQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.109.139:
-    resolution: {integrity: sha512-UpEWAM+kcW/62nitg7Ia8z5WlqrlyJNZpvtkhpSGkK06c/LgP4MrYdXVsCQmutUEMwRGrvfB8SprYvgoPIeNbQ==}
+  no-mistakes-win32-x64-msvc@0.109.140:
+    resolution: {integrity: sha512-gpFCQuchS5+/m124d/f8XbuKq783+fNfkJYYDxx+2BENI/U9EbV+3pJjjhftVZ4bFPEQFz3onFL6BF9qVzE4nQ==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.109.139:
-    resolution: {integrity: sha512-STnz+hUK3JY9VGp10cpHiQ4PA1hK1bcaSxaZTC0wDXNEgmp6BCVEhzKkOW+OyjSqr2MzrEufv0Jp4/fp+xyU0A==}
+  no-mistakes@0.109.140:
+    resolution: {integrity: sha512-lX1QEYEfrL7Q1kGjO2Nny12va57jUPhiBVgYDrvBjhRo72aBPYwhgaWi0RXx7OAFHwDoZhB0ZTpkdCMVvsWm+Q==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -2847,7 +2847,7 @@ snapshots:
 
   deep-is@0.1.4: {}
 
-  dependency-cruiser@18.9.0:
+  dependency-cruiser@18.9.1:
     dependencies:
       acorn: 8.19.0
       acorn-jsx: 5.3.2(acorn@8.19.0)
@@ -2855,8 +2855,8 @@ snapshots:
       acorn-loose: 8.5.2
       acorn-walk: 8.3.5
       commander: 15.1.0
-      enhanced-resolve: 5.27.0
-      ignore: 7.0.16
+      enhanced-resolve: 5.27.2
+      ignore: 7.0.17
       interpret: 3.1.1
       is-installed-globally: 1.0.1
       json5: 2.2.3
@@ -2878,7 +2878,7 @@ snapshots:
 
   eight-colors@1.3.3: {}
 
-  enhanced-resolve@5.27.0:
+  enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.11
       tapable: 2.3.3
@@ -3097,7 +3097,7 @@ snapshots:
 
   ignore@5.3.2: {}
 
-  ignore@7.0.16: {}
+  ignore@7.0.17: {}
 
   imurmurhash@0.1.4: {}
 
@@ -3539,24 +3539,24 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  no-mistakes-darwin-arm64@0.109.139:
+  no-mistakes-darwin-arm64@0.109.140:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.109.139:
+  no-mistakes-linux-arm64-gnu@0.109.140:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.109.139:
+  no-mistakes-linux-x64-gnu@0.109.140:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.109.139:
+  no-mistakes-win32-x64-msvc@0.109.140:
     optional: true
 
-  no-mistakes@0.109.139:
+  no-mistakes@0.109.140:
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.109.139
-      no-mistakes-linux-arm64-gnu: 0.109.139
-      no-mistakes-linux-x64-gnu: 0.109.139
-      no-mistakes-win32-x64-msvc: 0.109.139
+      no-mistakes-darwin-arm64: 0.109.140
+      no-mistakes-linux-arm64-gnu: 0.109.140
+      no-mistakes-linux-x64-gnu: 0.109.140
+      no-mistakes-win32-x64-msvc: 0.109.140
 
   node-stream-zip@1.16.0: {}
 
@@ -3809,7 +3809,7 @@ snapshots:
   tsconfig-paths-webpack-plugin@4.2.0:
     dependencies:
       chalk: 4.1.2
-      enhanced-resolve: 5.27.0
+      enhanced-resolve: 5.27.2
       tapable: 2.3.3
       tsconfig-paths: 4.2.0
 
@@ -3874,7 +3874,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vouchington-tooling@6.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.139)(supports-color@7.2.0):
+  vouchington-tooling@6.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.109.140)(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -3889,7 +3889,7 @@ snapshots:
     optionalDependencies:
       '@libpg-query/parser': 18.0.0
       '@typescript/typescript6': 6.0.2
-      no-mistakes: 0.109.139
+      no-mistakes: 0.109.140
     transitivePeerDependencies:
       - '@typescript/native'
       - '@vitest/coverage-v8'
