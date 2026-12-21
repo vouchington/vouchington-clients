@@ -13,10 +13,10 @@ SWIFT_ANDROID_SDK_CHECKSUM="4d6ad63ea74becd58e123ff58b1b48c3be5ec0db0dff0ea5abe3
 ANDROID_NDK_VERSION="r30"
 ANDROID_NDK_URL="https://dl.google.com/android/repository/android-ndk-${ANDROID_NDK_VERSION}-darwin.zip"
 ANDROID_NDK_SHA1="c060be96767eefbb8e0a27796d6f43115fc1a0c4"
-SKIP_VERSION="1.9.25"
+SKIP_VERSION="1.9.26"
 SKIP_MACOS_ZIP_URL="https://source.skip.tools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
 SKIP_MACOS_GITHUB_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
-SKIP_MACOS_ZIP_SHA256="14b12aecaa87f6ea47cd8e66601a73310b834839fb57e9ae075ccef347ac17aa"
+SKIP_MACOS_ZIP_SHA256="c83efa4ce60979f2fe4bf5e339c694081c0da5839d6b951fb73fc4132dfebfec"
 
 if [[ -z "${VOUCHA_SKIP_SWIFT_HOME:-}" ]]; then
   echo "VOUCHA_SKIP_SWIFT_HOME must be set to a job-scoped home." >&2
