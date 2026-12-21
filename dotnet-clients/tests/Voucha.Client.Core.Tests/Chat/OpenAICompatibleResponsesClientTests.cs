@@ -176,7 +176,7 @@ public sealed class OpenAICompatibleResponsesClientTests
   [Fact]
   public async Task RedirectResponseIsNotFollowedOrAllowedToLeakRequestData()
   {
-    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    using var listener = LoopbackTestListener.Create(IPAddress.Loopback);
     listener.Start();
     var port = ((IPEndPoint)listener.LocalEndpoint).Port;
     var firstRequest = ReceiveAndRedirectAsync(listener, port, TestContext.Current.CancellationToken);
