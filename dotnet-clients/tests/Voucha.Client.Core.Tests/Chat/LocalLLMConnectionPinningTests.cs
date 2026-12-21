@@ -99,7 +99,7 @@ public sealed class LocalLLMConnectionPinningTests
   [Fact]
   public async Task ConnectValidatedAsyncConnectsToThePrivateResolvedAddressOverARealSocket()
   {
-    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    using var listener = LoopbackTestListener.Create(IPAddress.Loopback);
     listener.Start();
     var port = ((IPEndPoint)listener.LocalEndpoint).Port;
     var acceptTask = listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
@@ -122,7 +122,7 @@ public sealed class LocalLLMConnectionPinningTests
     // 127.0.0.1 unlistened on the same port -- proving a refused first candidate does not abort the
     // whole resolved-address list, matching the multi-address resilience the default
     // SocketsHttpHandler connect logic has (e.g. a dual-stack "localhost" lookup).
-    using var listener = new TcpListener(IPAddress.IPv6Loopback, 0);
+    using var listener = LoopbackTestListener.Create(IPAddress.IPv6Loopback);
     // Without this, a dual-stack OS can also bind 127.0.0.1 (mapped) on the same port, so the first
     // candidate would not actually be refused and the test would not prove fallback.
     listener.Server.DualMode = false;
@@ -149,7 +149,7 @@ public sealed class LocalLLMConnectionPinningTests
     // straight to an IPv4-mapped address can fail there even though the real target -- 127.0.0.1 --
     // is reachable. Proves TryConnectAsync maps the address down to IPv4 before choosing the
     // socket's address family instead of relying on platform dual-mode behavior.
-    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    using var listener = LoopbackTestListener.Create(IPAddress.Loopback);
     listener.Start();
     var port = ((IPEndPoint)listener.LocalEndpoint).Port;
     var acceptTask = listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
@@ -170,7 +170,7 @@ public sealed class LocalLLMConnectionPinningTests
     // SocketsHttpConnectionContext has no public constructor, so ConnectAsync (the actual
     // SocketsHttpHandler.ConnectCallback delegate) can only be exercised end-to-end through a real
     // HttpClient request, not by calling it directly with a hand-built context.
-    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    using var listener = LoopbackTestListener.Create(IPAddress.Loopback);
     listener.Start();
     var port = ((IPEndPoint)listener.LocalEndpoint).Port;
     var serverTask = RespondWithJsonAsync(listener, TestContext.Current.CancellationToken);
@@ -221,7 +221,7 @@ public sealed class LocalLLMConnectionPinningTests
 
   private static int ReserveAnUnusedLoopbackPort()
   {
-    using var probe = new TcpListener(IPAddress.Loopback, 0);
+    using var probe = LoopbackTestListener.Create(IPAddress.Loopback);
     probe.Start();
     var port = ((IPEndPoint)probe.LocalEndpoint).Port;
     probe.Stop();

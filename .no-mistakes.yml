@@ -268,6 +268,12 @@ rules:
     scope: repository
   - rule: no-raw-ephemeral-port
     scope: repository
+    options:
+      allow:
+        # RFC 8252 native OAuth redirect: the loopback callback must take an OS-assigned port.
+        - dotnet-clients/src/Voucha.Client.Core/Agent/MemberMcpLoopbackCallback.cs
+        # The single test binder; CI has no reserved runner port range to allocate from.
+        - dotnet-clients/tests/Voucha.Client.Core.Tests/Chat/LoopbackTestListener.cs
   - rule: markdown-structure-budget
     scope: repository
   - rule: markdown-reachability
