@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -14,6 +14,31 @@ const entrypoint = join(
 )
 const fullTargetCommand =
   'bash swift-clients/apps/android/tooling/run-android-host-swift-tests.sh --package-path swift-clients/apps/android --filter VouchaAndroidTests'
+
+/**
+ * Copies the planner config and the tracked Android and core Swift files, so the planner reads real
+ * inputs without building its graph for the whole repository.
+ */
+async function plannerRoot(t) {
+  const root = await mkdtemp(join(tmpdir(), 'voucha-swift-planner-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const listed = spawnSync(
+    'git',
+    [
+      'ls-files',
+      '-z',
+      '--',
+      '.no-mistakes.yml',
+      'swift-clients/apps/android',
+      'swift-clients/core',
+    ],
+    { cwd: repositoryRoot, encoding: 'utf8' },
+  )
+  assert.equal(listed.status, 0, listed.stderr)
+  const files = listed.stdout.split('\0').filter(Boolean)
+  await Promise.all(files.map(file => cp(join(repositoryRoot, file), join(root, file))))
+  return root
+}
 
 async function fixture(t, { xcode = '26.6', swift = '6.3.3' } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'voucha-android-host-entrypoint-'))
@@ -94,7 +119,7 @@ test('android host entrypoint provisions Swift 6.3.3 and forwards planner argume
   assert.doesNotMatch(log, /^swift test$/mu)
 })
 
-test('planner, host-lock harness, and Android CI share the host entrypoint', async () => {
+test('planner, host-lock harness, and Android CI share the host entrypoint', async t => {
   const config = await readFile(join(repositoryRoot, '.no-mistakes.yml'), 'utf8')
   const harness = await readFile(join(repositoryRoot, 'swift-clients/tooling/harness.sh'), 'utf8')
   const workflow = readReusableWorkflow('native-android')
@@ -126,6 +151,8 @@ test('planner, host-lock harness, and Android CI share the host entrypoint', asy
       'tests',
       'plan',
       'swift',
+      '--root',
+      await plannerRoot(t),
       '--changed-file',
       'swift-clients/apps/android/Tests/VouchaAndroidTests/ViewModelTests.swift',
       '--format',
