@@ -80,5 +80,7 @@ public sealed class EmbedPlayerPage : ContentPage
     active.Source = null;
     active.Handler?.DisconnectHandler();
     playerLayout.Remove(active);
+    // Setting Source restarts MediaElement's 200 ms status timer; only Dispose stops it.
+    active.Dispose();
   }
 }
