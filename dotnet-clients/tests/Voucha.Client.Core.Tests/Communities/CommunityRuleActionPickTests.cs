@@ -65,38 +65,23 @@ public sealed class CommunityRuleActionPickTests
     var sent = pick.Picked;
 
     pick.Pick("record_only");
-    pick.Load("prompt-1", "unpublish");
-    pick.Saved("prompt-1", sent);
+    pick.Load("prompt-1", sent);
 
     Assert.Equal("record_only", pick.Shown);
     Assert.Equal("record_only", pick.Picked);
   }
 
   [Fact]
-  public void SavingOneRuleKeepsTheSamePickOnAnother()
-  {
-    var pick = new CommunityRuleActionPick();
-    pick.Load("prompt-1", "record_only");
-    pick.Pick("unpublish");
-    pick.Load("prompt-2", "record_only");
-    pick.Pick("unpublish");
-
-    pick.Saved("prompt-1", "unpublish");
-
-    Assert.Equal("unpublish", pick.Picked);
-  }
-
-  [Fact]
-  public void SavingClearsThePickThatWasSentButNotALaterOne()
+  public void LoadingThePickedActionSettlesItSoItIsNotSentAgain()
   {
     var pick = new CommunityRuleActionPick();
     pick.Load("prompt-1", "record_only");
     pick.Pick("unpublish");
 
-    pick.Saved("prompt-1", "review_queue");
-    Assert.Equal("unpublish", pick.Picked);
+    pick.Load("prompt-1", "unpublish");
+    pick.Load("prompt-1", "review_queue");
 
-    pick.Saved("prompt-1", "unpublish");
     Assert.Null(pick.Picked);
+    Assert.Equal("review_queue", pick.Shown);
   }
 }

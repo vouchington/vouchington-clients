@@ -20,8 +20,14 @@ public struct CommunityAgentPrompt: Codable, Identifiable, Sendable {
     public let modelProvider: String
     public let createdAt: Date
     public let updatedAt: Date
-    public let automodAction: CommunityAutomodActionSetting
+    public private(set) var automodAction: CommunityAutomodActionSetting
     public let canEditText: Bool
+
+    public func withAutomodAction(_ action: CommunityAutomodActionSetting) -> Self {
+        var copy = self
+        copy.automodAction = action
+        return copy
+    }
 }
 
 public struct CommunityAgentPromptSlotInfo: Codable, Sendable {

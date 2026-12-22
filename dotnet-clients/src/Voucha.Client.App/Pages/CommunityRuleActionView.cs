@@ -48,12 +48,6 @@ public sealed class CommunityRuleActionView : VerticalStackLayout
     Show(pick.Shown);
   }
 
-  public void Saved(string? ruleId, string? sent)
-  {
-    pick.Saved(ruleId, sent);
-    Show(pick.Shown);
-  }
-
   /// <summary>Selects a rule's action, listing an unknown one under its raw value. Null hides the view.</summary>
   public void Show(string? action)
   {

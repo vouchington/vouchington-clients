@@ -49,7 +49,7 @@ public sealed class CommunityRuleActionTests
   }
 
   [Fact]
-  public async Task UpdateIsNotAcknowledgedWhenTheRefreshAfterItFails()
+  public async Task SavedActionStaysOnTheRuleWhenTheRefreshAfterItFails()
   {
     var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
     using var owned = model;
@@ -59,6 +59,7 @@ public sealed class CommunityRuleActionTests
     Assert.False(await model.UpdateAgentPromptAsync("prompt-1", null, "unpublish", Token));
 
     Assert.Single(requests);
+    Assert.Equal("unpublish", Assert.Single(model.AgentPrompts).AutomodAction);
   }
 
   [Fact]
