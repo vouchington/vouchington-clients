@@ -127,7 +127,7 @@ public sealed class CommunityAdministrationApiModelCoverageTests
     var summary = new CommunityApplicationSummary(application.Id, application.UserId, "approved", application.Message, application.Answers.Count, application.CreatedAt, "community_application_summary");
     var applications = new CommunityApplicationsResponse([reference], pageInfo, new Dictionary<string, CommunityApplicationSummary> { [summary.Id] = summary }, new Dictionary<string, PublicUser>());
     var questions = new CommunityApplicationQuestionsResponse([question]);
-    var invites = new CommunityInvitesResponse([reference], pageInfo, new Dictionary<string, CommunityInvite> { [invite.Id] = invite });
+    var invites = new CommunityInvitesResponse([reference], pageInfo, new Dictionary<string, CommunityInvite> { [invite.Id] = invite }, new Dictionary<string, PublicUser>());
     var bans = new CommunityBansResponse([reference], pageInfo, new Dictionary<string, CommunityBan> { [ban.Id] = ban }, new Dictionary<string, PublicUser>());
     var restrictions = new CommunityRestrictionsResponse(
         [reference],

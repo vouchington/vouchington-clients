@@ -127,10 +127,7 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
         try assertFixtureCoversDTO(
             $0,
             as: CommunityInvitesResponse.self,
-            ignoring: [
-                "page_info.end_cursor", "page_info.start_cursor",
-                "users", "users.user-2", "users.user-2.id", "users.user-2.username"
-            ]
+            ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
         )
     },
     RegisteredFixture(id: "web.communities.bans.default") {

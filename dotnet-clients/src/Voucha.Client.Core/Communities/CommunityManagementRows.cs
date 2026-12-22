@@ -36,28 +36,26 @@ public sealed record CommunityApplicationRow(
 public sealed record CommunityInviteRow(
     string Id,
     UiText RecipientText,
+    string? ProfilePath,
     string Status,
     IUiLocalization Localization)
 {
   public string Recipient => Localization.Resolve(RecipientText);
 
+  // `users` is the sideload of the page that delivered this invite.
   public static CommunityInviteRow FromInvite(
       CommunityInvite invite,
+      IReadOnlyDictionary<string, PublicUser> users,
       IUiLocalization? localization = null)
   {
     ArgumentNullException.ThrowIfNull(invite);
+    ArgumentNullException.ThrowIfNull(users);
 
-    var recipient = invite.InvitedEmail ?? invite.InvitedUserId;
+    var recipient = CommunityInviteNames.Recipient(invite, users);
     var status = invite.RevokedAt is not null ? "revoked" :
         invite.AcceptedAt is not null ? "accepted" :
         invite.DeclinedAt is not null ? "declined" : "pending";
-    return new(
-        invite.Id,
-        recipient is null
-            ? UiText.Localized(UiMessageKey.NativeDotnetDirectMessagesUnknownRecipient)
-            : UiText.Verbatim(recipient),
-        status,
-        localization ?? UiLocalization.English);
+    return new(invite.Id, recipient.Text, recipient.ProfilePath, status, localization ?? UiLocalization.English);
   }
 }
 

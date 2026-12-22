@@ -71,7 +71,7 @@ public sealed partial class CommunityDetailViewModel
         var inviteRows = invites.Results
             .Select(reference => reference.Id)
             .Where(id => id is not null && invites.CommunityInvites.ContainsKey(id))
-            .Select(id => CommunityInviteRow.FromInvite(invites.CommunityInvites[id!], localization));
+            .Select(id => CommunityInviteRow.FromInvite(invites.CommunityInvites[id!], invites.Users, localization));
         InviteRows = AppendUnique(InviteRows, inviteRows, row => row.Id);
         Invites = AppendUnique(Invites, InviteRows.Select(InviteSummary), row => row.Id);
         communityListEndCursor = invites.PageInfo.EndCursor;
@@ -143,7 +143,7 @@ public sealed partial class CommunityDetailViewModel
       Summary(row.Id, row.ApplicantText, UiText.Verbatim(row.Status), Verbatim(row.Message));
 
   private CommunitySummaryRow InviteSummary(CommunityInviteRow row) =>
-      Summary(row.Id, row.RecipientText, UiText.Verbatim(row.Status), null);
+      Summary(row.Id, row.RecipientText, UiText.Verbatim(row.Status), null) with { TitleLinkPath = row.ProfilePath };
 
   private CommunitySummaryRow BanSummary(CommunityBanRow row) =>
       Summary(row.Id, UiText.Verbatim(row.UserId), UiText.Verbatim(row.Status), Verbatim(row.Reason));

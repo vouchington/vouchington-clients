@@ -79,7 +79,8 @@ public sealed record CommunityInviteRedemptionResponse(
 public sealed record CommunityInvitesResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo,
-    [property: JsonPropertyName("community_invites")] IReadOnlyDictionary<string, CommunityInvite> CommunityInvites);
+    [property: JsonPropertyName("community_invites")] IReadOnlyDictionary<string, CommunityInvite> CommunityInvites,
+    [property: JsonPropertyName("users"), JsonRequired] IReadOnlyDictionary<string, PublicUser> Users);
 
 public sealed record CommunityBan(
     [property: JsonPropertyName("id")] string Id,

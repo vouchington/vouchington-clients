@@ -64,6 +64,7 @@ internal sealed partial class ScriptedCommunitiesService
           {
             "results": [{ "id": "invite-1" }],
             "page_info": { "end_cursor": null, "has_next_page": false, "start_cursor": null },
+            "users": {},
             "community_invites": {
               "invite-1": {
                 "id": "invite-1",

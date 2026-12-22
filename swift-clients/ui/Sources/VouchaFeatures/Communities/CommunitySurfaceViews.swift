@@ -76,6 +76,8 @@ struct CommunityWorkspaceSurface: View {
                             CommunityApplicationSummaryCard(viewModel: viewModel, application: application)
                         } else if let entry = viewModel.modmailInboxEntry(rowId: row.id) {
                             CommunityModmailThreadCard(entry: entry, onNavigate: onNavigate)
+                        } else if viewModel.selectedTab == .invites {
+                            CommunityInviteRowView(row: row, onNavigate: onNavigate)
                         } else {
                             NativeSurfaceRow(
                                 row: row,
