@@ -53,6 +53,7 @@ public final class PodcastPlaybackController {
     var playbackStartToken: UInt64 = 0
     var playbackPositionWriteGeneration: UInt64 = 0
     var playbackPositionWriteTask: Task<Void, Never>?
+    var playbackSession = PodcastPlaybackSession()
     let persistenceOperations = PersistenceOperationTracker()
     var progressTask: Task<Void, Never>?
     var chapterLoadToken: UInt64 = 0
@@ -175,21 +176,4 @@ public final class PodcastPlaybackController {
     func drainPersistenceOperations() async {
         await persistenceOperations.drain()
     }
-
-    func persistProgressInOperation(
-        for item: RssFeedItem,
-        completed: Bool,
-        positionSeconds: Double
-    ) {
-        let operationID = persistenceOperations.register()
-        Task {
-            defer { persistenceOperations.complete(operationID) }
-            await persistProgress(
-                for: item,
-                completed: completed,
-                positionSeconds: positionSeconds
-            )
-        }
-    }
-
 }

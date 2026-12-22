@@ -276,6 +276,8 @@ extension EndpointTests {
     func testUpdatePodcastPlaybackPositionPath() {
         let endpoint = Endpoint.updatePodcastPlaybackPosition(
             rssFeedItemId: "ep-123",
+            playbackSessionId: UUID(),
+            sequence: 1,
             positionSeconds: 45.5,
             completed: false
         )
@@ -287,6 +289,8 @@ extension EndpointTests {
     func testUpdatePodcastPlaybackPositionPercentEncodesId() {
         let endpoint = Endpoint.updatePodcastPlaybackPosition(
             rssFeedItemId: "ep%20test",
+            playbackSessionId: UUID(),
+            sequence: 1,
             positionSeconds: 0,
             completed: true
         )
@@ -310,28 +314,26 @@ extension EndpointTests {
 // MARK: - Podcast Endpoint body encoding
 
 final class PodcastEndpointBodyTests: XCTestCase {
-    private var apiClient: APIClient!
-    private struct EmptyResponse: Decodable {}
-
-    override func setUp() {
-        super.setUp()
-        MockURLProtocol.handlers = [:]
-        let config = AppConfig(baseURL: URL(string: "http://localhost:2999")!, turnstileSiteKey: "test-site-key")
-        apiClient = APIClient(
-            config: config,
-            cookieStorage: IsolatedHTTPCookieStorage.make(),
-            protocolClasses: [MockURLProtocol.self]
-        )
-    }
-
-    func testUpdatePodcastPlaybackPositionBodyEncodes() async throws {
-        let path = "/api/v1/podcast-episodes/ep-enc/playback-position"
-        MockURLProtocol.handlers[path] = (Data("{}".utf8), 200)
+    func testUpdatePodcastPlaybackPositionBodyEncodes() throws {
+        let sessionId = try XCTUnwrap(UUID(uuidString: "0B5E7C1A-6C3D-4E8F-9A21-4F1B2C3D4E5F"))
         let endpoint = Endpoint.updatePodcastPlaybackPosition(
             rssFeedItemId: "ep-enc",
-            positionSeconds: 90.0,
+            playbackSessionId: sessionId,
+            sequence: 7,
+            positionSeconds: 90.5,
             completed: true
         )
-        let _: EmptyResponse = try await apiClient.send(endpoint)
+
+        let body = try encodedJSONObject(from: XCTUnwrap(endpoint.body))
+
+        XCTAssertEqual(Set(body.keys), ["playback_session_id", "sequence", "position_seconds", "completed"])
+        XCTAssertEqual(body["playback_session_id"] as? String, sessionId.uuidString)
+        XCTAssertEqual(body["sequence"] as? Int, 7)
+        XCTAssertEqual(body["position_seconds"] as? Double, 90.5)
+        XCTAssertEqual(body["completed"] as? Bool, true)
+    }
+
+    private func encodedJSONObject(from body: any Encodable) throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
     }
 }

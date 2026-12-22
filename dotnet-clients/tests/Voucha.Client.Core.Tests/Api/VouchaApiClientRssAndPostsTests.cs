@@ -65,12 +65,14 @@ public sealed partial class VouchaApiClientTests
 
     await client.UpdatePodcastPlaybackPositionAsync(
         "episode 1",
+        Guid.Parse("0b5e7c1a-6c3d-4e8f-9a21-4f1b2c3d4e5f"),
+        7,
         12.5,
         completed: true,
         TestContext.Current.CancellationToken);
 
     AssertRequest(handler, HttpMethod.Put, "/api/v1/podcast-episodes/episode%201/playback-position");
-    Assert.Equal("""{"position_seconds":12.5,"completed":true}""", handler.RequestBody);
+    Assert.Equal("""{"playback_session_id":"0b5e7c1a-6c3d-4e8f-9a21-4f1b2c3d4e5f","sequence":7,"position_seconds":12.5,"completed":true}""", handler.RequestBody);
   }
 
   [Fact]

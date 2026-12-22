@@ -33,6 +33,8 @@ internal sealed class CatalystGuiAudit
 
   internal void Deactivate() => store.Deactivate();
 
+  internal void PickerEvent(string field, string kind, string? value) => store.PickerEvent(field, kind, value);
+
   internal void Focus(string? automationId, bool succeeded) => store.Dispatch(new JsonObject
   {
     ["kind"] = "focus",
