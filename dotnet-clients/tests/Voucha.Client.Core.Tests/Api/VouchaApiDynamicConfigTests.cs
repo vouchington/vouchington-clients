@@ -9,13 +9,16 @@ public sealed class VouchaApiDynamicConfigTests
   [Fact]
   public void EndpointsEncodeNamespaceAndPatchOneField()
   {
-    var request = VouchaApiEndpoints.UpdateDynamicConfigField("feature flags", "fediverse", DynamicConfigValues.From(false));
+    var request = VouchaApiEndpoints.UpdateDynamicConfigField(
+        "feature flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(true));
 
     Assert.Equal(HttpMethod.Patch, request.Method);
     Assert.Equal("/api/v1/dynamic-config/namespaces/feature%20flags", request.Path);
     var body = Assert.IsType<DynamicConfigPatchBody>(request.Body);
     var value = Assert.IsType<DynamicConfigBooleanValue>(Assert.Single(body.Config).Value);
     Assert.False(value.Value);
+    Assert.Equal("fediverse", Assert.Single(body.Expected).Key);
+    Assert.True(Assert.IsType<DynamicConfigBooleanValue>(body.Expected["fediverse"]).Value);
   }
 
   [Fact]

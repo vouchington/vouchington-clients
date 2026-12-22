@@ -82,6 +82,20 @@ public struct DynamicConfigField: Codable, Identifiable, Sendable {
     public let maxValue: Double?
     public let maxValueExemption: String?
     public let integer: Bool?
+
+    fileprivate func replacingValue(_ value: DynamicConfigValue) -> DynamicConfigField {
+        DynamicConfigField(
+            name: name,
+            type: type,
+            value: value,
+            defaultValue: defaultValue,
+            description: description,
+            minValue: minValue,
+            maxValue: maxValue,
+            maxValueExemption: maxValueExemption,
+            integer: integer
+        )
+    }
 }
 
 public struct DynamicConfigNamespace: Codable, Identifiable, Sendable {
@@ -97,6 +111,20 @@ public struct DynamicConfigNamespace: Codable, Identifiable, Sendable {
     public let canUpdate: Bool
     public let config: [String: DynamicConfigValue]
     public let fields: [DynamicConfigField]
+
+    /// The namespace with one stored value changed, for a write known to have been applied.
+    public func replacingValue(_ value: DynamicConfigValue, of name: String) -> DynamicConfigNamespace {
+        DynamicConfigNamespace(
+            namespace: namespace,
+            label: label,
+            description: description,
+            fieldCount: fieldCount,
+            canView: canView,
+            canUpdate: canUpdate,
+            config: config.merging([name: value]) { _, new in new },
+            fields: fields.map { $0.name == name ? $0.replacingValue(value) : $0 }
+        )
+    }
 }
 
 public struct DynamicConfigNamespaceResponse: Codable, Sendable {

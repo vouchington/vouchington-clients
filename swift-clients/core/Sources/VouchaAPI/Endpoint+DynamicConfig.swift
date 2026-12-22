@@ -1,5 +1,6 @@
 private struct DynamicConfigUpdateBody: Encodable {
     let config: [String: DynamicConfigValue]
+    let expected: [String: DynamicConfigValue]
 }
 
 public extension Endpoint {
@@ -14,12 +15,13 @@ public extension Endpoint {
     static func updateDynamicConfigNamespace(
         _ namespace: String,
         field: String,
-        value: DynamicConfigValue
+        value: DynamicConfigValue,
+        expected: DynamicConfigValue
     ) -> Endpoint {
         Endpoint(
             .PATCH,
             path: "/api/v1/dynamic-config/namespaces/\(pathSegment(namespace))",
-            body: DynamicConfigUpdateBody(config: [field: value])
+            body: DynamicConfigUpdateBody(config: [field: value], expected: [field: expected])
         )
     }
 

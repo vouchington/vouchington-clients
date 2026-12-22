@@ -11,7 +11,7 @@ public struct NativeDynamicConfigSurface: View {
 
     public init(
         client: APIClient?,
-        onNamespaceUpdated: @escaping @MainActor (DynamicConfigNamespace) -> Void = { _ in }
+        onNamespaceUpdated: @escaping @MainActor (DynamicConfigNamespace, String?) -> Void = { _, _ in }
     ) {
         _viewModel = State(initialValue: NativeDynamicConfigViewModel(
             client: client,

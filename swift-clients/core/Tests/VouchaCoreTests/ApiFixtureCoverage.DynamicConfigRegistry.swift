@@ -1,5 +1,8 @@
-import VouchaAPI
+import Foundation
+@testable import VouchaAPI
+import VouchaCore
 import VouchaModels
+import XCTest
 
 let dynamicConfigApiFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.feature-flags.default") {
@@ -29,6 +32,22 @@ let dynamicConfigApiFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.dynamic-config.update.no-op") {
         try assertFixtureCoversDTO($0, as: DynamicConfigUpdateResponse.self)
     },
+    RegisteredFixture(id: "native.dynamic-config.update.conflict") {
+        let data = ApiFixtureLoader.data($0)
+        let code = try JSONDecoder().decode(APIErrorPayload.self, from: data).code
+        XCTAssertThrowsError(try DynamicConfigConflictFailure.check(statusCode: 409, code: code, data: data)) {
+            XCTAssertEqual(
+                $0 as? DynamicConfigConflictFailure,
+                DynamicConfigConflictFailure(current: ["fediverse": .boolean(false)])
+            )
+        }
+    },
+    RegisteredFixture(id: "native.dynamic-config.update.saved-without-history") {
+        let code = try JSONDecoder().decode(APIErrorPayload.self, from: ApiFixtureLoader.data($0)).code
+        XCTAssertTrue(DynamicConfigSaveFailure.isSavedWithoutHistory(
+            VouchaError.api(statusCode: 500, preconditionCode: code)
+        ))
+    },
     RegisteredFixture(id: "native.dynamic-config.history.default") {
         try assertFixtureCoversDTO($0, as: DynamicConfigHistoryResponse.self)
     }
@@ -45,12 +64,26 @@ let dynamicConfigEndpointFixtureCoverage: [String: Endpoint] = [
     "native.dynamic-config.update.changed": Endpoint.updateDynamicConfigNamespace(
         "feature-flags",
         field: "fediverse",
-        value: .boolean(true)
+        value: .boolean(true),
+        expected: .boolean(false)
     ),
     "native.dynamic-config.update.no-op": Endpoint.updateDynamicConfigNamespace(
         "feature-flags",
         field: "fediverse",
-        value: .boolean(false)
+        value: .boolean(false),
+        expected: .boolean(false)
+    ),
+    "native.dynamic-config.update.conflict": Endpoint.updateDynamicConfigNamespace(
+        "feature-flags",
+        field: "fediverse",
+        value: .boolean(false),
+        expected: .boolean(true)
+    ),
+    "native.dynamic-config.update.saved-without-history": Endpoint.updateDynamicConfigNamespace(
+        "feature-flags",
+        field: "fediverse",
+        value: .boolean(true),
+        expected: .boolean(false)
     ),
     "native.dynamic-config.history.default": Endpoint.dynamicConfigHistory("feature-flags")
 ]

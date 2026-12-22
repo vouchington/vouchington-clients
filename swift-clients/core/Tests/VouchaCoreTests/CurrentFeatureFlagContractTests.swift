@@ -85,9 +85,12 @@ final class CurrentFeatureFlagContractTests: XCTestCase {
             XCTAssertEqual(Set(update.namespace.config.keys), Set(config.keys))
             XCTAssertEqual(
                 try requestBodyJSON(from: Endpoint.updateDynamicConfigNamespace(
-                    "feature-flags", field: field.name, value: .boolean(enabled)
+                    "feature-flags", field: field.name, value: .boolean(enabled), expected: .boolean(!enabled)
                 )),
-                .object(["config": .object(["membershipStripeBilling": .bool(enabled)])])
+                .object([
+                    "config": .object(["membershipStripeBilling": .bool(enabled)]),
+                    "expected": .object(["membershipStripeBilling": .bool(!enabled)])
+                ])
             )
         }
     }
