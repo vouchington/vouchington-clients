@@ -65,8 +65,9 @@ extension CommunityDetailViewModel {
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),
             success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt)
         ) {
-            await agentPromptWorkspace.reload(ifCurrent: revision)
-            if agentPromptWorkspace.selectedPromptId == promptId, agentPromptWorkspace.editedAction == chosen {
+            let refreshed = await agentPromptWorkspace.reload(ifCurrent: revision)
+            if refreshed, agentPromptWorkspace.selectedPromptId == promptId,
+               agentPromptWorkspace.editedAction == chosen {
                 agentPromptWorkspace.editedAction = nil
             }
         }

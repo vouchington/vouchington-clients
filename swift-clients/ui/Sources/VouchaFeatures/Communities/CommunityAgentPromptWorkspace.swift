@@ -57,13 +57,16 @@ final class CommunityAgentPromptWorkspace {
         if selectedPromptId == id { selectedPromptId = nil }
     }
 
-    func reload(ifCurrent revision: Int) async {
-        guard revision == self.revision else { return }
-        await reload()
+    @discardableResult
+    func reload(ifCurrent revision: Int) async -> Bool {
+        guard revision == self.revision else { return false }
+        return await reload()
     }
 
-    func reload() async {
-        guard let client else { return }
+    /// Whether this call replaced the rules with a fresh page.
+    @discardableResult
+    func reload() async -> Bool {
+        guard let client else { return false }
         invalidate()
         let revision = revision
         isRefreshing = true
@@ -75,7 +78,7 @@ final class CommunityAgentPromptWorkspace {
             let response: CommunityAgentPromptsResponse = try await client.send(
                 .communityAgentPrompts(idOrSlug: slug, limit: 25)
             )
-            guard revision == self.revision, !Task.isCancelled else { return }
+            guard revision == self.revision, !Task.isCancelled else { return false }
             pagination.reset(items: response.communityAgentPrompts)
             pagination.restoreContinuation(
                 endCursor: response.pageInfo.endCursor,
@@ -83,9 +86,11 @@ final class CommunityAgentPromptWorkspace {
             )
             slotInfo = response.slotInfo
             if selectedPrompt == nil { selectedPromptId = nil }
+            return true
         } catch {
-            guard revision == self.revision, !Task.isCancelled, !(error is CancellationError) else { return }
+            guard revision == self.revision, !Task.isCancelled, !(error is CancellationError) else { return false }
             refreshError = error as? VouchaError ?? .unexpected(error.localizedDescription)
+            return false
         }
     }
 

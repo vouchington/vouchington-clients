@@ -45,6 +45,18 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(parent.agentPromptWorkspace.editedAction, .reviewQueue)
     }
 
+    func testSavedActionStaysShownWhenTheRefreshFails() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: false)
+        parent.agentPromptWorkspace.editedAction = .unpublish
+        CannedFeedURLProtocol.handlers["\(rulesPath)/prompt-1"] = (Data("{}".utf8), 200)
+        CannedFeedURLProtocol.handlers[rulesPath] = (Data("{}".utf8), 500)
+
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "")
+
+        XCTAssertNotNil(parent.agentPromptWorkspace.refreshError)
+        XCTAssertEqual(parent.agentPromptWorkspace.editedAction, .unpublish)
+    }
+
     func testUnknownRuleActionIsListedByItsRawValueAndNotSentBack() async throws {
         let parent = try await loadRules(action: "hold", canEditText: true)
 
