@@ -428,7 +428,6 @@ internal static partial class ApiFixtureCoverage
           "network_effects.landing_page_visits",
           "network_effects.signup_visit_ratio",
         ],
-        // The invite list shows the invited account's ID; it does not read the user sideload yet.
         ["native.users.profile.default"] = ProfileListsVisiblePaths,
         ["native.users.profile.restricted"] = ProfileListsVisiblePaths,
         ["native.users.profile.private-counts.owner"] = ProfileListsVisiblePaths,
