@@ -16,6 +16,9 @@ public final class LandingPagesViewModel {
     public internal(set) var selectedPage: LandingPageWithItems?
     public internal(set) var selectedPageAnalytics: LandingPageAnalytics?
     public internal(set) var selectedPageAnalyticsState: LoadState = .idle
+    /// The load whose response was pending; the view polls for as long as this is set.
+    public internal(set) var analyticsPollRequest: Int?
+    public internal(set) var isAnalyticsStillComputing = false
     public internal(set) var draftItems: [LandingPageItem] = [] {
         didSet { reconcilePickerSelections() }
     }
@@ -52,6 +55,7 @@ public final class LandingPagesViewModel {
     public var selectedGroupReferralLinkIDs: Set<String> = []
 
     let now: @Sendable () -> Date
+    let analyticsPolling: LandingPageAnalyticsPolling
     let client: APIClient?
     var canViewAnalytics: Bool
     let requiresAuthoritativeAnalyticsMembership: Bool
@@ -65,17 +69,15 @@ public final class LandingPagesViewModel {
         initialSlug: String? = nil,
         canViewAnalytics: Bool = true,
         requiresAuthoritativeAnalyticsMembership: Bool = false,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        analyticsPolling: LandingPageAnalyticsPolling = .init()
     ) {
         self.now = now
+        self.analyticsPolling = analyticsPolling
         self.client = client
         self.initialSlug = initialSlug
         self.canViewAnalytics = canViewAnalytics
         self.requiresAuthoritativeAnalyticsMembership = requiresAuthoritativeAnalyticsMembership
-    }
-
-    public var isAnalyticsPaidAccessRequired: Bool {
-        selectedPage != nil && !canViewAnalytics
     }
 
     public var isLoading: Bool {

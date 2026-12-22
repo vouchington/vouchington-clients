@@ -15,7 +15,10 @@
                 <Label Text="{Binding PageSlug}" Style="{StaticResource Metadata}" />
                 <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
             </VerticalStackLayout>
-            <Border Padding="12" Stroke="#D8DEE9" StrokeThickness="1" IsVisible="{Binding HasAnalytics}">
+            <Label AutomationId="landing-page-analytics-computing" Text="{DynamicResource shared.landingPageAnalytics.computing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsComputing}" />
+            <Label AutomationId="landing-page-analytics-still-computing" Text="{DynamicResource native.landingPages.analyticsStillComputing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsStillComputing}" />
+            <Button AutomationId="landing-page-analytics-reload" Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnReloadAnalyticsClicked" IsVisible="{Binding CanReloadAnalytics}" />
+            <Border Padding="12" Stroke="#D8DEE9" StrokeThickness="1" IsVisible="{Binding HasReadyAnalytics}">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="8" />
                 </Border.StrokeShape>

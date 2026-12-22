@@ -4,6 +4,10 @@ import VouchaCore
 import VouchaModels
 
 public extension LandingPagesViewModel {
+    var isAnalyticsPaidAccessRequired: Bool {
+        selectedPage != nil && !canViewAnalytics
+    }
+
     func loadSelectedPageAnalytics() async {
         analyticsLoadGeneration += 1
         let requestGeneration = analyticsLoadGeneration
@@ -16,7 +20,8 @@ public extension LandingPagesViewModel {
             pageId: pageId,
             requestGeneration: requestGeneration
         ) else {
-            resetSelectedPageAnalytics()
+            // A newer load owns the state, including its pending refresh.
+            if analyticsLoadGeneration == requestGeneration { resetSelectedPageAnalytics() }
             return
         }
 
@@ -28,13 +33,33 @@ public extension LandingPagesViewModel {
             guard selectedPage?.id == requestedPageId, analyticsLoadGeneration == requestGeneration else { return }
             selectedPageAnalytics = response.analytics
             selectedPageAnalyticsState = .loaded
-        } catch let error as VouchaError {
-            guard selectedPage?.id == requestedPageId, analyticsLoadGeneration == requestGeneration else { return }
-            selectedPageAnalyticsState = .error(error)
+            if response.analytics.isPending { analyticsPollRequest = requestGeneration }
         } catch {
             guard selectedPage?.id == requestedPageId, analyticsLoadGeneration == requestGeneration else { return }
-            selectedPageAnalyticsState = .error(.unexpected(error.localizedDescription))
+            selectedPageAnalyticsState = analyticsFailureState(error)
         }
+    }
+
+    /// Refetches pending analytics until they are ready. Cancelling the task stops it.
+    func pollPendingAnalytics() async {
+        guard let client, let request = analyticsPollRequest, let pageId = selectedPage?.id else { return }
+        let outcome = await analyticsPolling.run {
+            do {
+                let response: LandingPageAnalyticsResponse = try await client.send(
+                    .myLandingPageAnalytics(pageId: pageId)
+                )
+                guard !Task.isCancelled, ownsAnalyticsPoll(request, pageId: pageId) else { return false }
+                selectedPageAnalytics = response.analytics
+                return response.analytics.isPending
+            } catch {
+                guard !Task.isCancelled, ownsAnalyticsPoll(request, pageId: pageId) else { return false }
+                selectedPageAnalyticsState = analyticsFailureState(error)
+                return false
+            }
+        }
+        guard outcome != .cancelled, ownsAnalyticsPoll(request, pageId: pageId) else { return }
+        isAnalyticsStillComputing = outcome == .gaveUp
+        analyticsPollRequest = nil
     }
 
     func reloadSelectedPageAnalytics() async {
@@ -49,6 +74,16 @@ public extension LandingPagesViewModel {
     private func resetSelectedPageAnalytics() {
         selectedPageAnalytics = nil
         selectedPageAnalyticsState = .idle
+        analyticsPollRequest = nil
+        isAnalyticsStillComputing = false
+    }
+
+    private func ownsAnalyticsPoll(_ request: Int, pageId: String) -> Bool {
+        analyticsPollRequest == request && analyticsLoadGeneration == request && selectedPage?.id == pageId
+    }
+
+    private func analyticsFailureState(_ error: any Error) -> LoadState {
+        .error(error as? VouchaError ?? .unexpected(error.localizedDescription))
     }
 
     private func refreshAnalyticsEntitlement(

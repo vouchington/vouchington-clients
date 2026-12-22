@@ -92,7 +92,7 @@ extension NativeRouteSurfaceViewModel {
 
         if routeMatch?.template == "/my/landing-page/:slug/analytics" {
             let response: LandingPageAnalyticsResponse = try await client.send(.myLandingPageAnalytics(pageId: page.id))
-            return landingPageAnalyticsRows(response.analytics, title: page.title)
+            return ownerLandingAnalyticsRows(response.analytics, pageId: page.id, title: page.title)
         }
 
         let response: NativeMyLandingPageResponse = try await client.send(.myLandingPage(id: page.id))

@@ -31,6 +31,7 @@ public struct LandingPagesView: View {
         .navigationTitle(UiMessages.string(.nativeSwiftLandingPagesLandingPages, locale: nativeUiLocale))
         .task { await viewModel.load() }
         .task(id: viewModel.selectedPage?.id) { await viewModel.loadSelectedPageAnalytics() }
+        .task(id: viewModel.analyticsPollRequest) { await viewModel.pollPendingAnalytics() }
         .refreshable { await viewModel.reload() }
     }
 

@@ -30,7 +30,13 @@ extension NativeRouteSurfaceViewModel {
             if let analytics: AdminLandingPageAnalyticsResponse = try? await client.send(
                 .adminLandingPageAnalytics(username: username, slug: page.slug)
             ) {
-                rows.append(contentsOf: landingPageAnalyticsRows(analytics.analytics))
+                // This inline admin block does not poll, so it asks for a reload.
+                rows.append(contentsOf: analytics.analytics.isPending
+                    ? [computingAnalyticsRow(
+                        appText(.nativeSwiftNavigationTitlesAnalytics),
+                        .nativeLandingPagesAnalyticsStillComputing
+                    )]
+                    : landingPageAnalyticsRows(analytics.analytics))
             }
         }
         return rows

@@ -33,7 +33,9 @@ struct LandingPageAnalyticsSection: View {
                         }
                     }
                 case .loaded:
-                    if let analytics = viewModel.selectedPageAnalytics {
+                    if viewModel.selectedPageAnalytics?.isPending == true {
+                        computingState
+                    } else if let analytics = viewModel.selectedPageAnalytics {
                         LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                             analyticsRow(
                                 icon: "chart.line.uptrend.xyaxis",
@@ -56,6 +58,23 @@ struct LandingPageAnalyticsSection: View {
                             .foregroundStyle(Colors.secondaryLabel)
                     }
                 }
+            }
+        }
+    }
+
+    @ViewBuilder private var computingState: some View {
+        if viewModel.isAnalyticsStillComputing {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                Text(UiMessages.string(.nativeLandingPagesAnalyticsStillComputing, locale: nativeUiLocale))
+                    .foregroundStyle(Colors.secondaryLabel)
+                Button(UiMessages.string(.nativeSwiftCommonTryAgain, locale: nativeUiLocale)) {
+                    Task { await viewModel.reloadSelectedPageAnalytics() }
+                }
+            }
+        } else {
+            HStack(spacing: Spacing.sm) {
+                ProgressView()
+                Text(UiMessages.string(.sharedLandingPageAnalyticsComputing, locale: nativeUiLocale))
             }
         }
     }

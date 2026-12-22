@@ -12,5 +12,9 @@ public sealed partial class LandingPagesViewModel
     NotifyPickerState();
   }
 
-  public void Dispose() => localeSubscription?.Dispose();
+  public void Dispose()
+  {
+    analyticsPolling.Dispose();
+    localeSubscription?.Dispose();
+  }
 }
