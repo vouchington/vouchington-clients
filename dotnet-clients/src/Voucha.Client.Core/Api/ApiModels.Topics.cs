@@ -41,7 +41,8 @@ public sealed record Topic(
     [property: JsonPropertyName("hero_image_placement")] TopicImagePlacement? HeroImagePlacement = null,
     [property: JsonPropertyName("logo_image_placement")] TopicImagePlacement? LogoImagePlacement = null,
     [property: JsonPropertyName("provenance")] PublicContentProvenance? Provenance = null,
-    [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null);
+    [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
+    [property: JsonPropertyName("default_subpage")] string? DefaultSubpage = null);
 
 public sealed record TopicSearchResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
