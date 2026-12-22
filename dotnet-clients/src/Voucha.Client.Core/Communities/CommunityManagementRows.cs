@@ -89,14 +89,24 @@ public sealed record CommunityModerationRow(
 
 public sealed record CommunityRestrictionRow(string Id, string RestrictionType, string Status, string? Reason)
 {
-  public static CommunityRestrictionRow FromRestriction(CommunityRestriction restriction)
+  private const string ExpiredStatus = "expired";
+
+  public UiText StatusText => Status == ExpiredStatus
+      ? UiText.Localized(UiMessageKey.NativeApiKeysExpired)
+      : UiText.Verbatim(Status);
+
+  /// <summary>A past restriction that nobody lifted ran out on its own.</summary>
+  public static CommunityRestrictionRow FromRestriction(
+      CommunityRestriction restriction,
+      CommunityRestrictionStatus listStatus = CommunityRestrictionStatus.Active)
   {
     ArgumentNullException.ThrowIfNull(restriction);
 
     return new(
           restriction.Id,
           restriction.RestrictionType,
-          restriction.LiftedAt is null ? "active" : "lifted",
+          restriction.LiftedAt is not null ? "lifted" :
+              listStatus == CommunityRestrictionStatus.Past ? ExpiredStatus : "active",
           restriction.Reason);
   }
 }

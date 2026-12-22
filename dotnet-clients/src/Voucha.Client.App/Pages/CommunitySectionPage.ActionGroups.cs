@@ -105,7 +105,9 @@ public abstract partial class CommunitySectionPage
     var restrictionTypes = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesRestrictionTypes, UiText.Verbatim("require_post_approval"));
     var reason = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesReason);
     var expiresAt = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesExpiresAt);
-    var restrictionId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesRestrictionId);
+    var restrictionId = restrictionIdField = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesRestrictionId);
+    var lift = liftRestrictionButton = ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesLift);
+    lift.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.LiftRestrictionAsync(restrictionId.Text ?? string.Empty, ct)).ConfigureAwait(true);
     return new VerticalStackLayout
     {
       Spacing = 8,
@@ -122,7 +124,7 @@ public abstract partial class CommunitySectionPage
               DateTimeOffset? parsed = DateTimeOffset.TryParse(expiresAt.Text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var value) ? value : null;
               return viewModel.ActivateRestrictionsAsync((restrictionTypes.Text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), parsed, OptionalText(reason), ct);
             }).ConfigureAwait(true)),
-            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesLift).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.LiftRestrictionAsync(restrictionId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
+            lift,
           },
         },
       },

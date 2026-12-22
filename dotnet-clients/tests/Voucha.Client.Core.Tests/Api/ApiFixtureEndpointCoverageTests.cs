@@ -108,6 +108,10 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["web.communities.invites.default"] = VouchaApiEndpoints.CommunityInvites("test-community", limit: 25),
         ["web.communities.bans.default"] = VouchaApiEndpoints.CommunityBans("test-community"),
         ["web.communities.restrictions.default"] = VouchaApiEndpoints.CommunityRestrictions("test-community"),
+        ["web.communities.restrictions.active"] = VouchaApiEndpoints.CommunityRestrictions(
+            "test-community", status: CommunityRestrictionStatus.Active),
+        ["web.communities.restrictions.past"] = VouchaApiEndpoints.CommunityRestrictions(
+            "test-community", status: CommunityRestrictionStatus.Past),
         ["web.communities.modmail.default"] = VouchaApiEndpoints.CommunityModmail("test-community"),
         ["web.communities.modmail.page-2"] = VouchaApiEndpoints.CommunityModmail(
             "test-community",

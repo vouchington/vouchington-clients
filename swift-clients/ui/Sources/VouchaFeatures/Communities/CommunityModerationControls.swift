@@ -1,7 +1,6 @@
 import SwiftUI
 import VouchaDesignSystem
 import VouchaLocalization
-import VouchaModels
 
 struct CommunityModerationAdminControls: View {
     @Environment(\.locale)
@@ -23,12 +22,6 @@ struct CommunityModerationAdminControls: View {
     private var banUserId = ""
     @State
     private var banReason = ""
-    @State
-    private var restrictionId = ""
-    @State
-    private var restrictionTypes = "require_post_approval"
-    @State
-    private var restrictionReason = ""
 }
 
 extension CommunityModerationAdminControls {
@@ -143,35 +136,7 @@ extension CommunityModerationAdminControls {
 
             CommunityBanManagementControls(viewModel: viewModel).disabled(!isSignedIn)
 
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(UiMessages.string(.nativeSwiftCommunitiesRestrictions, locale: nativeUiLocale))
-                    .font(Typography.subheadline)
-                TextField(
-                    UiMessages.string(.nativeSwiftCommunitiesRestrictionTypes, locale: nativeUiLocale),
-                    text: $restrictionTypes
-                ).textFieldStyle(.roundedBorder)
-                TextField(
-                    UiMessages.string(.nativeSwiftCommunitiesRestrictionId, locale: nativeUiLocale),
-                    text: $restrictionId
-                ).textFieldStyle(.roundedBorder)
-                TextField(
-                    UiMessages.string(.nativeSwiftCommunitiesReason, locale: nativeUiLocale),
-                    text: $restrictionReason
-                ).textFieldStyle(.roundedBorder)
-                HStack {
-                    moderationButton(.nativeSwiftCommunityActionsActivate, systemImage: "lock") {
-                        Task {
-                            await viewModel.activateRestrictions(
-                                restrictionTypes: parsedRestrictionTypes(),
-                                reason: restrictionReason
-                            )
-                        }
-                    }
-                    moderationButton(.nativeSwiftCommunityActionsLift, systemImage: "lock.open") {
-                        Task { await viewModel.liftRestriction(restrictionId: restrictionId) }
-                    }
-                }
-            }
+            CommunityRestrictionControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
         }
     }
 
@@ -187,13 +152,5 @@ extension CommunityModerationAdminControls {
             }
             action()
         }
-    }
-
-    private func parsedRestrictionTypes() -> [CommunityRestrictionType] {
-        restrictionTypes
-            .split(separator: ",")
-            .compactMap { token in
-                CommunityRestrictionType(rawValue: token.trimmingCharacters(in: .whitespacesAndNewlines))
-            }
     }
 }

@@ -56,26 +56,37 @@ extension CommunityDetailViewModel {
     }
 
     func loadRestrictionsRows(client: APIClient, after: String?) async throws -> CommunityForwardPage {
+        let status = restrictionStatus
         let response: CommunityRestrictionsResponse = try await client.send(
-            .communityRestrictions(idOrSlug: slug, after: after)
+            .communityRestrictions(idOrSlug: slug, after: after, status: status)
         )
         let items = response.results.compactMap { result -> CommunityForwardRow? in
             guard let restriction = response.communityRestrictions[result.id] else { return nil }
-            let detail = UiVerbatimText.message(
-                restriction.liftedAt == nil
-                    ? .nativeSwiftCommunityRowsActiveWithReason
-                    : .nativeSwiftCommunityRowsLiftedWithReason,
-                parameters: ["reason": restriction.reason ?? ""]
-            )
             return .init(
                 id: result.id,
                 row: .init(
                     icon: "lock.shield",
                     title: .message(restriction.restrictionType.titleKey),
-                    detail: detail
+                    detail: restrictionDetail(restriction, in: status)
                 )
             )
         }
         return .init(items: items, endCursor: response.pageInfo.endCursor, hasMore: response.pageInfo.hasNextPage)
+    }
+
+    private func restrictionDetail(
+        _ restriction: CommunityRestriction,
+        in status: CommunityRestrictionStatus
+    ) -> UiVerbatimText {
+        let reason = restriction.reason ?? ""
+        switch restriction.outcome(in: status) {
+        case .active:
+            return .message(.nativeSwiftCommunityRowsActiveWithReason, parameters: ["reason": reason])
+        case .lifted:
+            return .message(.nativeSwiftCommunityRowsLiftedWithReason, parameters: ["reason": reason])
+        case .expired:
+            let expired = UiVerbatimText.message(.nativeApiKeysExpired)
+            return reason.isEmpty ? expired : .composition([expired, .verbatim(reason)], separator: " · ")
+        }
     }
 }

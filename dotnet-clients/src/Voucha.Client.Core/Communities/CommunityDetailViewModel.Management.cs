@@ -41,18 +41,6 @@ public sealed partial class CommunityDetailViewModel
   public Task LoadBansAsync(CancellationToken cancellationToken = default) =>
       LoadBanHistoryAsync(cancellationToken);
 
-  public async Task LoadRestrictionsAsync(CancellationToken cancellationToken = default)
-  {
-    var response = await service.FetchRestrictionsPageAsync(communityIdOrSlug, null, cancellationToken).ConfigureAwait(true);
-    RestrictionRows = response.Results
-        .Select(reference => reference.Id)
-        .Where(id => id is not null && response.CommunityRestrictions.ContainsKey(id))
-        .Select(id => CommunityRestrictionRow.FromRestriction(response.CommunityRestrictions[id!]))
-        .ToArray();
-    OnPropertyChanged(nameof(RestrictionRows));
-    SetCommunityContinuation(response.PageInfo.EndCursor);
-  }
-
   public async Task LoadModerationQueueAsync(CancellationToken cancellationToken = default)
   {
     var community = communityIdOrSlug;

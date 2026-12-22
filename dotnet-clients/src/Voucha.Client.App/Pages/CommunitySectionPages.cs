@@ -77,6 +77,7 @@ public abstract partial class CommunitySectionPage : ContentPage
     actionPanel = BuildActionPanel();
     actionPanel.IsVisible = false;
     InitializeTransparencyRangeSelector();
+    InitializeRestrictionStatusPanel();
     rowsView.ItemTemplate = new DataTemplate(RowTemplate);
     Content = new ScrollView
     {
@@ -100,6 +101,7 @@ public abstract partial class CommunitySectionPage : ContentPage
           pendingReportsPanel,
           automodFlagsView,
           modmailHeaderPanel,
+          restrictionStatusPanel,
           rowsView,
           paginationControl,
           loadMoreButton,
@@ -177,6 +179,7 @@ public abstract partial class CommunitySectionPage : ContentPage
     actionPanel.IsVisible = CanShowActionPanel();
     RenderInviteActions();
     RenderTransparencyRangeSelector();
+    RenderRestrictionStatus();
     UpdateSettingsSwitches();
     rowsView.ItemsSource = section == CommunityDetailSurfaceSection.Applications ? viewModel.ApplicationRows : Rows();
     RenderModmailHeader();

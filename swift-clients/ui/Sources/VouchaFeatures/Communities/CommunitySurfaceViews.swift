@@ -65,6 +65,10 @@ struct CommunityWorkspaceSurface: View {
                     }
                 }
 
+                if viewModel.selectedTab == .restrictions {
+                    CommunityRestrictionStatusPicker(viewModel: viewModel)
+                }
+
                 if viewModel.selectedTab == .modmail, let header = viewModel.modmailThreadHeader {
                     CommunityModmailHeaderView(header: header, onNavigate: onNavigate)
                 }

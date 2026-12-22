@@ -100,6 +100,12 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "web.communities.invites.default": Endpoint.communityInvites(idOrSlug: "test-community"),
             "web.communities.bans.default": Endpoint.communityBans(idOrSlug: "test-community"),
             "web.communities.restrictions.default": Endpoint.communityRestrictions(idOrSlug: "test-community"),
+            "web.communities.restrictions.active": Endpoint.communityRestrictions(
+                idOrSlug: "test-community", status: .active
+            ),
+            "web.communities.restrictions.past": Endpoint.communityRestrictions(
+                idOrSlug: "test-community", status: .past
+            ),
             "web.communities.modmail.default": Endpoint.communityModmail(idOrSlug: "test-community"),
             "web.communities.modmail.page-2": Endpoint.communityModmail(
                 idOrSlug: "test-community",

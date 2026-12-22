@@ -72,6 +72,7 @@ final class CommunityDetailViewModel {
     var banHistoryCursor: String?
     var activeBansCursor: String?
     var banDetail: CommunityBan?
+    var restrictionStatus: CommunityRestrictionStatus = .active
     var banError: UiMessage?
     var activeBansUserId = ""
     var pendingLiftAllUserId: String?

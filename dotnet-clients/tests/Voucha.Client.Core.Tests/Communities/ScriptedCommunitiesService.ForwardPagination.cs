@@ -8,6 +8,8 @@ internal sealed partial class ScriptedCommunitiesService
   public Queue<RssFeedItemsFeedResponse> NewsResponses { get; } = [];
   public Queue<ModlogResponse> ModlogResponses { get; } = [];
   public List<(CommunityDetailSurfaceSection Section, string? After, int? Limit)> ForwardPageRequests { get; } = [];
+  public List<(CommunityRestrictionStatus Status, string? After)> RestrictionRequests { get; } = [];
+  public Func<CommunityRestrictionStatus, string?, Task<CommunityRestrictionsResponse>>? RestrictionsHandler { get; set; }
   public Task<CommunityApplicationsResponse>? DelayedApplicationsContinuation { get; set; }
   public TaskCompletionSource ApplicationsContinuationStarted { get; } =
       new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -52,9 +54,15 @@ internal sealed partial class ScriptedCommunitiesService
           () => FetchBansAsync(idOrSlug, cancellationToken));
 
   public Task<CommunityRestrictionsResponse> FetchRestrictionsPageAsync(
-      string idOrSlug, string? after, CancellationToken cancellationToken = default) =>
-      Next(CommunityDetailSurfaceSection.Restrictions, after, null, RestrictionsResponses,
-          () => FetchRestrictionsAsync(idOrSlug, cancellationToken));
+      string idOrSlug, CommunityRestrictionStatus status, string? after,
+      CancellationToken cancellationToken = default)
+  {
+    RestrictionRequests.Add((status, after));
+    return RestrictionsHandler is { } handler
+        ? handler(status, after)
+        : Next(CommunityDetailSurfaceSection.Restrictions, after, null, RestrictionsResponses,
+            () => FetchRestrictionsAsync(idOrSlug, cancellationToken));
+  }
 
   public Task<ModlogResponse> FetchModlogPageAsync(
       string idOrSlug, string? after, CancellationToken cancellationToken = default) =>

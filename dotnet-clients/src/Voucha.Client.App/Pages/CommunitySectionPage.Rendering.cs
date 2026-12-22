@@ -21,6 +21,7 @@ public abstract partial class CommunitySectionPage
           nameof(CommunityDetailViewModel.Posts) or nameof(CommunityDetailViewModel.ListItemCounts) or
           nameof(CommunityDetailViewModel.News) or nameof(CommunityDetailViewModel.PinnedPosts) or
           nameof(CommunityDetailViewModel.Applications) or nameof(CommunityDetailViewModel.Invites) or
-          nameof(CommunityDetailViewModel.Moderation) or nameof(CommunityDetailViewModel.ModmailThreadHeader);
+          nameof(CommunityDetailViewModel.Moderation) or nameof(CommunityDetailViewModel.ModmailThreadHeader) or
+          nameof(CommunityDetailViewModel.RestrictionStatus) or nameof(CommunityDetailViewModel.ShowsNoPastRestrictions);
 
 }

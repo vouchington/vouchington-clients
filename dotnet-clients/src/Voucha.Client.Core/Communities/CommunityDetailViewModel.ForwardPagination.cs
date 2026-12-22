@@ -90,15 +90,11 @@ public sealed partial class CommunityDetailViewModel
         communityListEndCursor = bans.PageInfo.EndCursor;
         return true;
       case CommunityDetailSurfaceSection.Restrictions:
-        var restrictions = await service.FetchRestrictionsPageAsync(community, after, cancellationToken).ConfigureAwait(true);
+        var restrictions = await service.FetchRestrictionsPageAsync(community, RestrictionStatus, after, cancellationToken).ConfigureAwait(true);
         if (!IsCurrentCommunityPage(revision, pageRequest, community, section, threadId)) return true;
-        var restrictionRows = restrictions.Results
-            .Select(reference => reference.Id)
-            .Where(id => id is not null && restrictions.CommunityRestrictions.ContainsKey(id))
-            .Select(id => CommunityRestrictionRow.FromRestriction(restrictions.CommunityRestrictions[id!]));
-        RestrictionRows = AppendUnique(RestrictionRows, restrictionRows, row => row.Id);
+        RestrictionRows = AppendUnique(RestrictionRows, RestrictionRowsFrom(restrictions), row => row.Id);
         Moderation = AppendUnique(Moderation, RestrictionRows.Select(RestrictionSummary), row => row.Id);
-        communityListEndCursor = restrictions.PageInfo.EndCursor;
+        communityListEndCursor = RestrictionContinuation(restrictions);
         return true;
       case CommunityDetailSurfaceSection.Modlog:
         var modlog = await service.FetchModlogPageAsync(community, after, cancellationToken).ConfigureAwait(true);
@@ -149,7 +145,7 @@ public sealed partial class CommunityDetailViewModel
       Summary(row.Id, UiText.Verbatim(row.UserId), UiText.Verbatim(row.Status), Verbatim(row.Reason));
 
   private CommunitySummaryRow RestrictionSummary(CommunityRestrictionRow row) =>
-      Summary(row.Id, UiText.Verbatim(row.RestrictionType), UiText.Verbatim(row.Status), Verbatim(row.Reason));
+      Summary(row.Id, UiText.Verbatim(row.RestrictionType), row.StatusText, Verbatim(row.Reason));
 
   private CommunitySummaryRow ModerationSummary(CommunityModerationRow row) =>
       Summary(

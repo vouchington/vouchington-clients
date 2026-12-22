@@ -50,6 +50,20 @@ public struct CommunityBanEvasionContext: Codable, Sendable {
     public let flaggedAt: Date
 }
 
+public enum CommunityRestrictionOutcome: Sendable {
+    case active
+    case lifted
+    case expired
+}
+
+public extension CommunityRestriction {
+    /// A past restriction that nobody lifted ran out on its own.
+    func outcome(in status: CommunityRestrictionStatus) -> CommunityRestrictionOutcome {
+        if liftedAt != nil { return .lifted }
+        return status == .past ? .expired : .active
+    }
+}
+
 public struct CommunityRestriction: Codable, Identifiable, Sendable {
     public let id: String
     public let communityId: String

@@ -178,6 +178,8 @@ internal static partial class ApiFixtureCoverage
     ["native.communities.bans.lift-all.overflow"] = typeof(CommunityBanLiftError),
     ["web.communities.bans.default"] = typeof(CommunityBansResponse),
     ["web.communities.restrictions.default"] = typeof(CommunityRestrictionsResponse),
+    ["web.communities.restrictions.active"] = typeof(CommunityRestrictionsResponse),
+    ["web.communities.restrictions.past"] = typeof(CommunityRestrictionsResponse),
     ["web.communities.modmail.default"] = typeof(CommunityModmailThreadListResponse),
     ["web.communities.modmail.page-2"] = typeof(CommunityModmailThreadListResponse),
     ["web.communities.modmail.names"] = typeof(CommunityModmailThreadListResponse),

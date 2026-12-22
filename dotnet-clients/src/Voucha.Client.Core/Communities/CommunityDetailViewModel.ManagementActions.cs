@@ -44,7 +44,9 @@ public sealed partial class CommunityDetailViewModel
           cancellationToken);
 
   public Task<bool> LiftRestrictionAsync(string restrictionId, CancellationToken cancellationToken = default) =>
-      MutateAndReloadSectionAsync(() => service.LiftRestrictionAsync(communityIdOrSlug, restrictionId, cancellationToken), cancellationToken);
+      CanLiftRestrictions
+          ? MutateAndReloadSectionAsync(() => service.LiftRestrictionAsync(communityIdOrSlug, restrictionId, cancellationToken), cancellationToken)
+          : Task.FromResult(false);
 
   public Task<bool> SetModeratorVacationAsync(DateTimeOffset? endsAt = null, CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(() => service.SetModeratorVacationAsync(communityIdOrSlug, endsAt, cancellationToken), cancellationToken);

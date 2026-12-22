@@ -68,6 +68,10 @@ internal static partial class ApiFixtureCoverage
         ["native.communities.bans.lift-all.overflow"] = VouchaApiEndpoints.LiftAllCommunityBans("test-community", "00000000-0000-7000-8000-000000000904"),
         ["web.communities.bans.default"] = VouchaApiEndpoints.CommunityBans("test-community"),
         ["web.communities.restrictions.default"] = VouchaApiEndpoints.CommunityRestrictions("test-community"),
+        ["web.communities.restrictions.active"] = VouchaApiEndpoints.CommunityRestrictions(
+            "test-community", status: CommunityRestrictionStatus.Active),
+        ["web.communities.restrictions.past"] = VouchaApiEndpoints.CommunityRestrictions(
+            "test-community", status: CommunityRestrictionStatus.Past),
         ["web.communities.modmail.default"] = VouchaApiEndpoints.CommunityModmail("test-community"),
         ["web.communities.modmail.page-2"] = VouchaApiEndpoints.CommunityModmail(
             "test-community",

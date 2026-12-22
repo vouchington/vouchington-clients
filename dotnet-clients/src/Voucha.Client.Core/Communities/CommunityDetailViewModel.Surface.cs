@@ -107,6 +107,8 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken = default)
   {
     InvalidateCommunityListRequests();
+    if (!string.Equals(communityIdOrSlug, idOrSlug, StringComparison.Ordinal))
+      ResetRestrictions(CommunityRestrictionStatus.Active);
     SelectedSection = section;
     await LoadAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
     await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);

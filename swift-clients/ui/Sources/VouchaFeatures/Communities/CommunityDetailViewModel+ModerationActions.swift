@@ -140,7 +140,7 @@ extension CommunityDetailViewModel {
 
     func liftRestriction(restrictionId: String) async {
         let restrictionId = restrictionId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !restrictionId.isEmpty else { return }
+        guard canLiftRestrictions, !restrictionId.isEmpty else { return }
         await perform(
             .liftCommunityRestriction(idOrSlug: slug, restrictionId: restrictionId),
             success: UiMessage(.nativeSwiftCommunityStatusLiftedRestriction)

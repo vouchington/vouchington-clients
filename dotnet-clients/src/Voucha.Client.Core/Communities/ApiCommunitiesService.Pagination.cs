@@ -22,8 +22,8 @@ public sealed partial class ApiCommunitiesService
   public Task<CommunityBansResponse> FetchBansPageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default) =>
       client.FetchCommunityBansAsync(idOrSlug, after, limit, cancellationToken);
 
-  public Task<CommunityRestrictionsResponse> FetchRestrictionsPageAsync(string idOrSlug, string? after, CancellationToken cancellationToken = default) =>
-      client.FetchCommunityRestrictionsAsync(idOrSlug, after, cancellationToken);
+  public Task<CommunityRestrictionsResponse> FetchRestrictionsPageAsync(string idOrSlug, CommunityRestrictionStatus status, string? after, CancellationToken cancellationToken = default) =>
+      client.FetchCommunityRestrictionsAsync(idOrSlug, after, status, cancellationToken);
 
   public Task<ModlogResponse> FetchModlogPageAsync(string idOrSlug, string? after, CancellationToken cancellationToken = default) =>
       client.FetchCommunityModlogAsync(idOrSlug, after, cancellationToken: cancellationToken);
