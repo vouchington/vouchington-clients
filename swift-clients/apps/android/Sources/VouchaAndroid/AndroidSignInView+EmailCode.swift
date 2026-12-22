@@ -29,19 +29,20 @@ extension AndroidSignInView {
     /// Skip bridges non-private signatures, so this takes a plain title rather than a message key.
     func sendButton(idle: String) -> some View {
         let remaining: Int = account.resendSecondsRemaining
-        let title: String = remaining > 0 ? countdownTitle(seconds: remaining) : idle
+        // No helper: Skip also bridges private members of this extension, which the bridge cannot call.
+        let title: String = remaining > 0
+            ? UiMessages.string(
+                UiMessage(
+                    UiMessageKey.extractedEmailCodeResendResendIn,
+                    numberParameters: ["seconds": Double(remaining)]
+                ),
+                locale: locale
+            )
+            : idle
         return Button(title) {
             Task { await account.requestOTP(locale: locale) }
         }.disabled(
             account.isAuthenticating || account.email.isEmpty || account.turnstileToken == nil || remaining > 0
         )
-    }
-
-    private func countdownTitle(seconds: Int) -> String {
-        let message = UiMessage(
-            UiMessageKey.extractedEmailCodeResendResendIn,
-            numberParameters: ["seconds": Double(seconds)]
-        )
-        return UiMessages.string(message, locale: locale)
     }
 }
