@@ -33,7 +33,7 @@ public sealed partial class NewsFeedsViewModel
     }
     catch (Exception ex)
     {
-      RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, RelationMutationErrors.Message(ex, localization));
+      RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization));
     }
     finally
     {
@@ -69,7 +69,7 @@ public sealed partial class NewsFeedsViewModel
     }
     catch (Exception ex)
     {
-      RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, RelationMutationErrors.Message(ex, localization));
+      RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization));
     }
     finally
     {

@@ -81,7 +81,7 @@ public sealed partial class TopicDetailViewModel
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
-      ErrorMessage = RelationMutationErrors.Message(ex, localization);
+      ErrorMessage = RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization);
     }
   }
 
@@ -102,7 +102,7 @@ public sealed partial class TopicDetailViewModel
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
-      ErrorMessage = RelationMutationErrors.Message(ex, localization);
+      ErrorMessage = RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization);
     }
   }
 

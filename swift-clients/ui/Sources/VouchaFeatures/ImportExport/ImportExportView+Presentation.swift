@@ -15,11 +15,13 @@ extension ImportExportView {
             )
         }
         if result.status == .error || result.status == .skipped {
+            if result.errorCode == .relationLimitReached {
+                return .message(.sharedRelationLimitFollow)
+            }
             return .message(
                 .nativeSwiftImportExportFailed,
                 textParameters: [
-                    "error": (result.errorCode == .relationLimitReached ? nil : result.error)
-                        .map(UiVerbatimText.verbatim)
+                    "error": result.error.map(UiVerbatimText.verbatim)
                         ?? .message(.nativeSwiftImportExportUnknownError)
                 ]
             )

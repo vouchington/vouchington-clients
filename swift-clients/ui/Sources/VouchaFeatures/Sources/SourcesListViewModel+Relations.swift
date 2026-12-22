@@ -42,7 +42,7 @@ public extension SourcesListViewModel {
                 following: wasFollowing,
                 rollbackPosition: rollbackPosition
             )
-            statusMessage = .message(
+            statusMessage = relationLimitMessage(for: error, predicate: "follow") ?? .message(
                 wasFollowing ? .nativeSwiftSourcesUnableToUnfollowSource : .nativeSwiftSourcesUnableToFollowSource
             )
         }
@@ -177,7 +177,8 @@ public extension SourcesListViewModel {
                 : Endpoint.bookmark(entityType: entityType, entityId: id, predicate: predicate)
             let _: EmptyResponse = try await client.send(endpoint)
         } catch {
-            statusMessage = .message(.nativeCommonSomethingWentWrong)
+            statusMessage = relationLimitMessage(for: error, predicate: predicate)
+                ?? .message(.nativeCommonSomethingWentWrong)
             if wasActive {
                 handlers.activate(id)
             } else {

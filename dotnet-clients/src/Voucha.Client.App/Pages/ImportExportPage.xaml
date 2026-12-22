@@ -31,6 +31,7 @@
             </HorizontalStackLayout>
             <ProgressBar Progress="{Binding ProgressValue}" IsVisible="{Binding IsSources}" />
             <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" />
+            <Label Text="{Binding ResultSummary}" Style="{StaticResource Body}" />
             <Label Text="{DynamicResource native.swift.importExport.someItemsFailed}" TextColor="#991B1B" IsVisible="{Binding HasPartialFailures}" />
             <Picker
                 Title="{DynamicResource native.swift.importExport.sourceType}"

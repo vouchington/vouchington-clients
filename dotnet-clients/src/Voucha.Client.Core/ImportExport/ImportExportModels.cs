@@ -126,6 +126,9 @@ public static class ImportResultStateExtensions
       (result ?? throw new ArgumentNullException(nameof(result))).Status == ImportResultStatus.Pending &&
       (!string.IsNullOrWhiteSpace(result.Error) || result.ErrorCode is not null);
 
+  public static bool IsRelationLimitRefusal(this ImportResult result) =>
+      (result ?? throw new ArgumentNullException(nameof(result))).ErrorCode == RssFeedImportErrorCode.RelationLimitReached;
+
   public static bool IsTerminalFailure(this ImportResult result) =>
       (result ?? throw new ArgumentNullException(nameof(result))).Status is ImportResultStatus.Error or ImportResultStatus.Skipped;
 }

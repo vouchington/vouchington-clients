@@ -22,7 +22,9 @@ final class GrowthDashboardSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(try inspection.find(text: "Engagement").string(), "Engagement")
         XCTAssertEqual(try inspection.find(text: "Network").string(), "Network")
         XCTAssertEqual(try inspection.find(text: "Revenue").string(), "Revenue")
-        XCTAssertEqual(try inspection.find(text: "Infrastructure").string(), "Infrastructure")
+        XCTAssertThrowsError(try inspection.find(text: "Infrastructure"))
+        XCTAssertThrowsError(try inspection.find(text: "Landing page visits"))
+        XCTAssertThrowsError(try inspection.find(text: "Signup / visit"))
     }
 
     func testDashboardRendersEmptyStateBeforeLoading() throws {

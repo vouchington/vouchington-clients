@@ -83,6 +83,7 @@ enum ApiFixtureCoverage {
         + topicClaimFixtureCoverage
         + nativeSessionFixtureCoverage
         + contractDriftFixtureCoverage
+        + relationLimitFixtureCoverage
 }
 
 let chatFixtureCoverage: [RegisteredFixture] = [

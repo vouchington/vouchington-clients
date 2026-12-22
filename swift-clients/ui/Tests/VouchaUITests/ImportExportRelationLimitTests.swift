@@ -1,27 +1,29 @@
 import Foundation
 import ViewInspector
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
 @MainActor
 final class ImportExportRelationLimitTests: NativeRouteSurfaceViewModelTestCase {
-    func testTopicSkippedResultPreservesCodeAndInputAndRendersFailure() async throws {
+    func testTopicImportWithSkippedRowsRendersLimitTexts() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/my/import/topics"] = (
-            Data(#"{"results":[{"input":"Travel","status":"skipped","error_code":"RELATION_LIMIT_REACHED"}]}"#.utf8),
+            ApiFixtureLoader.data("native.relation-limits.topics.import.skipped"),
             200
         )
         let model = try ImportExportViewModel(route: .topics, service: .live(client: makeClient()))
-        model.inputText = "Travel"
+        model.inputText = "Local News"
 
         await model.importText()
 
-        XCTAssertEqual(model.inputText, "Travel")
+        XCTAssertEqual(model.inputText, "Local News")
         XCTAssertEqual(model.results.first?.status, .skipped)
         XCTAssertEqual(model.results.first?.errorCode, .relationLimitReached)
         XCTAssertNil(model.errorMessage)
         let view = ImportExportView(route: .topics, viewModel: model)
-        XCTAssertNoThrow(try view.inspect().find(text: "Failed: Unknown error"))
+        XCTAssertNoThrow(try view.inspect().find(text: localized(.message(.sharedRelationLimitFollow))))
+        XCTAssertNoThrow(try view.inspect().find(text: localized(skippedSummary(completed: 0, failed: 0))))
     }
 
     func testWholeSourceBatchWithSkippedRowsTerminatesWithoutDoubleCountingFailures() async throws {
@@ -54,6 +56,24 @@ final class ImportExportRelationLimitTests: NativeRouteSurfaceViewModelTestCase 
         XCTAssertFalse(model.canResumeMonitoring)
         let view = ImportExportView(route: model.route, viewModel: model)
         XCTAssertEqual(try view.inspect().find(ViewType.ProgressView.self).fractionCompleted(), 1)
-        XCTAssertNoThrow(try view.inspect().find(text: "Failed: Unknown error"))
+        XCTAssertNoThrow(try view.inspect().find(text: localized(.message(.sharedRelationLimitFollow))))
+        XCTAssertNoThrow(try view.inspect().find(text: localized(skippedSummary(completed: 1, failed: 1))))
+    }
+
+    private func skippedSummary(completed: Double, failed: Double) -> UiVerbatimText {
+        .composition(
+            [
+                .message(
+                    .sharedRelationLimitImportResult,
+                    numberParameters: ["completed": completed, "failed": failed, "skipped": 1]
+                ),
+                .message(.sharedRelationLimitImportSkipped, numberParameters: ["count": 1])
+            ],
+            separator: " "
+        )
+    }
+
+    private func localized(_ text: UiVerbatimText) -> String {
+        UiMessages.string(text, locale: Locale(identifier: "en"))
     }
 }
