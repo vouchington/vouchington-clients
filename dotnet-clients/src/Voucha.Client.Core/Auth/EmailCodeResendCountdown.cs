@@ -14,6 +14,7 @@ internal sealed class EmailCodeResendCountdown(TimeProvider clock, Action change
   private TimeSpan wait;
   private DateTimeOffset deadline;
   private bool recentlySent;
+  private bool suspended;
   private CancellationTokenSource? ticking;
 
   public void Record(EmailCodeSendResult result, string sentTo)
@@ -24,16 +25,29 @@ internal sealed class EmailCodeResendCountdown(TimeProvider clock, Action change
     var requested = result.ResendAfter.GetValueOrDefault();
     wait = requested <= TimeSpan.Zero ? TimeSpan.Zero : requested < Maximum ? requested : Maximum;
     deadline = clock.GetUtcNow() + wait;
-    Resume();
+    Start();
   }
 
   public int RemainingSeconds(string forAddress) => IsFor(forAddress) ? Remaining() : 0;
 
   public bool IsRecentlySent(string toAddress) => recentlySent && IsFor(toAddress);
 
+  /// <summary>Holds the tick, including for a send that finishes later, until <see cref="Resume"/>.</summary>
+  public void Suspend()
+  {
+    suspended = true;
+    Stop();
+  }
+
   public void Resume()
   {
-    if (ticking is not null || Remaining() == 0) return;
+    suspended = false;
+    Start();
+  }
+
+  private void Start()
+  {
+    if (suspended || ticking is not null || Remaining() == 0) return;
     ticking = new CancellationTokenSource();
     _ = TickAsync(ticking);
   }

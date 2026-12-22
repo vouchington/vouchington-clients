@@ -59,7 +59,7 @@ public sealed partial class AuthViewModel
   }
 
   /// <summary>Stops redrawing the countdown while the screen is away; the deadline stays.</summary>
-  public void StopResendCountdown() => resend.Stop();
+  public void StopResendCountdown() => resend.Suspend();
 
   public void ResumeResendCountdown()
   {
@@ -122,6 +122,8 @@ public sealed partial class AuthViewModel
     hasRequestedEmailOtp = true;
     OnPropertyChanged(nameof(HasRequestedEmailOtp));
     OnPropertyChanged(nameof(CanResendEmailOtp));
+    // The address can change while the send is pending; the notice belongs to the one it was sent to.
+    if (recentlySent && !resend.IsRecentlySent(Email)) return;
     SetLocalizedStatusMessage(recentlySent
         ? UiMessageKey.ExtractedEmailCodeResendRecentlySent
         : wasRequested

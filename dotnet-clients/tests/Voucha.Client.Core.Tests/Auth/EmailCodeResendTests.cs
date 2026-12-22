@@ -149,6 +149,45 @@ public sealed class EmailCodeResendTests
   }
 
   [Fact]
+  public async Task ResponseAfterLeavingTheScreenWaitsForItsReturnToTick()
+  {
+    handler.Respond(HttpStatusCode.OK, ApiFixtureLoader.LoadResponse(LoginFixture));
+    var held = handler.Hold();
+    using var model = LoginModel();
+    var send = model.RequestEmailOtpAsync(TestContext.Current.CancellationToken);
+
+    model.StopResendCountdown();
+    held.SetResult();
+    await send;
+
+    Assert.Equal(60, model.ResendSecondsRemaining);
+    Assert.Equal(0, clock.ActiveTimers);
+    model.ResumeResendCountdown();
+    Assert.Equal(1, clock.ActiveTimers);
+  }
+
+  [Fact]
+  public async Task RecentlySentResponseForAnEarlierAddressShowsNoNotice()
+  {
+    handler.Respond(
+        HttpStatusCode.TooManyRequests,
+        ApiFixtureLoader.LoadResponse($"{LoginFixture}.recently-sent"),
+        "25");
+    var held = handler.Hold();
+    using var model = LoginModel();
+    var send = model.RequestEmailOtpAsync(TestContext.Current.CancellationToken);
+
+    model.Email = "b@example.com";
+    held.SetResult();
+    await send;
+
+    Assert.Null(model.StatusMessage);
+    Assert.True(model.CanSendEmailOtp);
+    model.Email = "a@example.com";
+    Assert.Equal(25, model.ResendSecondsRemaining);
+  }
+
+  [Fact]
   public async Task ReAuthSuccessDisablesResendUntilTheServerDeadline()
   {
     handler.Respond(HttpStatusCode.OK, ApiFixtureLoader.LoadResponse(ReAuthFixture));
@@ -257,7 +296,16 @@ public sealed class EmailCodeResendTests
   private sealed class StubHandler : HttpMessageHandler
   {
     private Func<HttpResponseMessage> response = () => new(HttpStatusCode.NotFound);
+    private Task released = Task.CompletedTask;
     public int Requests { get; private set; }
+
+    /// <summary>Keeps requests pending until the returned source completes.</summary>
+    public TaskCompletionSource Hold()
+    {
+      var source = new TaskCompletionSource();
+      released = source.Task;
+      return source;
+    }
 
     public void Respond(HttpStatusCode status, string body, string? retryAfter = null) => response = () =>
     {
@@ -266,11 +314,12 @@ public sealed class EmailCodeResendTests
       return message;
     };
 
-    protected override Task<HttpResponseMessage> SendAsync(
+    protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
       Requests++;
-      return Task.FromResult(response());
+      await released.WaitAsync(cancellationToken);
+      return response();
     }
   }
 
