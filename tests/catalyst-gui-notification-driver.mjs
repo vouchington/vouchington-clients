@@ -52,7 +52,8 @@ export function nativeSession(fault = {}, fixture = {}) {
       evidence.controls.preferences.moderation_email_time_of_day =
         initialPreferences.moderation_email_time_of_day
   }
-  async function readEvidence() {
+  // Synchronous, like the hosted reader in catalyst-gui-preflight.mjs.
+  function readEvidence() {
     if (pendingReads > 0 && --pendingReads === 0) applyControls()
     return structuredClone(evidence)
   }

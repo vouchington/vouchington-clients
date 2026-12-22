@@ -97,9 +97,14 @@ export async function assertNotificationControls(request, sessionId, options = {
   // with the old value (lost scroll), or a new selection that sent nothing.
   const withPickerEvents = async (error, field, start) => {
     if (pickerFields.has(field)) {
-      const latest = await options.readEvidence().catch(() => undefined)
-      const events = latest?.pickerEvents?.slice(start).filter(event => event.field === fieldNames[field])
-      if (events) error.message += `; picker events: ${JSON.stringify(events)}`
+      try {
+        // The hosted reader is synchronous; a failed read keeps the original error.
+        const latest = await options.readEvidence()
+        const events = latest?.pickerEvents?.slice(start).filter(event => event.field === fieldNames[field])
+        if (events) error.message += `; picker events: ${JSON.stringify(events)}`
+      } catch {
+        // Report the PATCH timeout without the diagnostic.
+      }
     }
     throw error
   }
