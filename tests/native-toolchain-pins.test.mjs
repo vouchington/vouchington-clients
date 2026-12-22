@@ -200,6 +200,10 @@ test('Periphery scans the macOS application index without test usage', () => {
 })
 
 test('CI checks explicit SwiftPM target imports in core and UI', () => {
+  assert.match(
+    nativeJobBlock('test-swift-core'),
+    /swift test --package-path swift-clients\/core[\s\S]*?--explicit-target-dependency-import-check error/u,
+  )
   for (const job of ['swift-core-imports', 'build-swift-ui-tests']) {
     assert.match(
       nativeJobBlock(job),

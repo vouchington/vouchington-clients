@@ -2,6 +2,10 @@ export const SWIFT_ANDROID_MANIFEST_PATH = 'swift-clients/apps/android/Package.s
 export const SWIFT_ANDROID_RESOLVED_PATH = 'swift-clients/apps/android/Package.resolved'
 export const SWIFT_ANDROID_MATERIALIZER_PATH =
   'swift-clients/apps/android/tooling/materialize-skip-sdk.sh'
+export const SKIP_HOST_PATH = 'swift-clients/apps/android/tooling/materialize-skip-host.sh'
+export const SKIP_TEST_PATH = 'tests/native-toolchain-pins.test.mjs'
+export const SKIP_README_PATH = 'swift-clients/apps/android/README.md'
+export const SKIP_COMPANIONS = Object.freeze([SKIP_HOST_PATH, SKIP_TEST_PATH, SKIP_README_PATH])
 export const SWIFT_ANDROID_PULL_REQUEST_PATHS = Object.freeze([
   SWIFT_ANDROID_MANIFEST_PATH,
   SWIFT_ANDROID_RESOLVED_PATH,
@@ -70,7 +74,16 @@ export function validatePublishedCommitPaths(paths) {
     assertion(source.endsWith('\0'), 'published paths must be NUL-delimited')
     paths = source.slice(0, -1).split('\0')
   }
-  return validateChangedPaths(paths, [SWIFT_ANDROID_MATERIALIZER_PATH])
+  // A lock-only revision can change both checksums without changing version text.
+  if (paths.length === 2)
+    return validateChangedPaths(paths, [SKIP_HOST_PATH, SWIFT_ANDROID_MATERIALIZER_PATH])
+  // A previously repaired SDK may already match the verified artifact.
+  return validateChangedPaths(
+    paths,
+    paths.includes(SWIFT_ANDROID_MATERIALIZER_PATH)
+      ? [...SKIP_COMPANIONS, SWIFT_ANDROID_MATERIALIZER_PATH]
+      : SKIP_COMPANIONS,
+  )
 }
 export function validatePublishedArtifactPaths(paths) {
   let names = paths
