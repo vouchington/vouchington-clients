@@ -20,7 +20,8 @@ public extension LandingPagesViewModel {
             pageId: pageId,
             requestGeneration: requestGeneration
         ) else {
-            resetSelectedPageAnalytics()
+            // A newer load owns the state, including its pending refresh.
+            if analyticsLoadGeneration == requestGeneration { resetSelectedPageAnalytics() }
             return
         }
 
