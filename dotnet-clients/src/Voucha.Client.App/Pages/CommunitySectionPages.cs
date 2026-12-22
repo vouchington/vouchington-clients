@@ -159,6 +159,7 @@ public abstract partial class CommunitySectionPage : ContentPage
   private void Render()
   {
     RefreshLocalizedPickers();
+    RefreshBanPicker();
     RenderCommunityImages();
     titleLabel.Text = viewModel.Community?.Name ?? Title;
     metaLabel.Text = viewModel.Community is null
