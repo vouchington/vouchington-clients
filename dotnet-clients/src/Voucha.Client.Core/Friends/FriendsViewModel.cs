@@ -39,7 +39,8 @@ public sealed partial class FriendsViewModel : ObservableObject, IDisposable, IU
 
   public void Dispose() => localeSubscription?.Dispose();
 
-  public void OnUiLocaleChanged() => OnPropertyChanged(nameof(Items));
+  // A new list makes the bound rows read their localized text again.
+  public void OnUiLocaleChanged() => Items = Items.ToArray();
 
   public FriendsTab SelectedTab
   {
