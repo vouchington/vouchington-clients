@@ -23,7 +23,7 @@ public partial class LandingPageAnalyticsPage : ContentPage
   {
     base.OnAppearing();
     viewModel.ResumeAnalyticsPolling();
-    await LoadAsync().ConfigureAwait(true);
+    await PageLoadGuard.RunAsync(LoadAsync).ConfigureAwait(true);
   }
 
   protected override void OnDisappearing()
@@ -33,7 +33,7 @@ public partial class LandingPageAnalyticsPage : ContentPage
   }
 
   private async void OnReloadAnalyticsClicked(object? sender, EventArgs e) =>
-      await LoadAsync().ConfigureAwait(true);
+      await PageLoadGuard.RunAsync(LoadAsync).ConfigureAwait(true);
 
-  private Task LoadAsync() => PageLoadGuard.RunAsync(() => viewModel.LoadAsync(username, slug));
+  private Task LoadAsync() => viewModel.LoadAsync(username, slug);
 }
