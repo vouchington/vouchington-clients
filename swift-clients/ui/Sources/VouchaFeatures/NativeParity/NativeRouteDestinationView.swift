@@ -82,7 +82,8 @@ struct NativeRouteDestinationSurface: View {
                     client: reviewDisputesClient,
                     isSignedIn: isSignedIn,
                     isAdministrator: isAdministrator,
-                    isSiteModerator: isSiteModerator
+                    isSiteModerator: isSiteModerator,
+                    currentUserId: currentUserId
                 )
                 .id(reviewDisputesSurfaceIdentity)
             } else if isDedicatedIntegrityRoute {

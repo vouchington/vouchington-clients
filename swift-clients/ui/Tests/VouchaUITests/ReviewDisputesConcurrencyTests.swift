@@ -97,7 +97,7 @@ final class ReviewDisputesConcurrencyTests: NativeRouteSurfaceViewModelTestCase 
             await Task.yield()
         }
 
-        XCTAssertTrue(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNotNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertFalse(viewModel.isMutating)
     }
 

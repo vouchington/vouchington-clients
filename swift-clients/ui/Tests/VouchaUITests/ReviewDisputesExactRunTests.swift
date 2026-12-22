@@ -31,7 +31,7 @@ final class ReviewDisputesExactRunTests: NativeRouteSurfaceViewModelTestCase {
         let (model, dispute) = try await loaded(attempts: 1)
         CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.dispute()), 200)
         await model.rerunAI(for: dispute)
-        XCTAssertNotNil(model.ambiguousAIRerunBaselines[dispute.id])
+        XCTAssertNotNil(model.pendingRerun(for: dispute.id))
         let stale = try decode(Support.dispute(requestedRunStatus: "failed"))
         XCTAssertEqual(model.aiDraftStatusKey(for: stale), ModerationAIRunStatus.active.disputeDraftKey)
         let nilStatus = try decode(Support.dispute())
@@ -47,7 +47,7 @@ final class ReviewDisputesExactRunTests: NativeRouteSurfaceViewModelTestCase {
     func testAdmissionWithoutRunIdShowsActive() throws {
         let model = try makeModel()
         let row = try decode(Support.dispute(requestedRunStatus: "failed"))
-        model.ambiguousAIRerunBaselines[row.id] = AIRerunBaseline(dispute: row)
+        XCTAssertNotNil(model.rerunAdmissions.admit(row.id, owner: model.rerunOwner))
         XCTAssertEqual(model.aiDraftStatusKey(for: row), ModerationAIRunStatus.active.disputeDraftKey)
     }
 
@@ -62,8 +62,7 @@ final class ReviewDisputesExactRunTests: NativeRouteSurfaceViewModelTestCase {
                 requestedRunId: admittedRun, requestedRunStatus: status
             )), 200)
             await model.rerunAI(for: dispute)
-            XCTAssertNil(model.ambiguousAIRerunBaselines[dispute.id], status)
-            XCTAssertFalse(model.ambiguousDisputeIds.contains(dispute.id), status)
+            XCTAssertNil(model.pendingRerun(for: dispute.id), status)
             XCTAssertEqual(model.errorMessage, .verbatim(UiMessages.string(key, locale: .english)), status)
             let shown = try XCTUnwrap(model.disputes.first)
             XCTAssertEqual(shown.aiDraftRequestedRunStatus?.rawValue, status)
@@ -79,18 +78,18 @@ final class ReviewDisputesExactRunTests: NativeRouteSurfaceViewModelTestCase {
             requestedRunId: "newer-run", requestedRunStatus: "failed"
         )), 200)
         await model.rerunAI(for: dispute)
-        XCTAssertNotNil(model.ambiguousAIRerunBaselines[dispute.id])
+        XCTAssertNotNil(model.pendingRerun(for: dispute.id))
         CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.dispute(
             requestedRunId: admittedRun, requestedRunStatus: "active"
         )), 200)
         await model.refreshAmbiguousMutation(for: dispute.id)
-        XCTAssertNotNil(model.ambiguousAIRerunBaselines[dispute.id])
+        XCTAssertNotNil(model.pendingRerun(for: dispute.id))
         XCTAssertEqual(model.aiDraftStatusKey(for: model.disputes[0]), ModerationAIRunStatus.active.disputeDraftKey)
         CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.dispute(
             requestedRunId: admittedRun, requestedRunStatus: "failed"
         )), 200)
         await model.refreshAmbiguousMutation(for: dispute.id)
-        XCTAssertNil(model.ambiguousAIRerunBaselines[dispute.id])
+        XCTAssertNil(model.pendingRerun(for: dispute.id))
         XCTAssertEqual(model.aiDraftStatusKey(for: model.disputes[0]), ModerationAIRunStatus.failed.disputeDraftKey)
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("\(path)/resolution-drafts"), 1)
     }
@@ -102,8 +101,7 @@ final class ReviewDisputesExactRunTests: NativeRouteSurfaceViewModelTestCase {
             requestedRunId: admittedRun, requestedRunStatus: "active", draftRunId: "older-run"
         )), 200)
         await model.rerunAI(for: dispute)
-        XCTAssertTrue(model.ambiguousDisputeIds.contains(dispute.id))
-        XCTAssertEqual(model.ambiguousAIRerunBaselines[dispute.id]?.runId, admittedRun)
+        XCTAssertEqual(model.pendingRerun(for: dispute.id)?.runId, admittedRun)
         XCTAssertFalse(model.canRerun(model.disputes[0]))
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 3)
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("\(path)/resolution-drafts"), 1)
@@ -116,23 +114,10 @@ final class ReviewDisputesExactRunTests: NativeRouteSurfaceViewModelTestCase {
             requestedRunId: admittedRun, requestedRunStatus: "succeeded", draftRunId: admittedRun
         )), 200)
         await model.rerunAI(for: dispute)
-        XCTAssertFalse(model.ambiguousDisputeIds.contains(dispute.id))
-        XCTAssertNil(model.ambiguousAIRerunBaselines[dispute.id])
+        XCTAssertNil(model.pendingRerun(for: dispute.id))
         XCTAssertNil(model.errorMessage)
         XCTAssertEqual(model.disputes.first?.aiDraftRunId, admittedRun)
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 2)
-    }
-
-    func testBaselineWithoutARunIdKeepsTheDraftChangeRule() throws {
-        let row = try decode(Support.dispute(
-            aiDraftedAt: "2026-07-01T10:05:00Z", lifecycleChangeId: "change-2", draftRunId: "any-run"
-        ))
-        let original = try decode(Support.dispute())
-        let base = AIRerunBaseline(dispute: original)
-        XCTAssertTrue(base.hasAdvanced(in: row))
-        var named = base
-        named.runId = admittedRun
-        XCTAssertFalse(named.hasAdvanced(in: row))
     }
 
     func testCardRendersTheStatusLabel() async throws {

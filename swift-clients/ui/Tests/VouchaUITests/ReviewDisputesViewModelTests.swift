@@ -321,7 +321,7 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.disputes.first?.aiPublicResponse, "Fresh AI response")
         XCTAssertEqual(viewModel.publicDraft(for: dispute), "Local edit")
         XCTAssertNil(viewModel.errorMessage)
-        XCTAssertFalse(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/disputes/dispute-1"), 2)
     }
 
@@ -345,10 +345,10 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(viewModel.isMutating)
         XCTAssertNotNil(viewModel.errorMessage)
         XCTAssertFalse(viewModel.canRerun(dispute))
-        XCTAssertTrue(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNotNil(viewModel.pendingRerun(for: dispute.id))
     }
 
-    func testRerunPreEnqueueFailureAllowsRetry() async throws {
+    func testRerunRejectedByTheServerAllowsRetry() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/disputes"] = (
             Support.staffList([Support.dispute()]), 200
         )
@@ -356,11 +356,13 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         await viewModel.load()
         await Support.openDetails(in: viewModel)
         let dispute = try XCTUnwrap(viewModel.disputes.first)
-        CannedFeedURLProtocol.errors["/api/v1/disputes/dispute-1/resolution-drafts"] =
-            URLError(.networkConnectionLost)
+        CannedFeedURLProtocol.handlers["/api/v1/disputes/dispute-1/resolution-drafts"] = (
+            Data(#"{"message":"Invalid"}"#.utf8), 422
+        )
 
         await viewModel.rerunAI(for: dispute)
-        XCTAssertFalse(viewModel.ambiguousDisputeIds.contains(dispute.id))
+
+        XCTAssertNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertTrue(viewModel.canRerun(dispute))
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/disputes/dispute-1"), 1)
     }
@@ -384,7 +386,7 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
 
         XCTAssertNotNil(viewModel.errorMessage)
         XCTAssertTrue(viewModel.canRerun(dispute))
-        XCTAssertFalse(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedPathCount("/api/v1/disputes/dispute-1"),
             1

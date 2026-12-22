@@ -3,33 +3,60 @@ import VouchaLocalization
 import VouchaModels
 
 extension ReviewDisputesViewModel {
+    /// The AI draft admission this account still holds for the dispute, if any.
+    func pendingRerun(for disputeId: String) -> ReportJudgementAdmissionStore.Admission? {
+        rerunAdmissions.admission(disputeId, owner: rerunOwner)
+    }
+
+    func needsStatusRefresh(_ disputeId: String) -> Bool {
+        ambiguousDisputeIds.contains(disputeId) || pendingRerun(for: disputeId) != nil
+    }
+
+    func releaseRerun(settledBy dispute: ReviewDispute) {
+        guard let held = pendingRerun(for: dispute.id), held.isSettled(by: dispute) else { return }
+        rerunAdmissions.remove(dispute.id, owner: rerunOwner, token: held.token)
+    }
+
     /// A pending admission owns the display until the row names its run, so a previous
     /// run's terminal status never shows beside a re-run that is still in flight.
     func aiDraftStatusKey(for dispute: ReviewDispute) -> UiMessageKey? {
-        if let baseline = ambiguousAIRerunBaselines[dispute.id] {
-            let admitted = baseline.runId
-            if admitted == nil || dispute.aiDraftRequestedRunId != admitted {
-                return ModerationAIRunStatus.active.disputeDraftKey
-            }
+        if let held = pendingRerun(for: dispute.id),
+           held.runId == nil || dispute.aiDraftRequestedRunId != held.runId {
+            return ModerationAIRunStatus.active.disputeDraftKey
         }
         return dispute.aiDraftRequestedRunStatus?.disputeDraftKey
     }
 
-    /// The row names the status of the exact admitted run. Show it, and end the admission
-    /// only when that same run failed or expired; never re-POST to find out.
-    func applyRequestedRunStatus(of dispute: ReviewDispute, baseline: AIRerunBaseline) throws {
-        guard let runId = baseline.runId, dispute.aiDraftRequestedRunId == runId,
-              let status = dispute.aiDraftRequestedRunStatus
-        else { return }
-        replaceWithTargetedOutcome(dispute, preservingUnconfirmedPublicDraft: true)
-        let ended: UiMessageKey
-        switch status {
-        case .failed: ended = .nativeSwiftReviewDisputesRerunFailed
-        case .expired: ended = .nativeSwiftReviewDisputesRerunExpired
-        case .active, .succeeded: return
+    func throwIfEnded(_ held: ReportJudgementAdmissionStore.Admission, in dispute: ReviewDispute) throws {
+        if let ended = held.endedRunKey(in: dispute) {
+            throw rerunError(ended)
         }
-        clearAmbiguity(for: dispute.id)
-        throw VouchaError.unexpected(UiMessages.string(ended, locale: .english))
+    }
+
+    func rerunError(_ key: UiMessageKey) -> VouchaError {
+        .unexpected(UiMessages.string(key, locale: .english))
+    }
+}
+
+extension ReportJudgementAdmissionStore.Admission {
+    /// The copy for the exact admitted run having failed or expired.
+    func endedRunKey(in dispute: ReviewDispute) -> UiMessageKey? {
+        guard let runId, dispute.aiDraftRequestedRunId == runId else { return nil }
+        return switch dispute.aiDraftRequestedRunStatus {
+        case .failed: .nativeSwiftReviewDisputesRerunFailed
+        case .expired: .nativeSwiftReviewDisputesRerunExpired
+        case .active, .succeeded, nil: nil
+        }
+    }
+
+    /// Only the admitted run's own draft or end settles a re-run, apart from a change
+    /// that means the dispute can no longer be re-run.
+    func isSettled(by dispute: ReviewDispute) -> Bool {
+        (runId != nil && dispute.aiDraftRunId == runId)
+            || endedRunKey(in: dispute) != nil
+            || dispute.approvedAt != nil
+            || dispute.sentAt != nil
+            || dispute.status != .pending
     }
 }
 

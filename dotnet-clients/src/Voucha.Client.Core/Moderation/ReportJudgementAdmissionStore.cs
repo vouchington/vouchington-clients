@@ -1,5 +1,6 @@
 namespace Voucha.Client.Core.Moderation;
 
+/// <summary>Admitted AI runs by owning account and item: report judgements and dispute AI drafts.</summary>
 public sealed class ReportJudgementAdmissionStore
 {
   internal readonly record struct OwnerKey(
