@@ -18,7 +18,8 @@ public sealed record CommunitySummaryRow(
     bool IsStaffViewer = false,
     TopicImagePlacement? ProfileImagePlacement = null,
     CommunityModmailRowLinks? Modmail = null,
-    string? TitleLinkPath = null)
+    string? TitleLinkPath = null,
+    UiText? RuleActionText = null)
 {
   public CommunitySummaryRow(string id, string title, string subtitle, string? detail = null)
       : this(
@@ -35,6 +36,10 @@ public sealed record CommunitySummaryRow(
   public string Subtitle => Localization.Resolve(SubtitleText);
 
   public string? Detail => DetailText is UiText detail ? Localization.Resolve(detail) : null;
+
+  public string? RuleAction => RuleActionText is UiText action ? Localization.Resolve(action) : null;
+
+  public bool HasRuleAction => RuleActionText is not null;
 
   public string? TitleFlowDirection =>
       AuthoredContentLanguage.Resolve(TitleDeclaredLanguage, TitleDetectedLanguage).Direction?.ToString();

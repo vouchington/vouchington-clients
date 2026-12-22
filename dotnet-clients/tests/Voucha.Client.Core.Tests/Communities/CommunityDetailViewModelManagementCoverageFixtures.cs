@@ -235,6 +235,8 @@ internal sealed partial class ScriptedCommunitiesService
                 "prompt": "Flag spam",
                 "model_name": "model",
                 "model_provider": "provider",
+                "automod_action": "record_only",
+                "can_edit_text": true,
                 "is_slot_allocated": true,
                 "activated_at": null,
                 "deactivated_at": null,

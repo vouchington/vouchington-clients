@@ -68,11 +68,13 @@ extension CommunityAgentAndAutomodControls {
                         locale: nativeUiLocale
                     ))
                 }
+                selectedRuleActionPicker
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesPromptText, locale: nativeUiLocale),
                     text: $prompts.draftPrompt,
                     axis: .vertical
                 ).textFieldStyle(.roundedBorder)
+                CommunityRuleActionPicker(action: $prompts.draftAction, identifier: "community-agent-prompt-new-action")
                 HStack {
                     TextField(
                         UiMessages.string(.nativeSwiftCommunitiesModelName, locale: nativeUiLocale),
@@ -100,9 +102,8 @@ extension CommunityAgentAndAutomodControls {
                 }
             }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                if viewModel.selectedTab != .moderation {
-                    CommunityAutomodActionStatusView(action: viewModel.communityDetail?.community.automodAction)
-                }
+                Text(UiMessages.string(.nativeSwiftCommunitiesAutomod, locale: nativeUiLocale))
+                    .font(Typography.subheadline)
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesSourceKey, locale: nativeUiLocale),
                     text: $feedbackSourceKey

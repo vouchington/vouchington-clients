@@ -1,13 +1,16 @@
 import Foundation
+import VouchaModels
 
 private struct CommunityAgentPromptCreateBody: Encodable {
     let prompt: String
     let modelName: String?
     let modelProvider: String?
+    let automodAction: CommunityAutomodActionSetting?
 }
 
 private struct CommunityAgentPromptUpdateBody: Encodable {
     let prompt: String?
+    let automodAction: CommunityAutomodActionSetting?
 }
 
 private struct CommunityAgentPromptTestRunBody: Encodable {
@@ -41,20 +44,30 @@ public extension Endpoint {
         idOrSlug: String,
         prompt: String,
         modelName: String? = nil,
-        modelProvider: String? = nil
+        modelProvider: String? = nil,
+        automodAction: CommunityAutomodActionSetting? = nil
     ) -> Endpoint {
         Endpoint(
             .POST,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/agent-prompts",
-            body: CommunityAgentPromptCreateBody(prompt: prompt, modelName: modelName, modelProvider: modelProvider)
+            body: CommunityAgentPromptCreateBody(
+                prompt: prompt,
+                modelName: modelName,
+                modelProvider: modelProvider,
+                automodAction: automodAction.flatMap { $0.isSelectable ? $0 : nil }
+            )
         )
     }
 
-    static func updateCommunityAgentPrompt(idOrSlug: String, promptId: String, prompt: String? = nil) -> Endpoint {
+    static func updateCommunityAgentPrompt(
+        idOrSlug: String,
+        promptId: String,
+        edit: CommunityAgentPromptEdit
+    ) -> Endpoint {
         Endpoint(
             .PATCH,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/agent-prompts/\(pathSegment(promptId))",
-            body: CommunityAgentPromptUpdateBody(prompt: prompt)
+            body: CommunityAgentPromptUpdateBody(prompt: edit.prompt, automodAction: edit.automodAction)
         )
     }
 

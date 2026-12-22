@@ -123,17 +123,16 @@ final class CommunityAutomodWorkspaceTests: NativeRouteSurfaceViewModelTestCase 
 
     func testKnownMemberDoesNotRequestModeratorQueue() async throws {
         let model = try CommunityAutomodWorkspaceViewModel(
-            client: makeClient(), slug: "test-community", action: .reviewQueue, canModerate: false
+            client: makeClient(), slug: "test-community", canModerate: false
         )
         await model.loadNextPage()
-        await model.saveAction()
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
         XCTAssertTrue(model.pagination.items.isEmpty)
     }
 
     private func makeModel() throws -> CommunityAutomodWorkspaceViewModel {
         try CommunityAutomodWorkspaceViewModel(
-            client: makeClient(), slug: "test-community", action: .reviewQueue, canModerate: true
+            client: makeClient(), slug: "test-community", canModerate: true
         )
     }
 

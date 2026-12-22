@@ -20,6 +20,8 @@ public struct CommunityAgentPrompt: Codable, Identifiable, Sendable {
     public let modelProvider: String
     public let createdAt: Date
     public let updatedAt: Date
+    public let automodAction: CommunityAutomodActionSetting
+    public let canEditText: Bool
 }
 
 public struct CommunityAgentPromptSlotInfo: Codable, Sendable {
@@ -121,6 +123,8 @@ public struct CommunityAutomodAction: Codable, Sendable {
     public let modelOutput: DecodedJSONValue
     public let currentState: CommunityAutomodActionCurrentState
     public let feedbackLabel: CommunityAutomodTrainingLabel?
+    @RequiredNullable
+    public var automodAction: CommunityAutomodActionSetting?
 }
 
 public enum CommunityAutomodFeedbackOutcome: String, Codable, Sendable {
@@ -166,7 +170,7 @@ public struct CommunityAutomodSimulation: Codable, Sendable {
         public let timeWindowHours: Int
         public let sampleCount: Int
         public let wouldFlagCount: Int
-        public let communityAutomodAction: CommunityAutomodActionSetting
+        public let automodAction: CommunityAutomodActionSetting
         public let falsePositiveEstimate: CommunityAutomodFalsePositiveEstimate?
     }
 

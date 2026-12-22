@@ -18,6 +18,12 @@ struct CommunityAutomodSimulationSummary: View {
                 ],
                 locale: locale
             ))
+            LabeledContent(UiMessages.string(
+                .extractedCommunitiesCommunityAutomodActionFormAutomodAction83211784,
+                locale: locale
+            )) {
+                Text(verbatim: UiMessages.string(result.simulation.automodAction.nativeTitle, locale: locale))
+            }
             if let estimate = result.simulation.falsePositiveEstimate {
                 Text(UiMessages.string(
                     .nativeCommunitiesAutomodEstimateSample,

@@ -15,12 +15,16 @@ final class CommunityAgentPromptWorkspace {
 
     func selectPrompt(_ id: String) {
         guard pagination.items.contains(where: { $0.id == id }) else { return }
+        if selectedPromptId != id { editedAction = nil }
         selectedPromptId = id
     }
 
     var draftPrompt = ""
     var draftModelName = ""
     var draftModelProvider = ""
+    var draftAction = CommunityAutomodActionSetting.recordOnly
+    /// The action chosen for the selected rule; `nil` until the person picks one, so it is never echoed back.
+    var editedAction: CommunityAutomodActionSetting?
     var pagination = CursorPaginationState<CommunityAgentPrompt>()
     private(set) var slotInfo: CommunityAgentPromptSlotInfo?
     private(set) var isCreating = false
@@ -125,6 +129,7 @@ final class CommunityAgentPromptWorkspace {
     func create(prompt: String, modelName: String? = nil, modelProvider: String? = nil) async -> Bool {
         let submittedPrompt = prompt
         let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        let action = draftAction
         guard !isCreating, !isLoading, !prompt.isEmpty, let client else { return false }
         revision += 1
         let revision = revision
@@ -135,10 +140,14 @@ final class CommunityAgentPromptWorkspace {
         do {
             let _: EmptyResponse = try await client.send(.createCommunityAgentPrompt(
                 idOrSlug: slug, prompt: prompt,
-                modelName: modelName?.trimmedOrNil, modelProvider: modelProvider?.trimmedOrNil
+                modelName: modelName?.trimmedOrNil, modelProvider: modelProvider?.trimmedOrNil,
+                automodAction: action
             ))
             if draftPrompt == submittedPrompt {
                 draftPrompt = ""
+            }
+            if draftAction == action {
+                draftAction = .recordOnly
             }
             guard revision == self.revision, !Task.isCancelled else { return false }
             await reload()
