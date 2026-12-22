@@ -247,6 +247,36 @@ final class PodcastPlaybackControllerConcurrencyTests: XCTestCase {
         XCTAssertEqual(writes.last?.positionSeconds, 314.5)
     }
 
+    func testQueuedSaveIsDroppedWhenAnotherAccountSignsIn() async throws {
+        let client = makeClient()
+        let sessionManager = try await makeSignedInSessionManager()
+        let controller = PodcastPlaybackController(client: client, sessionManager: sessionManager)
+
+        await controller.start(makeAudioItem())
+        CannedFeedURLProtocol.resetCapturedRequests()
+        let path = "/api/v1/podcast-episodes/item-1/playback-position"
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let requestBarrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "PUT")
+        controller.pause()
+        addTeardownBlock { @MainActor [controller] in
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await controller.drainPersistenceOperations()
+        }
+        _ = try await requestBarrier.wait()
+        controller.seek(to: 314.5)
+
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            PrivateUserTestFixture.identityEnvelope(id: "user-2", membershipPlan: nil, verificationStatus: nil),
+            200
+        )
+        _ = await sessionManager.refresh()
+        XCTAssertEqual(sessionManager.currentUserId, "user-2")
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await controller.drainPersistenceOperations()
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.method == "PUT" }.count, 1)
+    }
+
     func testPlaybackPositionWritesAreSerialized() async throws {
         let client = makeClient()
         let sessionManager = try await makeSignedInSessionManager()

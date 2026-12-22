@@ -40,13 +40,13 @@ extension PodcastPlaybackController {
     }
 
     /// Synchronous so that the report's sequence and its place in the write chain are fixed in the
-    /// same step as the caller's position capture.
+    /// same step as the caller's position capture. A queued write is dropped if the account changes.
     private func enqueuePositionWrite(
         for item: RssFeedItem,
         completed: Bool,
         positionSeconds: Double
     ) -> PositionWrite? {
-        guard sessionManager.isSignedIn else { return nil }
+        guard let accountId = sessionManager.currentUserId else { return nil }
         guard case .audio = item.playbackKind else { return nil }
         let completedDurationSeconds = effectiveDurationSeconds()
         let persistedCompleted = completed && completedDurationSeconds > 0
@@ -58,7 +58,7 @@ extension PodcastPlaybackController {
         let previousWriteTask = playbackPositionWriteTask
         let writeTask = Task { [client, sessionManager, previousWriteTask] in
             await previousWriteTask?.value
-            guard sessionManager.isSignedIn else { return }
+            guard sessionManager.currentUserId == accountId else { return }
             do {
                 let _: EmptyResponse = try await client.send(
                     .updatePodcastPlaybackPosition(
