@@ -6,5 +6,4 @@ import Foundation
 struct ResponseLines {
     let lines: AsyncThrowingStream<String, Error>
     let response: URLResponse
-    let body: Data
 }

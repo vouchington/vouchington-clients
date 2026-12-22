@@ -76,12 +76,12 @@ final class ResponseLinesStreamingTests: XCTestCase {
         }
     }
 
-    func testDelegateTransportPreservesErrorResponseBody() async throws {
+    func testDelegateTransportReturnsAnErrorStatusAfterItsBodyWithNoLines() async throws {
         DelayedStreamURLProtocol.handlers["/api/v1/conversations/conversation-1/chat"] = DelayedStreamResponse(
             chunks: [Data(#"{"message":"Nope"}"#.utf8)],
             status: 400,
             contentType: "application/json",
-            delayNanoseconds: 0
+            delayNanoseconds: 200_000_000
         )
         let request = try URLRequest(
             url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/conversations/conversation-1/chat"))
@@ -89,7 +89,7 @@ final class ResponseLinesStreamingTests: XCTestCase {
 
         let lineResponse = try await start(request)
 
-        XCTAssertEqual(String(data: lineResponse.body, encoding: .utf8), #"{"message":"Nope"}"#)
+        XCTAssertTrue(DelayedStreamURLProtocol.didFinish(path: "/api/v1/conversations/conversation-1/chat"))
         var iterator = lineResponse.lines.makeAsyncIterator()
         let errorLine = try await awaitValue { try await iterator.next() }
         XCTAssertNil(errorLine)
