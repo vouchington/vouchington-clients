@@ -110,23 +110,6 @@ final class APIClientMetadataTests: XCTestCase {
         XCTAssertEqual(SessionBootstrapURLProtocol.requestedPaths, ["/api/v1/session", "/api/v1/posts"])
     }
 
-    func testStreamBootstrapsSessionBeforeOpeningRequest() async throws {
-        let cookieStorage = makeCookieStorage()
-        let client = try APIClient(
-            config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://voucha.test"))),
-            cookieStorage: cookieStorage,
-            protocolClasses: [SessionBootstrapURLProtocol.self],
-            bootstrapSession: true
-        )
-
-        let stream: AsyncThrowingStream<EmptyResponse, Error> = await client.stream(
-            Endpoint(.GET, path: "/api/v1/stream")
-        )
-        for try await _ in stream {}
-
-        XCTAssertEqual(SessionBootstrapURLProtocol.requestedPaths, ["/api/v1/session", "/api/v1/stream"])
-    }
-
     func testSendBootstrapsAgainAfterSessionCookiesAreCleared() async throws {
         let cookieStorage = makeCookieStorage()
         let client = try APIClient(

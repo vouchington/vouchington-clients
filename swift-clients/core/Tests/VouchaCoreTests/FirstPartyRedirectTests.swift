@@ -25,8 +25,10 @@ final class FirstPartyRedirectTests: XCTestCase {
         let (server, client) = try setup()
         defer { server.close() }
         async let response: Void = server.respondOnce()
-        let result = try await client
-            .responseLines(for: URLRequest(url: client.baseURL.appendingPathComponent("redirect")))
+        var request = URLRequest(url: client.baseURL.appendingPathComponent("redirect"))
+        request.setValue("st=private-session", forHTTPHeaderField: "Cookie")
+        let transport = ResponseLinesTransport(followRedirects: false)
+        let result = try await transport.start(request: request, configuration: .ephemeral)
         XCTAssertEqual((result.response as? HTTPURLResponse)?.statusCode, 302)
         await response
         XCTAssertEqual(server.receivedCookie, "st=private-session")
