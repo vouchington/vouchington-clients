@@ -7,56 +7,6 @@ import XCTest
 
 @MainActor
 final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
-    func testMetadataOnlyInviteUsesLocalizedUnknownRecipient() async throws {
-        registerCommunityAdminFixtures()
-        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/invites"] = (
-            Data(
-                #"{"results":[{"id":"opaque-invite-id"}],"page_info":{"has_next_page":false,"end_cursor":null},"community_invites":{"opaque-invite-id":{"id":"opaque-invite-id","community_id":"community-1","invited_user_id":null,"invited_email":null,"invited_by_id":"user-1","accepted_at":null,"accepted_by_id":null,"declined_at":null,"revoked_at":null,"created_at":"2026-07-01T00:00:00Z"}}}"#
-                    .utf8
-            ),
-            200
-        )
-        let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .invites)
-
-        await viewModel.load()
-
-        XCTAssertEqual(
-            viewModel.summary.rows.map(\.title),
-            ["Unknown recipient"]
-        )
-        XCTAssertFalse(viewModel.summary.rows.contains { $0.title.contains("opaque-invite-id") })
-        let row = try XCTUnwrap(viewModel.summary.rows.first)
-        for (locale, expected) in [("en", "Unknown recipient"), ("es", "Destinatario desconocido")] {
-            let surface = NativeSurfaceRow(row: row).environment(\.locale, Locale(identifier: locale))
-            XCTAssertEqual(try surface.inspect().find(text: expected).string(), expected)
-            XCTAssertThrowsError(try surface.inspect().find(text: "opaque-invite-id"))
-        }
-    }
-
-    func testInviteRecipientPreservesEmailThenUserIdVerbatim() async throws {
-        for (email, userId, expected) in [
-            ("person@example.test", "recipient-id", "person@example.test"),
-            (nil, "recipient-id", "recipient-id")
-        ] as [(String?, String?, String)] {
-            registerCommunityAdminFixtures()
-            let path = "/api/v1/communities/builders/invites"
-            let seeded = try XCTUnwrap(CannedFeedURLProtocol.handlers[path]?.0)
-            var response = try XCTUnwrap(JSONSerialization.jsonObject(with: seeded) as? [String: Any])
-            var invites = try XCTUnwrap(response["community_invites"] as? [String: [String: Any]])
-            var invite = try XCTUnwrap(invites["invite-1"])
-            invite["invited_email"] = email.map { $0 as Any } ?? NSNull()
-            invite["invited_user_id"] = userId.map { $0 as Any } ?? NSNull()
-            invites["invite-1"] = invite
-            response["community_invites"] = invites
-            CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: response), 200)
-            let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .invites)
-            await model.load()
-            let row = try XCTUnwrap(model.summary.rows.first)
-            XCTAssertEqual(row.localizedTitle(locale: Locale(identifier: "en")), expected)
-            XCTAssertEqual(row.localizedTitle(locale: Locale(identifier: "es")), expected)
-        }
-    }
-
     func testMemberListApplicationInviteAndPinnedActionsCallCommunityEndpoints() async throws {
         registerCommunityAdminFixtures()
         let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .members)
@@ -350,6 +300,7 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
                 {
                   "results": [{ "id": "invite-1" }],
                   "page_info": { "has_next_page": false, "end_cursor": null },
+                  "users": {},
                   "community_invites": {
                     "invite-1": {
                       "id": "invite-1",

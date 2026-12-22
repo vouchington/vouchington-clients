@@ -32,7 +32,7 @@ public sealed partial class CommunityDetailViewModel
     InviteRows = response.Results
         .Select(reference => reference.Id)
         .Where(id => id is not null && response.CommunityInvites.ContainsKey(id))
-        .Select(id => CommunityInviteRow.FromInvite(response.CommunityInvites[id!], localization))
+        .Select(id => CommunityInviteRow.FromInvite(response.CommunityInvites[id!], response.Users, localization))
         .ToArray();
     OnPropertyChanged(nameof(InviteRows));
     SetCommunityContinuation(response.PageInfo.EndCursor);

@@ -25,11 +25,11 @@ public abstract partial class CommunitySectionPage
   private Button LinkButton(string text, string path)
   {
     var button = new Button { Text = text, HorizontalOptions = LayoutOptions.Start };
-    button.Clicked += async (_, _) => await OpenModmailPathAsync(path).ConfigureAwait(true);
+    button.Clicked += async (_, _) => await OpenRowPathAsync(path).ConfigureAwait(true);
     return button;
   }
 
-  private Task OpenModmailPathAsync(string path) =>
+  private Task OpenRowPathAsync(string path) =>
       serviceProvider?.GetService(typeof(AppShell)) is AppShell shell
           ? shell.OpenNativePathAsync(path)
           : Task.CompletedTask;

@@ -146,6 +146,7 @@ public struct CommunityInvitesResponse: Codable, Sendable {
     public let results: [CommunityInvitesResult]
     public let pageInfo: Page<CommunityInvitesResult>.PageInfo
     public let communityInvites: [String: CommunityInvite]
+    public let users: [String: PublicUser]
 }
 
 public struct CreatedCommunityInviteResponse: Codable, Sendable {

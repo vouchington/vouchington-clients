@@ -166,7 +166,7 @@ final class CommunityModelDecodingTests: XCTestCase {
         )
         try assertFixtureContainsKeys(
             "web.communities.invites.default",
-            keys: ["community_invites", "page_info", "results"]
+            keys: ["community_invites", "page_info", "results", "users"]
         )
         try assertFixtureContainsKeys(
             "web.communities.bans.default",

@@ -10,6 +10,10 @@ final class CommunityInviteContractTests: XCTestCase {
         let response = try JSONDecoder.vouchaFixtureDecoder.decode(CommunityInvitesResponse.self, from: data)
         let invite = try XCTUnwrap(response.communityInvites.values.first)
         XCTAssertEqual(invite.entityType, "community_invite")
+        XCTAssertEqual(
+            invite.recipient(users: response.users),
+            .person(.username("river", profilePath: "/user/river"))
+        )
 
         let encoded = try JSONEncoder().encode(invite)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])

@@ -76,17 +76,7 @@ extension CommunityDetailViewModel {
             guard let invite = response.communityInvites[result.id] else { return nil }
             return .init(
                 id: result.id,
-                row: .init(
-                    icon: "envelope",
-                    title: invite.invitedEmail.map(UiVerbatimText.verbatim)
-                        ?? invite.invitedUserId.map(UiVerbatimText.verbatim)
-                        ?? .message(.nativeSwiftCommunitiesUnknownRecipient),
-                    detail: .message(
-                        invite.acceptedAt == nil
-                            ? .nativeSwiftCommunityRowsOpen
-                            : .nativeSwiftCommunitiesAccepted
-                    )
-                )
+                row: CommunityInvitePresentation.row(invite, users: response.users)
             )
         }
         return .init(items: items, endCursor: response.pageInfo.endCursor, hasMore: response.pageInfo.hasNextPage)

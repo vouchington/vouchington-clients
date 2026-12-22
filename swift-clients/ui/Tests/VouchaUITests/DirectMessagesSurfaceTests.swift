@@ -285,6 +285,19 @@ final class DirectMessagesSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.selectedConversationId, "conversation-2")
     }
 
+    func testParticipantSearchResultWithoutUsernameDoesNotShowItsId() throws {
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/messages/conversation-1"))
+        let viewModel = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
+        viewModel.participantAddPolicy = .allMembers
+        viewModel.participantUserResults = try [DirectMessagesTestJSON.decode(
+            #"{"id":"opaque-user-id","username":null}"#
+        )]
+        let sut = DirectMessagesSurface(viewModel: viewModel, routeMatch: route.match)
+
+        XCTAssertNoThrow(try sut.participantSection.inspect().find(button: "Add @Unknown recipient"))
+        XCTAssertThrowsError(try sut.participantSection.inspect().find(button: "Add @opaque-user-id"))
+    }
+
     func testConversationRouteRendersThreadBranch() throws {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/messages/conversation-1"))
         CannedFeedURLProtocol.queuedHandlers["/api/v1/my/messages/conversation-1/messages"] = [
