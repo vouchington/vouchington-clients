@@ -207,7 +207,6 @@ final class UiLocalizationTests: XCTestCase {
         }
 
         controller.update(savedUiLocale: "en-US")
-        controller.updatePreferredLanguages(["de-DE"])
 
         wait(for: [notification], timeout: 0.01)
         XCTAssertEqual(controller.locale, .english)
@@ -269,6 +268,7 @@ final class UiLocalizationTests: XCTestCase {
         let date = Date(timeIntervalSince1970: 0)
         let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
         let pacific = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let english = Locale(identifier: "en_US")
         let dateOnly = UiMessages.date(
             date,
             date: .abbreviated,
@@ -276,18 +276,17 @@ final class UiLocalizationTests: XCTestCase {
             locale: .english,
             timeZone: utc
         )
-        let timestamp = UiMessages.abbreviatedDateTime(date, locale: .english, timeZone: utc)
-        let english = Locale(identifier: "en_US")
+        let timestamp = UiMessages.abbreviatedDateTime(date, locale: english, timeZone: utc)
 
         XCTAssertNotEqual(timestamp, dateOnly)
         XCTAssertTrue(timestamp.contains(dateOnly), "\(timestamp) should contain \(dateOnly)")
         XCTAssertNotEqual(
             timestamp,
-            UiMessages.abbreviatedDateTime(date, locale: .english, timeZone: pacific)
+            UiMessages.abbreviatedDateTime(date, locale: english, timeZone: pacific)
         )
         XCTAssertEqual(
-            UiMessages.abbreviatedDateTime(date, locale: .english),
-            UiMessages.abbreviatedDateTime(date, locale: .english, timeZone: .current)
+            UiMessages.abbreviatedDateTime(date, locale: english),
+            UiMessages.abbreviatedDateTime(date, locale: english, timeZone: .current)
         )
         XCTAssertEqual(
             UiMessages.abbreviatedDateTime(date, locale: english, timeZone: utc),
@@ -301,35 +300,32 @@ final class UiLocalizationTests: XCTestCase {
         )
     }
 
-    func testControllerFormatsNumbersWithUiLocale() {
-        let controller = UiLocaleController(savedUiLocale: "fr", preferredLanguages: [])
-        XCTAssertEqual(controller.number(1_234), "1\u{202F}234")
+    func testNumberFormattingUsesFrenchLocale() {
+        XCTAssertEqual(UiMessages.number(1_234, locale: Locale(identifier: "fr")), "1\u{202F}234")
     }
 
-    func testControllerRefreshesFromPreferredLanguagesWhenNoSavedLocaleExists() {
-        let controller = UiLocaleController(savedUiLocale: nil, preferredLanguages: ["en-US"])
-
-        controller.updatePreferredLanguages(["pt-BR"])
+    func testControllerResolvesPreferredLanguagesWhenNoSavedLocaleExists() {
+        let controller = UiLocaleController(savedUiLocale: nil, preferredLanguages: ["pt-BR"])
 
         XCTAssertEqual(controller.locale, .portuguese)
         XCTAssertEqual(controller.string(.commonCancel), "Cancelar")
     }
 
-    func testControllerDelegatesNumberPercentCurrencyAndDateFormatting() throws {
-        let controller = UiLocaleController(savedUiLocale: "en", preferredLanguages: [])
+    func testEnglishNumberPercentCurrencyAndDateFormatting() throws {
         let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
 
-        XCTAssertEqual(controller.number(1_234.567, maximumFractionDigits: 1), "1,234.6")
-        XCTAssertEqual(controller.percent(0.125), "12%")
+        XCTAssertEqual(UiMessages.number(1_234.567, maximumFractionDigits: 1, locale: .english), "1,234.6")
+        XCTAssertEqual(UiMessages.percent(0.125, locale: .english), "12%")
         XCTAssertEqual(
-            try controller.currency(XCTUnwrap(Decimal(string: "12.5")), code: "USD"),
+            try UiMessages.currency(XCTUnwrap(Decimal(string: "12.5")), code: "USD", locale: .english),
             "$12.50"
         )
         XCTAssertEqual(
-            controller.date(
+            UiMessages.date(
                 Date(timeIntervalSince1970: 0),
                 date: .numeric,
                 time: .omitted,
+                locale: .english,
                 timeZone: utc
             ),
             "1/1/1970"
@@ -367,8 +363,9 @@ final class UiLocalizationTests: XCTestCase {
     }
 
     func testPlaybackDurationUsesLocalizedDigitsAndCatalogTemplate() {
-        let minutes = UiMessages.number(12, locale: .english)
-        let seconds = UiMessages.integer(3, minimumIntegerDigits: 2, locale: .english)
+        let english = Locale(identifier: "en")
+        let minutes = UiMessages.number(12, locale: english)
+        let seconds = UiMessages.integer(3, minimumIntegerDigits: 2, locale: english)
 
         XCTAssertEqual(
             UiMessages.string(

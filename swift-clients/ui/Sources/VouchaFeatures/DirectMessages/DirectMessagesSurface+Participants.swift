@@ -81,7 +81,8 @@ extension DirectMessagesSurface {
                     .nativeSwiftDirectMessagesAddUser,
                     parameters: [
                         "username": UiMessages.string(
-                            .verbatim(user.username ?? user.id),
+                            user.username.map(UiVerbatimText.verbatim)
+                                ?? .message(.nativeSwiftCommunitiesUnknownRecipient),
                             locale: nativeUiLocale
                         )
                     ],

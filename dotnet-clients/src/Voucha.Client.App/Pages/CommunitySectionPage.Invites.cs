@@ -36,6 +36,32 @@ public abstract partial class CommunitySectionPage
     if (inviteRevokeButton is not null) inviteRevokeButton.IsVisible = viewModel.CanRevokeInvite;
   }
 
+  // Rows with profile links need a button per target.
+  private View? LinkedRowTemplate() => section switch
+  {
+    CommunityDetailSurfaceSection.Modmail => ModmailRowTemplate(),
+    CommunityDetailSurfaceSection.Invites => InviteRowTemplate(),
+    _ => null,
+  };
+
+  // A named recipient links to their profile; emails and deleted accounts have none.
+  private View InviteRowTemplate()
+  {
+    var row = new VerticalStackLayout { Spacing = 3 };
+    row.BindingContextChanged += (_, _) => RenderInviteRow(row);
+    return row;
+  }
+
+  private void RenderInviteRow(VerticalStackLayout view)
+  {
+    view.Children.Clear();
+    if (view.BindingContext is not CommunitySummaryRow row) return;
+    view.Children.Add(row.TitleLinkPath is { } path
+        ? LinkButton(row.Title, path)
+        : new Label { Text = row.Title, FontAttributes = FontAttributes.Bold });
+    view.Children.Add(new Label { Text = row.Subtitle });
+  }
+
   private Task OpenInviteCreationAsync()
   {
     var provider = serviceProvider ?? throw new InvalidOperationException("Community invite navigation is unavailable.");

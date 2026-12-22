@@ -57,7 +57,7 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
         viewModel.selectedTab = .invites
         let inviteRows = try await viewModel.loadRows(client: makeClient())
         XCTAssertEqual(inviteRows, [
-            verbatimRow(icon: "envelope", title: "person@example.com", detail: "Open")
+            verbatimRow(icon: "envelope", title: "person@example.com", detail: "Pending")
         ])
 
         viewModel.selectedTab = .moderation
@@ -326,6 +326,7 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                 {
                   "results": [{ "id": "invite-1" }],
                   "page_info": { "has_next_page": false, "end_cursor": null },
+                  "users": {},
                   "community_invites": {
                     "invite-1": {
                       "id": "invite-1",

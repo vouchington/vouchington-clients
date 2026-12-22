@@ -58,9 +58,9 @@ public sealed class CommunityActionInvitePageLifecycleTests
   }
 
   [Theory]
-  [InlineData("en", "Unknown recipient")]
-  [InlineData("es", "Destinatario desconocido")]
-  public async Task MetadataOnlyInviteRowRendersUnknownRecipient(string language, string expected)
+  [InlineData("en", "Deleted user")]
+  [InlineData("es", "Usuario eliminado")]
+  public async Task MetadataOnlyInviteRowRendersDeletedUser(string language, string expected)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
@@ -84,6 +84,27 @@ public sealed class CommunityActionInvitePageLifecycleTests
     row.BindingContext = Assert.Single(model.Invites);
     Assert.Contains(row.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == expected);
     Assert.DoesNotContain(row.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == model.Invites[0].Id);
+  }
+
+  [Fact]
+  public async Task InviteRowWithAKnownUserRendersAProfileLink()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    var service = DispatchProxy.Create<ICommunitiesService, InviteSurfaceService>();
+    ((InviteSurfaceService)service).Invites = JsonSerializer.Deserialize<CommunityInvitesResponse>(
+        File.ReadAllText(ContractPaths.ApiFixture("responses/web.communities.invites.default.json")),
+        new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    using var model = new CommunityDetailViewModel(service, new SessionStore());
+    var page = new CommunityInvitesPage(model, new SessionStore()) { Slug = "community-1" };
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.Invites, TestContext.Current.CancellationToken);
+    var collection = Assert.IsType<CollectionView>(typeof(CommunitySectionPage)
+        .GetField("rowsView", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
+    var row = Assert.IsAssignableFrom<View>(collection.ItemTemplate!.CreateContent());
+    row.BindingContext = Assert.Single(model.Invites);
+
+    Assert.Equal("@river", Assert.Single(row.GetVisualTreeDescendants().OfType<Button>()).Text);
+    Assert.Equal("/user/river", model.Invites[0].TitleLinkPath);
   }
 
   [Theory]
@@ -203,7 +224,7 @@ public sealed class CommunityActionInvitePageLifecycleTests
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method?.Name switch
     {
       nameof(ICommunitiesService.FetchInvitesPageAsync) => MembershipRole is "owner" or "moderator"
-          ? Task.FromResult(Invites ?? new CommunityInvitesResponse([], new PageInfo(null, false, null), new Dictionary<string, CommunityInvite>()))
+          ? Task.FromResult(Invites ?? new CommunityInvitesResponse([], new PageInfo(null, false, null), new Dictionary<string, CommunityInvite>(), new Dictionary<string, PublicUser>()))
           : Task.FromException<CommunityInvitesResponse>(new HttpRequestException("Forbidden", null, HttpStatusCode.Forbidden)),
       nameof(ICommunitiesService.FetchDetailAsync) => DetailAsync((Task<CommunityResponse>)base.Invoke(method, args)!),
       _ => base.Invoke(method, args),

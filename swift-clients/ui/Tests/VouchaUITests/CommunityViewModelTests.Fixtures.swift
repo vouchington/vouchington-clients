@@ -88,6 +88,7 @@ extension CommunityViewModelTests {
         {
           "results": [],
           "page_info": { "has_next_page": false, "end_cursor": null, "start_cursor": null },
+          "users": {},
           "community_invites": {}
         }
         """.utf8)

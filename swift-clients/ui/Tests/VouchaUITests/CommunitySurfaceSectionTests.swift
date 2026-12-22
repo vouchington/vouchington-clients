@@ -74,7 +74,7 @@ final class CommunitySurfaceSectionTests: NativeRouteSurfaceViewModelTestCase {
                 {
                   "results": [],
                   "page_info": { "has_next_page": false, "end_cursor": null },
-                  "community_invites": {}
+                  "users": {}, "community_invites": {}
                 }
                 """.utf8
             ),
