@@ -12,7 +12,7 @@ final class NativeBookmarkCollectionActionTests: NativeRouteSurfaceViewModelTest
             NativeBookmarkRow.postPath(type: .topicRecommendation, id: "rec-1", slug: "recommended"),
             "/topic-recommendations/rec-1"
         )
-        XCTAssertEqual(NativeBookmarkRow.postPath(type: .dataPoint, id: "point-1", slug: nil), "/data-point/point-1")
+        XCTAssertEqual(NativeBookmarkRow.postPath(type: .experience, id: "point-1", slug: nil), "/experience/point-1")
         XCTAssertNil(NativeBookmarkRow.postPath(type: .comment, id: "comment-1", slug: nil))
         XCTAssertEqual(NativeBookmarkRow.rssItemPath(id: "item 1", mediaType: "article"), "/news?rss_item=item%201")
         XCTAssertEqual(

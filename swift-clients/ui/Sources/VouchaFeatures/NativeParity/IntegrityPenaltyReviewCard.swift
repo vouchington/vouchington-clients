@@ -17,7 +17,7 @@ struct IntegrityPenaltyReviewCard: View {
             }
             if let due = penalty.reviewDueAt {
                 LabeledContent(
-                    text(.moderationPenaltyReviewsDue),
+                    text(UiMessageKey.moderationPenaltyReviewsDue),
                     value: UiMessages.abbreviatedDateTime(due, locale: nativeUiLocale)
                 )
             }
@@ -32,7 +32,7 @@ struct IntegrityPenaltyReviewCard: View {
             }
             HStack {
                 if viewModel.canConfirm(penalty) {
-                    Button(text(.moderationPenaltyReviewsConfirm)) {
+                    Button(text(UiMessageKey.moderationPenaltyReviewsConfirm)) {
                         Task { await viewModel.confirmReview(penalty) }
                     }
                 }
@@ -52,7 +52,6 @@ struct IntegrityPenaltyReviewCard: View {
     private var reasonText: String {
         switch penalty.reason {
         case "mass_report_campaign": text(.nativeSwiftIntegrityMassReportCampaign)
-        case "voting_ring": text(.nativeSwiftIntegrityVotingRing)
         default: UiMessages.string(.verbatim(penalty.reason), locale: nativeUiLocale)
         }
     }
@@ -73,7 +72,7 @@ struct IntegrityPenaltyReviewCard: View {
 extension IntegrityReviewError {
     var messageKey: UiMessageKey {
         switch self {
-        case .loadFailed: .moderationPenaltyReviewsLoadFailed
+        case .loadFailed: UiMessageKey.moderationPenaltyReviewsLoadFailed
         case .loadMoreFailed: .nativeSwiftIntegrityLoadMoreFailed
         case .permissionDenied: .nativeSwiftIntegrityAdministratorRequired
         case .reviewFailed: .nativeSwiftIntegrityActionFailed

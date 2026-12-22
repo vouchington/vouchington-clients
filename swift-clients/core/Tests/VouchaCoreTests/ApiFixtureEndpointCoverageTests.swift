@@ -167,7 +167,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "web.communities.post-type-settings.update.default": Endpoint.updateCommunityPostTypeSettings(
                 idOrSlug: "test-community",
                 shouldAllowReviewPosts: true,
-                shouldAllowDataPointPosts: true
+                shouldAllowExperiencePosts: true
             ),
             "web.growth-metrics.default": Endpoint.growthMetrics(),
             "native.admin-ai-costs.default": Endpoint.adminAiCosts(),
@@ -179,8 +179,6 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "web.topics.publisher-types.default": Endpoint.publisherTypes(),
             "web.topics.search.default": Endpoint.topics(query: "tech"),
             "web.topics.show.default": Endpoint.topic(id: "test-topic"),
-            "web.topics.show.viewer-lower-bound": Endpoint.topic(id: "test-topic"),
-            "web.topics.show.viewer-review-data-lower-bound": Endpoint.topic(id: "test-topic"),
             "web.topics.mutation.default": Endpoint.createTopic(
                 body: CreateTopicBody(name: "Tech", slug: "tech", topicType: "topic")
             ),

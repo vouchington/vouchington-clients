@@ -25,7 +25,7 @@ internal static class NotificationDigestText
       ("total", UiText.Number(total)),
       ("discussions", UiText.Number(input.NumberParam("discussions"))),
       ("reviews", UiText.Number(input.NumberParam("reviews"))),
-      ("dataPoints", UiText.Number(input.NumberParam("data_points"))),
+      ("experiences", UiText.Number(input.NumberParam("experiences"))),
       ("comments", UiText.Number(input.NumberParam("comments"))),
       ("active", UiText.Number(active)),
       ("rate", UiText.Number(total == 0 ? 0 : Math.Round(active * 100 / total, MidpointRounding.AwayFromZero))),

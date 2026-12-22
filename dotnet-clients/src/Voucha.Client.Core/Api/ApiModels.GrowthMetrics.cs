@@ -52,7 +52,7 @@ public sealed record UserGrowthMetrics(
 
 public sealed record ContentByType(
     [property: JsonPropertyName("review")] int Review,
-    [property: JsonPropertyName("data_point")] int DataPoint,
+    [property: JsonPropertyName("experience")] int Experience,
     [property: JsonPropertyName("discussion")] int Discussion,
     [property: JsonPropertyName("comment")] int Comment,
     [property: JsonPropertyName("story")] int Story);

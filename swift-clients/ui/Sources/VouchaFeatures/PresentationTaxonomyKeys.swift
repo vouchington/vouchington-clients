@@ -67,7 +67,7 @@ extension CommunityAutomodActionCurrentState {
     }
 }
 
-extension DataPointVertical {
+extension ExperienceTemplateKey {
     var titleKey: UiMessageKey {
         switch self {
         case .creditCard: .nativeTaxonomyDataPointCreditCard

@@ -212,7 +212,6 @@ public sealed class VouchaApiTransportTests
         "web.communities.restrictions.default",
         "community_restrictions",
         "page_info",
-        "raid_mode_suggestion",
         "results");
     AssertTopLevelKeys(
         "web.communities.moderation-queue.default",

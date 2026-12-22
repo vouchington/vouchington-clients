@@ -19,7 +19,7 @@ public sealed partial class VouchaApiClientTests
     AssertRequest(handler, HttpMethod.Get, "/api/v1/growth-metrics?range=30d");
     Assert.Equal("30d", response.Range);
     Assert.Equal(1200, response.UserGrowth.TotalUsers);
-    Assert.Equal(80, response.ContentProduction.PostsByType.DataPoint);
+    Assert.Equal(80, response.ContentProduction.PostsByType.Experience);
     Assert.Equal(2100, response.Engagement.VotesCast);
     Assert.Equal(2.4, response.NetworkEffects.ReferralCoefficient);
     Assert.Equal(60, response.Revenue.MembershipsByTier["plus"]);

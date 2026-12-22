@@ -124,7 +124,7 @@ public sealed class GrowthDashboardViewModel : ObservableObject, IDisposable, IU
     Row(UiMessageKey.NativeDotnetGrowthUsers, UiMessageKey.NativeDotnetGrowthDauMau, Percent(metrics.UserGrowth.DauMauRatio), UiMessageKey.NativeDotnetGrowthStickinessRatio),
     Row(UiMessageKey.NativeDotnetGrowthContent, UiMessageKey.NativeDotnetGrowthTotalPosts, Count(metrics.ContentProduction.TotalPosts), UiMessageKey.NativeDotnetGrowthPublishedPosts),
     Row(UiMessageKey.NativeDotnetGrowthContent, UiMessageKey.NativeDotnetGrowthReviews, Count(metrics.ContentProduction.PostsByType.Review), UiMessageKey.NativeDotnetGrowthReviewPosts),
-    Row(UiMessageKey.NativeDotnetGrowthContent, UiMessageKey.NativeDotnetGrowthDataPoints, Count(metrics.ContentProduction.PostsByType.DataPoint), UiMessageKey.NativeDotnetGrowthDataPointPosts),
+    Row(UiMessageKey.NativeDotnetGrowthContent, UiMessageKey.NativeDotnetGrowthDataPoints, Count(metrics.ContentProduction.PostsByType.Experience), UiMessageKey.NativeDotnetGrowthDataPointPosts),
     Row(UiMessageKey.NativeDotnetGrowthContent, UiMessageKey.NativeDotnetGrowthApprovalRate, Percent(metrics.ContentProduction.ClearanceApprovalRate), UiMessageKey.NativeDotnetGrowthClearanceWorkflow),
     Row(UiMessageKey.NativeDotnetGrowthEngagement, UiMessageKey.NativeDotnetGrowthVotes, Count(metrics.Engagement.VotesCast), UiMessageKey.NativeDotnetGrowthVoteVolume),
     Row(UiMessageKey.NativeDotnetGrowthEngagement, UiMessageKey.NativeDotnetGrowthComments, Count(metrics.Engagement.CommentsCreated), UiMessageKey.NativeDotnetGrowthConversationVolume),

@@ -115,16 +115,10 @@ public sealed record CommunityRestriction(
     [property: JsonPropertyName("reason")] string? Reason,
     [property: JsonPropertyName("__entity_type")] string? EntityType = null);
 
-public sealed record RaidModeSuggestion(
-    [property: JsonPropertyName("velocity_spike")] bool VelocitySpike,
-    [property: JsonPropertyName("flag_count")] int FlagCount,
-    [property: JsonPropertyName("latest_flagged_at")] DateTimeOffset? LatestFlaggedAt);
-
 public sealed record CommunityRestrictionsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo,
-    [property: JsonPropertyName("community_restrictions")] IReadOnlyDictionary<string, CommunityRestriction> CommunityRestrictions,
-    [property: JsonPropertyName("raid_mode_suggestion")] RaidModeSuggestion? RaidModeSuggestion);
+    [property: JsonPropertyName("community_restrictions")] IReadOnlyDictionary<string, CommunityRestriction> CommunityRestrictions);
 
 public sealed record ActivateCommunityRestrictionsResponse(
     [property: JsonPropertyName("community_restrictions")] IReadOnlyDictionary<string, CommunityRestriction> CommunityRestrictions);

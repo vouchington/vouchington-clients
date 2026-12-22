@@ -75,6 +75,26 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try filters.inspect().find(text: "Most reports"))
     }
 
+    func testClusterRendersBothRemainingIndicators() throws {
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ModerationReportsTestFixtures.clustered
+        ) as? [String: Any])
+        var clusters = try XCTUnwrap(payload["results"] as? [[String: Any]])
+        clusters[0]["indicators"] = ["content_hash_duplicate": true, "embeddings_similarity": true]
+        payload["results"] = clusters
+        let response = try JSONDecoder.vouchaFixtureDecoder.decode(
+            StaffClusteredModerationReportsResponse.self, from: JSONSerialization.data(withJSONObject: payload)
+        )
+        let card = try StaffModerationReportClusterCard(
+            cluster: XCTUnwrap(response.clusters.first),
+            viewModel: ModerationReportsViewModel(client: nil, viewerTier: .administrator),
+            onNavigate: { _ in }, onConfirm: { _ in }
+        )
+        let inspection = try card.inspect()
+        XCTAssertNoThrow(try inspection.find(text: "Duplicate content"))
+        XCTAssertNoThrow(try inspection.find(text: "Similar content"))
+    }
+
     func testGroupedFixtureRendersMixedBanEvasionAndDuplicateWaveActions() throws {
         let response = try JSONDecoder.vouchaFixtureDecoder.decode(
             StaffClusteredModerationReportsResponse.self,

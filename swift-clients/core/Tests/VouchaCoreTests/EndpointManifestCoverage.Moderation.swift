@@ -151,27 +151,6 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.community.moderation-transparency.default") {
             Endpoint.communityModerationTransparency(idOrSlug: "fixture-community", range: "30d")
         },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.default") {
-            Endpoint.voteIntegrityFlags()
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.pending") {
-            Endpoint.voteIntegrityFlags(status: .pending)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.resolved") {
-            Endpoint.voteIntegrityFlags(status: .resolved)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.resolution.dismissed") {
-            Endpoint.resolveVoteIntegrityFlag(id: "vote-flag-1", resolution: .dismissed)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.resolution.penalized") {
-            Endpoint.resolveVoteIntegrityFlag(id: "vote-flag-1", resolution: .penalized)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.resolution.suspended") {
-            Endpoint.resolveVoteIntegrityFlag(id: "vote-flag-1", resolution: .suspended)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalty") {
-            Endpoint.applyVoteIntegrityPenalty(flagId: "vote-flag-1")
-        },
         ManifestRegisteredEndpoint(id: "native.moderation.report-integrity.default") {
             Endpoint.reportIntegrityFlags()
         },
@@ -207,27 +186,6 @@ extension EndpointManifestCoverage {
         },
         ManifestRegisteredEndpoint(id: "native.moderation.report-integrity.penalties.revoke") {
             Endpoint.revokeReportIntegrityPenalty(id: "019f7000-0000-7000-8000-000000000101")
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.default") {
-            Endpoint.voteIntegrityPenalties()
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.active") {
-            Endpoint.voteIntegrityPenalties(status: .active)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.revoked") {
-            Endpoint.voteIntegrityPenalties(status: .revoked)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.all") {
-            Endpoint.voteIntegrityPenalties()
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.page-2") {
-            Endpoint.voteIntegrityPenalties(status: .active, after: votePenaltyPageCursor)
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.get") {
-            Endpoint.voteIntegrityPenalty(id: "019f7000-0000-7000-8000-000000000201")
-        },
-        ManifestRegisteredEndpoint(id: "native.moderation.vote-integrity.penalties.revoke") {
-            Endpoint.revokeVoteIntegrityPenalty(id: "019f7000-0000-7000-8000-000000000201")
         }
     ]
 }

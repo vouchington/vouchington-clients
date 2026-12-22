@@ -19,7 +19,8 @@ public sealed class LifecycleScenarioContractTests
   {
     var contract = LifecycleScenarioContract.Load();
     var scenarios = contract.ScenariosFor("dotnet");
-    Assert.Equal(21, scenarios.Count);
+    Assert.Equal(18, scenarios.Count);
+    Assert.Equal(5, scenarios.Count(scenario => scenario.Family == "integrity-ambiguous-reconciliation"));
 
     foreach (var scenario in scenarios)
     {
@@ -120,43 +121,11 @@ public sealed class LifecycleScenarioContractTests
               canRetry ? ["retry"] : committed ? ["revoke"] : ["apply-penalty"],
               canRetry ? new { strategy = "fail-closed" } : new { strategy = "exact-read", committed });
     }
-    if (action == "apply-vote-penalty")
-    {
-      var service = new ModerationIntegrityTestService();
-      var baseline = input.GetProperty("preconditions").GetProperty("baselinePenaltyIds")
-          .EnumerateArray().Select(item => item.GetString()!).ToHashSet();
-      var exact = input.GetProperty("serverOutcome").GetProperty("exactReadPenaltyIds")
-          .EnumerateArray().Select(item => item.GetString()!).ToHashSet();
-      var hasNewPenalty = exact.Except(baseline).Any();
-      var reads = 0;
-      service.FetchVotes = (_, _, _) => Task.FromResult(ModerationIntegrityTestService.VotePage([
-          ModerationIntegrityTestService.VoteFlag(flagId)]));
-      service.FetchVotePenalties = (_, _, _, _) => Task.FromResult(VotePenaltyPage(
-          ++reads == 1 ? baseline : exact, flagId));
-      service.FetchVote = (_, _) => Task.FromResult(new VoteIntegrityFlagResponse(
-          hasNewPenalty
-              ? ModerationIntegrityTestService.VoteFlag(
-                  flagId, resolution: "penalized", resolvedAt: DateTimeOffset.UtcNow)
-              : ModerationIntegrityTestService.VoteFlag(flagId)));
-      service.PenalizeVotes = (_, _) => Task.FromException<VoteIntegrityPenaltyApplicationResponse>(
-          new HttpRequestException("ambiguous", null, HttpStatusCode.InternalServerError));
-      var model = new VoteIntegrityViewModel(service, new NavigationViewer(true, ["administrator"]));
-      await model.LoadAsync(cancellationToken);
-      await model.ApplyVoteRingPenaltyAsync(flagId, cancellationToken);
-      await model.ReconcileVotePenaltyAsync(flagId);
-      if (hasNewPenalty)
-        Assert.DoesNotContain(model.Items, item => item.Flag.Id == flagId);
-      var committed = !model.CanApplyVoteRingPenalty(flagId) && !model.NeedsReconciliation(flagId);
-      return IntegrityObservation("penaltyApplied", committed, committed,
-          committed ? ["revoke"] : ["apply-penalty"], new { strategy = "exact-read", comparison = committed ? "new-row" : "unchanged-baseline" });
-    }
     // Revocation uses the dedicated production ledger. Its exact GET is the authority after an
-    // ambiguous DELETE, for both report and vote penalties.
+    // ambiguous DELETE, for report penalties.
     var report = action == "revoke-report-penalty";
     return report
         ? await RunReportRevocationAsync(input, cancellationToken)
-        : action == "revoke-vote-penalty"
-          ? await RunVoteRevocationAsync(input, cancellationToken)
           : throw new InvalidOperationException($"Unhandled integrity action {action}.");
   }
 
@@ -363,25 +332,6 @@ public sealed class LifecycleScenarioContractTests
     var revokedCommitted = model.Items.Count == 0;
     return IntegrityObservation("revoked", revokedCommitted, revokedCommitted, [], new { strategy = "exact-read", committed = revokedCommitted });
   }
-
-  private static async Task<JsonElement> RunVoteRevocationAsync(
-      JsonElement input, CancellationToken token)
-  {
-    var service = new ModerationIntegrityTestService();
-    var id = input.GetProperty("preconditions").GetProperty("penaltyId").GetString()!;
-    var active = new VoteWeightPenalty(id, "user", 0.5, "reason", null, "admin", null, null, DateTimeOffset.UtcNow);
-    var revoked = active with { RevokedAt = input.GetProperty("serverOutcome").GetProperty("exactReadRevoked").GetBoolean() ? DateTimeOffset.UtcNow : null };
-    service.FetchVotePenalties = (_, _, _, _) => Task.FromResult(new VoteIntegrityPenaltiesResponse([active], new PageInfo(null, false, id), new("flag", null)));
-    service.RevokeVotePenalty = (_, _) => Task.FromException<VoteWeightPenaltyResponse>(new HttpRequestException("ambiguous", null, HttpStatusCode.InternalServerError));
-    service.FetchVotePenalty = (_, _) => Task.FromResult(new VoteWeightPenaltyResponse(revoked));
-    var model = new VoteIntegrityPenaltyViewModel(service, new NavigationViewer(true, ["administrator"]));
-    await model.LoadAsync(token); await model.RevokeAsync(id, token);
-    var revokedCommitted = model.Items.Count == 0;
-    return IntegrityObservation("revoked", revokedCommitted, revokedCommitted, [], new { strategy = "exact-read", committed = revokedCommitted });
-  }
-
-  private static VoteIntegrityPenaltiesResponse VotePenaltyPage(IReadOnlySet<string> ids, string flagId) =>
-      new(ids.Select(id => new VoteWeightPenalty(id, "user", 0.5, "reason", flagId, "admin", null, null, DateTimeOffset.UtcNow)).ToArray(), new PageInfo(null, false, null), new("flag", flagId));
 
   private sealed record PageItem(string Id);
 }

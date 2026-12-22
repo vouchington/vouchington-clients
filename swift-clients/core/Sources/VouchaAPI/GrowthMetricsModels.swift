@@ -37,7 +37,7 @@ public struct UserGrowthMetrics: Codable, Sendable {
 
 public struct ContentByType: Codable, Sendable {
     public let review: Int
-    public let dataPoint: Int
+    public let experience: Int
     public let discussion: Int
     public let comment: Int
     public let story: Int

@@ -34,7 +34,7 @@ public static partial class NativeRouteCatalog
         "Posts browse",
         NativeRouteDestinationId.PostsBrowse,
         "/posts",
-        ["/posts", "/reviews", "/discussions", "/articles", "/blog", "/data-points", "/links", "/curated-asides/topics"]),
+        ["/posts", "/reviews", "/discussions", "/articles", "/blog", "/experiences", "/links", "/curated-asides/topics"]),
     Included("Stories browse", NativeRouteDestinationId.StoriesBrowse, "/stories", ["/stories"]),
     Included(
         "Post compose",

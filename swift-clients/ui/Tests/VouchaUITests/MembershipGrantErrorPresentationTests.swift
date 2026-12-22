@@ -17,20 +17,44 @@ final class MembershipGrantErrorPresentationTests: NativeRouteSurfaceViewModelTe
         XCTAssertEqual(viewModel.submissionMessage, .userContent("Choose another SKU."))
     }
 
-    func testGrantLimitUsesCatalogCopyAndPreservesSelection() async throws {
+    func testGrantConflictUsesCatalogCopyAndPreservesSelection() async throws {
         CannedFeedURLProtocol.queuedHandlers["/api/v1/memberships/plans"] = [(plansResponse, 200, 0)]
         CannedFeedURLProtocol.queuedHandlers["/api/v1/membership-grants"] = [
-            (Data(#"{"code":"MEMBERSHIP_GRANT_LIMIT_REACHED","message":"Backend capacity detail"}"#.utf8), 409, 0)
+            (Data(#"{"code":"MEMBERSHIP_GRANT_CONFLICT","message":"Backend capacity detail"}"#.utf8), 409, 0)
         ]
         let viewModel = try configuredViewModel()
 
         await viewModel.grant()
 
-        XCTAssertEqual(viewModel.submissionMessage, .message(.sharedMembershipGrantLimit))
+        XCTAssertEqual(viewModel.submissionMessage, .message(.sharedMembershipGrantConflict))
         XCTAssertEqual(viewModel.selectedUser?.id, "user-1")
         XCTAssertEqual(viewModel.selectedPlan, .pro)
         XCTAssertEqual(viewModel.selectedSkuId, "sku-pro")
         XCTAssertEqual(viewModel.durationDays, "30")
+    }
+
+    func testGrantConflictIdentifiesStaffGrantOrPaidAccess() async throws {
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/memberships/plans"] = [
+            (plansResponse, 200, 0), (plansResponse, 200, 0)
+        ]
+        let staff = """
+        {"code":"MEMBERSHIP_GRANT_CONFLICT","details":{"kind":"staff_grant","grant_id":"grant-42"}}
+        """
+        let paid = """
+        {"code":"MEMBERSHIP_GRANT_CONFLICT","details":{"kind":"paid_subscription"}}
+        """
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/membership-grants"] = [
+            (Data(staff.utf8), 409, 0), (Data(paid.utf8), 409, 0)
+        ]
+        let viewModel = try configuredViewModel()
+        await viewModel.grant()
+        XCTAssertEqual(
+            viewModel.submissionMessage,
+            .message(.sharedMembershipGrantStaffConflict, parameters: ["id": "grant-42"])
+        )
+        await viewModel.grant()
+        XCTAssertEqual(viewModel.submissionMessage, .message(.sharedMembershipGrantPaidConflict))
+        XCTAssertEqual(viewModel.selectedUser?.id, "user-1")
     }
 
     private func configuredViewModel() throws -> MembershipGrantViewModel {

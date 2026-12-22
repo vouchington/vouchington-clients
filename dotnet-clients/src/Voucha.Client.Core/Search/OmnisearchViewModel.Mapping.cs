@@ -156,7 +156,7 @@ public sealed partial class OmnisearchViewModel
         "blog_post" => L(localization, UiMessageKey.NativeDotnetResidualBlogPost),
         "story" => L(localization, UiMessageKey.NativeDotnetResidualStory),
         "link" => L(localization, UiMessageKey.NativeDotnetResidualLink),
-        "data_point" => L(localization, UiMessageKey.NativeDotnetResidualDataPoint),
+        "experience" => L(localization, UiMessageKey.NativeDotnetResidualDataPoint),
         "comment" => L(localization, UiMessageKey.NativeDotnetResidualComment),
         _ => postType.Replace('_', ' '),
       };

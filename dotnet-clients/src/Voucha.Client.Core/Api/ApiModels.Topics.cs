@@ -41,7 +41,8 @@ public sealed record Topic(
     [property: JsonPropertyName("hero_image_placement")] TopicImagePlacement? HeroImagePlacement = null,
     [property: JsonPropertyName("logo_image_placement")] TopicImagePlacement? LogoImagePlacement = null,
     [property: JsonPropertyName("provenance")] PublicContentProvenance? Provenance = null,
-    [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null);
+    [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
+    [property: JsonPropertyName("default_subpage")] string? DefaultSubpage = null);
 
 public sealed record TopicSearchResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
@@ -51,7 +52,8 @@ public sealed record TopicSearchResponse(
     [property: JsonPropertyName("topic_elections")] IReadOnlyDictionary<string, TopicElection>? TopicElections = null,
     [property: JsonPropertyName("election_votes")] IReadOnlyDictionary<string, ElectionVote>? ElectionVotes = null,
     [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, IReadOnlyDictionary<string, bool>>? Bookmarks = null,
-    [property: JsonPropertyName("markdown_to_html")] IReadOnlyDictionary<string, string>? MarkdownToHtml = null);
+    [property: JsonPropertyName("markdown_to_html")] IReadOnlyDictionary<string, string>? MarkdownToHtml = null,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null);
 
 public sealed record TopicMutationResponse([property: JsonPropertyName("topic")] Topic Topic);
 

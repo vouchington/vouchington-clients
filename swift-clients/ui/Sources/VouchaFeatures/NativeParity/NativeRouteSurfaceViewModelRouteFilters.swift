@@ -72,8 +72,8 @@ extension NativeRouteSurfaceViewModel {
             PostType.article.rawValue
         case "/blog":
             PostType.blogPost.rawValue
-        case "/data-points":
-            PostType.dataPoint.rawValue
+        case "/experiences":
+            PostType.experience.rawValue
         case "/links":
             PostType.link.rawValue
         default:
@@ -91,8 +91,8 @@ extension NativeRouteSurfaceViewModel {
             .blogPost
         case "/links/create":
             .link
-        case "/data-points/create":
-            .dataPoint
+        case "/experiences/create":
+            .experience
         default:
             .discussion
         }

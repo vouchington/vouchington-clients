@@ -12,6 +12,18 @@ namespace Voucha.Client.Core.Tests.Bookmarks;
 
 public sealed class BookmarkCollectionViewModelTests
 {
+  [Theory]
+  [InlineData("native.bookmarks.topics.muted.default")]
+  [InlineData("native.bookmarks.topics.viewed.default")]
+  [InlineData("native.users.profile.topics-following.first-page")]
+  public void TopicListsIncludeDefaultSubpage(string id)
+  {
+    var page = JsonSerializer.Deserialize<BookmarkCollectionResponse<Topic>>(
+        ApiFixtureLoader.LoadResponse(id), VouchaApiJson.Options);
+    Assert.NotNull(page);
+    Assert.Equal("posts", Assert.Single(page.Results).DefaultSubpage);
+  }
+
   [Fact]
   public async Task LoadAsyncMapsEveryCollectionKindThroughTheClient()
   {

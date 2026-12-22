@@ -9,16 +9,16 @@ private struct PostTitleKeys {
 private struct PostTitleSet {
     let review: PostTitleKeys
     let discussion: PostTitleKeys
-    let dataPoint: PostTitleKeys
+    let experience: PostTitleKeys
     let link: PostTitleKeys
     let other: PostTitleKeys
 
-    /// Post types are review, discussion, data_point, link and other; unknown types are other.
+    /// Post types are review, discussion, experience, link and other; unknown types are other.
     func keys(for rawType: String?) -> PostTitleKeys {
         switch rawType.flatMap(PostType.init(rawValue:)) {
         case .review: review
         case .discussion: discussion
-        case .dataPoint: dataPoint
+        case .experience: experience
         case .link: link
         default: other
         }
@@ -33,9 +33,9 @@ private struct PostTitleSet {
             byUser: .notificationsKindPostNewDiscussionByUser,
             anonymous: .notificationsKindPostNewDiscussionAnonymous
         ),
-        dataPoint: PostTitleKeys(
-            byUser: .notificationsKindPostNewDataPointByUser,
-            anonymous: .notificationsKindPostNewDataPointAnonymous
+        experience: PostTitleKeys(
+            byUser: .notificationsKindPostNewExperienceByUser,
+            anonymous: .notificationsKindPostNewExperienceAnonymous
         ),
         link: PostTitleKeys(
             byUser: .notificationsKindPostNewLinkByUser,
@@ -56,9 +56,9 @@ private struct PostTitleSet {
             byUser: .notificationsKindPostManualSendDiscussionByUser,
             anonymous: .notificationsKindPostManualSendDiscussionAnonymous
         ),
-        dataPoint: PostTitleKeys(
-            byUser: .notificationsKindPostManualSendDataPointByUser,
-            anonymous: .notificationsKindPostManualSendDataPointAnonymous
+        experience: PostTitleKeys(
+            byUser: .notificationsKindPostManualSendExperienceByUser,
+            anonymous: .notificationsKindPostManualSendExperienceAnonymous
         ),
         link: PostTitleKeys(
             byUser: .notificationsKindPostManualSendLinkByUser,

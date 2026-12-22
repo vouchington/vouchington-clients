@@ -19,8 +19,6 @@ public sealed class IntegrityPenaltyReviewPageTests
   {
     FetchReportPenalties = (_, _, _) => Task.FromResult(
         new ReportIntegrityPenaltiesResponse([], new PageInfo(null, false, null))),
-    FetchVotePenalties = (_, _, _, _) => Task.FromResult(
-        new VoteIntegrityPenaltiesResponse([], new PageInfo(null, false, null), new("flag", null))),
   };
 
   [Fact]
@@ -61,33 +59,6 @@ public sealed class IntegrityPenaltyReviewPageTests
   }
 
   [Fact]
-  public async Task VotePageRendersEmptyStateAndRevokeRemovesDueRow()
-  {
-    Setup();
-    var reviews = new PenaltyReviewTestService();
-    reviews.VoteDue.Enqueue(() => Task.FromResult(VoteDue()));
-    reviews.VoteDue.Enqueue(() => Task.FromResult(new VoteIntegrityPenaltiesResponse(
-        [], new PageInfo(null, false, null), null)));
-    var revoked = VoteReviewed().Penalty with { RevokedAt = DateTimeOffset.Parse("2026-10-24T12:00:00Z") };
-    var service = new ModerationIntegrityTestService
-    {
-      FetchVotePenalties = Ledger.FetchVotePenalties,
-      RevokeVotePenalty = (_, _) => Task.FromResult(new VoteWeightPenaltyResponse(revoked)),
-    };
-    var model = new VoteIntegrityPenaltyReviewViewModel(service, reviews, Admin);
-    var page = Create(new VoteIntegrityPenaltiesPage(
-        new VoteIntegrityPenaltyViewModel(service, Admin), model));
-    await page.ReloadAsync();
-    await model.LoadAsync(TestContext.Current.CancellationToken);
-    var id = model.Rows[0].Id;
-
-    Find<Button>(page, $"vote-integrity-penalty-reviews-revoke-{id}").SendClicked();
-    await PageTestWait.WaitUntilAsync(() => model.IsEmpty);
-    AssertLabel(page, UiMessageKey.ModerationPenaltyReviewsEmpty);
-    Assert.False(Find<Button>(page, "vote-integrity-penalty-reviews-load-more").IsVisible);
-  }
-
-  [Fact]
   public async Task LoadFailureShowsLocalizedErrorAndNonAdministratorSeesNoReviewSection()
   {
     Setup();
@@ -103,9 +74,9 @@ public sealed class IntegrityPenaltyReviewPageTests
         UiLocalization.English.Localize(UiMessageKey.ModerationPenaltyReviewsLoadFailed));
 
     var moderator = new NavigationViewer(true, ["moderator"]);
-    var deniedModel = new VoteIntegrityPenaltyReviewViewModel(Ledger, reviews, moderator);
-    var denied = Create(new VoteIntegrityPenaltiesPage(
-        new VoteIntegrityPenaltyViewModel(Ledger, moderator), deniedModel));
+    var deniedModel = new ReportIntegrityPenaltyReviewViewModel(Ledger, reviews, moderator);
+    var denied = Create(new ReportIntegrityPenaltiesPage(
+        new ReportIntegrityPenaltyViewModel(Ledger, moderator), deniedModel));
     Assert.False(Assert.Single(VisualTreeElements.Descendants<IntegrityPenaltyReviewSection>(denied)).IsVisible);
   }
 

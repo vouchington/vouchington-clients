@@ -27,8 +27,8 @@ public sealed partial class AppShell
           case PostComposeTypes.Review:
             viewModel.ReviewTopicId = topicId;
             break;
-          case PostComposeTypes.DataPoint when !string.IsNullOrWhiteSpace(topicId):
-            viewModel.StructuredDataJson = DataPointTopicSeedJson(topicId);
+          case PostComposeTypes.Experience when !string.IsNullOrWhiteSpace(topicId):
+            viewModel.StructuredDataJson = ExperienceTopicSeedJson(topicId);
             break;
           case PostComposeTypes.Discussion:
             viewModel.DiscussionCategoryTopicId = topicId;
@@ -64,7 +64,7 @@ public sealed partial class AppShell
     {
       "/discussions/create" => PostComposeTypes.Discussion,
       "/reviews/create" => PostComposeTypes.Review,
-      "/data-points/create" => PostComposeTypes.DataPoint,
+      "/experiences/create" => PostComposeTypes.Experience,
       "/links/create" => PostComposeTypes.Link,
       "/articles/create" => PostComposeTypes.Article,
       "/blog/create" => PostComposeTypes.Blog,
@@ -80,6 +80,6 @@ public sealed partial class AppShell
           .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
           .Take(20);
 
-  private static string DataPointTopicSeedJson(string topicId) =>
+  private static string ExperienceTopicSeedJson(string topicId) =>
       JsonSerializer.Serialize(new { topic_ids = new[] { topicId } });
 }

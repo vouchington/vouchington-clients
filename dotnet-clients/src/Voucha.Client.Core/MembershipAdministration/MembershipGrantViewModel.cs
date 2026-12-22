@@ -148,8 +148,8 @@ public sealed class MembershipGrantViewModel : ObservableObject
     catch (OperationCanceledException) { throw; }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      SearchError = ex is VouchaApiException { ErrorCode: "MEMBERSHIP_GRANT_LIMIT_REACHED" }
-          ? UiText.Localized(UiMessageKey.SharedMembershipGrantLimit)
+      SearchError = ex is VouchaApiException { StatusCode: System.Net.HttpStatusCode.Conflict, ErrorCode: "MEMBERSHIP_GRANT_CONFLICT" } conflict
+          ? MembershipGrantConflict.Message(conflict)
           : ClientErrorText.For(ex, UiMessageKey.NativeSwiftMembershipMembershipGrantFailure);
       return false;
     }

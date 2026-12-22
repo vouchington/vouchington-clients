@@ -10,28 +10,14 @@ enum IntegrityPenaltyTestSupport {
         let response: ReportIntegrityPenaltiesResponse = try decode(
             "native.moderation.report-integrity.penalties.\(fixture)"
         )
-        return response.results.map(IntegrityPenaltyRow.report)
-    }
-
-    static func voteRows(_ fixture: String = "default") throws -> [IntegrityPenaltyRow] {
-        let response: VoteIntegrityPenaltiesResponse = try decode(
-            "native.moderation.vote-integrity.penalties.\(fixture)"
-        )
-        return response.results.map(IntegrityPenaltyRow.vote)
+        return response.results
     }
 
     static func revokedReportRow() throws -> IntegrityPenaltyRow {
         let response: ReportIntegrityPenaltyRevokeResponse = try decode(
             "native.moderation.report-integrity.penalties.revoke"
         )
-        return .report(response.penalty)
-    }
-
-    static func revokedVoteRow() throws -> IntegrityPenaltyRow {
-        let response: VoteIntegrityPenaltyEnvelope = try decode(
-            "native.moderation.vote-integrity.penalties.revoke"
-        )
-        return .vote(response.penalty)
+        return response.penalty
     }
 
     static func page(
@@ -55,19 +41,18 @@ final class IntegrityPenaltyServiceDouble: IntegrityPenaltyServicing {
     var pages: [Result<IntegrityPenaltyPage, Error>] = []
     var exactResults: [Result<IntegrityPenaltyRow, Error>] = []
     var revokeResults: [Result<IntegrityPenaltyRow, Error>] = []
-    var calls: [(IntegrityDomain, IntegrityPenaltyStatus?, String?, Int)] = []
-    var exactCalls: [(IntegrityDomain, String)] = []
-    var revokeCalls: [(IntegrityDomain, String)] = []
+    var calls: [(IntegrityPenaltyStatus?, String?, Int)] = []
+    var exactCalls: [String] = []
+    var revokeCalls: [String] = []
     var pageDelays: [Duration] = []
     var exactDelay: Duration = .zero
 
     func penalties(
-        domain: IntegrityDomain,
         status: IntegrityPenaltyStatus?,
         after: String?,
         limit: Int
     ) async throws -> IntegrityPenaltyPage {
-        calls.append((domain, status, after, limit))
+        calls.append((status, after, limit))
         let result = pages.removeFirst()
         if !pageDelays.isEmpty {
             let delay = pageDelays.removeFirst()
@@ -78,16 +63,16 @@ final class IntegrityPenaltyServiceDouble: IntegrityPenaltyServicing {
         return try result.get()
     }
 
-    func penalty(domain: IntegrityDomain, id: String) async throws -> IntegrityPenaltyRow {
-        exactCalls.append((domain, id))
+    func penalty(id: String) async throws -> IntegrityPenaltyRow {
+        exactCalls.append(id)
         if exactDelay > .zero {
             try await Task.sleep(for: exactDelay)
         }
         return try exactResults.removeFirst().get()
     }
 
-    func revoke(domain: IntegrityDomain, id: String) async throws -> IntegrityPenaltyRow {
-        revokeCalls.append((domain, id))
+    func revoke(id: String) async throws -> IntegrityPenaltyRow {
+        revokeCalls.append(id)
         return try revokeResults.removeFirst().get()
     }
 }

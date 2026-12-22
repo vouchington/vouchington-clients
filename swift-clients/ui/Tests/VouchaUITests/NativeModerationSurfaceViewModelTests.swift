@@ -93,8 +93,7 @@ final class NativeModerationSurfaceViewModelTests: NativeRouteSurfaceViewModelTe
             "target_is_restricted": false,
             "indicators": {
               "content_hash_duplicate": true,
-              "embeddings_similarity": false,
-              "velocity_spike": false
+              "embeddings_similarity": false
             },
             "reports": []
           }],

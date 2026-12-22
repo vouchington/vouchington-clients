@@ -55,60 +55,6 @@ final class IntegritySurfacesTests: XCTestCase {
         XCTAssertThrowsError(try inspection.find(button: "Reported post"))
     }
 
-    func testVoteCardRendersActionsEvidenceAndCanonicalTopicDestination() throws {
-        let flag = try IntegrityTestSupport.voteFlag(
-            postId: nil,
-            topicId: "topic-1"
-        )
-        let viewModel = VoteIntegrityViewModel(service: nil, viewerTier: .administrator)
-        viewModel.flags = [flag]
-        viewModel.penalizedUserCounts[flag.id] = 4
-        var path: String?
-        let inspection = try VoteIntegritySurface(
-            viewModel: viewModel,
-            onNavigate: { path = $0 }
-        ).inspect()
-
-        XCTAssertNoThrow(try inspection.find(text: "Vote velocity spike"))
-        XCTAssertThrowsError(try inspection.find(text: "vote-1"))
-        XCTAssertNoThrow(try inspection.find(text: "Pending"))
-        XCTAssertNoThrow(try inspection.find(text: "Penalized users: 4"))
-        XCTAssertNoThrow(try inspection.find(text: "evidence: captured"))
-        XCTAssertNoThrow(try inspection.find(text: "vote_count: 20"))
-        for action in ["Dismiss", "Mark penalized", "Suspend", "Apply vote penalty"] {
-            XCTAssertNoThrow(try inspection.find(button: action))
-        }
-
-        try inspection.find(button: "Reported post").tap()
-        XCTAssertEqual(path, "/topic/topic-1")
-    }
-
-    func testVoteDomainIsCanonicalAndUnknownTypesUseProducerLabels() throws {
-        let domain = try IntegrityTestSupport.voteFlag(
-            id: "domain-flag",
-            postId: nil,
-            hostnameId: "domain-1"
-        )
-        let relation = try IntegrityTestSupport.voteFlag(
-            id: "relation-flag",
-            postId: nil,
-            entityRelationId: "relation-1",
-            entityLabel: "Related entity"
-        )
-        let viewModel = VoteIntegrityViewModel(service: nil, viewerTier: .administrator)
-        viewModel.flags = [domain, relation]
-        var path: String?
-        let inspection = try VoteIntegritySurface(
-            viewModel: viewModel,
-            onNavigate: { path = $0 }
-        ).inspect()
-
-        try inspection.find(button: "Reported post").tap()
-        XCTAssertEqual(path, "/domain/domain-1")
-        XCTAssertNoThrow(try inspection.find(text: "Related entity"))
-        XCTAssertThrowsError(try inspection.find(button: "Related entity"))
-    }
-
     func testLoadingEmptyInitialAndContinuationErrorsRenderRetryStates() throws {
         let report = ReportIntegrityViewModel(service: nil, viewerTier: .administrator)
         report.initialErrorMessage = "Initial failed."
@@ -120,14 +66,6 @@ final class IntegritySurfacesTests: XCTestCase {
         inspection = try ReportIntegritySurface(viewModel: report).inspect()
         XCTAssertNoThrow(try inspection.find(text: "No flags"))
 
-        let vote = VoteIntegrityViewModel(service: nil, viewerTier: .administrator)
-        vote.flags = try [IntegrityTestSupport.voteFlag()]
-        vote.hasMore = true
-        vote.continuationErrorMessage = "More failed."
-        let voteInspection = try VoteIntegritySurface(viewModel: vote).inspect()
-        XCTAssertNoThrow(try voteInspection.find(text: "Unable to load more records."))
-        XCTAssertNoThrow(try voteInspection.find(button: "Retry loading more"))
-        XCTAssertNoThrow(try voteInspection.find(button: "Load more"))
     }
 
     func testRoutesRejectModeratorSupportMemberAndAnonymousViewers() throws {
@@ -150,11 +88,11 @@ final class IntegritySurfacesTests: XCTestCase {
             ).inspect()
             let title = isSignedIn ? "Administrator required" : "Sign in required"
             XCTAssertNoThrow(try inspection.find(text: title))
-            XCTAssertThrowsError(try inspection.find(button: "Penalize reporters"))
+            XCTAssertThrowsError(try inspection.find(button: "Investigate and penalize reporters"))
         }
     }
 
-    func testAdministratorRoutesUseDedicatedReportAndVoteSurfaces() throws {
+    func testAdministratorRoutesUseDedicatedReportSurfaces() throws {
         for path in IntegrityRouteKind.allCases.map(\.rawValue) {
             let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
             let inspection = try NativeRouteDestinationView(
@@ -165,8 +103,8 @@ final class IntegritySurfacesTests: XCTestCase {
             ).inspect()
 
             let title = path.contains("penalties")
-                ? (path.contains("report") ? "Report integrity penalties" : "Vote integrity penalties")
-                : (path.contains("report") ? "Report integrity flags" : "Vote integrity flags")
+                ? "Report integrity penalties"
+                : "Report integrity flags"
             XCTAssertNoThrow(try inspection.find(text: title))
             XCTAssertNoThrow(try inspection.find(text: path.contains("penalties") ? "Active" : "Pending"))
             XCTAssertNoThrow(try inspection.find(text: path.contains("penalties") ? "Revoked" : "Resolved"))
@@ -188,31 +126,6 @@ final class IntegritySurfacesTests: XCTestCase {
             nil,
             "/user/user-1",
             "/domain/domain-1",
-            nil,
-            nil
-        ])
-    }
-
-    func testVoteTargetPresentationCoversEverySupportedTarget() throws {
-        let targets = try [
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag()),
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag(postId: nil, topicId: "topic-1")),
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag(postId: nil, hostnameId: "domain-1")),
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag(postId: nil, rssFeedItemId: "rss-1")),
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag(postId: nil, entityRelationId: "relation-1")),
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag(postId: nil, agentModerationId: "agent-1")),
-            voteIntegrityTarget(IntegrityTestSupport.voteFlag(postId: nil))
-        ]
-
-        XCTAssertEqual(targets.map(\.id), [
-            "post-1", "topic-1", "domain-1", "rss-1", "relation-1", "agent-1", "vote-1"
-        ])
-        XCTAssertEqual(targets.map(\.path), [
-            nil,
-            "/topic/topic-1",
-            "/domain/domain-1",
-            nil,
-            nil,
             nil,
             nil
         ])

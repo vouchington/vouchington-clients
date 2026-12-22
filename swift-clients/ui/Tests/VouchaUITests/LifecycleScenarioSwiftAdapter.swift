@@ -184,10 +184,8 @@ private enum LifecycleScenarioSwiftIntegrityAdapter {
         switch action {
         case "resolve-report", "apply-report-penalty":
             return try await report(input, action: action)
-        case "apply-vote-penalty":
-            return try await vote(input)
-        case "revoke-report-penalty", "revoke-vote-penalty":
-            return try await revoke(input, domain: action.contains("report") ? .report : .vote)
+        case "revoke-report-penalty":
+            return try await revoke(input)
         default:
             throw LifecycleScenarioError.invalid("Unknown integrity action \(action)")
         }
@@ -242,44 +240,16 @@ private enum LifecycleScenarioSwiftIntegrityAdapter {
         )
     }
 
-    private static func vote(_ input: LifecycleScenarioInput) async throws -> LifecycleObservation {
-        let id = "vote-flag"
-        let service = LifecycleVoteService()
-        let baseline = try Set(input.preconditions.strings("baselinePenaltyIds"))
-        let exact = try Set(input.serverOutcome.strings("exactReadPenaltyIds"))
-        service.penaltySnapshots = [.success(baseline), .success(exact)]
-        service.mutation = .failure(URLError(.networkConnectionLost))
-        let flag = try IntegrityTestSupport.voteFlag(id: id)
-        service.exactFlag = flag
-        let viewModel = VoteIntegrityViewModel(service: service, viewerTier: .administrator)
-        viewModel.flags = [flag]
-        await viewModel.applyPenalty(flag)
-        let committed = viewModel.confirmedPenaltyFlagIds.contains(id)
-        return LifecycleObservation(
-            visibleState: [
-                "penaltyApplied": .bool(committed),
-                "error": committed ? .null : .string("mutation-outcome-unknown")
-            ],
-            availableActions: committed ? ["revoke"] : ["apply-penalty"],
-            reconciliation: [
-                "strategy": .string("exact-read"),
-                "comparison": .string(committed ? "new-row" : "unchanged-baseline")
-            ],
-            cancellation: lifecycleNotApplicable
-        )
-    }
-
     private static func revoke(
-        _ input: LifecycleScenarioInput,
-        domain: IntegrityDomain
+        _ input: LifecycleScenarioInput
     ) async throws -> LifecycleObservation {
         let id = try input.preconditions.string("penaltyId")
         let service = LifecyclePenaltyService()
-        let active = try penalty(id: id, domain: domain, revoked: false)
-        let revoked = try penalty(id: id, domain: domain, revoked: true)
+        let active = try penalty(id: id, revoked: false)
+        let revoked = try penalty(id: id, revoked: true)
         service.revokeResult = .failure(URLError(.networkConnectionLost))
         service.exactResult = .success(revoked)
-        let viewModel = IntegrityPenaltyLedgerViewModel(service: service, viewerTier: .administrator, domain: domain)
+        let viewModel = IntegrityPenaltyLedgerViewModel(service: service, viewerTier: .administrator)
         viewModel.penalties = [active]
         await viewModel.revoke(active)
         let committed = !viewModel.reconciliationRequiredIds.contains(id) && viewModel.penalties.isEmpty
@@ -293,22 +263,11 @@ private enum LifecycleScenarioSwiftIntegrityAdapter {
         )
     }
 
-    private static func penalty(id: String, domain: IntegrityDomain, revoked: Bool) throws -> IntegrityPenaltyRow {
+    private static func penalty(id: String, revoked: Bool) throws -> IntegrityPenaltyRow {
         let date = revoked ? "\"2026-01-02T00:00:00.000Z\"" : "null"
-        switch domain {
-        case .report:
-            return try .report(
-                decode(
-                    "{\"id\":\"\(id)\",\"user_id\":\"user\",\"reason\":\"reason\",\"source_flag_type\":null,\"user_display_name\":null,\"user_username\":null,\"creator_display_name\":null,\"creator_username\":null,\"revoker_display_name\":null,\"revoker_username\":null,\"source_flag_id\":null,\"created_by_id\":\"admin\",\"revoked_at\":\(date),\"revoked_by_id\":null,\"created_at\":\"2026-01-01T00:00:00.000Z\",\"updated_at\":\"2026-01-01T00:00:00.000Z\"}"
-                )
-            )
-        case .vote:
-            return try .vote(
-                decode(
-                    "{\"id\":\"\(id)\",\"user_id\":\"user\",\"penalty_multiplier\":0.5,\"reason\":\"reason\",\"source_flag_type\":null,\"user_display_name\":null,\"user_username\":null,\"creator_display_name\":null,\"creator_username\":null,\"revoker_display_name\":null,\"revoker_username\":null,\"source_flag_id\":null,\"created_by_id\":\"admin\",\"revoked_at\":\(date),\"revoked_by_id\":null,\"created_at\":\"2026-01-01T00:00:00.000Z\"}"
-                )
-            )
-        }
+        return try decode(
+            "{\"id\":\"\(id)\",\"user_id\":\"user\",\"reason\":\"reason\",\"source_flag_type\":null,\"user_display_name\":null,\"user_username\":null,\"creator_display_name\":null,\"creator_username\":null,\"revoker_display_name\":null,\"revoker_username\":null,\"source_flag_id\":null,\"created_by_id\":\"admin\",\"revoked_at\":\(date),\"revoked_by_id\":null,\"created_at\":\"2026-01-01T00:00:00.000Z\",\"updated_at\":\"2026-01-01T00:00:00.000Z\"}"
+        )
     }
 
     private static func decode<Value: Decodable>(_ value: String) throws -> Value {
@@ -343,44 +302,10 @@ private final class LifecycleReportService: ReportIntegrityServicing {
 }
 
 @MainActor
-private final class LifecycleVoteService: VoteIntegrityServicing {
-    var mutation: Result<VoteIntegrityPenaltyResponse, Error>!
-    var penaltySnapshots: [Result<Set<String>, Error>] = []
-    var exactFlag: VoteIntegrityFlag!
-    func flags(
-        status _: IntegrityFlagStatus?,
-        after _: String?,
-        limit _: Int
-    ) async throws -> VoteIntegrityFlagsResponse {
-        fatalError()
-    }
-
-    func flag(id _: String) async throws -> VoteIntegrityFlag {
-        exactFlag
-    }
-
-    func resolve(
-        flagId _: String,
-        resolution _: VoteIntegrityResolution
-    ) async throws -> VoteIntegrityFlag {
-        fatalError()
-    }
-
-    func applyPenalty(flagId _: String) async throws -> VoteIntegrityPenaltyResponse {
-        try mutation.get()
-    }
-
-    func penaltyIds(flagId _: String) async throws -> Set<String> {
-        try penaltySnapshots.removeFirst().get()
-    }
-}
-
-@MainActor
 private final class LifecyclePenaltyService: IntegrityPenaltyServicing {
     var revokeResult: Result<IntegrityPenaltyRow, Error>!
     var exactResult: Result<IntegrityPenaltyRow, Error>!
     func penalties(
-        domain _: IntegrityDomain,
         status _: IntegrityPenaltyStatus?,
         after _: String?,
         limit _: Int
@@ -388,11 +313,11 @@ private final class LifecyclePenaltyService: IntegrityPenaltyServicing {
         fatalError()
     }
 
-    func penalty(domain _: IntegrityDomain, id _: String) async throws -> IntegrityPenaltyRow {
+    func penalty(id _: String) async throws -> IntegrityPenaltyRow {
         try exactResult.get()
     }
 
-    func revoke(domain _: IntegrityDomain, id _: String) async throws -> IntegrityPenaltyRow {
+    func revoke(id _: String) async throws -> IntegrityPenaltyRow {
         try revokeResult.get()
     }
 }

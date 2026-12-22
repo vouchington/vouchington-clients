@@ -60,7 +60,7 @@ extension CommunityDetailViewModel {
                 icon: "chart.bar",
                 title: .message(.nativeSwiftCommunityRowsDataPointPosts),
                 detail: .message(
-                    community.shouldAllowDataPointPosts
+                    community.shouldAllowExperiencePosts
                         ? .nativeSwiftCommunityRowsEnabled
                         : .nativeSwiftCommunityRowsDisabled
                 )

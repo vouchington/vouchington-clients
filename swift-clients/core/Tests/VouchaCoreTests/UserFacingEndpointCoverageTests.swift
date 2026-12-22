@@ -311,13 +311,13 @@ final class UserFacingEndpointCoverageTests: XCTestCase {
 
         assertEndpoint(
             Endpoint.createPost(
-                postType: .dataPoint,
-                title: "Native data point",
-                markdown: "Data point body",
-                dataPointVertical: .creditCard,
+                postType: .experience,
+                title: "Native experience",
+                markdown: "Experience body",
+                experienceTemplateKey: .creditCard,
                 structuredData: .object([
-                    "vertical": .string("credit_card"),
-                    "schema_version": .integer(1),
+                    "attempt": .string("apply"),
+                    "application_date": .string("2026-03-01"),
                     "topic_ids": .array([.string("topic-1")]),
                     "result": .string("approved")
                 ]),
@@ -327,16 +327,16 @@ final class UserFacingEndpointCoverageTests: XCTestCase {
             method: .POST,
             path: "/api/v1/posts",
             body: [
-                "post_type": "data_point",
-                "title": "Native data point",
-                "markdown": "Data point body",
+                "post_type": "experience",
+                "title": "Native experience",
+                "markdown": "Experience body",
                 "broadcast": "everyone",
                 "privacy": "public",
                 "is_anonymous": false,
-                "data_point_vertical": "credit_card",
+                "experience_template_key": "credit_card",
                 "structured_data": [
-                    "vertical": "credit_card",
-                    "schema_version": 1,
+                    "attempt": "apply",
+                    "application_date": "2026-03-01",
                     "topic_ids": ["topic-1"],
                     "result": "approved"
                 ],

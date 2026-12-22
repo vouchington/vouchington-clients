@@ -26,7 +26,8 @@ final class LifecycleScenarioContractTests: NativeRouteSurfaceViewModelTestCase 
     func testSwiftClaimsMatchTheContract() async throws {
         let contract = try LifecycleScenarioContract.load()
         let scenarios = try contract.scenarios(claimedBy: "swift")
-        XCTAssertEqual(scenarios.count, 21)
+        XCTAssertEqual(scenarios.count, 18)
+        XCTAssertEqual(scenarios.filter { $0.family == "integrity-ambiguous-reconciliation" }.count, 5)
 
         for scenario in scenarios {
             let claim = try contract.claim(for: scenario, consumer: "swift")

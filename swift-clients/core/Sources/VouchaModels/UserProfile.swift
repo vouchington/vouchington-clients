@@ -1,6 +1,7 @@
 import Foundation
 
 public struct UserProfileResponse: Codable, Sendable {
+    public var isSearchIndexable: Bool?
     public let user: PublicUser
     public let userBioHtml: String?
     public let userMetrics: UserProfileMetrics?
@@ -26,6 +27,7 @@ public struct UserTrustContextGroup: Codable, Sendable {
 }
 
 public struct UserProfileMetrics: Codable, Sendable {
+    public var countsAreMinimum: Bool?
     public let id: String
     public let count: [String: Int]
     public let viewerCount: [String: Int]?

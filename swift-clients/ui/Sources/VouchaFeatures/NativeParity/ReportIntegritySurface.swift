@@ -40,7 +40,7 @@ struct ReportIntegritySurface: View {
             IntegrityAccessGate(viewerTier: viewModel.viewerTier)
         } else {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                IntegritySectionNavigation(domain: .report, selectedPenalties: false, onNavigate: onNavigate)
+                IntegritySectionNavigation(selectedPenalties: false, onNavigate: onNavigate)
                 Text(UiMessages.string(.nativeSwiftIntegrityReportFlagsTitle, locale: nativeUiLocale))
                     .font(Typography.largeTitle)
                 IntegrityStatusPicker(selectedStatus: viewModel.selectedStatus) { status in

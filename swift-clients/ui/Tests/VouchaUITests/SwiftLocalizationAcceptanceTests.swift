@@ -89,7 +89,7 @@ final class SwiftLocalizationAcceptanceTests: XCTestCase {
         XCTAssertEqual(UiMessages.string(CommunityMemberRole.owner.titleKey, locale: .french), "Propriétaire")
         XCTAssertEqual(UiMessages.string(ProfileLinkType.twitter.titleKey, locale: .portuguese), "Twitter")
         XCTAssertEqual(UiMessages.string(UserPrivacyAudience.nobody.titleKey, locale: .spanish), "Nadie")
-        XCTAssertEqual(UiMessages.string(PostType.dataPoint.titleKey, locale: .french), "Point de données")
+        XCTAssertEqual(UiMessages.string(PostType.experience.titleKey, locale: .french), "Expérience")
         XCTAssertEqual(
             UiMessages.string(DisplayNameSource.username.titleKey, locale: .portuguese),
             "Nome de utilizador"

@@ -48,24 +48,10 @@ extension NativeRouteDestinationSurface {
                 viewerTier: tier,
                 onNavigate: onNavigateToTargetPath
             )
-        case .voteFlags:
-            VoteIntegritySurface(
-                client: viewModel.client,
-                viewerTier: tier,
-                onNavigate: onNavigateToTargetPath
-            )
         case .reportPenalties:
             IntegrityPenaltyLedgerSurface(
                 client: viewModel.client,
                 viewerTier: tier,
-                domain: .report,
-                onNavigate: onNavigateToTargetPath
-            )
-        case .votePenalties:
-            IntegrityPenaltyLedgerSurface(
-                client: viewModel.client,
-                viewerTier: tier,
-                domain: .vote,
                 onNavigate: onNavigateToTargetPath
             )
         case nil:

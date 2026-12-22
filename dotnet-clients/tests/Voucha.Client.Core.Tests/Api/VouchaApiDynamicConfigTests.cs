@@ -19,6 +19,18 @@ public sealed class VouchaApiDynamicConfigTests
   }
 
   [Fact]
+  public void DecodesExplicitMaximumExemption()
+  {
+    var field = JsonSerializer.Deserialize<DynamicConfigField>("""
+        {"name":"limit","type":"integer","description":"Limit","value":5,
+         "max_value_exemption":"The effective ceiling is bounded by the configured contribution payload size."}
+        """, VouchaApiJson.Options);
+    Assert.Equal(
+        "The effective ceiling is bounded by the configured contribution payload size.",
+        field?.MaxValueExemption);
+  }
+
+  [Fact]
   public void AllEightFixturesRoundTripStrictModels()
   {
     var fixtureTypes = new Dictionary<string, Type>
@@ -43,9 +55,12 @@ public sealed class VouchaApiDynamicConfigTests
 
     var integerNamespace = JsonSerializer.Deserialize<DynamicConfigNamespaceResponse>(
         ApiFixtureLoader.LoadResponse("native.dynamic-config.namespace.integer"), VouchaApiJson.Options);
-    Assert.Equal(
-        "The effective ceiling is bounded by the configured contribution payload size.",
-        integerNamespace?.Namespace.Fields[1].MaxValueExemption);
+    Assert.NotNull(integerNamespace);
+    var links = integerNamespace.Namespace.Fields.Single(field => field.Name == "review_experience_links_max_items");
+    Assert.Equal(100, links.MaxValue);
+    Assert.Null(links.MaxValueExemption);
+    var topics = integerNamespace.Namespace.Fields.Single(field => field.Name == "experience_topic_ids_max_items");
+    Assert.Equal(5, Assert.IsType<DynamicConfigNumericValue>(topics.Value).Value);
     var stringNamespace = JsonSerializer.Deserialize<DynamicConfigNamespaceResponse>(
         ApiFixtureLoader.LoadResponse("native.dynamic-config.namespace.string"), VouchaApiJson.Options);
     Assert.Null(stringNamespace?.Namespace.Fields.Single(field => field.Name == "request_signing_mode").DefaultValue);

@@ -43,50 +43,6 @@ public sealed class ApiModerationIntegrityService(VouchaApiClient client)
       string penaltyId, CancellationToken cancellationToken = default) =>
       client.RevokeReportIntegrityPenaltyAsync(penaltyId, cancellationToken);
 
-  public Task<VoteIntegrityFlagsResponse> FetchVoteFlagsAsync(
-      IntegrityFlagStatus status,
-      string? after = null,
-      int limit = 25,
-      CancellationToken cancellationToken = default) =>
-      client.FetchVoteIntegrityFlagsAsync(status, after, limit, cancellationToken);
-
-  public Task<VoteIntegrityFlagResponse> ResolveVoteFlagAsync(
-      string flagId,
-      VoteIntegrityResolution resolution,
-      CancellationToken cancellationToken = default) =>
-      client.ResolveVoteIntegrityFlagAsync(flagId, resolution, cancellationToken);
-
-  public Task<VoteIntegrityFlagResponse> FetchVoteFlagAsync(
-      string flagId, CancellationToken cancellationToken = default) =>
-      client.FetchVoteIntegrityFlagAsync(flagId, cancellationToken);
-
-  public Task<VoteIntegrityPenaltyApplicationResponse> ApplyVoteRingPenaltyAsync(
-      string flagId,
-      CancellationToken cancellationToken = default) =>
-      client.ApplyVoteIntegrityPenaltyAsync(flagId, cancellationToken);
-
-  public async Task<VoteIntegrityPenaltiesResponse> FetchVotePenaltiesAsync(
-      IntegrityPenaltyStatus status, string? after = null, int limit = 25,
-      string? sourceFlagId = null,
-      CancellationToken cancellationToken = default)
-  {
-    var response = await client.FetchVoteIntegrityPenaltiesAsync(
-        status, after, limit, sourceFlagId: sourceFlagId,
-        cancellationToken: cancellationToken).ConfigureAwait(false);
-    if (response.FilterScope is not { Source: "flag" } scope ||
-        !string.Equals(scope.SourceFlagId, sourceFlagId, StringComparison.Ordinal))
-      throw new InvalidOperationException("Vote penalty scope was not confirmed by the server.");
-    return response;
-  }
-
-  public Task<VoteWeightPenaltyResponse> FetchVotePenaltyAsync(
-      string penaltyId, CancellationToken cancellationToken = default) =>
-      client.FetchVoteIntegrityPenaltyAsync(penaltyId, cancellationToken);
-
-  public Task<VoteWeightPenaltyResponse> RevokeVotePenaltyAsync(
-      string penaltyId, CancellationToken cancellationToken = default) =>
-      client.RevokeVoteIntegrityPenaltyAsync(penaltyId, cancellationToken);
-
   public Task<ReportIntegrityPenaltiesResponse> FetchReportPenaltyReviewsDueAsync(
       string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>
       client.FetchReportIntegrityPenaltyReviewsDueAsync(after, limit, cancellationToken);
@@ -94,12 +50,4 @@ public sealed class ApiModerationIntegrityService(VouchaApiClient client)
   public Task<ReportAbusePenaltyResponse> ReviewReportPenaltyAsync(
       string penaltyId, CancellationToken cancellationToken = default) =>
       client.ReviewReportIntegrityPenaltyAsync(penaltyId, cancellationToken);
-
-  public Task<VoteIntegrityPenaltiesResponse> FetchVotePenaltyReviewsDueAsync(
-      string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>
-      client.FetchVoteIntegrityPenaltyReviewsDueAsync(after, limit, cancellationToken);
-
-  public Task<VoteWeightPenaltyResponse> ReviewVotePenaltyAsync(
-      string penaltyId, CancellationToken cancellationToken = default) =>
-      client.ReviewVoteIntegrityPenaltyAsync(penaltyId, cancellationToken);
 }

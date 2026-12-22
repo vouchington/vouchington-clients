@@ -14,7 +14,9 @@ public sealed class VouchaApiFeatureEndpointTests
         Topics: "topic-1",
         ReviewTopic: "topic-2",
         Creator: "alice",
-        DataPointVertical: "credit_card",
+        ExperienceTemplateKey: "credit_card",
+        ExperienceResult: "approved",
+        ExperienceCreditScoreRange: "740-799",
         Sort: "best",
         After: "cursor",
         Limit: 12,
@@ -27,7 +29,9 @@ public sealed class VouchaApiFeatureEndpointTests
     Assert.Equal("topic-1", request.Query["topics"]);
     Assert.Equal("topic-2", request.Query["review_topic"]);
     Assert.Equal("alice", request.Query["creator"]);
-    Assert.Equal("credit_card", request.Query["data_point_vertical"]);
+    Assert.Equal("credit_card", request.Query["experience_template_key"]);
+    Assert.Equal("approved", request.Query["experience_result"]);
+    Assert.Equal("740-799", request.Query["experience_credit_score_range"]);
     Assert.Equal("best", request.Query["sort"]);
     Assert.Equal("cursor", request.Query["after"]);
     Assert.Equal("12", request.Query["limit"]);

@@ -59,19 +59,19 @@ public sealed partial class PostComposeViewModel
     {
       return Invalid(UiMessageKey.NativeDotnetPostsReviewRatingInvalid);
     }
-    if (PostType == PostComposeTypes.DataPoint && string.IsNullOrWhiteSpace(DataPointVertical))
+    if (PostType == PostComposeTypes.Experience && string.IsNullOrWhiteSpace(ExperienceTemplateKey))
     {
       return Invalid(UiMessageKey.NativeDotnetPostsDataPointVerticalRequired);
     }
-    if (PostType == PostComposeTypes.DataPoint && string.IsNullOrWhiteSpace(StructuredDataJson))
+    if (PostType == PostComposeTypes.Experience && string.IsNullOrWhiteSpace(StructuredDataJson))
     {
       return Invalid(UiMessageKey.NativeDotnetPostsStructuredDataRequired);
     }
-    if (PostType == PostComposeTypes.DataPoint && !TryParseStructuredData(out _))
+    if (PostType == PostComposeTypes.Experience && !TryParseStructuredData(out _))
     {
       return Invalid(UiMessageKey.NativeDotnetPostsStructuredDataJson);
     }
-    if (PostType == PostComposeTypes.DataPoint && !HasValidStructuredData())
+    if (PostType == PostComposeTypes.Experience && !HasValidStructuredData())
     {
       return Invalid(UiMessageKey.NativeDotnetPostsStructuredDataSchema);
     }

@@ -83,6 +83,9 @@ public struct PostCard: View {
             } else {
                 authoredBody(lineLimit: 2)
             }
+            if let summary = visibleExperienceSummary {
+                Text(verbatim: summary).font(Typography.caption)
+            }
             postThumbnail
             postFooter
         }
@@ -104,6 +107,9 @@ public struct PostCard: View {
                     .lineLimit(4)
             }
             authoredBody(lineLimit: 6)
+            if let summary = visibleExperienceSummary {
+                Text(verbatim: summary).font(Typography.caption)
+            }
             postThumbnail
             postFooter
         }
@@ -126,7 +132,7 @@ private extension PostCard {
         switch post.postType {
         case .discussion: .nativeSwiftDesignSystemDiscussion
         case .review: .nativeSwiftDesignSystemReview
-        case .dataPoint: .nativeSwiftDesignSystemData
+        case .experience: .nativeSwiftDesignSystemData
         case .comment: .nativeSwiftDesignSystemComment
         case .article: .nativeSwiftDesignSystemArticle
         case .link: .nativeSwiftDesignSystemLink

@@ -94,6 +94,7 @@ public sealed record UrlEmbed(
     [property: JsonPropertyName("embed_metadata")] JsonElement? EmbedMetadata = null,
     [property: JsonPropertyName("meta_tags")] IReadOnlyDictionary<string, JsonElement>? MetaTags = null,
     [property: JsonPropertyName("embed_oembed_url")] string? EmbedOembedUrl = null,
-    [property: JsonPropertyName("embed_oembed_resolved_at")] DateTimeOffset? EmbedOembedResolvedAt = null);
+    [property: JsonPropertyName("embed_oembed_resolved_at")] DateTimeOffset? EmbedOembedResolvedAt = null,
+    [property: JsonPropertyName("mp4_url")] string? Mp4Url = null);
 
 #pragma warning restore CA1054, CA1056, CA1720

@@ -253,12 +253,9 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Presentation.cs" Link="Pages/ModerationReportsPage.Presentation.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReportIntegrityPage.cs" Link="Pages/ReportIntegrityPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReportIntegrityPage.Render.cs" Link="Pages/ReportIntegrityPage.Render.cs" />
-    <Compile Include="../../src/Voucha.Client.App/Pages/VoteIntegrityPage.cs" Link="Pages/VoteIntegrityPage.cs" />
-    <Compile Include="../../src/Voucha.Client.App/Pages/VoteIntegrityPage.Render.cs" Link="Pages/VoteIntegrityPage.Render.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/IntegrityPenaltiesPageBase.cs" Link="Pages/IntegrityPenaltiesPageBase.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/IntegrityPenaltyReviewSection.cs" Link="Pages/IntegrityPenaltyReviewSection.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReportIntegrityPenaltiesPage.cs" Link="Pages/ReportIntegrityPenaltiesPage.cs" />
-    <Compile Include="../../src/Voucha.Client.App/Pages/VoteIntegrityPenaltiesPage.cs" Link="Pages/VoteIntegrityPenaltiesPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/SentryEventProjection.cs" Link="SentryEventProjection.cs" />
     <Compile Include="../../src/Voucha.Client.App/SentryTransactionProjection.cs" Link="SentryTransactionProjection.cs" />
     <Compile Include="../../src/Voucha.Client.App/SentryAccountSync.cs" Link="SentryAccountSync.cs" />

@@ -130,6 +130,9 @@ public actor APIClient {
         return request
     }
 
+}
+
+extension APIClient {
     func validate(response: URLResponse, data: Data) throws {
         guard let http = response as? HTTPURLResponse else { return }
         let status = http.statusCode
@@ -139,6 +142,9 @@ public actor APIClient {
             if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
                 || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
                 throw CommunityBanLiftFailure(statusCode: status, code: code ?? "", cap: payload?.cap)
+            }
+            if status == 409, code == "MEMBERSHIP_GRANT_CONFLICT" {
+                throw MembershipGrantConflict(details: payload?.grantDetails)
             }
             if status == 409 || status == 429, [
                 "IDEMPOTENCY_KEY_REUSED",

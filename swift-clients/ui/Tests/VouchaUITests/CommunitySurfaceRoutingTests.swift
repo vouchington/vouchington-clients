@@ -145,7 +145,7 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                     "post_approval_required_at": null,
                     "automod_action": "record_only",
                     "should_allow_review_posts": true,
-                    "should_allow_data_point_posts": true,
+                    "should_allow_experience_posts": true,
                     "trusted_at": null,
                     "profile_image_id": null,
                     "banner_image_id": null,
@@ -482,11 +482,6 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                       "lifted_by_id": null,
                       "reason": "Raid"
                     }
-                  },
-                  "raid_mode_suggestion": {
-                    "velocity_spike": true,
-                    "flag_count": 2,
-                    "latest_flagged_at": "2026-07-01T00:00:00Z"
                   }
                 }
                 """.utf8

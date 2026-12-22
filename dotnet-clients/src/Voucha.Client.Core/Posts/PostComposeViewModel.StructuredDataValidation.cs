@@ -5,12 +5,6 @@ namespace Voucha.Client.Core.Posts;
 
 public sealed partial class PostComposeViewModel
 {
-  private static readonly HashSet<string> CreditCardResults =
-      ["approved", "denied", "pending", "counter_offer", "retention_offer", "sign_up_bonus", "offer"];
-
-  private static readonly HashSet<string> BankAccountResults =
-      ["approved", "denied", "sign_up_bonus", "offer"];
-
   private static readonly HashSet<string> CreditScoreRanges =
       ["300-579", "580-669", "670-739", "740-799", "800-850"];
 
@@ -35,33 +29,33 @@ public sealed partial class PostComposeViewModel
     if (!TryParseStructuredData(out var parsed) || parsed is null) return false;
     var data = parsed.Value;
     if (data.ValueKind != JsonValueKind.Object) return false;
-    var vertical = TrimmedText.NonEmpty(DataPointVertical);
-    return vertical switch
+    if (!HasValidTopicIds(data) || data.TryGetProperty("vertical", out _) ||
+        data.TryGetProperty("schema_version", out _) ||
+        !data.TryGetProperty("application_date", out var date) || date.ValueKind != JsonValueKind.String ||
+        !DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var day) ||
+        !data.TryGetProperty("attempt", out var attempt) || attempt.ValueKind != JsonValueKind.String ||
+        !data.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.String)
+      return false;
+    if (data.TryGetProperty("occurred_precision", out _) &&
+        !(HasStringValue(data, "occurred_precision", "day") ||
+          (day.Day == 1 && HasStringValue(data, "occurred_precision", "month")))) return false;
+    if (data.TryGetProperty("credit_score_range", out _) &&
+        !HasAllowedStringValue(data, "credit_score_range", CreditScoreRanges)) return false;
+
+    var template = TrimmedText.NonEmpty(ExperienceTemplateKey);
+    if (template is not ("credit_card" or "bank_account")) return false;
+    var outcome = result.GetString();
+    return attempt.GetString() switch
     {
-      "credit_card" => HasValidCreditCardData(data),
-      "bank_account" => HasValidBankAccountData(data),
+      "apply" => outcome is "approved" or "pending" or "denied" ||
+          (template == "credit_card" && outcome == "counter_offer"),
+      "credit_limit_increase" when template == "credit_card" => outcome is "approved" or "pending" or "denied",
+      "retention_call" when template == "credit_card" => outcome is "offer" or "pending" or "denied" or "retention_offer",
+      "sign_up_bonus" => outcome is "offer" or "pending" or "denied" or "sign_up_bonus",
       _ => false,
     };
   }
-
-  private static bool HasValidCreditCardData(JsonElement data) =>
-      HasStringValue(data, "vertical", "credit_card") &&
-      HasSchemaVersion(data) &&
-      HasValidTopicIds(data) &&
-      HasAllowedStringValue(data, "result", CreditCardResults) &&
-      HasAllowedStringValue(data, "credit_score_range", CreditScoreRanges);
-
-  private static bool HasValidBankAccountData(JsonElement data) =>
-      HasStringValue(data, "vertical", "bank_account") &&
-      HasSchemaVersion(data) &&
-      HasValidTopicIds(data) &&
-      HasAllowedStringValue(data, "result", BankAccountResults);
-
-  private static bool HasSchemaVersion(JsonElement data) =>
-      data.TryGetProperty("schema_version", out var property) &&
-      property.ValueKind == JsonValueKind.Number &&
-      property.TryGetInt32(out var value) &&
-      value == 1;
 
   private static bool HasValidTopicIds(JsonElement data)
   {

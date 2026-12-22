@@ -5,13 +5,23 @@ import XCTest
 final class TopicViewerMetricsTests: XCTestCase {
     private struct Response: Decodable { let topicMetrics: TopicViewerMetrics }
 
-    func testCanonicalViewerBoundsRemainIndependent() throws {
-        for (fixture, expected) in [
-            ("web.topics.show.viewer-lower-bound", [true, false, false]),
-            ("web.topics.show.viewer-review-data-lower-bound", [false, true, true])
+    func testViewerBoundsRemainIndependent() throws {
+        for (discussions, expected) in [
+            (true, [true, false, false]),
+            (false, [false, true, true])
         ] {
-            let response = try makeVouchaDecoder().decode(Response.self, from: ApiFixtureLoader.data(fixture))
-            let keys = ["discussions", "reviews", "data-points"]
+            var payload = try XCTUnwrap(JSONSerialization.jsonObject(
+                with: ApiFixtureLoader.data("web.topics.show.default")
+            ) as? [String: Any])
+            payload["topic_metrics"] = [
+                "count": ["discussions": 0, "reviews": 0, "experiences": 0],
+                "viewer_count_capped": [
+                    "discussions": discussions, "reviews": !discussions, "experiences": !discussions
+                ]
+            ] as [String: Any]
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            let response = try makeVouchaDecoder().decode(Response.self, from: data)
+            let keys = ["discussions", "reviews", "experiences"]
             XCTAssertEqual(keys.map { response.topicMetrics.visibleCount($0) }, [0, 0, 0])
             XCTAssertEqual(keys.map { response.topicMetrics.isVisibleCountCapped($0) }, expected)
             XCTAssertEqual(response.topicMetrics.visiblePostsCount, 0)
@@ -26,7 +36,7 @@ final class TopicViewerMetricsTests: XCTestCase {
         """#.utf8))
         XCTAssertEqual(metrics.visibleCount("discussions"), 999)
         XCTAssertEqual(metrics.visibleCount("reviews"), 3)
-        XCTAssertEqual(metrics.visibleCount("data-points"), 0)
+        XCTAssertEqual(metrics.visibleCount("experiences"), 0)
         XCTAssertTrue(metrics.isVisibleCountCapped("discussions"))
         XCTAssertTrue(metrics.isVisibleCountCapped("reviews"))
     }
@@ -39,14 +49,14 @@ final class TopicViewerMetricsTests: XCTestCase {
         XCTAssertTrue(metrics.isVisibleCountCapped("discussions"))
         XCTAssertEqual(metrics.visibleCount("reviews"), 5)
         XCTAssertFalse(metrics.isVisibleCountCapped("reviews"))
-        XCTAssertFalse(metrics.isVisibleCountCapped("data-points"))
+        XCTAssertFalse(metrics.isVisibleCountCapped("experiences"))
     }
 
     func testAggregatePostsUsesSumComparisonAndAllCategoryCaps() throws {
         for (viewer, capped) in [(4, false), (9, true)] {
             let metrics = try makeVouchaDecoder().decode(TopicViewerMetrics.self, from: Data("""
-            {"count":{"discussions":2,"reviews":5,"data-points":1},
-            "viewer_count":{"discussions":\(viewer),"reviews":0,"data-points":0}}
+            {"count":{"discussions":2,"reviews":5,"experiences":1},
+            "viewer_count":{"discussions":\(viewer),"reviews":0,"experiences":0}}
             """.utf8))
             XCTAssertEqual(metrics.visiblePostsCount, 8)
             XCTAssertEqual(metrics.isVisiblePostsCountCapped, capped)

@@ -13,7 +13,7 @@ public sealed class NotificationPostRenderTests
   [Theory]
   [InlineData("review", "New review from @alice")]
   [InlineData("discussion", "New discussion from @alice")]
-  [InlineData("data_point", "New data point from @alice")]
+  [InlineData("experience", "New experience from @alice")]
   [InlineData("link", "New link from @alice")]
   [InlineData("poll", "New post from @alice")]
   public void PostNewTitlesFollowPostType(string type, string title)
@@ -32,7 +32,7 @@ public sealed class NotificationPostRenderTests
   [Theory]
   [InlineData("review", "@bob sent you a review")]
   [InlineData("discussion", "@bob sent you a discussion")]
-  [InlineData("data_point", "@bob sent you a data point")]
+  [InlineData("experience", "@bob sent you an experience")]
   [InlineData("link", "@bob sent you a link")]
   [InlineData("other", "@bob sent you a post")]
   public void PostManualSendNamesTheSender(string type, string title)

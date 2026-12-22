@@ -80,22 +80,29 @@ final class NativePostComposeViewModelTests: XCTestCase {
         assertState(viewModel.state, .loaded)
     }
 
-    func testDataPointPublishSendsStructuredDataAndClearsFields() async throws {
+    private static let experienceJSON = """
+    {
+        "topic_ids": ["11111111-1111-4111-8111-111111111111"],
+        "attempt": "apply", "result": "approved", "application_date": "2026-03-01"
+    }
+    """
+
+    func testExperiencePublishSendsStructuredDataAndClearsFields() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/posts"] = (makePostEnvelope(id: "post-4"), 201)
         let viewModel = try NativePostComposeViewModel(client: makeClient())
-        viewModel.postType = .dataPoint
-        viewModel.title = "Native data point"
-        viewModel.bodyText = "Data point body"
-        viewModel.dataPointVertical = .creditCard
-        viewModel.dataPointStructuredDataJSON =
-            #"{"vertical":"credit_card","schema_version":1,"topic_ids":["topic-1"],"result":"approved"}"#
+        viewModel.postType = .experience
+        viewModel.title = "Native experience"
+        viewModel.bodyText = "Experience body"
+        viewModel.experienceTemplateKey = .creditCard
+        viewModel.experienceStructuredDataJSON =
+            Self.experienceJSON
         viewModel.turnstileToken = "turnstile-token"
 
         await viewModel.publish()
 
         XCTAssertEqual(viewModel.publishedPostId, "post-4")
-        XCTAssertNil(viewModel.dataPointVertical)
-        XCTAssertEqual(viewModel.dataPointStructuredDataJSON, "")
+        XCTAssertNil(viewModel.experienceTemplateKey)
+        XCTAssertEqual(viewModel.experienceStructuredDataJSON, "")
         assertState(viewModel.state, .loaded)
     }
 
@@ -120,23 +127,23 @@ final class NativePostComposeViewModelTests: XCTestCase {
         review.bodyText = "Review body"
         review.reviewTopicRatings = [.init(topicId: "topic-1", rating: 4)]
 
-        let dataPoint = try NativePostComposeViewModel(client: makeClient(), communityIdOrSlug: "voucha")
-        dataPoint.postType = .dataPoint
-        dataPoint.title = "Community data point"
-        dataPoint.bodyText = "Data point body"
-        dataPoint.dataPointVertical = .creditCard
-        dataPoint.dataPointStructuredDataJSON = #"{"score":0.9}"#
+        let experience = try NativePostComposeViewModel(client: makeClient(), communityIdOrSlug: "voucha")
+        experience.postType = .experience
+        experience.title = "Community experience"
+        experience.bodyText = "Experience body"
+        experience.experienceTemplateKey = .creditCard
+        experience.experienceStructuredDataJSON = Self.experienceJSON
 
         let reviewEndpoint = review.makeCreateEndpoint(turnstileToken: "turnstile", idempotencyKey: "review-key")
-        let dataPointEndpoint = dataPoint.makeCreateEndpoint(
+        let experienceEndpoint = experience.makeCreateEndpoint(
             turnstileToken: "turnstile",
-            idempotencyKey: "data-point-key"
+            idempotencyKey: "experience-key"
         )
 
         XCTAssertEqual(reviewEndpoint.path, "/api/v1/communities/voucha/posts")
-        XCTAssertEqual(dataPointEndpoint.path, "/api/v1/communities/voucha/posts")
+        XCTAssertEqual(experienceEndpoint.path, "/api/v1/communities/voucha/posts")
         XCTAssertEqual(reviewEndpoint.headers["Idempotency-Key"], "review-key")
-        XCTAssertEqual(dataPointEndpoint.headers["Idempotency-Key"], "data-point-key")
+        XCTAssertEqual(experienceEndpoint.headers["Idempotency-Key"], "experience-key")
 
         let reviewBody = try endpointBody(reviewEndpoint)
         XCTAssertEqual(reviewBody["post_type"] as? String, "review")
@@ -144,14 +151,14 @@ final class NativePostComposeViewModelTests: XCTestCase {
         XCTAssertEqual(reviewRatings?.first?["topic_id"] as? String, "topic-1")
         XCTAssertEqual(reviewRatings?.first?["rating"] as? Int, 4)
         XCTAssertNil(reviewBody["url"])
-        XCTAssertNil(reviewBody["data_point_vertical"])
+        XCTAssertNil(reviewBody["experience_template_key"])
 
-        let dataPointBody = try endpointBody(dataPointEndpoint)
-        XCTAssertEqual(dataPointBody["post_type"] as? String, "data_point")
-        XCTAssertEqual(dataPointBody["data_point_vertical"] as? String, "credit_card")
-        XCTAssertEqual((dataPointBody["structured_data"] as? [String: Double])?["score"], 0.9)
-        XCTAssertNil(dataPointBody["url"])
-        XCTAssertNil(dataPointBody["review_topic_ratings"])
+        let experienceBody = try endpointBody(experienceEndpoint)
+        XCTAssertEqual(experienceBody["post_type"] as? String, "experience")
+        XCTAssertEqual(experienceBody["experience_template_key"] as? String, "credit_card")
+        XCTAssertEqual((experienceBody["structured_data"] as? [String: Any])?["attempt"] as? String, "apply")
+        XCTAssertNil(experienceBody["url"])
+        XCTAssertNil(experienceBody["review_topic_ratings"])
     }
 
     func testNoClientPublishSavesDraftWithoutNetwork() async {
@@ -227,9 +234,9 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.reviewTopicRatings = [.init(topicId: "topic-1", rating: 5)]
         XCTAssertTrue(viewModel.canSubmit)
 
-        viewModel.postType = .dataPoint
-        viewModel.dataPointVertical = .creditCard
-        viewModel.dataPointStructuredDataJSON = #"{"score":0.9}"#
+        viewModel.postType = .experience
+        viewModel.experienceTemplateKey = .creditCard
+        viewModel.experienceStructuredDataJSON = Self.experienceJSON
         XCTAssertTrue(viewModel.canSubmit)
 
         viewModel.postType = .story
@@ -238,12 +245,12 @@ final class NativePostComposeViewModelTests: XCTestCase {
 
     func testAvailablePostTypesRespectAdminAndCommunityPolicy() throws {
         let global = try NativePostComposeViewModel(client: makeClient())
-        XCTAssertEqual(global.availablePostTypes, [.discussion, .review, .dataPoint, .link])
+        XCTAssertEqual(global.availablePostTypes, [.discussion, .review, .experience, .link])
 
         let admin = try NativePostComposeViewModel(client: makeClient(), isAdministrator: true)
         XCTAssertEqual(
             admin.availablePostTypes,
-            [.discussion, .review, .dataPoint, .link, .article, .blogPost]
+            [.discussion, .review, .experience, .link, .article, .blogPost]
         )
 
         let community = try NativePostComposeViewModel(
@@ -251,7 +258,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
             communityIdOrSlug: "community-1",
             isAdministrator: true
         )
-        XCTAssertEqual(community.availablePostTypes, [.discussion, .review, .dataPoint])
+        XCTAssertEqual(community.availablePostTypes, [.discussion, .review, .experience])
 
         let emptyCommunity = try NativePostComposeViewModel(
             client: makeClient(),
@@ -260,7 +267,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         )
         XCTAssertEqual(
             emptyCommunity.availablePostTypes,
-            [.discussion, .review, .dataPoint, .link, .article, .blogPost]
+            [.discussion, .review, .experience, .link, .article, .blogPost]
         )
     }
 
@@ -330,10 +337,10 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.saveDraft()
         XCTAssertEqual(viewModel.drafts.first, verbatimRow(icon: "star", title: "Saved review", detail: "1 rating"))
 
-        viewModel.postType = .dataPoint
+        viewModel.postType = .experience
         viewModel.title = "Saved data"
-        viewModel.dataPointVertical = .creditCard
-        viewModel.dataPointStructuredDataJSON = #"{"score":1}"#
+        viewModel.experienceTemplateKey = .creditCard
+        viewModel.experienceStructuredDataJSON = Self.experienceJSON
         viewModel.saveDraft()
         XCTAssertEqual(
             viewModel.drafts.first,

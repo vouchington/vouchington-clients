@@ -185,28 +185,6 @@ public sealed class ReportIntegrityReconciliationPageTests
     public Task<ReportAbusePenaltyResponse> RevokeReportPenaltyAsync(
         string penaltyId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
-    public Task<VoteIntegrityFlagsResponse> FetchVoteFlagsAsync(
-        IntegrityFlagStatus status, string? after = null, int limit = 25,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<VoteIntegrityFlagResponse> ResolveVoteFlagAsync(
-        string flagId, VoteIntegrityResolution resolution,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<VoteIntegrityFlagResponse> FetchVoteFlagAsync(
-        string flagId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-    public Task<VoteIntegrityPenaltyApplicationResponse> ApplyVoteRingPenaltyAsync(
-        string flagId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-    public Task<VoteIntegrityPenaltiesResponse> FetchVotePenaltiesAsync(
-        IntegrityPenaltyStatus status, string? after = null, int limit = 25,
-        string? sourceFlagId = null, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-    public Task<VoteWeightPenaltyResponse> FetchVotePenaltyAsync(
-        string penaltyId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-    public Task<VoteWeightPenaltyResponse> RevokeVotePenaltyAsync(
-        string penaltyId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
 
     private static ReportIntegrityFlag Flag() => new(
         "flag-1", "post-1", null, null, null, "mass_report_suspected", 5, 0.6,

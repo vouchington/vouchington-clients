@@ -13,6 +13,63 @@ public sealed class IntegrityPenaltyViewModelTests
   private static readonly NavigationViewer Admin = new(true, ["administrator"]);
 
   [Fact]
+  public async Task AmbiguousRevocationReloadsExactRowBeforeUnlocking()
+  {
+    var active = ReportPenalty("p1");
+    var revoked = active with { RevokedAt = DateTimeOffset.Parse("2026-06-02T12:00:00Z"), RevokedById = "admin" };
+    var reloads = 0;
+    var service = new ModerationIntegrityTestService
+    {
+      FetchReportPenalties = (_, _, _) => Task.FromResult(ReportPage([active])),
+      RevokeReportPenalty = (_, _) => Task.FromException<ReportAbusePenaltyResponse>(
+          new VouchaApiException("uncertain", null, HttpStatusCode.InternalServerError)),
+      FetchReportPenalty = (id, _) =>
+      {
+        Assert.Equal(active.Id, id);
+        reloads++;
+        return Task.FromResult(new ReportAbusePenaltyResponse(revoked));
+      },
+    };
+    var viewModel = new ReportIntegrityPenaltyViewModel(service, Admin);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
+
+    Assert.Equal(1, reloads);
+    Assert.Empty(viewModel.Items);
+    Assert.False(viewModel.IsActionInFlight("p1"));
+    Assert.False(viewModel.NeedsReconciliation("p1"));
+  }
+
+  [Fact]
+  public async Task DecodeFailureRetainsRevokeLockAndPreventsDuplicateDelete()
+  {
+    var revokes = 0;
+    var active = ReportPenalty("p1");
+    var service = new ModerationIntegrityTestService
+    {
+      FetchReportPenalties = (_, _, _) => Task.FromResult(ReportPage([active])),
+      RevokeReportPenalty = (_, _) =>
+      {
+        revokes++;
+        return Task.FromException<ReportAbusePenaltyResponse>(
+            new System.Text.Json.JsonException("invalid success body"));
+      },
+      FetchReportPenalty = (_, _) => Task.FromException<ReportAbusePenaltyResponse>(
+          new HttpRequestException("reload failed")),
+    };
+    var viewModel = new ReportIntegrityPenaltyViewModel(service, Admin);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
+    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
+
+    Assert.Equal(1, revokes);
+    Assert.True(viewModel.NeedsReconciliation("p1"));
+    Assert.False(viewModel.CanRevoke("p1"));
+  }
+
+  [Fact]
   public async Task ReportLedgerForwardsCursorDeduplicatesAndPreservesRowsOnRetry()
   {
     var continuationFails = true;
@@ -64,62 +121,6 @@ public sealed class IntegrityPenaltyViewModelTests
     Assert.Equal("admin", viewModel.Items.Single().RevokedById);
   }
 
-  [Fact]
-  public async Task AmbiguousRevocationReloadsExactRowBeforeUnlocking()
-  {
-    var active = VotePenalty("p1");
-    var revoked = active with { RevokedAt = DateTimeOffset.UtcNow, RevokedById = "admin" };
-    var reloads = 0;
-    var service = new ModerationIntegrityTestService
-    {
-      FetchVotePenalties = (_, _, _, _) => Task.FromResult(VotePage([active])),
-      RevokeVotePenalty = (_, _) => Task.FromException<VoteWeightPenaltyResponse>(
-          new VouchaApiException("uncertain", null, HttpStatusCode.InternalServerError)),
-      FetchVotePenalty = (_, _) =>
-      {
-        reloads++;
-        return Task.FromResult(new VoteWeightPenaltyResponse(revoked));
-      },
-    };
-    var viewModel = new VoteIntegrityPenaltyViewModel(service, Admin);
-    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
-
-    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
-
-    Assert.Equal(1, reloads);
-    Assert.Empty(viewModel.Items);
-    Assert.False(viewModel.IsActionInFlight("p1"));
-    Assert.False(viewModel.NeedsReconciliation("p1"));
-  }
-
-  [Fact]
-  public async Task DecodeFailureRetainsRevokeLockAndPreventsDuplicateDelete()
-  {
-    var revokes = 0;
-    var active = VotePenalty("p1");
-    var service = new ModerationIntegrityTestService
-    {
-      FetchVotePenalties = (_, _, _, _) => Task.FromResult(VotePage([active])),
-      RevokeVotePenalty = (_, _) =>
-      {
-        revokes++;
-        return Task.FromException<VoteWeightPenaltyResponse>(
-            new System.Text.Json.JsonException("invalid success body"));
-      },
-      FetchVotePenalty = (_, _) => Task.FromException<VoteWeightPenaltyResponse>(
-          new HttpRequestException("reload failed")),
-    };
-    var viewModel = new VoteIntegrityPenaltyViewModel(service, Admin);
-    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
-
-    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
-    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
-
-    Assert.Equal(1, revokes);
-    Assert.True(viewModel.NeedsReconciliation("p1"));
-    Assert.False(viewModel.CanRevoke("p1"));
-  }
-
   [Theory]
   [InlineData(false, null)]
   [InlineData(true, "moderator")]
@@ -150,24 +151,24 @@ public sealed class IntegrityPenaltyViewModelTests
     await unauthorized.LoadAsync(TestContext.Current.CancellationToken);
     Assert.Contains("administrators", unauthorized.ErrorMessage, StringComparison.Ordinal);
 
-    var voteService = new ModerationIntegrityTestService
+    var reportService = new ModerationIntegrityTestService
     {
-      FetchVotePenalties = (_, _, _, _) => Task.FromResult(VotePage([VotePenalty("p1")])),
-      RevokeVotePenalty = (_, _) => Task.FromException<VoteWeightPenaltyResponse>(
+      FetchReportPenalties = (_, _, _) => Task.FromResult(ReportPage([ReportPenalty("p1")])),
+      RevokeReportPenalty = (_, _) => Task.FromException<ReportAbusePenaltyResponse>(
           new HttpRequestException("uncertain")),
-      FetchVotePenalty = (_, _) => Task.FromException<VoteWeightPenaltyResponse>(
+      FetchReportPenalty = (_, _) => Task.FromException<ReportAbusePenaltyResponse>(
           new HttpRequestException("reload failed")),
     };
-    using var vote = new VoteIntegrityPenaltyViewModel(
-        voteService, Admin, localization, controller);
-    await vote.LoadAsync(TestContext.Current.CancellationToken);
-    await vote.RevokeAsync("p1", TestContext.Current.CancellationToken);
-    Assert.Equal("The result could not be reloaded. Try again.", vote.ActionError("p1"));
+    using var report = new ReportIntegrityPenaltyViewModel(
+        reportService, Admin, localization, controller);
+    await report.LoadAsync(TestContext.Current.CancellationToken);
+    await report.RevokeAsync("p1", TestContext.Current.CancellationToken);
+    Assert.Equal("The result could not be reloaded. Try again.", report.ActionError("p1"));
 
     controller.ApplySavedLocale("fr");
 
     Assert.Contains("administrateurs", unauthorized.ErrorMessage, StringComparison.Ordinal);
-    Assert.Equal("Impossible de recharger le résultat. Réessayez.", vote.ActionError("p1"));
+    Assert.Equal("Impossible de recharger le résultat. Réessayez.", report.ActionError("p1"));
   }
 
   [Fact]
@@ -229,16 +230,8 @@ public sealed class IntegrityPenaltyViewModelTests
       id, "user-1", "mass_report_campaign", "flag-1", "admin-1", null, null,
       DateTimeOffset.Parse("2026-06-01T12:00:00Z"), DateTimeOffset.Parse("2026-06-01T12:00:00Z"));
 
-  private static VoteWeightPenalty VotePenalty(string id) => new(
-      id, "user-1", 0.2, "voting_ring", "flag-1", "admin-1", null, null,
-      DateTimeOffset.Parse("2026-06-01T12:00:00Z"));
-
   private static ReportIntegrityPenaltiesResponse ReportPage(
       IReadOnlyList<ReportAbusePenalty> rows, string? cursor = null, bool more = false) =>
       new(rows, new PageInfo(cursor, more, rows.FirstOrDefault()?.Id));
-
-  private static VoteIntegrityPenaltiesResponse VotePage(
-      IReadOnlyList<VoteWeightPenalty> rows, string? cursor = null, bool more = false) =>
-      new(rows, new PageInfo(cursor, more, rows.FirstOrDefault()?.Id), new("flag", null));
 
 }

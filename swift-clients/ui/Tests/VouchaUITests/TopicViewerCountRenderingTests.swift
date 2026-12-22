@@ -5,14 +5,24 @@ import XCTest
 
 @MainActor
 final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase {
-    func testCanonicalBoundsRenderIndependentNavigableCategoryCounts() async throws {
-        for (fixture, expected) in [
-            ("web.topics.show.viewer-lower-bound", ["0+", "0", "0"]),
-            ("web.topics.show.viewer-review-data-lower-bound", ["0+", "0+", "0+"])
+    func testBoundsRenderIndependentNavigableCategoryCounts() async throws {
+        for (discussions, expected) in [
+            (true, ["0+", "0", "0"]),
+            (false, ["0+", "0+", "0+"])
         ] {
-            let model = try await loadTopic(ApiFixtureLoader.data(fixture))
+            var payload = try XCTUnwrap(JSONSerialization.jsonObject(
+                with: ApiFixtureLoader.data("web.topics.show.default")
+            ) as? [String: Any])
+            payload["topic_metrics"] = [
+                "count": ["discussions": 0, "reviews": 0, "experiences": 0],
+                "viewer_count_capped": [
+                    "discussions": discussions, "reviews": !discussions, "experiences": !discussions
+                ]
+            ] as [String: Any]
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            let model = try await loadTopic(data)
             let rows = model.rows.filter { $0.targetPath != nil }
-            XCTAssertEqual(rows.map(\.title), ["Posts", "Reviews", "Data points"])
+            XCTAssertEqual(rows.map(\.title), ["Posts", "Reviews", "Experiences"])
             XCTAssertEqual(rows.map(\.detail), expected)
             var navigated: [String] = []
             let surface = NativeRowsSurface(rows: rows, state: model.state, retry: nil) { navigated.append($0) }
@@ -26,19 +36,19 @@ final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase 
             XCTAssertEqual(navigated, [
                 "/topic/test-topic/posts",
                 "/topic/test-topic/reviews",
-                "/topic/test-topic/data-points"
+                "/topic/test-topic/experiences"
             ])
         }
     }
 
     func testPublicCountsAndEachIndependentBoundReachRenderedRows() async throws {
         var payload = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: ApiFixtureLoader.data("web.topics.show.viewer-lower-bound")
+            with: ApiFixtureLoader.data("web.topics.show.default")
         ) as? [String: Any])
         payload["topic_metrics"] = [
-            "count": ["discussions": 2, "reviews": 5, "data-points": 0],
-            "viewer_count": ["discussions": 3, "reviews": 1, "data-points": 0],
-            "count_capped": ["data-points": true]
+            "count": ["discussions": 2, "reviews": 5, "experiences": 0],
+            "viewer_count": ["discussions": 3, "reviews": 1, "experiences": 0],
+            "count_capped": ["experiences": true]
         ]
         let model = try await loadTopic(JSONSerialization.data(withJSONObject: payload))
         let rows = model.rows.filter { $0.targetPath != nil }

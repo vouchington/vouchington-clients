@@ -4,7 +4,7 @@ extension IntegrityPenaltyLedgerViewModel {
         guard mutatingPenaltyIds.insert(penalty.id).inserted else { return }
         mutationErrors[penalty.id] = nil
         do {
-            try await confirm(service.revoke(domain: domain, id: penalty.id))
+            try await confirm(service.revoke(id: penalty.id))
             mutatingPenaltyIds.remove(penalty.id)
         } catch {
             guard integrityMutationIsAmbiguous(error) else {
@@ -25,7 +25,7 @@ extension IntegrityPenaltyLedgerViewModel {
               let service else { return }
         defer { reconcilingPenaltyIds.remove(penaltyId) }
         do {
-            try await confirm(service.penalty(domain: domain, id: penaltyId))
+            try await confirm(service.penalty(id: penaltyId))
             reconciliationRequiredIds.remove(penaltyId)
             mutationErrors[penaltyId] = nil
         } catch {

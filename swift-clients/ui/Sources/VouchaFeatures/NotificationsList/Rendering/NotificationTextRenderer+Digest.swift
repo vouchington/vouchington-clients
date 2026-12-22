@@ -41,7 +41,7 @@ extension NotificationTextRenderer {
             "total": total,
             "discussions": params.number("discussions"),
             "reviews": params.number("reviews"),
-            "dataPoints": params.number("data_points"),
+            "experiences": params.number("experiences"),
             "comments": params.number("comments"),
             "active": active,
             "rate": total == 0 ? 0 : (active * 100 / total).rounded(),

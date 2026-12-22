@@ -50,13 +50,18 @@ public sealed record PsqlMigrationsResponse(IReadOnlyList<string> Applied, IRead
 public sealed record PartitionInfo(
     string Name,
     [property: JsonPropertyName("size_bytes")] long SizeBytes,
-    [property: JsonPropertyName("drop_refusal")] string? DropRefusal = null);
+    [property: JsonPropertyName("drop_refusal")] string? DropRefusal = null,
+    [property: JsonPropertyName("bound")] string? Bound = null);
 
 public sealed record PartitionTable(
     string Name,
     [property: JsonPropertyName("partition_count")] int PartitionCount,
     [property: JsonPropertyName("total_size_bytes")] long TotalSizeBytes,
-    IReadOnlyList<PartitionInfo> Partitions);
+    IReadOnlyList<PartitionInfo> Partitions,
+    [property: JsonPropertyName("estimated_rows")] long? EstimatedRows = null,
+    [property: JsonPropertyName("high_water_rows")] long? HighWaterRows = null,
+    [property: JsonPropertyName("minimum_split_rows")] long? MinimumSplitRows = null,
+    [property: JsonPropertyName("split_operator")] string? SplitOperator = null);
 
 public sealed record PartitionStatusResponse(IReadOnlyList<PartitionTable> Tables);
 

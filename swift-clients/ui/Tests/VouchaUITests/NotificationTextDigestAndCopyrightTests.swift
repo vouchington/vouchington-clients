@@ -6,7 +6,7 @@ final class NotificationTextDigestTests: XCTestCase {
 
     private let params: [String: Any] = [
         "community_count": 1, "joins": 2, "departures": 5, "total_members": 10, "active_posters": 3,
-        "discussions": 4, "reviews": 5, "data_points": 6, "comments": 7, "moderation_workload": 8,
+        "discussions": 4, "reviews": 5, "experiences": 6, "comments": 7, "moderation_workload": 8,
         "top_discussion_replies": 9
     ]
 
@@ -16,7 +16,7 @@ final class NotificationTextDigestTests: XCTestCase {
         XCTAssertEqual(
             rendered.body,
             "1 community: 2 joined, 5 departed (net -3); 10 total members; 4 discussions, 5 reviews, " +
-                "6 data points, 7 comments; 3 active members (30%); 8 items awaiting moderation."
+                "6 experiences, 7 comments; 3 active members (30%); 8 items awaiting moderation."
         )
     }
 
@@ -36,7 +36,7 @@ final class NotificationTextDigestTests: XCTestCase {
         XCTAssertEqual(
             bare.body,
             "0 communities: 0 joined, 0 departed (net 0); 0 total members; 0 discussions, 0 reviews, " +
-                "0 data points, 0 comments; 0 active members (0%); 0 items awaiting moderation."
+                "0 experiences, 0 comments; 0 active members (0%); 0 items awaiting moderation."
         )
     }
 

@@ -108,7 +108,6 @@ public sealed class CommunityAdministrationApiModelCoverageTests
         null,
         "raid",
         "community_restriction");
-    var suggestion = new RaidModeSuggestion(true, 4, createdAt);
     var modlogAction = new ModeratorActionView(
         Id: "action-1",
         CommunityId: "community-1",
@@ -133,8 +132,7 @@ public sealed class CommunityAdministrationApiModelCoverageTests
     var restrictions = new CommunityRestrictionsResponse(
         [reference],
         pageInfo,
-        new Dictionary<string, CommunityRestriction> { [restriction.Id] = restriction },
-        suggestion);
+        new Dictionary<string, CommunityRestriction> { [restriction.Id] = restriction });
     var activated = new ActivateCommunityRestrictionsResponse(new Dictionary<string, CommunityRestriction> { [restriction.Id] = restriction });
     var modlog = new ModlogResponse([reference], pageInfo, new Dictionary<string, ModeratorActionView> { [modlogAction.Id] = modlogAction }, new Dictionary<string, PublicUser>());
     var moderatorVacation = new ModeratorVacationResponse(vacation);
@@ -188,9 +186,6 @@ public sealed class CommunityAdministrationApiModelCoverageTests
     Assert.Equal(updatedAt, restrictions.CommunityRestrictions["restriction-1"].UpdatedAt);
     Assert.Equal("raid", restrictions.CommunityRestrictions["restriction-1"].Reason);
     Assert.Equal("community_restriction", restrictions.CommunityRestrictions["restriction-1"].EntityType);
-    Assert.True(restrictions.RaidModeSuggestion!.VelocitySpike);
-    Assert.Equal(4, restrictions.RaidModeSuggestion.FlagCount);
-    Assert.Equal(createdAt, restrictions.RaidModeSuggestion.LatestFlaggedAt);
     Assert.Equal("invite_only", activated.CommunityRestrictions["restriction-1"].RestrictionType);
     Assert.Equal("action-1", modlog.ModeratorActions["action-1"].Id);
     Assert.Equal("community-1", modlog.ModeratorActions["action-1"].CommunityId);

@@ -13,8 +13,8 @@ struct NativePostTypeSpecificFields: View {
         switch viewModel.postType {
         case .review:
             reviewFields
-        case .dataPoint:
-            dataPointFields
+        case .experience:
+            experienceFields
         default:
             EmptyView()
         }
@@ -82,23 +82,24 @@ struct NativePostTypeSpecificFields: View {
         viewModel.removeReviewTopicRating(at: index)
     }
 
-    private var dataPointFields: some View {
+    private var experienceFields: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Picker(UiMessages.string(.nativeSwiftPresentationVertical, locale: nativeUiLocale), selection: Binding(
-                get: { viewModel.dataPointVertical },
-                set: { viewModel.dataPointVertical = $0 }
+                get: { viewModel.experienceTemplateKey },
+                set: { viewModel.experienceTemplateKey = $0 }
             )) {
-                Text(UiMessages.string(.nativeSwiftCommonChoose, locale: nativeUiLocale)).tag(DataPointVertical?.none)
+                Text(UiMessages.string(.nativeSwiftCommonChoose, locale: nativeUiLocale))
+                    .tag(ExperienceTemplateKey?.none)
                 Text(UiMessages.string(.nativeSwiftPostTypeSpecificFieldsCreditCard, locale: nativeUiLocale))
-                    .tag(Optional.some(DataPointVertical.creditCard))
+                    .tag(Optional.some(ExperienceTemplateKey.creditCard))
                 Text(UiMessages.string(.nativeSwiftPostTypeSpecificFieldsBankAccount, locale: nativeUiLocale))
-                    .tag(Optional.some(DataPointVertical.bankAccount))
+                    .tag(Optional.some(ExperienceTemplateKey.bankAccount))
             }
             .pickerStyle(.segmented)
 
             TextEditor(text: Binding(
-                get: { viewModel.dataPointStructuredDataJSON },
-                set: { viewModel.dataPointStructuredDataJSON = $0 }
+                get: { viewModel.experienceStructuredDataJSON },
+                set: { viewModel.experienceStructuredDataJSON = $0 }
             ))
             .frame(minHeight: 96)
             .overlay(

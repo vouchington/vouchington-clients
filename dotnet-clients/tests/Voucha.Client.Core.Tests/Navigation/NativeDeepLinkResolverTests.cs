@@ -127,7 +127,7 @@ public sealed class NativeDeepLinkResolverTests
   public void ResolveRejectsAdminOnlyModerationRoutesForModerators()
   {
     var resolution = NativeDeepLinkResolver.Resolve(
-        "voucha://vote-integrity/flags",
+        "voucha://report-integrity/flags",
         new NavigationViewer(true, ["moderator"]));
 
     Assert.Equal(NativeRouteDestinationId.ModerationIntegrity, resolution.DestinationId);
@@ -150,7 +150,6 @@ public sealed class NativeDeepLinkResolverTests
 
   [Theory]
   [InlineData("voucha://report-integrity/flags")]
-  [InlineData("voucha://vote-integrity/flags")]
   public void ResolveAllowsIntegrityRoutesForAdministrators(string url)
   {
     var resolution = NativeDeepLinkResolver.Resolve(
@@ -165,7 +164,7 @@ public sealed class NativeDeepLinkResolverTests
   public void ResolveRejectsIntegrityRoutesForAnonymousUsers()
   {
     var resolution = NativeDeepLinkResolver.Resolve(
-        "voucha://vote-integrity/flags",
+        "voucha://report-integrity/flags",
         NavigationViewer.Anonymous);
 
     Assert.False(resolution.CanNavigate);

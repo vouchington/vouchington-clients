@@ -17,7 +17,6 @@ enum IntegrityLedgerError: Equatable {
     case loadFailed
     case loadMoreFailed
     case reportUnavailable
-    case scopeUnavailable
     case revokeFailed
     case resultUncertain
     case reconciliationFailed
@@ -28,7 +27,6 @@ enum IntegrityLedgerError: Equatable {
 final class IntegrityPenaltyLedgerViewModel {
     let service: (any IntegrityPenaltyServicing)?
     let viewerTier: IntegrityViewerTier
-    let domain: IntegrityDomain
 
     var penalties: [IntegrityPenaltyRow] = []
     var selectedStatus: IntegrityPenaltyStatusFilter = .active
@@ -47,12 +45,10 @@ final class IntegrityPenaltyLedgerViewModel {
 
     init(
         service: (any IntegrityPenaltyServicing)?,
-        viewerTier: IntegrityViewerTier,
-        domain: IntegrityDomain
+        viewerTier: IntegrityViewerTier
     ) {
         self.service = service
         self.viewerTier = viewerTier
-        self.domain = domain
     }
 
     var canAccess: Bool {

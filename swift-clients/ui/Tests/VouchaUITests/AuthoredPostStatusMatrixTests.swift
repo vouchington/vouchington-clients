@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class AuthoredPostStatusMatrixTests: XCTestCase {
     private let supportedTypes = [
-        "discussion", "review", "data_point", "comment", "article",
+        "discussion", "review", "experience", "comment", "article",
         "blog_post", "story", "link", "topic_recommendation"
     ]
 

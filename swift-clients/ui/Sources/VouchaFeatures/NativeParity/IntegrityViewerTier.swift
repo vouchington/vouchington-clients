@@ -48,14 +48,7 @@ enum IntegrityViewerTier: Equatable {
         self == .administrator
     }
 
-    var canApplyVoteRingPenalty: Bool {
-        self == .administrator
-    }
-
-    func canReviewDuePenalties(in domain: IntegrityDomain) -> Bool {
-        switch domain {
-        case .report: canApplyReportAbusePenalty
-        case .vote: canApplyVoteRingPenalty
-        }
+    var canReviewDuePenalties: Bool {
+        canApplyReportAbusePenalty
     }
 }

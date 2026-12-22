@@ -7,6 +7,7 @@ public struct Topic: Codable, Identifiable, Sendable {
     public let slug: String
     public let markdown: String?
     public let topicType: String
+    public var defaultSubpage: String?
     public let aliases: [String]?
     public let allowReviews: Bool?
     public let noindex: Bool?
@@ -91,7 +92,7 @@ public struct Topic: Codable, Identifiable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case id, name, slug, markdown, topicType, aliases, hostnameId, hostname
+        case id, name, slug, markdown, topicType, defaultSubpage, aliases, hostnameId, hostname
         case allowReviews = "shouldAllowReviews"
         case noindex = "isNoindexed"
         case logoImageId, heroImageId, logoImagePlacement, heroImagePlacement
@@ -134,6 +135,7 @@ public struct TopicSearchResult: Codable, Identifiable, Sendable {
 }
 
 public struct TopicSearchResponse: Codable, Sendable {
+    public var countsAreMinimum: Bool?
     public let results: [TopicSearchResult]
     public let pageInfo: Page<TopicSearchResult>.PageInfo
     public let topics: [String: Topic]
@@ -146,6 +148,7 @@ public struct TopicSearchResponse: Codable, Sendable {
     public var markdownToHtml: [String: String]?
 
     enum CodingKeys: String, CodingKey {
+        case countsAreMinimum
         case results
         case pageInfo
         case topics

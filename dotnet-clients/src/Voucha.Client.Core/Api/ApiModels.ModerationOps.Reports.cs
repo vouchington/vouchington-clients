@@ -93,5 +93,4 @@ public sealed record ModerationReportReasonBreakdown(
 
 public sealed record ModerationReportIndicators(
     [property: JsonPropertyName("content_hash_duplicate")] bool ContentHashDuplicate,
-    [property: JsonPropertyName("embeddings_similarity")] bool EmbeddingsSimilarity,
-    [property: JsonPropertyName("velocity_spike")] bool VelocitySpike);
+    [property: JsonPropertyName("embeddings_similarity")] bool EmbeddingsSimilarity);

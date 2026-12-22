@@ -2,6 +2,7 @@ import Foundation
 import VouchaCore
 
 struct APIErrorPayload: Decodable {
+    let grantDetails: MembershipGrantConflict.Details?
     let code: String?
     let cap: Int?
     let userErrorText: String?
@@ -36,6 +37,7 @@ struct APIErrorPayload: Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case details
         case code
         case cap
         case userErrorText
@@ -48,6 +50,8 @@ struct APIErrorPayload: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let nestedError = try? container.decode(APIErrorPayload.self, forKey: .error)
+        grantDetails = (try? container.decode(MembershipGrantConflict.Details.self, forKey: .details))
+            ?? nestedError?.grantDetails
         cap = try? container.decodeIfPresent(Int.self, forKey: .cap)
         code = container.decodeStringIfPresent(forKey: .code) ?? nestedError?.code
         userErrorText = container.decodeStringIfPresent(forKey: .userErrorText)

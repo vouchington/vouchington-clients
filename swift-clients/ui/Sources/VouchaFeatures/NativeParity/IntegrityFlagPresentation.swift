@@ -23,28 +23,6 @@ func reportIntegrityTarget(_ flag: ReportIntegrityFlag) -> IntegrityTarget {
     return .init(id: flag.id, path: nil)
 }
 
-func voteIntegrityTarget(_ flag: VoteIntegrityFlag) -> IntegrityTarget {
-    if let id = flag.postId {
-        return .init(id: id, path: nil)
-    }
-    if let id = flag.topicId {
-        return .init(id: id, path: "/topic/\(id)")
-    }
-    if let id = flag.hostnameId {
-        return .init(id: id, path: "/domain/\(id)")
-    }
-    if let id = flag.rssFeedItemId {
-        return .init(id: id, path: nil)
-    }
-    if let id = flag.entityRelationId {
-        return .init(id: id, path: nil)
-    }
-    if let id = flag.agentModerationId {
-        return .init(id: id, path: nil)
-    }
-    return .init(id: flag.id, path: nil)
-}
-
 func integrityDetails(_ details: [String: DecodedJSONValue], locale: Locale) -> [String] {
     details.keys.sorted().map { "\($0): \(integrityValue(details[$0] ?? .null, locale: locale))" }
 }

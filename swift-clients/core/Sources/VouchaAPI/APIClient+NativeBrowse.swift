@@ -18,13 +18,13 @@ public enum NativeBrowseKind: Sendable {
 public enum NativePostTopicFilter: Sendable {
     case topics(String)
     case reviewTopic(String)
-    case dataPointTopic(String)
+    case experienceTopic(String)
 
     fileprivate var queryItem: URLQueryItem {
         switch self {
         case let .topics(id): .init(name: "topics", value: id)
         case let .reviewTopic(id): .init(name: "review_topic", value: id)
-        case let .dataPointTopic(id): .init(name: "data_point_topic", value: id)
+        case let .experienceTopic(id): .init(name: "experience_topic", value: id)
         }
     }
 }
@@ -35,16 +35,43 @@ public struct NativePostBrowseQuery: Sendable {
     let topic: NativePostTopicFilter?
     let hasHackerNewsReferences: Bool
     let postTypes: String?
+    let experienceTemplateKey: String?
+    let experienceResult: String?
+    let experienceCreditScoreRange: String?
 
     public init(
         sort: String, timeRange: String, topic: NativePostTopicFilter?,
-        hasHackerNewsReferences: Bool, postTypes: String?
+        hasHackerNewsReferences: Bool, postTypes: String?,
+        experienceTemplateKey: String? = nil, experienceResult: String? = nil,
+        experienceCreditScoreRange: String? = nil
     ) {
         self.sort = sort
         self.timeRange = timeRange
         self.topic = topic
         self.hasHackerNewsReferences = hasHackerNewsReferences
         self.postTypes = postTypes
+        self.experienceTemplateKey = experienceTemplateKey
+        self.experienceResult = experienceResult
+        self.experienceCreditScoreRange = experienceCreditScoreRange
+    }
+
+    func queryItems(after: String?) -> [URLQueryItem] {
+        var items: [URLQueryItem] = [
+            .init(name: "limit", value: "10"), .init(name: "sort", value: sort),
+            .init(name: "time_range", value: timeRange)
+        ]
+        if let topic { items.append(topic.queryItem) }
+        if hasHackerNewsReferences { items.append(.init(name: "has_hacker_news_references", value: "true")) }
+        if let postTypes { items.append(.init(name: "post_types", value: postTypes)) }
+        if let experienceTemplateKey {
+            items.append(.init(name: "experience_template_key", value: experienceTemplateKey))
+        }
+        if let experienceResult { items.append(.init(name: "experience_result", value: experienceResult)) }
+        if let experienceCreditScoreRange {
+            items.append(.init(name: "experience_credit_score_range", value: experienceCreditScoreRange))
+        }
+        if let after { items.append(.init(name: "after", value: after)) }
+        return items
     }
 }
 
@@ -88,14 +115,7 @@ public extension APIClient {
     func nativeBrowsePosts<Response: Decodable>(
         _ query: NativePostBrowseQuery, after: String?
     ) async throws -> Response {
-        var items: [URLQueryItem] = [
-            .init(name: "limit", value: "10"), .init(name: "sort", value: query.sort),
-            .init(name: "time_range", value: query.timeRange)
-        ]
-        if let topic = query.topic { items.append(topic.queryItem) }
-        if query.hasHackerNewsReferences { items.append(.init(name: "has_hacker_news_references", value: "true")) }
-        if let postTypes = query.postTypes { items.append(.init(name: "post_types", value: postTypes)) }
-        if let after { items.append(.init(name: "after", value: after)) }
+        let items = query.queryItems(after: after)
         return try await send(Endpoint(.GET, path: "/api/v1/posts", queryItems: items))
     }
 }

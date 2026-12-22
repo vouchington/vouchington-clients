@@ -7,14 +7,14 @@ public static class PostComposeTypes
 {
   public const string Discussion = "discussion";
   public const string Review = "review";
-  public const string DataPoint = "data_point";
+  public const string Experience = "experience";
   public const string Link = "link";
   public const string Article = "article";
   public const string Blog = "blog_post";
 
-  public static readonly string[] CommunityTypes = [Discussion, Review, DataPoint];
-  public static readonly string[] NonAdminTypes = [Discussion, Review, DataPoint, Link];
-  public static readonly string[] AdminTypes = [Discussion, Review, DataPoint, Link, Article, Blog];
+  public static readonly string[] CommunityTypes = [Discussion, Review, Experience];
+  public static readonly string[] NonAdminTypes = [Discussion, Review, Experience, Link];
+  public static readonly string[] AdminTypes = [Discussion, Review, Experience, Link, Article, Blog];
 }
 
 public sealed record PostComposeTopicRatingDraft(string TopicId, int Rating);

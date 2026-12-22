@@ -13,7 +13,6 @@ public struct ModerationReportReasonBreakdown: Codable, Sendable {
 public struct ModerationReportIndicators: Codable, Sendable {
     public let contentHashDuplicate: Bool
     public let embeddingsSimilarity: Bool
-    public let velocitySpike: Bool
 }
 
 public struct StaffModerationReportEntityCluster: Codable, Identifiable, Sendable {

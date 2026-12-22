@@ -12,14 +12,16 @@ public sealed record FetchPostsRequest(
     string? Topics = null,
     string? ReviewTopic = null,
     string? Creator = null,
-    string? DataPointVertical = null,
+    string? ExperienceTemplateKey = null,
     string? Sort = "hot",
     string? After = null,
     int Limit = 25,
     string? SemanticSearchQuery = null,
     string? TimeRange = PostTimeRanges.Last30Days,
     bool? HasHackerNewsReferences = null,
-    string? DataPointTopic = null);
+    string? ExperienceTopic = null,
+    string? ExperienceResult = null,
+    string? ExperienceCreditScoreRange = null);
 
 public sealed record PostResponse(
     [property: JsonPropertyName("post")] Post Post,
@@ -58,7 +60,12 @@ public sealed record TopicResponse(
     [property: JsonPropertyName("topic_parents")] IReadOnlyList<JsonElement>? TopicParents = null,
     [property: JsonPropertyName("topic_content_update"),
         JsonIgnore(Condition = JsonIgnoreCondition.Never)] JsonElement? TopicContentUpdate = null,
-    [property: JsonPropertyName("referral_program_attributes")] ReferralProgramAttributes? ReferralProgramAttributes = null);
+    [property: JsonPropertyName("referral_program_attributes")] ReferralProgramAttributes? ReferralProgramAttributes = null,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null,
+    [property: JsonPropertyName("topic_children_page_info")] PageInfo? TopicChildrenPageInfo = null,
+    [property: JsonPropertyName("topic_parents_page_info")] PageInfo? TopicParentsPageInfo = null,
+    [property: JsonPropertyName("topic_children_total_count")] int? TopicChildrenTotalCount = null,
+    [property: JsonPropertyName("topic_parents_total_count")] int? TopicParentsTotalCount = null);
 
 public sealed record ReferralProgramAttributes(
     [property: JsonPropertyName("company_topic_id")] string? CompanyTopicId = null,

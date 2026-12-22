@@ -5,7 +5,6 @@ protocol IntegrityResolvableFlag: Identifiable where ID == String {
     var resolvedAt: Date? { get }
 }
 
-extension VoteIntegrityFlag: IntegrityResolvableFlag {}
 extension ReportIntegrityFlag: IntegrityResolvableFlag {}
 
 @MainActor
@@ -70,4 +69,3 @@ extension IntegrityFlagMutating {
 }
 
 extension ReportIntegrityViewModel: IntegrityFlagMutating {}
-extension VoteIntegrityViewModel: IntegrityFlagMutating {}

@@ -10,7 +10,7 @@ internal static class NotificationPostText
       {
         ["review"] = (UiMessageKey.NotificationsKindPostNewReviewAnonymous, UiMessageKey.NotificationsKindPostNewReviewByUser),
         ["discussion"] = (UiMessageKey.NotificationsKindPostNewDiscussionAnonymous, UiMessageKey.NotificationsKindPostNewDiscussionByUser),
-        ["data_point"] = (UiMessageKey.NotificationsKindPostNewDataPointAnonymous, UiMessageKey.NotificationsKindPostNewDataPointByUser),
+        ["experience"] = (UiMessageKey.NotificationsKindPostNewExperienceAnonymous, UiMessageKey.NotificationsKindPostNewExperienceByUser),
         ["link"] = (UiMessageKey.NotificationsKindPostNewLinkAnonymous, UiMessageKey.NotificationsKindPostNewLinkByUser),
         ["other"] = (UiMessageKey.NotificationsKindPostNewOtherAnonymous, UiMessageKey.NotificationsKindPostNewOtherByUser),
       };
@@ -20,7 +20,7 @@ internal static class NotificationPostText
       {
         ["review"] = (UiMessageKey.NotificationsKindPostManualSendReviewAnonymous, UiMessageKey.NotificationsKindPostManualSendReviewByUser),
         ["discussion"] = (UiMessageKey.NotificationsKindPostManualSendDiscussionAnonymous, UiMessageKey.NotificationsKindPostManualSendDiscussionByUser),
-        ["data_point"] = (UiMessageKey.NotificationsKindPostManualSendDataPointAnonymous, UiMessageKey.NotificationsKindPostManualSendDataPointByUser),
+        ["experience"] = (UiMessageKey.NotificationsKindPostManualSendExperienceAnonymous, UiMessageKey.NotificationsKindPostManualSendExperienceByUser),
         ["link"] = (UiMessageKey.NotificationsKindPostManualSendLinkAnonymous, UiMessageKey.NotificationsKindPostManualSendLinkByUser),
         ["other"] = (UiMessageKey.NotificationsKindPostManualSendOtherAnonymous, UiMessageKey.NotificationsKindPostManualSendOtherByUser),
       };

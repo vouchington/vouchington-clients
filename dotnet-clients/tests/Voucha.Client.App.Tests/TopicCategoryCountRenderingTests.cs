@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
@@ -11,14 +12,25 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Theory]
-  [InlineData("web.topics.show.viewer-lower-bound", "Posts (0+)", "Reviews (0)", "Data Points (0)")]
-  [InlineData("web.topics.show.viewer-review-data-lower-bound", "Posts (0+)", "Reviews (0+)", "Data Points (0+)")]
-  public async Task TopicCategoryCountsRenderIndependentBoundsAndRefreshLocale(string fixture, string posts, string reviews, string data)
+  [InlineData(true, "Posts (0+)", "Reviews (0)", "Experiences (0)")]
+  [InlineData(false, "Posts (0+)", "Reviews (0+)", "Experiences (0+)")]
+  public async Task TopicCategoryCountsRenderIndependentBoundsAndRefreshLocale(bool discussions, string posts, string reviews, string data)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    using var model = new TopicDetailViewModel(new ApiTopicsService(Client(Fixture(fixture))),
+    var json = JsonNode.Parse(Fixture("web.topics.show.default"))!;
+    json["topic_metrics"] = new JsonObject
+    {
+      ["count"] = new JsonObject { ["discussions"] = 0, ["reviews"] = 0, ["experiences"] = 0 },
+      ["viewer_count_capped"] = new JsonObject
+      {
+        ["discussions"] = discussions,
+        ["reviews"] = !discussions,
+        ["experiences"] = !discussions,
+      },
+    };
+    using var model = new TopicDetailViewModel(new ApiTopicsService(Client(json.ToJsonString())),
         localization: new UiLocalization(locale), localeController: locale);
     var page = new TopicDetailPage(model, new AnonymousSessionStore(), "test-topic", Recovery(locale),
         new AppConfig(new Uri("https://api.test")));
@@ -27,11 +39,11 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         label.AutomationId?.StartsWith("topic-", StringComparison.Ordinal) == true).ToDictionary(label => label.AutomationId);
     Assert.Equal(posts, labels["topic-posts-count"].Text);
     Assert.Equal(reviews, labels["topic-reviews-count"].Text);
-    Assert.Equal(data, labels["topic-data-points-count"].Text);
+    Assert.Equal(data, labels["topic-experiences-count"].Text);
     locale.ApplySavedLocale("es");
     Assert.NotEqual(posts, labels["topic-posts-count"].Text);
     Assert.Equal(model.PostsCountLabel, labels["topic-posts-count"].Text);
     Assert.Equal(model.ReviewsCountLabel, labels["topic-reviews-count"].Text);
-    Assert.Equal(model.DataPointsCountLabel, labels["topic-data-points-count"].Text);
+    Assert.Equal(model.ExperiencesCountLabel, labels["topic-experiences-count"].Text);
   }
 }

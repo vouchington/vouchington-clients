@@ -10,10 +10,10 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
             jsonString: #"{"flag":true,"count":3,"ratio":1.5,"items":["one",null]}"#
         )
         let endpoint = Endpoint.createPost(
-            postType: .dataPoint,
-            title: "Native data point",
+            postType: .experience,
+            title: "Native experience",
             markdown: "Native body",
-            slug: "native-data-point",
+            slug: "native-experience",
             broadcast: .everyone,
             privacy: .public,
             isAnonymous: true,
@@ -23,7 +23,7 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
             parentId: "parent-1",
             reviewTopicRatings: [.init(topicId: "topic-1", rating: 5)],
             images: [.init(imageId: "image-1", orderIndex: 0, caption: "Hero")],
-            dataPointVertical: .creditCard,
+            experienceTemplateKey: .creditCard,
             structuredData: structured,
             declaredLanguage: "en",
             turnstileToken: "turnstile-token",
@@ -35,7 +35,7 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
 
         XCTAssertEqual(endpoint.method, .POST)
         XCTAssertEqual(endpoint.path, "/api/v1/posts")
-        XCTAssertEqual(body["post_type"] as? String, "data_point")
+        XCTAssertEqual(body["post_type"] as? String, "experience")
         XCTAssertEqual(body["is_anonymous"] as? Bool, true)
         XCTAssertEqual(body["cf_turnstile_response"] as? String, "turnstile-token")
         XCTAssertEqual(body["recaptcha_token"] as? String, "recaptcha-token")
@@ -146,7 +146,7 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
         let images = [CreatePostImageInput(imageId: "image-1", orderIndex: 2, caption: "Hero")]
         let ratings = [CreatePostReviewTopicRatingInput(topicId: "topic-1", rating: 5)]
         let create = Endpoint.createPost(
-            postType: .dataPoint,
+            postType: .experience,
             title: "Shared title",
             markdown: "Shared body",
             slug: "shared-slug",
@@ -160,7 +160,7 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
             reviewTopicRatings: ratings,
             categories: categories,
             images: images,
-            dataPointVertical: .creditCard,
+            experienceTemplateKey: .creditCard,
             structuredData: structured,
             declaredLanguage: "en",
             turnstileToken: "turnstile-token",
@@ -169,7 +169,7 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
         )
         let community = Endpoint.createCommunityPost(
             communityIdOrSlug: "native community",
-            postType: .dataPoint,
+            postType: .experience,
             title: "Shared title",
             markdown: "Shared body",
             slug: "shared-slug",
@@ -183,7 +183,7 @@ final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
             reviewTopicRatings: ratings,
             categories: categories,
             images: images,
-            dataPointVertical: .creditCard,
+            experienceTemplateKey: .creditCard,
             structuredData: structured,
             declaredLanguage: "en",
             turnstileToken: "turnstile-token",

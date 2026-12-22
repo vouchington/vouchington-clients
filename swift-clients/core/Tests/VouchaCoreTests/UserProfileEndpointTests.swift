@@ -1,8 +1,20 @@
 @testable import VouchaAPI
 @testable import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class UserProfileEndpointTests: XCTestCase {
+    func testTopicListsIncludeDefaultSubpage() throws {
+        for id in [
+            "native.bookmarks.topics.muted.default",
+            "native.bookmarks.topics.viewed.default",
+            "native.users.profile.topics-following.first-page"
+        ] {
+            let page = try JSONDecoder.vouchaFixtureDecoder.decode(Page<Topic>.self, from: ApiFixtureLoader.data(id))
+            XCTAssertEqual(page.results.map(\.defaultSubpage), ["posts"], id)
+        }
+    }
+
     func testProfileCollectionEndpointsCarryScopeAndCursor() {
         let posts = Endpoint.userPosts(userId: "user/id", postTypes: "review", after: "post-cursor")
         XCTAssertEqual(posts.path, "/api/v1/posts")

@@ -104,7 +104,6 @@ public sealed class IntegrityPenaltyReviewSection : VerticalStackLayout
   private static string LocalizedReason(string reason) => reason switch
   {
     "mass_report_campaign" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityMassReportCampaign),
-    "voting_ring" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityVotingRing),
     _ => reason,
   };
 

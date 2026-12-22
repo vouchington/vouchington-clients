@@ -115,23 +115,3 @@ extension ReportIntegrityViewModel: IntegrityFlagListLoading {
         )
     }
 }
-
-extension VoteIntegrityViewModel: IntegrityFlagListLoading {
-    var hasFlagService: Bool {
-        service != nil
-    }
-
-    func fetchFlagPage(after cursor: String?) async throws -> IntegrityFlagPage<VoteIntegrityFlag> {
-        guard let service else { throw IntegrityFlagListError.missingService }
-        let response = try await service.flags(
-            status: selectedStatus.apiStatus,
-            after: cursor,
-            limit: IntegrityFlagListMetrics.pageLimit
-        )
-        return IntegrityFlagPage(
-            results: response.results,
-            endCursor: response.pageInfo.endCursor,
-            hasNextPage: response.pageInfo.hasNextPage
-        )
-    }
-}

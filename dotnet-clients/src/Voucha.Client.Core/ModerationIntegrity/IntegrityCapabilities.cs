@@ -8,8 +8,7 @@ public sealed record IntegrityCapabilities(
     bool CanApplyPenalties,
     bool CanReviewPenalties,
     bool CanRevokePenalties,
-    bool CanApplyReportAbusePenalty = false,
-    bool CanApplyVoteRingPenalty = false)
+    bool CanApplyReportAbusePenalty = false)
 {
   public static IntegrityCapabilities FromViewer(NavigationViewer viewer)
   {
@@ -17,6 +16,6 @@ public sealed record IntegrityCapabilities(
     var administrator = viewer.IsAuthenticated &&
         viewer.Roles.Contains("administrator", StringComparer.Ordinal);
     return new(administrator, administrator, administrator, administrator, administrator,
-        administrator, administrator);
+        administrator);
   }
 }

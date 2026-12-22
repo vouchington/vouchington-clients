@@ -80,13 +80,7 @@ final class ModerationLabelContractTests: XCTestCase {
 
     func testIntegrityLabelsAndNullablePenaltyCreators() throws {
         let report: ReportIntegrityFlagsResponse = try decode("native.moderation.report-integrity.default")
-        let vote: VoteIntegrityFlagsResponse = try decode("native.moderation.vote-integrity.default")
         XCTAssertTrue(report.results.allSatisfy { !$0.entityLabel.isEmpty })
-        XCTAssertTrue(vote.results.allSatisfy { !$0.entityLabel.isEmpty })
-        let penalties: VoteIntegrityPenaltiesResponse = try decode("native.moderation.vote-integrity.penalties.default")
-        XCTAssertEqual(penalties.results.first?.userUsername, "penalty-recipient")
-        XCTAssertEqual(penalties.results.first?.creatorUsername, "moderator")
-        XCTAssertNil(penalties.results.first?.revokerUsername)
         let reportPenalties: ReportIntegrityPenaltiesResponse = try decode(
             "native.moderation.report-integrity.penalties.default"
         )

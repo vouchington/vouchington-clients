@@ -7,7 +7,7 @@ import XCTest
 final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModelTestCase {
     func testPostsBrowseFiltersByMatchedPostType() async throws {
         try await assertPostBrowse(path: "/reviews", expectedPostType: "review")
-        try await assertPostBrowse(path: "/data-points", expectedPostType: "data_point")
+        try await assertPostBrowse(path: "/experiences", expectedPostType: "experience")
         try await assertPostBrowse(path: "/links", expectedPostType: "link")
     }
 

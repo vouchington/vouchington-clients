@@ -127,8 +127,6 @@ public abstract class IntegrityPenaltiesPageBase<TPenalty> : ContentPage
         UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityCreated), UiCopy.FormatDateTime(row.CreatedAt),
         UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityCreatedBy),
         UiCopy.Resolve(row.CreatorLabel),
-        row.Multiplier is null ? string.Empty : UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityMultiplier),
-        row.Multiplier is null ? string.Empty : UiCopy.FormatPercent((decimal)row.Multiplier.Value),
         UiCopy.Localize(row.RevokedAt is null ? UiMessageKey.NativeSwiftIntegrityActive : UiMessageKey.NativeSwiftIntegrityRevoked),
         row.RevokedAt is null ? string.Empty : UiCopy.FormatDateTime(row.RevokedAt.Value),
         row.RevokedAt is null ? string.Empty : UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityRevokedBy),
@@ -185,7 +183,6 @@ public abstract class IntegrityPenaltiesPageBase<TPenalty> : ContentPage
   private static string LocalizedReason(string reason) => reason switch
   {
     "mass_report_campaign" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityMassReportCampaign),
-    "voting_ring" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityVotingRing),
     _ => reason,
   };
 

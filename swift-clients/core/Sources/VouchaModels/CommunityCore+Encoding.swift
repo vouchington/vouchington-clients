@@ -18,7 +18,7 @@ extension Community {
         object["post_approval_required_at"] = postApprovalRequiredAt.map(Self.dateValue) ?? .null
         object["automod_action"] = .string(automodAction.rawValue)
         object["should_allow_review_posts"] = .bool(shouldAllowReviewPosts)
-        object["should_allow_data_point_posts"] = .bool(shouldAllowDataPointPosts)
+        object["should_allow_experience_posts"] = .bool(shouldAllowExperiencePosts)
         object["trusted_at"] = trustedAt.map(Self.dateValue) ?? .null
         object["profile_image_id"] = profileImageId.map(DecodedJSONValue.string) ?? .null
         object["banner_image_id"] = bannerImageId.map(DecodedJSONValue.string) ?? .null

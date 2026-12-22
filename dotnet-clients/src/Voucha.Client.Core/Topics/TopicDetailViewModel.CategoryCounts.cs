@@ -9,9 +9,9 @@ public sealed partial class TopicDetailViewModel
   private TopicMetrics? topicMetrics;
 
   public string PostsCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsPostsA80811cf,
-      TopicMetricKeys.Discussions, TopicMetricKeys.Reviews, TopicMetricKeys.DataPoints);
+      TopicMetricKeys.Discussions, TopicMetricKeys.Reviews, TopicMetricKeys.Experiences);
   public string ReviewsCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsReviews84cb7871, TopicMetricKeys.Reviews);
-  public string DataPointsCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsDataPoints1da65e3a, TopicMetricKeys.DataPoints);
+  public string ExperiencesCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsDataPoints1da65e3a, TopicMetricKeys.Experiences);
 
   private string CategoryCount(UiMessageKey label, params string[] categories)
   {
@@ -28,6 +28,6 @@ public sealed partial class TopicDetailViewModel
   {
     OnPropertyChanged(nameof(PostsCountLabel));
     OnPropertyChanged(nameof(ReviewsCountLabel));
-    OnPropertyChanged(nameof(DataPointsCountLabel));
+    OnPropertyChanged(nameof(ExperiencesCountLabel));
   }
 }

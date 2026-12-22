@@ -15,11 +15,11 @@ public struct TopicViewerMetrics: Decodable, Sendable {
     }
 
     public var visiblePostsCount: Int {
-        ["discussions", "reviews", "data-points"].reduce(0) { $0 + visibleCount($1) }
+        ["discussions", "reviews", "experiences"].reduce(0) { $0 + visibleCount($1) }
     }
 
     public var isVisiblePostsCountCapped: Bool {
-        let categories = ["discussions", "reviews", "data-points"]
+        let categories = ["discussions", "reviews", "experiences"]
         return categories.contains { countCapped?[$0] == true || viewerCountCapped?[$0] == true }
             || categories.reduce(0) { $0 + (viewerCount?[$1] ?? 0) } > visiblePostsCount
     }

@@ -124,8 +124,7 @@ internal sealed partial class ScriptedCommunitiesService
                 "lifted_by_id": null,
                 "reason": "spike"
               }
-            },
-            "raid_mode_suggestion": null
+            }
           }
           """));
 

@@ -118,7 +118,7 @@ extension PostType {
         switch self {
         case .discussion: .nativeSwiftPresentationValuesDiscussion
         case .review: .nativeSwiftPresentationValuesReview
-        case .dataPoint: .nativeSwiftPresentationValuesDataPoint
+        case .experience: .nativeSwiftPresentationValuesDataPoint
         case .comment: .nativeSwiftDesignSystemComment
         case .article: .nativeSwiftRouteSurfaceArticle
         case .blogPost: .nativeSwiftPresentationValuesBlogPost
@@ -130,7 +130,7 @@ extension PostType {
 
     var routeSegment: String {
         switch self {
-        case .dataPoint: "data-point"
+        case .experience: "experience"
         case .blogPost: "blog-post"
         case .topicRecommendation: "topic-recommendation"
         default: rawValue

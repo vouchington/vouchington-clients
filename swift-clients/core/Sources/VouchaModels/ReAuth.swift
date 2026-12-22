@@ -2,6 +2,7 @@ import Foundation
 
 /// Fresh-confirmation methods available to the signed-in account.
 public struct ReAuthMethodsResponse: Codable, Equatable, Sendable {
+    public var proofTtlSeconds: Int?
     public let hasEmail: Bool
     public let hasPasskey: Bool
     public let hasTotp: Bool

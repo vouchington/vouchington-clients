@@ -3,6 +3,7 @@ import Foundation
 /// Server-resolved URL presentation data. Raw maps are retained losslessly for
 /// future native rendering; presentation must use the server-safe flattened fields.
 public struct UrlEmbed: Codable, Sendable {
+    public var mp4Url: String?
     public let rssFeedItemId: String?
     public let sourceUrl: String?
     public let title: String?
@@ -36,6 +37,7 @@ public struct UrlEmbed: Codable, Sendable {
         try container.encode(description, forKey: .description)
         try container.encode(providerName, forKey: .providerName)
         try container.encode(markdown, forKey: .markdown)
+        try container.encodeIfPresent(mp4Url, forKey: .mp4Url)
         try container.encode(thumbnailUrl, forKey: .thumbnailUrl)
         try container.encode(playerUrl, forKey: .playerUrl)
         try container.encode(playerWidth, forKey: .playerWidth)

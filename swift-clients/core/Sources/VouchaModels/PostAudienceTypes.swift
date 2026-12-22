@@ -1,6 +1,6 @@
 import Foundation
 
-public enum DataPointVertical: String, Codable, Hashable, Sendable {
+public enum ExperienceTemplateKey: String, Codable, Hashable, Sendable {
     case creditCard = "credit_card"
     case bankAccount = "bank_account"
 }

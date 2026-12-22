@@ -68,19 +68,6 @@ final class EndpointModerationOpsCoverageTests: XCTestCase {
             "/api/v1/report-integrity/flags/flag-1/penalties"
         )
 
-        let voteIntegrityFlags = Endpoint.voteIntegrityFlags(status: .resolved, after: "cursor-5", limit: 8)
-        XCTAssertEqual(voteIntegrityFlags.path, "/api/v1/vote-integrity/flags")
-        XCTAssertEqual(voteIntegrityFlags.queryItems, [
-            URLQueryItem(name: "limit", value: "8"),
-            URLQueryItem(name: "status", value: "resolved"),
-            URLQueryItem(name: "after", value: "cursor-5")
-        ])
-        XCTAssertEqual(Endpoint.voteIntegrityFlag(id: "flag-2").path, "/api/v1/vote-integrity/flags/flag-2")
-        XCTAssertEqual(
-            Endpoint.applyVoteIntegrityPenalty(flagId: "flag-2").path,
-            "/api/v1/vote-integrity/flags/flag-2/penalties"
-        )
-
         XCTAssertEqual(Endpoint.dispute(id: "dispute-1").path, "/api/v1/disputes/dispute-1")
         XCTAssertEqual(Endpoint.updateDisputeDraft(id: "dispute-1").path, "/api/v1/disputes/dispute-1")
         XCTAssertEqual(Endpoint.disputeApproval(id: "dispute-1").path, "/api/v1/disputes/dispute-1/approval")

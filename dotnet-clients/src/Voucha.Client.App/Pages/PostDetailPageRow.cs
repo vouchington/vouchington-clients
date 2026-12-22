@@ -93,6 +93,9 @@ public sealed record PostDetailPageRow(
   public bool CanPlayEmbed => HasEmbedPreview && EmbedPreview?.CanPlay == true;
   public bool HasEmbedSource => HasEmbedPreview && EmbedPreview?.HasSource == true;
 
+  public string? ExperienceSummary => ShowBodyContent ? Post.ExperienceSummary() : null;
+  public bool HasExperienceSummary => !string.IsNullOrWhiteSpace(ExperienceSummary);
+
   public string BodyText => IsPlaceholder ? string.Empty : Post.Markdown ?? Post.Html ?? string.Empty;
 
   public AuthoredContentLanguage ContentLanguage => AuthoredContentLanguage.Resolve(
@@ -137,7 +140,7 @@ public sealed record PostDetailPageRow(
   private static string PostTypeSlug(string? postType) =>
       postType switch
       {
-        "data_point" => "data-point",
+        "experience" => "experience",
         "blog_post" => "blog-post",
         "discussion" => "discussion",
         "review" => "review",

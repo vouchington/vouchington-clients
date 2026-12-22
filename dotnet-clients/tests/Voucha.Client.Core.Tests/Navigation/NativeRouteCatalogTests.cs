@@ -110,8 +110,6 @@ public sealed class NativeRouteCatalogTests
   [InlineData("/admin/postgresql", NativeRouteDestinationId.EngineeringPostgresql)]
   [InlineData("/admin/valkey", NativeRouteDestinationId.EngineeringValkey)]
   [InlineData("/admin/moderation-analytics", NativeRouteDestinationId.ModerationAdmin)]
-  [InlineData("/vote-integrity/flags", NativeRouteDestinationId.ModerationIntegrity)]
-  [InlineData("/vote-integrity/penalties", NativeRouteDestinationId.ModerationIntegrity)]
   [InlineData("/report-integrity/flags", NativeRouteDestinationId.ModerationIntegrity)]
   [InlineData("/report-integrity/penalties", NativeRouteDestinationId.ModerationIntegrity)]
   [InlineData("/login", NativeRouteDestinationId.SignIn)]

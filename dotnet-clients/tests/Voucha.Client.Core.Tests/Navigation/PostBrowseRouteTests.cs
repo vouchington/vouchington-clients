@@ -9,7 +9,7 @@ public sealed class PostBrowseRouteTests
   [InlineData("/posts", null)]
   [InlineData("/reviews", "review")]
   [InlineData("/discussions", "discussion")]
-  [InlineData("/data-points", "data_point")]
+  [InlineData("/experiences", "experience")]
   [InlineData("/articles", "article")]
   [InlineData("/blog", "blog_post")]
   [InlineData("/links", "link")]

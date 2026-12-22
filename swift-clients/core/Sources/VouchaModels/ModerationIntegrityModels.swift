@@ -4,53 +4,6 @@ public enum ReportIntegrityResolution: String, Codable, Sendable {
     case dismissed, penalized
 }
 
-public enum VoteIntegrityResolution: String, Codable, Sendable, CaseIterable {
-    case dismissed, penalized, suspended
-}
-
-public struct VoteIntegrityFlag: Codable, Identifiable, Sendable {
-    public let id: String
-    @TolerantNullable
-    public var postId: String?
-    @RequiredNullable
-    public var topicId: String?
-    @RequiredNullable
-    public var hostnameId: String?
-    @RequiredNullable
-    public var rssFeedItemId: String?
-    @RequiredNullable
-    public var entityRelationId: String?
-    @RequiredNullable
-    public var agentModerationId: String?
-    public let entityLabel: String
-    @RequiredNullable
-    public var resolverUsername: String?
-    @RequiredNullable
-    public var resolverDisplayName: String?
-    public let flagType: String
-    public let details: [String: DecodedJSONValue]
-    @TolerantNullable
-    public var resolvedAt: Date?
-    @TolerantNullable
-    public var resolvedById: String?
-    public let resolution: VoteIntegrityResolution?
-    public let createdAt: Date
-}
-
-public struct VoteIntegrityFlagsResponse: Codable, Sendable {
-    public let results: [VoteIntegrityFlag]
-    public let pageInfo: Page<VoteIntegrityFlag>.PageInfo
-}
-
-public struct VoteIntegrityFlagEnvelope: Codable, Sendable {
-    public let flag: VoteIntegrityFlag
-}
-
-public struct VoteIntegrityPenaltyResponse: Codable, Sendable {
-    public let penalizedUserCount: Int
-    public let flag: VoteIntegrityFlag
-}
-
 public struct ReportIntegrityFlag: Codable, Identifiable, Sendable {
     public let id: String
     @TolerantNullable

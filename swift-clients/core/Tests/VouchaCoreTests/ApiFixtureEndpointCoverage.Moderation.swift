@@ -90,7 +90,6 @@ extension ApiFixtureEndpointCoverageTests {
             idOrSlug: "fixture-community",
             range: "30d"
         ),
-        "native.moderation.vote-integrity.default": Endpoint.voteIntegrityFlags(),
         "native.moderation.report-integrity.default": Endpoint.reportIntegrityFlags()
     ]
 

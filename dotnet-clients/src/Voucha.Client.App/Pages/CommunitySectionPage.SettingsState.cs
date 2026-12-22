@@ -21,9 +21,9 @@ public abstract partial class CommunitySectionPage
     {
       review.IsToggled = community.AllowReviewPosts;
     }
-    if (settingsAllowDataPointPostsSwitch is { } dataPoint)
+    if (settingsAllowExperiencePostsSwitch is { } experience)
     {
-      dataPoint.IsToggled = community.AllowDataPointPosts;
+      experience.IsToggled = community.AllowExperiencePosts;
     }
   }
 

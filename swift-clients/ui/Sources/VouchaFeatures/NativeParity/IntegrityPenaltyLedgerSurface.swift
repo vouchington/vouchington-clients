@@ -16,20 +16,14 @@ struct IntegrityPenaltyLedgerSurface: View {
     init(
         client: APIClient?,
         viewerTier: IntegrityViewerTier,
-        domain: IntegrityDomain,
         onNavigate: @escaping (String) -> Void
     ) {
-        _viewModel = State(initialValue: IntegrityPenaltyLedgerViewModel(
-            service: client.map(APIIntegrityPenaltyService.init(client:)),
-            viewerTier: viewerTier,
-            domain: domain
-        ))
-        reviewViewModel = IntegrityPenaltyReviewViewModel(
-            service: client.map(APIIntegrityPenaltyService.init(client:)),
-            viewerTier: viewerTier,
-            domain: domain
+        let service = client.map(APIIntegrityPenaltyService.init(client:))
+        self.init(
+            viewModel: IntegrityPenaltyLedgerViewModel(service: service, viewerTier: viewerTier),
+            reviewViewModel: IntegrityPenaltyReviewViewModel(service: service, viewerTier: viewerTier),
+            onNavigate: onNavigate
         )
-        self.onNavigate = onNavigate
     }
 
     init(
@@ -49,11 +43,9 @@ struct IntegrityPenaltyLedgerSurface: View {
             IntegrityAccessGate(viewerTier: viewModel.viewerTier)
         } else {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                Text(text(viewModel.domain == .report
-                        ? .nativeSwiftIntegrityReportPenaltiesTitle
-                        : .nativeSwiftIntegrityVotePenaltiesTitle))
+                Text(text(.nativeSwiftIntegrityReportPenaltiesTitle))
                     .font(Typography.largeTitle)
-                IntegritySectionNavigation(domain: viewModel.domain, selectedPenalties: true, onNavigate: onNavigate)
+                IntegritySectionNavigation(selectedPenalties: true, onNavigate: onNavigate)
                 if let reviewViewModel {
                     IntegrityPenaltyReviewSection(viewModel: reviewViewModel, onNavigate: onNavigate)
                 }
@@ -172,7 +164,6 @@ extension IntegrityLedgerError {
     var titleKey: UiMessageKey {
         switch self {
         case .reportUnavailable: .nativeSwiftIntegrityReportUnavailable
-        case .scopeUnavailable: .nativeSwiftIntegrityScopeUnavailable
         default: .nativeSwiftIntegrityLoadFailed
         }
     }
@@ -182,7 +173,6 @@ extension IntegrityLedgerError {
         case .loadFailed: .nativeSwiftIntegrityLoadFailed
         case .loadMoreFailed: .nativeSwiftIntegrityLoadMoreFailed
         case .reportUnavailable: .nativeSwiftIntegrityReportUnavailable
-        case .scopeUnavailable: .nativeSwiftIntegrityScopeUnavailable
         case .revokeFailed: .nativeSwiftIntegrityRevokeFailed
         case .resultUncertain: .nativeSwiftIntegrityResultUncertain
         case .reconciliationFailed: .nativeSwiftIntegrityReconciliationFailed

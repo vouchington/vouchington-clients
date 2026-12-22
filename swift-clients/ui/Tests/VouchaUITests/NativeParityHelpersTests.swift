@@ -283,7 +283,7 @@ final class NativeParityHelpersTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: "/reviews/create"), .review)
         XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: "/articles/create"), .article)
         XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: "/blog/create"), .blogPost)
-        XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: "/data-points/create"), .dataPoint)
+        XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: "/experiences/create"), .experience)
         XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: "/links/create"), .link)
         XCTAssertEqual(NativeRouteSurfaceViewModel.composePostType(for: nil), .discussion)
     }

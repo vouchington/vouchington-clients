@@ -21,12 +21,12 @@ struct IntegrityPenaltyReviewSection: View {
         if viewModel.canAccess {
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 HStack {
-                    Text(text(.moderationPenaltyReviewsTitle)).font(Typography.headline)
+                    Text(text(UiMessageKey.moderationPenaltyReviewsTitle)).font(Typography.headline)
                     Spacer()
-                    Button(text(.moderationPenaltyReviewsRefresh)) { Task { await viewModel.load() } }
+                    Button(text(UiMessageKey.moderationPenaltyReviewsRefresh)) { Task { await viewModel.load() } }
                         .disabled(viewModel.isLoading)
                 }
-                Text(text(.moderationPenaltyReviewsDescription)).font(Typography.caption)
+                Text(text(UiMessageKey.moderationPenaltyReviewsDescription)).font(Typography.caption)
                 content
             }
             .task { await viewModel.load() }
@@ -38,13 +38,13 @@ struct IntegrityPenaltyReviewSection: View {
     @ViewBuilder
     private var content: some View {
         if viewModel.initialError != nil {
-            Text(text(.moderationPenaltyReviewsLoadFailed)).foregroundStyle(.red)
+            Text(text(UiMessageKey.moderationPenaltyReviewsLoadFailed)).foregroundStyle(.red)
         }
         if viewModel.isLoading, viewModel.penalties.isEmpty {
             ProgressView(text(.nativeSwiftIntegrityLoading))
         } else if viewModel.penalties.isEmpty, !viewModel.hasMore {
             if viewModel.initialError == nil {
-                Text(text(.moderationPenaltyReviewsEmpty))
+                Text(text(UiMessageKey.moderationPenaltyReviewsEmpty))
             }
         } else {
             ScrollView {
@@ -65,7 +65,7 @@ struct IntegrityPenaltyReviewSection: View {
             Text(text(.nativeSwiftIntegrityLoadMoreFailed)).foregroundStyle(.red)
         }
         if viewModel.hasMore {
-            Text(text(.moderationPenaltyReviewsMore))
+            Text(text(UiMessageKey.moderationPenaltyReviewsMore))
             Button(text(viewModel.isLoadingMore
                     ? .nativeSwiftIntegrityLoadingMore
                     : .nativeSwiftIntegrityLoadMore)) {

@@ -31,7 +31,9 @@ public sealed record LandingPageAnalytics(
     [property: JsonPropertyName("item_clicks")] IReadOnlyList<LandingPageItemClickStats> ItemClicks,
     [property: JsonPropertyName("daily_stats")] IReadOnlyList<LandingPageDailyStats> DailyStats,
     [property: JsonPropertyName("utm_sources")] IReadOnlyList<LandingPageUtmSourceStats> UtmSources,
-    [property: JsonPropertyName("conversion_funnel")] LandingPageConversionFunnel ConversionFunnel);
+    [property: JsonPropertyName("conversion_funnel")] LandingPageConversionFunnel ConversionFunnel,
+    [property: JsonPropertyName("computed_at")] DateTimeOffset? ComputedAt = null,
+    [property: JsonPropertyName("status")] string? Status = null);
 
 public sealed record LandingPageAnalyticsResponse(
     [property: JsonPropertyName("analytics")] LandingPageAnalytics Analytics);

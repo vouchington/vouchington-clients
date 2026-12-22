@@ -104,7 +104,7 @@ public sealed class CommunityModerationPageAutomodNavigationTests
       var community = JsonSerializer.Deserialize<Community>("""
           {"id":"community-1","name":"Community","slug":"community-1","visibility":"public",
           "member_roster_visibility":"members","should_allow_review_posts":true,
-          "should_allow_data_point_posts":true,"created_by_id":"moderator-1",
+          "should_allow_experience_posts":true,"created_by_id":"moderator-1",
           "created_at":"2026-07-01T00:00:00Z","updated_at":"2026-07-01T00:00:00Z"}
           """, VouchaApiJson.Options)!;
       return new CommunityResponse(community, null, new CommunityMetrics("community-1", 1, 0),

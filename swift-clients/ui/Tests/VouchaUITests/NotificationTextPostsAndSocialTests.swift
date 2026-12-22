@@ -10,7 +10,7 @@ final class NotificationTextPostsTests: XCTestCase {
         let expected = [
             "review": "New review from @alice",
             "discussion": "New discussion from @alice",
-            "data_point": "New data point from @alice",
+            "experience": "New experience from @alice",
             "link": "New link from @alice",
             "story": "New post from @alice"
         ]
@@ -50,8 +50,8 @@ final class NotificationTextPostsTests: XCTestCase {
     func testPostManualSendUsesSenderNotPostActor() throws {
         let senders: [String: Any] = Support.actors("u3", "carol")
         let expected = [
-            "review": "review", "discussion": "discussion", "data_point": "data point",
-            "link": "link", "story": "post"
+            "review": "a review", "discussion": "a discussion", "experience": "an experience",
+            "link": "a link", "story": "a post"
         ]
         for (type, noun) in expected {
             let fields: [String: Any] = ["post_id": "p1", "sent_by_id": "u3"]
@@ -60,13 +60,13 @@ final class NotificationTextPostsTests: XCTestCase {
                 fields: fields,
                 hydration: ["actors": senders, "posts": Support.post(type: type)]
             )
-            XCTAssertEqual(sent, RenderedNotification(title: "@carol sent you a \(noun)", body: "Hello world"), type)
+            XCTAssertEqual(sent, RenderedNotification(title: "@carol sent you \(noun)", body: "Hello world"), type)
             let anonymous = try Support.render(
                 "post_manual_send",
                 fields: fields,
                 hydration: ["posts": Support.post(type: type)]
             )
-            XCTAssertEqual(anonymous.title, "Someone sent you a \(noun)", type)
+            XCTAssertEqual(anonymous.title, "Someone sent you \(noun)", type)
         }
         let missingPost = try Support.render("post_manual_send", fields: ["sent_by_id": "u3"])
         XCTAssertEqual(missingPost, RenderedNotification(title: "Someone sent you a post", body: nil))

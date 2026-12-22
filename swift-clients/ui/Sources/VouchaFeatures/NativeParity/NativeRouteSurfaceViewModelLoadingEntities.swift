@@ -129,7 +129,7 @@ extension NativeRouteSurfaceViewModel {
             row("doc.text", appText(.nativeSwiftRouteSurfaceTopicPostsAvailable), .verbatim("")),
             topicCollectionRow(response, key: "discussions", title: .nativeSwiftNavigationTitlesPosts, path: "posts"),
             topicCollectionRow(response, key: "reviews", title: .nativeSwiftNavigationTitlesReviews, path: "reviews"),
-            topicCollectionRow(response, key: "data-points", title: .nativeDotnetGrowthDataPoints, path: "data-points"),
+            topicCollectionRow(response, key: "experiences", title: .nativeDotnetGrowthDataPoints, path: "experiences"),
             row(
                 "newspaper",
                 appText(.nativeSwiftNavigationTitlesNews),

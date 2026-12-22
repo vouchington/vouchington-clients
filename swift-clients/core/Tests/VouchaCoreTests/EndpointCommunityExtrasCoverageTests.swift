@@ -75,13 +75,13 @@ final class EndpointCommunityExtrasCoverageTests: XCTestCase {
             Endpoint.updateCommunityPostTypeSettings(
                 idOrSlug: "test community",
                 shouldAllowReviewPosts: true,
-                shouldAllowDataPointPosts: true
+                shouldAllowExperiencePosts: true
             ),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/post-type-settings",
             body: [
                 "should_allow_review_posts": true,
-                "should_allow_data_point_posts": true
+                "should_allow_experience_posts": true
             ]
         )
     }

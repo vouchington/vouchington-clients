@@ -6,7 +6,7 @@ public struct UpdatePostBody: Encodable, Sendable {
     public let broadcast: BroadcastScope?
     public let privacy: PostPrivacy?
     public let isAnonymous: Bool?
-    public let dataPointVertical: DataPointVertical?
+    public let experienceTemplateKey: ExperienceTemplateKey?
     public let structuredData: CreatePostJSONValue?
     public let categories: [PostCategoryInput]?
     public let archive: Bool?
@@ -17,7 +17,7 @@ public struct UpdatePostBody: Encodable, Sendable {
         broadcast: BroadcastScope? = nil,
         privacy: PostPrivacy? = nil,
         isAnonymous: Bool? = nil,
-        dataPointVertical: DataPointVertical? = nil,
+        experienceTemplateKey: ExperienceTemplateKey? = nil,
         structuredData: CreatePostJSONValue? = nil,
         categories: [PostCategoryInput]? = nil,
         archive: Bool? = nil
@@ -27,7 +27,7 @@ public struct UpdatePostBody: Encodable, Sendable {
         self.broadcast = broadcast
         self.privacy = privacy
         self.isAnonymous = isAnonymous
-        self.dataPointVertical = dataPointVertical
+        self.experienceTemplateKey = experienceTemplateKey
         self.structuredData = structuredData
         self.categories = categories
         self.archive = archive

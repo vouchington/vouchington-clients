@@ -8,20 +8,20 @@ extension NativeRouteSurfaceViewModel {
               let path = routeMatch?.path,
               path.split(separator: "/").count == 3,
               let collection = path.split(separator: "/").last.map(String.init),
-              ["posts", "discussions", "reviews", "data-points"].contains(collection)
+              ["posts", "discussions", "reviews", "experiences"].contains(collection)
         else { return nil }
         return collection
     }
 
     var topicPostSort: String {
         guard let collection = topicPostCollection else { return "hot" }
-        return collection == "data-points" || !isSignedIn ? "new" : "following_new"
+        return collection == "experiences" || !isSignedIn ? "new" : "following_new"
     }
 
     var topicPostType: String? {
         switch topicPostCollection {
         case "reviews": "review"
-        case "data-points": "data_point"
+        case "experiences": "experience"
         default: nil
         }
     }
@@ -35,7 +35,7 @@ extension NativeRouteSurfaceViewModel {
         guard let topicDetailId else { return nil }
         return switch collection {
         case "reviews": .reviewTopic(topicDetailId)
-        case "data-points": .dataPointTopic(topicDetailId)
+        case "experiences": .experienceTopic(topicDetailId)
         default: .topics(topicDetailId)
         }
     }

@@ -11,16 +11,26 @@ namespace Voucha.Client.Core.Tests.Topics;
 public sealed class TopicCategoryCountTests
 {
   [Theory]
-  [InlineData("web.topics.show.viewer-lower-bound", "Posts (0+)", "Reviews (0)", "Data Points (0)")]
-  [InlineData("web.topics.show.viewer-review-data-lower-bound", "Posts (0+)", "Reviews (0+)", "Data Points (0+)")]
-  public async Task FixtureCountsRemainIndependentAndUsePublicCounts(string fixture, string posts, string reviews, string data)
+  [InlineData(true, "Posts (0+)", "Reviews (0)", "Experiences (0)")]
+  [InlineData(false, "Posts (0+)", "Reviews (0+)", "Experiences (0+)")]
+  public async Task CategoryCountsRemainIndependentAndUsePublicCounts(bool discussions, string posts, string reviews, string data)
   {
-    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse(fixture))!;
+    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
+    json["topic_metrics"] = new JsonObject
+    {
+      ["count"] = new JsonObject { ["discussions"] = 0, ["reviews"] = 0, ["experiences"] = 0 },
+      ["viewer_count_capped"] = new JsonObject
+      {
+        ["discussions"] = discussions,
+        ["reviews"] = !discussions,
+        ["experiences"] = !discussions,
+      },
+    };
     using var model = Model(json.ToJsonString());
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal(posts, model.PostsCountLabel);
     Assert.Equal(reviews, model.ReviewsCountLabel);
-    Assert.Equal(data, model.DataPointsCountLabel);
+    Assert.Equal(data, model.ExperiencesCountLabel);
   }
 
   [Theory]
@@ -28,7 +38,7 @@ public sealed class TopicCategoryCountTests
   [InlineData(true)]
   public async Task MissingOrNullCapFlagsRetainPublicCountsAndDetectAdditionalViewerResults(bool nullFlags)
   {
-    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.viewer-lower-bound"))!;
+    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
     if (nullFlags) json["topic_metrics"]!["viewer_count_capped"] = null;
     else json["topic_metrics"]!.AsObject().Remove("viewer_count_capped");
     json["topic_metrics"]!["count"] = new JsonObject { ["reviews"] = 1234 };
@@ -37,7 +47,7 @@ public sealed class TopicCategoryCountTests
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal("Posts (1,234+)", model.PostsCountLabel);
     Assert.Equal("Reviews (1,234+)", model.ReviewsCountLabel);
-    Assert.Equal("Data Points (0)", model.DataPointsCountLabel);
+    Assert.Equal("Experiences (0)", model.ExperiencesCountLabel);
   }
 
   [Theory]
@@ -48,7 +58,7 @@ public sealed class TopicCategoryCountTests
   [InlineData(false, false, 1, "Posts (6)")]
   public async Task PublicCountIsDisplayedWithOnlyItsOwnLowerBound(bool publicCap, bool viewerCap, int viewerCount, string expected)
   {
-    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.viewer-lower-bound"))!;
+    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
     json["topic_metrics"] = new JsonObject
     {
       ["count"] = new JsonObject { ["discussions"] = 2, ["reviews"] = 4 },
@@ -60,7 +70,7 @@ public sealed class TopicCategoryCountTests
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal(expected, model.PostsCountLabel);
     Assert.Equal("Reviews (4)", model.ReviewsCountLabel);
-    Assert.Equal("Data Points (0)", model.DataPointsCountLabel);
+    Assert.Equal("Experiences (0)", model.ExperiencesCountLabel);
   }
 
   [Theory]
@@ -69,7 +79,7 @@ public sealed class TopicCategoryCountTests
   [InlineData(2, "Posts (6+)")]
   public async Task PostsComparesAggregateViewerAndPublicCounts(int reviewViewer, string expected)
   {
-    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.viewer-lower-bound"))!;
+    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
     json["topic_metrics"] = new JsonObject
     {
       ["count"] = new JsonObject { ["discussions"] = 2, ["reviews"] = 4 },
@@ -85,7 +95,7 @@ public sealed class TopicCategoryCountTests
   public async Task MissingMetricsAndLocaleChangesRefreshAllLabels()
   {
     using var locale = new UiLocaleController(new EnglishProvider());
-    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.viewer-lower-bound"))!;
+    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
     json.AsObject().Remove("topic_metrics");
     using var model = Model(json.ToJsonString(), locale);
     Assert.Equal("Posts (0)", model.PostsCountLabel);
@@ -95,7 +105,7 @@ public sealed class TopicCategoryCountTests
     locale.ApplySavedLocale("es");
     Assert.Contains(nameof(model.PostsCountLabel), changed);
     Assert.Contains(nameof(model.ReviewsCountLabel), changed);
-    Assert.Contains(nameof(model.DataPointsCountLabel), changed);
+    Assert.Contains(nameof(model.ExperiencesCountLabel), changed);
     Assert.NotEqual("Posts (0)", model.PostsCountLabel);
   }
 

@@ -42,6 +42,7 @@ public struct FediverseInstanceListItem: Identifiable, Sendable {
 }
 
 public struct FediverseInstancesResponse: Codable, Sendable {
+    public var countsAreMinimum: Bool?
     public let results: [TopicSearchResult]
     public let pageInfo: Page<TopicSearchResult>.PageInfo
     public let topics: [String: Topic]

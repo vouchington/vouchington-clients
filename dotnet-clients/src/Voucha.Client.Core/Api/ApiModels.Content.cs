@@ -54,6 +54,12 @@ public sealed record Post(
     [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
     [property: JsonPropertyName("placeholder_state")] string? PlaceholderState = null)
 {
+  [JsonPropertyName("experience_template_key")]
+  public string? ExperienceTemplateKey { get; init; }
+
+  [JsonPropertyName("structured_data")]
+  public ExperienceDetails? StructuredData { get; init; }
+
   [JsonPropertyName("images")]
   public IReadOnlyList<PostImagePlacement>? Images { get; init; }
 }

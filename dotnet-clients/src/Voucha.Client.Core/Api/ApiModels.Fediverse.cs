@@ -55,7 +55,8 @@ public sealed record FediverseInstancesResponse(
     [property: JsonPropertyName("topics_metrics")] IReadOnlyDictionary<string, object>? TopicsMetrics = null,
     [property: JsonPropertyName("markdown_to_html")] IReadOnlyDictionary<string, string>? MarkdownToHtml = null,
     [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates>? Bookmarks = null,
-    [property: JsonPropertyName("election_votes")] IReadOnlyDictionary<string, ElectionVote>? ElectionVotes = null)
+    [property: JsonPropertyName("election_votes")] IReadOnlyDictionary<string, ElectionVote>? ElectionVotes = null,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null)
 {
   public IReadOnlyList<FediverseInstanceListItem> OrderedInstances => Results
       .Select(result => result.Id)

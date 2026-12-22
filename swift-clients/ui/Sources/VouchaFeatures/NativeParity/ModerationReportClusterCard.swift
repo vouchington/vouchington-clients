@@ -108,12 +108,6 @@ struct StaffModerationReportClusterCard: View {
                     systemImage: "equal.circle"
                 )
             }
-            if cluster.indicators.velocitySpike {
-                Label(
-                    UiMessages.string(.nativeSwiftModerationReportsVoteSpike, locale: nativeUiLocale),
-                    systemImage: "chart.line.uptrend.xyaxis"
-                )
-            }
         }
         .font(Typography.caption)
     }

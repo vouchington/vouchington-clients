@@ -43,7 +43,7 @@ public sealed partial class PostComposeViewModel
     IsAnonymous = false;
     DeclaredLanguage = "";
     TurnstileToken = "";
-    DataPointVertical = "";
+    ExperienceTemplateKey = "";
     StructuredDataJson = "";
     HpWebsite = "";
     HpPhone = "";

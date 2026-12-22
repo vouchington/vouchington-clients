@@ -18,7 +18,7 @@ enum NativeRouteCatalogPatterns {
         "/posts",
         "/discussions",
         "/reviews",
-        "/data-points",
+        "/experiences",
         "/referral-links",
         "/latest",
         "/news",
@@ -41,14 +41,14 @@ enum NativeRouteCatalogPatterns {
         "article",
         "blog-post",
         "link",
-        "data-point"
+        "experience"
     ]
 
     static let postCreatePaths = [
         "/reviews/create",
         "/discussions/create",
         "/links/create",
-        "/data-points/create",
+        "/experiences/create",
         "/articles/create",
         "/blog/create"
     ]
@@ -60,7 +60,7 @@ enum NativeRouteCatalogPatterns {
         "/posts",
         "/discussions",
         "/reviews",
-        "/data-points",
+        "/experiences",
         "/articles",
         "/blog-posts",
         "/followers"

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.MembershipAdministration;
@@ -65,14 +66,39 @@ public sealed class MembershipGrantViewModelTests
     Assert.NotNull(viewModel.SelectedUser); Assert.NotNull(viewModel.SelectedSku); Assert.NotNull(viewModel.Error);
   }
 
+  [Theory]
+  [InlineData("staff_grant", "Wait for grant grant-42 to expire or revoke it before issuing another grant.")]
+  [InlineData("paid_subscription", "This user has a paid subscription. Try again when it ends.")]
+  public async Task GrantConflictExplainsExistingAccess(string kind, string expected)
+  {
+    var service = new Service
+    {
+      GrantError = new VouchaApiException(HttpStatusCode.Conflict, JsonSerializer.Serialize(new
+      {
+        code = "MEMBERSHIP_GRANT_CONFLICT",
+        details = new { kind, grant_id = "grant-42" },
+      })),
+    };
+    var viewModel = new MembershipGrantViewModel(service);
+    await viewModel.LoadPlansAsync(TestContext.Current.CancellationToken);
+    viewModel.SelectUser(User());
+    viewModel.SelectedPlan = MembershipGrantPlanSlug.Plus;
+    viewModel.SelectedSku = viewModel.AvailableSkus.Single();
+    viewModel.DurationDays = "30";
+
+    Assert.False(await viewModel.GrantAsync(TestContext.Current.CancellationToken));
+    Assert.Equal(expected, viewModel.LocalizedError);
+    Assert.Equal("user-1", viewModel.SelectedUser?.Id);
+  }
+
   [Fact]
-  public async Task GrantLimitUsesCatalogCopyAndPreservesSelections()
+  public async Task GrantConflictUsesCatalogCopyAndPreservesSelections()
   {
     var service = new Service
     {
       GrantError = new VouchaApiException(
           HttpStatusCode.Conflict,
-          """{"code":"MEMBERSHIP_GRANT_LIMIT_REACHED","message":"Backend capacity detail"}"""),
+          """{"code":"MEMBERSHIP_GRANT_CONFLICT","message":"Backend capacity detail"}"""),
     };
     var viewModel = new MembershipGrantViewModel(service);
     await viewModel.LoadPlansAsync(TestContext.Current.CancellationToken);
@@ -83,7 +109,7 @@ public sealed class MembershipGrantViewModelTests
 
     Assert.False(await viewModel.GrantAsync(TestContext.Current.CancellationToken));
 
-    Assert.Equal(UiMessageKey.SharedMembershipGrantLimit, viewModel.Error?.Key);
+    Assert.Equal(UiMessageKey.SharedMembershipGrantConflict, viewModel.Error?.Key);
     Assert.Equal("user-1", viewModel.SelectedUser?.Id);
     Assert.Equal(MembershipGrantPlanSlug.Plus, viewModel.SelectedPlan);
     Assert.Equal("sku-1", viewModel.SelectedSku?.Id);

@@ -19,9 +19,6 @@ public sealed partial class VouchaApiClientTests
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.clearance.approved")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.modlog.default")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.analytics.default")),
-      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.vote-integrity.pending")),
-      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.vote-integrity.resolution.dismissed")),
-      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.vote-integrity.penalty")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.report-integrity.pending")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.report-integrity.resolution.dismissed")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.report-integrity.penalty")),
@@ -39,10 +36,6 @@ public sealed partial class VouchaApiClientTests
     var clearance = await client.UpdatePostClearanceAsync("post-1", PostClearanceAction.Approved, token);
     await client.FetchAdminModlogAsync(new AdminModlogRequest("community-1", "user-1", "ban", "cursor-6"), token);
     await client.FetchAdminModerationAnalyticsAsync("90d", token);
-    await client.FetchVoteIntegrityFlagsAsync(IntegrityFlagStatus.Pending, "cursor-7", 16, token);
-    var resolvedVote = await client.ResolveVoteIntegrityFlagAsync(
-        "flag-1", VoteIntegrityResolution.Dismissed, token);
-    var votePenalty = await client.ApplyVoteIntegrityPenaltyAsync("flag-1", token);
     await client.FetchReportIntegrityFlagsAsync(
         IntegrityFlagStatus.Pending, "cursor-8", 17, token);
     var resolvedReport = await client.ResolveReportIntegrityFlagAsync(
@@ -62,16 +55,10 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal(AdminReviewQueueClearanceStatus.Approved, clearance.ClearanceStatus);
     Assert.Equal("/api/v1/admin/modlog?action_type=ban&actor_id=user-1&after=cursor-6&community_id=community-1", handler.Requests[8].PathAndQuery);
     Assert.Equal("/api/v1/admin/moderation-analytics?range=90d", handler.Requests[9].PathAndQuery);
-    Assert.Equal("/api/v1/vote-integrity/flags?after=cursor-7&limit=16&status=pending", handler.Requests[10].PathAndQuery);
-    Assert.Equal("/api/v1/vote-integrity/flags/flag-1", handler.Requests[11].PathAndQuery);
+    Assert.Equal("/api/v1/report-integrity/flags?after=cursor-8&limit=17&status=pending", handler.Requests[10].PathAndQuery);
+    Assert.Equal("/api/v1/report-integrity/flags/flag-2", handler.Requests[11].PathAndQuery);
     Assert.Equal("""{"resolution":"dismissed"}""", handler.Requests[11].Body);
-    Assert.Equal("/api/v1/vote-integrity/flags/flag-1/penalties", handler.Requests[12].PathAndQuery);
-    Assert.Equal("/api/v1/report-integrity/flags?after=cursor-8&limit=17&status=pending", handler.Requests[13].PathAndQuery);
-    Assert.Equal("/api/v1/report-integrity/flags/flag-2", handler.Requests[14].PathAndQuery);
-    Assert.Equal("""{"resolution":"dismissed"}""", handler.Requests[14].Body);
-    Assert.Equal("/api/v1/report-integrity/flags/flag-2/penalties", handler.Requests[15].PathAndQuery);
-    Assert.Equal("dismissed", resolvedVote.Flag.Resolution);
-    Assert.Equal(2, votePenalty.PenalizedUserCount);
+    Assert.Equal("/api/v1/report-integrity/flags/flag-2/penalties", handler.Requests[12].PathAndQuery);
     Assert.Equal("dismissed", resolvedReport.Flag.Resolution);
     Assert.Equal("penalized", reportPenalty.Flag.Resolution);
     Assert.Equal(2, reportPenalty.PenalizedUserCount);
