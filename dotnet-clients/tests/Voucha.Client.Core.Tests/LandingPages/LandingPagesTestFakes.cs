@@ -33,6 +33,14 @@ internal sealed class RecordingLandingPagesService : ILandingPagesService
 
   public AdminLandingPageAnalyticsResponse AdminLandingPageAnalyticsResponse { get; set; }
 
+  public Queue<AdminLandingPageAnalyticsResponse>? AdminLandingPageAnalyticsQueue { get; set; }
+
+  public Exception? AdminLandingPageAnalyticsFailureAfterFirst { get; set; }
+
+  public Task<AdminLandingPageAnalyticsResponse>? AdminLandingPageAnalyticsFirstResponse { get; set; }
+
+  public int AdminLandingPageAnalyticsFetchCount { get; private set; }
+
   public string? LastMyLandingPageAnalyticsPageId { get; private set; }
 
   public string? LastAdminUserId { get; private set; }
@@ -76,6 +84,18 @@ internal sealed class RecordingLandingPagesService : ILandingPagesService
   {
     LastAdminLandingPageAnalyticsUsername = username;
     LastAdminLandingPageAnalyticsPageId = slug;
+    AdminLandingPageAnalyticsFetchCount++;
+    if (AdminLandingPageAnalyticsFetchCount == 1 && AdminLandingPageAnalyticsFirstResponse is { } first) return first;
+    if (AdminLandingPageAnalyticsFetchCount > 1 && AdminLandingPageAnalyticsFailureAfterFirst is { } failure)
+    {
+      return Task.FromException<AdminLandingPageAnalyticsResponse>(failure);
+    }
+
+    if (AdminLandingPageAnalyticsQueue is { Count: > 0 } queue)
+    {
+      return Task.FromResult(queue.Count > 1 ? queue.Dequeue() : queue.Peek());
+    }
+
     return Task.FromResult(AdminLandingPageAnalyticsResponse);
   }
 

@@ -33,7 +33,15 @@ public sealed record LandingPageAnalytics(
     [property: JsonPropertyName("utm_sources")] IReadOnlyList<LandingPageUtmSourceStats> UtmSources,
     [property: JsonPropertyName("conversion_funnel")] LandingPageConversionFunnel ConversionFunnel,
     [property: JsonPropertyName("computed_at")] DateTimeOffset? ComputedAt = null,
-    [property: JsonPropertyName("status")] string? Status = null);
+    [property: JsonPropertyName("status")] string? Status = null)
+{
+  /// <summary>
+  /// The numbers are still being computed. Only <see cref="Status"/> decides it: signups can be
+  /// non-zero while the other numbers are placeholders.
+  /// </summary>
+  [JsonIgnore]
+  public bool IsPending => string.Equals(Status, "pending", StringComparison.Ordinal);
+}
 
 public sealed record LandingPageAnalyticsResponse(
     [property: JsonPropertyName("analytics")] LandingPageAnalytics Analytics);

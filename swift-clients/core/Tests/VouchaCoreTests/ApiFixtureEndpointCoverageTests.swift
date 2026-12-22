@@ -377,6 +377,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "native.landing-pages.default": Endpoint.myLandingPages,
             "native.landing-page-detail.default": Endpoint.myLandingPage(id: "landing-page-1"),
             "native.landing-page-analytics.default": Endpoint.myLandingPageAnalytics(pageId: "landing-page-1"),
+            "native.landing-page-analytics.pending": Endpoint.myLandingPageAnalytics(pageId: "landing-page-1"),
             "native.admin-user-landing-pages.default": Endpoint.adminUserLandingPages(userId: "user-abc"),
             "native.admin-landing-page-analytics.default": Endpoint.adminLandingPageAnalytics(
                 username: "fixture-user",

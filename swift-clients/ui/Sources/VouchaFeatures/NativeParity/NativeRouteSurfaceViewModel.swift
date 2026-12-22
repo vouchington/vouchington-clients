@@ -106,6 +106,8 @@ public final class NativeRouteSurfaceViewModel {
     var crawlHistorySuffix: [NativeRouteDestinationRow] = []
     var crawlHistoryEndpoint: NativeCrawlHistoryEndpoint?
 
+    var pendingLandingAnalytics: NativePendingLandingAnalytics?
+    var analyticsPolling = LandingPageAnalyticsPolling()
     var publicLandingPage: NativePublicLandingPage?
     var productSignalsActive = true
     var productSurfaceVisible = false

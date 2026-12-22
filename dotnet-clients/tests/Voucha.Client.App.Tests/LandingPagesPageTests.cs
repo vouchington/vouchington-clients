@@ -116,6 +116,22 @@ public sealed class LandingPagesPageTests
     Assert.Equal(0, service.AnalyticsFetchCount);
   }
 
+  [Fact]
+  public async Task PendingAnalyticsRenderStillComputingInsteadOfValuesAfterTheLastRefetch()
+  {
+    var service = new Service { AnalyticsStatus = "pending" };
+    using var viewModel = new LandingPagesViewModel(service, delay: (_, _) => Task.CompletedTask);
+    var page = CreatePage(viewModel);
+
+    await page.LoadForAppearanceAsync(TestContext.Current.CancellationToken);
+
+    Assert.True(Find<Label>(page, "landing-pages-analytics-still-computing").IsVisible);
+    Assert.False(Find<Label>(page, "landing-pages-analytics-computing").IsVisible);
+    Assert.True(Find<Button>(page, "landing-pages-analytics-reload").IsVisible);
+    Assert.False(Find<VerticalStackLayout>(page, "landing-pages-analytics-values").IsVisible);
+    Assert.Equal(7, service.AnalyticsFetchCount);
+  }
+
   private static LandingPagesPage CreatePage(
       LandingPagesViewModel viewModel,
       UiLocaleController? controller = null,
@@ -152,6 +168,7 @@ public sealed class LandingPagesPageTests
     public int CandidateFetchCount { get; private set; }
     public int DetailFetchCount { get; private set; }
     public int AnalyticsFetchCount { get; private set; }
+    public string? AnalyticsStatus { get; init; }
 
     public Task<LandingPagesResponse> FetchPagesAsync(CancellationToken cancellationToken = default)
     { PageFetchCount++; return Task.FromResult(new LandingPagesResponse([Page], new PageInfo(null, false, null))); }
@@ -160,7 +177,7 @@ public sealed class LandingPagesPageTests
     public Task<LandingPageDetailResponse> FetchDetailAsync(string pageId, CancellationToken cancellationToken = default)
     { DetailFetchCount++; return Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 }); }
     public Task<LandingPageAnalyticsResponse> FetchMyLandingPageAnalyticsAsync(string pageId, CancellationToken cancellationToken = default)
-    { AnalyticsFetchCount++; return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0)))); }
+    { AnalyticsFetchCount++; return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: AnalyticsStatus))); }
     public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> SetDefaultAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
