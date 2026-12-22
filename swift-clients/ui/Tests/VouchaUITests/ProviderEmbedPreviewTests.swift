@@ -12,6 +12,11 @@ extension ProviderEmbedPlayerSheet: PopupPresenter {
 }
 
 @MainActor
+private final class HandoffRecorder {
+    var sawPresentedPlayer: Bool?
+}
+
+@MainActor
 final class ProviderEmbedPreviewTests: XCTestCase {
     func testRendersServerTitleAndAlwaysVisibleSourceActionBeforePlayback() throws {
         let sut = try ProviderEmbedPreview(embed: embed(playerURL: "https://www.youtube-nocookie.com/embed/video-123"))
@@ -109,6 +114,26 @@ final class ProviderEmbedPreviewTests: XCTestCase {
         let preferredSheet = try preferred.inspect().find(button: "Play video")
             .modifier(ProviderEmbedPlayerSheet.self).actualView()
         XCTAssertEqual(preferredSheet.playback.kind, .providerPlayer)
+    }
+
+    func testStartingAVideoRunsTheEmbeddedPlaybackHandoffFirst() async throws {
+        let state = ProviderEmbedPlaybackState()
+        let handoff = HandoffRecorder()
+        // A provider player, not an MP4: hosting AVKit's VideoPlayer crashes the test process.
+        let preview = try ProviderEmbedPreview(
+            embed: embed(playerURL: "https://www.youtube-nocookie.com/embed/video-123"),
+            state: state
+        )
+        .environment(\.willStartEmbeddedPlayback) { handoff.sawPresentedPlayer = state.isPresented }
+
+        try await ViewHosting.host(preview) {
+            XCTAssertNil(handoff.sawPresentedPlayer)
+            try preview.inspect().find(button: "Play video").tap()
+            await Task.yield()
+
+            XCTAssertEqual(handoff.sawPresentedPlayer, false)
+            XCTAssertTrue(state.isPresented)
+        }
     }
 
     func testFailedPlaybackFallsBackToTheOutboundLink() throws {

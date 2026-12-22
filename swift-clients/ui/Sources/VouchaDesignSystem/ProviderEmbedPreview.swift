@@ -9,6 +9,7 @@ public struct ProviderEmbedPreview: View {
     public let embed: UrlEmbed
     @State private var state: ProviderEmbedPlaybackState
     @Environment(\.locale) private var locale
+    @Environment(\.willStartEmbeddedPlayback) private var willStartEmbeddedPlayback
 
     public init(embed: UrlEmbed) {
         self.init(embed: embed, state: ProviderEmbedPlaybackState())
@@ -44,6 +45,7 @@ public struct ProviderEmbedPreview: View {
             }
             if let playback = embed.approvedPlayback, playback.mediaURL != state.failedMediaURL {
                 Button(UiMessages.string(.nativeSwiftCommonPlayVideo, locale: locale)) {
+                    willStartEmbeddedPlayback?()
                     state.isPresented = true
                 }
                 .modifier(ProviderEmbedPlayerSheet(

@@ -101,6 +101,7 @@ public struct RootView: View {
             .environment(viewModelFactory.uiLocaleController)
             .environment(\.locale, viewModelFactory.uiLocaleController.locale.foundationLocale)
             .environment(\.freshConfirmationBroker, viewModelFactory.nativeOAuthAuthorizationCoordinator)
+            .environment(\.willStartEmbeddedPlayback, pausePodcastForEmbeddedPlayback)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if podcastPlaybackController.currentItem != nil {
                     PodcastMiniPlayerView(controller: podcastPlaybackController)
@@ -137,5 +138,11 @@ public struct RootView: View {
                 }
             }
         #endif
+    }
+
+    /// Embedded videos play in their own player, so the podcast pauses (and saves its
+    /// position) before one starts instead of playing underneath it.
+    private var pausePodcastForEmbeddedPlayback: @MainActor @Sendable () -> Void {
+        { [podcastPlaybackController] in podcastPlaybackController.pause() }
     }
 }
