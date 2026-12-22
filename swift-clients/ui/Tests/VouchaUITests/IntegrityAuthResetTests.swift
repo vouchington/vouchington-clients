@@ -4,6 +4,35 @@ import XCTest
 
 @MainActor
 final class IntegrityAuthResetTests: NativeRouteSurfaceViewModelTestCase {
+    func testAuthDowngradeChangesIdentityAndRenderedSurfaceDropsAdminActions() throws {
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/report-integrity/flags"))
+        let client = try makeClient()
+        let administrator = NativeRouteDestinationView(
+            entry: route.entry,
+            client: client,
+            routeMatch: route.match,
+            isSignedIn: true,
+            isAdministrator: true
+        )
+        let signedOut = NativeRouteDestinationView(
+            entry: route.entry,
+            client: client,
+            routeMatch: route.match,
+            isSignedIn: false,
+            isAdministrator: false
+        )
+
+        XCTAssertNotEqual(administrator.routeIdentity, signedOut.routeIdentity)
+        XCTAssertNoThrow(try administrator.inspect().find(text: "Pending"))
+        XCTAssertNoThrow(try signedOut.inspect().find(text: "Sign in required"))
+        XCTAssertThrowsError(try signedOut.inspect().find(button: "Investigate and penalize reporters"))
+        XCTAssertNil(NativeRouteDestinationSurface.resolvedClient(
+            entry: route.entry,
+            client: client,
+            isSignedIn: false
+        ))
+    }
+
     func testGenericRouteReloadIdentityTracksAdministratorToModeratorSwitch() throws {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/posts"))
         let client = try makeClient()

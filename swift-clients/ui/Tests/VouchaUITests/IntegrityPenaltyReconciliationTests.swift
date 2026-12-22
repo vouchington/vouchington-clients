@@ -4,6 +4,35 @@ import XCTest
 
 @MainActor
 final class IntegrityPenaltyReconciliationTests: NativeRouteSurfaceViewModelTestCase {
+    func testFailedReconciliationRemainsRetryableWithoutSecondDelete() async throws {
+        let active = try XCTUnwrap(IntegrityPenaltyTestSupport.reportRows("active").first)
+        let revoked = try IntegrityPenaltyTestSupport.revokedReportRow()
+        let service = IntegrityPenaltyServiceDouble()
+        service.revokeResults = [.failure(VouchaError.api(statusCode: 503, preconditionCode: nil))]
+        service.exactResults = [
+            .failure(VouchaError.network(URLError(.timedOut))),
+            .success(revoked)
+        ]
+        let viewModel = IntegrityPenaltyLedgerViewModel(
+            service: service,
+            viewerTier: .administrator
+        )
+        viewModel.selectedStatus = .all
+        viewModel.penalties = [active]
+
+        await viewModel.revoke(active)
+        XCTAssertTrue(viewModel.reconciliationRequiredIds.contains(active.id))
+        XCTAssertFalse(viewModel.canRevoke(active))
+        XCTAssertFalse(viewModel.reconcilingPenaltyIds.contains(active.id))
+
+        await viewModel.reconcile(active.id)
+
+        XCTAssertEqual(service.revokeCalls, [active.id])
+        XCTAssertEqual(service.exactCalls, [active.id, active.id])
+        XCTAssertNotNil(viewModel.penalties.first?.revokedAt)
+        XCTAssertFalse(viewModel.reconciliationRequiredIds.contains(active.id))
+    }
+
     func testLedgerRejectsStaleFilterResponseAndSerializesContinuation() async throws {
         let active = try IntegrityPenaltyTestSupport.reportRows("active")
         let revoked = try IntegrityPenaltyTestSupport.reportRows("revoked")

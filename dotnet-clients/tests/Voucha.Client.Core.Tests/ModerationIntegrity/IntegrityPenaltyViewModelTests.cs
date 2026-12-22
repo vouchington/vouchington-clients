@@ -13,6 +13,63 @@ public sealed class IntegrityPenaltyViewModelTests
   private static readonly NavigationViewer Admin = new(true, ["administrator"]);
 
   [Fact]
+  public async Task AmbiguousRevocationReloadsExactRowBeforeUnlocking()
+  {
+    var active = ReportPenalty("p1");
+    var revoked = active with { RevokedAt = DateTimeOffset.Parse("2026-06-02T12:00:00Z"), RevokedById = "admin" };
+    var reloads = 0;
+    var service = new ModerationIntegrityTestService
+    {
+      FetchReportPenalties = (_, _, _) => Task.FromResult(ReportPage([active])),
+      RevokeReportPenalty = (_, _) => Task.FromException<ReportAbusePenaltyResponse>(
+          new VouchaApiException("uncertain", null, HttpStatusCode.InternalServerError)),
+      FetchReportPenalty = (id, _) =>
+      {
+        Assert.Equal(active.Id, id);
+        reloads++;
+        return Task.FromResult(new ReportAbusePenaltyResponse(revoked));
+      },
+    };
+    var viewModel = new ReportIntegrityPenaltyViewModel(service, Admin);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
+
+    Assert.Equal(1, reloads);
+    Assert.Empty(viewModel.Items);
+    Assert.False(viewModel.IsActionInFlight("p1"));
+    Assert.False(viewModel.NeedsReconciliation("p1"));
+  }
+
+  [Fact]
+  public async Task DecodeFailureRetainsRevokeLockAndPreventsDuplicateDelete()
+  {
+    var revokes = 0;
+    var active = ReportPenalty("p1");
+    var service = new ModerationIntegrityTestService
+    {
+      FetchReportPenalties = (_, _, _) => Task.FromResult(ReportPage([active])),
+      RevokeReportPenalty = (_, _) =>
+      {
+        revokes++;
+        return Task.FromException<ReportAbusePenaltyResponse>(
+            new System.Text.Json.JsonException("invalid success body"));
+      },
+      FetchReportPenalty = (_, _) => Task.FromException<ReportAbusePenaltyResponse>(
+          new HttpRequestException("reload failed")),
+    };
+    var viewModel = new ReportIntegrityPenaltyViewModel(service, Admin);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
+    await viewModel.RevokeAsync("p1", TestContext.Current.CancellationToken);
+
+    Assert.Equal(1, revokes);
+    Assert.True(viewModel.NeedsReconciliation("p1"));
+    Assert.False(viewModel.CanRevoke("p1"));
+  }
+
+  [Fact]
   public async Task ReportLedgerForwardsCursorDeduplicatesAndPreservesRowsOnRetry()
   {
     var continuationFails = true;

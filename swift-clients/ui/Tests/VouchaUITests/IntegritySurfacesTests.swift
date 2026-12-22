@@ -88,7 +88,7 @@ final class IntegritySurfacesTests: XCTestCase {
             ).inspect()
             let title = isSignedIn ? "Administrator required" : "Sign in required"
             XCTAssertNoThrow(try inspection.find(text: title))
-            XCTAssertThrowsError(try inspection.find(button: "Penalize reporters"))
+            XCTAssertThrowsError(try inspection.find(button: "Investigate and penalize reporters"))
         }
     }
 
