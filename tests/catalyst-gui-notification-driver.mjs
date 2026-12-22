@@ -150,6 +150,12 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (match) {
       const [, id, command] = match
       assert.equal(evidence.controls.ready, true, 'no native snapshots during transitions')
+      if (editor?.control === 'notification-time') {
+        assert.equal(id, editor.id)
+        assert.equal(command, 'click')
+        editor = { control: 'hours' }
+        return { value: null }
+      }
       assert.equal(editor, null, 'no additional snapshots while an editor is open')
       if (command === 'element') {
         assert.equal(id, 'section-' + sectionGeneration, 'refresh scope after route transitions')
@@ -163,10 +169,10 @@ export function nativeSession(fault = {}, fixture = {}) {
       const control = controls.get(id)
       assert.ok(control, 'never reuse a descendant across mutation or layout changes')
       if (control === 'notification-time') {
-        assert.equal(command, 'rect')
+        assert.equal(command, 'clear')
         controls.clear()
-        editor = { control }
-        return { value: { x: 35, y: 460, width: 900, height: 24 } }
+        editor = { control, id }
+        return { value: null }
       }
       assert.equal(command, 'click')
       controls.clear()
@@ -197,15 +203,9 @@ export function nativeSession(fault = {}, fixture = {}) {
         if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
         return { value: null }
       }
-      if (body.script === 'macos: click') {
-        assert.equal(editor?.control, 'notification-time')
-        assert.deepEqual(args, { x: 47, y: 472 })
-        editor = { control: 'hours' }
-        return { value: null }
-      }
       if (body.script === 'macos: keys') {
         assert.equal(editor?.control, 'hours')
-        assert.deepEqual(args.keys, ['1', '0'])
+        assert.deepEqual(args.keys, ['1', '0', ':', '0', '0'])
         if (fault.persistWhileTyping) persist('moderation_email_time_of_day', '01:00')
         editor = null
         return { value: null }

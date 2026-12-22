@@ -46,14 +46,19 @@ public sealed partial class NotificationPreferencesViewTests
     view.SynchronizeControls();
     var changes = new List<NotificationPreferenceChangedEventArgs>();
     view.PreferenceChanged += (_, change) => changes.Add(change);
-    var editor = Find<TimePicker>(view, "notification-time");
-    editor.Time = TimeSpan.FromHours(1);
+    var editor = Find<Entry>(view, "notification-time");
+    var save = Find<Button>(view, "notification-time-save");
+    editor.Text = "1";
+    Assert.False(save.IsEnabled);
     Assert.Empty(changes);
     Assert.True(editor.IsEnabled);
-    editor.Time = TimeSpan.FromHours(10);
+    editor.Text = "10";
+    Assert.True(editor.IsEnabled);
     Assert.Empty(changes);
-    var save = Find<Button>(view, "notification-time-save");
+    editor.Text = "10:00";
+    Assert.Empty(changes);
     Assert.True(save.IsVisible);
+    Assert.True(save.IsEnabled);
     save.SendClicked();
 
     var change = Assert.Single(changes);

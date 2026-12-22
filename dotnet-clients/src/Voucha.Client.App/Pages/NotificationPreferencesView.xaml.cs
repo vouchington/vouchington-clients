@@ -22,15 +22,8 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
     ApplePicker.SetUpdateMode(CommunityPicker, PickerUpdateMode.WhenFinished);
     ApplePicker.SetUpdateMode(CadencePicker, PickerUpdateMode.WhenFinished);
     ApplePicker.SetUpdateMode(TimezonePicker, PickerUpdateMode.WhenFinished);
-    // The inline Catalyst editor publishes each digit as a separate Time change.
-    SaveTime.IsVisible = true;
-    SaveTime.Clicked += (_, _) => CommitTime();
-#else
-    TimeControl.PropertyChanged += (_, e) =>
-    {
-      if (e.PropertyName == nameof(TimePicker.Time)) CommitTime();
-    };
 #endif
+    InitializeTimeEditor();
     BindingContextChanged += OnBindingContextChanged;
     InitializeControlAudit();
   }
@@ -60,7 +53,7 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
       NewsPicker.SelectedItem = Option(model.DigestOptions, model.NewsDigestFrequency);
       CommunityPicker.SelectedItem = Option(model.DigestOptions, model.CommunityDigestFrequency);
       CadencePicker.SelectedItem = Option(model.CadenceOptions, model.ModerationEmailCadence);
-      TimeControl.Time = TimeSpan.Parse(model.ModerationEmailTimeOfDay);
+      SynchronizeTime(model.ModerationEmailTimeOfDay);
       TimezonePicker.ItemsSource = TimezoneOptions(model.ModerationEmailTimezone);
       TimezonePicker.SelectedItem = model.ModerationEmailTimezone;
       SynchronizeDays(model);
@@ -103,14 +96,6 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
   private void OnNewsChanged(object? s, EventArgs e) => RaiseWhenChanged("news", Value(NewsPicker), model?.NewsDigestFrequency);
   private void OnCommunityChanged(object? s, EventArgs e) => RaiseWhenChanged("community", Value(CommunityPicker), model?.CommunityDigestFrequency);
   private void OnCadenceChanged(object? s, EventArgs e) => RaiseWhenChanged("cadence", Value(CadencePicker), model?.ModerationEmailCadence);
-
-  private void CommitTime()
-  {
-    if (TimeControl.Time is not { } time) return;
-    var text = time.ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
-    if (text == model?.ModerationEmailTimeOfDay) return;
-    Raise("time", time);
-  }
 
   private void OnTimezoneChanged(object? s, EventArgs e) =>
       RaiseWhenChanged("timezone", TimezonePicker.SelectedItem as string, model?.ModerationEmailTimezone);
