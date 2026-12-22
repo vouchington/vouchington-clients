@@ -470,7 +470,8 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
                       "body_text": "Please review",
                       "created_by_id": "user-2",
                       "sender_username": "member",
-                      "created_at": "2026-07-01T00:00:00Z"
+                      "created_at": "2026-07-01T00:00:00Z",
+                      "deleted_at": null
                     }
                   ],
                   "page_info": { "has_next_page": false, "end_cursor": null }
