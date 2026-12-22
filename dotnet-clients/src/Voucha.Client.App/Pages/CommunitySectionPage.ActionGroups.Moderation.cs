@@ -38,8 +38,13 @@ public abstract partial class CommunitySectionPage
     var newRuleAction = new CommunityRuleActionView("community-agent-prompt-new-action");
     newRuleAction.Show(CommunityRuleActions.RecordOnly);
     var ruleAction = new CommunityRuleActionView("community-agent-prompt-action");
-    void ShowRuleAction() => ruleAction.Show(viewModel.AgentPrompts.FirstOrDefault(rule => rule.Id == promptId.Text)?.AutomodAction);
+    void ShowRuleAction() => ruleAction.ShowRule(
+        promptId.Text, viewModel.AgentPrompts.FirstOrDefault(rule => rule.Id == promptId.Text)?.AutomodAction);
     promptId.TextChanged += (_, _) => ShowRuleAction();
+    viewModel.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRuleAction();
+    };
     return new VerticalStackLayout
     {
       Spacing = 8,
@@ -59,8 +64,9 @@ public abstract partial class CommunitySectionPage
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesCreate).Also(button => { button.AutomationId = "community-agent-prompt-create"; button.Clicked += async (_, _) => await SubmitAgentPromptAsync(prompt, modelName, modelProvider, newRuleAction).ConfigureAwait(true); }),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(async ct =>
             {
-              if (await viewModel.UpdateAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text, ruleAction.SelectedAction, ct).ConfigureAwait(true))
-                ShowRuleAction();
+              var picked = ruleAction.PickedAction;
+              if (await viewModel.UpdateAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text, picked, ct).ConfigureAwait(true))
+                ruleAction.Saved(picked);
             }).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpDelete).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.DeleteAgentPromptAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesAllocate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.AllocateAgentPromptSlotAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),

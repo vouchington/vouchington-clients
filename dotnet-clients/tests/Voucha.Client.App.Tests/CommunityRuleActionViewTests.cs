@@ -56,6 +56,40 @@ public sealed class CommunityRuleActionViewTests
     Assert.Null(view.SelectedAction);
   }
 
+  [Fact]
+  public void FillingReloadingAndRelocalizingAreNotPicks()
+  {
+    ConfigureResources();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var version = new UiLocaleVersion(locale);
+    Application.Current!.Resources["UiLocaleVersion"] = version;
+    var view = new CommunityRuleActionView("rule-action");
+
+    view.ShowRule("prompt-1", "record_only");
+    view.ShowRule("prompt-1", "unpublish");
+    locale.ApplySavedLocale("es");
+
+    Assert.Equal("unpublish", view.SelectedAction);
+    Assert.Null(view.PickedAction);
+  }
+
+  [Fact]
+  public void APickSurvivesAReloadUntilItIsSaved()
+  {
+    ConfigureResources();
+    var view = new CommunityRuleActionView("rule-action");
+    view.ShowRule("prompt-1", "record_only");
+
+    Assert.Single(view.Children.OfType<Picker>()).SelectedIndex = 1;
+    view.ShowRule("prompt-1", "unpublish");
+
+    Assert.Equal("review_queue", view.PickedAction);
+    Assert.Equal("review_queue", view.SelectedAction);
+    view.Saved("review_queue");
+    Assert.Null(view.PickedAction);
+    Assert.Equal("unpublish", view.SelectedAction);
+  }
+
   private static void ConfigureResources()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

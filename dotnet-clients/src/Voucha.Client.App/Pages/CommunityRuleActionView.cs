@@ -10,7 +10,9 @@ public sealed class CommunityRuleActionView : VerticalStackLayout
       propertyChanged: static (view, _, _) => ((CommunityRuleActionView)view).RefreshLocalization());
   private readonly Picker actionPicker = new();
   private readonly Label description = new();
+  private readonly CommunityRuleActionPick pick = new();
   private string[] options = [];
+  private bool filling;
   private int LocaleVersion { get => (int)GetValue(LocaleVersionProperty); set => SetValue(LocaleVersionProperty, value); }
 
   public CommunityRuleActionView(string automationId)
@@ -22,19 +24,35 @@ public sealed class CommunityRuleActionView : VerticalStackLayout
     Children.Add(UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.ExtractedCommunitiesCommunityAutomodActionFormAutomodAction83211784));
     Children.Add(actionPicker);
     Children.Add(description);
-    actionPicker.SelectedIndexChanged += (_, _) => RefreshDescription();
+    actionPicker.SelectedIndexChanged += (_, _) => OnSelectionChanged();
     Show(null);
     if (Application.Current?.Resources.TryGetValue("UiLocaleVersion", out var resource) == true &&
         resource is UiLocaleVersion version)
       SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
   }
 
-  /// <summary>The picked action, or null when nothing this app can send is picked.</summary>
+  /// <summary>The shown action, or null when it is not one this app can send.</summary>
   public string? SelectedAction =>
       actionPicker.SelectedIndex >= 0 && actionPicker.SelectedIndex < options.Length &&
       CommunityRuleActions.IsSelectable(options[actionPicker.SelectedIndex])
           ? options[actionPicker.SelectedIndex]
           : null;
+
+  /// <summary>The action the person chose for the loaded rule and has not saved.</summary>
+  public string? PickedAction => pick.Picked;
+
+  /// <summary>Follows the loaded rule, keeping an unsaved choice made for the same rule.</summary>
+  public void ShowRule(string? ruleId, string? action)
+  {
+    pick.Load(ruleId, action);
+    Show(pick.Shown);
+  }
+
+  public void Saved(string? sent)
+  {
+    pick.Saved(sent);
+    Show(pick.Shown);
+  }
 
   /// <summary>Selects a rule's action, listing an unknown one under its raw value. Null hides the view.</summary>
   public void Show(string? action)
@@ -48,8 +66,17 @@ public sealed class CommunityRuleActionView : VerticalStackLayout
 
   private void Fill(int selectedIndex)
   {
+    filling = true;
     actionPicker.ItemsSource = options.Select(Title).ToArray();
     actionPicker.SelectedIndex = selectedIndex;
+    filling = false;
+    RefreshDescription();
+  }
+
+  private void OnSelectionChanged()
+  {
+    if (filling) return;
+    pick.Pick(SelectedAction);
     RefreshDescription();
   }
 

@@ -63,6 +63,27 @@ public sealed class CommunityRuleActionTests
   }
 
   [Theory]
+  [InlineData(null, "{\"prompt\":\"Rewritten rule\"}")]
+  [InlineData("review_queue", "{\"prompt\":\"Rewritten rule\",\"automod_action\":\"review_queue\"}")]
+  public async Task UpdateAfterAReloadSendsAnActionOnlyWhenItWasPicked(string? picked, string expected)
+  {
+    var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var pick = new CommunityRuleActionPick();
+    pick.Load("prompt-1", model.AgentPrompts[0].AutomodAction);
+    if (picked is not null) pick.Pick(picked);
+    var changedElsewhere = model.AgentPrompts[0] with { AutomodAction = "unpublish" };
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
+    await model.LoadAgentPromptsAsync(Token);
+    pick.Load("prompt-1", model.AgentPrompts[0].AutomodAction);
+
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", pick.Picked, Token));
+
+    Assert.Equal(expected, Assert.Single(requests));
+  }
+
+  [Theory]
   [InlineData(null)]
   [InlineData("unpublish")]
   [InlineData("approve")]
