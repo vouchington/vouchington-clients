@@ -8,6 +8,50 @@ namespace Voucha.Client.Core.Tests.Topics;
 public sealed class ApiTopicsServiceTests
 {
   [Fact]
+  public async Task FetchTopicAliasesPagesRecordsAndUnlinksByUuid()
+  {
+    const string topicId = "70000000-0000-7000-8000-000000005170";
+    const string travelId = "70000000-0000-7000-8000-000000005173";
+    const string tripsId = "70000000-0000-7000-8000-000000005174";
+    const string path = $"/api/v1/topics/{topicId}/aliases";
+    var handler = new QueueHandler(
+        Json($$$"""
+            {"results":[{"id":"{{{travelId}}}","alias":"travel","topic_id":"{{{topicId}}}"}],
+             "page_info":{"has_next_page":true,"start_cursor":"cursor-1","end_cursor":"cursor-1"}}
+            """),
+        Json($$$"""
+            {"results":[{"id":"{{{tripsId}}}","alias":"trips","topic_id":"{{{topicId}}}"}],
+             "page_info":{"has_next_page":false,"start_cursor":"cursor-2","end_cursor":"cursor-2"}}
+            """),
+        ($$"""{"topic_alias_id":"{{tripsId}}","topic_id":"{{topicId}}","status":"unlinking"}""", HttpStatusCode.Accepted));
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var service = new ApiTopicsService(new VouchaApiClient(http));
+    var token = TestContext.Current.CancellationToken;
+
+    var first = await service.FetchTopicAliasesAsync(topicId, cancellationToken: token);
+    Assert.Equal(new TopicAlias(travelId, "travel", topicId), Assert.Single(first.Results));
+    Assert.True(first.PageInfo.HasNextPage);
+    Assert.Equal("cursor-1", first.PageInfo.StartCursor);
+    Assert.Equal("cursor-1", first.PageInfo.EndCursor);
+
+    var second = await service.FetchTopicAliasesAsync(topicId, first.PageInfo.EndCursor, cancellationToken: token);
+    var alias = Assert.Single(second.Results);
+    Assert.Equal(new TopicAlias(tripsId, "trips", topicId), alias);
+    Assert.False(second.PageInfo.HasNextPage);
+    Assert.Equal("cursor-2", second.PageInfo.StartCursor);
+    Assert.Equal("cursor-2", second.PageInfo.EndCursor);
+
+    await service.DeleteTopicAliasAsync(topicId, alias.Id, token);
+    Assert.Equal(
+        [
+          (HttpMethod.Get, path, null),
+          (HttpMethod.Get, $"{path}?after=cursor-1", null),
+          (HttpMethod.Delete, $"{path}/{tripsId}", null),
+        ],
+        handler.Requests);
+  }
+
+  [Fact]
   public async Task ServiceMethodsUseTopicApiEndpoints()
   {
     var handler = new QueueHandler(
