@@ -275,7 +275,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try sut.inspect().find(button: "Play video"))
     }
 
-    func testFocusedSurfaceApprovedEmbedDoesNotSuppressDirectVideoPlaybackAccessory() async throws {
+    func testFocusedSurfaceApprovedEmbedReplacesTheAccessoryForEnclosureVideo() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = (
             playableDetailWithApprovedEmbed(mediaType: "video"),
             200
@@ -291,7 +291,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             )
         )
 
-        XCTAssertNoThrow(try sut.inspect().find(ViewType.View<RSSFeedPlaybackAccessoryView>.self))
+        XCTAssertThrowsError(try sut.inspect().find(ViewType.View<RSSFeedPlaybackAccessoryView>.self))
         XCTAssertNoThrow(try sut.inspect().find(button: "Play video"))
     }
 

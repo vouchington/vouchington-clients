@@ -4,8 +4,8 @@ public sealed partial class RssFeedItemDetailPage
 {
   private async void OnEmbedPlayClicked(object? sender, EventArgs args)
   {
-    if (viewModel.Detail?.Item.EmbedPreview is { PlayerUrl: { } playerUrl, SourceUrl: { } sourceUrl })
-      await Navigation.PushAsync(new EmbedPlayerPage(playerUrl, sourceUrl)).ConfigureAwait(true);
+    if (viewModel.Detail?.Item.EmbedPreview?.Playback is { } playback)
+      await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
   }
 
   private async void OnEmbedOpenClicked(object? sender, EventArgs args)

@@ -13,8 +13,7 @@ public partial class PostDetailPage
       string postId) { }
 }
 
-public sealed class EmbedPlayerPage(Uri playerUrl, Uri sourceUrl) : ContentPage
+public sealed class EmbedPlayerPage(Voucha.Client.Core.Content.UrlEmbedPlayback playback) : ContentPage
 {
-  public Uri PlayerUrl { get; } = playerUrl;
-  public Uri SourceUrl { get; } = sourceUrl;
+  public Voucha.Client.Core.Content.UrlEmbedPlayback Playback { get; } = playback;
 }

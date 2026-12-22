@@ -41,17 +41,6 @@ struct RSSFeedPlaybackAccessoryView: View {
                 )
             }
             .buttonStyle(.bordered)
-        case .directVideo:
-            Button(action: onPlayPauseTap) {
-                Label(
-                    UiMessages.string(
-                        isCurrentItem && isPlaying ? .nativeSwiftCommonPauseVideo : .nativeSwiftCommonPlayVideo,
-                        locale: nativeUiLocale
-                    ),
-                    systemImage: isCurrentItem && isPlaying ? "pause.fill" : "play.fill"
-                )
-            }
-            .buttonStyle(.bordered)
         case let .externalAudio(urlString):
             if let urlString, let url = URL(string: urlString) {
                 Link(destination: url) {

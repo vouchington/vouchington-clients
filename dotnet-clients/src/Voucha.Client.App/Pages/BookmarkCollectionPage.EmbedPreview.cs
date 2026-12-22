@@ -28,8 +28,8 @@ public sealed partial class BookmarkCollectionPage
 
   private async void OnEmbedPlayClicked(object? sender, EventArgs args)
   {
-    if (sender is Button { BindingContext: BookmarkCollectionRow { EmbedPreview: { PlayerUrl: { } playerUrl, SourceUrl: { } sourceUrl } } })
-      await Navigation.PushAsync(new EmbedPlayerPage(playerUrl, sourceUrl)).ConfigureAwait(true);
+    if (sender is Button { BindingContext: BookmarkCollectionRow { EmbedPreview.Playback: { } playback } })
+      await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
   }
 
   private async void OnEmbedOpenClicked(object? sender, EventArgs args)

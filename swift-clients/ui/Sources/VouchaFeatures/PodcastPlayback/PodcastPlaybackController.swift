@@ -104,16 +104,9 @@ public final class PodcastPlaybackController {
         case let .externalAudio(urlString):
             guard let urlString else { return nil }
             return URL(string: urlString)
-        case .audio, .directVideo, .embedOnlyVideo, .unavailable, nil:
+        case .audio, .embedOnlyVideo, .unavailable, nil:
             return nil
         }
-    }
-
-    public var showsVideoPlayer: Bool {
-        if case .directVideo = currentPlaybackKind {
-            return true
-        }
-        return false
     }
 
     public var showsSpeedControls: Bool {
@@ -154,6 +147,13 @@ public final class PodcastPlaybackController {
         cancelProgressTask()
         guard let item else { return }
         persistProgressInOperation(for: item, completed: false, positionSeconds: pausedPositionSeconds)
+    }
+
+    /// Pauses before an embedded video starts. Only a playing episode is paused, so a finished or
+    /// paused one does not re-save its position and clear a completion.
+    public func pauseForEmbeddedPlayback() {
+        guard isPlaying else { return }
+        pause()
     }
 
     public func seek(to seconds: Double) {

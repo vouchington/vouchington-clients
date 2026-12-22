@@ -70,7 +70,7 @@
                         <Label Text="{Binding RootRow.VisibleEmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />
                         <Label Text="{Binding RootRow.VisibleEmbedPreview.Title}" Style="{StaticResource Headline}" />
                         <Label Text="{Binding RootRow.VisibleEmbedPreview.Description}" Style="{StaticResource Body}" />
-                        <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding RootRow}" IsVisible="{Binding RootRow.CanPlayEmbed}" />
+                        <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding RootRow}" IsVisible="{Binding RootRow.VisibleEmbedPreview.CanPlay, FallbackValue=False}" />
                         <Button Text="{DynamicResource native.swift.podcastPlayback.openSource}" Clicked="OnEmbedOpenClicked" CommandParameter="{Binding RootRow}" IsVisible="{Binding RootRow.HasEmbedSource}" />
                     </VerticalStackLayout>
                     <HorizontalStackLayout Spacing="10" IsVisible="{Binding RootRow.CanInteractWithVotes}">
@@ -147,7 +147,7 @@
                                     <Label Text="{Binding VisibleEmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />
                                     <Label Text="{Binding VisibleEmbedPreview.Title}" Style="{StaticResource Headline}" />
                                     <Label Text="{Binding VisibleEmbedPreview.Description}" Style="{StaticResource Body}" />
-                                    <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding .}" IsVisible="{Binding CanPlayEmbed}" />
+                                    <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding .}" IsVisible="{Binding VisibleEmbedPreview.CanPlay, FallbackValue=False}" />
                                     <Button Text="{DynamicResource native.swift.podcastPlayback.openSource}" Clicked="OnEmbedOpenClicked" CommandParameter="{Binding .}" IsVisible="{Binding HasEmbedSource}" />
                                 </VerticalStackLayout>
                             </VerticalStackLayout>
@@ -207,7 +207,7 @@
                                     <Label Text="{Binding VisibleEmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />
                                     <Label Text="{Binding VisibleEmbedPreview.Title}" Style="{StaticResource Headline}" />
                                     <Label Text="{Binding VisibleEmbedPreview.Description}" Style="{StaticResource Body}" />
-                                    <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding .}" IsVisible="{Binding CanPlayEmbed}" />
+                                    <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding .}" IsVisible="{Binding VisibleEmbedPreview.CanPlay, FallbackValue=False}" />
                                     <Button Text="{DynamicResource native.swift.podcastPlayback.openSource}" Clicked="OnEmbedOpenClicked" CommandParameter="{Binding .}" IsVisible="{Binding HasEmbedSource}" />
                                 </VerticalStackLayout>
                                 <HorizontalStackLayout Spacing="10" IsVisible="{Binding ShowActions}">

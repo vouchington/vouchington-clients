@@ -90,7 +90,6 @@ public sealed record PostDetailPageRow(
       : null;
   public bool HasEmbedPreview => !IsPlaceholder && !IsCollapsed && PostContentPolicy.CanShowMedia(Post.ClearanceStatus, IsStaffViewer) && EmbedPreview?.HasPreview == true;
   public UrlEmbedPreview? VisibleEmbedPreview => HasEmbedPreview ? EmbedPreview : null;
-  public bool CanPlayEmbed => HasEmbedPreview && EmbedPreview?.CanPlay == true;
   public bool HasEmbedSource => HasEmbedPreview && EmbedPreview?.HasSource == true;
 
   public string? ExperienceSummary => ShowBodyContent ? Post.ExperienceSummary() : null;
