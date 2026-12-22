@@ -17,6 +17,6 @@ public static partial class NativeRouteCatalog
     Included("Moderation disputes", NativeRouteDestinationId.ModerationDisputes, "/disputes", ["/disputes"]),
     Included("Moderation review queue", NativeRouteDestinationId.ModerationReviewQueue, "/posts/review-queue", ["/posts/review-queue"]),
     Included("Moderation admin", NativeRouteDestinationId.ModerationAdmin, "/admin/modlog", ["/admin/modlog", "/admin/moderation-analytics"]),
-    Included("Moderation integrity", NativeRouteDestinationId.ModerationIntegrity, "/report-integrity/flags", [ "/report-integrity/flags", "/report-integrity/penalties"]),
+    Included("Moderation integrity", NativeRouteDestinationId.ModerationIntegrity, "/report-integrity/flags", ["/report-integrity/flags", "/report-integrity/penalties"]),
   ];
 }

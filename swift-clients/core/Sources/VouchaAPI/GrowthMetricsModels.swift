@@ -21,7 +21,7 @@ public struct GrowthMetrics: Codable, Sendable {
     public let infrastructure: InfrastructureMetrics
 }
 
-public struct DailyExperience: Codable, Hashable, Sendable {
+public struct DailyDataPoint: Codable, Hashable, Sendable {
     public let date: String
     public let count: Int
 }
@@ -32,7 +32,7 @@ public struct UserGrowthMetrics: Codable, Sendable {
     public let dau: Int
     public let mau: Int
     public let dauMauRatio: Double
-    public let signupsOverTime: [DailyExperience]
+    public let signupsOverTime: [DailyDataPoint]
 }
 
 public struct ContentByType: Codable, Sendable {
@@ -48,7 +48,7 @@ public struct ContentProductionMetrics: Codable, Sendable {
     public let postsByType: ContentByType
     public let contributionsPerActiveUser: Double
     public let clearanceApprovalRate: Double
-    public let contentOverTime: [DailyExperience]
+    public let contentOverTime: [DailyDataPoint]
 }
 
 public struct EngagementMetrics: Codable, Sendable {
@@ -56,9 +56,9 @@ public struct EngagementMetrics: Codable, Sendable {
     public let commentsCreated: Int
     public let followsCreated: Int
     public let avgFollowsPerUser: Double
-    public let votesOverTime: [DailyExperience]
-    public let commentsOverTime: [DailyExperience]
-    public let followsOverTime: [DailyExperience]
+    public let votesOverTime: [DailyDataPoint]
+    public let commentsOverTime: [DailyDataPoint]
+    public let followsOverTime: [DailyDataPoint]
 }
 
 public struct NetworkEffectsMetrics: Codable, Sendable {

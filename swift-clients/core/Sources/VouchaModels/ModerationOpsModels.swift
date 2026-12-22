@@ -95,12 +95,12 @@ public struct ModerationExposureResponse: Codable, Sendable {
     public let exposure: ModerationExposureState
 }
 
-public struct DailyCountExperience: Codable, Sendable {
+public struct DailyCountDataPoint: Codable, Sendable {
     public let date: String
     public let count: Int
 }
 
-public struct DailyTypedCountExperience: Codable, Sendable {
+public struct DailyTypedCountDataPoint: Codable, Sendable {
     public let date: String
     public let type: String
     public let count: Int

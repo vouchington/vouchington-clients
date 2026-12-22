@@ -38,7 +38,7 @@ public sealed record GrowthMetricsResponse(
     [property: JsonPropertyName("revenue")] RevenueMetrics Revenue,
     [property: JsonPropertyName("infrastructure")] InfrastructureMetrics Infrastructure);
 
-public sealed record DailyExperience(
+public sealed record DailyDataPoint(
     [property: JsonPropertyName("date")] string Date,
     [property: JsonPropertyName("count")] int Count);
 
@@ -48,7 +48,7 @@ public sealed record UserGrowthMetrics(
     [property: JsonPropertyName("dau")] int Dau,
     [property: JsonPropertyName("mau")] int Mau,
     [property: JsonPropertyName("dau_mau_ratio")] double DauMauRatio,
-    [property: JsonPropertyName("signups_over_time")] IReadOnlyList<DailyExperience> SignupsOverTime);
+    [property: JsonPropertyName("signups_over_time")] IReadOnlyList<DailyDataPoint> SignupsOverTime);
 
 public sealed record ContentByType(
     [property: JsonPropertyName("review")] int Review,
@@ -62,16 +62,16 @@ public sealed record ContentProductionMetrics(
     [property: JsonPropertyName("posts_by_type")] ContentByType PostsByType,
     [property: JsonPropertyName("contributions_per_active_user")] double ContributionsPerActiveUser,
     [property: JsonPropertyName("clearance_approval_rate")] double ClearanceApprovalRate,
-    [property: JsonPropertyName("content_over_time")] IReadOnlyList<DailyExperience> ContentOverTime);
+    [property: JsonPropertyName("content_over_time")] IReadOnlyList<DailyDataPoint> ContentOverTime);
 
 public sealed record EngagementMetrics(
     [property: JsonPropertyName("votes_cast")] int VotesCast,
     [property: JsonPropertyName("comments_created")] int CommentsCreated,
     [property: JsonPropertyName("follows_created")] int FollowsCreated,
     [property: JsonPropertyName("avg_follows_per_user")] double AvgFollowsPerUser,
-    [property: JsonPropertyName("votes_over_time")] IReadOnlyList<DailyExperience> VotesOverTime,
-    [property: JsonPropertyName("comments_over_time")] IReadOnlyList<DailyExperience> CommentsOverTime,
-    [property: JsonPropertyName("follows_over_time")] IReadOnlyList<DailyExperience> FollowsOverTime);
+    [property: JsonPropertyName("votes_over_time")] IReadOnlyList<DailyDataPoint> VotesOverTime,
+    [property: JsonPropertyName("comments_over_time")] IReadOnlyList<DailyDataPoint> CommentsOverTime,
+    [property: JsonPropertyName("follows_over_time")] IReadOnlyList<DailyDataPoint> FollowsOverTime);
 
 public sealed record NetworkEffectsMetrics(
     [property: JsonPropertyName("referral_coefficient")] double ReferralCoefficient,
