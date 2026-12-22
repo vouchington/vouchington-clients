@@ -70,6 +70,34 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertNil(viewModel.analyticsPollRequest)
     }
 
+    func testLateMembershipCheckKeepsTheNewerPendingLoad() async throws {
+        let membershipPath = "/api/v1/memberships/me"
+        CannedFeedURLProtocol.handlers[membershipPath] = (paidMembershipData(), 200)
+        CannedFeedURLProtocol.handlers[ownerPath] = (pendingData(signups: 3), 200)
+        CannedFeedURLProtocol.suspendResponse(path: membershipPath)
+        let viewModel = try LandingPagesViewModel(
+            client: makeClient(),
+            canViewAnalytics: false,
+            requiresAuthoritativeAnalyticsMembership: true
+        )
+        viewModel.setActivePage(makePage(id: "page-1"))
+        let older = Task { await viewModel.loadSelectedPageAnalytics() }
+        let olderSuspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: membershipPath)
+        XCTAssertTrue(olderSuspended)
+        let newer = Task { await viewModel.reloadSelectedPageAnalytics() }
+        let bothSuspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: membershipPath, minimumCount: 2)
+        XCTAssertTrue(bothSuspended)
+
+        CannedFeedURLProtocol.releaseNewestResponse(path: membershipPath)
+        await newer.value
+        XCTAssertNotNil(viewModel.analyticsPollRequest)
+        CannedFeedURLProtocol.releaseResponse(path: membershipPath)
+        await older.value
+
+        XCTAssertNotNil(viewModel.analyticsPollRequest)
+        XCTAssertEqual(viewModel.selectedPageAnalytics?.conversionFunnel.totalSignups, 3)
+    }
+
     func testCancellingThePollStopsBeforeTheNextRefetch() async throws {
         CannedFeedURLProtocol.handlers[ownerPath] = (pendingData(), 200)
         let viewModel = try await loadedViewModel(
@@ -216,6 +244,17 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
             updatedAt: Date(timeIntervalSince1970: 1_717_000_100),
             items: []
         )
+    }
+
+    private func paidMembershipData() -> Data {
+        Data("""
+        {"membership":{"id":"membership-1","user_id":"user-1","plan":"plus","status":"active",
+        "started_at":"2026-01-01T00:00:00Z","expires_at":null,"granted_by_id":null,"cancelled_at":null,
+        "expired_at":null,"past_due_at":null,"paused_at":null,"cancel_at_period_end":false,
+        "latest_change_id":null,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z",
+        "sku":{"id":"sku-1","plan":"plus","price":{"amount":500,"currency":"usd"},"interval":"monthly",
+        "stripe_price_id":"price-1","retired_at":null},"has_stripe_subscription":true}}
+        """.utf8)
     }
 
     private func pendingData(signups: Int = 0) -> Data {
