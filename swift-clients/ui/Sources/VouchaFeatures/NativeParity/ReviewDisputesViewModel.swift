@@ -15,6 +15,8 @@ final class ReviewDisputesViewModel {
     let isSiteModerator: Bool
     let rerunPollAttempts: Int
     let rerunPollDelay: @Sendable () async throws -> Void
+    let rerunAdmissions: ReportJudgementAdmissionStore
+    let rerunOwner: AppealAIRerunOwner?
 
     var detailReviewDispute: ReviewDispute?
     var isLoadingDetail = false
@@ -35,7 +37,6 @@ final class ReviewDisputesViewModel {
     var errorMessage: UiVerbatimText?
     var loadMoreErrorMessage: UiVerbatimText?
     var ambiguousDisputeIds: Set<String> = []
-    var ambiguousAIRerunBaselines: [String: AIRerunBaseline] = [:]
     var selectedStatus: ReviewDisputeStatus = .pending
     var publicResponseDrafts: [String: String] = [:]
     var annotationDrafts: [String: String] = [:]
@@ -51,12 +52,20 @@ final class ReviewDisputesViewModel {
         isSignedIn: Bool,
         isAdministrator: Bool,
         isSiteModerator: Bool,
+        currentUserId: String? = nil,
+        rerunAdmissions: ReportJudgementAdmissionStore? = nil,
         rerunPollAttempts: Int = 20,
         rerunPollDelay: @escaping @Sendable () async throws -> Void = {
             try await Task.sleep(for: .seconds(3))
         }
     ) {
         self.client = client
+        self.rerunAdmissions = rerunAdmissions ?? (currentUserId == nil
+            ? ReportJudgementAdmissionStore() : .session)
+        rerunOwner = AppealAIRerunOwner(
+            userId: currentUserId ?? (rerunAdmissions == nil ? UUID().uuidString : nil),
+            baseURL: client?.baseURL
+        )
         self.isSignedIn = isSignedIn
         self.isAdministrator = isAdministrator
         self.isSiteModerator = isSiteModerator
@@ -92,6 +101,7 @@ final class ReviewDisputesViewModel {
 
     func canRerun(_ dispute: ReviewDispute) -> Bool {
         canMutate(dispute) && dispute.approvedAt == nil && dispute.sentAt == nil
+            && rerunOwner != nil && pendingRerun(for: dispute.id) == nil
     }
 
     func canEdit(_ dispute: ReviewDispute) -> Bool {
@@ -124,33 +134,5 @@ final class ReviewDisputesViewModel {
         guard rerunTaskGenerations[disputeId] == generation else { return }
         rerunTaskGenerations.removeValue(forKey: disputeId)
         rerunTasks.removeValue(forKey: disputeId)
-    }
-}
-
-struct AIRerunBaseline {
-    let aiDraftedAt: Date?
-    let lifecycleChangeId: String?
-    /// The exact run an enqueue response admitted; nil until one is known.
-    var runId: String?
-
-    init(dispute: ReviewDispute, runId: String? = nil) {
-        self.runId = runId
-        aiDraftedAt = dispute.aiDraftedAt
-        lifecycleChangeId = dispute.latestLifecycleChangeId
-    }
-
-    func hasAdvanced(in dispute: ReviewDispute) -> Bool {
-        dispute.aiDraftedAt != nil
-            && dispute.aiDraftedAt != aiDraftedAt
-            // Once the queued run is known, only that run's own draft counts as advancement.
-            && (runId == nil || dispute.aiDraftRunId == runId)
-            && dispute.latestLifecycleChangeId != lifecycleChangeId
-    }
-
-    func isReconciled(in dispute: ReviewDispute) -> Bool {
-        hasAdvanced(in: dispute)
-            || dispute.approvedAt != nil
-            || dispute.sentAt != nil
-            || dispute.status != .pending
     }
 }

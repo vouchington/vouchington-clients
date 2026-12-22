@@ -15,6 +15,9 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
   public Exception? NextError { get; set; }
   public Exception? NextResolveResponseError { get; set; }
   public bool QueueAccepted { get; set; } = true;
+  public Exception? NextFetchError { get; set; }
+  public TaskCompletionSource<ModerationDisputeQueueResponse>? PendingRerun { get; set; }
+  public CancellationToken? RerunToken { get; private set; }
   public Queue<ModerationDispute> Refreshes { get; } = new();
   public TaskCompletionSource<StaffModerationDisputeListResponse>? PendingFetch { get; set; }
   public TaskCompletionSource<ModerationDisputeResponse>? PendingDetail { get; set; }
@@ -61,6 +64,7 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
   {
     Calls.Add($"fetch:{id}");
     ThrowNext();
+    if (NextFetchError is { } fetchError) { NextFetchError = null; throw fetchError; }
     if (PendingDetail is { } pending) { PendingDetail = null; return pending.Task; }
     if (Refreshes.TryDequeue(out var refreshed)) Current = refreshed;
     return Task.FromResult(new ModerationDisputeResponse(Current));
@@ -132,7 +136,9 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
       CancellationToken cancellationToken = default)
   {
     Calls.Add($"rerun:{id}");
+    RerunToken = cancellationToken;
     ThrowNext();
+    if (PendingRerun is { } pending) { PendingRerun = null; return pending.Task; }
     return Task.FromResult(new ModerationDisputeQueueResponse(QueueAccepted, "staff-1", "dispute-rerun-job-1"));
   }
 

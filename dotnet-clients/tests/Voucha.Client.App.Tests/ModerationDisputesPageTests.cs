@@ -94,6 +94,33 @@ public sealed class ModerationDisputesPageTests
   }
 
   [Fact]
+  public async Task ReopenedCardKeepsThePendingRunLabelAndOffersARefreshInsteadOfARerun()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var store = new ReportJudgementAdmissionStore();
+    var service = new Service { LoseRerunResponse = true };
+    var viewer = new NavigationViewer(true, ["moderator"], IdentityId: "staff-1");
+    var api = new Uri("https://api.example");
+    var first = new ModerationDisputesViewModel(service, viewer, admissionStore: store, apiBaseUrl: api);
+    await first.RerunAsync(
+        await first.FetchDetailAsync(service.Current.Id, TestContext.Current.CancellationToken),
+        TestContext.Current.CancellationToken);
+    service.LoseRerunResponse = false;
+    var reopened = new ModerationDisputesViewModel(service, viewer, admissionStore: store, apiBaseUrl: api);
+    var detail = await reopened.FetchDetailAsync(service.Current.Id, TestContext.Current.CancellationToken);
+    var card = new ModerationDisputeCardView(reopened, () => TestContext.Current.CancellationToken)
+    { BindingContext = detail };
+
+    var label = card.Children.OfType<Label>().Single(item => item.AutomationId == "moderation-dispute-aiDraftStatus");
+    Assert.Equal(
+        UiLocalization.English.Localize(UiMessageKey.NativeSwiftReviewDisputesRerunStillProcessing),
+        label.Text);
+    Assert.False(Find<Button>(card, "review-dispute-rerun").IsEnabled);
+    Assert.True(Find<Button>(card, "review-dispute-refresh").IsVisible);
+  }
+
+  [Fact]
   public void CanonicalPostContentReplacesTheStaffContextPostTitle()
   {
     var dispute = new Service().Dispute with
@@ -241,6 +268,7 @@ public sealed class ModerationDisputesPageTests
     public bool BlockUpdates { get; init; }
     public bool BlockFirstLoad { get; init; }
     public bool Empty { get; init; }
+    public bool LoseRerunResponse { get; set; }
     public int FetchCount { get; private set; }
     public TaskCompletionSource LoadStarted { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -340,7 +368,9 @@ public sealed class ModerationDisputesPageTests
     public Task<ModerationDisputeQueueResponse> RerunResolutionDraftAsync(
         string id,
         CancellationToken cancellationToken = default) =>
-      Task.FromResult(new ModerationDisputeQueueResponse(true, "staff-1", "dispute-rerun-job-1"));
+      LoseRerunResponse
+          ? Task.FromException<ModerationDisputeQueueResponse>(new HttpRequestException("lost response"))
+          : Task.FromResult(new ModerationDisputeQueueResponse(true, "staff-1", "dispute-rerun-job-1"));
 
     private async Task<ModerationDisputeResponse> BlockUpdateAsync(
         CancellationToken cancellationToken)

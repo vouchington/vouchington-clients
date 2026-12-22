@@ -4,6 +4,7 @@ import VouchaModels
 
 extension ReviewDisputesViewModel {
     func replace(with dispute: ReviewDispute) {
+        releaseRerun(settledBy: dispute)
         if selectedDetailId == nil || selectedDetailId == dispute.id {
             detailReviewDispute = dispute
         }

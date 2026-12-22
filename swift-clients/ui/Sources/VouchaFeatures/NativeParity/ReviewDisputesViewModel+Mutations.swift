@@ -65,66 +65,63 @@ extension ReviewDisputesViewModel {
 
     func rerunAI(for dispute: ReviewDispute) async {
         guard canRerun(dispute), let client else { return }
-        let baseline = AIRerunBaseline(dispute: dispute)
-        var admitted = baseline
-        let completed = await withMutation(dispute.id) {
-            let queued: ReviewDisputeQueueResponse = try await client.send(
-                .disputeResolutionDrafts(id: dispute.id)
-            )
-            guard queued.queued else {
-                throw VouchaError.unexpected(
-                    UiMessages.string(.nativeSwiftReviewDisputesRerunNotQueued, locale: .english)
-                )
-            }
-            admitted = AIRerunBaseline(dispute: dispute, runId: queued.runId)
-            ambiguousDisputeIds.insert(dispute.id)
-            ambiguousAIRerunBaselines[dispute.id] = admitted
+        _ = await withMutation(dispute.id) {
+            try Task.checkCancellation()
+            guard let reserved = rerunAdmissions.admit(dispute.id, owner: rerunOwner) else { return }
+            try await enqueueRerun(dispute.id, token: reserved.token, client: client)
             for attempt in 0 ..< rerunPollAttempts {
+                try Task.checkCancellation()
+                guard let held = pendingRerun(for: dispute.id), held.token == reserved.token else { return }
                 let refreshed: ReviewDisputeResponse = try await client.send(.dispute(id: dispute.id))
-                if admitted.isReconciled(in: refreshed.dispute) {
-                    replaceWithTargetedOutcome(
-                        refreshed.dispute,
-                        preservingUnconfirmedPublicDraft: true
-                    )
-                    clearAmbiguity(for: dispute.id)
+                try Task.checkCancellation()
+                if held.isSettled(by: refreshed.dispute) {
+                    replaceWithTargetedOutcome(refreshed.dispute, preservingUnconfirmedPublicDraft: true)
+                    try throwIfEnded(held, in: refreshed.dispute)
                     return
                 }
-                try applyRequestedRunStatus(of: refreshed.dispute, baseline: admitted)
                 if attempt + 1 < rerunPollAttempts {
                     try await rerunPollDelay()
                 }
             }
-            throw VouchaError.unexpected(
-                UiMessages.string(.nativeSwiftReviewDisputesRerunStillProcessing, locale: .english)
-            )
-        }
-        if !completed, ambiguousDisputeIds.contains(dispute.id) {
-            ambiguousAIRerunBaselines[dispute.id] = admitted
+            throw rerunError(.nativeSwiftReviewDisputesRerunStillProcessing)
         }
     }
 
+    /// GET only. An admission whose run was never named ends only when the dispute can no
+    /// longer be re-run; the POST is never repeated to find out.
     func refreshAmbiguousMutation(for disputeId: String) async {
-        guard ambiguousDisputeIds.contains(disputeId), canAccess, let client else { return }
+        let held = pendingRerun(for: disputeId)
+        guard held != nil || ambiguousDisputeIds.contains(disputeId), canAccess, let client else { return }
         _ = await withMutation(disputeId) {
             let response: ReviewDisputeResponse = try await client.send(.dispute(id: disputeId))
-            replaceWithTargetedOutcome(
-                response.dispute,
-                preservingUnconfirmedPublicDraft: true
-            )
-            if let baseline = ambiguousAIRerunBaselines[disputeId],
-               !baseline.isReconciled(in: response.dispute) {
-                try applyRequestedRunStatus(of: response.dispute, baseline: baseline)
-                throw VouchaError.unexpected(
-                    UiMessages.string(.nativeSwiftReviewDisputesRerunStillProcessing, locale: .english)
-                )
+            ambiguousDisputeIds.remove(disputeId)
+            replaceWithTargetedOutcome(response.dispute, preservingUnconfirmedPublicDraft: true)
+            guard let held else { return }
+            try throwIfEnded(held, in: response.dispute)
+            guard held.isSettled(by: response.dispute) else {
+                throw rerunError(.nativeSwiftReviewDisputesRerunStillProcessing)
             }
-            clearAmbiguity(for: disputeId)
         }
     }
 
-    func clearAmbiguity(for disputeId: String) {
-        ambiguousDisputeIds.remove(disputeId)
-        ambiguousAIRerunBaselines.removeValue(forKey: disputeId)
+    private func enqueueRerun(_ disputeId: String, token: UUID, client: APIClient) async throws {
+        let queued: ReviewDisputeQueueResponse
+        do {
+            // Not cancelled with the card: only this response names the admitted run.
+            queued = try await Task<ReviewDisputeQueueResponse, Error> {
+                try await client.send(.disputeResolutionDrafts(id: disputeId))
+            }.value
+        } catch {
+            if !isAmbiguous(error) {
+                rerunAdmissions.remove(disputeId, owner: rerunOwner, token: token)
+            }
+            throw error
+        }
+        guard queued.queued else {
+            rerunAdmissions.remove(disputeId, owner: rerunOwner, token: token)
+            throw rerunError(.nativeSwiftReviewDisputesRerunNotQueued)
+        }
+        rerunAdmissions.record(queued.runId, reportId: disputeId, owner: rerunOwner, token: token)
     }
 
     private func withMutation(
@@ -157,10 +154,10 @@ extension ReviewDisputesViewModel {
         }
         guard let error = error as? VouchaError else { return false }
         switch error {
-        case .network, .cancelled:
+        case .network, .cancelled, .decodingFailed:
             return true
         case let .api(statusCode, _), let .apiMessage(statusCode, _, _):
-            return statusCode == 0 || statusCode >= 500
+            return statusCode == 0 || statusCode == 408 || statusCode >= 500
         default:
             return false
         }

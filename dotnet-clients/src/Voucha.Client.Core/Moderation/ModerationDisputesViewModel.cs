@@ -11,6 +11,10 @@ public sealed partial class ModerationDisputesViewModel :
     IUiLocaleChangeListener
 {
   private readonly IModerationDisputesService service;
+  private readonly NavigationViewer viewer;
+  private readonly INavigationViewerProvider? viewerProvider;
+  private readonly ReportJudgementAdmissionStore admissionStore;
+  private readonly ReportJudgementAdmissionStore.OwnerKey? admissionOwner;
   private readonly IUiLocalization localization;
   private readonly Func<CancellationToken, Task> rerunPollDelay;
   private readonly int rerunPollAttempts;
@@ -29,13 +33,19 @@ public sealed partial class ModerationDisputesViewModel :
   public ModerationDisputesViewModel(
       IModerationDisputesService service,
       NavigationViewer viewer,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      INavigationViewerProvider? viewerProvider = null,
+      ReportJudgementAdmissionStore? admissionStore = null,
+      Uri? apiBaseUrl = null)
       : this(
           service,
           viewer,
           20,
           token => Task.Delay(TimeSpan.FromSeconds(3), token),
-          localeController)
+          localeController,
+          viewerProvider,
+          admissionStore,
+          apiBaseUrl)
   {
   }
 
@@ -44,11 +54,20 @@ public sealed partial class ModerationDisputesViewModel :
       NavigationViewer viewer,
       int rerunPollAttempts,
       Func<CancellationToken, Task> rerunPollDelay,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      INavigationViewerProvider? viewerProvider = null,
+      ReportJudgementAdmissionStore? admissionStore = null,
+      Uri? apiBaseUrl = null)
   {
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     ArgumentNullException.ThrowIfNull(viewer);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rerunPollAttempts);
+    this.viewer = viewer;
+    this.viewerProvider = viewerProvider;
+    this.admissionStore = admissionStore ?? new ReportJudgementAdmissionStore();
+    admissionOwner = admissionStore is null && apiBaseUrl is null
+        ? new ReportJudgementAdmissionStore.OwnerKey(Guid.NewGuid().ToString(), "", "", 0, "")
+        : ReportJudgementAdmissionStore.ForOwner(viewer.IdentityId, apiBaseUrl);
     IsSignedIn = viewer.IsAuthenticated;
     IsAdministrator = viewer.Roles.Contains("administrator", StringComparer.Ordinal);
     IsModerator = viewer.Roles.Contains("moderator", StringComparer.Ordinal);
@@ -63,7 +82,8 @@ public sealed partial class ModerationDisputesViewModel :
   public bool IsSignedIn { get; }
   public bool IsAdministrator { get; }
   public bool IsModerator { get; }
-  public bool CanAccess => IsSignedIn && (IsAdministrator || IsModerator);
+  public bool CanAccess => IsSignedIn && (IsAdministrator || IsModerator) &&
+      (viewerProvider is null || viewer.HasSameIdentityAccess(viewerProvider.CurrentViewer));
   public bool IsMutating => MutatingDisputeId is not null;
   public bool IsLoading => State == LoadState.Loading;
   public bool HasError => State == LoadState.Error || !string.IsNullOrWhiteSpace(ErrorMessage);

@@ -15,8 +15,6 @@ public sealed partial class ModerationDisputesViewModel
       new(StringComparer.Ordinal);
   private readonly HashSet<string> ambiguousMutationIds =
       new(StringComparer.Ordinal);
-  private readonly Dictionary<string, RerunBaseline> rerunBaselines =
-      new(StringComparer.Ordinal);
 
   public string PublicResponseDraftFor(ModerationDispute dispute)
   {
@@ -56,7 +54,7 @@ public sealed partial class ModerationDisputesViewModel
   public bool IsMutationAmbiguous(ModerationDispute dispute)
   {
     ArgumentNullException.ThrowIfNull(dispute);
-    return ambiguousMutationIds.Contains(dispute.Id);
+    return ambiguousMutationIds.Contains(dispute.Id) || TryGetPendingRerun(dispute.Id, out _);
   }
 
   public bool CanEdit(ModerationDispute dispute) =>
@@ -78,7 +76,8 @@ public sealed partial class ModerationDisputesViewModel
           StringComparison.Ordinal);
 
   public bool CanRerun(ModerationDispute dispute) =>
-      CanMutate(dispute) && dispute.ApprovedAt is null && dispute.SentAt is null;
+      admissionOwner is not null && CanMutate(dispute) && dispute.ApprovedAt is null &&
+      dispute.SentAt is null && !TryGetPendingRerun(dispute.Id, out _);
 
   public bool CanEditAnnotation(ModerationDispute dispute) =>
       CanMutate(dispute) && dispute.SentAt is not null;
@@ -106,6 +105,7 @@ public sealed partial class ModerationDisputesViewModel
       ModerationDispute dispute,
       bool preserveUnconfirmedDirtyDraft = false)
   {
+    ReleaseRerun(dispute);
     _ = Interlocked.Increment(ref mutationOutcomeRevision);
     if (State == LoadState.Loading) State = LoadState.Loaded;
     var preserveDraft =
@@ -133,41 +133,4 @@ public sealed partial class ModerationDisputesViewModel
 
   private static string PublicResponseSeed(ModerationDispute dispute) =>
       dispute.PublicResponse ?? dispute.AiPublicResponse ?? string.Empty;
-
-  private void LockPendingRerun(ModerationDispute dispute)
-  {
-    rerunBaselines[dispute.Id] =
-        new(dispute.AiDraftedAt, dispute.LatestLifecycleChangeId);
-    ambiguousMutationIds.Add(dispute.Id);
-    OnPropertyChanged(nameof(Disputes));
-  }
-
-  private void UnlockRerun(string disputeId)
-  {
-    rerunBaselines.Remove(disputeId);
-    ambiguousMutationIds.Remove(disputeId);
-  }
-
-  private bool HasRerunAdvanced(ModerationDispute dispute) =>
-      !rerunBaselines.TryGetValue(dispute.Id, out var baseline) ||
-      dispute.AiDraftedAt is not null &&
-      dispute.AiDraftedAt != baseline.AiDraftedAt &&
-      // Once the queued run is known, only that run's own draft counts as advancement.
-      (baseline.RunId is null ||
-          string.Equals(dispute.AiDraftRunId, baseline.RunId, StringComparison.Ordinal)) &&
-      !string.Equals(
-          dispute.LatestLifecycleChangeId,
-          baseline.LatestLifecycleChangeId,
-          StringComparison.Ordinal);
-
-  private bool HasRerunReconciled(ModerationDispute dispute) =>
-      HasRerunAdvanced(dispute) ||
-      dispute.ApprovedAt is not null ||
-      dispute.SentAt is not null ||
-      dispute.Status != ModerationDisputeStatus.Pending;
-
-  private sealed record RerunBaseline(
-      DateTimeOffset? AiDraftedAt,
-      string? LatestLifecycleChangeId,
-      string? RunId = null);
 }

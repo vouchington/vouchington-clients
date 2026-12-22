@@ -99,7 +99,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
         await viewModel.rerunAI(for: dispute)
 
         let approved = try XCTUnwrap(viewModel.disputes.first)
-        XCTAssertFalse(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertTrue(viewModel.canDeliver(approved))
     }
@@ -122,7 +122,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
         CannedFeedURLProtocol.errors[detailPath] = URLError(.networkConnectionLost)
         await viewModel.rerunAI(for: dispute)
 
-        XCTAssertTrue(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNotNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertNotNil(viewModel.errorMessage)
         CannedFeedURLProtocol.errors = [:]
         CannedFeedURLProtocol.handlers[detailPath] = (
@@ -137,7 +137,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
 
         await viewModel.refreshAmbiguousMutation(for: dispute.id)
 
-        XCTAssertFalse(viewModel.ambiguousDisputeIds.contains(dispute.id))
+        XCTAssertNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertTrue(viewModel.disputes.isEmpty)
         XCTAssertNil(viewModel.errorMessage)
     }
