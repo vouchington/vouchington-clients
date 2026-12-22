@@ -80,6 +80,12 @@ final class CannedFeedURLProtocol: URLProtocol {
     private static var suspendedWaiters = SuspendedResponseWaiters()
     private static var _contentTypes: [String: String] = [:]
 
+    private static var _responseHeaders: [String: [String: String]] = [:]
+
+    static func setResponseHeaders(_ headers: [String: String], path: String) {
+        withLock { _responseHeaders[path] = headers }
+    }
+
     static var handlers: [String: (Data, Int)] {
         get { withLock { _handlers } }
         set { withLock { _handlers = newValue } }
@@ -235,7 +241,8 @@ final class CannedFeedURLProtocol: URLProtocol {
             url: request.url!,
             statusCode: status,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": Self.contentTypes[path] ?? "application/json"]
+            headerFields: Self.withLock { Self._responseHeaders[path] ?? [:] }
+                .merging(["Content-Type": Self.contentTypes[path] ?? "application/json"]) { _, type in type }
         )!
         deliverIfNotStopped { client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed) }
         deliverIfNotStopped { client?.urlProtocol(self, didLoad: data) }
@@ -263,6 +270,7 @@ final class CannedFeedURLProtocol: URLProtocol {
             _queuedHandlers = [:]
             _errors = [:]
             _contentTypes = [:]
+            _responseHeaders = [:]
             resetCapturedRequestsLocked()
             capturedRequestSequence = 0
             suspendedResponsePaths = []

@@ -30,6 +30,9 @@ struct AndroidSignInView: View {
                         }.disabled(account.isAuthenticating)
                     } else if account.otpRequested {
                         Text(UiMessages.string(.nativeAuthCheckEmail, locale: locale))
+                        if account.codeWasRecentlySent {
+                            Text(UiMessages.string(.extractedEmailCodeResendRecentlySent, locale: locale))
+                        }
                         TextField(UiMessages.string(.nativeAuthVerifyCode, locale: locale), text: $account.otp)
                         #if os(iOS) || os(Android) || SKIP
                             .keyboardType(.asciiCapable)
@@ -39,6 +42,11 @@ struct AndroidSignInView: View {
                         Button(UiMessages.string(.nativeAuthVerifyCode, locale: locale)) {
                             Task { await account.verifyOTP() }
                         }.disabled(account.isAuthenticating || EmailVerificationCode.normalized(account.otp) == nil)
+                        // A resend is a new send, so it needs its own bot check.
+                        if account.resendSecondsRemaining == 0 {
+                            turnstileControls
+                        }
+                        sendButton(idle: .extractedMfaReauthDialogVerificationPanesResend1f948437)
                         Button(UiMessages.string(.nativeAuthDifferentEmail, locale: locale)) {
                             account.restartSignIn()
                         }.disabled(account.isAuthenticating)
@@ -49,28 +57,8 @@ struct AndroidSignInView: View {
                             .keyboardType(.emailAddress)
                         #endif
                             .disabled(account.isAuthenticating)
-                        if account.config.turnstileSiteKey.isEmpty {
-                            Text(UiMessages.string(.nativeAuthVerificationTokenRequired, locale: locale))
-                                .foregroundStyle(.red)
-                        } else {
-                            AndroidTurnstileChallenge(
-                                siteKey: account.config.turnstileSiteKey,
-                                actionTag: AppAttestActionTag.authEmailAddressTokens.rawValue,
-                                baseURL: account.config.baseURL
-                            ) { [challengeID = account.turnstileChallengeID] token in
-                                account.turnstileTokenDidChange(token, challengeID: challengeID, locale: locale)
-                            }
-                            .id(account.turnstileChallengeID)
-                            .frame(minHeight: 72)
-                        }
-                        if account.turnstileToken == nil, account.authError != nil {
-                            Button(UiMessages.string(.nativeCommonRetry, locale: locale)) {
-                                account.retryTurnstileChallenge()
-                            }.disabled(account.isAuthenticating)
-                        }
-                        Button(UiMessages.string(.nativeAuthSendCode, locale: locale)) {
-                            Task { await account.requestOTP(locale: locale) }
-                        }.disabled(account.isAuthenticating || account.email.isEmpty || account.turnstileToken == nil)
+                        turnstileControls
+                        sendButton(idle: .nativeAuthSendCode)
                     }
                     if let authError = account.authError {
                         Text(verbatim: UiMessages.string(authError, locale: locale)).foregroundStyle(.red)
@@ -78,6 +66,13 @@ struct AndroidSignInView: View {
                 }
             }
             .navigationTitle(UiMessages.string(.nativeAuthSignIn, locale: locale))
+            // The countdown reads a deadline; this only redraws it, and stops with the view.
+            .task(id: account.resendSecondsRemaining > 0) {
+                while account.resendSecondsRemaining > 0, !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    account.countdownTick += 1
+                }
+            }
         }
     }
 }

@@ -17,6 +17,7 @@ final class AndroidAuthURLProtocol: URLProtocol {
     private nonisolated(unsafe) static var requests: [URLRequest] = []
     private nonisolated(unsafe) static var identity = Data()
     private nonisolated(unsafe) static var otpStatusCode = 200
+    private nonisolated(unsafe) static var otpReply: (body: Data, retryAfter: String?)?
     private nonisolated(unsafe) static var logoutStatusCode = 200
     private nonisolated(unsafe) static var responseCookies: [String: String] = [:]
 
@@ -25,6 +26,7 @@ final class AndroidAuthURLProtocol: URLProtocol {
             requests = []
             identity = Data()
             otpStatusCode = 200
+            otpReply = nil
             logoutStatusCode = 200
             responseCookies = [:]
         }
@@ -36,6 +38,10 @@ final class AndroidAuthURLProtocol: URLProtocol {
 
     static func setOTPStatusCode(_ statusCode: Int) {
         lock.withLock { otpStatusCode = statusCode }
+    }
+
+    static func setOTPReply(_ body: Data, retryAfter: String? = nil) {
+        lock.withLock { otpReply = (body, retryAfter) }
     }
 
     static func setLogoutStatusCode(_ statusCode: Int) {
@@ -89,6 +95,11 @@ final class AndroidAuthURLProtocol: URLProtocol {
         if let cookie = configuration.cookie { headers["Set-Cookie"] = cookie }
         if path == "/api/v1/auth/mfa/totp/verification", status == 200 {
             headers["Set-Cookie"] = "st=fixture-authenticated-session; Path=/; Secure; HttpOnly"
+        }
+        if path == "/api/v1/auth/native/email-address/tokens",
+           let reply = Self.lock.withLock({ Self.otpReply }) {
+            data = reply.body
+            if let retryAfter = reply.retryAfter { headers["Retry-After"] = retryAfter }
         }
         guard let url = request.url,
               let response = HTTPURLResponse(

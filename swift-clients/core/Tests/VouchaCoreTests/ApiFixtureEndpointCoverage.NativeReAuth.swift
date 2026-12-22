@@ -26,6 +26,7 @@ struct ReAuthPasskeyAssertion: Encodable {
 let nativeReAuthFixtureEndpoints: [String: Endpoint] = [
     "native.auth.re-auth.methods.default": .reAuthMethods,
     "native.auth.re-auth.email.tokens": .requestReAuthEmailToken,
+    "native.auth.re-auth.email.tokens.recently-sent": .requestReAuthEmailToken,
     "native.auth.re-auth.email.verification": .verifyReAuthEmailCode("ABCDEFGHJK"),
     "native.auth.re-auth.totp.verification": .verifyReAuthTOTP("123456"),
     "native.auth.re-auth.passkeys.options": .reAuthPasskeyOptions(passkeyId: reAuthPasskeyId),

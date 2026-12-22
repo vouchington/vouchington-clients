@@ -13,7 +13,6 @@ public partial class AuthPage : ContentPage
   private readonly AuthViewModel viewModel;
   private readonly ITurnstileTokenProvider turnstileTokenProvider;
   private readonly NativeOAuthAuthorizationCoordinator oauthCoordinator;
-  private bool emailOtpRequestInProgress;
 
   public AuthPage(
       AuthViewModel viewModel,
@@ -37,6 +36,7 @@ public partial class AuthPage : ContentPage
   {
     base.OnAppearing();
     AttachOAuthObservers();
+    viewModel.ResumeResendCountdown();
     if (prefillStore.Take() is { } prefill)
     {
       viewModel.ApplyEmailOtpPrefill(prefill.EmailAddress, prefill.Otp);
@@ -47,21 +47,16 @@ public partial class AuthPage : ContentPage
   protected override void OnDisappearing()
   {
     DetachOAuthObservers();
+    viewModel.StopResendCountdown();
     base.OnDisappearing();
   }
 
   private async Task RequestEmailOtpAsync()
   {
-    if (emailOtpRequestInProgress)
-    {
-      return;
-    }
-
-    emailOtpRequestInProgress = true;
     try
     {
-      viewModel.TurnstileToken = await turnstileTokenProvider.GetTokenAsync("auth.email-address-tokens");
-      await viewModel.RequestEmailOtpAsync();
+      await viewModel.RequestEmailOtpWithChallengeAsync(
+          () => turnstileTokenProvider.GetTokenAsync("auth.email-address-tokens"));
     }
     catch (OperationCanceledException)
     {
@@ -70,11 +65,6 @@ public partial class AuthPage : ContentPage
     catch (InvalidOperationException ex)
     {
       viewModel.SetStatusMessage(ex.Message);
-    }
-    finally
-    {
-      viewModel.TurnstileToken = "";
-      emailOtpRequestInProgress = false;
     }
   }
 

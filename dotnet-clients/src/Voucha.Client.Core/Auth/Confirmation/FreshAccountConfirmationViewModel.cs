@@ -13,6 +13,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   private readonly IUiLocalization localization;
   private readonly IDisposable? localeSubscription;
   private readonly CancellationTokenSource cancellation;
+  private readonly EmailCodeResendCountdown resend;
   private readonly DateTimeOffset started = DateTimeOffset.UtcNow;
   private readonly TaskCompletionSource<AccountChangeProof> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private bool busy;
@@ -27,7 +28,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
 
   public FreshAccountConfirmationViewModel(IFreshAccountProofService service, Func<string?> captureBinding,
       ISessionStore sessionStore, IUiLocalization localization, IUiLocaleController? localeController = null,
-      CancellationToken cancellationToken = default)
+      TimeProvider? timeProvider = null, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(service);
     ArgumentNullException.ThrowIfNull(captureBinding);
@@ -37,6 +38,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     this.captureBinding = captureBinding;
     this.sessionStore = sessionStore;
     this.localization = localization;
+    resend = new EmailCodeResendCountdown(timeProvider ?? TimeProvider.System, NotifyResendChanged);
     binding = captureBinding() ?? throw new OperationCanceledException();
     cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     sessionStore.SessionChanged += OnSessionChanged;
@@ -44,7 +46,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   }
 
   public Task<AccountChangeProof> Completion => completion.Task;
-  public bool IsBusy { get => busy; private set { SetProperty(ref busy, value); OnPropertyChanged(nameof(VerifyLabel)); } }
+  public bool IsBusy { get => busy; private set { SetProperty(ref busy, value); OnPropertyChanged(nameof(VerifyLabel)); OnPropertyChanged(nameof(CanRequestEmail)); } }
   public bool CanEmail => methods?.HasEmail == true;
   public bool CanTotp => methods?.HasTotp == true;
   public bool CanPasskey => methods?.HasPasskey == true;
@@ -79,13 +81,6 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   public void SelectEmail() { if (CanEmail) SelectMode(true); }
   public void SelectTotp() { if (CanTotp) SelectMode(false); }
   private void SelectMode(bool email) { IsEmailMode = email; Code = string.Empty; error = null; OnPropertyChanged(nameof(ErrorMessage)); }
-
-  public Task SendEmailAsync() => RunAsync(async () =>
-  {
-    if (!CanEmail || !IsEmailMode) throw new InvalidOperationException();
-    await service.RequestEmailAsync(cancellation.Token).ConfigureAwait(true);
-    HasSentEmail = true;
-  });
 
   public async Task VerifyCodeAsync()
   {
@@ -158,8 +153,8 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
 
   private void SetError(UiMessageKey key) { error = UiText.Localized(key); OnPropertyChanged(nameof(ErrorMessage)); }
   private void OnSessionChanged(object? sender, SessionChangedEventArgs args) { if (!IsCurrent()) Cancel(); }
-  public void Cancel() { if (!disposed) cancellation.Cancel(); completion.TrySetCanceled(); }
-  public void OnUiLocaleChanged() { OnPropertyChanged(nameof(ErrorMessage)); OnPropertyChanged(nameof(VerifyLabel)); OnPropertyChanged(nameof(Providers)); }
+  public void Cancel() { resend.Stop(); if (!disposed) cancellation.Cancel(); completion.TrySetCanceled(); }
+  public void OnUiLocaleChanged() { OnPropertyChanged(nameof(ErrorMessage)); OnPropertyChanged(nameof(VerifyLabel)); OnPropertyChanged(nameof(Providers)); NotifyResendChanged(); }
   public void Dispose()
   {
     if (disposed) return;
@@ -168,5 +163,6 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     sessionStore.SessionChanged -= OnSessionChanged;
     localeSubscription?.Dispose();
     cancellation.Dispose();
+    resend.Dispose();
   }
 }

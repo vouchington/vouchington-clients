@@ -39,6 +39,9 @@ public struct EmailOTPView: View {
                     mfaChallengeStep(loginAttemptId: loginAttemptId)
                 }
             }
+            .emailCodeResendTicker(isCounting: viewModel.resendSecondsRemaining > 0) {
+                viewModel.refreshResendCountdown()
+            }
             .navigationTitle(UiMessages.string(.nativeAuthSignIn, locale: locale))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -62,7 +65,7 @@ public struct EmailOTPView: View {
     }
 
     private var codeStep: some View {
-        EmailOTPCodeStep(viewModel: viewModel)
+        EmailOTPCodeStep(viewModel: viewModel, showingTurnstile: showingTurnstileBinding)
     }
 
     private var showingTurnstileBinding: Binding<Bool> {

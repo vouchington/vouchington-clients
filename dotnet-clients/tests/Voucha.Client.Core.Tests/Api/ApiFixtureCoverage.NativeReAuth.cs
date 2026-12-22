@@ -12,6 +12,7 @@ internal static partial class ApiFixtureCoverage
   {
     registry["native.auth.re-auth.methods.default"] = typeof(ReAuthMethodsResponse);
     registry["native.auth.re-auth.email.tokens"] = typeof(NativeEmailTokenResponse);
+    registry["native.auth.re-auth.email.tokens.recently-sent"] = typeof(JsonElement);
     foreach (var id in new[]
     {
       "native.auth.re-auth.email.verification",
@@ -37,6 +38,7 @@ internal static partial class ApiFixtureCoverage
   {
     registry["native.auth.re-auth.methods.default"] = VouchaApiEndpoints.ReAuthMethods();
     registry["native.auth.re-auth.email.tokens"] = VouchaApiEndpoints.RequestReAuthEmailToken();
+    registry["native.auth.re-auth.email.tokens.recently-sent"] = VouchaApiEndpoints.RequestReAuthEmailToken();
     registry["native.auth.re-auth.email.verification"] = VouchaApiEndpoints.VerifyReAuthEmailCode("ABCDEFGHJK");
     registry["native.auth.re-auth.totp.verification"] = VouchaApiEndpoints.VerifyReAuthTotp("123456");
     registry["native.auth.re-auth.passkeys.options"] = VouchaApiEndpoints.ReAuthPasskeyOptions(ReAuthPasskeyId);
