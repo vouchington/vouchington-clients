@@ -22,7 +22,7 @@ public partial interface ICommunitiesService
   Task<CommunityBansResponse> FetchBansPageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default) =>
       FetchBansAsync(idOrSlug, cancellationToken);
 
-  Task<CommunityRestrictionsResponse> FetchRestrictionsPageAsync(string idOrSlug, string? after, CancellationToken cancellationToken = default) =>
+  Task<CommunityRestrictionsResponse> FetchRestrictionsPageAsync(string idOrSlug, CommunityRestrictionStatus status, string? after, CancellationToken cancellationToken = default) =>
       FetchRestrictionsAsync(idOrSlug, cancellationToken);
 
   Task<ModlogResponse> FetchModlogPageAsync(string idOrSlug, string? after, CancellationToken cancellationToken = default) =>

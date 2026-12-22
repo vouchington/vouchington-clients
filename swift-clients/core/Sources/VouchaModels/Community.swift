@@ -53,6 +53,12 @@ public enum CommunityRestrictionType: String, Codable, Sendable {
     case approvedMembersOnly = "approved_members_only"
 }
 
+/// The two restriction lists a community exposes; the server default is `active`.
+public enum CommunityRestrictionStatus: String, Codable, CaseIterable, Sendable {
+    case active
+    case past
+}
+
 public enum CommunityApplicationQuestionFieldType: String, Codable, Sendable {
     case shortText = "short_text"
     case longText = "long_text"

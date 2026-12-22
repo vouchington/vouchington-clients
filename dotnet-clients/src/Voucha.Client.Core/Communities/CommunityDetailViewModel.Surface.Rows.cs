@@ -22,14 +22,10 @@ public sealed partial class CommunityDetailViewModel
             .ToArray();
         return true;
       case CommunityDetailSurfaceSection.Restrictions:
-        await LoadRestrictionsAsync(cancellationToken).ConfigureAwait(true);
-        Moderation = RestrictionRows
-            .Select(row => Summary(
-                row.Id,
-                UiText.Verbatim(row.RestrictionType),
-                UiText.Verbatim(row.Status),
-                Verbatim(row.Reason)))
-            .ToArray();
+        if (await TryLoadRestrictionsAsync(cancellationToken).ConfigureAwait(true))
+        {
+          Moderation = RestrictionRows.Select(RestrictionSummary).ToArray();
+        }
         return true;
       case CommunityDetailSurfaceSection.ModeratorVacation:
         await LoadModeratorVacationAsync(cancellationToken).ConfigureAwait(true);

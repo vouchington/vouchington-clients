@@ -144,6 +144,37 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
             ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
         )
     },
+    RegisteredFixture(id: "web.communities.restrictions.active") {
+        try assertFixtureCoversDTO(
+            $0,
+            as: CommunityRestrictionsResponse.self,
+            ignoring: [
+                "page_info.end_cursor",
+                "page_info.start_cursor",
+                "results.__entity_type",
+                "community_restrictions.00000000-0000-7000-8000-000000000701.expires_at",
+                "community_restrictions.00000000-0000-7000-8000-000000000701.lifted_at",
+                "community_restrictions.00000000-0000-7000-8000-000000000701.lifted_by_id",
+                "community_restrictions.00000000-0000-7000-8000-000000000701.reason",
+                "community_restrictions.00000000-0000-7000-8000-000000000702.lifted_at",
+                "community_restrictions.00000000-0000-7000-8000-000000000702.lifted_by_id"
+            ]
+        )
+    },
+    RegisteredFixture(id: "web.communities.restrictions.past") {
+        try assertFixtureCoversDTO(
+            $0,
+            as: CommunityRestrictionsResponse.self,
+            ignoring: [
+                "page_info.end_cursor",
+                "page_info.start_cursor",
+                "results.__entity_type",
+                "community_restrictions.00000000-0000-7000-8000-000000000601.lifted_at",
+                "community_restrictions.00000000-0000-7000-8000-000000000601.lifted_by_id",
+                "community_restrictions.00000000-0000-7000-8000-000000000601.reason"
+            ]
+        )
+    },
     RegisteredFixture(id: "web.communities.modmail.default") {
         try assertFixtureCoversDTO(
             $0,

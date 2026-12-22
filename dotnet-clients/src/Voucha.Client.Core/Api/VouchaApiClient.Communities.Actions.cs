@@ -54,9 +54,10 @@ public sealed partial class VouchaApiClient
   public Task<CommunityRestrictionsResponse> FetchCommunityRestrictionsAsync(
       string idOrSlug,
       string? after = null,
+      CommunityRestrictionStatus? status = null,
       CancellationToken cancellationToken = default) =>
       SendAsync<CommunityRestrictionsResponse>(
-          VouchaApiEndpoints.CommunityRestrictions(idOrSlug, after),
+          VouchaApiEndpoints.CommunityRestrictions(idOrSlug, after, status),
           cancellationToken);
 
   public Task<ActivateCommunityRestrictionsResponse> ActivateCommunityRestrictionsAsync(

@@ -80,6 +80,12 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "web.communities.restrictions.default") {
             Endpoint.communityRestrictions(idOrSlug: "test-community")
         },
+        ManifestRegisteredEndpoint(id: "web.communities.restrictions.active") {
+            Endpoint.communityRestrictions(idOrSlug: "test-community", status: .active)
+        },
+        ManifestRegisteredEndpoint(id: "web.communities.restrictions.past") {
+            Endpoint.communityRestrictions(idOrSlug: "test-community", status: .past)
+        },
         ManifestRegisteredEndpoint(id: "web.communities.modmail.default") {
             Endpoint.communityModmail(idOrSlug: "test-community")
         },

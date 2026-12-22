@@ -17,7 +17,7 @@ public sealed partial class VouchaApiClientTests
     await client.FetchCommunityApplicationQuestionsAsync("test community", token);
     await client.FetchCommunityInvitesAsync("test community", "cursor-2", 8, token);
     await client.FetchCommunityBansAsync("test community", "cursor-3", 9, token);
-    await client.FetchCommunityRestrictionsAsync("test community", "cursor-4", token);
+    await client.FetchCommunityRestrictionsAsync("test community", "cursor-4", cancellationToken: token);
     await client.ActivateCommunityRestrictionsAsync(
         "test community",
         new ActivateCommunityRestrictionsRequest(["invite_only"], Reason: "raid"),

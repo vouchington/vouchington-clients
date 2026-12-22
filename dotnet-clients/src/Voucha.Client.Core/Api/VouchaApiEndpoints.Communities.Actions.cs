@@ -53,8 +53,8 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest LiftCommunityBan(string idOrSlug, string banId) =>
       new(HttpMethod.Delete, $"/api/v1/communities/{Path(idOrSlug)}/bans/{Path(banId)}");
 
-  public static ApiRequest CommunityRestrictions(string idOrSlug, string? after = null) =>
-      Get($"/api/v1/communities/{Path(idOrSlug)}/restrictions", Query(("after", after)));
+  public static ApiRequest CommunityRestrictions(string idOrSlug, string? after = null, CommunityRestrictionStatus? status = null) =>
+      Get($"/api/v1/communities/{Path(idOrSlug)}/restrictions", Query(("status", status?.QueryValue()), ("after", after)));
 
   public static ApiRequest ActivateCommunityRestrictions(string idOrSlug, ActivateCommunityRestrictionsRequest body) =>
       new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/restrictions") { Body = body };
