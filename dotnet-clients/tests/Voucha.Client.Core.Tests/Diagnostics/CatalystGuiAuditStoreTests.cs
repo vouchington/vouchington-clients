@@ -63,7 +63,7 @@ public sealed class CatalystGuiAuditStoreTests : IDisposable
     store.Activate("/my/notification-settings");
 
     var report = Report();
-    Assert.Equal(4, report["schemaVersion"]!.GetValue<int>());
+    Assert.Equal(5, report["schemaVersion"]!.GetValue<int>());
     Assert.True(JsonNode.DeepEquals(initial, report["initialPreferences"]));
     var patch = Assert.IsType<JsonObject>(Assert.Single(report["patches"]!.AsArray()));
     Assert.Equal("engagement", Assert.Single(patch["fields"]!.AsArray())!.GetValue<string>());
@@ -233,6 +233,26 @@ public sealed class CatalystGuiAuditStoreTests : IDisposable
     Assert.Equal(Enumerable.Range(1, 12), report["activations"]!.AsArray().Select(value => value!["activationId"]!.GetValue<int>()));
     Assert.Equal(12, report["accessibilityDispatches"]!.AsArray().Count);
     Assert.All(report["accessibilityDispatches"]!.AsArray(), value => Assert.InRange(value!["activationId"]!.GetValue<int>(), 1, 12));
+  }
+
+  [Fact]
+  public void PickerEventsKeepOrderAndRollBackAFailedWrite()
+  {
+    var store = CatalystGuiAuditStore.Create(true, ResultPath, new JsonObject())!;
+    Assert.Empty(Report()["pickerEvents"]!.AsArray());
+    store.PickerEvent("moderation_email_timezone", "selected", "Africa/Abidjan");
+    store.PickerEvent("moderation_email_timezone", "closed", null);
+    Directory.Delete(directory, recursive: true);
+    Assert.Throws<DirectoryNotFoundException>(() => store.PickerEvent("news_digest_frequency", "closed", "daily"));
+    Directory.CreateDirectory(directory);
+    store.Activate("/recovered");
+
+    Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""
+        [
+          { "field": "moderation_email_timezone", "kind": "selected", "value": "Africa/Abidjan" },
+          { "field": "moderation_email_timezone", "kind": "closed", "value": null }
+        ]
+        """), Report()["pickerEvents"]));
   }
 
   private JsonObject Report() => JsonNode.Parse(File.ReadAllText(AuditPath))!.AsObject();

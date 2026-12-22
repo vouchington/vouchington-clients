@@ -69,10 +69,11 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
       'patches',
       'activations',
       'accessibilityDispatches',
+      'pickerEvents',
     ],
     'app evidence',
   )
-  assert.equal(report.schemaVersion, 4, 'unsupported app evidence schema')
+  assert.equal(report.schemaVersion, 5, 'unsupported app evidence schema')
   assert.equal(report.notificationRouteActive, true, 'final notification route must be active')
   assert.deepEqual(
     report.initialPreferences,
@@ -188,6 +189,8 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
       assert.equal(event.kind, 'announcement', 'unknown accessibility dispatch')
     }
   }
+  // Diagnostic only, read on a failed gesture; the PATCH history proves persistence.
+  assert.ok(Array.isArray(report.pickerEvents), 'picker events must be an array')
 }
 
 function keys(value, expected, description) {

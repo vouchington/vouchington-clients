@@ -86,7 +86,10 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
     [{ hiddenScheduleVisible: true }, /applied notification controls did not settle/u],
     [{ hiddenSelectedDays: true }, /applied notification controls did not settle/u],
     [{ staleTimeOnReturn: true }, /canonical notification route activation did not settle/u],
-    [{ pickerDoesNotConfirm: true }, /news persisted PATCH did not settle/u],
+    [
+      { pickerDoesNotConfirm: true },
+      /news persisted PATCH did not settle before the deadline; picker events: \[\{"field":"news_digest_frequency","kind":"closed","value":"weekly"\}\]$/u,
+    ],
     [{ noDeparture: true }, /departure from notification settings did not settle/u],
     [{ duplicate: true }, /multiple PATCH requests/u],
     [{ noPatch: true }, /engagement persisted PATCH did not settle/u],
