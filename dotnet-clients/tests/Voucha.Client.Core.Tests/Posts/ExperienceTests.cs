@@ -24,6 +24,32 @@ public sealed class ExperienceTests
   }
 
   [Fact]
+  public void SeriesMetadataPreservesExperienceAndLinkedReviewContent()
+  {
+    var member = new
+    {
+      id = "11111111-1111-4111-8111-111111111111", title = "First attempt",
+      slug = (string?)null, declared_language = (string?)null, lingua_rs_detected_language = (string?)null,
+    };
+    var experience = JsonSerializer.Deserialize<Post>(JsonSerializer.Serialize(new
+    {
+      id = "p1", post_type = "experience", markdown = "Second attempt",
+      experience_series_preview = new[] { member },
+      experience_series_neighbors = new { previous = new[] { member }, next = Array.Empty<object>() },
+    }));
+    Assert.Equal("Second attempt", Assert.IsType<Post>(experience).Markdown);
+    var review = JsonSerializer.Deserialize<Post>(JsonSerializer.Serialize(new
+    {
+      id = "r1", post_type = "review", title = "Review",
+      review_linked_experiences = new[]
+      {
+        new { id = "p1", title = "Application", lingua_rs_detected_language = "en", series_preview = new[] { member } },
+      },
+    }));
+    Assert.Equal("Review", Assert.IsType<Post>(review).Title);
+  }
+
+  [Fact]
   public void FreeFormShowsOutcomeAndMonth()
   {
     var post = JsonSerializer.Deserialize<Post>("""

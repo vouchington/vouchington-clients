@@ -11,7 +11,13 @@ final class ExperienceTests: XCTestCase {
         ) as? [String: Any])
         let posts = try XCTUnwrap(feed["posts"] as? [String: [String: Any]])
         var row = try XCTUnwrap(posts["p1"])
+        let member: [String: Any] = [
+            "id": "11111111-1111-4111-8111-111111111111", "title": "First attempt",
+            "slug": NSNull(), "declared_language": NSNull(), "lingua_rs_detected_language": NSNull()
+        ]
         row["post_type"] = "experience"
+        row["experience_series_preview"] = [member]
+        row["experience_series_neighbors"] = ["previous": [member], "next": []]
         for key in [
             "credit_card", "bank_account", "airline_loyalty", "university", "employer",
             "citizenship_visa", "property_management"
@@ -27,6 +33,25 @@ final class ExperienceTests: XCTestCase {
             "outcome_text": "Worked well", "application_date": "2026-02-01", "occurred_precision": "month"
         ]
         XCTAssertEqual(try decode(row).experienceSummary, "Worked well · 2026-02")
+    }
+
+    func testReviewWithLinkedExperienceSeriesPreview() throws {
+        let feed = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("swift.posts.feed.default")
+        ) as? [String: Any])
+        let posts = try XCTUnwrap(feed["posts"] as? [String: [String: Any]])
+        var row = try XCTUnwrap(posts["p1"])
+        row["post_type"] = "review"
+        row["review_linked_experiences"] = [[
+            "id": "exp-1", "title": "Application", "lingua_rs_detected_language": NSNull(),
+            "series_preview": [[
+                "id": "11111111-1111-4111-8111-111111111111", "title": "First attempt",
+                "slug": NSNull(), "declared_language": NSNull(), "lingua_rs_detected_language": NSNull()
+            ]]
+        ]]
+        let post = try decode(row)
+        XCTAssertEqual(post.postType, .review)
+        XCTAssertEqual(post.title, "Fixture post")
     }
 
     func testFinancialSubmissionRequiresCurrentFieldsButNotScore() {
