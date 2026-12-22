@@ -6,6 +6,7 @@ namespace Voucha.Client.App.Pages;
 public partial class MediaPlaybackPage
 {
   private readonly SemaphoreSlim playbackPositionPersistGate = new(1, 1);
+  private readonly PodcastPlaybackSession playbackSession = new();
   private int seekDepth;
 
   [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -29,6 +30,7 @@ public partial class MediaPlaybackPage
     }
 
     var positionSeconds = Player.Position.TotalSeconds;
+    var report = playbackSession.NextReport();
     try
     {
       if (!force && Math.Abs(positionSeconds - lastPersistedSeconds) < 10 && DateTimeOffset.UtcNow - lastPersistedAt < TimeSpan.FromSeconds(15))
@@ -36,7 +38,8 @@ public partial class MediaPlaybackPage
         return;
       }
 
-      await client.UpdatePodcastPlaybackPositionAsync(item.Id, positionSeconds, completed);
+      await client.UpdatePodcastPlaybackPositionAsync(
+          item.Id, report.PlaybackSessionId, report.Sequence, positionSeconds, completed);
       lastPersistedSeconds = positionSeconds;
       lastPersistedAt = DateTimeOffset.UtcNow;
     }
