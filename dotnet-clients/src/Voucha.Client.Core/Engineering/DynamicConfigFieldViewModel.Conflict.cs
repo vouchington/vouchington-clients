@@ -20,8 +20,12 @@ public sealed partial class DynamicConfigFieldViewModel
   /// </summary>
   internal DynamicConfigValue Expected => conflict?.Current ?? (IsBoolean ? Field.Value : loadedValue);
 
-  internal void SetConflict(DynamicConfigValue requested, DynamicConfigValue current) =>
-      Show(new FieldConflict(requested, current));
+  internal void SetConflict(DynamicConfigValue requested, DynamicConfigValue current)
+  {
+    // A refused draft stays until it is resolved, even when it matches the loaded value.
+    if (!IsBoolean) isDraftDirty = true;
+    Show(new FieldConflict(requested, current));
+  }
 
   internal void ClearConflict() => Show(null);
 

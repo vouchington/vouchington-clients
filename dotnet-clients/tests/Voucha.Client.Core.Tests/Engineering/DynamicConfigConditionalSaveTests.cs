@@ -99,6 +99,31 @@ public sealed class DynamicConfigConditionalSaveTests
   }
 
   [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ConflictedDraftThatMatchesTheLoadedValueSurvivesAnotherSave(bool refreshFirst)
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var harness = new Harness();
+    var fields = await harness.SelectAsync(TextNamespace("off", "a"));
+    harness.Server.Reply(HttpStatusCode.Conflict, TextConflict("enforce"));
+    await harness.ViewModel.SaveDraftAsync(fields[0], token);
+    if (refreshFirst) fields = await harness.SelectAsync(TextNamespace("off", "a"));
+
+    fields[1].Draft = "b";
+    harness.Server.Reply(HttpStatusCode.OK, Update(TextNamespace("enforce", "b")));
+    harness.Server.Reply(HttpStatusCode.OK, History);
+    await harness.ViewModel.SaveDraftAsync(fields[1], token);
+
+    var conflicted = harness.ViewModel.Fields[0];
+    Assert.True(conflicted.HasConflict);
+    Assert.Equal("off", conflicted.Draft);
+    harness.Server.Reply(HttpStatusCode.Conflict, TextConflict("enforce"));
+    await harness.ViewModel.RetryAsync(conflicted, token);
+    Assert.Equal("off", JsonNode.Parse(harness.Server.Patches[^1].Body!)!["config"]!["mode"]!.GetValue<string>());
+  }
+
+  [Theory]
   [InlineData(HttpStatusCode.OK)]
   [InlineData(HttpStatusCode.ServiceUnavailable)]
   public async Task SavedWithoutHistoryShowsTheSavedValueAndReloadsWithoutSavingAgain(HttpStatusCode reload)

@@ -48,7 +48,7 @@ public struct DynamicConfigDraftState: Sendable {
         }
     }
 
-    /// Applies the namespace returned after a save, keeping unsaved edits to other fields.
+    /// Applies the namespace returned after a save, keeping unsaved edits and refused drafts of other fields.
     public mutating func applySaved(_ namespace: DynamicConfigNamespace, field savedField: String) {
         conflicts[savedField] = nil
         let previousDrafts = drafts
@@ -60,7 +60,7 @@ public struct DynamicConfigDraftState: Sendable {
             guard field.name != savedField, field.type != .boolean,
                   let draft = previousDrafts[field.name],
                   let start = previousLoaded[field.name],
-                  draft != start.editableValue
+                  draft != start.editableValue || conflicts[field.name] != nil
             else { continue }
             drafts[field.name] = draft
             loaded[field.name] = start
