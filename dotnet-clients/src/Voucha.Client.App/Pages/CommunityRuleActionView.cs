@@ -48,9 +48,9 @@ public sealed class CommunityRuleActionView : VerticalStackLayout
     Show(pick.Shown);
   }
 
-  public void Saved(string? sent)
+  public void Saved(string? ruleId, string? sent)
   {
-    pick.Saved(sent);
+    pick.Saved(ruleId, sent);
     Show(pick.Shown);
   }
 

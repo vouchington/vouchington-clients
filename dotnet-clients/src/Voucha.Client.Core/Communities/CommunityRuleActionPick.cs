@@ -25,8 +25,8 @@ public sealed class CommunityRuleActionPick
   public void Pick(string? action) =>
       unsaved = action != loaded && CommunityRuleActions.IsSelectable(action) ? action : null;
 
-  public void Saved(string? sent)
+  public void Saved(string? id, string? sent)
   {
-    if (unsaved == sent) unsaved = null;
+    if (id == ruleId && unsaved == sent) unsaved = null;
   }
 }

@@ -60,12 +60,15 @@ extension CommunityDetailViewModel {
         guard !promptId.isEmpty else { return }
         guard canMutateCommunityAgentPrompt, let edit = agentPromptEdit(promptId, text: prompt) else { return }
         let revision = agentPromptWorkspace.revision
+        let chosen = agentPromptWorkspace.editedAction
         if await perform(
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),
             success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt)
         ) {
             await agentPromptWorkspace.reload(ifCurrent: revision)
-            if agentPromptWorkspace.selectedPromptId == promptId { agentPromptWorkspace.editedAction = nil }
+            if agentPromptWorkspace.selectedPromptId == promptId, agentPromptWorkspace.editedAction == chosen {
+                agentPromptWorkspace.editedAction = nil
+            }
         }
     }
 

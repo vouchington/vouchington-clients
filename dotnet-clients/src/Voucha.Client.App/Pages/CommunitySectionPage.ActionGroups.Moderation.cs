@@ -64,9 +64,10 @@ public abstract partial class CommunitySectionPage
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesCreate).Also(button => { button.AutomationId = "community-agent-prompt-create"; button.Clicked += async (_, _) => await SubmitAgentPromptAsync(prompt, modelName, modelProvider, newRuleAction).ConfigureAwait(true); }),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(async ct =>
             {
+              var submittedId = promptId.Text ?? string.Empty;
               var picked = ruleAction.PickedAction;
-              if (await viewModel.UpdateAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text, picked, ct).ConfigureAwait(true))
-                ruleAction.Saved(picked);
+              if (await viewModel.UpdateAgentPromptAsync(submittedId, prompt.Text, picked, ct).ConfigureAwait(true))
+                ruleAction.Saved(submittedId, picked);
             }).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpDelete).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.DeleteAgentPromptAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesAllocate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.AllocateAgentPromptSlotAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),

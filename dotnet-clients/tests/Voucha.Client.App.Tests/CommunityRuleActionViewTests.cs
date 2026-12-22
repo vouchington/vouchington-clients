@@ -85,7 +85,7 @@ public sealed class CommunityRuleActionViewTests
 
     Assert.Equal("review_queue", view.PickedAction);
     Assert.Equal("review_queue", view.SelectedAction);
-    view.Saved("review_queue");
+    view.Saved("prompt-1", "review_queue");
     Assert.Null(view.PickedAction);
     Assert.Equal("unpublish", view.SelectedAction);
   }
