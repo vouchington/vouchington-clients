@@ -14,6 +14,7 @@ public static class ExperiencePresentation
 {
   public static string? ExperienceSummary(this Post post)
   {
+    ArgumentNullException.ThrowIfNull(post);
     if (post.PostType != "experience" || post.DeletedAt != null || post.PlaceholderState != null) return null;
     var details = post.StructuredData;
     var date = details?.ApplicationDate;

@@ -19,7 +19,8 @@ public sealed class LifecycleScenarioContractTests
   {
     var contract = LifecycleScenarioContract.Load();
     var scenarios = contract.ScenariosFor("dotnet");
-    Assert.Equal(21, scenarios.Count);
+    Assert.Equal(18, scenarios.Count);
+    Assert.Equal(5, scenarios.Count(scenario => scenario.Family == "integrity-ambiguous-reconciliation"));
 
     foreach (var scenario in scenarios)
     {

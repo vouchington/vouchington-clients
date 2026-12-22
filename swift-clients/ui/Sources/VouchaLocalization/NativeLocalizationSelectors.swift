@@ -1,5 +1,6 @@
 public enum NativeLocalizationSelectors {
     public static let chrome = [
+        "admin.postgresql.*",
         "common.*",
         "engineering.classifierRange.*",
         "engineering.requestRange.*",

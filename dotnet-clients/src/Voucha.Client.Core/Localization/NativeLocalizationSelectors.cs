@@ -6,6 +6,7 @@ public static class NativeLocalizationSelectors
 
   public static readonly IReadOnlyList<string> Chrome =
   [
+      "admin.postgresql.*",
       "common.*",
       "extracted.*",
       "engineering.classifierRange.*",

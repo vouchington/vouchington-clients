@@ -16,8 +16,8 @@ public sealed class ExperienceTests
   [InlineData("property_management", "property management")]
   public void DisplaysOutcomeWithoutCreditScore(string key, string label)
   {
-    var post = JsonSerializer.Deserialize<Post>($$"""
-        {"id":"p1","post_type":"experience","experience_template_key":"{{key}}",
+    var post = JsonSerializer.Deserialize<Post>($$$"""
+        {"id":"p1","post_type":"experience","experience_template_key":"{{{key}}}",
          "structured_data":{"result":"pending"}}
         """, VouchaApiJson.Options);
     Assert.Equal(label + " · pending", Assert.IsType<Post>(post).ExperienceSummary());
