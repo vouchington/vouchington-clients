@@ -9,7 +9,7 @@ final class PostCardTests: XCTestCase {
     func testUserRowShowsIdentityWhenUsernameIsNull() throws {
         for (json, expected) in [
             (#"{"id":"user-1","username":null,"display_account":{"name":"Alice"},"account_type":null}"#, "Alice"),
-            (#"{"id":"user-2","username":null,"display_account":null,"account_type":null}"#, "user-2")
+            (#"{"id":"user-2","username":null,"display_account":null,"account_type":null}"#, "Deleted user")
         ] {
             let decoder = JSONDecoder()
             decoder.keyDecodingStrategy = .convertFromSnakeCase
