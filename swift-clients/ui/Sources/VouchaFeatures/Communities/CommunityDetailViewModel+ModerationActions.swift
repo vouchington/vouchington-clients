@@ -161,12 +161,12 @@ extension CommunityDetailViewModel {
         guard let client else { return }
         state = .loading
         do {
-            let response: CommunityModmailConversationResponse = try await client.send(
+            let response: CommunityModmailThreadResponse = try await client.send(
                 .openCommunityModmailThread(idOrSlug: slug, subjectUserId: subjectUserId?.trimmedOrNil)
             )
             statusMessage = UiMessage(
                 .nativeSwiftCommunityStatusOpenedModmailThread,
-                parameters: ["id": response.conversation.id]
+                parameters: ["id": response.thread.id]
             )
             await load()
         } catch {

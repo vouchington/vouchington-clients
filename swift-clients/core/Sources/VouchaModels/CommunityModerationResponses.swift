@@ -58,14 +58,6 @@ public struct CommunityModmailThreadResponse: Codable, Sendable {
     public let thread: CommunityModmailThread
 }
 
-public struct CommunityModmailConversation: Codable, Sendable {
-    public let id: String
-}
-
-public struct CommunityModmailConversationResponse: Codable, Sendable {
-    public let conversation: CommunityModmailConversation
-}
-
 public struct CommunityModmailMessageResponse: Codable, Sendable {
     public let message: CommunityModmailMessage
 }

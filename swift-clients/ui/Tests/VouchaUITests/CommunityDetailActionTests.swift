@@ -176,6 +176,11 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
 
         viewModel.selectedTab = .modmail
         await viewModel.openModmailThread(subjectUserId: "user-2")
+        XCTAssertEqual(viewModel.statusMessage, UiMessage(
+            .nativeSwiftCommunityStatusOpenedModmailThread,
+            parameters: ["id": "00000000-0000-7000-8000-000000000501"]
+        ))
+        XCTAssertEqual(viewModel.state, .loaded)
         await viewModel.sendModmailMessage(conversationId: "thread-1", text: "Hello")
         await viewModel.resolveModmailThread(conversationId: "thread-1")
 
@@ -407,7 +412,11 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
             200
         )
         CannedFeedURLProtocol.handlers["/api/v1/communities/builders/modmail"] = (
-            Data(#"{"conversation":{"id":"thread-1"}}"#.utf8),
+            Data(#"{"results":[],"page_info":{"has_next_page":false,"end_cursor":null}}"#.utf8),
+            200
+        )
+        CannedFeedURLProtocol.requestHandlers["POST /api/v1/communities/builders/modmail"] = (
+            ApiFixtureLoader.data("web.communities.modmail-thread.default"),
             200
         )
         CannedFeedURLProtocol.handlers["/api/v1/communities/builders/automod/recent-actions"] = (
