@@ -7,7 +7,7 @@ import XCTest
 final class EngineeringPresentationHelperTests: NativeRouteSurfaceViewModelTestCase {
     func testEngineeringHelpersCoverEveryPostgresqlJobAndValkeyFilterTitle() throws {
         let entry = try XCTUnwrap(
-            AppSection.engineering.nativeParityGroups
+            AppSection.engineering.nativeParityGroups(featureFlags: [:])
                 .flatMap(\.entries)
                 .first { $0.destinationIdentifier == .engineeringPostgresql }
         )
@@ -34,7 +34,7 @@ final class EngineeringPresentationHelperTests: NativeRouteSurfaceViewModelTestC
     }
 
     func testNativeRouteFamilyGroupsHashByLocalizedTitleIdentity() throws {
-        let group = try XCTUnwrap(AppSection.discover.nativeParityGroups.first)
+        let group = try XCTUnwrap(AppSection.discover.nativeParityGroups(featureFlags: [:]).first)
         let duplicate = NativeRouteFamilyGroup(
             title: group.title,
             summary: group.summary,

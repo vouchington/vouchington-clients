@@ -15,7 +15,7 @@ final class ModerationReportsViewModelTests: NativeRouteSurfaceViewModelTestCase
         await viewModel.perform(.dismiss, reportId: "019f6559-6b31-7171-b5b1-ccd9d702c45e")
 
         XCTAssertEqual(viewModel.memberReports.map(\.id), ["019f6559-6b31-7171-b5b1-ccd9d702c45e"])
-        XCTAssertTrue(viewModel.isReadOnly)
+        XCTAssertFalse(viewModel.viewerTier.isStaff)
         XCTAssertTrue(viewModel.selectedReportIds.isEmpty)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.query, "limit=25&status=pending&sort=created_at_desc")
     }

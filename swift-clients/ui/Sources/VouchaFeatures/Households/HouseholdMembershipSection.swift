@@ -106,19 +106,6 @@ struct HouseholdMembershipSection: Identifiable {
         errorMessage = nil
     }
 
-    mutating func applyMembers(
-        _ memberships: [HouseholdMembership],
-        excluding excludedMembershipIds: Set<String> = []
-    ) {
-        var seenMembershipIds = Set<String>()
-        let normalizedMemberships = memberships.filter { membership in
-            seenMembershipIds.insert(membership.id).inserted
-        }
-        pagination.replaceItems(normalizedMemberships.filter { !excludedMembershipIds.contains($0.id) })
-        memberOrder = Dictionary(uniqueKeysWithValues: normalizedMemberships.enumerated().map { ($1.id, $0) })
-        errorMessage = nil
-    }
-
     mutating func removeOptimistically(_ membershipId: String) -> Int? {
         if memberOrder.isEmpty {
             memberOrder = Dictionary(uniqueKeysWithValues: members.enumerated().map { ($1.id, $0) })

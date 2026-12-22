@@ -54,7 +54,7 @@ final class SettingsLocalLLMDeleteFailureTests: NativeRouteSurfaceViewModelTestC
 
         XCTAssertEqual(uiEnglish(viewModel.localLLMStatusMessage), "Unable to save local model settings.")
         XCTAssertFalse(viewModel.localLLMEndpoints.first(where: { $0.id == endpointID })?.isEnabled ?? true)
-        XCTAssertNil(viewModel.localLLMSelectedEndpointID)
+        XCTAssertNil(viewModel.localLLMConfiguration.selectedEndpointID)
     }
 }
 

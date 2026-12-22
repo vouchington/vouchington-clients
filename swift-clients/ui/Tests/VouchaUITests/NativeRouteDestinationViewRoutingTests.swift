@@ -89,7 +89,7 @@ final class NativeRouteDestinationViewRoutingTests: NativeRouteSurfaceViewModelT
 
     func testSettingsDirectoryNavigationEntryTargetsFocusedNotificationSettingsRoute() throws {
         let advancedGroup = try XCTUnwrap(
-            AppSection.settings.nativeParityGroups.first { uiEnglish($0.title) == "Advanced" }
+            AppSection.settings.nativeParityGroups(featureFlags: [:]).first { uiEnglish($0.title) == "Advanced" }
         )
         let entry = try XCTUnwrap(
             advancedGroup.entries.first { $0.destinationIdentifier == .notificationSettings }

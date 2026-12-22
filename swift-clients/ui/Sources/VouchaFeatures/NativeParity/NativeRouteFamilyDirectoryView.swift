@@ -4,8 +4,6 @@ import VouchaDesignSystem
 import VouchaLocalization
 
 public struct NativeRouteFamilyDirectoryView: View {
-    @Environment(\.locale)
-    var nativeUiLocale
     public let groups: [NativeRouteFamilyGroup]
     private let client: APIClient?
     private let isSignedIn: Bool

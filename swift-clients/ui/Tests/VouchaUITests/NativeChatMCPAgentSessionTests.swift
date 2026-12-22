@@ -288,7 +288,7 @@ final class NativeChatMCPAgentSessionTests: XCTestCase {
         let session = NativeChatMCPAgentSession(service: SuspendedMCPService())
         await session.useAccount("member-a")
         let directory = NativeRouteFamilyDirectoryView(
-            groups: [AppSection.messages.nativeParityGroups[1]], isSignedIn: true,
+            groups: [AppSection.messages.nativeParityGroups(featureFlags: [:])[1]], isSignedIn: true,
             currentUserId: "member-a", nativeChatMCPSession: session
         )
 

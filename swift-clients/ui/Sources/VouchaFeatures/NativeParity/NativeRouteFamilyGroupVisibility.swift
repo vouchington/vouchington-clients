@@ -5,10 +5,6 @@ public extension NativeRouteFamilyGroup {
 }
 
 public extension AppSection {
-    func nativeParityGroups(isSignedIn: Bool, userRoles: [String]) -> [NativeRouteFamilyGroup] {
-        nativeParityGroups(isSignedIn: isSignedIn, userRoles: userRoles, featureFlags: [:])
-    }
-
     func nativeParityGroups(
         isSignedIn: Bool,
         userRoles: [String],

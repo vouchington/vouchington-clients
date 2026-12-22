@@ -22,10 +22,11 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
 
     func testReportsDirectRouteIsAuthenticatedWhileDiscoveryIsAdminOnly() {
         XCTAssertNotNil(NativeRouteCatalog.matchingRoute(for: "/reports"))
-        let memberGroups = AppSection.moderation.nativeParityGroups(isSignedIn: true, userRoles: [])
+        let memberGroups = AppSection.moderation.nativeParityGroups(isSignedIn: true, userRoles: [], featureFlags: [:])
         let adminGroups = AppSection.moderation.nativeParityGroups(
             isSignedIn: true,
-            userRoles: ["administrator"]
+            userRoles: ["administrator"],
+            featureFlags: [:]
         )
         XCTAssertFalse(memberGroups.flatMap(\.entries).contains { $0.representativePath == "/reports" })
         XCTAssertTrue(adminGroups.flatMap(\.entries).contains { $0.representativePath == "/reports" })
