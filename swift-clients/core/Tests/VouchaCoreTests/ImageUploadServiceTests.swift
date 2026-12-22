@@ -12,6 +12,16 @@ final class ImageUploadServiceTests: XCTestCase {
         ImageUploadURLProtocol.capturedRequests = []
     }
 
+    func testTopicUploadsShareOnlyTheDefaultCookieFreeSession() {
+        let session = NativeTopicImageUploadService(client: nil).session
+        XCTAssertTrue(session === NativeTopicImageUploadService(client: nil).session)
+        XCTAssertFalse(session.configuration.httpShouldSetCookies)
+        XCTAssertEqual(session.configuration.httpCookieAcceptPolicy, .never)
+
+        let custom = NativeTopicImageUploadService(client: nil, uploadProtocolClasses: [ImageUploadURLProtocol.self])
+        XCTAssertFalse(session === custom.session)
+    }
+
     func testUploadImagePostsUploadUrlUploadsBinaryCallsCompletionAndPollsUntilReady() async throws {
         let client = try makeClient()
         let uploadURL = try XCTUnwrap(URL(string: "https://upload.example.test/image-1"))

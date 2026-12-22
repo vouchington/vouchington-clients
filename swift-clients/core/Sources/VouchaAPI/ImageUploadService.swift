@@ -32,6 +32,21 @@ public actor ImageUploadService {
     private let pollIntervalNanoseconds: UInt64
     private let timeoutNanoseconds: UInt64
 
+    private static let sharedUploadSession = makeUploadSession(protocolClasses: nil)
+
+    static func uploadSession(protocolClasses: [AnyClass]?) -> URLSession {
+        guard let protocolClasses else { return sharedUploadSession }
+        return makeUploadSession(protocolClasses: protocolClasses)
+    }
+
+    private static func makeUploadSession(protocolClasses: [AnyClass]?) -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
+        return URLSession(configuration: configuration)
+    }
+
     public init(
         client: APIClient,
         uploadProtocolClasses: [AnyClass]? = nil,
@@ -40,14 +55,7 @@ public actor ImageUploadService {
     ) {
         self.client = client
 
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpShouldSetCookies = false
-        configuration.httpCookieAcceptPolicy = .never
-        if let uploadProtocolClasses {
-            configuration.protocolClasses = uploadProtocolClasses
-        }
-        uploadSession = URLSession(configuration: configuration)
-
+        uploadSession = Self.uploadSession(protocolClasses: uploadProtocolClasses)
         pollIntervalNanoseconds = max(0, UInt64(pollInterval * 1_000_000_000))
         timeoutNanoseconds = max(0, UInt64(timeout * 1_000_000_000))
     }

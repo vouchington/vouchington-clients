@@ -19,11 +19,7 @@ public struct NativeTopicImageUploadService {
         uploadStatePollDelayNanoseconds: UInt64 = 2_000_000_000
     ) {
         self.client = client
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpShouldSetCookies = false
-        configuration.httpCookieAcceptPolicy = .never
-        if let uploadProtocolClasses { configuration.protocolClasses = uploadProtocolClasses }
-        session = URLSession(configuration: configuration)
+        session = ImageUploadService.uploadSession(protocolClasses: uploadProtocolClasses)
         self.maxUploadStatePolls = maxUploadStatePolls
         self.uploadStatePollDelayNanoseconds = uploadStatePollDelayNanoseconds
     }
