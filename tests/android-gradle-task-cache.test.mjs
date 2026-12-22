@@ -20,7 +20,7 @@ import {
   cacheSaveLimits,
   inspectGradleBuildCache,
 } from '../swift-clients/apps/android/tooling/check-gradle-build-cache.mjs'
-import { hashGradleInputs } from '../swift-clients/apps/android/tooling/hash-gradle-inputs.mjs'
+import { hashGradleInputs } from '../swift-clients/apps/android/tooling/hash-gradle-sources.mjs'
 import { selectGradleTaskCache } from '../swift-clients/apps/android/tooling/select-gradle-task-cache.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')

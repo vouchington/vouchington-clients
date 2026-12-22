@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           cache_dir="$(bash candidate-clients/swift-clients/apps/android/tooling/gradle-build-cache-dir.sh)"
-          TASK_CACHE_INPUT_HASH="$(node candidate-clients/swift-clients/apps/android/tooling/hash-gradle-inputs.mjs)"
+          TASK_CACHE_INPUT_HASH="$(node candidate-clients/swift-clients/apps/android/tooling/hash-gradle-sources.mjs)"
           export TASK_CACHE_INPUT_HASH
           node candidate-clients/swift-clients/apps/android/tooling/select-gradle-task-cache.mjs \
             "$cache_dir" "$GITHUB_OUTPUT"

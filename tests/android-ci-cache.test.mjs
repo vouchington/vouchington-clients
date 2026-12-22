@@ -9,7 +9,7 @@ test('an exact Android input hit skips the main task save while APK build and up
   const select = steps.find(step => step.includes('id: android-task-cache-path'))
   assert.ok(
     select.includes(
-      'TASK_CACHE_INPUT_HASH="$(node candidate-clients/swift-clients/apps/android/tooling/hash-gradle-inputs.mjs)"',
+      'TASK_CACHE_INPUT_HASH="$(node candidate-clients/swift-clients/apps/android/tooling/hash-gradle-sources.mjs)"',
     ),
   )
   assert.ok(select.includes('export TASK_CACHE_INPUT_HASH'))
