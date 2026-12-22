@@ -35,8 +35,7 @@ public sealed record GrowthMetricsResponse(
     [property: JsonPropertyName("content_production")] ContentProductionMetrics ContentProduction,
     [property: JsonPropertyName("engagement")] EngagementMetrics Engagement,
     [property: JsonPropertyName("network_effects")] NetworkEffectsMetrics NetworkEffects,
-    [property: JsonPropertyName("revenue")] RevenueMetrics Revenue,
-    [property: JsonPropertyName("infrastructure")] InfrastructureMetrics Infrastructure);
+    [property: JsonPropertyName("revenue")] RevenueMetrics Revenue);
 
 public sealed record DailyDataPoint(
     [property: JsonPropertyName("date")] string Date,
@@ -76,9 +75,7 @@ public sealed record EngagementMetrics(
 public sealed record NetworkEffectsMetrics(
     [property: JsonPropertyName("referral_coefficient")] double ReferralCoefficient,
     [property: JsonPropertyName("topic_coverage_rate")] double TopicCoverageRate,
-    [property: JsonPropertyName("landing_page_visits")] int LandingPageVisits,
-    [property: JsonPropertyName("new_signups")] int NewSignups,
-    [property: JsonPropertyName("signup_visit_ratio")] double SignupVisitRatio);
+    [property: JsonPropertyName("new_signups")] int NewSignups);
 
 public sealed record RevenueMetrics(
     [property: JsonPropertyName("active_memberships")] int ActiveMemberships,
@@ -88,9 +85,3 @@ public sealed record RevenueMetrics(
     [property: JsonPropertyName("downgrades")] int Downgrades,
     [property: JsonPropertyName("cancellations")] int Cancellations,
     [property: JsonPropertyName("churn_rate")] double ChurnRate);
-
-public sealed record InfrastructureMetrics(
-    [property: JsonPropertyName("crawler_success_rate")] double? CrawlerSuccessRate,
-    [property: JsonPropertyName("queue_throughput")] long? QueueThroughput,
-    [property: JsonPropertyName("cache_hit_rate")] double? CacheHitRate,
-    [property: JsonPropertyName("ai_token_usage")] long? AiTokenUsage);

@@ -27,22 +27,24 @@ final class RelationLimitRefusalTests: NativeRouteSurfaceViewModelTestCase {
 
         XCTAssertFalse(model.isFollowing(userId: "other"))
         XCTAssertTrue(model.following.isEmpty)
-        XCTAssertEqual(model.statusMessage, .message(.nativeCommonSomethingWentWrong))
+        XCTAssertEqual(model.statusMessage, .message(.sharedRelationLimitFollow))
         let locale = Locale(identifier: "fr")
         let view = FriendsListView(viewModel: model).environment(\.locale, locale)
         XCTAssertNoThrow(try view.inspect().find(text: UiMessages.string(
-            .nativeCommonSomethingWentWrong,
+            .sharedRelationLimitFollow,
             locale: locale
         )))
     }
 
-    func testDetailFollowAndSubscriptionRefusalsRollBackAndRenderFeedback() async throws {
+    func testDetailFollowAndSubscriptionRefusalsRollBackAndRenderTheirLimitText() async throws {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/user/bob"))
-        for (entityType, predicate) in [
-            ("user", "follow"),
-            ("topic", "follow"),
-            ("rss_feed", "follow"),
-            ("post", "subscribe")
+        let follow = ApiFixtureLoader.data("native.relation-limits.topic-follow.conflict")
+        let subscribe = ApiFixtureLoader.data("native.relation-limits.rss-subscribe.conflict")
+        for (entityType, predicate, body, key) in [
+            ("user", "follow", follow, UiMessageKey.sharedRelationLimitFollow),
+            ("topic", "follow", follow, .sharedRelationLimitFollow),
+            ("rss_feed", "subscribe", subscribe, .sharedRelationLimitSubscribe),
+            ("post", "subscribe", subscribe, .sharedRelationLimitSubscribe)
         ] {
             let model = try NativeRouteSurfaceViewModel(
                 entry: route.entry,
@@ -51,31 +53,28 @@ final class RelationLimitRefusalTests: NativeRouteSurfaceViewModelTestCase {
             )
             model.detailRelationEntityType = entityType
             model.detailRelationEntityId = "other"
-            CannedFeedURLProtocol.handlers["/api/v1/bookmarks/\(entityType)/other/\(predicate)"] = (refusal, 409)
+            CannedFeedURLProtocol.handlers["/api/v1/bookmarks/\(entityType)/other/\(predicate)"] = (body, 409)
 
             await model.toggleDetailRelation(predicate: predicate)
 
             XCTAssertFalse(model.isDetailRelationActive(predicate))
-            XCTAssertEqual(model.detailRelationErrorMessage, .message(.nativeCommonSomethingWentWrong))
+            XCTAssertEqual(model.detailRelationErrorMessage, .message(key))
             let view = NativeDetailSurface(entry: route.entry, viewModel: model)
-            XCTAssertNoThrow(try view.inspect().find(text: UiMessages.string(
-                .nativeCommonSomethingWentWrong,
-                locale: Locale(identifier: "en")
-            )))
+            XCTAssertNoThrow(try view.inspect().find(text: UiMessages.string(key, locale: Locale(identifier: "en"))))
         }
     }
 
-    func testSourceAndTopicFollowRefusalsRollBackWithoutSuccessFeedback() async throws {
+    func testSourceAndTopicFollowRefusalsRollBackWithFollowLimitText() async throws {
         let model = try SourcesListViewModel(client: makeClient(), userId: "me", feedType: nil)
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/feed/follow"] = (refusal, 409)
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/topic/follow"] = (refusal, 409)
 
         await model.toggleFollow(sourceId: "feed")
         XCTAssertFalse(model.isFollowing(sourceId: "feed"))
-        XCTAssertEqual(model.statusMessage, .message(.nativeSwiftSourcesUnableToFollowSource))
+        XCTAssertEqual(model.statusMessage, .message(.sharedRelationLimitFollow))
 
         await model.toggleFollowTopic(topicId: "topic")
         XCTAssertFalse(model.isFollowingTopic(topicId: "topic"))
-        XCTAssertEqual(model.statusMessage, .message(.nativeCommonSomethingWentWrong))
+        XCTAssertEqual(model.statusMessage, .message(.sharedRelationLimitFollow))
     }
 }

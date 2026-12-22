@@ -26,6 +26,6 @@ public sealed partial class FriendRecommendationsViewModelTests
     await mutation;
     Assert.Equal(["user-1", "user-2"], model.Items.Select(row => row.Id));
     Assert.Equal(LoadState.Error, model.State);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow), model.ErrorMessage);
   }
 }

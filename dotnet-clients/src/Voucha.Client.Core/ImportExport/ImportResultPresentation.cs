@@ -11,12 +11,14 @@ public sealed record ImportResultPresentation(
 
   public string LocalizedDisplayStatus => Localization.Resolve(StatusText());
 
-  public string? ExternalContentError => Result.ErrorCode == RssFeedImportErrorCode.RelationLimitReached
+  public string? ExternalContentError => Result.IsRelationLimitRefusal()
       ? null
       : Result.Error;
 
   private UiText StatusText() => Result.Status switch
   {
+    ImportResultStatus.Error or ImportResultStatus.Skipped when Result.IsRelationLimitRefusal() =>
+        UiText.Localized(UiMessageKey.SharedRelationLimitFollow),
     ImportResultStatus.Pending when Result.IsRetrying() =>
         UiText.Localized(
             UiMessageKey.NativeSwiftImportExportRetrying,
@@ -38,7 +40,6 @@ public sealed record ImportResultPresentation(
     _ => UiText.Localized(
         UiMessageKey.NativeSwiftImportExportFailed,
         ("error", Result.Status == ImportResultStatus.Skipped ||
-            Result.ErrorCode == RssFeedImportErrorCode.RelationLimitReached ||
             string.IsNullOrWhiteSpace(Result.Error)
             ? UiText.Localized(UiMessageKey.NativeDotnetCsharpActionFailed)
             : UiText.ExternalContent(Result.Error))),

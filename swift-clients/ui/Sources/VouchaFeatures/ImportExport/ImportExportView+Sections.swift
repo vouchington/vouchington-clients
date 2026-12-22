@@ -49,18 +49,20 @@ extension ImportExportView {
                     value: Double(summary.completedRows + summary.failedRows),
                     total: Double(max(1, summary.totalRows))
                 )
-                Text(UiMessages.string(
-                    UiMessage(
-                        .nativeSwiftImportExportProgressSummary,
-                        numberParameters: [
-                            "completed": Double(summary.completedRows),
-                            "failed": Double(summary.failedRows),
-                            "pending": Double(summary.pendingRows)
-                        ]
-                    ),
-                    locale: nativeUiLocale
-                ))
-                .font(.caption)
+                if viewModel.resultSummaryText == nil {
+                    Text(UiMessages.string(
+                        UiMessage(
+                            .nativeSwiftImportExportProgressSummary,
+                            numberParameters: [
+                                "completed": Double(summary.completedRows),
+                                "failed": Double(summary.failedRows),
+                                "pending": Double(summary.pendingRows)
+                            ]
+                        ),
+                        locale: nativeUiLocale
+                    ))
+                    .font(.caption)
+                }
                 if viewModel.isMonitoring {
                     Button(UiMessages.string(
                         .nativeSwiftImportExportStopMonitoring,
@@ -76,6 +78,10 @@ extension ImportExportView {
                         viewModel.resumeMonitoring()
                     }
                 }
+            }
+            if let resultSummary = viewModel.resultSummaryText {
+                Text(UiMessages.string(resultSummary, locale: nativeUiLocale))
+                    .font(.caption)
             }
             ForEach(viewModel.resultRows) { row in
                 let result = row.result

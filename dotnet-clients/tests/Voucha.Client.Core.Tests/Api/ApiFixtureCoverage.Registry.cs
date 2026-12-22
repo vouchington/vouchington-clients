@@ -364,7 +364,7 @@ internal static partial class ApiFixtureCoverage
     ["web.admin.valkey.cache-groups.default"] = typeof(CacheGroupsResponse),
     ["web.admin.valkey.caches.clear.default"] = typeof(ClearCacheResponse),
     ["web.admin.valkey.flush.default"] = typeof(FlushValkeyResponse),
-  }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures();
+  }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures();
 
   /// <summary>
   /// Per-fixture key paths this client intentionally does not model, with a one-line reason.
@@ -403,6 +403,17 @@ internal static partial class ApiFixtureCoverage
           "post.topic_recommendation.topic_title",
           "post.topic_recommendation.topic_type",
           "post.topic_recommendation.topic_wikipedia_pageid",
+        ],
+        // Deprecated fixed fallbacks; the producer removes them once clients stop reading them (#883).
+        ["web.growth-metrics.default"] =
+        [
+          "infrastructure",
+          "infrastructure.ai_token_usage",
+          "infrastructure.cache_hit_rate",
+          "infrastructure.crawler_success_rate",
+          "infrastructure.queue_throughput",
+          "network_effects.landing_page_visits",
+          "network_effects.signup_visit_ratio",
         ],
       };
 }

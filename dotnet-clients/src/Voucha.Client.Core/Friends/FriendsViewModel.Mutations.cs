@@ -29,15 +29,15 @@ public sealed partial class FriendsViewModel
     }
     catch (VouchaApiException ex)
     {
-      CompleteMutationError(row, nextFollowing, mutationUserId, requestId, RelationMutationErrors.Message(ex, localization));
+      CompleteMutationError(row, nextFollowing, mutationUserId, requestId, RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization));
     }
     catch (HttpRequestException ex)
     {
-      CompleteMutationError(row, nextFollowing, mutationUserId, requestId, RelationMutationErrors.Message(ex, localization));
+      CompleteMutationError(row, nextFollowing, mutationUserId, requestId, RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization));
     }
     catch (InvalidOperationException ex)
     {
-      CompleteMutationError(row, nextFollowing, mutationUserId, requestId, RelationMutationErrors.Message(ex, localization));
+      CompleteMutationError(row, nextFollowing, mutationUserId, requestId, RelationMutationErrors.Message(ex, BookmarkPredicate.Follow, localization));
     }
     finally
     {
