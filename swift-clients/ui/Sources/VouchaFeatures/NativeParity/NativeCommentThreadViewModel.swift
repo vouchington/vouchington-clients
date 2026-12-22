@@ -112,10 +112,6 @@ public final class NativeCommentThreadViewModel {
         return false
     }
 
-    public func setSort(_ sort: NativeCommentThreadSort) {
-        self.sort = sort
-    }
-
     public static func collapseStorageKey(rootPostId: String) -> String {
         "comments-collapsed:\(rootPostId)"
     }

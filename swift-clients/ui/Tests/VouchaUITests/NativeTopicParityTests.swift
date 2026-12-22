@@ -38,13 +38,13 @@ final class NativeTopicParityTests: NativeRouteSurfaceViewModelTestCase {
 
     func testTopicManagementGroupIsAdminOnly() {
         XCTAssertFalse(
-            AppSection.topics.nativeParityGroups(isSignedIn: true, userRoles: [])
+            AppSection.topics.nativeParityGroups(isSignedIn: true, userRoles: [], featureFlags: [:])
                 .flatMap(\.entries)
                 .compactMap(\.destinationIdentifier)
                 .contains(.topicManagement)
         )
         XCTAssertTrue(
-            AppSection.topics.nativeParityGroups(isSignedIn: true, userRoles: ["administrator"])
+            AppSection.topics.nativeParityGroups(isSignedIn: true, userRoles: ["administrator"], featureFlags: [:])
                 .flatMap(\.entries)
                 .compactMap(\.destinationIdentifier)
                 .contains(.topicManagement)

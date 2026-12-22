@@ -20,7 +20,7 @@ final class ModerationAppealsPaginationTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertEqual(viewModel.summaryPagination.items.map(\.id), ["appeal-1", "appeal-2"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs[0].query, "limit=25&status=pending")
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs[1].query, "limit=25&status=pending&after=cursor-1")
-        XCTAssertFalse(viewModel.hasMore)
+        XCTAssertFalse(viewModel.summaryPagination.hasMore)
 
         CannedFeedURLProtocol.handlers["/api/v1/appeals"] = (
             Support.staffList([Support.appeal(id: "appeal-3", status: "dismissed")]), 200
@@ -97,7 +97,7 @@ final class ModerationAppealsPaginationTests: NativeRouteSurfaceViewModelTestCas
         await staleLoadMore.value
 
         XCTAssertEqual(viewModel.summaryPagination.items.map(\.id), ["fresh"])
-        XCTAssertFalse(viewModel.isLoadingMore)
+        XCTAssertFalse(viewModel.summaryPagination.isLoading)
     }
 
     private typealias Support = ModerationAppealsTestSupport

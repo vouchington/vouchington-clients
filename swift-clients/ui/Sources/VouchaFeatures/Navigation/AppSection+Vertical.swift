@@ -67,31 +67,6 @@ public extension AppSection {
         }
     }
 
-    /// The `media_type` query param for feed-item requests in this vertical.
-    ///
-    /// **Asymmetry**: podcast sources use `feed_type = "podcast"` but podcast items
-    /// use `media_type = "audio"`. This is the single source of truth for that mapping.
-    var mediaType: String? {
-        switch self {
-        case .news: "article"
-        case .videos: "video"
-        case .podcasts: "audio" // podcast source feed_type='podcast' but item media_type='audio'
-        default: nil
-        }
-    }
-
-    /// The `ContentType` for feed-item view models in this vertical.
-    /// Nil for non-vertical sections (Notifications, Friends, Profile) and Posts
-    /// (which uses PostsListViewModel, not RSSFeedListViewModel).
-    var contentType: ContentType? {
-        switch self {
-        case .news: .news
-        case .videos: .video
-        case .podcasts: .podcast
-        default: nil
-        }
-    }
-
     /// The `feed_type` filter for source listing endpoints (e.g. `/api/v1/rss-feeds?feed_type=`).
     ///
     /// **Asymmetry**: podcast items have `media_type = "audio"` but podcast sources have

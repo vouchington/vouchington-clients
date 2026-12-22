@@ -33,10 +33,6 @@ public struct NativeRouteFamilyGroup: Identifiable, Hashable, Sendable {
 }
 
 public extension AppSection {
-    var nativeParityGroups: [NativeRouteFamilyGroup] {
-        nativeParityGroups(featureFlags: [:])
-    }
-
     func nativeParityGroups(featureFlags: [String: Bool]) -> [NativeRouteFamilyGroup] {
         NativeParityCatalog.groupsBySection(featureFlags: featureFlags)[self] ?? []
     }

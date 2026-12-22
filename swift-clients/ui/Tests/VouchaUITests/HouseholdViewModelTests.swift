@@ -282,23 +282,27 @@ final class HouseholdViewModelTests: XCTestCase {
         XCTAssertNil(unnamed.householdDisplayRelationship)
     }
 
-    func testApplyingMembersKeepsTheFirstRankForDuplicateMembershipIds() {
+    func testCompletingAPageKeepsTheFirstRankForDuplicateMembershipIds() throws {
         let household = makeHousehold(id: "owned", ownerId: "owner")
         let first = makeHouseholdMembership(id: "duplicate", householdId: household.id)
         let second = makeHouseholdMembership(id: "second", householdId: household.id)
+        let page = HouseholdMembershipPage(results: [first, second, first])
         var subject = section(household: household)
 
-        subject.applyMembers([first, second, first])
+        let request = try XCTUnwrap(subject.beginInitialPageIfNeeded())
+        subject.complete(request, page: page, excluding: [])
 
         XCTAssertEqual(subject.members.map(\.id), ["duplicate", "second"])
         XCTAssertEqual(subject.members.first, first)
         XCTAssertEqual(subject.memberOrder, ["duplicate": 0, "second": 1])
 
-        subject.applyMembers([first, second, first], excluding: [first.id])
-        subject.restore(first, fallbackIndex: 1)
+        var excluded = section(household: household)
+        let excludedRequest = try XCTUnwrap(excluded.beginInitialPageIfNeeded())
+        excluded.complete(excludedRequest, page: page, excluding: [first.id])
+        excluded.restore(first, fallbackIndex: 1)
 
-        XCTAssertEqual(subject.members.map(\.id), ["duplicate", "second"])
-        XCTAssertEqual(subject.memberOrder, ["duplicate": 0, "second": 1])
+        XCTAssertEqual(excluded.members.map(\.id), ["duplicate", "second"])
+        XCTAssertEqual(excluded.memberOrder, ["duplicate": 0, "second": 1])
     }
 
     private func section(

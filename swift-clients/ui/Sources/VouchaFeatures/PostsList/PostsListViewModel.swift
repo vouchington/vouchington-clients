@@ -25,10 +25,6 @@ public final class PostsListViewModel {
         pagination.lastError != nil
     }
 
-    public var canAutomaticallyLoad: Bool {
-        pagination.canAutomaticallyLoad
-    }
-
     public internal(set) var myVotesByPostId: [String: ElectionVoteChoice] = [:]
     public internal(set) var savedPostIds: Set<String> = []
     public internal(set) var hiddenPostIds: Set<String> = []

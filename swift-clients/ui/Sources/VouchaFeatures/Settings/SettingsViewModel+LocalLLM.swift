@@ -11,10 +11,6 @@ public extension SettingsViewModel {
         localLLMConfiguration.endpoints
     }
 
-    var localLLMSelectedEndpointID: UUID? {
-        localLLMConfiguration.selectedEndpointID
-    }
-
     func isLocalLLMEndpointActive(id: UUID) -> Bool {
         localLLMConfiguration.selectedProviderID == "openai_compatible:\(id.uuidString.lowercased())"
     }

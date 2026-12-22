@@ -7,53 +7,59 @@ final class NativeParityCatalogTests: XCTestCase {
     private let turnstileSiteKey = "test-site-key"
 
     func testNativeParitySectionsExposeGroupedRouteFamilies() {
-        XCTAssertEqual(AppSection.discover.nativeParityGroups.map { uiEnglish($0.title) }, ["Discovery", "People"])
         XCTAssertEqual(
-            AppSection.topics.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.discover.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
+            ["Discovery", "People"]
+        )
+        XCTAssertEqual(
+            AppSection.topics.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Topics", "Topic administration", "Sources", "Domains"]
         )
-        XCTAssertEqual(AppSection.communities.nativeParityGroups.map { uiEnglish($0.title) }, ["Communities"])
         XCTAssertEqual(
-            AppSection.messages.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.communities.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
+            ["Communities"]
+        )
+        XCTAssertEqual(
+            AppSection.messages.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Messages", "Chat", "Notifications"]
         )
         XCTAssertEqual(
-            AppSection.settings.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.settings.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Account", "Profile", "Advanced", "Membership grants"]
         )
         XCTAssertEqual(
-            AppSection.library.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.library.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Referrals", "Landing Pages", "Lists", "Bookmarks", "Plans"]
         )
         XCTAssertEqual(
-            AppSection.actions.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.actions.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Appeals", "Recommendations", "Compare", "Create & edit"]
         )
         XCTAssertEqual(
-            AppSection.moderation.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.moderation.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Moderation", "Appeals", "Operations", "My Cases"]
         )
         XCTAssertEqual(
-            AppSection.engineering.nativeParityGroups.map { uiEnglish($0.title) },
+            AppSection.engineering.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) },
             ["Operations", "Dynamic config"]
         )
-        XCTAssertEqual(AppSection.growth.nativeParityGroups.map { uiEnglish($0.title) }, ["Growth"])
+        XCTAssertEqual(AppSection.growth.nativeParityGroups(featureFlags: [:]).map { uiEnglish($0.title) }, ["Growth"])
     }
 
     func testNativeParityGroupsReferenceExpectedDestinationCounts() {
-        XCTAssertEqual(AppSection.discover.nativeParityGroups.first?.entries.count, 4)
-        XCTAssertEqual(AppSection.discover.nativeParityGroups[1].entries.count, 2)
-        XCTAssertEqual(AppSection.topics.nativeParityGroups[0].entries.count, 3)
-        XCTAssertEqual(AppSection.topics.nativeParityGroups[1].entries.count, 1)
-        XCTAssertEqual(AppSection.topics.nativeParityGroups[2].entries.count, 3)
-        XCTAssertEqual(AppSection.topics.nativeParityGroups[3].entries.count, 4)
-        XCTAssertEqual(AppSection.messages.nativeParityGroups[1].entries.count, 1)
-        XCTAssertEqual(AppSection.settings.nativeParityGroups[2].entries.count, 3)
-        XCTAssertEqual(AppSection.actions.nativeParityGroups[3].entries.count, 2)
-        XCTAssertEqual(AppSection.moderation.nativeParityGroups[0].entries.count, 1)
-        XCTAssertEqual(AppSection.moderation.nativeParityGroups[1].entries.count, 2)
-        XCTAssertEqual(AppSection.moderation.nativeParityGroups[2].entries.count, 3)
-        XCTAssertEqual(AppSection.moderation.nativeParityGroups[3].entries.count, 1)
+        XCTAssertEqual(AppSection.discover.nativeParityGroups(featureFlags: [:]).first?.entries.count, 4)
+        XCTAssertEqual(AppSection.discover.nativeParityGroups(featureFlags: [:])[1].entries.count, 2)
+        XCTAssertEqual(AppSection.topics.nativeParityGroups(featureFlags: [:])[0].entries.count, 3)
+        XCTAssertEqual(AppSection.topics.nativeParityGroups(featureFlags: [:])[1].entries.count, 1)
+        XCTAssertEqual(AppSection.topics.nativeParityGroups(featureFlags: [:])[2].entries.count, 3)
+        XCTAssertEqual(AppSection.topics.nativeParityGroups(featureFlags: [:])[3].entries.count, 4)
+        XCTAssertEqual(AppSection.messages.nativeParityGroups(featureFlags: [:])[1].entries.count, 1)
+        XCTAssertEqual(AppSection.settings.nativeParityGroups(featureFlags: [:])[2].entries.count, 3)
+        XCTAssertEqual(AppSection.actions.nativeParityGroups(featureFlags: [:])[3].entries.count, 2)
+        XCTAssertEqual(AppSection.moderation.nativeParityGroups(featureFlags: [:])[0].entries.count, 1)
+        XCTAssertEqual(AppSection.moderation.nativeParityGroups(featureFlags: [:])[1].entries.count, 2)
+        XCTAssertEqual(AppSection.moderation.nativeParityGroups(featureFlags: [:])[2].entries.count, 3)
+        XCTAssertEqual(AppSection.moderation.nativeParityGroups(featureFlags: [:])[3].entries.count, 1)
     }
 
     func testNativeParityGroupsReferenceExpectedDestinations() {
@@ -118,7 +124,7 @@ final class NativeParityCatalogTests: XCTestCase {
     }
 
     func testNativeParitySectionsAreTheOnlySectionsWithRouteGroups() {
-        let sectionsWithGroups = Set(AppSection.allCases.filter { !$0.nativeParityGroups.isEmpty })
+        let sectionsWithGroups = Set(AppSection.allCases.filter { !$0.nativeParityGroups(featureFlags: [:]).isEmpty })
         XCTAssertEqual(
             sectionsWithGroups,
             [
@@ -152,7 +158,7 @@ final class NativeParityCatalogTests: XCTestCase {
 
         for (section, counts) in expectations {
             XCTAssertEqual(
-                section.nativeParityGroups.map(\.entries.count),
+                section.nativeParityGroups(featureFlags: [:]).map(\.entries.count),
                 counts,
                 "Unexpected native parity entry counts for \(section.rawValue)"
             )
@@ -160,7 +166,7 @@ final class NativeParityCatalogTests: XCTestCase {
     }
 
     func testDirectoryViewInitializerStoresGroups() {
-        let groups = AppSection.actions.nativeParityGroups
+        let groups = AppSection.actions.nativeParityGroups(featureFlags: [:])
         let sut = NativeRouteFamilyDirectoryView(groups: groups)
 
         XCTAssertEqual(sut.groups, groups)
@@ -233,7 +239,7 @@ final class NativeParityCatalogTests: XCTestCase {
     }
 
     func testDirectoryViewRendersNativeRouteFamilies() throws {
-        let sut = NativeRouteFamilyDirectoryView(groups: AppSection.discover.nativeParityGroups)
+        let sut = NativeRouteFamilyDirectoryView(groups: AppSection.discover.nativeParityGroups(featureFlags: [:]))
 
         XCTAssertEqual(try sut.inspect().find(text: "Discovery").string(), "Discovery")
         XCTAssertEqual(try sut.inspect().find(text: "People").string(), "People")
@@ -246,7 +252,7 @@ final class NativeParityCatalogTests: XCTestCase {
     }
 
     func testDetailViewRendersDestinationEntriesAndPatterns() throws {
-        let group = AppSection.actions.nativeParityGroups[3]
+        let group = AppSection.actions.nativeParityGroups(featureFlags: [:])[3]
         let sut = NativeRouteFamilyDetailView(group: group, turnstileSiteKey: turnstileSiteKey)
 
         XCTAssertEqual(try sut.inspect().find(text: "Create & edit").string(), "Create & edit")
@@ -261,7 +267,7 @@ final class NativeParityCatalogTests: XCTestCase {
     }
 
     func testSettingsDirectoryRendersLocalizedNotificationsEntryForItsCanonicalRoute() throws {
-        let group = AppSection.settings.nativeParityGroups[2]
+        let group = AppSection.settings.nativeParityGroups(featureFlags: [:])[2]
         let sut = NativeRouteFamilyDetailView(group: group, turnstileSiteKey: turnstileSiteKey)
 
         XCTAssertEqual(try sut.inspect().find(text: "Notifications").string(), "Notifications")
@@ -366,7 +372,7 @@ final class NativeParityCatalogTests: XCTestCase {
     }
 
     private func destinations(in section: AppSection) -> [NativeRouteDestinationIdentifier] {
-        section.nativeParityGroups.flatMap(\.entries).compactMap(\.destinationIdentifier)
+        section.nativeParityGroups(featureFlags: [:]).flatMap(\.entries).compactMap(\.destinationIdentifier)
     }
 
     private func destinations(
@@ -383,7 +389,7 @@ final class NativeParityCatalogTests: XCTestCase {
         isSignedIn: Bool,
         userRoles: [String]
     ) -> [NativeRouteDestinationIdentifier] {
-        section.nativeParityGroups(isSignedIn: isSignedIn, userRoles: userRoles)
+        section.nativeParityGroups(isSignedIn: isSignedIn, userRoles: userRoles, featureFlags: [:])
             .flatMap(\.entries)
             .compactMap(\.destinationIdentifier)
     }
