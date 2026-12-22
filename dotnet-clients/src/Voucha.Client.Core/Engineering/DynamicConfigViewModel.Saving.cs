@@ -61,7 +61,7 @@ public sealed partial class DynamicConfigViewModel
       VouchaApiException failure,
       CancellationToken cancellationToken)
   {
-    await ApplyFeatureFlagsAsync(applied).ConfigureAwait(true);
+    await ApplyFeatureFlagsAsync(applied, field.Name).ConfigureAwait(true);
     if (IsCurrent(target))
     {
       field.ClearConflict();
@@ -100,8 +100,8 @@ public sealed partial class DynamicConfigViewModel
           UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailedReason,
           ("error", UiText.ExternalContent(reason))));
 
-  private Task ApplyFeatureFlagsAsync(DynamicConfigNamespace value) =>
-      value.Namespace == FeatureFlagsNamespace ? ApplyRemoteFeatureFlagsAsync(value) : Task.CompletedTask;
+  private Task ApplyFeatureFlagsAsync(DynamicConfigNamespace value, string? savedField = null) =>
+      value.Namespace == FeatureFlagsNamespace ? ApplyRemoteFeatureFlagsAsync(value, savedField) : Task.CompletedTask;
 
   private static DynamicConfigNamespace WithValue(DynamicConfigNamespace source, string name, DynamicConfigValue value) =>
       source with

@@ -67,12 +67,20 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         try await assertSavedWithoutHistory()
     }
 
+    func testSavedWithoutHistoryKeepsNewerValuesOfOtherSharedFlagsWhenTheReloadFails() async throws {
+        queueFlags([("no-op", 200), ("saved-without-history", 500), ("saved-without-history", 503)])
+        let featureFlags = makeFeatureFlags()
+        let viewModel = makeViewModel(featureFlags: featureFlags)
+        await viewModel.select("feature-flags")
+        featureFlags.applyRemote(["fediverse": false, "memberships": true])
+
+        try await viewModel.saveBoolean(field: fediverse(viewModel), value: true)
+
+        XCTAssertEqual(featureFlags.remote, ["fediverse": true, "memberships": true])
+    }
+
     private func assertSavedWithoutHistory() async throws {
-        let featureFlags = FeatureFlagState(store: FeatureFlagOverrideFileStore(
-            fileURL: FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-                .appendingPathComponent("feature-flags.json")
-        ))
+        let featureFlags = makeFeatureFlags()
         let viewModel = makeViewModel(featureFlags: featureFlags)
         await viewModel.select("feature-flags")
 
@@ -105,6 +113,14 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         XCTAssertEqual(object, ["config": ["fediverse": value], "expected": ["fediverse": expected]])
     }
 
+    private func makeFeatureFlags() -> FeatureFlagState {
+        FeatureFlagState(store: FeatureFlagOverrideFileStore(
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString, isDirectory: true)
+                .appendingPathComponent("feature-flags.json")
+        ))
+    }
+
     private func makeViewModel(featureFlags: FeatureFlagState? = nil) -> NativeDynamicConfigViewModel {
         NativeDynamicConfigViewModel(
             client: APIClient(
@@ -112,7 +128,7 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
                 protocolClasses: [CannedFeedURLProtocol.self],
                 bootstrapSession: false
             ),
-            onNamespaceUpdated: { featureFlags?.applyGlobalNamespace($0) }
+            onNamespaceUpdated: { featureFlags?.applyGlobalNamespace($0, savedField: $1) }
         )
     }
 }

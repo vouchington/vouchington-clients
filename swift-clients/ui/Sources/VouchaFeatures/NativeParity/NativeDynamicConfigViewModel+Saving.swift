@@ -23,7 +23,7 @@ extension NativeDynamicConfigViewModel {
                     expected: draftState.expected(for: loadedField)
                 )
             )
-            onNamespaceUpdated(response.namespace)
+            onNamespaceUpdated(response.namespace, nil)
             guard isCurrent(namespace, generation) else { return }
             apply(response.namespace, savedField: field.name)
             guard response.changed else {
@@ -54,7 +54,7 @@ extension NativeDynamicConfigViewModel {
         _ savedField: String,
         _ generation: UUID
     ) async {
-        onNamespaceUpdated(applied)
+        onNamespaceUpdated(applied, savedField)
         if isCurrent(applied, generation) {
             apply(applied, savedField: savedField)
             errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailed)
@@ -62,7 +62,7 @@ extension NativeDynamicConfigViewModel {
         let response: DynamicConfigNamespaceResponse? = try? await client
             .send(.dynamicConfigNamespace(applied.namespace))
         guard let fresh = response?.namespace else { return }
-        onNamespaceUpdated(fresh)
+        onNamespaceUpdated(fresh, nil)
         guard isCurrent(applied, generation) else { return }
         apply(fresh, savedField: savedField)
         await reloadHistory(client, applied, generation)

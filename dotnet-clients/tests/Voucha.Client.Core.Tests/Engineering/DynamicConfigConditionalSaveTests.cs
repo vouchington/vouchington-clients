@@ -148,6 +148,23 @@ public sealed class DynamicConfigConditionalSaveTests
         harness.ViewModel.ErrorMessage);
   }
 
+  [Fact]
+  public async Task SavedWithoutHistoryKeepsNewerValuesOfOtherSharedFlagsWhenTheReloadFails()
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var harness = new Harness();
+    var field = await harness.SelectFlagsAsync(enabled: false);
+    await harness.Flags.ApplyAuthoritativeRemoteAsync(
+        new Dictionary<string, bool> { ["fediverse"] = false, ["memberships"] = true }, token);
+    harness.Server.Reply(HttpStatusCode.InternalServerError, Fixture("saved-without-history"));
+    harness.Server.Reply(HttpStatusCode.ServiceUnavailable, "{}");
+
+    await harness.ViewModel.SaveBooleanAsync(field, true, token);
+
+    Assert.True(harness.Flags.RemoteFlags["fediverse"]);
+    Assert.True(harness.Flags.RemoteFlags["memberships"]);
+  }
+
   [Theory]
   [InlineData(HttpStatusCode.Conflict)]
   [InlineData(HttpStatusCode.InternalServerError)]
