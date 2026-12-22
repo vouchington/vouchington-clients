@@ -18,15 +18,12 @@ struct IntegrityPenaltyLedgerSurface: View {
         viewerTier: IntegrityViewerTier,
         onNavigate: @escaping (String) -> Void
     ) {
-        _viewModel = State(initialValue: IntegrityPenaltyLedgerViewModel(
-            service: client.map(APIIntegrityPenaltyService.init(client:)),
-            viewerTier: viewerTier
-        ))
-        reviewViewModel = IntegrityPenaltyReviewViewModel(
-            service: client.map(APIIntegrityPenaltyService.init(client:)),
-            viewerTier: viewerTier
+        let service = client.map(APIIntegrityPenaltyService.init(client:))
+        self.init(
+            viewModel: IntegrityPenaltyLedgerViewModel(service: service, viewerTier: viewerTier),
+            reviewViewModel: IntegrityPenaltyReviewViewModel(service: service, viewerTier: viewerTier),
+            onNavigate: onNavigate
         )
-        self.onNavigate = onNavigate
     }
 
     init(
