@@ -118,12 +118,16 @@ export function nativeSession(fault = {}, fixture = {}) {
         })
         return { value: { ELEMENT: 'picker-done' } }
       }
-      assert.equal(body.using, 'accessibility id')
       if (body.value === 'auth-session-label') {
+        assert.equal(body.using, 'accessibility id')
         assert.equal(sectionGeneration, 0)
         return { value: { ELEMENT: 'identity-' + ++identityLookups } }
       }
-      assert.equal(body.value, 'notification-preferences-section')
+      assert.equal(body.using, 'xpath')
+      assert.equal(
+        body.value,
+        "//*[@identifier='notification-preferences-section'][.//*[@identifier='notification-preferences-heading']]",
+      )
       assert.equal(evidence.notificationRouteActive, true)
       assert.equal(evidence.controls.ready, true)
       if (missingOnce) {
@@ -146,6 +150,12 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (match) {
       const [, id, command] = match
       assert.equal(evidence.controls.ready, true, 'no native snapshots during transitions')
+      if (editor?.control === 'notification-time') {
+        assert.equal(id, editor.id)
+        assert.equal(command, 'click')
+        editor = { control: 'hours' }
+        return { value: null }
+      }
       assert.equal(editor, null, 'no additional snapshots while an editor is open')
       if (command === 'element') {
         assert.equal(id, 'section-' + sectionGeneration, 'refresh scope after route transitions')
@@ -159,16 +169,18 @@ export function nativeSession(fault = {}, fixture = {}) {
       const control = controls.get(id)
       assert.ok(control, 'never reuse a descendant across mutation or layout changes')
       if (control === 'notification-time') {
-        assert.equal(command, 'rect')
+        assert.equal(command, 'clear')
         controls.clear()
-        editor = { control }
-        return { value: { x: 35, y: 460, width: 900, height: 24 } }
+        editor = { control, id }
+        return { value: null }
       }
       assert.equal(command, 'click')
       controls.clear()
       if (Object.hasOwn(switches, control)) {
         const field = switches[control]
         persist(field, !state[field])
+      } else if (control === 'notification-time-save') {
+        persist('moderation_email_time_of_day', '10:00')
       } else if (control === 'notification-day-6') {
         assert.equal(evidence.controls.daysVisible, true)
         persist('moderation_email_days_of_week', [...state.moderation_email_days_of_week, 6])
@@ -191,16 +203,10 @@ export function nativeSession(fault = {}, fixture = {}) {
         if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
         return { value: null }
       }
-      if (body.script === 'macos: click') {
-        assert.equal(editor?.control, 'notification-time')
-        assert.deepEqual(args, { x: 47, y: 472 })
-        editor = { control: 'hours' }
-        return { value: null }
-      }
       if (body.script === 'macos: keys') {
         assert.equal(editor?.control, 'hours')
-        assert.deepEqual(args.keys, ['8'])
-        persist('moderation_email_time_of_day', '08:00')
+        assert.deepEqual(args.keys, ['1', '0', ':', '0', '0'])
+        if (fault.persistWhileTyping) persist('moderation_email_time_of_day', '01:00')
         editor = null
         return { value: null }
       }

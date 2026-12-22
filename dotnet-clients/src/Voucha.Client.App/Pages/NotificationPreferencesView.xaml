@@ -18,7 +18,11 @@
         <Button AutomationId="notification-day-1" CommandParameter="1" Clicked="OnDayClicked" /><Button AutomationId="notification-day-2" CommandParameter="2" Clicked="OnDayClicked" /><Button AutomationId="notification-day-3" CommandParameter="3" Clicked="OnDayClicked" /><Button AutomationId="notification-day-4" CommandParameter="4" Clicked="OnDayClicked" /><Button AutomationId="notification-day-5" CommandParameter="5" Clicked="OnDayClicked" /><Button AutomationId="notification-day-6" CommandParameter="6" Clicked="OnDayClicked" /><Button AutomationId="notification-day-7" CommandParameter="7" Clicked="OnDayClicked" />
       </HorizontalStackLayout>
       <Label AutomationId="notification-time-label" Text="{DynamicResource native.dotnet.settings.moderationEmailTime}" Style="{StaticResource Body}" />
-      <TimePicker x:Name="TimeControl" AutomationId="notification-time" IsEnabled="{Binding IsTimeEnabled}" SemanticProperties.Description="{DynamicResource native.dotnet.settings.moderationEmailTime}" PropertyChanged="OnTimeChanged" />
+      <TimePicker x:Name="TimeControl" IsEnabled="{Binding IsTimeEnabled}" SemanticProperties.Description="{DynamicResource native.dotnet.settings.moderationEmailTime}" />
+      <Grid x:Name="TimeEditor" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="False" IsEnabled="{Binding IsTimeEnabled}">
+        <Entry x:Name="TimeEntry" Placeholder="HH:mm" MaxLength="5" SemanticProperties.Description="{DynamicResource native.dotnet.settings.moderationEmailTime}" />
+        <Button Grid.Column="1" x:Name="SaveTime" AutomationId="notification-time-save" Text="{DynamicResource common.save}" IsEnabled="False" />
+      </Grid>
       <Label AutomationId="notification-timezone-label" Text="{DynamicResource native.dotnet.settings.moderationEmailTimezone}" Style="{StaticResource Body}" />
       <Picker x:Name="TimezonePicker" AutomationId="notification-timezone" IsEnabled="{Binding IsTimezoneEnabled}" SemanticProperties.Description="{DynamicResource native.dotnet.settings.moderationEmailTimezone}" SelectedIndexChanged="OnTimezoneChanged" />
     </VerticalStackLayout>

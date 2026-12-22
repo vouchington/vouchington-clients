@@ -5,7 +5,17 @@ import { assertNotificationControls } from '../dotnet-clients/tooling/catalyst-g
 import { nativeSession } from './catalyst-gui-notification-driver.mjs'
 import { validateNotificationAppEvidence } from '../scripts/catalyst-notification-app-evidence.mjs'
 
+const sectionWithHeading =
+  "//*[@identifier='notification-preferences-section'][.//*[@identifier='notification-preferences-heading']]"
+
 describe('notification Mac2 native gestures and persisted acceptance', () => {
+  it('rejects a PATCH for the first hour digit', async () => {
+    await assert.rejects(
+      nativeSession({ persistWhileTyping: true }).run(),
+      /time saved before confirmation/u,
+    )
+  })
+
   it('drives all eight controls and audits each exact PATCH', async () => {
     const session = nativeSession()
     const checks = await session.run()
@@ -91,16 +101,9 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
   it('retries only a transient missing native element during initial load', async () => {
     const session = nativeSession({ missingOnce: true })
     assert.equal((await session.run()).length, 10)
-    assert.ok(
-      session.calls
-        .filter(call => call.body?.value === 'notification-preferences-section')
-        .slice(0, 2)
-        .every(
-          call =>
-            call.url === '/session/native/element' &&
-            call.body?.value === 'notification-preferences-section',
-        ),
-    )
+    const attempts = session.calls.filter(call => call.body?.value === sectionWithHeading)
+    assert.equal(attempts.length, 3)
+    assert.ok(attempts.every(call => call.url === '/session/native/element'))
   })
   it('requires a persisted report instead of accepting clicks alone', async () => {
     await assert.rejects(
@@ -284,12 +287,12 @@ it('waits for initial route, delayed applied controls, and return readiness befo
     globals.map(call => call.body.value),
     [
       'auth-session-label',
-      'notification-preferences-section',
+      sectionWithHeading,
       ...Array.from({ length: 4 }, () => [
         'XCUIElementTypePickerWheel',
         "amType == 'XCUIElementTypeButton' AND label == 'Done'",
       ]).flat(),
-      'notification-preferences-section',
+      sectionWithHeading,
     ],
   )
   assert.equal(

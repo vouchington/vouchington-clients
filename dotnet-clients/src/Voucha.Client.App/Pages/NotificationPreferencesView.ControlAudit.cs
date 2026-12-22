@@ -62,7 +62,7 @@ public sealed partial class NotificationPreferencesView
         ["community_digest_frequency"] = Value(CommunityPicker),
         ["moderation_email_cadence"] = Value(CadencePicker),
         ["moderation_email_days_of_week"] = days,
-        ["moderation_email_time_of_day"] = TimeControl.Time?.ToString(@"hh\:mm", CultureInfo.InvariantCulture),
+        ["moderation_email_time_of_day"] = TimeEntry.Text,
         ["moderation_email_timezone"] = TimezonePicker.SelectedItem as string,
       },
       ["scheduleVisible"] = EffectivelyVisible(ScheduleControls),
