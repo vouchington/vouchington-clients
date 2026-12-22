@@ -164,6 +164,27 @@ public sealed class TopicFollowersViewModelTests
     Assert.EndsWith("/user-2", model.Users[1].TargetPath, StringComparison.Ordinal);
   }
 
+  [Fact]
+  public async Task AShownDeletedUserNameFollowsALocaleChange()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var page = Page(1, true, ["user-1"], null);
+    var user = page.FollowingTopicFollowers.Users[0] with { Username = null };
+    page = page with { FollowingTopicFollowers = page.FollowingTopicFollowers with { Users = [user] } };
+    var model = new TopicFollowersViewModel(
+        new FollowContextService(Task.FromResult(page)), new UiLocalization(controller));
+    await LoadAsync(model);
+    var shown = model.Users;
+    Assert.Equal("Deleted user", Assert.Single(shown).DisplayName);
+
+    controller.ApplySavedLocale("es");
+    model.OnUiLocaleChanged();
+
+    Assert.Equal("Usuario eliminado", Assert.Single(model.Users).DisplayName);
+    // A new list makes the bound follower buttons read their names again.
+    Assert.NotSame(shown, model.Users);
+  }
+
   private static Task LoadAsync(TopicFollowersViewModel model) =>
       model.LoadAsync("topic-1", "viewer-1", TestContext.Current.CancellationToken);
 

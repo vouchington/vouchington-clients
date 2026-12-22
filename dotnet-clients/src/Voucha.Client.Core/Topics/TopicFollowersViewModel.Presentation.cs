@@ -28,7 +28,12 @@ public sealed partial class TopicFollowersViewModel
       ? UiMessageKey.NativeCommonRetry
       : UiMessageKey.ExtractedTopicsTopicFollowerSectionKeepLooking);
 
-  public void OnUiLocaleChanged() => NotifyChanged();
+  public void OnUiLocaleChanged()
+  {
+    // Bound buttons keep their text while the list is the same instance.
+    Users = Users.ToArray();
+    NotifyChanged();
+  }
 
   // An empty name refreshes every binding.
   private void NotifyChanged() => OnPropertyChanged(string.Empty);
