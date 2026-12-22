@@ -13,20 +13,12 @@ enum NativeChatMCPRemoteGrantCleanup {
         let app: MemberMCPApp
         let discovery: MemberMCPOAuthDiscovery
         let protocolClasses: [AnyClass]?
-        let knownMetadata: MemberMCPOAuthMetadata?
-        let activeClient: MemberMCPClient?
     }
 
-    static func start(_ input: Input, now: @escaping @Sendable () -> Date = { Date() }) {
-        guard !input.grants.isEmpty else { return }
-        _ = Task {
-            let metadata: MemberMCPOAuthMetadata
-            if let knownMetadata = input.knownMetadata {
-                metadata = knownMetadata
-            } else {
-                guard let discovered = try? await input.discovery.discover() else { return }
-                metadata = discovered
-            }
+    static func start(_ input: Input) -> Task<Void, Never>? {
+        guard !input.grants.isEmpty else { return nil }
+        return Task {
+            guard let metadata = try? await input.discovery.discover() else { return }
             let clientId = MemberMCPClient.clientID(siteOrigin: input.siteOrigin, app: input.app)
             let resource = MemberMCPClient.resourceURL(siteOrigin: input.siteOrigin)
             let currentScope = MemberMCPOAuthTokenScope(
@@ -37,13 +29,10 @@ enum NativeChatMCPRemoteGrantCleanup {
                 metadata: metadata, clientId: clientId, resource: resource,
                 protocolClasses: input.protocolClasses
             ) else { return }
-            for grant in input.grants where grant.scope == currentScope {
-                if let activeClient = input.activeClient,
-                   grant.tokens.expiresIn > 30,
-                   grant.tokens.acquiredAt.addingTimeInterval(TimeInterval(grant.tokens.expiresIn - 30)) > now() {
-                    _ = Task { try? await activeClient.close(accessToken: grant.tokens.accessToken) }
+            await withTaskGroup(of: Void.self) { group in
+                for grant in input.grants where grant.scope == currentScope {
+                    group.addTask { try? await tokenClient.revoke(grant.tokens.refreshToken) }
                 }
-                _ = Task { try? await tokenClient.revoke(grant.tokens.refreshToken) }
             }
         }
     }

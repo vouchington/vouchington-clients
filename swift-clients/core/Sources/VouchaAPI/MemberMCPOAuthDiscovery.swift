@@ -5,7 +5,6 @@ import Foundation
 
 public struct MemberMCPOAuthMetadata: Sendable {
     public let issuerIdentifier: String
-    public let authorizationEndpoint: URL
     public let tokenEndpoint: URL
     public let revocationEndpoint: URL
 }
@@ -79,7 +78,7 @@ public actor MemberMCPOAuthDiscovery {
               server.revocationEndpoint.scheme == "https"
         else { throw Failure.invalidMetadata }
         return MemberMCPOAuthMetadata(
-            issuerIdentifier: issuerIdentifier, authorizationEndpoint: server.authorizationEndpoint,
+            issuerIdentifier: issuerIdentifier,
             tokenEndpoint: server.tokenEndpoint, revocationEndpoint: server.revocationEndpoint
         )
     }
