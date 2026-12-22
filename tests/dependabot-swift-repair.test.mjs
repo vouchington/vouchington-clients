@@ -144,7 +144,7 @@ describe('Swift Android Dependabot repair validation', () => {
     ])
   })
 
-  it('publishes every companion pin and only permits an already repaired SDK to be absent', () => {
+  it('allows only complete version repairs or paired checksum changes', () => {
     const companions = [
       'swift-clients/apps/android/tooling/materialize-skip-host.sh',
       'tests/native-toolchain-pins.test.mjs',
@@ -153,6 +153,9 @@ describe('Swift Android Dependabot repair validation', () => {
     const paths = [...companions, 'swift-clients/apps/android/tooling/materialize-skip-sdk.sh']
     validatePublishedCommitPaths(paths)
     validatePublishedCommitPaths(companions)
+    validatePublishedCommitPaths([paths[0], paths[3]])
+    assert.throws(() => validatePublishedCommitPaths([paths[1], paths[3]]))
+    assert.throws(() => validatePublishedCommitPaths([paths[3]]))
     assert.throws(() => validatePublishedCommitPaths(paths.slice(1)))
     assert.throws(() => validatePublishedCommitPaths([...paths, 'tests/extra.mjs']))
     assert.throws(() =>
@@ -352,6 +355,22 @@ describe('Swift Android Dependabot repair validation', () => {
     assert.ok(
       staged(test).includes(`/SKIP_VERSION="${candidateSkipVersion.replaceAll('.', '\\.')}"/u`),
     )
+
+    const tree = git(['write-tree']).trim()
+    const checksum = 'e'.repeat(64)
+    await writeFile(
+      join(root, 'release.json'),
+      JSON.stringify({
+        ...provenance,
+        archiveChecksum: checksum,
+        archiveSha256: checksum,
+      }),
+    )
+    stage(sdk, materializeSkipSdkSource(materializer, candidateSkipVersion, checksum))
+    run()
+    const changed = git(['diff', '--cached', '--name-only', '-z', tree])
+    assert.deepEqual(validatePublishedCommitPaths(changed), [host, sdk])
+    assert.equal(validateMaterializerSource(staged(host)).checksum, checksum)
   })
 
   it('emits provenance with immutable context and source hashes', () => {

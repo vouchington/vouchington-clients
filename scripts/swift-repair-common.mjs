@@ -74,6 +74,9 @@ export function validatePublishedCommitPaths(paths) {
     assertion(source.endsWith('\0'), 'published paths must be NUL-delimited')
     paths = source.slice(0, -1).split('\0')
   }
+  // A lock-only revision can change both checksums without changing version text.
+  if (paths.length === 2)
+    return validateChangedPaths(paths, [SKIP_HOST_PATH, SWIFT_ANDROID_MATERIALIZER_PATH])
   // A previously repaired SDK may already match the verified artifact.
   return validateChangedPaths(
     paths,
