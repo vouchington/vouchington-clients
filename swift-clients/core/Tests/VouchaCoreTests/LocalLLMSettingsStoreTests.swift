@@ -186,28 +186,6 @@ final class LocalLLMSettingsStoreTests: XCTestCase {
         XCTAssertEqual(configuration.selectedProviderID, "apple-foundation-models")
     }
 
-    func testSettingsStoreDirectSecretAccessTrimsAndClearsBlankValues() async {
-        let store = LocalLLMSettingsStore(secretStore: InMemoryLocalLLMSecretStore())
-        let endpointID = UUID()
-
-        let didSaveDirectKey = await store.saveAPIKey(" direct-key ", for: endpointID)
-        XCTAssertTrue(didSaveDirectKey)
-        let trimmedKey = await store.readAPIKey(for: endpointID)
-        XCTAssertEqual(trimmedKey, "direct-key")
-
-        let didClearBlankKey = await store.saveAPIKey(" \n", for: endpointID)
-        XCTAssertTrue(didClearBlankKey)
-        let blankKey = await store.readAPIKey(for: endpointID)
-        XCTAssertNil(blankKey)
-
-        let didSaveAnotherKey = await store.saveAPIKey("another-key", for: endpointID)
-        XCTAssertTrue(didSaveAnotherKey)
-        let didClearDirectKey = await store.clearAPIKey(for: endpointID)
-        XCTAssertTrue(didClearDirectKey)
-        let clearedKey = await store.readAPIKey(for: endpointID)
-        XCTAssertNil(clearedKey)
-    }
-
     func testSettingsStoreReturnsDisabledForMalformedSettingsFile() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -317,7 +295,7 @@ final class LocalLLMSettingsStoreTests: XCTestCase {
         await secrets.waitUntilMigrationStarts()
 
         let clear = Task {
-            _ = await store.saveAPIKey(" ", for: endpointID)
+            _ = await store.update(apiKeys: [endpointID: " "]) { _ in }
         }
         await secrets.releaseMigration()
         await clear.value

@@ -218,23 +218,7 @@ final class VouchaErrorTests: XCTestCase {
 // MARK: - AppConfig imageURL
 
 extension AppConfigTests {
-    func testImageURLReturnsNilForNilId() throws {
-        let config = try AppConfig(
-            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
-            turnstileSiteKey: "test-site-key"
-        )
-        XCTAssertNil(config.imageURL(forImageId: nil))
-    }
-
-    func testImageURLReturnsNilForEmptyId() throws {
-        let config = try AppConfig(
-            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
-            turnstileSiteKey: "test-site-key"
-        )
-        XCTAssertNil(config.imageURL(forImageId: ""))
-    }
-
-    func testImageURLBuildsCorrectPath() throws {
+    func testPlacementImageURLTrimsTrailingSlashesFromTheBaseURL() throws {
         for (base, expectedBase) in [
             ("https://images.voucha.ai", "https://images.voucha.ai"),
             ("https://images.voucha.ai/", "https://images.voucha.ai"),
@@ -246,23 +230,11 @@ extension AppConfigTests {
                 imageBaseURL: XCTUnwrap(URL(string: base)),
                 turnstileSiteKey: "test-site-key"
             )
-            let url = config.imageURL(forImageId: "abc123", width: 96)
-            XCTAssertEqual(url, "\(expectedBase)/images/abc123?w=96")
             XCTAssertEqual(
-                config.imageURL(forImageId: "a b%c?d#e/f", width: 96),
-                "\(expectedBase)/images/a%20b%25c%3Fd%23e/f?w=96"
+                config.imageURL(forPlacementId: "placement", revision: 1, imageId: "abc123"),
+                "\(expectedBase)/images/placements/placement/1/abc123?w=96"
             )
         }
-    }
-
-    func testImageURLUsesDefaultWidth() throws {
-        let config = try AppConfig(
-            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
-            imageBaseURL: XCTUnwrap(URL(string: "https://images.voucha.ai")),
-            turnstileSiteKey: "test-site-key"
-        )
-        let url = config.imageURL(forImageId: "xyz")
-        XCTAssertTrue(url?.contains("w=96") == true)
     }
 
     func testURLResolverHandlesSchemeRelativeAndPathRelativeURLs() throws {

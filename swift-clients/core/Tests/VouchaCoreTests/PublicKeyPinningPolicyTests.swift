@@ -8,8 +8,8 @@ final class PublicKeyPinningPolicyTests: XCTestCase {
 
         XCTAssertTrue(policy.isEligibleHost("voucha.ai"))
         XCTAssertTrue(policy.isEligibleHost("staging.voucha.ai"))
-        XCTAssertFalse(policy.hasConfiguredPins)
         XCTAssertFalse(try policy.requiresPinning(for: XCTUnwrap(URL(string: "https://voucha.ai/api/v1/session"))))
+        XCTAssertFalse(try policy.requiresPinning(for: XCTUnwrap(URL(string: "https://staging.voucha.ai"))))
     }
 
     func testPolicyAcceptsMatchingBackupPin() {
@@ -21,7 +21,6 @@ final class PublicKeyPinningPolicyTests: XCTestCase {
             ]
         )
 
-        XCTAssertTrue(policy.hasConfiguredPins)
         XCTAssertTrue(try policy.requiresPinning(for: XCTUnwrap(URL(string: "https://voucha.ai/api/v1/session"))))
         XCTAssertEqual(policy.validate(host: "voucha.ai", spkiSha256Base64: "next"), .accepted)
     }

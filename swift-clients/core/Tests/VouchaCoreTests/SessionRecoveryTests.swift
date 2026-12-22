@@ -81,7 +81,7 @@ final class SessionRecoveryTests: XCTestCase {
         }
         let pending = Task { () -> Empty in try await fixture.client.send(Endpoint(path: "/work")) }
         await fulfillment(of: [entered], timeout: 5)
-        await fixture.client.clearSessionCookies()
+        try await fixture.client.clearSessionCookiesChecked()
         fixture.transport.release(.init(
             status: 200,
             body: Data("{}".utf8),

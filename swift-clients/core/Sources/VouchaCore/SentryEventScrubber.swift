@@ -52,38 +52,6 @@ public struct SentryOutboundEvent: Equatable, Sendable {
     }
 }
 
-public protocol SentryEventTransport {
-    func send(_ event: SentryOutboundEvent)
-}
-
-public struct SentryRuntime {
-    public let plan: SentryLaunchPlan
-    private let transport: any SentryEventTransport
-
-    public static func open(
-        environment: [String: String] = [:],
-        packagedConfiguration: [String: String] = [:],
-        configuration: SentryBuildConfiguration,
-        releaseName: String,
-        accountId: String?,
-        transport: any SentryEventTransport
-    ) -> SentryRuntime? {
-        let plan = SentryLaunchPlan.resolve(
-            environment: environment,
-            packagedConfiguration: packagedConfiguration,
-            configuration: configuration,
-            releaseName: releaseName,
-            accountId: accountId
-        )
-        guard plan.startsSDK else { return nil }
-        return SentryRuntime(plan: plan, transport: transport)
-    }
-
-    public func capture(_ event: SentryOutboundEvent) {
-        transport.send(SentryEventScrubber.scrub(event))
-    }
-}
-
 public enum SentryEventScrubber {
     public static let filteredValue = "[Filtered]"
 
