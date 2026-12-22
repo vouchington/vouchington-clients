@@ -163,6 +163,8 @@ public sealed record CreateTopicAliasesBody(
     [property: JsonPropertyName("aliases")] string Aliases);
 
 public sealed record UpdatePodcastPlaybackPositionBody(
+    [property: JsonPropertyName("playback_session_id")] Guid PlaybackSessionId,
+    [property: JsonPropertyName("sequence")] long Sequence,
     [property: JsonPropertyName("position_seconds")] double PositionSeconds,
     [property: JsonPropertyName("completed")] bool Completed);
 

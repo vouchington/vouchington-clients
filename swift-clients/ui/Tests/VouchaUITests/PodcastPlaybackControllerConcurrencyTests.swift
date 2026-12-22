@@ -227,6 +227,26 @@ final class PodcastPlaybackControllerConcurrencyTests: XCTestCase {
         XCTAssertFalse(positionWrite.completed)
     }
 
+    func testSavesFromOnePlayerShareASessionAndRaiseTheSequence() async throws {
+        let client = makeClient()
+        let sessionManager = try await makeSignedInSessionManager()
+        let controller = PodcastPlaybackController(client: client, sessionManager: sessionManager)
+
+        await controller.start(makeAudioItem())
+        CannedFeedURLProtocol.resetCapturedRequests()
+        controller.pause()
+        controller.seek(to: 314.5)
+        await controller.drainPersistenceOperations()
+
+        let writes = try CannedFeedURLProtocol.capturedRequests
+            .filter { $0.method == "PUT" }
+            .map { try JSONDecoder().decode(PodcastPositionWrite.self, from: Data(XCTUnwrap($0.body).utf8)) }
+        XCTAssertEqual(writes.count, 2)
+        XCTAssertEqual(writes.first?.playbackSessionId, writes.last?.playbackSessionId)
+        XCTAssertLessThan(try XCTUnwrap(writes.first?.sequence), try XCTUnwrap(writes.last?.sequence))
+        XCTAssertEqual(writes.last?.positionSeconds, 314.5)
+    }
+
     func testPlaybackPositionWritesAreSerialized() async throws {
         let client = makeClient()
         let sessionManager = try await makeSignedInSessionManager()
