@@ -166,13 +166,7 @@ public sealed partial class CommunityDetailViewModel
           break;
         case CommunityDetailSurfaceSection.Invites:
           await LoadInvitesAsync(cancellationToken).ConfigureAwait(true);
-          Invites = InviteRows
-              .Select(row => Summary(
-                  row.Id,
-                  row.RecipientText,
-                  UiText.Verbatim(row.Status),
-                  null))
-              .ToArray();
+          Invites = InviteRows.Select(InviteSummary).ToArray();
           break;
         case CommunityDetailSurfaceSection.Settings:
           await LoadSavedRepliesAsync(cancellationToken).ConfigureAwait(true);

@@ -98,7 +98,7 @@ enum CommunityModmailPresentation {
         }
     }
 
-    private static func name(_ person: CommunityModmailPerson) -> UiVerbatimText {
+    static func name(_ person: CommunityModmailPerson) -> UiVerbatimText {
         switch person {
         case .deleted: .message(.sharedUserDeletedUser)
         case let .username(username, _): .userContent(username)

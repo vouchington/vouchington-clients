@@ -76,8 +76,8 @@ public static class CommunityModmailNames
     return new(UiText.Localized(format, (placeholder, name)), deleted ? null : ProfilePath(username ?? userId));
   }
 
-  private static UiText Member() =>
+  internal static UiText Member() =>
       UiText.Localized(UiMessageKey.ExtractedThreadidModmailThreadClientMember7c968fb7);
 
-  private static string ProfilePath(string idOrUsername) => $"/user/{idOrUsername}";
+  internal static string ProfilePath(string idOrUsername) => $"/user/{idOrUsername}";
 }
