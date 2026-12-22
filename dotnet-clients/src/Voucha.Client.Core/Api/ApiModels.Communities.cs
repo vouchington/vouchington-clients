@@ -80,7 +80,8 @@ public sealed record CommunityListItemCountsResponse(
     [property: JsonPropertyName("rss_feed")] int RssFeed,
     [property: JsonPropertyName("post")] int Post,
     [property: JsonPropertyName("url_hostname")] int UrlHostname,
-    [property: JsonPropertyName("url")] int Url);
+    [property: JsonPropertyName("url")] int Url,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null);
 
 public sealed record CommunityModeratorStatEntry(
     [property: JsonPropertyName("actor_user_id")] string ActorId,

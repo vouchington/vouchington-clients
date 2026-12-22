@@ -1,7 +1,7 @@
 import Foundation
 
-extension ExperienceTemplateKey {
-    public func acceptsSubmission(_ json: String) -> Bool {
+public extension ExperienceTemplateKey {
+    func acceptsSubmission(_ json: String) -> Bool {
         guard let fields = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
               fields["schema_version"] == nil, fields["vertical"] == nil,
               let ids = fields["topic_ids"] as? [String], (1 ... 5).contains(ids.count),
@@ -21,7 +21,8 @@ extension ExperienceTemplateKey {
         }
         switch (self, attempt) {
         case (_, "apply"):
-            return ["approved", "pending", "denied"].contains(result) || (self == .creditCard && result == "counter_offer")
+            return ["approved", "pending", "denied"]
+                .contains(result) || (self == .creditCard && result == "counter_offer")
         case (.creditCard, "credit_limit_increase"):
             return ["approved", "pending", "denied"].contains(result)
         case (.creditCard, "retention_call"):

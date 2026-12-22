@@ -12,32 +12,6 @@ public struct EngineeringMigrationsResponse: Codable, Sendable {
     public let total: Int
 }
 
-public struct EngineeringPartitionStatusResponse: Codable, Sendable {
-    public let tables: [EngineeringPartitionTable]
-}
-
-public struct EngineeringPartitionTable: Codable, Identifiable, Sendable, Hashable {
-    public let name: String
-    public let partitionCount: Int
-    public let totalSizeBytes: Int
-    public let partitions: [EngineeringPartitionInfo]
-
-    public var id: String {
-        name
-    }
-}
-
-public struct EngineeringPartitionInfo: Codable, Identifiable, Sendable, Hashable {
-    public let name: String
-    public let sizeBytes: Int
-    /// Why the producer will not drop this partition; absent when it is eligible.
-    public let dropRefusal: String?
-
-    public var id: String {
-        name
-    }
-}
-
 public struct ArticleSyncTriggerResponse: Codable, Sendable {
     public let jobId: String
 }

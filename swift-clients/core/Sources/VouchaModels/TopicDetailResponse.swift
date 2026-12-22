@@ -1,6 +1,11 @@
 import Foundation
 
 public struct TopicDetailResponse: Codable, Sendable {
+    public var countsAreMinimum: Bool?
+    public var topicChildrenPageInfo: Page<TopicSearchResult>.PageInfo?
+    public var topicParentsPageInfo: Page<TopicSearchResult>.PageInfo?
+    public var topicChildrenTotalCount: Int?
+    public var topicParentsTotalCount: Int?
     public let topic: Topic
     public let html: String
     public let topicMetrics: DecodedJSONValue

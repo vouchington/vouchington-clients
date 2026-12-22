@@ -51,7 +51,8 @@ public sealed record TopicSearchResponse(
     [property: JsonPropertyName("topic_elections")] IReadOnlyDictionary<string, TopicElection>? TopicElections = null,
     [property: JsonPropertyName("election_votes")] IReadOnlyDictionary<string, ElectionVote>? ElectionVotes = null,
     [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, IReadOnlyDictionary<string, bool>>? Bookmarks = null,
-    [property: JsonPropertyName("markdown_to_html")] IReadOnlyDictionary<string, string>? MarkdownToHtml = null);
+    [property: JsonPropertyName("markdown_to_html")] IReadOnlyDictionary<string, string>? MarkdownToHtml = null,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null);
 
 public sealed record TopicMutationResponse([property: JsonPropertyName("topic")] Topic Topic);
 

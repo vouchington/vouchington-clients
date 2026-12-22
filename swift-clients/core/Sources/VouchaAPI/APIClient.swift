@@ -130,6 +130,9 @@ public actor APIClient {
         return request
     }
 
+}
+
+extension APIClient {
     func validate(response: URLResponse, data: Data) throws {
         guard let http = response as? HTTPURLResponse else { return }
         let status = http.statusCode

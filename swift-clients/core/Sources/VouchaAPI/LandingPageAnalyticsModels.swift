@@ -1,3 +1,5 @@
+import Foundation
+
 public struct LandingPageAnalyticsResponse: Codable, Sendable {
     public let analytics: LandingPageAnalytics
 }
@@ -8,6 +10,8 @@ public struct AdminLandingPageAnalyticsResponse: Codable, Sendable {
 }
 
 public struct LandingPageAnalytics: Codable, Sendable {
+    public var computedAt: Date?
+    public var status: String?
     public let totalVisits: Int
     public let totalClicks: Int
     public let uniqueVisitors: Int

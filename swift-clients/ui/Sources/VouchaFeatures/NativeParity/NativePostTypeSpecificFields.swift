@@ -88,7 +88,8 @@ struct NativePostTypeSpecificFields: View {
                 get: { viewModel.experienceTemplateKey },
                 set: { viewModel.experienceTemplateKey = $0 }
             )) {
-                Text(UiMessages.string(.nativeSwiftCommonChoose, locale: nativeUiLocale)).tag(ExperienceTemplateKey?.none)
+                Text(UiMessages.string(.nativeSwiftCommonChoose, locale: nativeUiLocale))
+                    .tag(ExperienceTemplateKey?.none)
                 Text(UiMessages.string(.nativeSwiftPostTypeSpecificFieldsCreditCard, locale: nativeUiLocale))
                     .tag(Optional.some(ExperienceTemplateKey.creditCard))
                 Text(UiMessages.string(.nativeSwiftPostTypeSpecificFieldsBankAccount, locale: nativeUiLocale))

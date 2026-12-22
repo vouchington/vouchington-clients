@@ -134,6 +134,7 @@ public struct TopicSearchResult: Codable, Identifiable, Sendable {
 }
 
 public struct TopicSearchResponse: Codable, Sendable {
+    public var countsAreMinimum: Bool?
     public let results: [TopicSearchResult]
     public let pageInfo: Page<TopicSearchResult>.PageInfo
     public let topics: [String: Topic]
@@ -146,6 +147,7 @@ public struct TopicSearchResponse: Codable, Sendable {
     public var markdownToHtml: [String: String]?
 
     enum CodingKeys: String, CodingKey {
+        case countsAreMinimum
         case results
         case pageInfo
         case topics

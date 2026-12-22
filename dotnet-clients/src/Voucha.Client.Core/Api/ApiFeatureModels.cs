@@ -58,7 +58,12 @@ public sealed record TopicResponse(
     [property: JsonPropertyName("topic_parents")] IReadOnlyList<JsonElement>? TopicParents = null,
     [property: JsonPropertyName("topic_content_update"),
         JsonIgnore(Condition = JsonIgnoreCondition.Never)] JsonElement? TopicContentUpdate = null,
-    [property: JsonPropertyName("referral_program_attributes")] ReferralProgramAttributes? ReferralProgramAttributes = null);
+    [property: JsonPropertyName("referral_program_attributes")] ReferralProgramAttributes? ReferralProgramAttributes = null,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null,
+    [property: JsonPropertyName("topic_children_page_info")] PageInfo? TopicChildrenPageInfo = null,
+    [property: JsonPropertyName("topic_parents_page_info")] PageInfo? TopicParentsPageInfo = null,
+    [property: JsonPropertyName("topic_children_total_count")] int? TopicChildrenTotalCount = null,
+    [property: JsonPropertyName("topic_parents_total_count")] int? TopicParentsTotalCount = null);
 
 public sealed record ReferralProgramAttributes(
     [property: JsonPropertyName("company_topic_id")] string? CompanyTopicId = null,

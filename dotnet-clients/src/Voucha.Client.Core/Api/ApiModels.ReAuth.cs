@@ -7,7 +7,8 @@ public sealed record ReAuthMethodsResponse(
     [property: JsonPropertyName("has_email")] bool HasEmail,
     [property: JsonPropertyName("has_passkey")] bool HasPasskey,
     [property: JsonPropertyName("has_totp")] bool HasTotp,
-    [property: JsonPropertyName("providers")] IReadOnlyList<string> Providers);
+    [property: JsonPropertyName("providers")] IReadOnlyList<string> Providers,
+    [property: JsonPropertyName("proof_ttl_seconds")] int? ProofTtlSeconds = null);
 
 /// <summary>One-use proof returned by every successful re-auth verification route.</summary>
 public sealed record ReAuthTokenResponse(

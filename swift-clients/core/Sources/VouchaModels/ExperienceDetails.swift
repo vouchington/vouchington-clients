@@ -9,8 +9,8 @@ public struct ExperienceDetails: Codable, Sendable {
     public let creditScoreRange: String?
 }
 
-extension Post {
-    public var experienceSummary: String? {
+public extension Post {
+    var experienceSummary: String? {
         guard postType == .experience, deletedAt == nil, placeholderState == nil else { return nil }
         let date = structuredData?.applicationDate.map {
             structuredData?.occurredPrecision == "month" ? String($0.prefix(7)) : $0

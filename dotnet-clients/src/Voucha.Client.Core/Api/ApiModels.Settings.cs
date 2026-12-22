@@ -8,7 +8,8 @@ public sealed record UserResponse(
     [property: JsonPropertyName("user")] User User,
     [property: JsonPropertyName("user_metrics")] UserMetrics? UserMetrics = null,
     [property: JsonPropertyName("profile_links")] IReadOnlyList<ProfileLink>? ProfileLinks = null,
-    [property: JsonPropertyName("user_bio_html")] string? UserBioHtml = null);
+    [property: JsonPropertyName("user_bio_html")] string? UserBioHtml = null,
+    [property: JsonPropertyName("is_search_indexable")] bool? IsSearchIndexable = null);
 
 public sealed record EmailPreferences(
     [property: JsonPropertyName("is_engagement_emails_enabled")] bool EngagementEmailsEnabled,
@@ -55,7 +56,8 @@ public sealed record UserMetrics(
     [property: JsonPropertyName("viewer_count")] UserMetricsViewerCount? ViewerCount = null,
     [property: JsonPropertyName("count_capped")] UserMetricsCountCapped? CountCapped = null,
     [property: JsonPropertyName("private_count")] IReadOnlyDictionary<string, int>? PrivateCount = null,
-    [property: JsonPropertyName("private_count_capped")] IReadOnlyDictionary<string, bool>? PrivateCountCapped = null);
+    [property: JsonPropertyName("private_count_capped")] IReadOnlyDictionary<string, bool>? PrivateCountCapped = null,
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null);
 
 public sealed record UserDataRequestResponse(
     [property: JsonPropertyName("id")] string Id,
