@@ -107,6 +107,16 @@ final class CommunityBanManagementRenderedTests: NativeRouteSurfaceViewModelTest
         }
     }
 
+    func testLiftAllConfirmationTellsApartAccountsWithTheSameName() throws {
+        let other = "00000000-0000-7000-8000-000000000905"
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
+        let labels = [userId, other].map {
+            UiMessages.string(model.liftAllAccountLabel($0), locale: locale)
+        }
+        let name = UiMessages.string(model.banUserLabel(userId), locale: locale)
+        XCTAssertEqual(labels, ["\(name) · \(userId)", "\(name) · \(other)"])
+    }
+
     func testFailuresRenderLocalizedErrors() async throws {
         let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
         let view = CommunityBanManagementControls(viewModel: model)

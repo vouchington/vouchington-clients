@@ -52,7 +52,7 @@ public abstract partial class CommunitySectionPage
           viewModel.RequestLiftAllBans(row.Id);
           var confirmed = await DisplayAlertAsync(
               UiCopy.Localize(UiMessageKey.ModerationCommunityBansConfirmLiftAll),
-              UiCopy.Format(UiMessageKey.ModerationCommunityBansConfirmLiftAllDescription, ("userLabel", row.UserText)),
+              UiCopy.Format(UiMessageKey.ModerationCommunityBansConfirmLiftAllDescription, ("userLabel", row.LiftAllAccountLabel)),
               UiCopy.Localize(UiMessageKey.ModerationCommunityBansLiftAll),
               UiCopy.Localize(UiMessageKey.CommonCancel)).ConfigureAwait(true);
           await InvokeAndRenderAsync(ct => viewModel.ConfirmLiftAllBansAsync(confirmed, ct)).ConfigureAwait(true);

@@ -69,6 +69,11 @@ extension CommunityDetailViewModel {
         return AccountNamePresentation.label(user?.displayAccount?.name, user?.username)
     }
 
+    /// Lift-all acts on the account, so its confirmation names the account ID.
+    func liftAllAccountLabel(_ userId: String) -> UiVerbatimText {
+        .joined([banUserLabel(userId), .verbatim(userId)])
+    }
+
     func requestLiftAllBans(userId: String) {
         guard !userId.isEmpty else { return }
         pendingLiftAllUserId = userId

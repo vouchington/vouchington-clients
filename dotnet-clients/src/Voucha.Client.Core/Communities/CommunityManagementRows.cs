@@ -118,6 +118,9 @@ public sealed record CommunityBanRow(
   // The ban ID tells apart two bans whose accounts read the same.
   public string PickerLabel => $"{UserLabel} · {Id}";
 
+  // Lift-all acts on the account, so its confirmation names the account ID.
+  public string LiftAllAccountLabel => $"{UserLabel} · {UserId}";
+
   // `users` is the sideload of the page that delivered this ban.
   public static CommunityBanRow FromBan(
       CommunityBan ban,

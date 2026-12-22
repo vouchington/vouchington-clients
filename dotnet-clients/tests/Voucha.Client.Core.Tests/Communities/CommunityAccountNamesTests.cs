@@ -50,6 +50,19 @@ public sealed class CommunityAccountNamesTests
     Assert.All(rows, row => Assert.All(accounts, account => Assert.DoesNotContain(account, row.PickerLabel)));
   }
 
+  [Fact]
+  public async Task LiftAllConfirmationTellsApartAccountsWithTheSameName()
+  {
+    string[] accounts = ["user-deleted", "user-deleted-too"];
+    var viewModel = await LoadAsync(CommunityDetailSurfaceSection.Bans, _ => Bans(accounts), false);
+
+    var rows = viewModel.BanRows;
+    Assert.Equal(["Deleted user", "Deleted user"], rows.Select(row => row.UserLabel));
+    Assert.Equal(
+        ["Deleted user · user-deleted", "Deleted user · user-deleted-too"],
+        rows.Select(row => row.LiftAllAccountLabel));
+  }
+
   [Theory]
   [InlineData(false)]
   [InlineData(true)]

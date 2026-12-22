@@ -62,7 +62,7 @@ struct CommunityBanManagementControls: View {
             Text(verbatim: UiMessages.string(
                 UiMessageKey.moderationCommunityBansConfirmLiftAllDescription,
                 parameters: ["userLabel": viewModel.pendingLiftAllUserId.map {
-                    UiMessages.string(viewModel.banUserLabel($0), locale: nativeUiLocale)
+                    UiMessages.string(viewModel.liftAllAccountLabel($0), locale: nativeUiLocale)
                 } ?? ""], locale: nativeUiLocale
             ))
         }
