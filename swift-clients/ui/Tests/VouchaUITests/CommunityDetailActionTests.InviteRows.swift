@@ -26,7 +26,7 @@ extension CommunityDetailActionTests {
         let english = Locale(identifier: "en")
         let titles = rows.map { $0.localizedTitle(locale: english) }
         let expectedTitles = ["first", "later"].flatMap { prefix in
-            ["\(prefix)@example.test", "@\(prefix)-river", "Member", "Deleted user", "Deleted user"]
+            ["\(prefix)@example.test", "@\(prefix)-river", "Unknown user", "Deleted user", "Deleted user"]
         }
         XCTAssertEqual(titles, expectedTitles)
         XCTAssertEqual(rows.map(\.targetPath), ["first", "later"].flatMap { prefix -> [String?] in
@@ -54,7 +54,7 @@ extension CommunityDetailActionTests {
 
         XCTAssertEqual(
             viewModel.summary.rows.map { $0.localizedDetail(locale: Locale(identifier: "en")) },
-            ["Pending", "Accepted", "Rejected", "Revoked"]
+            ["Pending", "Accepted", "Declined", "Revoked"]
         )
     }
 

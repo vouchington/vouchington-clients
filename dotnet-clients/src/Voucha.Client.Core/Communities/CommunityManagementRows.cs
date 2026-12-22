@@ -42,6 +42,11 @@ public sealed record CommunityInviteRow(
 {
   public string Recipient => Localization.Resolve(RecipientText);
 
+  // Pending, accepted and revoked have no published label yet, so they stay protocol values.
+  public UiText StatusText => Status == "declined"
+      ? UiText.Localized(UiMessageKey.ExtractedCommunitiesInviteItemDeclinedDce083a2)
+      : UiText.ProtocolValue(Status);
+
   // `users` is the sideload of the page that delivered this invite.
   public static CommunityInviteRow FromInvite(
       CommunityInvite invite,
