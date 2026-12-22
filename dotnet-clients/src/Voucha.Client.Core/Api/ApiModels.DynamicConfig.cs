@@ -42,4 +42,5 @@ public sealed record DynamicConfigUpdateResponse(
     [property: JsonPropertyName("namespace")] DynamicConfigNamespace Namespace);
 
 public sealed record DynamicConfigPatchBody(
-    [property: JsonPropertyName("config")] IReadOnlyDictionary<string, DynamicConfigValue> Config);
+    [property: JsonPropertyName("config")] IReadOnlyDictionary<string, DynamicConfigValue> Config,
+    [property: JsonPropertyName("expected")] IReadOnlyDictionary<string, DynamicConfigValue> Expected);

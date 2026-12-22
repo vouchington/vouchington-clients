@@ -22,6 +22,9 @@ struct NativeDynamicConfigFieldRow: View {
             }
             Text(field.description).font(Typography.subheadline).foregroundStyle(.secondary)
             editor
+            if let conflict = viewModel.conflicts[field.name] {
+                conflictNotice(conflict)
+            }
             if let error = viewModel.validationErrors[field.name] {
                 Text(UiMessages.string(error, locale: nativeUiLocale))
                     .font(Typography.caption)
@@ -42,7 +45,7 @@ struct NativeDynamicConfigFieldRow: View {
                 locale: nativeUiLocale
             ), isOn: Binding(
                 get: {
-                    if case let .boolean(value) = field.value {
+                    if case let .boolean(value) = viewModel.conflicts[field.name]?.requested ?? field.value {
                         value
                     } else {
                         false
@@ -68,6 +71,36 @@ struct NativeDynamicConfigFieldRow: View {
                 .disabled(isEditingDisabled)
             }
         }
+    }
+
+    private func conflictNotice(_ conflict: DynamicConfigFieldConflict) -> some View {
+        HStack {
+            Text(currentValueText(conflict.current))
+                .font(Typography.subheadline)
+                .foregroundStyle(.red)
+            Button(UiMessages.string(.nativeSwiftCommonTryAgain, locale: nativeUiLocale)) {
+                Task { await viewModel.retry(field: field) }
+            }
+            .disabled(isEditingDisabled)
+        }
+    }
+
+    private func currentValueText(_ value: DynamicConfigValue) -> String {
+        let shown: String = if case let .boolean(enabled) = value {
+            UiMessages.string(
+                enabled
+                    ? .nativeSwiftDynamicConfigFeatureFlagsEnabled
+                    : .nativeSwiftDynamicConfigFeatureFlagsDisabled,
+                locale: nativeUiLocale
+            )
+        } else {
+            value.displayValue
+        }
+        return UiMessages.string(
+            .nativeSwiftDynamicConfigFeatureFlagsGlobalValueFormat,
+            parameters: ["value": shown],
+            locale: nativeUiLocale
+        )
     }
 
     var isEditingDisabled: Bool {

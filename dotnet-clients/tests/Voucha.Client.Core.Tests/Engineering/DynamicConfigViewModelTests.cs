@@ -402,7 +402,7 @@ public sealed class DynamicConfigViewModelTests
       return new DynamicConfigNamespaceResponse(Namespace(namespaceName));
     }
 
-    public async Task<DynamicConfigUpdateResponse> UpdateFieldAsync(string namespaceName, string field, DynamicConfigValue value, CancellationToken cancellationToken = default)
+    public async Task<DynamicConfigUpdateResponse> UpdateFieldAsync(string namespaceName, string field, DynamicConfigValue value, DynamicConfigValue expected, CancellationToken cancellationToken = default)
     {
       UpdateCalls++;
       UpdateStarted.TrySetResult();

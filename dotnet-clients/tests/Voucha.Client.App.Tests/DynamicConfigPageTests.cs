@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Net;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Microsoft.Extensions.DependencyInjection;
@@ -208,6 +209,33 @@ public sealed class DynamicConfigPageTests
   }
 
   [Fact]
+  public async Task ConflictShowsTheCurrentValueAndRetriesFromItsButton()
+  {
+    var service = new PageService
+    {
+      Selected = TypedNamespace(canUpdate: true),
+      UpdateFailure = new VouchaApiException(
+          HttpStatusCode.Conflict,
+          """{"code":"DYNAMIC_CONFIG_CONFLICT","message":"Changed","current":{"mode":"enforce"}}"""),
+    };
+    using var state = new FeatureFlagState(new MemoryStore());
+    var viewModel = new DynamicConfigViewModel(service, state);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+    var page = CreatePage(viewModel);
+
+    Find<Entry>(page, "dynamic-config-mode-value").Text = "observe";
+    Find<Button>(page, "dynamic-config-mode-save").SendClicked();
+    await PageTestWait.WaitUntilAsync(() => service.UpdateCalls == 1 && !viewModel.IsSaving);
+
+    Assert.Equal("observe", Find<Entry>(page, "dynamic-config-mode-value").Text);
+    Assert.Equal("enforce", Find<Label>(page, "dynamic-config-mode-current").Text);
+
+    Find<Button>(page, "dynamic-config-mode-retry").SendClicked();
+    await PageTestWait.WaitUntilAsync(() => service.UpdateCalls == 2 && !viewModel.IsSaving);
+    Assert.Equal(DynamicConfigValues.From("enforce"), service.LastExpected);
+  }
+
+  [Fact]
   public void EngineeringDynamicConfigRouteResolvesTheRealNativePage()
   {
     using var state = new FeatureFlagState(new MemoryStore());
@@ -274,6 +302,7 @@ public sealed class DynamicConfigPageTests
     public Exception? UpdateFailure { get; init; }
     public int HistoryCalls { get; private set; }
     public int UpdateCalls { get; private set; }
+    public DynamicConfigValue? LastExpected { get; private set; }
     public TaskCompletionSource SelectionStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource UpdateStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -299,9 +328,11 @@ public sealed class DynamicConfigPageTests
         string namespaceName,
         string field,
         DynamicConfigValue value,
+        DynamicConfigValue expected,
         CancellationToken cancellationToken = default)
     {
       UpdateCalls++;
+      LastExpected = expected;
       UpdateStarted.TrySetResult();
       if (HoldUpdate) await releaseUpdate.Task.WaitAsync(cancellationToken);
       if (UpdateFailure is not null) throw UpdateFailure;

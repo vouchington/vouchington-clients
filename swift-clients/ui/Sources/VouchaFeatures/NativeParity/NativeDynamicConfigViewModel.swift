@@ -7,24 +7,34 @@ import VouchaLocalization
 @Observable
 public final class NativeDynamicConfigViewModel {
     public private(set) var namespaces: [DynamicConfigNamespaceSummary] = []
-    public private(set) var selectedNamespace: DynamicConfigNamespace?
-    public private(set) var history: [DynamicConfigHistoryEntry] = []
+    public internal(set) var selectedNamespace: DynamicConfigNamespace?
+    public internal(set) var history: [DynamicConfigHistoryEntry] = []
     public private(set) var isLoading = false
-    public private(set) var isSaving = false
+    public internal(set) var isSaving = false
     public private(set) var isSelecting = false
-    public private(set) var errorMessage: UiVerbatimText?
-    public private(set) var feedbackMessage: UiVerbatimText?
+    public internal(set) var errorMessage: UiVerbatimText?
+    public internal(set) var feedbackMessage: UiVerbatimText?
     public var query = ""
-    public var drafts: [String: String] = [:]
+    var draftState = DynamicConfigDraftState()
+    public var drafts: [String: String] {
+        get { draftState.drafts }
+        set { draftState.drafts = newValue }
+    }
+
+    public var conflicts: [String: DynamicConfigFieldConflict] {
+        draftState.conflicts
+    }
+
     public private(set) var validationErrors: [String: UiVerbatimText] = [:]
 
     let client: APIClient?
-    private let onNamespaceUpdated: @MainActor (DynamicConfigNamespace) -> Void
-    private var selectionGeneration = UUID()
+    /// The second argument names the saved field when the other values may be out of date.
+    let onNamespaceUpdated: @MainActor (DynamicConfigNamespace, String?) -> Void
+    var selectionGeneration = UUID()
 
     public init(
         client: APIClient?,
-        onNamespaceUpdated: @escaping @MainActor (DynamicConfigNamespace) -> Void = { _ in }
+        onNamespaceUpdated: @escaping @MainActor (DynamicConfigNamespace, String?) -> Void = { _, _ in }
     ) {
         self.client = client
         self.onNamespaceUpdated = onNamespaceUpdated
@@ -73,9 +83,12 @@ public final class NativeDynamicConfigViewModel {
             async let historyResponse: DynamicConfigHistoryResponse = client.send(.dynamicConfigHistory(namespace))
             let (detail, history) = try await (namespaceResponse, historyResponse)
             guard selectionGeneration == generation else { return }
+            draftState.load(
+                detail.namespace,
+                isRefresh: selectedNamespace?.namespace == detail.namespace.namespace
+            )
             selectedNamespace = detail.namespace
             self.history = history.history
-            drafts = Self.initialDrafts(for: detail.namespace)
             validationErrors = [:]
             feedbackMessage = nil
         } catch {
@@ -93,80 +106,17 @@ public final class NativeDynamicConfigViewModel {
         await save(field: field, value: value)
     }
 
+    /// Sends the refused change again, comparing against the current value now shown.
+    public func retry(field: DynamicConfigField) async {
+        guard let conflict = conflicts[field.name] else { return }
+        if field.type == .boolean {
+            await save(field: field, value: conflict.requested)
+        } else {
+            await saveDraft(field: field)
+        }
+    }
+
     func setValidationError(_ message: UiVerbatimText?, for fieldName: String) {
         validationErrors[fieldName] = message
-    }
-}
-
-extension NativeDynamicConfigViewModel {
-    private func save(field: DynamicConfigField, value: DynamicConfigValue) async {
-        guard let client, let namespace = selectedNamespace, namespace.canUpdate, !isSaving, !isSelecting
-        else {
-            return
-        }
-        let generation = selectionGeneration
-        isSaving = true
-        defer { isSaving = false }
-        errorMessage = nil
-        feedbackMessage = nil
-        do {
-            let response: DynamicConfigUpdateResponse = try await client.send(
-                .updateDynamicConfigNamespace(namespace.namespace, field: field.name, value: value)
-            )
-            onNamespaceUpdated(response.namespace)
-            guard selectionGeneration == generation,
-                  selectedNamespace?.namespace == namespace.namespace
-            else {
-                return
-            }
-            selectedNamespace = response.namespace
-            drafts = Self.mergingDrafts(drafts, with: response.namespace, savedField: field.name)
-            if response.changed {
-                feedbackMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdated)
-                do {
-                    let historyResponse: DynamicConfigHistoryResponse = try await client.send(
-                        .dynamicConfigHistory(namespace.namespace)
-                    )
-                    guard selectionGeneration == generation,
-                          selectedNamespace?.namespace == namespace.namespace
-                    else {
-                        return
-                    }
-                    history = historyResponse.history
-                } catch {
-                    if selectionGeneration == generation,
-                       selectedNamespace?.namespace == namespace.namespace {
-                        errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailed)
-                    }
-                }
-            } else {
-                feedbackMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsNoChange)
-            }
-        } catch {
-            if selectionGeneration == generation,
-               selectedNamespace?.namespace == namespace.namespace {
-                errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
-            }
-        }
-    }
-
-    private static func initialDrafts(for namespace: DynamicConfigNamespace) -> [String: String] {
-        namespace.fields.reduce(into: [:]) { result, field in
-            guard field.type != .boolean else { return }
-            result[field.name] = field.value.editableValue
-        }
-    }
-
-    private static func mergingDrafts(
-        _ drafts: [String: String],
-        with namespace: DynamicConfigNamespace,
-        savedField: String
-    ) -> [String: String] {
-        namespace.fields.reduce(into: [:]) { result, field in
-            guard field.type != .boolean else { return }
-            result[field.name] = field.name == savedField
-                ? field.value.editableValue
-                : drafts[field.name] ?? field.value.editableValue
-        }
     }
 }

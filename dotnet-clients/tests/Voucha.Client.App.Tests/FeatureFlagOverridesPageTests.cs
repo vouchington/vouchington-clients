@@ -203,7 +203,7 @@ public sealed class FeatureFlagOverridesPageTests
     }
     public Task<DynamicConfigNamespacesResponse> FetchNamespacesAsync(CancellationToken cancellationToken = default) => Fail<DynamicConfigNamespacesResponse>();
     public Task<DynamicConfigNamespaceResponse> FetchNamespaceAsync(string namespaceName, CancellationToken cancellationToken = default) => Fail<DynamicConfigNamespaceResponse>();
-    public Task<DynamicConfigUpdateResponse> UpdateFieldAsync(string namespaceName, string field, DynamicConfigValue value, CancellationToken cancellationToken = default) => Fail<DynamicConfigUpdateResponse>();
+    public Task<DynamicConfigUpdateResponse> UpdateFieldAsync(string namespaceName, string field, DynamicConfigValue value, DynamicConfigValue expected, CancellationToken cancellationToken = default) => Fail<DynamicConfigUpdateResponse>();
     public Task<DynamicConfigHistoryResponse> FetchHistoryAsync(string namespaceName, CancellationToken cancellationToken = default) => Fail<DynamicConfigHistoryResponse>();
   }
 }
