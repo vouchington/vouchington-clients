@@ -17,7 +17,7 @@ internal static partial class BookmarkCollectionRowFactory
     "article" => "article",
     "blog" or "blog_post" => "blog-post",
     "link" => "link",
-    "data_point" => "data-point",
+    "experience" => "experience",
     "topic_recommendation" => "topic-recommendations",
     _ => "review",
   };

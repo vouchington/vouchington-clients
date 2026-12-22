@@ -49,7 +49,7 @@ enum NativeRouteCatalogFeedsAndPosts {
         .included(
             destinationIdentifier: .postsBrowse,
             representativePath: "/posts",
-            patterns: ["/posts", "/reviews", "/discussions", "/articles", "/blog", "/data-points", "/links"]
+            patterns: ["/posts", "/reviews", "/discussions", "/articles", "/blog", "/experiences", "/links"]
         ),
         .included(
             destinationIdentifier: .storiesBrowse,

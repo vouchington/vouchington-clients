@@ -12,10 +12,10 @@ public sealed class CommentThreadLocalizationTests
   [InlineData("es", "blog_post", "Publicación de blog")]
   [InlineData("fr", "blog_post", "Article de blog")]
   [InlineData("pt", "blog_post", "Publicação de blogue")]
-  [InlineData("en", "data_point", "Data point")]
-  [InlineData("es", "data_point", "Punto de datos")]
-  [InlineData("fr", "data_point", "Point de données")]
-  [InlineData("pt", "data_point", "Ponto de dados")]
+  [InlineData("en", "experience", "Experience")]
+  [InlineData("es", "experience", "Experiencia")]
+  [InlineData("fr", "experience", "Expérience")]
+  [InlineData("pt", "experience", "Experiência")]
   [InlineData("en", "topic_recommendation", "Topic recommendation")]
   [InlineData("es", "topic_recommendation", "Recomendación de tema")]
   [InlineData("fr", "topic_recommendation", "Recommandation de sujet")]
@@ -42,16 +42,16 @@ public sealed class CommentThreadLocalizationTests
   {
     using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var row = new CommentThreadRow(
-        Post("data_point", title: ""),
+        Post("experience", title: ""),
         0,
         false,
         false,
         new UiLocalization(controller));
-    Assert.Equal("Data point", row.LocalizedTitle);
+    Assert.Equal("Experience", row.LocalizedTitle);
 
     controller.ApplySavedLocale("fr");
 
-    Assert.Equal("Point de données", row.LocalizedTitle);
+    Assert.Equal("Expérience", row.LocalizedTitle);
   }
 
   private static Post Post(string postType, string? title) =>

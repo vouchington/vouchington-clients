@@ -142,7 +142,7 @@ extension NativeRouteSurfaceViewModel {
         case "blog_post": .message(.nativeSwiftRouteSurfaceBlogPost)
         case "story": .message(.nativeSwiftRouteSurfaceStory)
         case "link": .message(.nativeSwiftRouteSurfaceLink)
-        case "data_point": .message(.nativeSwiftRouteSurfaceDataPoint)
+        case "experience": .message(.nativeSwiftRouteSurfaceDataPoint)
         case "comment": .message(.nativeSwiftRouteSurfaceComment)
         default: .verbatim(postType)
         }

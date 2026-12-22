@@ -65,7 +65,7 @@ public sealed class NotificationCommunityRenderTests
 
   private const string DigestParams =
       "\"params\":{\"community_count\":3,\"joins\":5,\"departures\":2,\"total_members\":1200,\"active_posters\":7,"
-      + "\"discussions\":4,\"reviews\":3,\"data_points\":2,\"comments\":11,\"moderation_workload\":1,"
+      + "\"discussions\":4,\"reviews\":3,\"experiences\":2,\"comments\":11,\"moderation_workload\":1,"
       + "\"top_discussion_replies\":9}";
 
   [Fact]
@@ -76,7 +76,7 @@ public sealed class NotificationCommunityRenderTests
     Assert.Equal("Your weekly community activity", title);
     Assert.Equal(
         "3 communities: 5 joined, 2 departed (net 3); 1,200 total members; 4 discussions, 3 reviews, "
-        + "2 data points, 11 comments; 7 active members (1%); 1 items awaiting moderation.",
+        + "2 experiences, 11 comments; 7 active members (1%); 1 items awaiting moderation.",
         body);
   }
 
@@ -89,7 +89,7 @@ public sealed class NotificationCommunityRenderTests
 
     Assert.Equal(
         "1 community: 0 joined, 4 departed (net -4); 0 total members; 0 discussions, 0 reviews, "
-        + "0 data points, 0 comments; 5 active members (0%); 0 items awaiting moderation.",
+        + "0 experiences, 0 comments; 5 active members (0%); 0 items awaiting moderation.",
         body);
   }
 

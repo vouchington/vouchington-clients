@@ -18,7 +18,7 @@ final class GrowthDashboardSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(try inspection.find(text: "1,200").string(), "1,200")
         XCTAssertEqual(try inspection.find(text: "Daily signups").string(), "Daily signups")
         XCTAssertEqual(try inspection.find(text: "Content").string(), "Content")
-        XCTAssertEqual(try inspection.find(text: "Data points").string(), "Data points")
+        XCTAssertEqual(try inspection.find(text: "Experiences").string(), "Experiences")
         XCTAssertEqual(try inspection.find(text: "Engagement").string(), "Engagement")
         XCTAssertEqual(try inspection.find(text: "Network").string(), "Network")
         XCTAssertEqual(try inspection.find(text: "Revenue").string(), "Revenue")

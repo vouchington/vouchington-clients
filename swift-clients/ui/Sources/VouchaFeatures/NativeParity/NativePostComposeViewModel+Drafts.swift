@@ -21,13 +21,13 @@ extension NativePostComposeViewModel {
                     : .verbatim(title),
                 detail: .count(reviewTopicRatings.count, item: "rating")
             )
-        case .dataPoint:
+        case .experience:
             .init(
                 icon: "chart.bar",
                 title: title.isEmpty
                     ? .message(.nativeSwiftPostComposeUntitledDataPoint)
                     : .verbatim(title),
-                detail: dataPointVertical.map { .message($0.titleKey) }
+                detail: experienceTemplateKey.map { .message($0.titleKey) }
                     ?? .message(.nativeSwiftPostComposeSavedDataPointDraft)
             )
         default:

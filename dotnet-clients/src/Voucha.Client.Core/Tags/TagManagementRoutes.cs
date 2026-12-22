@@ -12,7 +12,7 @@ public static class TagManagementRoutes
     "article",
     "blog-post",
     "link",
-    "data-point",
+    "experience",
   ];
 
   internal static readonly string[] TopicTypes =
@@ -35,7 +35,7 @@ public static class TagManagementRoutes
     new("/article/:id/tags/:objectType"),
     new("/blog-post/:id/tags/:objectType"),
     new("/link/:id/tags/:objectType"),
-    new("/data-point/:id/tags/:objectType"),
+    new("/experience/:id/tags/:objectType"),
   ];
 
   private static readonly NativeRoutePattern[] TopicPatterns =

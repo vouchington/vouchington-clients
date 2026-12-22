@@ -16,10 +16,10 @@ extension NativePostComposeViewModel {
 
     private static func availablePostTypes(communityIdOrSlug: String?, isAdministrator: Bool) -> [PostType] {
         if communityIdOrSlug?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return [.discussion, .review, .dataPoint]
+            return [.discussion, .review, .experience]
         }
 
-        var types: [PostType] = [.discussion, .review, .dataPoint, .link]
+        var types: [PostType] = [.discussion, .review, .experience, .link]
         if isAdministrator {
             types.append(contentsOf: [.article, .blogPost])
         }

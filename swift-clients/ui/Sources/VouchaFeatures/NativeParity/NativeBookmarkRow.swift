@@ -61,7 +61,7 @@ extension NativeBookmarkRow {
         switch type {
         case .discussion: kind = "discussion"
         case .review: kind = "review"
-        case .dataPoint: kind = "data-point"
+        case .experience: kind = "experience"
         case .article: kind = "article"
         case .blogPost: kind = "blog-post"
         case .story: kind = "story"
@@ -78,7 +78,7 @@ extension NativeBookmarkRow {
         }
         return switch type {
         case .review: .message(.nativeSwiftHouseholdsBookmarksUntitledReview)
-        case .dataPoint: .message(.nativeSwiftHouseholdsBookmarksUntitledDataPoint)
+        case .experience: .message(.nativeSwiftHouseholdsBookmarksUntitledDataPoint)
         case .comment: .message(.nativeSwiftHouseholdsBookmarksUntitledComment)
         case .link: .message(.nativeSwiftHouseholdsBookmarksUntitledLink)
         default: .message(.nativeSwiftHouseholdsBookmarksUntitledDiscussion)

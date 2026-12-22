@@ -31,7 +31,7 @@ public abstract partial class CommunitySectionPage : ContentPage
       UiMessageKey.NativeDotnetDirectMessagesLoadMore);
   private readonly HybridPaginationControl paginationControl;
   private Switch? settingsAllowReviewPostsSwitch;
-  private Switch? settingsAllowDataPointPostsSwitch;
+  private Switch? settingsAllowExperiencePostsSwitch;
   private string? slug;
   private string? initialModmailThreadId;
 

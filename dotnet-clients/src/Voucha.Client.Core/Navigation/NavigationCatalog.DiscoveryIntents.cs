@@ -18,7 +18,7 @@ public static partial class NavigationCatalog
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsAllPosts0fae3f21, "/posts", "sidebar-nav-all-posts"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsDiscussions60157cfc, "/discussions", "sidebar-nav-discussions"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsReviews84cb7871, "/reviews", "sidebar-nav-reviews"),
-              new NavItem(UiMessageKey.ExtractedIntentsProductPostsDataPoints1da65e3a, "/data-points", "sidebar-nav-data-points"),
+              new NavItem(UiMessageKey.ExtractedIntentsProductPostsDataPoints1da65e3a, "/experiences", "sidebar-nav-experiences"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsLinks9024c197, "/links", "sidebar-nav-links"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsArticlesB14ac78a, "/articles", "sidebar-nav-articles"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsBlog8c6bc099, "/blog", "sidebar-nav-blog"),

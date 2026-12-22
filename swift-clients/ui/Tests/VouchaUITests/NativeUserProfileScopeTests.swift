@@ -37,7 +37,7 @@ final class NativeUserProfileScopeTests: XCTestCase {
     }
 
     func testNavigationEntityTypesUseCanonicalHyphenatedRouteSegments() {
-        XCTAssertEqual(NativeUserProfileNavigationTarget.routeSegment("data_point"), "data-point")
+        XCTAssertEqual(NativeUserProfileNavigationTarget.routeSegment("experience"), "experience")
         XCTAssertEqual(NativeUserProfileNavigationTarget.routeSegment("referral_program"), "referral-program")
     }
 

@@ -17,7 +17,7 @@ final class NativeTopicPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
             ("posts", "topics", nil),
             ("discussions", "topics", nil),
             ("reviews", "review_topic", "review"),
-            ("data-points", "data_point_topic", "data_point")
+            ("experiences", "experience_topic", "experience")
         ] {
             let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/swift/\(suffix)"))
             for (range, expected) in [("1w", "1w"), ("1m", "1m"), ("1y", "1y"), ("all", "all")] {
@@ -70,7 +70,7 @@ final class NativeTopicPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testEveryRegisteredTopicPostCollectionRendersDropdownAndResetsCursor() throws {
-        for suffix in ["posts", "discussions", "reviews", "data-points"] {
+        for suffix in ["posts", "discussions", "reviews", "experiences"] {
             let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/swift/\(suffix)"))
             let model = NativeRouteSurfaceViewModel(
                 entry: route.entry, client: nil, routeMatch: route.match,

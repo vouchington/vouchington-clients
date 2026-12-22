@@ -12,7 +12,7 @@ public sealed record TopicPostsRoute(string TopicIdOrSlug, string Section)
         resolution.Match is not { } match || match.Param("idOrSlug", "id") is not { Length: > 0 } topic)
       return null;
     var section = match.Template.Split('/').Last();
-    return section is "posts" or "discussions" or "reviews" or "data-points"
+    return section is "posts" or "discussions" or "reviews" or "experiences"
         ? new(topic, section) : null;
   }
 
@@ -32,7 +32,7 @@ public sealed record TopicPostsRoute(string TopicIdOrSlug, string Section)
     {
       "posts" or "discussions" => new(Topics: topicId, Sort: sort),
       "reviews" => new(PostTypes: "review", ReviewTopic: topicId, Sort: sort),
-      "data-points" => new(PostTypes: "data_point", DataPointTopic: topicId, Sort: "new"),
+      "experiences" => new(PostTypes: "experience", ExperienceTopic: topicId, Sort: "new"),
       _ => throw new InvalidOperationException("Unsupported topic post section."),
     };
   }

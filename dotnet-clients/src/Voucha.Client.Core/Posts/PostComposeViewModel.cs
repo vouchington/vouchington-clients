@@ -31,7 +31,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
   private string privacy = "public";
   private string declaredLanguage = "";
   private string turnstileToken = "";
-  private string dataPointVertical = "";
+  private string experienceTemplateKey = "";
   private string structuredDataJson = "";
   private string hpWebsite = "";
   private string hpPhone = "";
@@ -116,7 +116,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
 
   public bool IsReviewType => PostType == PostComposeTypes.Review;
 
-  public bool IsDataPointType => PostType == PostComposeTypes.DataPoint;
+  public bool IsExperienceType => PostType == PostComposeTypes.Experience;
 
   public bool IsDiscussionType => PostType == PostComposeTypes.Discussion;
 

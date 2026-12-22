@@ -159,7 +159,7 @@ public sealed class BookmarkCollectionActionTests
   [InlineData("article", "/article/post-slug")]
   [InlineData("blog_post", "/blog-post/post-slug")]
   [InlineData("link", "/link/post-slug")]
-  [InlineData("data_point", "/data-point/post-slug")]
+  [InlineData("experience", "/experience/post-slug")]
   [InlineData("topic_recommendation", "/topic-recommendations/post-1")]
   public void PostRowsUseCanonicalSubtypeRoutes(string postType, string destination)
   {

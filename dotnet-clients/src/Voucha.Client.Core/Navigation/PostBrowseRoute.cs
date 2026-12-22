@@ -9,7 +9,7 @@ public static class PostBrowseRoute
     "/posts" => new(),
     "/reviews" => new(PostTypes: "review"),
     "/discussions" => new(PostTypes: "discussion"),
-    "/data-points" => new(PostTypes: "data_point"),
+    "/experiences" => new(PostTypes: "experience"),
     "/articles" => new(PostTypes: "article"),
     "/blog" => new(PostTypes: "blog_post"),
     "/links" => new(PostTypes: "link"),

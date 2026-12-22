@@ -145,7 +145,7 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                     "post_approval_required_at": null,
                     "automod_action": "record_only",
                     "should_allow_review_posts": true,
-                    "should_allow_data_point_posts": true,
+                    "should_allow_experience_posts": true,
                     "trusted_at": null,
                     "profile_image_id": null,
                     "banner_image_id": null,

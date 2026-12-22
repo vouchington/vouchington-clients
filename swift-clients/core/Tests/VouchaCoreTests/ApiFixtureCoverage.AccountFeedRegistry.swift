@@ -14,7 +14,7 @@ let accountFeedFixtureCoverage: [RegisteredFixture] = [
                 "communities",
                 "communities.community-1",
                 "communities.community-1.__entity_type",
-                "communities.community-1.should_allow_data_point_posts",
+                "communities.community-1.should_allow_experience_posts",
                 "communities.community-1.should_allow_review_posts",
                 "communities.community-1.archived_at",
                 "communities.community-1.archived_by_id",

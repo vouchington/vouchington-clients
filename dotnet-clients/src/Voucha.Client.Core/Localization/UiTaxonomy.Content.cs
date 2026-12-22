@@ -52,7 +52,7 @@ public static partial class UiTaxonomy
       {
         "article" => UiMessageKey.NativeDotnetPostsPostTypeArticle,
         "blog_post" => UiMessageKey.NativeDotnetPostsPostTypeBlog,
-        "data_point" => UiMessageKey.NativeDotnetPostsPostTypeDataPoint,
+        "experience" => UiMessageKey.NativeDotnetPostsPostTypeDataPoint,
         "discussion" => UiMessageKey.NativeDotnetPostsPostTypeDiscussion,
         "link" => UiMessageKey.NativeDotnetPostsPostTypeLink,
         "review" => UiMessageKey.NativeDotnetPostsPostTypeReview,

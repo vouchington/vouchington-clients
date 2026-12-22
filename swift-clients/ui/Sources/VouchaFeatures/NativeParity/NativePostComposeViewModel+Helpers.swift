@@ -9,8 +9,8 @@ extension NativePostComposeViewModel {
             !linkURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
             reviewTopicRatings.contains(where: \.hasContent) ||
             categoryDrafts.contains(where: { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) ||
-            dataPointVertical != nil ||
-            !dataPointStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            experienceTemplateKey != nil ||
+            !experienceStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var hasCoreText: Bool {
@@ -81,14 +81,14 @@ extension NativePostComposeViewModel {
             )
         case .review:
             return makeReviewEndpoint(turnstileToken: turnstileToken, idempotencyKey: idempotencyKey)
-        case .dataPoint:
+        case .experience:
             return Endpoint.createPost(
                 postType: postType,
                 title: title,
                 markdown: bodyText,
                 categories: postCategoryInputs,
                 images: imageInputs.isEmpty ? nil : imageInputs,
-                dataPointVertical: dataPointVertical,
+                experienceTemplateKey: experienceTemplateKey,
                 structuredData: parseStructuredData(),
                 turnstileToken: turnstileToken,
                 idempotencyKey: idempotencyKey
@@ -117,8 +117,8 @@ extension NativePostComposeViewModel {
     }
 
     func parseStructuredData() -> CreatePostJSONValue? {
-        let trimmed = dataPointStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
+        let trimmed = experienceStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let experienceTemplateKey, experienceTemplateKey.acceptsSubmission(trimmed) else { return nil }
         return try? CreatePostJSONValue.parse(jsonString: trimmed)
     }
 
@@ -147,8 +147,8 @@ extension NativePostComposeViewModel {
         turnstileToken = nil
         reviewTopicRatings = [.init()]
         categoryDrafts = []
-        dataPointVertical = nil
-        dataPointStructuredDataJSON = ""
+        experienceTemplateKey = nil
+        experienceStructuredDataJSON = ""
         resetImageFields()
     }
 }

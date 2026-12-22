@@ -13,7 +13,7 @@ final class GrowthMetricsDecodingTests: XCTestCase {
         XCTAssertEqual(metrics.range, .thirtyDays)
         XCTAssertEqual(metrics.userGrowth.totalUsers, 1_200)
         XCTAssertEqual(metrics.userGrowth.signupsOverTime.first?.date, "2026-07-01")
-        XCTAssertEqual(metrics.contentProduction.postsByType.dataPoint, 80)
+        XCTAssertEqual(metrics.contentProduction.postsByType.experience, 80)
         XCTAssertEqual(metrics.engagement.votesCast, 2_100)
         XCTAssertEqual(metrics.networkEffects.referralCoefficient, 2.4)
         XCTAssertEqual(metrics.revenue.membershipsByTier["plus"], 60)

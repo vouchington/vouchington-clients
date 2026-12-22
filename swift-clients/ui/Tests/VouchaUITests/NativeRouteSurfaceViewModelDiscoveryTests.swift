@@ -15,7 +15,7 @@ final class NativeRouteSurfaceViewModelDiscoveryTests: NativeRouteSurfaceViewMod
               "topics": [{ "id": "topic-1", "name": "Credit Cards", "slug": "credit-cards", "topic_type": "spending_category" }],
               "posts": [
                 { "id": "post-1", "post_type": "blog_post", "title": "Blog result" },
-                { "id": "post-2", "post_type": "data_point", "title": "Data result" },
+                { "id": "post-2", "post_type": "experience", "title": "Data result" },
                 { "id": "post-3", "post_type": "unknown_kind", "title": "Unknown result" }
               ],
               "news": [{ "id": "news-1", "url": "https://example.com/news", "title": "News result", "feed_title": "Example Feed" }],
@@ -39,7 +39,7 @@ final class NativeRouteSurfaceViewModelDiscoveryTests: NativeRouteSurfaceViewMod
             sections[0].rows.first,
             verbatimRow(icon: "tag", title: "Topic: Credit Cards", detail: "spending_category")
         )
-        XCTAssertEqual(sections[1].rows.map(\.detail), ["Blog post", "Data point", "unknown_kind"])
+        XCTAssertEqual(sections[1].rows.map(\.detail), ["Blog post", "Experience", "unknown_kind"])
         XCTAssertEqual(
             sections[2].rows.first,
             verbatimRow(icon: "newspaper", title: "Article: News result", detail: "Example Feed")

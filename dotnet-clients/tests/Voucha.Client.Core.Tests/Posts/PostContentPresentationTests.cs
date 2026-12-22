@@ -10,7 +10,7 @@ public sealed class PostContentPresentationTests
   [Theory]
   [InlineData("review")]
   [InlineData("discussion")]
-  [InlineData("data_point")]
+  [InlineData("experience")]
   [InlineData("comment")]
   [InlineData("article")]
   [InlineData("blog_post")]

@@ -66,13 +66,13 @@ public sealed class MembershipGrantViewModelTests
   }
 
   [Fact]
-  public async Task GrantLimitUsesCatalogCopyAndPreservesSelections()
+  public async Task GrantConflictUsesCatalogCopyAndPreservesSelections()
   {
     var service = new Service
     {
       GrantError = new VouchaApiException(
           HttpStatusCode.Conflict,
-          """{"code":"MEMBERSHIP_GRANT_LIMIT_REACHED","message":"Backend capacity detail"}"""),
+          """{"code":"MEMBERSHIP_GRANT_CONFLICT","message":"Backend capacity detail"}"""),
     };
     var viewModel = new MembershipGrantViewModel(service);
     await viewModel.LoadPlansAsync(TestContext.Current.CancellationToken);
@@ -83,7 +83,7 @@ public sealed class MembershipGrantViewModelTests
 
     Assert.False(await viewModel.GrantAsync(TestContext.Current.CancellationToken));
 
-    Assert.Equal(UiMessageKey.SharedMembershipGrantLimit, viewModel.Error?.Key);
+    Assert.Equal(UiMessageKey.SharedMembershipGrantConflict, viewModel.Error?.Key);
     Assert.Equal("user-1", viewModel.SelectedUser?.Id);
     Assert.Equal(MembershipGrantPlanSlug.Plus, viewModel.SelectedPlan);
     Assert.Equal("sku-1", viewModel.SelectedSku?.Id);

@@ -12,7 +12,7 @@ final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase 
         ] {
             let model = try await loadTopic(ApiFixtureLoader.data(fixture))
             let rows = model.rows.filter { $0.targetPath != nil }
-            XCTAssertEqual(rows.map(\.title), ["Posts", "Reviews", "Data points"])
+            XCTAssertEqual(rows.map(\.title), ["Posts", "Reviews", "Experiences"])
             XCTAssertEqual(rows.map(\.detail), expected)
             var navigated: [String] = []
             let surface = NativeRowsSurface(rows: rows, state: model.state, retry: nil) { navigated.append($0) }
@@ -26,7 +26,7 @@ final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase 
             XCTAssertEqual(navigated, [
                 "/topic/test-topic/posts",
                 "/topic/test-topic/reviews",
-                "/topic/test-topic/data-points"
+                "/topic/test-topic/experiences"
             ])
         }
     }
@@ -36,9 +36,9 @@ final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase 
             with: ApiFixtureLoader.data("web.topics.show.viewer-lower-bound")
         ) as? [String: Any])
         payload["topic_metrics"] = [
-            "count": ["discussions": 2, "reviews": 5, "data-points": 0],
-            "viewer_count": ["discussions": 3, "reviews": 1, "data-points": 0],
-            "count_capped": ["data-points": true]
+            "count": ["discussions": 2, "reviews": 5, "experiences": 0],
+            "viewer_count": ["discussions": 3, "reviews": 1, "experiences": 0],
+            "count_capped": ["experiences": true]
         ]
         let model = try await loadTopic(JSONSerialization.data(withJSONObject: payload))
         let rows = model.rows.filter { $0.targetPath != nil }

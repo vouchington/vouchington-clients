@@ -1,14 +1,14 @@
 public struct ModerationAnalyticsQueueVolume: Codable, Sendable {
     public let totalReports: Int
     public let pendingReports: Int
-    public let reportsOverTime: [DailyCountDataPoint]
-    public let clearanceActionsOverTime: [DailyTypedCountDataPoint]
-    public let moderatorActionsOverTime: [DailyTypedCountDataPoint]
+    public let reportsOverTime: [DailyCountExperience]
+    public let clearanceActionsOverTime: [DailyTypedCountExperience]
+    public let moderatorActionsOverTime: [DailyTypedCountExperience]
 }
 
 public struct ModerationAnalyticsRuleViolations: Codable, Sendable {
     public let reasons: [ModerationAnalyticsReason]
-    public let reasonsOverTime: [DailyTypedCountDataPoint]
+    public let reasonsOverTime: [DailyTypedCountExperience]
 }
 
 public struct ModerationAnalyticsReason: Codable, Sendable {
@@ -22,7 +22,7 @@ public struct ModerationAnalyticsAutomodPerformance: Codable, Sendable {
     public let reviewedCount: Int
     public let falsePositiveCount: Int
     public let falsePositiveRate: Double?
-    public let actionsOverTime: [DailyTypedCountDataPoint]
+    public let actionsOverTime: [DailyTypedCountExperience]
     public let confidenceDistribution: [ModerationAnalyticsConfidenceBucket]
     public let sources: [ModerationAnalyticsSource]
 }
@@ -46,7 +46,7 @@ public struct ModerationAnalyticsModerator: Codable, Sendable {
     public let actorUserId: String
     public let total: Int
     public let counts: [String: Int]
-    public let weeklyCounts: [DailyTypedCountDataPoint]
+    public let weeklyCounts: [DailyTypedCountExperience]
 }
 
 public struct ModerationAnalyticsUser: Codable, Sendable {

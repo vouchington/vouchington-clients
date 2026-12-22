@@ -12,7 +12,7 @@ public abstract partial class CommunitySectionPage
     var title = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesSavedReplyTitle);
     var body = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesSavedReplyBody);
     settingsAllowReviewPostsSwitch = new Switch();
-    settingsAllowDataPointPostsSwitch = new Switch();
+    settingsAllowExperiencePostsSwitch = new Switch();
     settingsAutomodActionView = new CommunityAutomodActionView(
         viewModel.Community?.AutomodAction,
         async action =>
@@ -35,8 +35,8 @@ public abstract partial class CommunitySectionPage
         ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesCreateReply).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.CreateSavedReplyAsync(title.Text ?? string.Empty, body.Text ?? string.Empty, ct)).ConfigureAwait(true)),
         ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesRefreshReplies).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(viewModel.LoadSavedRepliesAsync).ConfigureAwait(true)),
         UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesPostTypeSettings),
-        new HorizontalStackLayout { Spacing = 8, Children = { UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPosts), settingsAllowReviewPostsSwitch!, UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesDataPointPosts), settingsAllowDataPointPostsSwitch! } },
-        ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdateSettings).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.UpdatePostTypeSettingsAsync(settingsAllowReviewPostsSwitch!.IsToggled, settingsAllowDataPointPostsSwitch!.IsToggled, ct)).ConfigureAwait(true)),
+        new HorizontalStackLayout { Spacing = 8, Children = { UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPosts), settingsAllowReviewPostsSwitch!, UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesDataPointPosts), settingsAllowExperiencePostsSwitch! } },
+        ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdateSettings).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.UpdatePostTypeSettingsAsync(settingsAllowReviewPostsSwitch!.IsToggled, settingsAllowExperiencePostsSwitch!.IsToggled, ct)).ConfigureAwait(true)),
       },
     };
   }

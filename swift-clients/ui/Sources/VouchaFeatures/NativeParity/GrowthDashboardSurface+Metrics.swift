@@ -64,7 +64,7 @@ extension GrowthDashboardSurface {
             ),
             .init(
                 appText(.nativeDotnetGrowthDataPoints),
-                count(metrics.contentProduction.postsByType.dataPoint),
+                count(metrics.contentProduction.postsByType.experience),
                 appText(.nativeDotnetGrowthDataPointPosts)
             ),
             .init(

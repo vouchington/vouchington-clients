@@ -10,7 +10,7 @@ private struct CreateCommunityWarningBody: Encodable {
 
 private struct CommunityPostTypeSettingsBody: Encodable {
     let shouldAllowReviewPosts: Bool
-    let shouldAllowDataPointPosts: Bool
+    let shouldAllowExperiencePosts: Bool
 }
 
 public extension Endpoint {
@@ -53,14 +53,14 @@ public extension Endpoint {
     static func updateCommunityPostTypeSettings(
         idOrSlug: String,
         shouldAllowReviewPosts: Bool,
-        shouldAllowDataPointPosts: Bool
+        shouldAllowExperiencePosts: Bool
     ) -> Endpoint {
         Endpoint(
             .PATCH,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/post-type-settings",
             body: CommunityPostTypeSettingsBody(
                 shouldAllowReviewPosts: shouldAllowReviewPosts,
-                shouldAllowDataPointPosts: shouldAllowDataPointPosts
+                shouldAllowExperiencePosts: shouldAllowExperiencePosts
             )
         )
     }

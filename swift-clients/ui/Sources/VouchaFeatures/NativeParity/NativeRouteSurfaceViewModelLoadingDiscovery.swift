@@ -49,7 +49,7 @@ extension NativeRouteSurfaceViewModel {
     func postTypeIcon(for postType: PostType) -> String {
         switch postType {
         case .discussion, .review: "doc.text"
-        case .dataPoint: "chart.bar"
+        case .experience: "chart.bar"
         case .comment: "bubble.left"
         case .article, .blogPost: "newspaper"
         case .story: "photo.on.rectangle"

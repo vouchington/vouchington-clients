@@ -93,7 +93,8 @@ public sealed record PostDetailPageRow(
   public bool CanPlayEmbed => HasEmbedPreview && EmbedPreview?.CanPlay == true;
   public bool HasEmbedSource => HasEmbedPreview && EmbedPreview?.HasSource == true;
 
-  public string BodyText => IsPlaceholder ? string.Empty : Post.Markdown ?? Post.Html ?? string.Empty;
+  public string BodyText => IsPlaceholder ? string.Empty : string.Join("\n",
+      new[] { Post.ExperienceSummary(), Post.Markdown ?? Post.Html }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
   public AuthoredContentLanguage ContentLanguage => AuthoredContentLanguage.Resolve(
       Post.DeclaredLanguage, Post.LinguaRsDetectedLanguage);
@@ -137,7 +138,7 @@ public sealed record PostDetailPageRow(
   private static string PostTypeSlug(string? postType) =>
       postType switch
       {
-        "data_point" => "data-point",
+        "experience" => "experience",
         "blog_post" => "blog-post",
         "discussion" => "discussion",
         "review" => "review",

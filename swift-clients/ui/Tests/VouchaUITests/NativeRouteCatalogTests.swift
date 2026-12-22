@@ -87,7 +87,7 @@ final class NativeRouteCatalogTests: XCTestCase {
         XCTAssertEqual(checker.destinationIdentifier(for: "/podcast-episodes"), .feedPodcasts)
         XCTAssertEqual(checker.destinationIdentifier(for: "/podcasts/business"), .sourcesBrowse)
         XCTAssertEqual(checker.destinationIdentifier(for: "/discussion/abc123/comment/comment-1"), .postDetail)
-        XCTAssertEqual(checker.destinationIdentifier(for: "/data-point/abc123/tags/topic"), .postDetail)
+        XCTAssertEqual(checker.destinationIdentifier(for: "/experience/abc123/tags/topic"), .postDetail)
         XCTAssertEqual(checker.destinationIdentifier(for: "/topic/abc123/discussions"), .topicDetail)
         XCTAssertEqual(checker.destinationIdentifier(for: "/topic/abc123/posts"), .topicDetail)
         XCTAssertEqual(checker.destinationIdentifier(for: "/source/example/latest"), .sourceDetail)

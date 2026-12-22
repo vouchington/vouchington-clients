@@ -132,7 +132,7 @@ public sealed partial class VouchaApiEndpointParityTests
     Assert.DoesNotContain("\"broadcast\"", json, StringComparison.Ordinal);
     Assert.DoesNotContain("\"privacy\"", json, StringComparison.Ordinal);
     Assert.DoesNotContain("\"structured_data\"", json, StringComparison.Ordinal);
-    Assert.DoesNotContain("\"data_point_vertical\"", json, StringComparison.Ordinal);
+    Assert.DoesNotContain("\"experience_template_key\"", json, StringComparison.Ordinal);
     Assert.Contains("\"cf_turnstile_response\":\"turnstile\"", json, StringComparison.Ordinal);
   }
 

@@ -38,7 +38,7 @@ final class NativePostTimeRangeRequestTests: NativeRouteSurfaceViewModelTestCase
         let path = "/api/v1/posts"
         registerEmptyPage(path: path)
         let client = try makeClient()
-        for routePath in ["/posts", "/reviews", "/discussions", "/data-points"] {
+        for routePath in ["/posts", "/reviews", "/discussions", "/experiences"] {
             let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: routePath))
             for (value, expected) in [("1w", "1w"), ("1m", "1m"), ("1y", "1y"), ("all", "all")] {
                 let model = NativeRouteSurfaceViewModel(

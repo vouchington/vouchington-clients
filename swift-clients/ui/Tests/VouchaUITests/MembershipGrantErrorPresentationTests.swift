@@ -17,16 +17,16 @@ final class MembershipGrantErrorPresentationTests: NativeRouteSurfaceViewModelTe
         XCTAssertEqual(viewModel.submissionMessage, .userContent("Choose another SKU."))
     }
 
-    func testGrantLimitUsesCatalogCopyAndPreservesSelection() async throws {
+    func testGrantConflictUsesCatalogCopyAndPreservesSelection() async throws {
         CannedFeedURLProtocol.queuedHandlers["/api/v1/memberships/plans"] = [(plansResponse, 200, 0)]
         CannedFeedURLProtocol.queuedHandlers["/api/v1/membership-grants"] = [
-            (Data(#"{"code":"MEMBERSHIP_GRANT_LIMIT_REACHED","message":"Backend capacity detail"}"#.utf8), 409, 0)
+            (Data(#"{"code":"MEMBERSHIP_GRANT_CONFLICT","message":"Backend capacity detail"}"#.utf8), 409, 0)
         ]
         let viewModel = try configuredViewModel()
 
         await viewModel.grant()
 
-        XCTAssertEqual(viewModel.submissionMessage, .message(.sharedMembershipGrantLimit))
+        XCTAssertEqual(viewModel.submissionMessage, .message(.sharedMembershipGrantConflict))
         XCTAssertEqual(viewModel.selectedUser?.id, "user-1")
         XCTAssertEqual(viewModel.selectedPlan, .pro)
         XCTAssertEqual(viewModel.selectedSkuId, "sku-pro")

@@ -42,8 +42,8 @@ final class PresentationLocalizationMappingTests: XCTestCase {
                 CommunityAutomodActionCurrentState.unpublished.titleKey,
                 .nativeTaxonomyModerationUnpublished
             ),
-            (DataPointVertical.creditCard.titleKey, .nativeTaxonomyDataPointCreditCard),
-            (DataPointVertical.bankAccount.titleKey, .nativeTaxonomyDataPointBankAccount)
+            (ExperienceTemplateKey.creditCard.titleKey, .nativeTaxonomyDataPointCreditCard),
+            (ExperienceTemplateKey.bankAccount.titleKey, .nativeTaxonomyDataPointBankAccount)
         ])
     }
 
@@ -125,7 +125,7 @@ final class PresentationLocalizationMappingTests: XCTestCase {
             (DisplayNameSource.github.titleKey, .nativeSwiftPresentationValuesGithub),
             (PostType.discussion.titleKey, .nativeSwiftPresentationValuesDiscussion),
             (PostType.review.titleKey, .nativeSwiftPresentationValuesReview),
-            (PostType.dataPoint.titleKey, .nativeSwiftPresentationValuesDataPoint),
+            (PostType.experience.titleKey, .nativeSwiftPresentationValuesDataPoint),
             (PostType.comment.titleKey, .nativeSwiftDesignSystemComment),
             (PostType.article.titleKey, .nativeSwiftRouteSurfaceArticle),
             (PostType.blogPost.titleKey, .nativeSwiftPresentationValuesBlogPost),
@@ -177,7 +177,7 @@ final class PresentationLocalizationMappingTests: XCTestCase {
 
     func testPostAndVisibilityHelpersPreserveRoutingAndProtocolValues() {
         XCTAssertEqual(PostType.discussion.protocolValue, "discussion")
-        XCTAssertEqual(PostType.dataPoint.routeSegment, "data-point")
+        XCTAssertEqual(PostType.experience.routeSegment, "experience")
         XCTAssertEqual(PostType.blogPost.routeSegment, "blog-post")
         XCTAssertEqual(PostType.topicRecommendation.routeSegment, "topic-recommendation")
         XCTAssertEqual(PostType.article.routeSegment, "article")

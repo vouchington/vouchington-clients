@@ -16,7 +16,7 @@ public struct Community: Codable, Identifiable, Sendable {
     public var postApprovalRequiredAt: Date?
     public let automodAction: CommunityAutomodActionSetting
     public let shouldAllowReviewPosts: Bool
-    public let shouldAllowDataPointPosts: Bool
+    public let shouldAllowExperiencePosts: Bool
     @RequiredNullable
     public var trustedAt: Date?
     @RequiredNullable
@@ -61,7 +61,7 @@ public struct Community: Codable, Identifiable, Sendable {
         case postApprovalRequiredAt
         case automodAction
         case shouldAllowReviewPosts
-        case shouldAllowDataPointPosts
+        case shouldAllowExperiencePosts
         case trustedAt
         case profileImageId
         case bannerImageId
@@ -104,7 +104,7 @@ public struct Community: Codable, Identifiable, Sendable {
         _postApprovalRequiredAt = try container.decode(RequiredNullable<Date>.self, forKey: .postApprovalRequiredAt)
         automodAction = try container.decode(CommunityAutomodActionSetting.self, forKey: .automodAction)
         shouldAllowReviewPosts = try container.decode(Bool.self, forKey: .shouldAllowReviewPosts)
-        shouldAllowDataPointPosts = try container.decode(Bool.self, forKey: .shouldAllowDataPointPosts)
+        shouldAllowExperiencePosts = try container.decode(Bool.self, forKey: .shouldAllowExperiencePosts)
         _trustedAt = try container.decode(RequiredNullable<Date>.self, forKey: .trustedAt)
         _profileImageId = try container.decode(RequiredNullable<String>.self, forKey: .profileImageId)
         _bannerImageId = try container.decode(RequiredNullable<String>.self, forKey: .bannerImageId)

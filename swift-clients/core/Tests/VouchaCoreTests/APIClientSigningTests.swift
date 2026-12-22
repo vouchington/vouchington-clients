@@ -122,7 +122,7 @@ final class APIClientSigningTests: XCTestCase {
             Endpoint.updateCommunityPostTypeSettings(
                 idOrSlug: "builders",
                 shouldAllowReviewPosts: true,
-                shouldAllowDataPointPosts: false
+                shouldAllowExperiencePosts: false
             )
         )
         let _: EmptyResponse = try await client.send(
@@ -139,7 +139,7 @@ final class APIClientSigningTests: XCTestCase {
         XCTAssertEqual(BodyCapturingURLProtocol.capturedBodies.count, 2)
         let snakeBody = try jsonBody(BodyCapturingURLProtocol.capturedBodies[0])
         XCTAssertEqual(snakeBody["should_allow_review_posts"] as? Bool, true)
-        XCTAssertEqual(snakeBody["should_allow_data_point_posts"] as? Bool, false)
+        XCTAssertEqual(snakeBody["should_allow_experience_posts"] as? Bool, false)
 
         let defaultKeyBody = try jsonBody(BodyCapturingURLProtocol.capturedBodies[1])
         XCTAssertEqual(defaultKeyBody["userId"] as? String, "user-1")

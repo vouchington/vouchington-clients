@@ -10,7 +10,7 @@ struct CommunityCreateBody: Encodable {
     let memberInvitesAllowedAt: Bool?
     let postApprovalRequiredAt: Bool?
     let shouldAllowReviewPosts: Bool?
-    let shouldAllowDataPointPosts: Bool?
+    let shouldAllowExperiencePosts: Bool?
     let profileImageId: String?
     let bannerImageId: String?
     let defaultLanguage: String?

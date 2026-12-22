@@ -171,7 +171,7 @@ extension EndpointManifestCoverage {
             Endpoint.updateCommunityPostTypeSettings(
                 idOrSlug: "test-community",
                 shouldAllowReviewPosts: true,
-                shouldAllowDataPointPosts: true
+                shouldAllowExperiencePosts: true
             )
         },
         ManifestRegisteredEndpoint(id: "web.topics.search.default") {

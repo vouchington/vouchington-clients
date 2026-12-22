@@ -167,7 +167,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "web.communities.post-type-settings.update.default": Endpoint.updateCommunityPostTypeSettings(
                 idOrSlug: "test-community",
                 shouldAllowReviewPosts: true,
-                shouldAllowDataPointPosts: true
+                shouldAllowExperiencePosts: true
             ),
             "web.growth-metrics.default": Endpoint.growthMetrics(),
             "native.admin-ai-costs.default": Endpoint.adminAiCosts(),

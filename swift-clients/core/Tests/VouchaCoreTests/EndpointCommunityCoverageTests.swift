@@ -44,7 +44,7 @@ final class EndpointCommunityCoverageTests: XCTestCase {
                 memberInvitesAllowedAt: true,
                 postApprovalRequiredAt: false,
                 shouldAllowReviewPosts: true,
-                shouldAllowDataPointPosts: true,
+                shouldAllowExperiencePosts: true,
                 turnstileToken: "turnstile-token"
             ),
             method: .POST,
@@ -59,7 +59,7 @@ final class EndpointCommunityCoverageTests: XCTestCase {
                 "member_invites_allowed_at": true,
                 "post_approval_required_at": false,
                 "should_allow_review_posts": true,
-                "should_allow_data_point_posts": true,
+                "should_allow_experience_posts": true,
                 "cf_turnstile_response": "turnstile-token"
             ]
         )

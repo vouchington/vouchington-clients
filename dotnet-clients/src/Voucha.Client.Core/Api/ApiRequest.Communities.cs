@@ -16,7 +16,7 @@ public sealed record CreateCommunityRequest(
     [property: JsonPropertyName("member_roster_visibility")] string? MemberRosterVisibility = null,
     [property: JsonPropertyName("post_approval_required_at")] bool? PostApprovalRequiredAt = null,
     [property: JsonPropertyName("should_allow_review_posts")] bool? AllowReviewPosts = null,
-    [property: JsonPropertyName("should_allow_data_point_posts")] bool? AllowDataPointPosts = null,
+    [property: JsonPropertyName("should_allow_experience_posts")] bool? AllowExperiencePosts = null,
     [property: JsonPropertyName("member_invites_allowed_at")] bool? MemberInvitesAllowedAt = null,
     [property: JsonPropertyName("cf_turnstile_response")] string? TurnstileToken = null);
 
@@ -47,7 +47,7 @@ public sealed record CommunityListItemRequest(
 
 public sealed record UpdateCommunityPostTypeSettingsRequest(
     [property: JsonPropertyName("should_allow_review_posts")] bool? AllowReviewPosts = null,
-    [property: JsonPropertyName("should_allow_data_point_posts")] bool? AllowDataPointPosts = null);
+    [property: JsonPropertyName("should_allow_experience_posts")] bool? AllowExperiencePosts = null);
 
 public sealed record OpenCommunityModmailRequest(
     [property: JsonPropertyName("subject_user_id")] string? SubjectUserId = null);

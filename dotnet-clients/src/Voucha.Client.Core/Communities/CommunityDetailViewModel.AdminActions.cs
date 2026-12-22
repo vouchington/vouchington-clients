@@ -101,12 +101,12 @@ public sealed partial class CommunityDetailViewModel
 
   public Task<bool> UpdatePostTypeSettingsAsync(
       bool? allowReviewPosts = null,
-      bool? allowDataPointPosts = null,
+      bool? allowExperiencePosts = null,
       CancellationToken cancellationToken = default) =>
       MutateAndApplyAsync(
           () => service.UpdatePostTypeSettingsAsync(
               communityIdOrSlug,
-              new UpdateCommunityPostTypeSettingsRequest(allowReviewPosts, allowDataPointPosts),
+              new UpdateCommunityPostTypeSettingsRequest(allowReviewPosts, allowExperiencePosts),
               cancellationToken),
           cancellationToken);
 

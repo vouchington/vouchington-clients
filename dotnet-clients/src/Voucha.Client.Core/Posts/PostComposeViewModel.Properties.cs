@@ -12,7 +12,7 @@ public sealed partial class PostComposeViewModel
       if (!SetDraftProperty(ref postType, value)) return;
       OnPropertyChanged(nameof(IsLinkType));
       OnPropertyChanged(nameof(IsReviewType));
-      OnPropertyChanged(nameof(IsDataPointType));
+      OnPropertyChanged(nameof(IsExperienceType));
       OnPropertyChanged(nameof(IsDiscussionType));
     }
   }
@@ -54,7 +54,7 @@ public sealed partial class PostComposeViewModel
 
   public string TurnstileToken { get => turnstileToken; set => SetDraftProperty(ref turnstileToken, value); }
 
-  public string DataPointVertical { get => dataPointVertical; set => SetDraftProperty(ref dataPointVertical, value); }
+  public string ExperienceTemplateKey { get => experienceTemplateKey; set => SetDraftProperty(ref experienceTemplateKey, value); }
 
   public string StructuredDataJson { get => structuredDataJson; set => SetDraftProperty(ref structuredDataJson, value); }
 

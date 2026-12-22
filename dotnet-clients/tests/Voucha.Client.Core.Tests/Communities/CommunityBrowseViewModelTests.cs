@@ -31,7 +31,7 @@ public sealed class CommunityBrowseViewModelTests
               "member_invites_allowed_at": null,
               "post_approval_required_at": null,
               "allow_review_posts": true,
-              "allow_data_point_posts": true,
+              "allow_experience_posts": true,
               "created_by_id": "user-1",
               "created_at": "2026-07-01T00:00:00Z",
               "updated_at": "2026-07-01T00:00:00Z"

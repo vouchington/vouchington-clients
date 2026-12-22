@@ -159,12 +159,12 @@ public sealed class PostComposeViewModelTests
     viewModel.Title = "Title";
     viewModel.Markdown = "Body";
 
-    viewModel.PostType = PostComposeTypes.DataPoint;
+    viewModel.PostType = PostComposeTypes.Experience;
     viewModel.ReviewRating = "bad";
-    Assert.Equal("Data point vertical is required.", viewModel.Validation.Message);
+    Assert.Equal("Experience vertical is required.", viewModel.Validation.Message);
 
-    viewModel.DataPointVertical = "credit_card";
-    Assert.Equal("Structured data is required for data point posts.", viewModel.Validation.Message);
+    viewModel.ExperienceTemplateKey = "credit_card";
+    Assert.Equal("Structured data is required for experience posts.", viewModel.Validation.Message);
 
     viewModel.StructuredDataJson = "{";
     Assert.Equal("Structured data must be valid JSON.", viewModel.Validation.Message);
@@ -255,25 +255,25 @@ public sealed class PostComposeViewModelTests
     viewModel.Markdown = "Body";
     viewModel.ReviewTopicId = "topic-1";
     viewModel.ReviewRating = "5";
-    viewModel.DataPointVertical = "credit_card";
+    viewModel.ExperienceTemplateKey = "credit_card";
     viewModel.StructuredDataJson = "{broken";
 
     Assert.True(viewModel.Validation.CanPublish);
     Assert.True(await viewModel.PublishAsync(TestContext.Current.CancellationToken));
 
     Assert.Null(service.GlobalBody?.ReviewTopicRatings);
-    Assert.Null(service.GlobalBody?.DataPointVertical);
+    Assert.Null(service.GlobalBody?.ExperienceTemplateKey);
     Assert.Null(service.GlobalBody?.StructuredData);
 
     viewModel.ResetDraft();
-    viewModel.PostType = PostComposeTypes.DataPoint;
+    viewModel.PostType = PostComposeTypes.Experience;
     viewModel.Title = "Title";
     viewModel.Markdown = "Body";
-    viewModel.DataPointVertical = "credit_card";
+    viewModel.ExperienceTemplateKey = "credit_card";
     viewModel.StructuredDataJson = $$"""
       {
-        "vertical": "credit_card",
-        "schema_version": 1,
+        "attempt": "apply",
+        "application_date": "2026-03-01",
         "topic_ids": ["{{TopicId}}"],
         "result": "approved",
         "credit_score_range": "740-799"
@@ -281,7 +281,7 @@ public sealed class PostComposeViewModelTests
       """;
 
     Assert.True(await viewModel.PublishAsync(TestContext.Current.CancellationToken));
-    Assert.Equal("credit_card", service.GlobalBody?.DataPointVertical);
+    Assert.Equal("credit_card", service.GlobalBody?.ExperienceTemplateKey);
     Assert.NotNull(service.GlobalBody?.StructuredData);
   }
 

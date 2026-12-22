@@ -12,14 +12,14 @@ public sealed record FetchPostsRequest(
     string? Topics = null,
     string? ReviewTopic = null,
     string? Creator = null,
-    string? DataPointVertical = null,
+    string? ExperienceTemplateKey = null,
     string? Sort = "hot",
     string? After = null,
     int Limit = 25,
     string? SemanticSearchQuery = null,
     string? TimeRange = PostTimeRanges.Last30Days,
     bool? HasHackerNewsReferences = null,
-    string? DataPointTopic = null);
+    string? ExperienceTopic = null);
 
 public sealed record PostResponse(
     [property: JsonPropertyName("post")] Post Post,

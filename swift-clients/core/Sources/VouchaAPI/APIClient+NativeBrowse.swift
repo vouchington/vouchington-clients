@@ -18,13 +18,13 @@ public enum NativeBrowseKind: Sendable {
 public enum NativePostTopicFilter: Sendable {
     case topics(String)
     case reviewTopic(String)
-    case dataPointTopic(String)
+    case experienceTopic(String)
 
     fileprivate var queryItem: URLQueryItem {
         switch self {
         case let .topics(id): .init(name: "topics", value: id)
         case let .reviewTopic(id): .init(name: "review_topic", value: id)
-        case let .dataPointTopic(id): .init(name: "data_point_topic", value: id)
+        case let .experienceTopic(id): .init(name: "experience_topic", value: id)
         }
     }
 }

@@ -40,8 +40,8 @@ public final class NativePostComposeViewModel {
         .init()
     ]
     public var categoryDrafts: [NativePostComposeCategoryDraft] = []
-    public var dataPointVertical: DataPointVertical?
-    public var dataPointStructuredDataJSON = ""
+    public var experienceTemplateKey: ExperienceTemplateKey?
+    public var experienceStructuredDataJSON = ""
     public var turnstileToken: String?
     var images: [NativePostComposeImageDraft] = []
     var isUploadingImages = false
@@ -99,8 +99,8 @@ public final class NativePostComposeViewModel {
             !linkURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .review:
             hasCoreText && hasValidReviewRatings
-        case .dataPoint:
-            hasCoreText && dataPointVertical != nil && parseStructuredData() != nil
+        case .experience:
+            hasCoreText && experienceTemplateKey != nil && parseStructuredData() != nil
         case .story:
             false
         default:

@@ -111,7 +111,7 @@ public sealed record Community(
     [property: JsonPropertyName("member_invites_allowed_at")] DateTimeOffset? MemberInvitesAllowedAt,
     [property: JsonPropertyName("post_approval_required_at")] DateTimeOffset? PostApprovalRequiredAt,
     [property: JsonPropertyName("should_allow_review_posts")] bool AllowReviewPosts,
-    [property: JsonPropertyName("should_allow_data_point_posts")] bool AllowDataPointPosts,
+    [property: JsonPropertyName("should_allow_experience_posts")] bool AllowExperiencePosts,
     [property: JsonPropertyName("created_by_id")] string CreatedById,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt,

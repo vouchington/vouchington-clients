@@ -27,11 +27,11 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         label.AutomationId?.StartsWith("topic-", StringComparison.Ordinal) == true).ToDictionary(label => label.AutomationId);
     Assert.Equal(posts, labels["topic-posts-count"].Text);
     Assert.Equal(reviews, labels["topic-reviews-count"].Text);
-    Assert.Equal(data, labels["topic-data-points-count"].Text);
+    Assert.Equal(data, labels["topic-experiences-count"].Text);
     locale.ApplySavedLocale("es");
     Assert.NotEqual(posts, labels["topic-posts-count"].Text);
     Assert.Equal(model.PostsCountLabel, labels["topic-posts-count"].Text);
     Assert.Equal(model.ReviewsCountLabel, labels["topic-reviews-count"].Text);
-    Assert.Equal(model.DataPointsCountLabel, labels["topic-data-points-count"].Text);
+    Assert.Equal(model.ExperiencesCountLabel, labels["topic-experiences-count"].Text);
   }
 }

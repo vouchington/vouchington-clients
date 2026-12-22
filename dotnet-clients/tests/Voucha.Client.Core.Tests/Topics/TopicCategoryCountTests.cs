@@ -20,7 +20,7 @@ public sealed class TopicCategoryCountTests
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal(posts, model.PostsCountLabel);
     Assert.Equal(reviews, model.ReviewsCountLabel);
-    Assert.Equal(data, model.DataPointsCountLabel);
+    Assert.Equal(data, model.ExperiencesCountLabel);
   }
 
   [Theory]
@@ -37,7 +37,7 @@ public sealed class TopicCategoryCountTests
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal("Posts (1,234+)", model.PostsCountLabel);
     Assert.Equal("Reviews (1,234+)", model.ReviewsCountLabel);
-    Assert.Equal("Data Points (0)", model.DataPointsCountLabel);
+    Assert.Equal("Data Points (0)", model.ExperiencesCountLabel);
   }
 
   [Theory]
@@ -60,7 +60,7 @@ public sealed class TopicCategoryCountTests
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal(expected, model.PostsCountLabel);
     Assert.Equal("Reviews (4)", model.ReviewsCountLabel);
-    Assert.Equal("Data Points (0)", model.DataPointsCountLabel);
+    Assert.Equal("Data Points (0)", model.ExperiencesCountLabel);
   }
 
   [Theory]
@@ -95,7 +95,7 @@ public sealed class TopicCategoryCountTests
     locale.ApplySavedLocale("es");
     Assert.Contains(nameof(model.PostsCountLabel), changed);
     Assert.Contains(nameof(model.ReviewsCountLabel), changed);
-    Assert.Contains(nameof(model.DataPointsCountLabel), changed);
+    Assert.Contains(nameof(model.ExperiencesCountLabel), changed);
     Assert.NotEqual("Posts (0)", model.PostsCountLabel);
   }
 

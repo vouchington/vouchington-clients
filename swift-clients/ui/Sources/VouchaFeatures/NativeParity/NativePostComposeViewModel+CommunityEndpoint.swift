@@ -26,7 +26,7 @@ extension NativePostComposeViewModel {
                 turnstileToken: turnstileToken,
                 idempotencyKey: idempotencyKey
             )
-        case .dataPoint:
+        case .experience:
             Endpoint.createCommunityPost(
                 communityIdOrSlug: communityIdOrSlug,
                 postType: postType,
@@ -34,7 +34,7 @@ extension NativePostComposeViewModel {
                 markdown: bodyText,
                 categories: postCategoryInputs,
                 images: imageInputs.isEmpty ? nil : imageInputs,
-                dataPointVertical: dataPointVertical,
+                experienceTemplateKey: experienceTemplateKey,
                 structuredData: parseStructuredData(),
                 turnstileToken: turnstileToken,
                 idempotencyKey: idempotencyKey

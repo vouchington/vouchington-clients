@@ -36,13 +36,13 @@ public sealed class PostComposeValidationTests
 
     Assert.DoesNotContain("story", viewModel.AvailablePostTypes);
     Assert.Equal(
-        [PostComposeTypes.Discussion, PostComposeTypes.Review, PostComposeTypes.DataPoint, PostComposeTypes.Link],
+        [PostComposeTypes.Discussion, PostComposeTypes.Review, PostComposeTypes.Experience, PostComposeTypes.Link],
         viewModel.AvailablePostTypes);
 
     viewModel.CommunitySlug = "travel";
 
     Assert.Equal(
-        [PostComposeTypes.Discussion, PostComposeTypes.Review, PostComposeTypes.DataPoint],
+        [PostComposeTypes.Discussion, PostComposeTypes.Review, PostComposeTypes.Experience],
         viewModel.AvailablePostTypes);
   }
 
@@ -123,30 +123,30 @@ public sealed class PostComposeValidationTests
   }
 
   [Fact]
-  public void DataPointStructuredDataMustMatchCreditCardSchema()
+  public void ExperienceStructuredDataMustMatchCreditCardSchema()
   {
     var viewModel = NewViewModel();
-    viewModel.PostType = PostComposeTypes.DataPoint;
+    viewModel.PostType = PostComposeTypes.Experience;
     viewModel.Title = "Approval data";
     viewModel.Markdown = "Approved with a strong credit profile.";
-    viewModel.DataPointVertical = "credit_card";
+    viewModel.ExperienceTemplateKey = "credit_card";
     viewModel.StructuredDataJson = $$"""
       {
-        "vertical": "credit_card",
-        "schema_version": 1,
+        "attempt": "retention_call",
+        "application_date": "2026-03-01",
         "topic_ids": ["{{TopicId}}"],
         "result": "approved"
       }
       """;
 
     Assert.Equal(
-        "Structured data must match the selected data point vertical schema.",
+        "Structured data must match the selected experience vertical schema.",
         viewModel.Validation.Message);
 
     viewModel.StructuredDataJson = $$"""
       {
-        "vertical": "credit_card",
-        "schema_version": 1,
+        "attempt": "apply",
+        "application_date": "2026-03-01",
         "topic_ids": ["{{TopicId}}"],
         "result": "approved",
         "credit_score_range": "740-799"
@@ -157,17 +157,17 @@ public sealed class PostComposeValidationTests
   }
 
   [Fact]
-  public void DataPointStructuredDataMustMatchBankAccountSchema()
+  public void ExperienceStructuredDataMustMatchBankAccountSchema()
   {
     var viewModel = NewViewModel();
-    viewModel.PostType = PostComposeTypes.DataPoint;
+    viewModel.PostType = PostComposeTypes.Experience;
     viewModel.Title = "Account data";
     viewModel.Markdown = "Approved for a new checking account.";
-    viewModel.DataPointVertical = "bank_account";
+    viewModel.ExperienceTemplateKey = "bank_account";
     viewModel.StructuredDataJson = $$"""
       {
-        "vertical": "bank_account",
-        "schema_version": 1,
+        "attempt": "apply",
+        "application_date": "2026-03-01",
         "topic_ids": ["{{TopicId}}"],
         "result": "approved"
       }
@@ -177,15 +177,15 @@ public sealed class PostComposeValidationTests
 
     viewModel.StructuredDataJson = $$"""
       {
-        "vertical": "bank_account",
-        "schema_version": 1,
+        "attempt": "apply",
+        "application_date": "2026-03-01",
         "topic_ids": ["not-a-uuid"],
         "result": "approved"
       }
       """;
 
     Assert.Equal(
-        "Structured data must match the selected data point vertical schema.",
+        "Structured data must match the selected experience vertical schema.",
         viewModel.Validation.Message);
   }
 

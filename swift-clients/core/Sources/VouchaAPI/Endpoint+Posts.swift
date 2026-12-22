@@ -80,7 +80,7 @@ struct CreatePostBody: Encodable {
     let reviewTopicRatings: [CreatePostReviewTopicRatingInput]?
     let categories: [PostCategoryInput]?
     let images: [CreatePostImageInput]?
-    let dataPointVertical: DataPointVertical?
+    let experienceTemplateKey: ExperienceTemplateKey?
     let structuredData: CreatePostJSONValue?
     let declaredLanguage: String?
     let cfTurnstileResponse: String?
@@ -104,7 +104,7 @@ extension Endpoint {
         reviewTopicRatings: [CreatePostReviewTopicRatingInput]? = nil,
         categories: [PostCategoryInput]? = nil,
         images: [CreatePostImageInput]? = nil,
-        dataPointVertical: DataPointVertical? = nil,
+        experienceTemplateKey: ExperienceTemplateKey? = nil,
         structuredData: CreatePostJSONValue? = nil,
         declaredLanguage: String? = nil,
         turnstileToken: String? = nil,
@@ -130,7 +130,7 @@ extension Endpoint {
                 reviewTopicRatings: reviewTopicRatings,
                 categories: categories,
                 images: images,
-                dataPointVertical: dataPointVertical,
+                experienceTemplateKey: experienceTemplateKey,
                 structuredData: structuredData,
                 declaredLanguage: declaredLanguage,
                 cfTurnstileResponse: turnstileToken,
@@ -156,7 +156,7 @@ public extension Endpoint {
         reviewTopicRatings: [CreatePostReviewTopicRatingInput]? = nil,
         categories: [PostCategoryInput]? = nil,
         images: [CreatePostImageInput]? = nil,
-        dataPointVertical: DataPointVertical? = nil,
+        experienceTemplateKey: ExperienceTemplateKey? = nil,
         structuredData: CreatePostJSONValue? = nil,
         declaredLanguage: String? = nil,
         turnstileToken: String? = nil,
@@ -179,7 +179,7 @@ public extension Endpoint {
             reviewTopicRatings: reviewTopicRatings,
             categories: categories,
             images: images,
-            dataPointVertical: dataPointVertical,
+            experienceTemplateKey: experienceTemplateKey,
             structuredData: structuredData,
             declaredLanguage: declaredLanguage,
             turnstileToken: turnstileToken,
