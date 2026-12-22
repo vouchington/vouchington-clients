@@ -143,6 +143,6 @@ public struct RootView: View {
     /// Embedded videos play in their own player, so the podcast pauses (and saves its
     /// position) before one starts instead of playing underneath it.
     private var pausePodcastForEmbeddedPlayback: @MainActor @Sendable () -> Void {
-        { [podcastPlaybackController] in podcastPlaybackController.pause() }
+        { [podcastPlaybackController] in podcastPlaybackController.pauseForEmbeddedPlayback() }
     }
 }

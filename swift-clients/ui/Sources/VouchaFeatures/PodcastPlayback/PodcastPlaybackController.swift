@@ -149,6 +149,13 @@ public final class PodcastPlaybackController {
         persistProgressInOperation(for: item, completed: false, positionSeconds: pausedPositionSeconds)
     }
 
+    /// Pauses before an embedded video starts. Only a playing episode is paused, so a finished or
+    /// paused one does not re-save its position and clear a completion.
+    public func pauseForEmbeddedPlayback() {
+        guard isPlaying else { return }
+        pause()
+    }
+
     public func seek(to seconds: Double) {
         guard let item = currentItem else { return }
         let clamped = max(0, seconds)
