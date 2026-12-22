@@ -28,13 +28,14 @@ export function nativeSession(fault = {}, fixture = {}) {
   const announcement = fixture.announcement ?? 'Notification settings opened'
   let state = structuredClone(initialPreferences)
   const evidence = {
-    schemaVersion: 4,
+    schemaVersion: 5,
     notificationRouteActive: false,
     controls: null,
     initialPreferences,
     patches: [],
     activations: [],
     accessibilityDispatches: [],
+    pickerEvents: [],
   }
 
   function applyControls() {
@@ -142,7 +143,14 @@ export function nativeSession(fault = {}, fixture = {}) {
       return { value: 'Signed in as alice' }
     if (path === '/element/picker-done/click') {
       assert.ok(editor?.scrolled)
-      if (!fault.pickerDoesNotConfirm) persist(...pickers[editor.control].slice(0, 2))
+      const [field, selected] = pickers[editor.control]
+      if (fault.pickerDoesNotConfirm) {
+        evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
+      } else {
+        evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
+        evidence.pickerEvents.push({ field, kind: 'closed', value: selected })
+        persist(field, selected)
+      }
       editor = null
       return { value: null }
     }

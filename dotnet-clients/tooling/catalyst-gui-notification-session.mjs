@@ -86,17 +86,29 @@ export async function assertNotificationControls(request, sessionId, options = {
     assertDeadline()
     const value = await options.readEvidence()
     assertDeadline()
-    assert.equal(value?.schemaVersion, 4, 'unsupported notification app report')
+    assert.equal(value?.schemaVersion, 5, 'unsupported notification app report')
     assert.ok(value.initialPreferences && Array.isArray(value.patches), 'missing notification app report data')
     return value
   }
   let state
   let patchCount
+  const pickerFields = new Set(['news', 'community', 'cadence', 'timezone'])
+  // A missing picker PATCH names what the app saw: no close (lost Done), a close
+  // with the old value (lost scroll), or a new selection that sent nothing.
+  const withPickerEvents = async (error, field, start) => {
+    if (pickerFields.has(field)) {
+      const latest = await options.readEvidence().catch(() => undefined)
+      const events = latest?.pickerEvents?.slice(start).filter(event => event.field === fieldNames[field])
+      if (events) error.message += `; picker events: ${JSON.stringify(events)}`
+    }
+    throw error
+  }
   const mutate = async (field, expected, action) => {
     const before = await report()
     assert.equal(before.patches.length, patchCount, 'unexpected or stale PATCH history before gesture')
     await action()
     const after = await poll(`${field} persisted PATCH`, report, value => value.patches.length > patchCount)
+      .catch(error => withPickerEvents(error, field, before.pickerEvents.length))
     assert.equal(after.patches.length, patchCount + 1, `${field} gesture produced multiple PATCH requests`)
     const patch = after.patches.at(-1)
     const key = fieldNames[field]

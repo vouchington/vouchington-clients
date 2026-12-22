@@ -17,6 +17,7 @@ it('validates contiguous one-field persisted mutations and two localized dispatc
     automationId: 'notification-preferences-heading',
     succeeded: false,
   })
+  report.pickerEvents.push({ field: 'moderation_email_timezone', kind: 'closed', value: null })
   validateNotificationAppEvidence(report, inputs)
 })
 
@@ -125,6 +126,12 @@ const corruptions = {
   },
   'extra dispatch field': report => {
     report.accessibilityDispatches[1].delivered = true
+  },
+  'missing picker events': report => {
+    delete report.pickerEvents
+  },
+  'malformed picker events': report => {
+    report.pickerEvents = {}
   },
 }
 for (const [name, corrupt] of Object.entries(corruptions)) {
