@@ -174,7 +174,7 @@ test('test-library phase succeeds in a fresh workspace with no Gradle project ou
     const lines = await f.lines()
     assert.equal(lines.length, 2)
     assert.match(lines[0], /^android build .* --arch aarch64 --build-tests$/u)
-    assert.match(lines[1], /^android test .* --build-test-libs /u)
+    assert.match(lines[1], /^android test .* --arch aarch64 --build-test-libs /u)
   } finally {
     await f.clean()
   }

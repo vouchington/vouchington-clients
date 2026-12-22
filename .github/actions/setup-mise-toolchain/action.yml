@@ -234,6 +234,7 @@ runs:
       if: runner.os != 'Windows'
       shell: bash
       env:
+        GITHUB_TOKEN: ${{ github.token }}
         CLIENT_ROOT: ${{ inputs.client-root }}
         MISE_HTTP_TIMEOUT: 120s
         MISE_TOOL: ${{ inputs.tool }}
@@ -298,6 +299,7 @@ runs:
       if: runner.os == 'Windows' && inputs.tool == 'dotnet'
       shell: pwsh
       env:
+        GITHUB_TOKEN: ${{ github.token }}
         CLIENT_ROOT: ${{ inputs.client-root }}
         MISE_HTTP_TIMEOUT: 120s
         MISE_TOOL: ${{ inputs.tool }}

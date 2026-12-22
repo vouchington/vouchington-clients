@@ -144,6 +144,22 @@ describe('Swift Android Dependabot repair validation', () => {
     ])
   })
 
+  it('publishes every companion pin and only permits an already repaired SDK to be absent', () => {
+    const companions = [
+      'swift-clients/apps/android/tooling/materialize-skip-host.sh',
+      'tests/native-toolchain-pins.test.mjs',
+      'swift-clients/apps/android/README.md',
+    ]
+    const paths = [...companions, 'swift-clients/apps/android/tooling/materialize-skip-sdk.sh']
+    validatePublishedCommitPaths(paths)
+    validatePublishedCommitPaths(companions)
+    assert.throws(() => validatePublishedCommitPaths(paths.slice(1)))
+    assert.throws(() => validatePublishedCommitPaths([...paths, 'tests/extra.mjs']))
+    assert.throws(() =>
+      validatePullRequestPaths([...paths, 'swift-clients/apps/android/Package.resolved']),
+    )
+  })
+
   it('requires the manifest delta to contain exactly one Skip version replacement', () => {
     const candidate = manifest.replace(
       `exact: "${trustedSkipVersion}"`,
@@ -268,22 +284,78 @@ describe('Swift Android Dependabot repair validation', () => {
     assert.equal(result.checksum, checksum)
   })
 
-  it('emits provenance with immutable context and source hashes', () => {
-    const provenance = createSwiftAndroidProvenance({
+  function releaseFixture() {
+    return createSwiftAndroidProvenance({
       repository: 'vouchington/vouchington-clients',
       pullRequestNumber: 7,
       runId: 42,
       baseSha: sha,
       headSha: 'b'.repeat(40),
-      skipVersion: '1.9.8',
+      skipVersion: candidateSkipVersion,
       skipRevision: sha,
-      archiveUrl: 'https://github.com/skiptools/skip/releases/download/1.9.8/skip-macos.zip',
+      archiveUrl: `https://github.com/skiptools/skip/releases/download/${candidateSkipVersion}/skip-macos.zip`,
       archiveSha256: 'c'.repeat(64),
       archiveChecksum: 'c'.repeat(64),
       manifestSha256: 'd'.repeat(64),
       resolvedSha256: 'e'.repeat(64),
       materializerSha256: 'f'.repeat(64),
     })
+  }
+
+  it('stages matching host, test and README pins from the verified SDK in a private index', async t => {
+    const root = await mkdtemp(join(tmpdir(), 'skip-pins-'))
+    t.after(() => rm(root, { recursive: true, force: true }))
+    const options = {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_INDEX_FILE: join(root, 'index') },
+    }
+    const git = (args, input) => execFileSync('git', args, { ...options, input })
+    git(['init', '--quiet'])
+    const host = 'swift-clients/apps/android/tooling/materialize-skip-host.sh'
+    const test = 'tests/native-toolchain-pins.test.mjs'
+    const readme = 'swift-clients/apps/android/README.md'
+    const sdk = 'swift-clients/apps/android/tooling/materialize-skip-sdk.sh'
+    const stage = (path, source) => {
+      const blob = git(['hash-object', '-w', '--stdin'], source).trim()
+      git([
+        'update-index',
+        '--add',
+        '--cacheinfo',
+        `${path === sdk ? '100755' : '100644'},${blob},${path}`,
+      ])
+    }
+    for (const path of [host, test, readme])
+      stage(path, await readFile(new URL(`../${path}`, import.meta.url)))
+    const provenance = releaseFixture()
+    await writeFile(join(root, 'release.json'), JSON.stringify(provenance))
+    const run = () =>
+      execFileSync(
+        process.execPath,
+        [fileURLToPath(new URL('../scripts/stage-skip-pins.mjs', import.meta.url)), 'release.json'],
+        { ...options, stdio: 'pipe' },
+      )
+    stage(sdk, materializeSkipSdkSource(materializer, candidateSkipVersion, 'd'.repeat(64)))
+    assert.throws(run, /SDK pins must match/)
+    stage(
+      sdk,
+      materializeSkipSdkSource(materializer, candidateSkipVersion, provenance.archiveChecksum),
+    )
+    run()
+    const staged = path => git(['cat-file', 'blob', `:${path}`])
+    assert.deepEqual(
+      validateMaterializerSource(staged(host)),
+      validateMaterializerSource(staged(sdk)),
+    )
+    assert.ok(staged(readme).includes(`Skip Fuse ${candidateSkipVersion} `))
+    assert.ok(staged(test).includes(`assert.equal(manifestVersion, '${candidateSkipVersion}')`))
+    assert.ok(
+      staged(test).includes(`/SKIP_VERSION="${candidateSkipVersion.replaceAll('.', '\\.')}"/u`),
+    )
+  })
+
+  it('emits provenance with immutable context and source hashes', () => {
+    const provenance = releaseFixture()
     assert.equal(provenance.mode, 'swift-android')
     assert.equal(provenance.version, 1)
     assert.equal(provenance.pullRequest, 7)

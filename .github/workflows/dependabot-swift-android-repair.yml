@@ -292,6 +292,7 @@ jobs:
           [[ "$(git ls-tree "$EXPECTED_HEAD_SHA" -- "$materializer" | awk '{print $1 " " $2}')" == '100755 blob' ]]
           blob="$(git hash-object -w -- "repair-artifact/$materializer")"
           GIT_INDEX_FILE="$index" git update-index --add --cacheinfo "100755,$blob,$materializer"
+          GIT_INDEX_FILE="$index" node scripts/stage-skip-pins.mjs "$provenance"
           tree="$(GIT_INDEX_FILE="$index" git write-tree)"
           if [[ "$tree" == "$(git rev-parse "$EXPECTED_HEAD_SHA^{tree}")" ]]; then
             printf 'mode=noop\nhead-sha=%s\n' "$EXPECTED_HEAD_SHA" >> "$GITHUB_OUTPUT"
