@@ -31,6 +31,10 @@ public extension Endpoint {
         return Endpoint(.GET, path: "/api/v1/communities/\(pathSegment(idOrSlug))/modmail", queryItems: items)
     }
 
+    static func communityModmailThread(idOrSlug: String, conversationId: String) -> Endpoint {
+        Endpoint(.GET, path: "/api/v1/communities/\(pathSegment(idOrSlug))/modmail/\(pathSegment(conversationId))")
+    }
+
     static func openCommunityModmailThread(idOrSlug: String, subjectUserId: String? = nil) -> Endpoint {
         if let subjectUserId {
             return Endpoint(

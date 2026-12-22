@@ -17,6 +17,7 @@ public sealed class CommunityDetailPaginationTests
         new RecordedResponse(MessagePage(
             [("current", "current copy"), ("newer", "newer")],
             "older-cursor")),
+        ThreadHeader(),
         new RecordedResponse(MessagePage(
             [("oldest", "oldest"), ("oldest", "duplicate"), ("current", "stale copy")],
             null)));
@@ -39,6 +40,7 @@ public sealed class CommunityDetailPaginationTests
   {
     var (viewModel, _) = CreateViewModel(
         new RecordedResponse(MessagePage([("current", "current")], "older-cursor")),
+        ThreadHeader(),
         new RecordedResponse("{"),
         new RecordedResponse(MessagePage([("oldest", "oldest")], null)));
     await viewModel.LoadModmailThreadSurfaceAsync(
@@ -63,7 +65,9 @@ public sealed class CommunityDetailPaginationTests
   {
     var delayedPage = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
     var handler = new DelayedPaginationHandler(
-        BootstrapResponses(new RecordedResponse(MessagePage([("current", "current")], "older-cursor"))),
+        BootstrapResponses(
+            new RecordedResponse(MessagePage([("current", "current")], "older-cursor")),
+            ThreadHeader()),
         delayedPage.Task);
     var viewModel = CreateViewModel(handler);
     await viewModel.LoadModmailThreadSurfaceAsync(
@@ -100,6 +104,9 @@ public sealed class CommunityDetailPaginationTests
     }));
     return new CommunityDetailViewModel(service);
   }
+
+  private static RecordedResponse ThreadHeader() =>
+      new(ApiFixtureLoader.LoadResponse("web.communities.modmail-thread.default"));
 
   private static RecordedResponse[] BootstrapResponses(params RecordedResponse[] responses) =>
   [

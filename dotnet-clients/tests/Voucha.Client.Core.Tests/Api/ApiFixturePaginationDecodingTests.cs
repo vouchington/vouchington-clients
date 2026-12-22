@@ -38,6 +38,8 @@ public sealed class ApiFixturePaginationDecodingTests
     Assert.Null(thread.AssignedAt);
     Assert.Null(thread.ResolvedById);
     Assert.Equal("user-1", thread.CreatedById);
+    Assert.Equal("testuser", thread.SubjectUsername);
+    Assert.Equal("Test Community", thread.CommunityName);
     Assert.Equal("Earlier modmail context.", Assert.Single(messages.Results).BodyText);
     Assert.Equal(1, Assert.Single(replies.Results).OrderIndex);
     Assert.False(threads.PageInfo.HasNextPage);

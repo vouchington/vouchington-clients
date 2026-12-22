@@ -33,6 +33,9 @@ public partial interface ICommunitiesService
   Task DeleteSavedReplyAsync(string idOrSlug, string replyId, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
+  Task<CommunityModmailThread> FetchModmailThreadAsync(string idOrSlug, string threadId, CancellationToken cancellationToken = default) =>
+      throw new NotSupportedException();
+
   Task<CommunityModmailThread> OpenModmailAsync(string idOrSlug, OpenCommunityModmailRequest request, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 

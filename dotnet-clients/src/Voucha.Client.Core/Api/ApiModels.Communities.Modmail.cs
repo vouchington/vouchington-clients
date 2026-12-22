@@ -16,7 +16,12 @@ public sealed record CommunityModmailThread(
     [property: JsonPropertyName("resolved_by_id")] string? ResolvedById,
     [property: JsonPropertyName("created_by_id")] string? CreatedById,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
-    [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt);
+    [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt,
+    [property: JsonPropertyName("community_name")] string CommunityName = "",
+    [property: JsonPropertyName("subject_username")] string? SubjectUsername = null,
+    [property: JsonPropertyName("subject_deleted")] bool SubjectDeleted = false,
+    [property: JsonPropertyName("assigned_moderator_username")] string? AssignedModeratorUsername = null,
+    [property: JsonPropertyName("assigned_moderator_deleted")] bool AssignedModeratorDeleted = false);
 
 public sealed record CommunityModmailThreadResponse(
     [property: JsonPropertyName("thread")] CommunityModmailThread Thread);

@@ -178,6 +178,8 @@ internal static partial class ApiFixtureCoverage
     ["web.communities.restrictions.default"] = typeof(CommunityRestrictionsResponse),
     ["web.communities.modmail.default"] = typeof(CommunityModmailThreadListResponse),
     ["web.communities.modmail.page-2"] = typeof(CommunityModmailThreadListResponse),
+    ["web.communities.modmail.names"] = typeof(CommunityModmailThreadListResponse),
+    ["web.communities.modmail-thread.default"] = typeof(CommunityModmailThreadResponse),
     ["web.communities.modmail-messages.page-2"] = typeof(CommunityModmailMessageListResponse),
     ["web.communities.saved-replies.default"] = typeof(CommunitySavedRepliesResponse),
     ["web.communities.saved-replies.page-2"] = typeof(CommunitySavedRepliesResponse),
@@ -366,6 +368,17 @@ internal static partial class ApiFixtureCoverage
     ["web.admin.valkey.flush.default"] = typeof(FlushValkeyResponse),
   }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures().WithTopicFollowContextFixtures();
 
+  // The profile screens do not read which follow and membership lists are visible.
+  private static readonly string[] ProfileListsVisiblePaths =
+  [
+    "user_metrics.lists_visible",
+    "user_metrics.lists_visible.communities_member",
+    "user_metrics.lists_visible.rss_feeds_following",
+    "user_metrics.lists_visible.topics_following",
+    "user_metrics.lists_visible.users_followers",
+    "user_metrics.lists_visible.users_following",
+  ];
+
   /// <summary>
   /// Per-fixture key paths this client intentionally does not model, with a one-line reason.
   /// A path here must be a real gap between the fixture and the DTO.
@@ -415,5 +428,10 @@ internal static partial class ApiFixtureCoverage
           "network_effects.landing_page_visits",
           "network_effects.signup_visit_ratio",
         ],
+        // The invite list shows the invited account's ID; it does not read the user sideload yet.
+        ["web.communities.invites.default"] = ["users", "users.user-2", "users.user-2.id", "users.user-2.username"],
+        ["native.users.profile.default"] = ProfileListsVisiblePaths,
+        ["native.users.profile.restricted"] = ProfileListsVisiblePaths,
+        ["native.users.profile.private-counts.owner"] = ProfileListsVisiblePaths,
       };
 }

@@ -16,7 +16,8 @@ public sealed record CommunitySummaryRow(
     AuthoredContentText? Content = null,
     StaffContentProvenance? StaffProvenance = null,
     bool IsStaffViewer = false,
-    TopicImagePlacement? ProfileImagePlacement = null)
+    TopicImagePlacement? ProfileImagePlacement = null,
+    CommunityModmailRowLinks? Modmail = null)
 {
   public CommunitySummaryRow(string id, string title, string subtitle, string? detail = null)
       : this(

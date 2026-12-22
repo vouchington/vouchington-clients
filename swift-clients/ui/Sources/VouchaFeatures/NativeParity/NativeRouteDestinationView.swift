@@ -170,7 +170,8 @@ extension NativeRouteDestinationSurface {
                 routeQuery: routeQuery,
                 isAdministrator: isAdministrator,
                 isSiteModerator: isSiteModerator,
-                isSignedIn: isSignedIn
+                isSignedIn: isSignedIn,
+                currentUserId: currentUserId
             )
         )
         _reviewQueueViewModel = State(

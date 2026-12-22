@@ -91,6 +91,7 @@ final class CommunityDetailViewModel {
     var modmailEndCursor: String?
     var isLoadingMoreModmail = false
     var modmailPaginationError: UiMessage?
+    var modmailThreadHeader: CommunityModmailHeader?
     @ObservationIgnored
     var modmailRowIds: Set<String> = []
     @ObservationIgnored

@@ -89,7 +89,10 @@ private let userProfileIgnoredFields: Set<String> = [
     "user.is_moderation_emails_enabled", "user.news_digest_frequency",
     "user.rewards_program_statuses_visibility", "user.rss_feed_follows_visibility",
     "user.spending_categories_visibility", "user.topic_follows_visibility",
-    "user_metrics.__entity_type"
+    "user_metrics.__entity_type",
+    "user_metrics.lists_visible", "user_metrics.lists_visible.communities_member",
+    "user_metrics.lists_visible.rss_feeds_following", "user_metrics.lists_visible.topics_following",
+    "user_metrics.lists_visible.users_followers", "user_metrics.lists_visible.users_following"
 ]
 
 private let profilePostFeedIgnoredFields: Set<String> = [

@@ -34,6 +34,7 @@ public sealed partial class AppShell
     var page = serviceProvider.GetRequiredService<CommunityModmailPage>();
     page.Slug = match?.Param("communitySlug");
     page.InitialModmailThreadId = match?.Param("threadId");
+    page.IsMemberModmailRoute = true;
     return page;
   }
 

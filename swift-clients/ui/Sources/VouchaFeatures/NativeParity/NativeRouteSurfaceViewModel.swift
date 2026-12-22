@@ -119,6 +119,7 @@ public final class NativeRouteSurfaceViewModel {
     let isAdministrator: Bool
     let isStaffViewer: Bool
     let isSignedIn: Bool
+    let currentUserId: String?
 
     public init(
         entry: NativeRouteCatalogEntry,
@@ -127,7 +128,8 @@ public final class NativeRouteSurfaceViewModel {
         routeQuery: String? = nil,
         isAdministrator: Bool = false,
         isSiteModerator: Bool = false,
-        isSignedIn: Bool = false
+        isSignedIn: Bool = false,
+        currentUserId: String? = nil
     ) {
         self.client = client
         self.routeMatch = routeMatch
@@ -138,6 +140,7 @@ public final class NativeRouteSurfaceViewModel {
         self.isAdministrator = isAdministrator
         isStaffViewer = isAdministrator || isSiteModerator
         self.isSignedIn = isSignedIn
+        self.currentUserId = currentUserId
         destination = entry.destinationIdentifier == .moderationReviewQueue ? nil : entry.destinationIdentifier
         fediverseProvider = FediverseProviderFilter(routeValue: routeMatch?.queryValue("provider"))
         rows = entry.destinationIdentifier?.nativeRows ?? []

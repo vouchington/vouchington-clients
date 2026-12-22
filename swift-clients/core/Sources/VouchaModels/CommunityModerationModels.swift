@@ -47,10 +47,17 @@ public struct CommunityModmailThread: Codable, Identifiable, Sendable {
     public let channelType: String
     public let title: String
     public let communityId: String
+    public let communityName: String
     @RequiredNullable
     public var subjectUserId: String?
     @RequiredNullable
+    public var subjectUsername: String?
+    public let subjectDeleted: Bool
+    @RequiredNullable
     public var assignedModeratorUserId: String?
+    @RequiredNullable
+    public var assignedModeratorUsername: String?
+    public let assignedModeratorDeleted: Bool
     @RequiredNullable
     public var assignedAt: Date?
     @RequiredNullable

@@ -257,7 +257,8 @@ public sealed class CommunityDetailViewModelSurfaceTests
                 "start_cursor": null
               }
             }
-            """));
+            """),
+        new RecordedResponse(ApiFixtureLoader.LoadResponse("web.communities.modmail-thread.default")));
 
     await viewModel.LoadModmailThreadSurfaceAsync("community-1", "thread-1", TestContext.Current.CancellationToken);
 
@@ -277,7 +278,8 @@ public sealed class CommunityDetailViewModelSurfaceTests
         request => Assert.Equal("/api/v1/communities/community-1/members?limit=20", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/community-1/posts?limit=20", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/community-1/list-items/counts", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/communities/community-1/modmail/thread-1/messages", request.PathAndQuery));
+        request => Assert.Equal("/api/v1/communities/community-1/modmail/thread-1/messages", request.PathAndQuery),
+        request => Assert.Equal("/api/v1/communities/community-1/modmail/thread-1", request.PathAndQuery));
   }
 
   [Fact]

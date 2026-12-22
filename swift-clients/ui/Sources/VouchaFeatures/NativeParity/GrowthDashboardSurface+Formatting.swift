@@ -11,12 +11,6 @@ extension GrowthDashboardSurface {
         .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": Double(value)])
     }
 
-    // periphery:ignore - no growth metric is optional now, but the pinned producer still requires a
-    // Swift consumer of `native.dotnet.growth.unavailable`. Delete once that claim is released.
-    func count(_ value: Int?) -> UiVerbatimText {
-        value.map(count) ?? appText(.nativeDotnetGrowthUnavailable)
-    }
-
     func decimal(_ value: Double) -> UiVerbatimText {
         .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": value])
     }

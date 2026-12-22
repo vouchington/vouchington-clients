@@ -214,7 +214,7 @@ final class CommunityModelDecodingTests: XCTestCase {
         let thread = try decoder.decode(
             CommunityModmailThreadResponse.self,
             from: Data(
-                #"{"thread":{"id":"thread-1","channel_type":"modmail","title":"Modmail","community_id":"community-1","subject_user_id":null,"assigned_moderator_user_id":null,"assigned_at":null,"resolved_at":null,"resolved_by_id":null,"created_by_id":"user-1","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}}"#
+                #"{"thread":{"id":"thread-1","channel_type":"modmail","title":"Modmail","community_id":"community-1","subject_user_id":null,"assigned_moderator_user_id":null,"community_name":"Test Community","subject_username":null,"subject_deleted":false,"assigned_moderator_username":null,"assigned_moderator_deleted":false,"assigned_at":null,"resolved_at":null,"resolved_by_id":null,"created_by_id":"user-1","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}}"#
                     .utf8
             )
         )
