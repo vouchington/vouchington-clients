@@ -7,7 +7,7 @@ public abstract partial class CommunitySectionPage
 {
   private View BuildBanRowActions()
   {
-    var picker = new Picker { ItemDisplayBinding = new Binding(nameof(CommunityBanRow.UserLabel)) };
+    var picker = new Picker { ItemDisplayBinding = new Binding(nameof(CommunityBanRow.PickerLabel)) };
     picker.SetBinding(Picker.ItemsSourceProperty, nameof(CommunityDetailViewModel.BanRows));
     var reason = new Label();
     reason.SetBinding(Label.TextProperty, "SelectedBanDetail.Reason");

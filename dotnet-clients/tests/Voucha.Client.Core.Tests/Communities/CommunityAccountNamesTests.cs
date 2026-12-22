@@ -36,6 +36,20 @@ public sealed class CommunityAccountNamesTests
     Assert.Equal(Accounts, viewModel.BanRows.Select(row => row.UserId));
   }
 
+  [Fact]
+  public async Task BanPickerTellsApartBansWithTheSameName()
+  {
+    string[] accounts = ["user-named", "user-named", "user-deleted", "user-deleted-too"];
+    var viewModel = await LoadAsync(CommunityDetailSurfaceSection.Bans, _ => Bans(accounts), false);
+
+    var rows = viewModel.BanRows;
+    Assert.Equal(
+        ["testuser", "testuser", "Deleted user", "Deleted user"], rows.Select(row => row.UserLabel));
+    Assert.Equal(rows.Select(row => $"{row.UserLabel} · {row.Id}"), rows.Select(row => row.PickerLabel));
+    Assert.Equal(rows.Count, rows.Select(row => row.PickerLabel).Distinct().Count());
+    Assert.All(rows, row => Assert.All(accounts, account => Assert.DoesNotContain(account, row.PickerLabel)));
+  }
+
   [Theory]
   [InlineData(false)]
   [InlineData(true)]
@@ -85,11 +99,12 @@ public sealed class CommunityAccountNamesTests
     foreach (var account in accounts)
     {
       var entry = JsonNode.Parse(template)!;
-      entry["id"] = $"entry-{account}";
+      var id = Guid.NewGuid().ToString("D");
+      entry["id"] = id;
       foreach (var field in accountFields.DefaultIfEmpty("user_id")) entry[field] = account;
-      entries[$"entry-{account}"] = entry;
-      results.Add(new JsonObject { ["id"] = $"entry-{account}" });
-      if (account == "user-deleted") continue;
+      entries[id] = entry;
+      results.Add(new JsonObject { ["id"] = id });
+      if (account.StartsWith("user-deleted", StringComparison.Ordinal)) continue;
       var sideload = JsonNode.Parse(user)!;
       sideload["id"] = account;
       sideload["username"] = account == "user-named" ? "testuser" : null;
