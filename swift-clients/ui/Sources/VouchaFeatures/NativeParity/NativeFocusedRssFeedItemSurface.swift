@@ -117,12 +117,12 @@ struct NativeFocusedRssFeedItemSurface: View {
     private func playbackAccessory(for item: RssFeedItem) -> some View {
         switch item.playbackKind {
         case .embedOnlyVideo:
-            if viewModel.focusedRssFeedItemEmbed?.approvedPlayerWithSource == nil {
+            if viewModel.focusedRssFeedItemEmbed?.approvedPlayback == nil {
                 Text(UiMessages.string(.nativeSwiftRssFeedPlaybackVideoUnavailable, locale: nativeUiLocale))
                     .font(Typography.caption)
                     .foregroundStyle(Colors.secondaryLabel)
             }
-        case .audio, .directVideo:
+        case .audio:
             if let playbackController {
                 RSSFeedPlaybackAccessoryView(
                     item: item,

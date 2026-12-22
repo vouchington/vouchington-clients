@@ -74,6 +74,6 @@ public sealed class NewsFeedItemAndSampleServiceTests
     Assert.Equal(expectedId, item.Id);
     Assert.Equal(expectedSource, item.Source);
     Assert.True(item.IsMedia);
-    Assert.True(item.HasMediaPlayback);
+    Assert.Equal(item.IsAudioMedia, item.HasMediaPlayback);
   }
 }

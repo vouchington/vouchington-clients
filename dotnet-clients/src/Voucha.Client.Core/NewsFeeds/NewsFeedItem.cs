@@ -74,7 +74,8 @@ public sealed record NewsFeedItem(
 
   public bool HasVoteCounts => VoteCountUp is not null || VoteCountDown is not null;
 
-  public bool HasDirectPlayback => MediaUrl is not null;
+  // Video plays only from the server-resolved URL embed, never from the item's enclosure or media content.
+  public bool HasDirectPlayback => MediaUrl is not null && !IsVideoMedia;
 
   public bool CanOpenExternally => Link is not null && EmbedPreview?.HasSource != true;
 

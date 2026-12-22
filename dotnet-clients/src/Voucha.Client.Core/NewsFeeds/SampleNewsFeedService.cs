@@ -65,7 +65,6 @@ public sealed class SampleNewsFeedService : INewsFeedService
             new Uri("https://example.com/videos/native-playback"),
             new DateTimeOffset(2026, 6, 28, 13, 30, 0, TimeSpan.Zero),
             NewsFeedItemKind.Media,
-            MediaUrl: new Uri("https://cdn.example.com/videos/native-playback.mp4"),
             ThumbnailUrl: new Uri("https://cdn.example.com/videos/native-playback.jpg"),
             ProtocolMediaType: "video",
             VideoPlatform: "peertube",

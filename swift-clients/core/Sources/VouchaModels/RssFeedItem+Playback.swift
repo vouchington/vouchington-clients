@@ -2,7 +2,6 @@ import Foundation
 
 public enum RssFeedItemPlaybackKind: Sendable, Equatable {
     case audio(url: String)
-    case directVideo(url: String)
     case externalAudio(url: String?)
     case embedOnlyVideo(platform: String?, videoID: String?)
     case unavailable
@@ -42,11 +41,10 @@ public extension RssFeedItem {
             }
             return .externalAudio(url: externalURLString)
         }
+        // Video plays only from the server-resolved URL embed (`UrlEmbed.approvedPlayback`),
+        // never from the item's enclosure, media content or link.
         if isVideoMediaType(kind) || externalVideoID != nil || externalVideoPlatform != nil
             || enclosureMIMEType?.hasPrefix("video/") == true {
-            if let directURL {
-                return .directVideo(url: directURL)
-            }
             return .embedOnlyVideo(platform: externalVideoPlatform, videoID: externalVideoID)
         }
         return .unavailable
@@ -54,7 +52,7 @@ public extension RssFeedItem {
 
     var hasPlayableMedia: Bool {
         switch playbackKind {
-        case .audio, .directVideo:
+        case .audio:
             true
         case .externalAudio, .embedOnlyVideo, .unavailable:
             false

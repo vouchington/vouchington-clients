@@ -160,10 +160,7 @@ extension PodcastPlaybackController {
     }
 
     func directPlayableURL(for item: RssFeedItem) -> URL? {
-        guard case let .audio(urlString) = item.playbackKind else {
-            guard case let .directVideo(urlString) = item.playbackKind else { return nil }
-            return URL(string: normalizedPlayableMediaURLString(urlString))
-        }
+        guard case let .audio(urlString) = item.playbackKind else { return nil }
         return URL(string: normalizedPlayableMediaURLString(urlString))
     }
 
