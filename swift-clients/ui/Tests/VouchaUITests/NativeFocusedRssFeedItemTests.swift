@@ -139,7 +139,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(try sut.inspect().find(text: "Focused episode").string(), "Focused episode")
         XCTAssertNoThrow(try sut.inspect().find(ViewType.View<NativeHtmlContent>.self))
         XCTAssertEqual(
-            String(NativeHtmlText.attributedText(html: viewModel.focusedRssFeedItemContentHtml).characters)
+            NativeHtmlContent.plainText(html: viewModel.focusedRssFeedItemContentHtml)
                 .trimmingCharacters(in: .whitespacesAndNewlines),
             "Full episode article body"
         )

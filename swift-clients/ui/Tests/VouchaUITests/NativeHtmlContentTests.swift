@@ -20,8 +20,8 @@ final class NativeHtmlContentTests: XCTestCase {
         XCTAssertTrue(try sut.inspect().findAll(ViewType.Text.self).isEmpty)
     }
 
-    func testRenderedTextDropsUnsafeTagsAndPreservesSafeText() {
-        let text = renderedText(
+    func testPlainTextDropsUnsafeTagsAndPreservesSafeText() {
+        let text = NativeHtmlContent.plainText(
             html: "<p>Hello <strong>world</strong><script>alert(1)</script></p>",
             fallback: nil
         )
@@ -31,8 +31,8 @@ final class NativeHtmlContentTests: XCTestCase {
         XCTAssertFalse(text.contains("alert"))
     }
 
-    func testRenderedTextPreservesListText() {
-        let text = renderedText(
+    func testPlainTextPreservesListText() {
+        let text = NativeHtmlContent.plainText(
             html: "<ol><li>First</li><li>Second</li></ol>",
             fallback: nil
         )
@@ -41,8 +41,8 @@ final class NativeHtmlContentTests: XCTestCase {
         XCTAssertTrue(text.contains("2. Second"))
     }
 
-    func testRenderedTextPreservesNestedListBoundaries() {
-        let text = renderedText(
+    func testPlainTextPreservesNestedListBoundaries() {
+        let text = NativeHtmlContent.plainText(
             html: "<ul><li>Parent<ul><li>Child</li></ul></li></ul>",
             fallback: nil
         )
@@ -50,8 +50,8 @@ final class NativeHtmlContentTests: XCTestCase {
         XCTAssertTrue(text.contains("- Parent\n- Child"))
     }
 
-    func testRenderedTextPreservesTableCellBoundaries() {
-        let text = renderedText(
+    func testPlainTextPreservesTableCellBoundaries() {
+        let text = NativeHtmlContent.plainText(
             html: "<table><tr><th>Name</th><th>Status</th></tr><tr><td>Ada</td><td>Active</td></tr></table>",
             fallback: nil
         )
@@ -60,20 +60,20 @@ final class NativeHtmlContentTests: XCTestCase {
         XCTAssertTrue(text.contains("Ada | Active"))
     }
 
-    func testRenderedTextUsesFallbackForBlankHtml() {
-        XCTAssertEqual(renderedText(html: "", fallback: "raw markdown"), "raw markdown")
+    func testPlainTextUsesFallbackForBlankHtml() {
+        XCTAssertEqual(NativeHtmlContent.plainText(html: "", fallback: "raw markdown"), "raw markdown")
     }
 
-    func testRenderedTextUsesFallbackWhenHtmlRendersEmpty() {
+    func testPlainTextUsesFallbackWhenHtmlRendersEmpty() {
         XCTAssertEqual(
-            renderedText(html: "<script>alert(1)</script>", fallback: "raw markdown"),
+            NativeHtmlContent.plainText(html: "<script>alert(1)</script>", fallback: "raw markdown"),
             "raw markdown"
         )
     }
 
-    func testRenderedTextPreservesPreformattedWhitespace() {
+    func testPlainTextPreservesPreformattedWhitespace() {
         XCTAssertEqual(
-            renderedText(html: "<pre><code>let x = 1\n  let y = 2</code></pre>", fallback: nil),
+            NativeHtmlContent.plainText(html: "<pre><code>let x = 1\n  let y = 2</code></pre>", fallback: nil),
             "let x = 1\n  let y = 2\n\n"
         )
     }
@@ -88,7 +88,7 @@ final class NativeHtmlContentTests: XCTestCase {
 
         for (localeIdentifier, expected) in expectations {
             XCTAssertEqual(
-                renderedText(
+                NativeHtmlContent.plainText(
                     html: "<img>",
                     locale: Locale(identifier: localeIdentifier)
                 ),
@@ -100,7 +100,7 @@ final class NativeHtmlContentTests: XCTestCase {
     func testExplicitImageAltRemainsExternalContentAcrossUiLocales() {
         for localeIdentifier in ["en", "es", "fr", "pt"] {
             XCTAssertEqual(
-                renderedText(
+                NativeHtmlContent.plainText(
                     html: "<img alt=\"Voucha logo\">",
                     locale: Locale(identifier: localeIdentifier)
                 ),
@@ -109,8 +109,8 @@ final class NativeHtmlContentTests: XCTestCase {
         }
     }
 
-    func testRenderedTextCoversHtmlBlockVariants() {
-        let text = renderedText(
+    func testPlainTextCoversHtmlBlockVariants() {
+        let text = NativeHtmlContent.plainText(
             html: """
             <h2>Heading</h2>
             <blockquote>Quoted<br>line</blockquote>
@@ -400,14 +400,6 @@ final class NativeHtmlContentTests: XCTestCase {
 
         XCTAssertTrue(suggestions.isEmpty)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == "/api/v1/users" }.count, 5)
-    }
-
-    private func renderedText(
-        html: String?,
-        fallback: String? = nil,
-        locale: Locale = Locale(identifier: "en")
-    ) -> String {
-        String(NativeHtmlText.attributedText(html: html, fallback: fallback, locale: locale).characters)
     }
 
     private func userAutocompletePage(
