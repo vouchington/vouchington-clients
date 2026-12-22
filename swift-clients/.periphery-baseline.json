@@ -262,18 +262,7 @@
       "s:17VouchaPersistence20MemoryDiskCacheStoreC7safeKey33_8E1670BA1756DE6397F38F1CC9D2F339LLyS2SF",
       "s:17VouchaPersistence20MemoryDiskCacheStoreC9isExpired33_8E1670BA1756DE6397F38F1CC9D2F339LLySbAC5EntryAELLVF",
       "s:18VouchaDesignSystem14AsyncImageViewV9urlStringSSSgvp",
-      "s:18VouchaDesignSystem14NativeHtmlTextO05plainF04html8fallback6localeS2SSg_AH10Foundation6LocaleVtFZ",
-      "s:18VouchaDesignSystem17NativeHtmlContentV9plainText4html8fallback6localeS2SSg_AH10Foundation6LocaleVtFZ",
       "s:18VouchaLocalization0B10ValueCacheC5resetyyF",
-      "s:18VouchaLocalization10UiMessagesO19abbreviatedDateTime_6locale8timeZoneSS10Foundation0F0V_AA0C6LocaleOAG0gJ0VtFZ",
-      "s:18VouchaLocalization10UiMessagesO6number_6localeSSSi_AA0C6LocaleOtFZ",
-      "s:18VouchaLocalization10UiMessagesO7integer_20minimumIntegerDigits6localeSSSi_SiAA0C6LocaleOtFZ",
-      "s:18VouchaLocalization18UiLocaleControllerC24updatePreferredLanguagesyySaySSGF",
-      "s:18VouchaLocalization18UiLocaleControllerC4date_AD4time0G4ZoneSS10Foundation4DateV_AI11FormatStyleV0jL0VAK04TimeL0VAG0mH0VtF",
-      "s:18VouchaLocalization18UiLocaleControllerC6number_21maximumFractionDigitsSSSd_SitF",
-      "s:18VouchaLocalization18UiLocaleControllerC6numberySSSiF",
-      "s:18VouchaLocalization18UiLocaleControllerC7percentySSSdF",
-      "s:18VouchaLocalization18UiLocaleControllerC8currency_4codeSSSo9NSDecimala_SStF",
       "s:6Voucha16AppLaunchContentV26fediverseUITestingArgumentSSvpZ",
       "s:6Voucha16AppLaunchContentV37notificationSettingsUITestingArgumentSSvpZ",
       "s:6Voucha16ViewModelFactoryC10cacheStore0A11Persistence05CacheF0_pvp",
@@ -822,18 +811,6 @@
       "s:17VouchaPersistence20MemoryDiskCacheStoreC7encoder33_8E1670BA1756DE6397F38F1CC9D2F339LL10Foundation11JSONEncoderCvp",
       "s:17VouchaPersistence20MemoryDiskCacheStoreC7safeKey33_8E1670BA1756DE6397F38F1CC9D2F339LLyS2SF",
       "s:17VouchaPersistence20MemoryDiskCacheStoreC9isExpired33_8E1670BA1756DE6397F38F1CC9D2F339LLySbAC5EntryAELLVF",
-      "s:18VouchaDesignSystem14NativeHtmlTextO05plainF04html8fallback6localeS2SSg_AH10Foundation6LocaleVtFZ",
-      "s:18VouchaDesignSystem17NativeHtmlContentV9plainText4html8fallback6localeS2SSg_AH10Foundation6LocaleVtFZ",
-      "s:18VouchaLocalization0B10ValueCacheC5resetyyF",
-      "s:18VouchaLocalization10UiMessagesO19abbreviatedDateTime_6locale8timeZoneSS10Foundation0F0V_AA0C6LocaleOAG0gJ0VtFZ",
-      "s:18VouchaLocalization10UiMessagesO6number_6localeSSSi_AA0C6LocaleOtFZ",
-      "s:18VouchaLocalization10UiMessagesO7integer_20minimumIntegerDigits6localeSSSi_SiAA0C6LocaleOtFZ",
-      "s:18VouchaLocalization18UiLocaleControllerC24updatePreferredLanguagesyySaySSGF",
-      "s:18VouchaLocalization18UiLocaleControllerC4date_AD4time0G4ZoneSS10Foundation4DateV_AI11FormatStyleV0jL0VAK04TimeL0VAG0mH0VtF",
-      "s:18VouchaLocalization18UiLocaleControllerC6number_21maximumFractionDigitsSSSd_SitF",
-      "s:18VouchaLocalization18UiLocaleControllerC6numberySSSiF",
-      "s:18VouchaLocalization18UiLocaleControllerC7percentySSSdF",
-      "s:18VouchaLocalization18UiLocaleControllerC8currency_4codeSSSo9NSDecimala_SStF",
       "s:9VouchaAPI13ChatSSEReaderO",
       "s:9VouchaAPI18ChatSSEReaderErrorO",
       "s:9VouchaAPI22RssFeedDeletionOutcomeO",
@@ -865,6 +842,9 @@
     "Streaming transport has OS-dependent Foundation and FoundationNetworking implementations. Audit both before removing a declaration.": [
       "s:9VouchaAPI23ResponseLinesTaskHolder33_EDC060A64BCA02BA2B6CCA9ACCDE1230LLC",
       "s:9VouchaAPI25BoundedResponseLineReaderO"
+    ],
+    "Test isolation seam: UI tests clear the process-wide LocalizationValueCache.shared overlay between cases. Production never calls it.": [
+      "s:18VouchaLocalization0B10ValueCacheC5resetyyF"
     ]
   }
 }

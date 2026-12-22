@@ -9,20 +9,8 @@ public extension UiMessages {
         value.formatted(.number.locale(resolvedLocale(locale).foundationLocale))
     }
 
-    static func number(_ value: Int, locale: UiLocale) -> String {
-        number(value, locale: locale.foundationLocale)
-    }
-
     static func number(_ value: Int, locale: Locale) -> String {
         value.formatted(.number.locale(resolvedLocale(locale).foundationLocale))
-    }
-
-    static func integer(
-        _ value: Int,
-        minimumIntegerDigits: Int,
-        locale: UiLocale
-    ) -> String {
-        integer(value, minimumIntegerDigits: minimumIntegerDigits, locale: locale.foundationLocale)
     }
 
     static func integer(
@@ -132,14 +120,6 @@ public extension UiMessages {
         timeZone: TimeZone
     ) -> String {
         self.date(value, date: date, time: time, locale: resolvedLocale(locale), timeZone: timeZone)
-    }
-
-    static func abbreviatedDateTime(
-        _ value: Date,
-        locale: UiLocale,
-        timeZone: TimeZone = .current
-    ) -> String {
-        date(value, date: .abbreviated, time: .shortened, locale: locale, timeZone: timeZone)
     }
 
     static func abbreviatedDateTime(

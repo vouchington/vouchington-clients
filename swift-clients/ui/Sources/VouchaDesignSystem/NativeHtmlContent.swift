@@ -46,14 +46,6 @@ public struct NativeHtmlContent: View {
                 .authoredContentLanguage(declared: declaredLanguage, detected: detectedLanguage)
         }
     }
-
-    public static func plainText(
-        html: String?,
-        fallback: String? = nil,
-        locale: Locale = Locale(identifier: UiLocale.english.rawValue)
-    ) -> String {
-        NativeHtmlText.plainText(html: html, fallback: fallback, locale: locale)
-    }
 }
 
 public enum NativeHtmlText {
@@ -69,15 +61,6 @@ public enum NativeHtmlText {
         "textarea",
         "select"
     ]
-
-    public static func plainText(
-        html: String?,
-        fallback: String? = nil,
-        locale: Locale = Locale(identifier: UiLocale.english.rawValue)
-    ) -> String {
-        let attributed = attributedText(html: html, fallback: fallback, locale: locale)
-        return String(attributed.characters)
-    }
 
     public static func attributedText(
         html: String?,
