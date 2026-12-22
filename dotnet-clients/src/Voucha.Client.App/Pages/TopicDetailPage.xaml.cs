@@ -64,6 +64,7 @@ public partial class TopicDetailPage : ContentPage
       await viewModel.LoadAsync(topicIdOrSlug, followSource: true, isSourceDetail: isSourceDetail).ConfigureAwait(true);
       if (sourceCrawlId is not null) await viewModel.LoadSourceCrawlAsync(sourceCrawlId).ConfigureAwait(true);
       else if (showSourceCrawls) await viewModel.LoadSourceCrawlsAsync().ConfigureAwait(true);
+      await LoadFollowersAsync().ConfigureAwait(true);
     }
     catch (Exception ex)
     {
@@ -110,6 +111,7 @@ public partial class TopicDetailPage : ContentPage
       await viewModel.LoadAsync(topicIdOrSlug, followSource: true, isSourceDetail: isSourceDetail).ConfigureAwait(true);
       if (sourceCrawlId is not null) await viewModel.LoadSourceCrawlAsync(sourceCrawlId).ConfigureAwait(true);
       else if (showSourceCrawls) await viewModel.LoadSourceCrawlsAsync().ConfigureAwait(true);
+      await LoadFollowersAsync().ConfigureAwait(true);
     }
     catch (Exception ex)
     {

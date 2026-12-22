@@ -19,6 +19,14 @@ public sealed class ApiTopicsService : ITopicsService
       CancellationToken cancellationToken = default) =>
       client.FetchTopicAsync(topicIdOrSlug, cancellationToken);
 
+  public Task<TopicFollowContextResponse> FetchTopicFollowContextAsync(
+      string topicIdOrSlug,
+      string? after = null,
+      CancellationToken cancellationToken = default) =>
+      client.SendAsync<TopicFollowContextResponse>(
+          VouchaApiEndpoints.TopicFollowContext(topicIdOrSlug, after),
+          cancellationToken);
+
   public Task<TopicMutationResponse> CreateTopicAsync(
       CreateTopicRequest request,
       CancellationToken cancellationToken = default) =>

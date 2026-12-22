@@ -37,6 +37,7 @@ enum EndpointManifestCoverage {
         entityProvenanceFixtureEndpoints,
         copyrightNoticesFixtureEndpoints,
         topicClaimFixtureEndpoints,
+        topicFollowContextFixtureEndpoints,
         nativeSessionFixtureEndpoints,
         nativeContentFixtureEndpoints,
         topicRecommendationCreateFixtureEndpoints,

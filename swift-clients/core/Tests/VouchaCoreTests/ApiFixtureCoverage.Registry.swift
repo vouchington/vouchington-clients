@@ -69,6 +69,7 @@ enum ApiFixtureCoverage {
         topicRecommendationCreateFixtureCoverage +
         nativeUrlApiFixtureCoverage +
         userProfileApiFixtureCoverage +
+        topicFollowContextApiFixtureCoverage +
         nativeMembershipFixtureCoverage +
         nativeMembershipStoreFixtureCoverage +
         engineeringOpsApiFixtureCoverage +
