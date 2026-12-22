@@ -14,6 +14,8 @@ enum LaunchSmokeFieldTyping {
     /// Time for every retry after the first typed attempt, checked between key events.
     static let retryBudget: TimeInterval = LaunchSmokeTiming.interaction * 2
     private static let maximumClearStrokes = 64
+    /// How long a typed value may take to appear before it counts as a mismatch.
+    private static let settleTimeout: TimeInterval = 5
 
     static func type(
         _ text: String,
@@ -31,13 +33,17 @@ enum LaunchSmokeFieldTyping {
             clear(field, until: deadline)
             if expired() { break }
             field.typeText(text)
-            let value = rawValue(in: field)
-            if value == text {
+            if settles(field, on: text) {
                 return
             }
+            let value = rawValue(in: field)
             readBack.append(value)
             XCTContext.runActivity(named: "Typing attempt \(attempt) read back \"\(value)\"") { _ in }
             deadline = deadline ?? Date().addingTimeInterval(retryBudget)
+        }
+        // Keys typed before the budget ran out can still land after the last read.
+        if rawValue(in: field) == text {
+            return
         }
         XCTFail(
             "Typed \(rawValue(in: field)), expected \(text); attempts read back \(readBack)",
@@ -60,6 +66,16 @@ enum LaunchSmokeFieldTyping {
             field.tap()
             return hasKeyboardFocus(field, matching: keyboardFocused)
         #endif
+    }
+
+    /// `typeText` can return before a slow simulator shows every character, so one read straight
+    /// after it saw only "A" of a correct code (run 51039356928) and started a needless retry.
+    private static func settles(_ field: XCUIElement, on text: String) -> Bool {
+        let matches = NSPredicate(format: "value == %@", text)
+        return XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: matches, object: field)],
+            timeout: settleTimeout
+        ) == .completed
     }
 
     private static func hasKeyboardFocus(_ field: XCUIElement, matching predicate: NSPredicate) -> Bool {
