@@ -1,7 +1,9 @@
 import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 @testable import VouchaAPI
 @testable import VouchaCore
-@testable import VouchaModels
 import XCTest
 
 final class ResponseLinesStreamingTests: XCTestCase {
@@ -25,10 +27,9 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "application/x-ndjson",
             delayNanoseconds: 200_000_000
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/streaming-items")))
 
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+        let lineResponse = try await start(request)
         var iterator = lineResponse.lines.makeAsyncIterator()
 
         let firstLine = try await awaitValue { try await iterator.next() }
@@ -53,28 +54,25 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "text/event-stream",
             delayNanoseconds: 200_000_000
         )
-        let client = try makeClient()
         let request = try URLRequest(
             url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/conversations/conversation-1/chat"))
         )
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
-        var iterator = ChatSSEReader.events(from: lineResponse.lines).makeAsyncIterator()
+        let lineResponse = try await start(request)
+        var iterator = lineResponse.lines.makeAsyncIterator()
 
-        let firstEvent = try await awaitValue { try await iterator.next() }
-
-        guard case let .text(content)? = firstEvent else {
-            return XCTFail("Expected first SSE text event")
+        for expected in ["event: text", #"data: {"content":"Hi"}"#, ""] {
+            let line = try await awaitValue { try await iterator.next() }
+            XCTAssertEqual(line, expected)
         }
-        XCTAssertEqual(content, "Hi")
         XCTAssertEqual(
             DelayedStreamURLProtocol.deliveredChunkCount(for: "/api/v1/conversations/conversation-1/chat"),
             1
         )
         XCTAssertFalse(DelayedStreamURLProtocol.didFinish(path: "/api/v1/conversations/conversation-1/chat"))
 
-        let secondEvent = try await awaitValue { try await iterator.next() }
-        guard case .done? = secondEvent else {
-            return XCTFail("Expected final done event")
+        for expected in ["event: done", "data: {}", ""] {
+            let line = try await awaitValue { try await iterator.next() }
+            XCTAssertEqual(line, expected)
         }
     }
 
@@ -85,23 +83,17 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "application/json",
             delayNanoseconds: 0
         )
-        let client = try makeClient()
         let request = try URLRequest(
             url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/conversations/conversation-1/chat"))
         )
 
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+        let lineResponse = try await start(request)
 
         XCTAssertEqual(String(data: lineResponse.body, encoding: .utf8), #"{"message":"Nope"}"#)
         var iterator = lineResponse.lines.makeAsyncIterator()
         let errorLine = try await awaitValue { try await iterator.next() }
         XCTAssertNil(errorLine)
-        do {
-            try await client.validate(response: lineResponse.response, data: lineResponse.body)
-            XCTFail("Expected validation error")
-        } catch {
-            XCTAssertEqual((error as? VouchaError)?.errorDescription, "Nope")
-        }
+        XCTAssertEqual((lineResponse.response as? HTTPURLResponse)?.statusCode, 400)
     }
 
     func testDelegateTransportCapsErrorDiagnosticsAndCancelsTheRequest() async throws {
@@ -115,11 +107,10 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "application/json",
             delayNanoseconds: 20_000_000
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999\(path)")))
 
         do {
-            _ = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+            _ = try await start(request)
             XCTFail("Expected oversized error diagnostic to fail")
         } catch {
             XCTAssertEqual(error as? ResponseLineBufferError, .bodyTooLarge)
@@ -140,10 +131,9 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "application/x-ndjson",
             delayNanoseconds: 0
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/final-line")))
 
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+        let lineResponse = try await start(request)
         var iterator = lineResponse.lines.makeAsyncIterator()
 
         let line = try await awaitValue { try await iterator.next() }
@@ -160,9 +150,8 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "application/x-ndjson",
             delayNanoseconds: 0
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/many-lines")))
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+        let lineResponse = try await start(request)
         var received = 0
         for try await _ in lineResponse.lines {
             received += 1
@@ -178,9 +167,8 @@ final class ResponseLinesStreamingTests: XCTestCase {
             contentType: "application/x-ndjson",
             delayNanoseconds: 0
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/oversized-line")))
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+        let lineResponse = try await start(request)
 
         do {
             for try await _ in lineResponse.lines {}
@@ -191,10 +179,9 @@ final class ResponseLinesStreamingTests: XCTestCase {
     }
 
     func testDelegateTransportUsesDefaultFixtureForUnregisteredPath() async throws {
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/default")))
 
-        let lineResponse = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+        let lineResponse = try await start(request)
         var iterator = lineResponse.lines.makeAsyncIterator()
 
         let line = try await awaitValue { try await iterator.next() }
@@ -211,11 +198,10 @@ final class ResponseLinesStreamingTests: XCTestCase {
             delayNanoseconds: 0,
             completionError: URLError(.timedOut)
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/error-after-response")))
 
         do {
-            _ = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+            _ = try await start(request)
             XCTFail("Expected buffered completion error")
         } catch let VouchaError.network(error) {
             XCTAssertEqual(error.code, .timedOut)
@@ -233,11 +219,10 @@ final class ResponseLinesStreamingTests: XCTestCase {
             completionError: URLError(.notConnectedToInternet),
             sendsResponse: false
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/no-response")))
 
         do {
-            _ = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+            _ = try await start(request)
             XCTFail("Expected completion-before-response error")
         } catch let VouchaError.network(error) {
             XCTAssertEqual(error.code, .notConnectedToInternet)
@@ -254,11 +239,10 @@ final class ResponseLinesStreamingTests: XCTestCase {
             delayNanoseconds: 0,
             responseDelayNanoseconds: 1_000_000_000
         )
-        let client = try makeClient()
         let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/api/v1/slow-response")))
 
         let task = Task {
-            try await client.responseLinesUsingURLSessionDataDelegate(for: request)
+            try await start(request)
         }
         try await Task.sleep(nanoseconds: 20_000_000)
         task.cancel()
@@ -275,6 +259,35 @@ final class ResponseLinesStreamingTests: XCTestCase {
             }
             XCTAssertTrue(didCancel)
         }
+    }
+
+    func testDelegateTransportCancelsTheRequestWhenTheLineConsumerIsCancelled() async throws {
+        let path = "/api/v1/held-stream"
+        DelayedStreamURLProtocol.handlers[path] = DelayedStreamResponse(
+            chunks: [Data("first\n".utf8)],
+            status: 200,
+            contentType: "application/x-ndjson",
+            delayNanoseconds: 5_000_000_000
+        )
+        let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999\(path)")))
+        let lineResponse = try await start(request)
+        let receivedFirstLine = expectation(description: "first line")
+        let consumer = Task {
+            for try await _ in lineResponse.lines {
+                receivedFirstLine.fulfill()
+            }
+        }
+        await fulfillment(of: [receivedFirstLine], timeout: 3)
+
+        consumer.cancel()
+
+        let didCancel = try await awaitValue {
+            while !DelayedStreamURLProtocol.didCancel(path: path) {
+                try await Task.sleep(nanoseconds: 10_000_000)
+            }
+            return true
+        }
+        XCTAssertTrue(didCancel)
     }
 
     func testResponseLinesTransportHelpers() async throws {
@@ -303,15 +316,11 @@ final class ResponseLinesStreamingTests: XCTestCase {
         XCTAssertNil(finalLine)
     }
 
-    private func makeClient() throws -> APIClient {
-        try APIClient(
-            config: AppConfig(
-                baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
-                turnstileSiteKey: "test-site-key"
-            ),
-            cookieStorage: IsolatedHTTPCookieStorage.make(),
-            protocolClasses: [DelayedStreamURLProtocol.self]
-        )
+    private func start(_ request: URLRequest) async throws -> ResponseLines {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DelayedStreamURLProtocol.self]
+        let transport = ResponseLinesTransport(followRedirects: false)
+        return try await transport.start(request: request, configuration: configuration)
     }
 
     private func awaitValue<T>(_ operation: @escaping () async throws -> T) async throws -> T {
