@@ -14,6 +14,9 @@ struct FreshAccountConfirmationView: View {
         ScrollView { content.padding(Spacing.lg) }
             .interactiveDismissDisabled(model.isWorking)
             .onDisappear { model.cancel() }
+            .emailCodeResendTicker(isCounting: model.resendSecondsRemaining > 0) {
+                model.refreshResendCountdown()
+            }
     }
 
     private var content: some View {
@@ -56,11 +59,17 @@ struct FreshAccountConfirmationView: View {
             Text(UiMessages.string(
                 .extractedMfaReauthDialogVerificationPanesWeLlSendAverificationCodeFc0ed3b9, locale: locale
             ))
+            if model.codeWasRecentlySent {
+                Text(UiMessages.string(.extractedEmailCodeResendRecentlySent, locale: locale))
+            }
             Button(UiMessages.string(
-                model.emailSent ? .extractedMfaReauthDialogVerificationPanesResend1f948437
-                    : .extractedMfaReauthDialogVerificationPanesSendCode66a5b409,
+                emailCodeSendMessage(
+                    secondsRemaining: model.resendSecondsRemaining,
+                    idle: model.emailSent ? .extractedMfaReauthDialogVerificationPanesResend1f948437
+                        : .extractedMfaReauthDialogVerificationPanesSendCode66a5b409
+                ),
                 locale: locale
-            )) { Task { await model.sendEmail() } }.disabled(model.isWorking)
+            )) { Task { await model.sendEmail() } }.disabled(!model.canSendEmail)
         } else if !model.usingEmail, model.methods?.hasTotp == true {
             Text(UiMessages.string(
                 .extractedMfaReauthDialogVerificationPanesEnterThe6DigitCodeFromA160dee6, locale: locale

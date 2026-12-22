@@ -45,14 +45,28 @@ public struct SignInService: Sendable {
     /// Step 1: request a one-time code sent to the user's email. Tries App Attest first when
     /// supported; falls back to `turnstileToken` when App Attest is unsupported, attestation/
     /// assertion fails, or the server rejects the bypass (e.g. disabled server-side).
-    public func requestEmailOTP(email: String, turnstileToken: String?, uiLocale: String? = nil) async throws {
+    @discardableResult
+    public func requestEmailOTP(
+        email: String,
+        turnstileToken: String?,
+        uiLocale: String? = nil
+    ) async throws -> EmailCodeSendResult {
+        try await EmailCodeSendResult.capturing {
+            try await sendEmailOTP(email: email, turnstileToken: turnstileToken, uiLocale: uiLocale)
+        }
+    }
+
+    private func sendEmailOTP(
+        email: String,
+        turnstileToken: String?,
+        uiLocale: String?
+    ) async throws -> NativeEmailTokenResponse {
         if let appAttestationService,
            let headers = try? await appAttestationService.assertionHeaders(actionTag: .authEmailAddressTokens) {
             do {
-                let _: EmptyResponse = try await client.send(
+                return try await client.send(
                     .requestNativeEmailOTP(email: email, uiLocale: uiLocale).withHeaders(headers)
                 )
-                return
             } catch let error as VouchaError where error.isRecoverableByTurnstileFallback {
                 if error.isAttestationKeyRejected {
                     appAttestationService.forgetCachedKey()
@@ -64,7 +78,7 @@ public struct SignInService: Sendable {
         guard let turnstileToken else {
             throw VouchaError.api(statusCode: 0, preconditionCode: VouchaError.turnstileTokenRequired)
         }
-        let _: EmptyResponse = try await client.send(
+        return try await client.send(
             .requestNativeEmailOTP(email: email, turnstileToken: turnstileToken, uiLocale: uiLocale)
         )
     }

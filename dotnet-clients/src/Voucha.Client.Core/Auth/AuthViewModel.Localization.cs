@@ -4,12 +4,17 @@ namespace Voucha.Client.Core.Auth;
 
 public sealed partial class AuthViewModel
 {
-  public void Dispose() => localeSubscription?.Dispose();
+  public void Dispose()
+  {
+    resend.Dispose();
+    localeSubscription?.Dispose();
+  }
 
   public void OnUiLocaleChanged()
   {
     OnPropertyChanged(nameof(SessionLabel));
     OnPropertyChanged(nameof(StatusMessage));
+    OnPropertyChanged(nameof(ResendEmailOtpLabel));
   }
 
   private void SetLocalizedStatusMessage(UiMessageKey key)

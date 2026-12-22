@@ -5,6 +5,7 @@ let nativeSessionFixtureEndpoints: [String: Endpoint] = nativeSessionBaseFixture
 
 private let nativeSessionBaseFixtureEndpoints: [String: Endpoint] = [
     "native.auth.email-address.tokens": .requestNativeEmailOTP(email: "fixture@example.test"),
+    "native.auth.email-address.tokens.recently-sent": .requestNativeEmailOTP(email: "fixture@example.test"),
     "native.auth.email-address.login.authenticated": .verifyNativeEmailOTP(
         email: "fixture@example.test", code: "ABCDEFGHJK"
     ),

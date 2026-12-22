@@ -12,6 +12,7 @@ let nativeReAuthFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.auth.re-auth.email.tokens") {
         try assertFixtureCoversDTO($0, as: NativeEmailTokenResponse.self)
     },
+    RegisteredFixture(id: "native.auth.re-auth.email.tokens.recently-sent", run: assertRecentlySentFixture),
     RegisteredFixture(id: "native.auth.re-auth.email.verification") {
         try assertFixtureCoversDTO($0, as: ReAuthTokenResponse.self)
     },

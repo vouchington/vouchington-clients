@@ -13,8 +13,9 @@
             <Button Text="{DynamicResource extracted.mfaReauthDialog.methodSelector.authenticatorApp_09a12ace}" IsVisible="{Binding CanTotp}" Clicked="OnTotpSelected" />
             <VerticalStackLayout IsVisible="{Binding IsEmailMode}">
                 <Label Text="{DynamicResource extracted.mfaReauthDialog.verificationPanes.weLlSendAVerificationCode_fc0ed3b9}" />
-                <Button Text="{DynamicResource extracted.mfaReauthDialog.verificationPanes.sendCode_66a5b409}" IsVisible="{Binding CanSendEmail}" Clicked="OnSendEmail" />
-                <Button Text="{DynamicResource extracted.mfaReauthDialog.verificationPanes.resend_1f948437}" IsVisible="{Binding HasSentEmail}" Clicked="OnSendEmail" />
+                <Button Text="{DynamicResource extracted.mfaReauthDialog.verificationPanes.sendCode_66a5b409}" IsVisible="{Binding CanSendEmail}" IsEnabled="{Binding CanRequestEmail}" Clicked="OnSendEmail" />
+                <Button Text="{Binding ResendEmailLabel}" IsVisible="{Binding HasSentEmail}" IsEnabled="{Binding CanRequestEmail}" Clicked="OnSendEmail" />
+                <Label Text="{Binding EmailNotice}" IsVisible="{Binding IsEmailRecentlySent}" Style="{StaticResource Body}" />
             </VerticalStackLayout>
             <Label Text="{DynamicResource extracted.mfaReauthDialog.verificationPanes.enterThe6DigitCodeFrom_a160dee6}" IsVisible="{Binding IsTotpMode}" />
             <Entry AutomationId="account-confirmation-code" IsVisible="{Binding HasCodeMethod}" Text="{Binding Code}" Keyboard="Text" Placeholder="{DynamicResource extracted.emailManager.verifyEmailForm.verificationCode_3ee75029}">

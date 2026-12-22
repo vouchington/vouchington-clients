@@ -2,6 +2,7 @@ using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Support;
@@ -97,6 +98,29 @@ public sealed class FreshAccountConfirmationPageTests
     Assert.True(model.IsEmailMode);
     Assert.Empty(entry.Text);
     Assert.Empty(service.Codes);
+  }
+
+  [Fact]
+  public async Task ResendButtonShowsTheServerCountdownAndIsDisabled()
+  {
+    Prepare();
+    var service = new FreshAccountProofServiceStub
+    {
+      EmailSend = () => Task.FromResult(new EmailCodeSendResult(TimeSpan.FromSeconds(25), RecentlySent: true)),
+    };
+    using var model = Model(service);
+    var page = new FreshAccountConfirmationPage(model);
+    await model.InitializeAsync();
+
+    page.GetVisualTreeDescendants().OfType<Button>().Single(button => button.Text ==
+        UiLocalization.English.Localize(UiMessageKey.ExtractedMfaReauthDialogVerificationPanesSendCode66a5b409))
+        .SendClicked();
+
+    var resend = page.GetVisualTreeDescendants().OfType<Button>().Single(button =>
+        button.Text?.StartsWith("Resend in ", StringComparison.Ordinal) == true);
+    Assert.False(resend.IsEnabled);
+    Assert.Contains(page.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == model.EmailNotice);
+    model.Cancel();
   }
 
   [Fact]
