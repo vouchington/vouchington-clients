@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.LandingPages;
+using Voucha.Client.Core.Support;
 using Xunit;
 
 using static Voucha.Client.Core.Tests.LandingPages.LandingPageAnalyticsPendingFixtures;
@@ -72,6 +73,49 @@ public sealed class LandingPageAnalyticsViewModelPendingTests
 
     Assert.Equal(1, service.AdminLandingPageAnalyticsFetchCount);
     Assert.False(viewModel.HasReadyAnalytics);
+  }
+
+  [Theory]
+  [InlineData("cancelled")]
+  [InlineData("failed")]
+  [InlineData("answered")]
+  public async Task ReappearingReplacesALoadThatClosingTheScreenCancelled(string firstEnds)
+  {
+    var first = new TaskCompletionSource<AdminLandingPageAnalyticsResponse>();
+    var service = Service(Ready());
+    service.AdminLandingPageAnalyticsFirstResponse = first.Task;
+    var viewModel = ViewModel(service, new RecordedDelays().WaitAsync);
+
+    var closed = LoadAsync(viewModel);
+    viewModel.StopAnalyticsPolling();
+    viewModel.ResumeAnalyticsPolling();
+    await LoadAsync(viewModel);
+    if (firstEnds == "cancelled") first.SetCanceled(TestContext.Current.CancellationToken);
+    else if (firstEnds == "failed") first.SetException(new HttpRequestException("late"));
+    else first.SetResult(new(service.DetailResponse.LandingPage, Pending().Analytics));
+    await closed;
+
+    Assert.Equal(2, service.AdminLandingPageAnalyticsFetchCount);
+    Assert.Equal(LoadState.Loaded, viewModel.State);
+    Assert.Equal(18, viewModel.Analytics?.TotalVisits);
+    Assert.Null(viewModel.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task AnOpenScreenDoesNotStartASecondLoad()
+  {
+    var first = new TaskCompletionSource<AdminLandingPageAnalyticsResponse>();
+    var service = Service(Ready());
+    service.AdminLandingPageAnalyticsFirstResponse = first.Task;
+    var viewModel = ViewModel(service, new RecordedDelays().WaitAsync);
+
+    var load = LoadAsync(viewModel);
+    await LoadAsync(viewModel);
+    first.SetResult(new(service.DetailResponse.LandingPage, Ready().Analytics));
+    await load;
+
+    Assert.Equal(1, service.AdminLandingPageAnalyticsFetchCount);
+    Assert.True(viewModel.HasReadyAnalytics);
   }
 
   private static RecordingLandingPagesService Service(params LandingPageAnalyticsResponse[] responses)

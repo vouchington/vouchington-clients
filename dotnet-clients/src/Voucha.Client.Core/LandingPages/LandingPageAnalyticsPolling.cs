@@ -21,6 +21,9 @@ internal sealed class LandingPageAnalyticsPolling(Func<TimeSpan, CancellationTok
   private CancellationTokenSource? source;
   private bool isScreenOpen = true;
 
+  /// <summary>A load began and nothing has cancelled it since.</summary>
+  public bool IsActive => source is { IsCancellationRequested: false };
+
   public CancellationToken Begin(CancellationToken cancellationToken)
   {
     Cancel();

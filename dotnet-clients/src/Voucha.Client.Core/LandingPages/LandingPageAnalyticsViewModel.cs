@@ -17,6 +17,7 @@ public sealed partial class LandingPageAnalyticsViewModel :
   private readonly IUiLocalization localization;
   private readonly IDisposable? localeSubscription;
   private readonly LandingPageAnalyticsPolling polling;
+  private int loadGeneration;
 
   public LandingPageAnalyticsViewModel(
       ILandingPagesService service,
@@ -93,7 +94,9 @@ public sealed partial class LandingPageAnalyticsViewModel :
 
   public async Task LoadAsync(string username, string slug, CancellationToken cancellationToken = default)
   {
-    if (IsLoading) return;
+    // A load that closing the screen cancelled must not block the one that reappearing starts.
+    if (IsLoading && polling.IsActive) return;
+    var generation = ++loadGeneration;
     cancellationToken = polling.Begin(cancellationToken);
     SetProgress(LandingPageAnalyticsProgress.Idle);
     State = LoadState.Loading;
@@ -104,6 +107,7 @@ public sealed partial class LandingPageAnalyticsViewModel :
     try
     {
       var response = await service.FetchAdminLandingPageAnalyticsAsync(username, slug, cancellationToken).ConfigureAwait(true);
+      if (generation != loadGeneration) return;
       LandingPage = response.LandingPage;
       Analytics = response.Analytics;
       State = LoadState.Loaded;
@@ -114,10 +118,11 @@ public sealed partial class LandingPageAnalyticsViewModel :
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (generation == loadGeneration) State = LoadState.Idle;
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
+      if (generation != loadGeneration) return;
       ErrorMessage = ex.Message;
       State = LoadState.Error;
     }
