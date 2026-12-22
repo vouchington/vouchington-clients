@@ -49,17 +49,35 @@ public sealed class CommunityRuleActionTests
   }
 
   [Fact]
-  public async Task SavedActionStaysOnTheRuleWhenTheRefreshAfterItFails()
+  public async Task SavedActionIsNotPendingOrResentAfterItsRefreshFails()
   {
     var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
     using var owned = model;
+    var changedElsewhere = model.AgentPrompts[0] with { AutomodAction = "review_queue" };
+    var pick = new CommunityRuleActionPick();
+    void ShowRule() => pick.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.AutomodAction);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    pick.Pick("unpublish");
     service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
         new HttpRequestException("offline"));
 
-    Assert.False(await model.UpdateAgentPromptAsync("prompt-1", null, "unpublish", Token));
+    Assert.False(await model.UpdateAgentPromptAsync("prompt-1", null, pick.Picked, Token));
 
-    Assert.Single(requests);
-    Assert.Equal("unpublish", Assert.Single(model.AgentPrompts).AutomodAction);
+    Assert.True(model.HasError);
+    Assert.Equal("unpublish", pick.Shown);
+    Assert.Null(pick.Picked);
+
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
+    await model.LoadAgentPromptsAsync(Token);
+    Assert.Equal("review_queue", pick.Shown);
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", pick.Picked, Token));
+
+    Assert.Equal(["{\"automod_action\":\"unpublish\"}", "{\"prompt\":\"Rewritten rule\"}"], requests);
   }
 
   [Fact]

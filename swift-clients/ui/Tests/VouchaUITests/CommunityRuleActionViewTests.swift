@@ -56,7 +56,21 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNotNil(parent.agentPromptWorkspace.refreshError)
         XCTAssertNil(parent.agentPromptWorkspace.editedAction)
         XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .unpublish)
-        XCTAssertNil(parent.agentPromptEdit("prompt-1", text: "New text")?.automodAction)
+
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("web.communities.agent-prompts.default")
+        ) as? [String: Any])
+        var rules = try XCTUnwrap(page["community_agent_prompts"] as? [[String: Any]])
+        rules[0]["automod_action"] = "review_queue"
+        rules[0]["can_edit_text"] = true
+        page["community_agent_prompts"] = rules
+        CannedFeedURLProtocol.handlers[rulesPath] = try (JSONSerialization.data(withJSONObject: page), 200)
+        await parent.agentPromptWorkspace.reload()
+
+        XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .reviewQueue)
+        let edit = try XCTUnwrap(parent.agentPromptEdit("prompt-1", text: "New text"))
+        XCTAssertNil(edit.automodAction)
+        XCTAssertEqual(edit.prompt, "New text")
     }
 
     func testUnknownRuleActionIsListedByItsRawValueAndNotSentBack() async throws {
