@@ -31,10 +31,6 @@ public final class NotificationsListViewModel {
         pagination.isLoading
     }
 
-    public var canAutomaticallyLoad: Bool {
-        pagination.canAutomaticallyLoad
-    }
-
     public var hasPaginationError: Bool {
         pagination.lastError != nil
     }

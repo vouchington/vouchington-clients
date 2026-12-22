@@ -24,7 +24,7 @@ extension NativeRouteDestinationSurface {
     @ViewBuilder
     var messagesDestinationContent: some View {
         if isModmailMessagesRoute {
-            NativeListSurface(viewModel: viewModel)
+            NativeListSurface(viewModel: viewModel, onNavigateToTargetPath: onNavigateToTargetPath)
         } else if isSignedIn, let client = viewModel.client {
             DirectMessagesSurface(
                 client: client,

@@ -406,9 +406,9 @@ final class NativeCommentThreadComponentTests: XCTestCase {
         XCTAssertTrue(isError(viewModel.threadState))
         XCTAssertTrue(isError(viewModel.ancestorState))
         XCTAssertTrue(isError(viewModel.focusedState))
-        viewModel.setSort(.new)
+        viewModel.sort = .new
         XCTAssertEqual(viewModel.sort, .new)
-        viewModel.setSort(.best)
+        viewModel.sort = .best
         XCTAssertEqual(viewModel.sort, .best)
         await viewModel.toggleCollapse(commentId: "comment-a")
         XCTAssertTrue(viewModel.collapsedCommentIds.isEmpty)

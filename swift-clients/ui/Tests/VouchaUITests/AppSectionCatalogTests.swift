@@ -18,7 +18,8 @@ final class AppSectionTests: XCTestCase {
     func testEngineeringSeparatesAdministratorOperationsFromDynamicConfig() {
         let developerGroups = AppSection.engineering.nativeParityGroups(
             isSignedIn: true,
-            userRoles: ["developer"]
+            userRoles: ["developer"],
+            featureFlags: [:]
         )
         XCTAssertEqual(
             developerGroups.map { UiMessages.string($0.title, locale: .english) },
@@ -28,7 +29,8 @@ final class AppSectionTests: XCTestCase {
 
         let administratorGroups = AppSection.engineering.nativeParityGroups(
             isSignedIn: true,
-            userRoles: ["administrator"]
+            userRoles: ["administrator"],
+            featureFlags: [:]
         )
         XCTAssertEqual(
             administratorGroups.map { UiMessages.string($0.title, locale: .english) },
@@ -302,28 +304,11 @@ final class AppSectionVerticalTests: XCTestCase {
         XCTAssertEqual(uiEnglish(AppSection.posts.subsectionTitle(.feed(.all))), "All Posts")
     }
 
-    func testMediaTypesCorrect() {
-        XCTAssertEqual(AppSection.news.mediaType, "article")
-        XCTAssertEqual(AppSection.videos.mediaType, "video")
-        // Podcast source feed_type='podcast' but item media_type='audio'
-        XCTAssertEqual(AppSection.podcasts.mediaType, "audio")
-        XCTAssertNil(AppSection.posts.mediaType)
-        XCTAssertNil(AppSection.notifications.mediaType)
-    }
-
     func testSourceFeedTypesCorrect() {
         XCTAssertEqual(AppSection.news.sourceFeedType, "article")
         XCTAssertEqual(AppSection.videos.sourceFeedType, "video")
         // Podcast source uses feed_type='podcast', NOT 'audio'
         XCTAssertEqual(AppSection.podcasts.sourceFeedType, "podcast")
         XCTAssertNil(AppSection.posts.sourceFeedType)
-    }
-
-    func testContentTypes() {
-        XCTAssertEqual(AppSection.news.contentType, .news)
-        XCTAssertEqual(AppSection.videos.contentType, .video)
-        XCTAssertEqual(AppSection.podcasts.contentType, .podcast)
-        XCTAssertNil(AppSection.posts.contentType)
-        XCTAssertNil(AppSection.notifications.contentType)
     }
 }

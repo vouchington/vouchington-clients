@@ -118,28 +118,6 @@ final class EmailOTPViewModelTests: XCTestCase {
             XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [path])
         }
     }
-
-    func testDefaultUiLocaleUsesPreferredUiLanguageRegionTags() {
-        XCTAssertEqual(EmailOTPViewModel.defaultUiLocale(preferredLanguages: ["pt-BR"]), "pt")
-    }
-
-    func testNormalizeUiLocalePreservesSupportedRegionalTagsBeforeBaseFallback() {
-        // Covers the full-tag branch before the production catalog adds regional locales.
-        let supportedLocales: Set = ["pt", "pt-br"]
-
-        XCTAssertEqual(
-            EmailOTPViewModel.normalizeUiLocale("pt-BR", supportedUiLocales: supportedLocales),
-            "pt-br"
-        )
-    }
-
-    func testNormalizeUiLocaleNormalizesUnderscoresAndWhitespace() {
-        XCTAssertEqual(EmailOTPViewModel.normalizeUiLocale("  fr_CA  "), "fr")
-    }
-
-    func testDefaultUiLocaleFallsThroughUnsupportedPreferredLanguages() {
-        XCTAssertEqual(EmailOTPViewModel.defaultUiLocale(preferredLanguages: ["de-DE", "fr-FR"]), "fr")
-    }
 }
 
 private final class EmailOTPFailingURLProtocol: URLProtocol {

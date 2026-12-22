@@ -45,7 +45,7 @@ final class NativeRouteCatalogTests: XCTestCase {
             switch checker.resolution(for: entry.representativePath) {
             case let .excluded(family, reason, pattern):
                 XCTAssertEqual(family, entry.auditFamily)
-                XCTAssertEqual(reason, entry.exclusionReason)
+                XCTAssertEqual(reason, entry.exclusionAuditMetadata?.reason)
                 XCTAssertFalse(pattern.isEmpty)
             default:
                 XCTFail("Expected excluded resolution for \(entry.auditFamily)")
@@ -275,12 +275,12 @@ final class NativeRouteCatalogTests: XCTestCase {
     func testCatalogEntryAccessorsAndMisses() throws {
         let included = try XCTUnwrap(NativeRouteCatalog.includedEntries.first)
         XCTAssertNotNil(included.destinationIdentifier)
-        XCTAssertNil(included.exclusionReason)
-        XCTAssertFalse(included.matches("/definitely-not-a-native-route"))
+        XCTAssertNil(included.exclusionAuditMetadata)
+        XCTAssertNil(included.match("/definitely-not-a-native-route"))
 
         let excluded = try XCTUnwrap(NativeRouteCatalog.excludedEntries.first)
         XCTAssertNil(excluded.destinationIdentifier)
-        XCTAssertNotNil(excluded.exclusionReason)
-        XCTAssertNil(NativeRouteCatalog.matchingEntry(for: "/definitely-not-a-native-route"))
+        XCTAssertNotNil(excluded.exclusionAuditMetadata?.reason)
+        XCTAssertNil(NativeRouteCatalog.matchingRoute(for: "/definitely-not-a-native-route"))
     }
 }

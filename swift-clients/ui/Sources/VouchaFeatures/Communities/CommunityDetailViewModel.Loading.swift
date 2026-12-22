@@ -108,6 +108,7 @@ private extension CommunityDetailViewModel {
         modmailPaginationError = nil
         modmailEndCursor = nil
         modmailRowIds = []
+        modmailThreadHeader = nil
         modmailThreadPagination.reset()
         rowPagination.reset()
         automodPagination.reset()

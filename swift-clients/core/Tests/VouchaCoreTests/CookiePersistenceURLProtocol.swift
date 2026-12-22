@@ -27,11 +27,10 @@ final class CookiePersistenceURLProtocol: URLProtocol {
         case "/api/v1/session":
             #"{"session":{"dt":"device-token","st":"session-token","dte":3600,"ste":3600,"secure":false,"did":"device","sid":"session","uid":"user","session":{"client":"web","did":"device","sid":"session","rca":1,"sca":1,"rol":[],"uid":"user"}}}"#
         case "/raw": "raw bytes"
-        case "/lines": "first\nsecond\n"
         default: "{}"
         }
         var headers = ["Content-Type": "application/json"]
-        if ["/raw", "/lines", "/hold", "/error", "/not-modified"].contains(path) {
+        if ["/raw", "/error", "/not-modified"].contains(path) {
             headers["Set-Cookie"] = "response_cookie=\(path.dropFirst()); Path=/"
         }
         guard let response = HTTPURLResponse(
@@ -40,7 +39,7 @@ final class CookiePersistenceURLProtocol: URLProtocol {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         guard !stopped else { return }
         client?.urlProtocol(self, didLoad: Data(body.utf8))
-        guard !stopped, path != "/hold" else { return }
+        guard !stopped else { return }
         client?.urlProtocolDidFinishLoading(self)
     }
 

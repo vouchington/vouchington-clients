@@ -31,16 +31,7 @@ final class ModerationAppealsViewModel {
         set { appealPagination.replaceItems(newValue) }
     }
 
-    var hasMore: Bool {
-        get { summaryPagination.hasMore }
-        set { summaryPagination.restoreContinuation(endCursor: summaryPagination.endCursor, hasMore: newValue) }
-    }
-
     var isLoading = false
-    var isLoadingMore: Bool {
-        summaryPagination.isLoading && summaryPagination.hasLoadedPage
-    }
-
     var mutatingAppealId: String?
     var mutationAdmissionToken: UUID?
     var errorMessage: UiVerbatimText?

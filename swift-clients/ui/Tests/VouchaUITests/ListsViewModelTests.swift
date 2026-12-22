@@ -399,7 +399,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         } else {
             XCTFail("Expected item load error")
         }
-        XCTAssertFalse(itemErrorViewModel.isLoading)
+        XCTAssertFalse(itemErrorViewModel.itemPagination.isLoading)
     }
 
     func testDecodingFailuresSetFallbackErrorStates() async throws {

@@ -37,7 +37,7 @@ final class SettingsLocalLLMEndpointMutationTests: NativeRouteSurfaceViewModelTe
         let saved = store.load()
         XCTAssertEqual(saved.selectedEndpointID, inactiveID)
         XCTAssertEqual(saved.selectedProviderID, "openai_compatible:\(inactiveID.uuidString.lowercased())")
-        XCTAssertEqual(viewModel.localLLMSelectedEndpointID, inactiveID)
+        XCTAssertEqual(viewModel.localLLMConfiguration.selectedEndpointID, inactiveID)
     }
 
     func testSelectLocalLLMEndpointRejectsActivationWhenGloballyDisabled() async throws {

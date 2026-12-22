@@ -160,52 +160,6 @@ final class APIClientCookiePersistenceTests: XCTestCase {
         XCTAssertGreaterThan(recorder.snapshots.count, afterRaw)
     }
 
-    func testResponseLinesPersistsHeaderCookiesOnceWithoutCompletionRewrite() async throws {
-        let (client, recorder) = try makeClient()
-        let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/lines")))
-        let response = try await client.responseLines(for: request)
-        XCTAssertFalse(recorder.snapshots.isEmpty)
-        var lines: [String] = []
-        for try await line in response.lines {
-            lines.append(line)
-        }
-
-        XCTAssertEqual(lines, ["first", "second"])
-        XCTAssertEqual(recorder.snapshots.count, 1)
-    }
-
-    func testDelegateResponseLinesPersistsHeaderCookiesOnceWithoutCompletionRewrite() async throws {
-        let (client, recorder) = try makeClient()
-        let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/lines")))
-        let response = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
-        XCTAssertFalse(recorder.snapshots.isEmpty)
-        var lines: [String] = []
-        for try await line in response.lines {
-            lines.append(line)
-        }
-
-        XCTAssertEqual(lines, ["first", "second"])
-        XCTAssertEqual(recorder.snapshots.count, 1)
-    }
-
-    func testCancelledDelegateStreamDoesNotRewriteItsPersistedHeaderCookies() async throws {
-        let (client, recorder) = try makeClient()
-        let request = try URLRequest(url: XCTUnwrap(URL(string: "http://localhost:2999/hold")))
-        let response = try await client.responseLinesUsingURLSessionDataDelegate(for: request)
-        let consumer = Task {
-            for try await line in response.lines {
-                XCTAssertEqual(line, "first")
-            }
-        }
-        let beforeCancellation = recorder.snapshots.count
-
-        consumer.cancel()
-        _ = await consumer.result
-
-        XCTAssertEqual(recorder.snapshots.count, beforeCancellation)
-        XCTAssertEqual(beforeCancellation, 1)
-    }
-
     #if canImport(Darwin)
         func testDownloadSnapshotsBeforeReturningItsOwnedFile() async throws {
             let (client, recorder) = try makeClient()

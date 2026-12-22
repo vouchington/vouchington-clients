@@ -15,6 +15,7 @@ public sealed partial class CommunityDetailViewModel
     OnPropertyChanged(nameof(Applications));
     OnPropertyChanged(nameof(Invites));
     OnPropertyChanged(nameof(Moderation));
+    OnPropertyChanged(nameof(ModmailThreadHeader));
     OnPropertyChanged(nameof(AutomodFlagError));
     OnPropertyChanged(nameof(AutomodFlagNotice));
     NotifyAgentPromptCreation();

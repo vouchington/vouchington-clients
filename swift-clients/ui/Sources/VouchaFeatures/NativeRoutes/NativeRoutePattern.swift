@@ -11,10 +11,6 @@ public struct NativeRoutePattern: Hashable, Sendable, ExpressibleByStringLiteral
         template = value
     }
 
-    public func matches(_ webPath: String) -> Bool {
-        match(webPath) != nil
-    }
-
     public func match(_ webPath: String) -> NativeRouteMatch? {
         let normalizedTemplate = normalizeNativeRoutePath(template)
         let normalizedPath = normalizeNativeRoutePath(webPath)

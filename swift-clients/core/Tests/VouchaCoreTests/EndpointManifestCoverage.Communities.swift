@@ -90,6 +90,15 @@ extension EndpointManifestCoverage {
                 limit: 25
             )
         },
+        ManifestRegisteredEndpoint(id: "web.communities.modmail.names") {
+            Endpoint.communityModmail(idOrSlug: "test-community")
+        },
+        ManifestRegisteredEndpoint(id: "web.communities.modmail-thread.default") {
+            Endpoint.communityModmailThread(
+                idOrSlug: "test-community",
+                conversationId: "00000000-0000-7000-8000-000000000501"
+            )
+        },
         ManifestRegisteredEndpoint(id: "web.communities.modmail-messages.default") {
             Endpoint.communityModmailMessages(
                 idOrSlug: "test-community",

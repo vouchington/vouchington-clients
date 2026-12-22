@@ -29,10 +29,6 @@ public final class RSSFeedListViewModel {
         pagination.lastError != nil
     }
 
-    public var canAutomaticallyLoad: Bool {
-        pagination.canAutomaticallyLoad
-    }
-
     public internal(set) var myVotesByItemId: [String: ElectionVoteChoice] = [:]
     public internal(set) var savedItemIds: Set<String> = []
     public internal(set) var hiddenItemIds: Set<String> = []

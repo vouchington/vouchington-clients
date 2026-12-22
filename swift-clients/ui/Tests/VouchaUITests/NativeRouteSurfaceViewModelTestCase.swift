@@ -8,13 +8,15 @@ func verbatimRow(
     icon: String,
     title: String,
     detail: String,
-    externalURL: URL? = nil
+    externalURL: URL? = nil,
+    targetPath: String? = nil
 ) -> NativeRouteDestinationRow {
     NativeRouteDestinationRow(
         icon: icon,
         title: .verbatim(title),
         detail: .verbatim(detail),
-        externalURL: externalURL
+        externalURL: externalURL,
+        targetPath: targetPath
     )
 }
 

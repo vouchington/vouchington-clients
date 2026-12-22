@@ -169,16 +169,6 @@ public final class ListsViewModel {
 }
 
 extension ListsViewModel {
-    public var isLoading: Bool {
-        if case .loading = state {
-            return true
-        }
-        if case .loading = itemState {
-            return true
-        }
-        return false
-    }
-
     func restoreReloadSnapshot(
         lists: [UserList],
         items: [ListItem],

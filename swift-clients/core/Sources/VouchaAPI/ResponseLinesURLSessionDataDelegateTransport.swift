@@ -108,16 +108,16 @@ final class ResponseLinesTransport: NSObject, URLSessionDataDelegate, @unchecked
             let response = try await waitForResponse()
             if let http = response as? HTTPURLResponse, !(200 ... 299).contains(http.statusCode) {
                 do {
-                    let body = try await waitForBufferedBody()
+                    _ = try await waitForBufferedBody()
                     cleanup()
-                    return ResponseLines(lines: makeLineStream(from: Data()), response: response, body: body)
+                    return ResponseLines(lines: makeLineStream(from: Data()), response: response)
                 } catch {
                     cleanup()
                     throw mapError(error)
                 }
             }
 
-            return ResponseLines(lines: lines, response: response, body: Data())
+            return ResponseLines(lines: lines, response: response)
         } onCancel: {
             cancel()
         }

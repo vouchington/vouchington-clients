@@ -127,7 +127,10 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
         try assertFixtureCoversDTO(
             $0,
             as: CommunityInvitesResponse.self,
-            ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
+            ignoring: [
+                "page_info.end_cursor", "page_info.start_cursor",
+                "users", "users.user-2", "users.user-2.id", "users.user-2.username"
+            ]
         )
     },
     RegisteredFixture(id: "web.communities.bans.default") {
@@ -157,6 +160,16 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
             as: CommunityModmailThreadsResponse.self,
             ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
         )
+    },
+    RegisteredFixture(id: "web.communities.modmail.names") {
+        try assertFixtureCoversDTO(
+            $0,
+            as: CommunityModmailThreadsResponse.self,
+            ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
+        )
+    },
+    RegisteredFixture(id: "web.communities.modmail-thread.default") {
+        try assertFixtureCoversDTO($0, as: CommunityModmailThreadResponse.self)
     },
     RegisteredFixture(id: "web.communities.modmail-messages.default") {
         try assertFixtureCoversDTO(

@@ -111,6 +111,10 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             "test-community",
             "eyJ0aW1lc3RhbXAiOiIyMDI2LTA3LTAxVDEyOjAwOjAwLjAwMDAwMFoiLCJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDUwMSJ9",
             25),
+        ["web.communities.modmail.names"] = VouchaApiEndpoints.CommunityModmail("test-community"),
+        ["web.communities.modmail-thread.default"] = VouchaApiEndpoints.CommunityModmailThread(
+            "test-community",
+            "00000000-0000-7000-8000-000000000501"),
         ["web.communities.modmail-messages.default"] = VouchaApiEndpoints.CommunityModmailMessages(
             "test-community",
             "00000000-0000-7000-8000-000000000501"),

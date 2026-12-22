@@ -4,10 +4,6 @@ import VouchaCore
 import VouchaModels
 
 public extension NotificationSettingsViewModel {
-    var isPending: Bool {
-        !pendingFields.isEmpty
-    }
-
     func isPending(_ field: NotificationPreferenceField) -> Bool {
         pendingFields.contains(field)
     }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
@@ -6,6 +7,18 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
+  private CommunityModmailThreadHeader? modmailThreadHeader;
+
+  /// <summary>Null until a thread's header loads, and when it cannot be loaded.</summary>
+  public CommunityModmailThreadHeader? ModmailThreadHeader
+  {
+    get => modmailThreadHeader;
+    private set => SetProperty(ref modmailThreadHeader, value);
+  }
+
+  /// <summary>True on /messages/modmail/, where anyone but the thread's subject is staff.</summary>
+  public bool IsMemberModmailRoute { get; set; }
+
   public async Task LoadModmailThreadSurfaceAsync(
       string idOrSlug,
       string threadId,
@@ -33,6 +46,7 @@ public sealed partial class CommunityDetailViewModel
               UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModmail),
               UiText.Verbatim(message.BodyText)))
           .ToArray();
+      await LoadModmailThreadHeaderAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {
@@ -41,6 +55,48 @@ public sealed partial class CommunityDetailViewModel
     catch (Exception ex) when (HandleLoadException(ex))
     {
     }
+  }
+
+  private async Task LoadModmailThreadHeaderAsync(
+      string idOrSlug,
+      string threadId,
+      CancellationToken cancellationToken)
+  {
+    var revision = Volatile.Read(ref communityListRevision);
+    try
+    {
+      var thread = await service.FetchModmailThreadAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
+      if (thread is null || revision != Volatile.Read(ref communityListRevision)) return;
+      var viewerId = sessionStore?.Current.Identity?.Id;
+      var isModerator = IsMemberModmailRoute
+          ? viewerId is not null && viewerId != thread.SubjectUserId
+          : CanViewRawModerationAnalytics;
+      ModmailThreadHeader = CommunityModmailNames.Header(thread, isModerator);
+    }
+    // The messages stay on screen when only the header fails.
+    catch (Exception ex) when (ex is HttpRequestException or JsonException or NotSupportedException ||
+        (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+    {
+    }
+  }
+
+  private CommunitySummaryRow ModmailThreadRow(CommunityModmailThread thread)
+  {
+    var subject = CommunityModmailNames.InboxSubject(thread);
+    return Summary(
+        thread.Id,
+        subject.Text,
+        UiText.Localized(thread.ResolvedAt is null
+            ? UiMessageKey.NativeSwiftRebasedRouteSurfacesOpen
+            : UiMessageKey.NativeSwiftModerationAppealsResolved)) with
+    {
+      Modmail = new(
+          subject.ProfilePath,
+          CommunityModmailNames.InboxAssignee(thread),
+          $"/communities/{communityIdOrSlug}/modmail/{thread.Id}",
+          UiText.Localized(UiMessageKey.NativeSwiftRebasedRouteSurfacesThread, ("id", UiText.ProtocolValue(thread.Id))),
+          UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesThread, ("id", thread.Id))),
+    };
   }
 
   private async Task<bool> TryLoadRouteSpecificModerationSurfaceAsync(CancellationToken cancellationToken)
@@ -79,22 +135,7 @@ public sealed partial class CommunityDetailViewModel
           var response = await service.FetchModmailAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
           modmailThreadSurfaceId = null;
           communityListEndCursor = response.PageInfo.EndCursor;
-          Moderation = response.Results
-              .Select(thread =>
-              {
-                var status = thread.ResolvedAt is null ? "open" : "resolved";
-                var detail = thread.SubjectUserId ?? thread.AssignedModId;
-                return Summary(
-                    thread.Id,
-                    UiText.Localized(
-                        UiMessageKey.NativeDotnetCsharpCommunitiesThread,
-                        ("id", thread.Id)),
-                    UiText.Verbatim(status),
-                    detail is null
-                        ? UiText.Verbatim(localization.FormatDateTime(thread.UpdatedAt, TimeZoneInfo.Local))
-                        : UiText.Verbatim(detail));
-              })
-              .ToArray();
+          Moderation = response.Results.Select(ModmailThreadRow).ToArray();
           return true;
         }
       default:

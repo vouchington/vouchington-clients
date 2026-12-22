@@ -37,10 +37,6 @@ public struct NativeRouteCatalogEntry: Hashable, Sendable {
         return destination
     }
 
-    public var exclusionReason: String? {
-        exclusionAuditMetadata?.reason
-    }
-
     public var exclusionAuditMetadata: NativeRouteExclusionAuditMetadata? {
         guard case let .excluded(metadata) = kind else { return nil }
         return metadata
@@ -60,10 +56,6 @@ public struct NativeRouteCatalogEntry: Hashable, Sendable {
     public var presentationFamilyText: UiVerbatimText? {
         guard case let .included(destination) = kind else { return nil }
         return destination.catalogFamilyText
-    }
-
-    public func matches(_ webPath: String) -> Bool {
-        patterns.contains { $0.matches(webPath) }
     }
 
     public func match(_ webPath: String) -> NativeRouteMatch? {
@@ -128,10 +120,6 @@ public enum NativeRouteCatalog {
                 false
             }
         }
-    }
-
-    public static func matchingEntry(for webPath: String) -> NativeRouteCatalogEntry? {
-        entries.first { $0.matches(webPath) }
     }
 
     public static func matchingRoute(

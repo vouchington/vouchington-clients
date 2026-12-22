@@ -98,10 +98,6 @@ public final class ModerationReportsViewModel {
         sort = viewerTier.isStaff ? .severity : .createdAtDesc
     }
 
-    public var isReadOnly: Bool {
-        !viewerTier.isStaff
-    }
-
     public var canLoadMore: Bool {
         hasNextPage && endCursor != nil && !isLoadingMore && !isQueueActionInProgress
     }

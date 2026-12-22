@@ -117,8 +117,6 @@ struct NativeListSurface: View {
 }
 
 struct NativeSettingsSurface: View {
-    @Environment(\.locale)
-    var nativeUiLocale
     @Environment(UiLocaleController.self)
     private var uiLocaleController
     @State

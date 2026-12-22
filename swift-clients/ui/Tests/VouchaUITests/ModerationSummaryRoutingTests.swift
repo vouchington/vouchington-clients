@@ -24,7 +24,7 @@ final class ModerationSummaryRoutingTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.summaryPagination.items.map(\.id), (0 ..< 6).map { "appeal-\($0)" })
         XCTAssertNil(viewModel.errorMessage)
         XCTAssertNil(viewModel.loadMoreErrorMessage)
-        XCTAssertFalse(viewModel.hasMore)
+        XCTAssertFalse(viewModel.summaryPagination.hasMore)
         for index in 0 ..< 6 {
             XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/appeals/appeal-\(index)"), 0)
         }

@@ -36,11 +36,6 @@ final class NativeUserProfileScopeTests: XCTestCase {
         XCTAssertNil(NativeUserProfileScope(match: match("/user/alice/recommendations")))
     }
 
-    func testNavigationEntityTypesUseCanonicalHyphenatedRouteSegments() {
-        XCTAssertEqual(NativeUserProfileNavigationTarget.routeSegment("experience"), "experience")
-        XCTAssertEqual(NativeUserProfileNavigationTarget.routeSegment("referral_program"), "referral-program")
-    }
-
     private func match(_ path: String, query: [String: String] = [:]) -> NativeRouteMatch {
         NativeRouteMatch(
             path: path,

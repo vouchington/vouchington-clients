@@ -141,29 +141,7 @@ public final class EmailOTPViewModel {
         didSucceed = true
     }
 
-    static func defaultUiLocale(preferredLanguages: [String] = Locale.preferredLanguages) -> String? {
-        UiLocaleResolver.resolve(savedUiLocale: nil, preferredLanguages: preferredLanguages).rawValue
-    }
-
     private var localizedVerificationRequired: UiVerbatimText {
         .message(.nativeAuthVerificationTokenRequired)
-    }
-
-    static func normalizeUiLocale(_ tag: String) -> String? {
-        UiLocale.normalized(tag)?.rawValue
-    }
-
-    static func normalizeUiLocale(_ tag: String, supportedUiLocales: Set<String>) -> String? {
-        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "_", with: "-")
-            .lowercased()
-        guard !normalized.isEmpty else { return nil }
-        if supportedUiLocales.contains(normalized) {
-            return normalized
-        }
-        guard let base = normalized.split(separator: "-").first.map(String.init), !base.isEmpty else {
-            return nil
-        }
-        return supportedUiLocales.contains(base) ? base : nil
     }
 }
