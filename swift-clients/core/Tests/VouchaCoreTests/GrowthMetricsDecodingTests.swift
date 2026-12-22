@@ -21,7 +21,6 @@ final class GrowthMetricsDecodingTests: XCTestCase {
             metrics.revenue.mrrByCurrency.first,
             try ScaledMoneyAggregate(amount: "2850000000", currency: "usd")
         )
-        XCTAssertEqual(metrics.infrastructure.queueThroughput, 14_200)
     }
 
     func testGrowthMetricsEndpointUsesRangeQuery() {

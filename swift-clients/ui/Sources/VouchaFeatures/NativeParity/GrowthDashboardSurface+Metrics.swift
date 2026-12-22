@@ -11,7 +11,6 @@ extension GrowthDashboardSurface {
             engagementMetrics(metrics)
             networkMetrics(metrics)
             revenueMetrics(metrics)
-            infrastructureMetrics(metrics)
         }
     }
 
@@ -116,16 +115,6 @@ extension GrowthDashboardSurface {
                 appText(.nativeDotnetGrowthTopicCoverage),
                 percent(metrics.networkEffects.topicCoverageRate),
                 appText(.nativeDotnetGrowthCoveredTopics)
-            ),
-            .init(
-                appText(.nativeDotnetGrowthLandingPageVisits),
-                count(metrics.networkEffects.landingPageVisits),
-                appText(.nativeDotnetGrowthProfileReach)
-            ),
-            .init(
-                appText(.nativeDotnetGrowthSignupVisit),
-                percent(metrics.networkEffects.signupVisitRatio),
-                appText(.nativeDotnetGrowthVisitConversion)
             )
         ])
     }
@@ -154,30 +143,4 @@ extension GrowthDashboardSurface {
             )
         ])
     }
-
-    private func infrastructureMetrics(_ metrics: GrowthMetrics) -> some View {
-        GrowthMetricSection(title: appText(.nativeDotnetGrowthInfrastructure), rows: [
-            .init(
-                appText(.nativeDotnetGrowthCrawlerSuccess),
-                percent(metrics.infrastructure.crawlerSuccessRate),
-                appText(.nativeDotnetGrowthFeedCrawlerSuccess)
-            ),
-            .init(
-                appText(.nativeDotnetGrowthQueueThroughput),
-                count(metrics.infrastructure.queueThroughput),
-                appText(.nativeDotnetGrowthJobsProcessed)
-            ),
-            .init(
-                appText(.nativeDotnetGrowthCacheHitRate),
-                percent(metrics.infrastructure.cacheHitRate),
-                appText(.nativeDotnetGrowthCacheEfficiency)
-            ),
-            .init(
-                appText(.nativeDotnetGrowthAiTokenUsage),
-                count(metrics.infrastructure.aiTokenUsage),
-                appText(.nativeDotnetGrowthModelTokens)
-            )
-        ])
-    }
-
 }
