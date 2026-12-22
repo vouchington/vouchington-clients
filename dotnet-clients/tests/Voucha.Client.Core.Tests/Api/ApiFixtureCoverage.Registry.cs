@@ -265,6 +265,7 @@ internal static partial class ApiFixtureCoverage
     ["native.landing-pages.default"] = typeof(LandingPagesResponse),
     ["native.landing-page-detail.default"] = typeof(LandingPageDetailResponse),
     ["native.landing-page-analytics.default"] = typeof(LandingPageAnalyticsResponse),
+    ["native.landing-page-analytics.pending"] = typeof(LandingPageAnalyticsResponse),
     ["native.admin-user-landing-pages.default"] = typeof(LandingPagesResponse),
     ["native.admin-landing-page-analytics.default"] = typeof(AdminLandingPageAnalyticsResponse),
     ["native.landing-page-candidates.default"] = typeof(LandingPageCandidatesResponse),

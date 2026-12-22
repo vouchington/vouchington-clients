@@ -19,7 +19,14 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    viewModel.ResumeAnalyticsPolling();
     await PageLoadGuard.RunAsync(() => LoadForAppearanceAsync()).ConfigureAwait(true);
+  }
+
+  protected override void OnDisappearing()
+  {
+    viewModel.StopAnalyticsPolling();
+    base.OnDisappearing();
   }
 
   public async Task LoadForAppearanceAsync(CancellationToken cancellationToken = default)
@@ -46,6 +53,9 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
       await viewModel.LoadSelectedAnalyticsAsync().ConfigureAwait(true);
     }
   }
+
+  private async void OnReloadAnalyticsClicked(object? sender, EventArgs e) =>
+      await viewModel.LoadSelectedAnalyticsAsync().ConfigureAwait(true);
 
   private async void OnCreateClicked(object? sender, EventArgs e)
   {

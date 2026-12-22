@@ -29,8 +29,10 @@ public sealed partial class LandingPagesViewModel :
       IUiLocaleController? localeController = null,
       bool canViewAnalytics = true,
       Func<CancellationToken, Task<MembershipResponse>>? fetchMembership = null,
-      Func<DateTimeOffset>? now = null)
+      Func<DateTimeOffset>? now = null,
+      Func<TimeSpan, CancellationToken, Task>? delay = null)
   {
+    analyticsPolling = new(delay);
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     this.localization = localization ?? UiLocalization.English;
     this.canViewAnalytics = canViewAnalytics;

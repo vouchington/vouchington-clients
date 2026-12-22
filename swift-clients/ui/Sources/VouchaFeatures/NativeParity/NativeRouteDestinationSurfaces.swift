@@ -56,6 +56,11 @@ struct NativeListSurface: View {
                     onNavigate: onNavigateToTargetPath,
                     isStaffViewer: viewModel.isStaffViewer
                 )
+                if viewModel.pendingLandingAnalytics?.gaveUp == true {
+                    Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
+                        Task { await viewModel.reloadLandingAnalytics() }
+                    }
+                }
                 if viewModel.destination == .moderationTransparency,
                    viewModel.moderationTransparencyRange == .all {
                     HybridPaginationControl(

@@ -1,3 +1,4 @@
+import VouchaAPI
 import VouchaModels
 
 /// Null-valued optional fields are omitted when a DTO re-encodes, so they are ignored per post id.
@@ -103,7 +104,10 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = [
     personalFeed("native.rss-personal.seven-day.1y", ["61", "62", "63"]),
     personalFeed("native.rss-personal.seven-day.all", ["61", "62", "63"]),
     personalFeed("native.rss-personal.union.first-page", ["61", "62"]),
-    personalFeed("native.rss-personal.union.next-page", ["63"])
+    personalFeed("native.rss-personal.union.next-page", ["63"]),
+    RegisteredFixture(id: "native.landing-page-analytics.pending") {
+        try assertFixtureCoversDTO($0, as: LandingPageAnalyticsResponse.self, ignoring: ["analytics.computed_at"])
+    }
 ] + nativeLifecycleFixtureCoverage
 
 private let nullTimestampFields: Set<String> = [
