@@ -56,7 +56,7 @@ final class NativeTopicFollowContextTests: NativeRouteSurfaceViewModelTestCase {
         respond("native.topics.follow-context.lower-bound-page")
         let section = try await section()
 
-        XCTAssertNoThrow(try section.inspect().find(text: "From people you follow"))
+        XCTAssertNoThrow(try section.inspect().find(text: "From People You Follow"))
         XCTAssertNoThrow(try section.inspect().find(text: "1+"))
         XCTAssertNoThrow(try section.inspect().find(text: "ada"))
         XCTAssertNoThrow(try section.inspect().find(button: "Keep looking"))
