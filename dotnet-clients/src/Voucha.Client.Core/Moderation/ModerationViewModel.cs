@@ -117,11 +117,12 @@ public sealed partial class ModerationViewModel : ObservableObject, IDisposable,
           if (reference.Id is { } id && response.ModeratorActions.TryGetValue(id, out var action))
           {
             var user = action.ActorUserId is { } actorId ? response.Users.GetValueOrDefault(actorId) : null;
-            var actorName = action.ActorUserId is null
-                ? localization.Localize(UiMessageKey.NativeDotnetModerationSystem)
-                : localization.Resolve(AccountNames.Label(user?.Username, user?.DisplayAccount?.Name));
-            var detail = action.Reason ?? action.CommunityId ?? action.PostId ?? action.ReportId ?? action.ReviewDisputeId ?? localization.Localize(UiMessageKey.NativeDotnetModerationGlobal);
-            return Row(action.Id, UiText.Verbatim(action.ActionType), UiText.Verbatim($"{actorName} · {detail}"), "clock-arrow-circlepath");
+            var actor = action.ActorUserId is null
+                ? UiText.Localized(UiMessageKey.NativeDotnetModerationSystem)
+                : AccountNames.Label(user?.Username, user?.DisplayAccount?.Name);
+            var reason = action.Reason ?? action.CommunityId ?? action.PostId ?? action.ReportId ?? action.ReviewDisputeId;
+            var detail = reason is null ? UiText.Localized(UiMessageKey.NativeDotnetModerationGlobal) : UiText.Verbatim(reason);
+            return Row(action.Id, UiText.Verbatim(action.ActionType), detail, "clock-arrow-circlepath", actor);
           }
 
           return Row(
@@ -158,7 +159,12 @@ public sealed partial class ModerationViewModel : ObservableObject, IDisposable,
                       ? localization.Format(UiMessageKey.NativeDotnetResidualCommunityReference, ("id", appeal.CommunityId))
                       : appeal.PostRemovalKind?.ToString() ?? localization.Localize(UiMessageKey.NativeDotnetModerationCase);
 
-  private ModerationRow Row(string id, UiText title, UiText detail, string icon = "shield-alert") =>
-      new(id, title, detail, localization, icon);
+  private ModerationRow Row(
+      string id,
+      UiText title,
+      UiText detail,
+      string icon = "shield-alert",
+      UiText? detailLead = null) =>
+      new(id, title, detail, localization, icon, detailLead);
 
 }

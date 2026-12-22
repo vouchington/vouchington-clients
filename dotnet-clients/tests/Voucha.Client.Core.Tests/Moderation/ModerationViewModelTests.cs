@@ -240,6 +240,26 @@ public sealed class ModerationViewModelTests
     Assert.Equal(expectedDetail, Assert.Single(viewModel.Items).Detail);
   }
 
+  [Fact]
+  public async Task AdminModlogFallbacksFollowALocaleChange()
+  {
+    var page = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.modlog.default"))!;
+    page["users"] = new JsonObject();
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var viewModel = new ModerationViewModel(
+        new ApiModerationService(Client(new RecordingHandler(page.ToJsonString()))),
+        new UiLocalization(controller),
+        controller);
+    Assert.True(ModerationRoutes.TryResolve("/admin/modlog", out var context));
+    viewModel.SetContext(context);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("Deleted user · Spam", Assert.Single(viewModel.Items).Detail);
+
+    controller.ApplySavedLocale("es");
+
+    Assert.Equal("Usuario eliminado · Spam", Assert.Single(viewModel.Items).Detail);
+  }
+
   private static object[] Case(
       string path,
       string fixtureId,

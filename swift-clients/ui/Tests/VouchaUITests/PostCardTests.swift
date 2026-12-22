@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import ViewInspector
 @testable import VouchaDesignSystem
 import VouchaModels
@@ -15,6 +16,7 @@ final class PostCardTests: XCTestCase {
             decoder.keyDecodingStrategy = .convertFromSnakeCase
             let user = try decoder.decode(PublicUser.self, from: Data(json.utf8))
             let row = UserRow(user: user, avatarURL: nil)
+                .environment(\.locale, Locale(identifier: "en_US"))
 
             XCTAssertNoThrow(try row.inspect().find(text: expected))
             XCTAssertEqual(try row.inspect().find(Avatar.self).actualView().username, expected)
