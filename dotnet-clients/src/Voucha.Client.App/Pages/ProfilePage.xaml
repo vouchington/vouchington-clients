@@ -258,7 +258,7 @@
                                         <Label Text="{Binding VisibleEmbedPreview.Title}" Style="{StaticResource Headline}" />
                                         <Label Text="{Binding VisibleEmbedPreview.Description}" Style="{StaticResource Body}" />
                                         <HorizontalStackLayout Spacing="8">
-                                            <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnHistoryEmbedPlayClicked" CommandParameter="{Binding .}" IsVisible="{Binding CanPlayEmbed}" />
+                                            <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnHistoryEmbedPlayClicked" CommandParameter="{Binding .}" IsVisible="{Binding VisibleEmbedPreview.CanPlay, FallbackValue=False}" />
                                             <Button Text="{DynamicResource native.swift.podcastPlayback.openSource}" Clicked="OnHistoryEmbedOpenClicked" CommandParameter="{Binding .}" IsVisible="{Binding HasEmbedSource}" />
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>

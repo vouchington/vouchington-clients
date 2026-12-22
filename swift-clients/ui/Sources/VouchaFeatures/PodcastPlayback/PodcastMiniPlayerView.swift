@@ -1,4 +1,3 @@
-import AVKit
 import SwiftUI
 import VouchaDesignSystem
 import VouchaLocalization
@@ -30,9 +29,8 @@ public struct PodcastMiniPlayerView: View {
     private func content(for item: RssFeedItem) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             switch item.playbackKind {
-            case .audio, .directVideo:
+            case .audio:
                 header(for: item, showsPlaybackControl: true)
-                videoPlayer
                 progressControl
                 chapterControls
                 speedControls
@@ -84,15 +82,6 @@ public struct PodcastMiniPlayerView: View {
                     .foregroundStyle(Colors.secondaryLabel)
                     .lineLimit(1)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var videoPlayer: some View {
-        if controller.showsVideoPlayer {
-            VideoPlayer(player: controller.player)
-                .frame(minHeight: 180)
-                .clipShape(RoundedRectangle(cornerRadius: Spacing.sm))
         }
     }
 

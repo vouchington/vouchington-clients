@@ -104,16 +104,9 @@ public final class PodcastPlaybackController {
         case let .externalAudio(urlString):
             guard let urlString else { return nil }
             return URL(string: urlString)
-        case .audio, .directVideo, .embedOnlyVideo, .unavailable, nil:
+        case .audio, .embedOnlyVideo, .unavailable, nil:
             return nil
         }
-    }
-
-    public var showsVideoPlayer: Bool {
-        if case .directVideo = currentPlaybackKind {
-            return true
-        }
-        return false
     }
 
     public var showsSpeedControls: Bool {

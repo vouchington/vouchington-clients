@@ -98,7 +98,7 @@ public sealed class ApiNewsFeedServiceTests
     Assert.Equal(180, item.DurationSeconds);
     Assert.Equal("peertube", item.VideoPlatform);
     Assert.Equal("video-123", item.VideoId);
-    Assert.True(item.HasDirectPlayback);
+    Assert.False(item.HasDirectPlayback);
   }
 
   [Fact]

@@ -9,8 +9,10 @@ public sealed class ProviderEmbedPlayerSourceTests
   {
     Assert.Contains("ProviderEmbedWebView", AppSource.Read("Pages", "EmbedPlayerPage.cs"), StringComparison.Ordinal);
     var page = AppSource.Read("Pages", "EmbedPlayerPage.cs");
-    Assert.Contains("Uri sourceUrl", page, StringComparison.Ordinal);
-    Assert.Contains("IsValidSource(sourceUrl)", page, StringComparison.Ordinal);
+    Assert.Contains("UrlEmbedPlayback playback", page, StringComparison.Ordinal);
+    Assert.Contains("playback.SourceUrl", page, StringComparison.Ordinal);
+    Assert.Contains("MediaSource.FromUri(playback.MediaUrl)", page, StringComparison.Ordinal);
+    Assert.Contains("playback.Fail()", page, StringComparison.Ordinal);
     Assert.DoesNotContain("open.IsVisible", page, StringComparison.Ordinal);
     Assert.Contains("active.Unload()", page, StringComparison.Ordinal);
     Assert.Contains("player = new ProviderEmbedWebView()", page, StringComparison.Ordinal);
@@ -79,7 +81,7 @@ public sealed class ProviderEmbedPlayerSourceTests
 
     Assert.Contains("EmbedPreview.Provider", page, StringComparison.Ordinal);
     Assert.Contains("IsVisible=\"{Binding ShowEmbed}\"", page, StringComparison.Ordinal);
-    Assert.Contains("CanPlayEmbed", page, StringComparison.Ordinal);
+    Assert.Contains("VisibleEmbedPreview.CanPlay", page, StringComparison.Ordinal);
     Assert.Contains("HasEmbedSource", page, StringComparison.Ordinal);
     Assert.Contains("EmbedPlayerPage", page, StringComparison.Ordinal);
   }

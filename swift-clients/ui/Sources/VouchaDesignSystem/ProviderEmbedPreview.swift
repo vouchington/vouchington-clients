@@ -3,14 +3,20 @@ import VouchaLocalization
 import VouchaModels
 import WebKit
 
-/// The sole native embedded-web exception: server-approved YouTube nocookie and Vimeo players.
+/// Click-to-play for a server-approved provider player (the sole native embedded-web exception:
+/// YouTube nocookie, Vimeo and approved PeerTube) or, without one, the embed's `mp4_url`.
 public struct ProviderEmbedPreview: View {
     public let embed: UrlEmbed
-    @State private var showingPlayer = false
+    @State private var state: ProviderEmbedPlaybackState
     @Environment(\.locale) private var locale
 
     public init(embed: UrlEmbed) {
+        self.init(embed: embed, state: ProviderEmbedPlaybackState())
+    }
+
+    init(embed: UrlEmbed, state: ProviderEmbedPlaybackState) {
         self.embed = embed
+        _state = State(initialValue: state)
     }
 
     public var body: some View {
@@ -36,16 +42,15 @@ public struct ProviderEmbedPreview: View {
                     .foregroundStyle(Colors.secondaryLabel)
                     .lineLimit(3)
             }
-            if let player = embed.approvedPlayerWithSource {
+            if let playback = embed.approvedPlayback, playback.mediaURL != state.failedMediaURL {
                 Button(UiMessages.string(.nativeSwiftCommonPlayVideo, locale: locale)) {
-                    _ = player
-                    showingPlayer = true
+                    state.isPresented = true
                 }
-                .providerEmbedPlayerSheet(
-                    isPresented: $showingPlayer,
-                    playerURL: player.playerURL,
-                    sourceURL: player.sourceURL
-                )
+                .modifier(ProviderEmbedPlayerSheet(
+                    isPresented: Binding(get: { state.isPresented }, set: { state.isPresented = $0 }),
+                    playback: playback,
+                    onFailure: { state.fail(playback.mediaURL) }
+                ))
             }
             if let sourceURL = embed.validatedSourceURL {
                 Link(destination: sourceURL) {
@@ -59,58 +64,12 @@ public struct ProviderEmbedPreview: View {
     }
 }
 
-private extension View {
-    func providerEmbedPlayerSheet(isPresented: Binding<Bool>, playerURL: URL, sourceURL: URL) -> some View {
-        modifier(ProviderEmbedPlayerSheet(isPresented: isPresented, playerURL: playerURL, sourceURL: sourceURL))
-    }
-}
-
-struct ProviderEmbedPlayerSheet: ViewModifier {
-    let isPresented: Binding<Bool>
-    let playerURL: URL
-    let sourceURL: URL
-
-    fileprivate init(isPresented: Binding<Bool>, playerURL: URL, sourceURL: URL) {
-        self.isPresented = isPresented
-        self.playerURL = playerURL
-        self.sourceURL = sourceURL
-    }
-
-    var popupBuilder: () -> AnyView {
-        { AnyView(ProviderEmbedPlayer(url: playerURL, sourceURL: sourceURL).frame(minHeight: 200)) }
-    }
-
-    func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented, content: popupBuilder)
-    }
-}
-
-private struct ProviderEmbedPlayer: View {
-    let url: URL
-    let sourceURL: URL
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            ProviderEmbedWebView(url: url)
-                .frame(minHeight: 200)
-                .accessibilityIdentifier("provider-embed-player")
-            Link(destination: sourceURL) {
-                Label(
-                    UiMessages.string(.nativeSwiftPodcastPlaybackOpenSource, locale: locale),
-                    systemImage: "arrow.up.right.square"
-                )
-            }
-        }
-    }
-}
-
 #if os(macOS)
-    private struct ProviderEmbedWebView: NSViewRepresentable {
+    struct ProviderEmbedWebView: NSViewRepresentable {
         let url: URL
 
-        func makeCoordinator() -> Coordinator {
-            Coordinator()
+        func makeCoordinator() -> ProviderEmbedCoordinator {
+            ProviderEmbedCoordinator()
         }
 
         func makeNSView(context: Context) -> WKWebView {
@@ -121,16 +80,16 @@ private struct ProviderEmbedPlayer: View {
             context.coordinator.load(url, in: webView)
         }
 
-        static func dismantleNSView(_ webView: WKWebView, coordinator: Coordinator) {
+        static func dismantleNSView(_ webView: WKWebView, coordinator: ProviderEmbedCoordinator) {
             coordinator.tearDown(webView)
         }
     }
 #else
-    private struct ProviderEmbedWebView: UIViewRepresentable {
+    struct ProviderEmbedWebView: UIViewRepresentable {
         let url: URL
 
-        func makeCoordinator() -> Coordinator {
-            Coordinator()
+        func makeCoordinator() -> ProviderEmbedCoordinator {
+            ProviderEmbedCoordinator()
         }
 
         func makeUIView(context: Context) -> WKWebView {
@@ -141,13 +100,13 @@ private struct ProviderEmbedPlayer: View {
             context.coordinator.load(url, in: webView)
         }
 
-        static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        static func dismantleUIView(_ webView: WKWebView, coordinator: ProviderEmbedCoordinator) {
             coordinator.tearDown(webView)
         }
     }
 #endif
 
-private final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+final class ProviderEmbedCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var loadedURL: URL?
 
     func makeWebView() -> WKWebView {
