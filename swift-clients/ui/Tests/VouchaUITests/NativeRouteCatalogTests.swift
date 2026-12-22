@@ -159,9 +159,7 @@ final class NativeRouteCatalogTests: XCTestCase {
         XCTAssertEqual(checker.destinationIdentifier(for: "/posts/review-queue"), .moderationReviewQueue)
         XCTAssertEqual(checker.destinationIdentifier(for: "/admin/modlog"), .moderationAdmin)
         XCTAssertEqual(checker.destinationIdentifier(for: "/admin/moderation-analytics"), .moderationAdmin)
-        XCTAssertEqual(checker.destinationIdentifier(for: "/vote-integrity/flags"), .moderationIntegrity)
         XCTAssertEqual(checker.destinationIdentifier(for: "/report-integrity/flags"), .moderationIntegrity)
-        XCTAssertEqual(checker.destinationIdentifier(for: "/vote-integrity/penalties"), .moderationIntegrity)
         XCTAssertEqual(checker.destinationIdentifier(for: "/report-integrity/penalties"), .moderationIntegrity)
         XCTAssertEqual(checker.destinationIdentifier(for: "/topic-recommendations/create"), .topicRecommendations)
         XCTAssertEqual(checker.destinationIdentifier(for: "/my/disputes"), .moderationCases)
@@ -267,7 +265,6 @@ final class NativeRouteCatalogTests: XCTestCase {
         let checker = NativeRouteParityChecker()
 
         XCTAssertNil(checker.destinationIdentifier(for: "/admin/users"))
-        XCTAssertNil(checker.destinationIdentifier(for: "/vote-integrity/audit"))
         XCTAssertNil(checker.destinationIdentifier(for: "/report-integrity"))
         XCTAssertEqual(checker.destinationIdentifier(for: "/topics/create"), .topicManagement)
         XCTAssertEqual(checker.destinationIdentifier(for: "/topic/topic-123/settings/about"), .topicManagement)

@@ -9,8 +9,6 @@ public sealed partial class VouchaApiClientTests
   public async Task IntegrityReviewClientsForwardOpaquePaginationAndDecodeReviewResults()
   {
     var handler = new RecordingHandler([
-      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.vote-integrity.penalties.review-due")),
-      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.vote-integrity.penalties.review")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.report-integrity.penalties.review-due")),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("native.moderation.report-integrity.penalties.review")),
     ]);
@@ -18,21 +16,14 @@ public sealed partial class VouchaApiClientTests
     var client = new VouchaApiClient(http);
     var token = TestContext.Current.CancellationToken;
 
-    var voteDue = await client.FetchVoteIntegrityPenaltyReviewsDueAsync("opaque+/=", 7, token);
-    var voteReview = await client.ReviewVoteIntegrityPenaltyAsync("vote/id", token);
     var reportDue = await client.FetchReportIntegrityPenaltyReviewsDueAsync("next cursor", 9, token);
     var reportReview = await client.ReviewReportIntegrityPenaltyAsync("report/id", token);
 
-    Assert.Single(voteDue.Results);
-    Assert.NotNull(voteReview.Penalty.ReviewedAt);
     Assert.Single(reportDue.Results);
     Assert.NotNull(reportReview.Penalty.ReviewedAt);
-    Assert.Equal("/api/v1/vote-integrity/penalties/review-due?after=opaque%2B%2F%3D&limit=7", handler.Requests[0].PathAndQuery);
-    Assert.Equal("/api/v1/vote-integrity/penalties/vote%2Fid/reviews", handler.Requests[1].PathAndQuery);
+    Assert.Equal("/api/v1/report-integrity/penalties/review-due?after=next%20cursor&limit=9", handler.Requests[0].PathAndQuery);
+    Assert.Equal("/api/v1/report-integrity/penalties/report%2Fid/reviews", handler.Requests[1].PathAndQuery);
     Assert.Equal(HttpMethod.Post, handler.Requests[1].Method);
-    Assert.Equal("/api/v1/report-integrity/penalties/review-due?after=next%20cursor&limit=9", handler.Requests[2].PathAndQuery);
-    Assert.Equal("/api/v1/report-integrity/penalties/report%2Fid/reviews", handler.Requests[3].PathAndQuery);
-    Assert.Equal(HttpMethod.Post, handler.Requests[3].Method);
   }
 
   [Fact]

@@ -6,7 +6,7 @@ extension IntegrityPenaltyReviewViewModel {
         baselines[penalty.id] = penalty
         defer { finishMutation(penalty.id) }
         do {
-            try await adopt(service.review(domain: domain, id: penalty.id))
+            try await adopt(service.review(id: penalty.id))
         } catch {
             guard integrityMutationIsAmbiguous(error) else {
                 errors[penalty.id] = failure(error, fallback: .reviewFailed)
@@ -25,7 +25,7 @@ extension IntegrityPenaltyReviewViewModel {
         baselines[penalty.id] = penalty
         defer { finishMutation(penalty.id) }
         do {
-            _ = try await service.revoke(domain: domain, id: penalty.id)
+            _ = try await service.revoke(id: penalty.id)
             remove(penalty.id)
         } catch {
             guard integrityMutationIsAmbiguous(error) else {
@@ -56,7 +56,7 @@ extension IntegrityPenaltyReviewViewModel {
         guard let service else { return }
         let before = baselines[penaltyId] ?? penalties.first { $0.id == penaltyId }
         do {
-            let current = try await service.penalty(domain: domain, id: penaltyId)
+            let current = try await service.penalty(id: penaltyId)
             reconciliationRequiredIds.remove(penaltyId)
             errors[penaltyId] = nil
             if current.revokedAt != nil {

@@ -112,86 +112,6 @@ public sealed class ModerationIntegrityPageTests
   }
 
   [Fact]
-  public async Task VotePageRendersLoadingErrorAndEmptyStates()
-  {
-    var response = new TaskCompletionSource<VoteIntegrityFlagsResponse>(
-        TaskCreationOptions.RunContinuationsAsynchronously);
-    var loadingService = new PageService { Votes = (_, _, _) => response.Task };
-    var loadingPage = Create(new VoteIntegrityPage(
-        new VoteIntegrityViewModel(loadingService, Admin)));
-    var loading = loadingPage.ReloadAsync();
-    await loadingService.VoteStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
-    Assert.True(Find<ActivityIndicator>(loadingPage, "vote-integrity-loading").IsRunning);
-    response.SetResult(new VoteIntegrityFlagsResponse([], new PageInfo(null, false, null)));
-    await loading;
-    Assert.Equal(
-        UiLocalization.English.Localize(UiMessageKey.NativeSwiftIntegrityNoFlagsMessage),
-        Find<Label>(loadingPage, "vote-integrity-empty").Text);
-
-    var errorService = new PageService
-    {
-      Votes = (_, _, _) => Task.FromException<VoteIntegrityFlagsResponse>(
-          new HttpRequestException("vote queue unavailable")),
-    };
-    var errorPage = Create(new VoteIntegrityPage(
-        new VoteIntegrityViewModel(errorService, Admin)));
-    await errorPage.ReloadAsync();
-    Assert.Contains(VisualTreeElements.Descendants<Label>(errorPage), label =>
-        label.Text == "vote queue unavailable");
-  }
-
-  [Fact]
-  public async Task VotePageRendersEveryResolutionAndCountOnlyPenaltyKeepsFlagPending()
-  {
-    var pending = VoteFlag("vote-1", topicId: "topic-1");
-    var service = new PageService
-    {
-      Votes = (_, _, _) => Task.FromResult(
-          new VoteIntegrityFlagsResponse([pending], new PageInfo(null, false, pending.Id))),
-      VotePenalty = (_, _) => Task.FromResult(new VoteIntegrityPenaltyApplicationResponse(pending, 3)),
-      VoteResolution = (_, resolution, _) => Task.FromResult(new VoteIntegrityFlagResponse(
-          VoteFlag(
-              "vote-1", topicId: "topic-1",
-              resolution: resolution.ToString().ToLowerInvariant(),
-              resolvedAt: DateTimeOffset.UtcNow,
-              resolvedById: "admin-2"))),
-    };
-    var viewModel = new VoteIntegrityViewModel(service, Admin);
-    await viewModel.SelectStatusAsync(
-        IntegrityFlagStatus.All, TestContext.Current.CancellationToken);
-    var page = Create(new VoteIntegrityPage(viewModel));
-    await page.ReloadAsync();
-
-    Assert.Equal("/topic/topic-1", Find<Button>(page, "integrity-entity-topic-1").CommandParameter);
-    Assert.True(Find<Button>(page, "vote-integrity-dismissed-vote-1").IsEnabled);
-    Assert.True(Find<Button>(page, "vote-integrity-penalized-vote-1").IsEnabled);
-    Assert.True(Find<Button>(page, "vote-integrity-suspended-vote-1").IsEnabled);
-    Find<Button>(page, "vote-integrity-penalty-vote-1").SendClicked();
-    Assert.Equal(0, service.VotePenaltyCalls);
-    Assert.Equal(
-        UiLocalization.English.Localize(UiMessageKey.NativeSwiftIntegrityConfirmAction),
-        Find<Button>(page, "vote-integrity-penalty-confirm-vote-1").Text);
-    Find<Button>(page, "vote-integrity-penalty-cancel-vote-1").SendClicked();
-    Assert.Equal(0, service.VotePenaltyCalls);
-    Assert.DoesNotContain(VisualTreeElements.Descendants<Button>(page), button =>
-        button.AutomationId == "vote-integrity-penalty-confirm-vote-1");
-    Find<Button>(page, "vote-integrity-penalty-vote-1").SendClicked();
-    Find<Button>(page, "vote-integrity-penalty-confirm-vote-1").SendClicked();
-    await PageTestWait.WaitUntilAsync(() => VisualTreeElements.Descendants<Label>(page)
-        .Any(label => label.Text == UiLocalization.English.Format(
-            UiMessageKey.NativeSwiftIntegrityPenalizedUsers, ("count", 3))));
-    Assert.True(Find<Button>(page, "vote-integrity-suspended-vote-1").IsEnabled);
-    Assert.False(Find<Button>(page, "vote-integrity-penalty-vote-1").IsEnabled);
-
-    Find<Button>(page, "vote-integrity-suspended-vote-1").SendClicked();
-    await PageTestWait.WaitUntilAsync(() => VisualTreeElements.Descendants<Label>(page).Any(label =>
-        label.Text == UiLocalization.English.Localize(
-            UiMessageKey.NativeSwiftIntegritySuspendedResolution)));
-    Assert.DoesNotContain(VisualTreeElements.Descendants<Button>(page), button =>
-        button.AutomationId?.StartsWith("vote-integrity-dismissed-", StringComparison.Ordinal) == true);
-  }
-
-  [Fact]
   public async Task ReportPenaltyPageRendersAuditFieldsAndConfirmedRevocation()
   {
     var active = new ReportAbusePenalty(
@@ -257,20 +177,14 @@ public sealed class ModerationIntegrityPageTests
       Reports = (_, _, _) => Task.FromResult(
           new ReportIntegrityFlagsResponse(
               [evidenceFlag], new PageInfo(null, false, evidenceFlag.Id))),
-      Votes = (_, _, _) => Task.FromResult(
-          new VoteIntegrityFlagsResponse([], new PageInfo(null, false, null))),
       ReportPenalties = (_, _, _) => Task.FromResult(
           new ReportIntegrityPenaltiesResponse([], new PageInfo(null, false, null))),
     };
     using var reports = new ReportIntegrityViewModel(service, Admin, localization, controller);
-    using var votes = new VoteIntegrityViewModel(service, Admin, localization, controller);
     using var penalties = new ReportIntegrityPenaltyViewModel(service, Admin, localization, controller);
     var reportPage = Create(new ReportIntegrityPage(reports), localization);
-    var votePage = Create(new VoteIntegrityPage(votes), localization);
     var penaltyPage = Create(new ReportIntegrityPenaltiesPage(penalties), localization);
     await reports.SelectStatusAsync(
-        IntegrityFlagStatus.Resolved, TestContext.Current.CancellationToken);
-    await votes.SelectStatusAsync(
         IntegrityFlagStatus.Resolved, TestContext.Current.CancellationToken);
     await penalties.SelectStatusAsync(
         IntegrityPenaltyStatus.Revoked, TestContext.Current.CancellationToken);
@@ -287,7 +201,6 @@ public sealed class ModerationIntegrityPageTests
     {
       controller.ApplySavedLocale(locale);
       AssertPicker(reportPage, "report-integrity-status", localization, true);
-      AssertPicker(votePage, "vote-integrity-status", localization, true);
       AssertPicker(penaltyPage, "report-integrity-penalties-status", localization, false);
       AssertRenderedEvidence(reportPage, "12,5", "3,25");
       AssertRenderedEvidence(detailPage, "12,5", "3,25");
@@ -373,17 +286,6 @@ public sealed class ModerationIntegrityPageTests
           Details("""{"window_minutes":30}"""),
           resolvedAt, resolvedById, resolution, DateTimeOffset.Parse("2026-06-01T12:00:00Z"));
 
-  private static VoteIntegrityFlag VoteFlag(
-      string id,
-      string? topicId = null,
-      string? resolution = null,
-      DateTimeOffset? resolvedAt = null,
-      string? resolvedById = null) =>
-      new(
-          id, topicId is null ? "post-1" : null, topicId, null, null, null, null,
-          "velocity_spike", Details("""{"vote_count":20}"""),
-          resolvedAt, resolvedById, resolution, DateTimeOffset.Parse("2026-06-01T12:00:00Z"));
-
   private static IReadOnlyDictionary<string, JsonElement> Details(string json) =>
       JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json) ??
           throw new InvalidOperationException("Test details did not decode.");
@@ -393,17 +295,8 @@ public sealed class ModerationIntegrityPageTests
     public Func<IntegrityFlagStatus, string?, CancellationToken, Task<ReportIntegrityFlagsResponse>>
         Reports
     { get; init; } = (_, _, _) => throw new InvalidOperationException();
-    public Func<IntegrityFlagStatus, string?, CancellationToken, Task<VoteIntegrityFlagsResponse>>
-        Votes
-    { get; init; } = (_, _, _) => throw new InvalidOperationException();
     public Func<string, CancellationToken, Task<ReportIntegrityPenaltyResponse>>
         ReportPenalty
-    { get; init; } = (_, _) => throw new InvalidOperationException();
-    public Func<string, VoteIntegrityResolution, CancellationToken, Task<VoteIntegrityFlagResponse>>
-        VoteResolution
-    { get; init; } = (_, _, _) => throw new InvalidOperationException();
-    public Func<string, CancellationToken, Task<VoteIntegrityPenaltyApplicationResponse>>
-        VotePenalty
     { get; init; } = (_, _) => throw new InvalidOperationException();
     public Func<IntegrityPenaltyStatus, string?, CancellationToken, Task<ReportIntegrityPenaltiesResponse>>
         ReportPenalties
@@ -413,10 +306,7 @@ public sealed class ModerationIntegrityPageTests
     { get; init; } = (_, _) => throw new InvalidOperationException();
     public TaskCompletionSource ReportStarted { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public TaskCompletionSource VoteStarted { get; } =
-        new(TaskCreationOptions.RunContinuationsAsynchronously);
     public int ReportPenaltyCalls { get; private set; }
-    public int VotePenaltyCalls { get; private set; }
 
     public Task<ReportIntegrityFlagsResponse> FetchReportFlagsAsync(
         IntegrityFlagStatus status, string? after = null, int limit = 25,
@@ -437,26 +327,6 @@ public sealed class ModerationIntegrityPageTests
       ReportPenaltyCalls++;
       return ReportPenalty(flagId, cancellationToken);
     }
-    public Task<VoteIntegrityFlagsResponse> FetchVoteFlagsAsync(
-        IntegrityFlagStatus status, string? after = null, int limit = 25,
-        CancellationToken cancellationToken = default)
-    {
-      VoteStarted.TrySetResult();
-      return Votes(status, after, cancellationToken);
-    }
-    public Task<VoteIntegrityFlagResponse> ResolveVoteFlagAsync(
-        string flagId, VoteIntegrityResolution resolution,
-        CancellationToken cancellationToken = default) =>
-        VoteResolution(flagId, resolution, cancellationToken);
-    public Task<VoteIntegrityFlagResponse> FetchVoteFlagAsync(
-        string flagId, CancellationToken cancellationToken = default) =>
-        throw new InvalidOperationException();
-    public Task<VoteIntegrityPenaltyApplicationResponse> ApplyVoteRingPenaltyAsync(
-        string flagId, CancellationToken cancellationToken = default)
-    {
-      VotePenaltyCalls++;
-      return VotePenalty(flagId, cancellationToken);
-    }
     public Task<ReportIntegrityPenaltiesResponse> FetchReportPenaltiesAsync(
         IntegrityPenaltyStatus status, string? after = null, int limit = 25,
         CancellationToken cancellationToken = default) =>
@@ -467,17 +337,6 @@ public sealed class ModerationIntegrityPageTests
     public Task<ReportAbusePenaltyResponse> RevokeReportPenaltyAsync(
         string penaltyId, CancellationToken cancellationToken = default) =>
         ReportRevoke(penaltyId, cancellationToken);
-    public Task<VoteIntegrityPenaltiesResponse> FetchVotePenaltiesAsync(
-        IntegrityPenaltyStatus status, string? after = null, int limit = 25,
-        string? sourceFlagId = null, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new VoteIntegrityPenaltiesResponse(
-            [], new PageInfo(null, false, null), new("flag", sourceFlagId)));
-    public Task<VoteWeightPenaltyResponse> FetchVotePenaltyAsync(
-        string penaltyId, CancellationToken cancellationToken = default) =>
-        throw new InvalidOperationException();
-    public Task<VoteWeightPenaltyResponse> RevokeVotePenaltyAsync(
-        string penaltyId, CancellationToken cancellationToken = default) =>
-        throw new InvalidOperationException();
   }
 
 }

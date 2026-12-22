@@ -7,12 +7,6 @@ enum NativeRouteCatalogExcluded {
             patterns: ["/admin/**"]
         ),
         .excluded(
-            auditFamily: "Vote integrity",
-            auditReason: "Vote integrity review is admin-only.",
-            representativePath: "/vote-integrity/audit",
-            patterns: ["/vote-integrity/**"]
-        ),
-        .excluded(
             auditFamily: "Report integrity",
             auditReason: "Report integrity review is admin-only.",
             representativePath: "/report-integrity/audit",

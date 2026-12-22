@@ -31,7 +31,6 @@ public static partial class NavigationCatalog
               new NavItem(UiMessageKey.ExtractedIntentsAdminReviewQueue83c3c922, "/posts/review-queue", "sidebar-link-review-queue"),
               new NavItem(UiMessageKey.ExtractedIntentsAdminModLog7d4b507b, "/admin/modlog", "sidebar-link-mod-log"),
               new NavItem(UiMessageKey.ExtractedIntentsAdminModAnalytics0a733791, "/admin/moderation-analytics", "sidebar-link-mod-analytics"),
-              new NavItem(UiMessageKey.ExtractedIntentsAdminVoteIntegrityC05b33b5, "/vote-integrity/flags", "sidebar-link-vote-integrity"),
               new NavItem(UiMessageKey.ExtractedIntentsAdminReportIntegrity7d7661b2, "/report-integrity/flags", "sidebar-link-report-integrity"),
             ],
             Roles: ["administrator"]),

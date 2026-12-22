@@ -23,10 +23,6 @@ public sealed partial class ContractDriftResponseFieldsTests
   [Fact]
   public void IntegrityFlagsRetainEntityLabelsWhileResolverProfilesMayBeMissing()
   {
-    var vote = Assert.Single(Fixture<VoteIntegrityFlagsResponse>("native.moderation.vote-integrity.resolved").Results);
-    Assert.Equal("Reported post", vote.EntityLabel);
-    Assert.Null(vote.ResolverUsername);
-    Assert.Null(vote.ResolverDisplayName);
     var report = Assert.Single(Fixture<ReportIntegrityFlagsResponse>("native.moderation.report-integrity.resolved").Results);
     Assert.Equal("Reported post", report.EntityLabel);
     Assert.Null(report.ReportedUsername);
@@ -36,22 +32,6 @@ public sealed partial class ContractDriftResponseFieldsTests
     Assert.Equal("admin-1", report.ResolvedById);
   }
 
-  [Fact]
-  public void VotePenaltyPreservesRecipientCreatorAndScheduledReview()
-  {
-    var penalty = Fixture<VoteWeightPenaltyResponse>("native.moderation.vote-integrity.penalties.get").Penalty;
-    Assert.Equal("penalty-recipient", penalty.UserUsername);
-    Assert.Null(penalty.UserDisplayName);
-    Assert.Equal("moderator", penalty.CreatorUsername);
-    Assert.Null(penalty.CreatorDisplayName);
-    Assert.Null(penalty.RevokerUsername);
-    Assert.Null(penalty.RevokerDisplayName);
-    Assert.Equal("voting_ring", penalty.SourceFlagType);
-    Assert.Null(penalty.ReviewedById);
-    Assert.Null(penalty.ReviewedAt);
-    Assert.Equal(DateTimeOffset.Parse("2026-10-01T12:00:00Z"), penalty.ReviewDueAt);
-    Assert.Equal(0.2, penalty.PenaltyMultiplier);
-  }
 
   [Fact]
   public void RevokedReportPenaltyRetainsRecipientAndMutationIdentifiers()

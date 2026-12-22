@@ -69,9 +69,6 @@ public sealed record UpdatePostClearanceBody(
 public sealed record ResolveReportIntegrityFlagBody(
     [property: JsonPropertyName("resolution")] ReportIntegrityPatchResolution Resolution);
 
-public sealed record ResolveVoteIntegrityFlagBody(
-    [property: JsonPropertyName("resolution")] VoteIntegrityResolution Resolution);
-
 public sealed record CreatePostBody(
     [property: JsonPropertyName("post_type")] string PostType,
     [property: JsonPropertyName("title")] string Title,

@@ -65,43 +65,4 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         XCTAssertThrowsError(try pending.inspect().find(text: resolvedBy()))
     }
 
-    private func voteFlags(resolver: String?) async throws -> [VoteIntegrityFlag] {
-        var root = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: ApiFixtureLoader.data("native.moderation.vote-integrity.default")
-        ) as? [String: Any])
-        var results = try XCTUnwrap(root["results"] as? [[String: Any]])
-        results[1]["resolver_display_name"] = resolver ?? NSNull()
-        root["results"] = results
-        CannedFeedURLProtocol.handlers["/api/v1/vote-integrity/flags"] = try (
-            JSONSerialization.data(withJSONObject: root), 200
-        )
-        let model = try VoteIntegrityViewModel(
-            service: APIVoteIntegrityService(client: makeClient()),
-            viewerTier: .administrator
-        )
-        model.selectedStatus = .all
-        await model.load()
-        return model.flags
-    }
-
-    func testResolvedVoteFlagShowsResolverAndPendingFlagDoesNot() async throws {
-        let flags = try await voteFlags(resolver: "Mina Moderator")
-        let model = try VoteIntegrityViewModel(
-            service: APIVoteIntegrityService(client: makeClient()), viewerTier: .administrator
-        )
-        let resolved = VoteIntegrityFlagCard(
-            viewModel: model, flag: flags[1], onNavigate: { _ in }, onRequestPenalty: {}
-        )
-        XCTAssertNoThrow(try resolved.inspect().find(text: resolvedBy()))
-        XCTAssertNoThrow(try resolved.inspect().find(text: "Mina Moderator"))
-        let pending = VoteIntegrityFlagCard(
-            viewModel: model, flag: flags[0], onNavigate: { _ in }, onRequestPenalty: {}
-        )
-        XCTAssertThrowsError(try pending.inspect().find(text: resolvedBy()))
-        let fallback = try await voteFlags(resolver: nil)
-        let unnamed = VoteIntegrityFlagCard(
-            viewModel: model, flag: fallback[1], onNavigate: { _ in }, onRequestPenalty: {}
-        )
-        XCTAssertNoThrow(try unnamed.inspect().find(text: notAvailable()))
-    }
 }

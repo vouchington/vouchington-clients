@@ -4,9 +4,6 @@ import VouchaModels
 extension NativeRouteSurfaceViewModel {
     func loadModerationForwardPage(client: APIClient, after: String?) async throws -> NativeForwardPage {
         let path = routeMatch?.path
-        if path?.contains("vote-integrity") == true {
-            return try await loadVoteIntegrityPage(client: client, after: after)
-        }
         if path?.contains("report-integrity") == true {
             return try await loadReportIntegrityPage(client: client, after: after)
         }
@@ -19,26 +16,6 @@ extension NativeRouteSurfaceViewModel {
                 : try await loadReviewDisputePage(client: client, after: after)
         }
         return try await loadAppealPage(client: client, after: after, mine: path != "/appeals")
-    }
-
-    private func loadVoteIntegrityPage(client: APIClient, after: String?) async throws -> NativeForwardPage {
-        let response: VoteIntegrityFlagsResponse = try await client.send(.voteIntegrityFlags(
-            status: .pending,
-            after: after,
-            limit: 25
-        ))
-        let rows = response.results.map {
-            forwardRow(
-                id: $0.id,
-                icon: "shield.lefthalf.filled",
-                title: rawText($0.flagType),
-                detail: .joined([
-                    appText($0.resolvedAt == nil ? .nativeSwiftRouteSurfacePending : .nativeSwiftRouteSurfaceResolved),
-                    rawText($0.entityLabel)
-                ])
-            )
-        }
-        return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)
     }
 
     private func loadReportIntegrityPage(client: APIClient, after: String?) async throws -> NativeForwardPage {

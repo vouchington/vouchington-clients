@@ -26,31 +26,6 @@ enum IntegrityTestSupport {
         ])
     }
 
-    static func voteFlag(
-        id: String = "vote-1",
-        postId: String? = "post-1",
-        topicId: String? = nil,
-        hostnameId: String? = nil,
-        rssFeedItemId: String? = nil,
-        entityRelationId: String? = nil,
-        agentModerationId: String? = nil,
-        resolution: String? = nil,
-        entityLabel: String? = nil
-    ) throws -> VoteIntegrityFlag {
-        try canonicalFlag("vote", overrides: [
-            "id": id, "post_id": postId as Any? ?? NSNull(), "topic_id": topicId as Any? ?? NSNull(),
-            "hostname_id": hostnameId as Any? ?? NSNull(), "rss_feed_item_id": rssFeedItemId as Any? ?? NSNull(),
-            "entity_relation_id": entityRelationId as Any? ?? NSNull(),
-            "agent_moderation_id": agentModerationId as Any? ?? NSNull(),
-            "details": ["vote_count": 20, "evidence": "captured"],
-            "resolved_at": resolution == nil ? NSNull() : "2026-07-01T12:00:00.000Z" as Any,
-            "resolved_by_id": resolution == nil ? NSNull() : "admin-1" as Any,
-            "resolver_username": NSNull(), "resolver_display_name": NSNull(),
-            "resolution": resolution as Any? ?? NSNull(),
-            "entity_label": entityLabel ?? "Reported post"
-        ])
-    }
-
     private static func canonicalFlag<Value: Decodable>(
         _ domain: String, overrides: [String: Any]
     ) throws -> Value {
@@ -71,14 +46,6 @@ enum IntegrityTestSupport {
         try page(flags, hasMore: hasMore, cursor: cursor)
     }
 
-    static func votePage(
-        _ flags: [VoteIntegrityFlag],
-        hasMore: Bool = false,
-        cursor: String? = nil
-    ) throws -> VoteIntegrityFlagsResponse {
-        try page(flags, hasMore: hasMore, cursor: cursor)
-    }
-
     static func reportPenalty(
         flag: ReportIntegrityFlag,
         count: Int = 2
@@ -91,15 +58,6 @@ enum IntegrityTestSupport {
           "flag":\(flagObject)
         }
         """)
-    }
-
-    static func votePenalty(
-        count: Int = 2,
-        flag: VoteIntegrityFlag? = nil
-    ) throws -> VoteIntegrityPenaltyResponse {
-        let flag = try flag ?? voteFlag()
-        let flagObject = try jsonObject(flag)
-        return try decode(#"{"penalized_user_count":\#(count),"flag":\#(flagObject)}"#)
     }
 
     private static func page<Response: Decodable>(
@@ -198,75 +156,5 @@ final class ReportIntegrityServiceDouble: ReportIntegrityServicing {
             try await Task.sleep(for: penaltyDelay)
         }
         return try penaltyResults.removeFirst().get()
-    }
-}
-
-@MainActor
-final class VoteIntegrityServiceDouble: VoteIntegrityServicing {
-    struct Page {
-        let result: Result<VoteIntegrityFlagsResponse, Error>
-        let delay: Duration
-    }
-
-    var pages: [Page] = []
-    var resolutionResults: [Result<VoteIntegrityFlag, Error>] = []
-    var exactResults: [Result<VoteIntegrityFlag, Error>] = []
-    var resolutionResultsByFlagId: [String: [Result<VoteIntegrityFlag, Error>]] = [:]
-    var penaltyResults: [Result<VoteIntegrityPenaltyResponse, Error>] = []
-    var penaltyIdResults: [Result<Set<String>, Error>] = []
-    var resolutionDelay: Duration = .zero
-    var penaltyDelay: Duration = .zero
-    var calls: [(IntegrityFlagStatus?, String?, Int)] = []
-    var resolutionCalls: [(String, VoteIntegrityResolution)] = []
-    var exactCalls: [String] = []
-    var penaltyCalls: [String] = []
-    var penaltyIdCalls: [String] = []
-    var operationCalls: [String] = []
-
-    func flags(
-        status: IntegrityFlagStatus?,
-        after: String?,
-        limit: Int
-    ) async throws -> VoteIntegrityFlagsResponse {
-        calls.append((status, after, limit))
-        let page = pages.removeFirst()
-        if page.delay > .zero {
-            try await Task.sleep(for: page.delay)
-        }
-        return try page.result.get()
-    }
-
-    func resolve(flagId: String, resolution: VoteIntegrityResolution) async throws -> VoteIntegrityFlag {
-        resolutionCalls.append((flagId, resolution))
-        if resolutionDelay > .zero {
-            try await Task.sleep(for: resolutionDelay)
-        }
-        if var results = resolutionResultsByFlagId[flagId], !results.isEmpty {
-            let result = results.removeFirst()
-            resolutionResultsByFlagId[flagId] = results
-            return try result.get()
-        }
-        return try resolutionResults.removeFirst().get()
-    }
-
-    func flag(id: String) async throws -> VoteIntegrityFlag {
-        exactCalls.append(id)
-        operationCalls.append("flag:\(id)")
-        return try exactResults.removeFirst().get()
-    }
-
-    func applyPenalty(flagId: String) async throws -> VoteIntegrityPenaltyResponse {
-        penaltyCalls.append(flagId)
-        operationCalls.append("apply-penalty:\(flagId)")
-        if penaltyDelay > .zero {
-            try await Task.sleep(for: penaltyDelay)
-        }
-        return try penaltyResults.removeFirst().get()
-    }
-
-    func penaltyIds(flagId: String) async throws -> Set<String> {
-        penaltyIdCalls.append(flagId)
-        operationCalls.append("penalty-ids:\(flagId)")
-        return try penaltyIdResults.removeFirst().get()
     }
 }

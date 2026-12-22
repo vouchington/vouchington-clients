@@ -16,8 +16,7 @@ final class IntegrityPenaltyViewModelTests: NativeRouteSurfaceViewModelTestCase 
         ]
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: service,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
 
         await viewModel.load()
@@ -27,23 +26,8 @@ final class IntegrityPenaltyViewModelTests: NativeRouteSurfaceViewModelTestCase 
 
         await viewModel.loadMore()
         XCTAssertEqual(Set(viewModel.penalties.map(\.id)), Set([first[0].id, second[0].id]))
-        XCTAssertEqual(service.calls[1].2, "opaque+cursor")
-        XCTAssertEqual(service.calls[1].3, 25)
-    }
-
-    func testVoteLedgerFailsClosedWhenServerDoesNotConfirmFlagScope() async {
-        let service = IntegrityPenaltyServiceDouble()
-        service.pages = [.failure(IntegrityPenaltyServiceError.unconfirmedVoteScope)]
-        let viewModel = IntegrityPenaltyLedgerViewModel(
-            service: service,
-            viewerTier: .administrator,
-            domain: .vote
-        )
-
-        await viewModel.load()
-
-        XCTAssertEqual(viewModel.initialError, .scopeUnavailable)
-        XCTAssertTrue(viewModel.penalties.isEmpty)
+        XCTAssertEqual(service.calls[1].1, "opaque+cursor")
+        XCTAssertEqual(service.calls[1].2, 25)
     }
 
     func testRevokeUsesAuthoritativeResponseAndPreventsRepeat() async throws {
@@ -53,8 +37,7 @@ final class IntegrityPenaltyViewModelTests: NativeRouteSurfaceViewModelTestCase 
         service.revokeResults = [.success(revoked)]
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: service,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
         viewModel.penalties = [active]
 
@@ -63,29 +46,6 @@ final class IntegrityPenaltyViewModelTests: NativeRouteSurfaceViewModelTestCase 
 
         XCTAssertTrue(viewModel.penalties.isEmpty)
         XCTAssertEqual(service.revokeCalls.count, 1)
-    }
-
-    func testAmbiguousRevokeReconcilesExactPenaltyBeforeUnlocking() async throws {
-        let active = try XCTUnwrap(IntegrityPenaltyTestSupport.voteRows("active").first)
-        let revoked = try IntegrityPenaltyTestSupport.revokedVoteRow()
-        let service = IntegrityPenaltyServiceDouble()
-        service.revokeResults = [.failure(VouchaError.api(statusCode: 503, preconditionCode: nil))]
-        service.exactResults = [.success(revoked)]
-        let viewModel = IntegrityPenaltyLedgerViewModel(
-            service: service,
-            viewerTier: .administrator,
-            domain: .vote
-        )
-        viewModel.selectedStatus = .all
-        viewModel.penalties = [active]
-
-        await viewModel.revoke(active)
-
-        XCTAssertEqual(service.revokeCalls.count, 1)
-        XCTAssertEqual(service.exactCalls.count, 1)
-        XCTAssertNotNil(viewModel.penalties.first?.revokedAt)
-        XCTAssertFalse(viewModel.mutatingPenaltyIds.contains(active.id))
-        XCTAssertFalse(viewModel.reconciliationRequiredIds.contains(active.id))
     }
 
     func testOnlyAdministratorsCanLoadOrRevokePenalties() async throws {
@@ -97,7 +57,7 @@ final class IntegrityPenaltyViewModelTests: NativeRouteSurfaceViewModelTestCase 
             .customerSupport
         ] {
             let service = IntegrityPenaltyServiceDouble()
-            let viewModel = IntegrityPenaltyLedgerViewModel(service: service, viewerTier: tier, domain: .report)
+            let viewModel = IntegrityPenaltyLedgerViewModel(service: service, viewerTier: tier)
             viewModel.penalties = [active]
             await viewModel.load()
             await viewModel.revoke(active)

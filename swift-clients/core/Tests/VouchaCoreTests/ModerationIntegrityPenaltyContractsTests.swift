@@ -31,24 +31,6 @@ final class ModerationIntegrityPenaltyContractsTests: XCTestCase {
         )
     }
 
-    func testVotePenaltyEndpointsAlwaysRequestConfirmedFlagScope() {
-        let all = Endpoint.voteIntegrityPenalties()
-        XCTAssertEqual(all.queryItems, [.init(name: "source", value: "flag")])
-        let active = Endpoint.voteIntegrityPenalties(status: .active, sourceFlagId: "flag-id", limit: 10)
-        XCTAssertEqual(active.queryItems, [
-            .init(name: "source", value: "flag"),
-            .init(name: "limit", value: "10"),
-            .init(name: "status", value: "active"),
-            .init(name: "source_flag_id", value: "flag-id")
-        ])
-        assertEndpoint(.voteIntegrityPenalty(id: "penalty-id"), path: "/api/v1/vote-integrity/penalties/penalty-id")
-        assertEndpoint(
-            .revokeVoteIntegrityPenalty(id: "penalty-id"),
-            method: .DELETE,
-            path: "/api/v1/vote-integrity/penalties/penalty-id"
-        )
-    }
-
     func testReportPenaltyFixturesDecodeEveryLedgerState() throws {
         for id in ["default", "active", "revoked", "all", "page-2"] {
             let response: ReportIntegrityPenaltiesResponse = try decode(
@@ -65,21 +47,6 @@ final class ModerationIntegrityPenaltyContractsTests: XCTestCase {
         )
         XCTAssertEqual(exact.penalty.id, revoked.penaltyId)
         XCTAssertEqual(revoked.penalty.userId, revoked.userId)
-        XCTAssertNotNil(revoked.penalty.revokedAt)
-    }
-
-    func testVotePenaltyFixturesDecodeEveryLedgerStateAndScope() throws {
-        for id in ["default", "active", "revoked", "all", "page-2"] {
-            let response: VoteIntegrityPenaltiesResponse = try decode(
-                "native.moderation.vote-integrity.penalties.\(id)"
-            )
-            XCTAssertTrue(response.filterScope?.confirmsFlagOnly == true)
-            XCTAssertNil(response.filterScope?.sourceFlagId)
-            XCTAssertTrue(response.results.allSatisfy { $0.createdById?.isEmpty != true })
-        }
-        let exact: VoteIntegrityPenaltyEnvelope = try decode("native.moderation.vote-integrity.penalties.get")
-        let revoked: VoteIntegrityPenaltyEnvelope = try decode("native.moderation.vote-integrity.penalties.revoke")
-        XCTAssertEqual(exact.penalty.id, revoked.penalty.id)
         XCTAssertNotNil(revoked.penalty.revokedAt)
     }
 

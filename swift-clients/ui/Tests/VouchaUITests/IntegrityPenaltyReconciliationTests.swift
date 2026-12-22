@@ -16,8 +16,7 @@ final class IntegrityPenaltyReconciliationTests: NativeRouteSurfaceViewModelTest
         service.pageDelays = [.milliseconds(60), .zero, .milliseconds(40)]
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: service,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
 
         let stale = Task { await viewModel.load() }
@@ -33,36 +32,6 @@ final class IntegrityPenaltyReconciliationTests: NativeRouteSurfaceViewModelTest
         XCTAssertEqual(service.calls.count, 3)
     }
 
-    func testFailedReconciliationRemainsRetryableWithoutSecondDelete() async throws {
-        let active = try XCTUnwrap(IntegrityPenaltyTestSupport.voteRows("active").first)
-        let revoked = try IntegrityPenaltyTestSupport.revokedVoteRow()
-        let service = IntegrityPenaltyServiceDouble()
-        service.revokeResults = [.failure(VouchaError.api(statusCode: 503, preconditionCode: nil))]
-        service.exactResults = [
-            .failure(VouchaError.network(URLError(.timedOut))),
-            .success(revoked)
-        ]
-        let viewModel = IntegrityPenaltyLedgerViewModel(
-            service: service,
-            viewerTier: .administrator,
-            domain: .vote
-        )
-        viewModel.selectedStatus = .all
-        viewModel.penalties = [active]
-
-        await viewModel.revoke(active)
-        XCTAssertTrue(viewModel.reconciliationRequiredIds.contains(active.id))
-        XCTAssertFalse(viewModel.canRevoke(active))
-        XCTAssertFalse(viewModel.reconcilingPenaltyIds.contains(active.id))
-
-        await viewModel.reconcile(active.id)
-
-        XCTAssertEqual(service.revokeCalls.count, 1)
-        XCTAssertEqual(service.exactCalls.count, 2)
-        XCTAssertNotNil(viewModel.penalties.first?.revokedAt)
-        XCTAssertFalse(viewModel.reconciliationRequiredIds.contains(active.id))
-    }
-
     func testConcurrentManualReconciliationUsesOneExactGet() async throws {
         let active = try XCTUnwrap(IntegrityPenaltyTestSupport.reportRows("active").first)
         let revoked = try IntegrityPenaltyTestSupport.revokedReportRow()
@@ -71,8 +40,7 @@ final class IntegrityPenaltyReconciliationTests: NativeRouteSurfaceViewModelTest
         service.exactResults = [.success(revoked)]
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: service,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
         viewModel.penalties = [active]
         viewModel.reconciliationRequiredIds = [active.id]
@@ -97,8 +65,7 @@ final class IntegrityPenaltyReconciliationTests: NativeRouteSurfaceViewModelTest
         service.exactResults = [.success(revoked)]
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: service,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
         viewModel.selectedStatus = .all
         viewModel.penalties = [active]

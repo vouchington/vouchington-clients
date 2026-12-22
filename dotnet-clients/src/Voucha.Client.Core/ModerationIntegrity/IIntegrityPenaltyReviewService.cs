@@ -11,12 +11,6 @@ public interface IIntegrityPenaltyReviewService
 
   Task<ReportAbusePenaltyResponse> ReviewReportPenaltyAsync(
       string penaltyId, CancellationToken cancellationToken = default);
-
-  Task<VoteIntegrityPenaltiesResponse> FetchVotePenaltyReviewsDueAsync(
-      string? after = null, int limit = 25, CancellationToken cancellationToken = default);
-
-  Task<VoteWeightPenaltyResponse> ReviewVotePenaltyAsync(
-      string penaltyId, CancellationToken cancellationToken = default);
 }
 
 public interface IIntegrityPenaltyReviewModel : INotifyPropertyChanged

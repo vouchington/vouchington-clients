@@ -9,8 +9,7 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
         let service = IntegrityPenaltyServiceDouble()
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: service,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
         viewModel.penalties = [row]
         var path: String?
@@ -36,30 +35,11 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
         XCTAssertNoThrow(try confirmingSurface.inspect().find(ViewType.VStack.self).confirmationDialog())
     }
 
-    func testVoteRevokedCardRendersMultiplierAndRevocationWithoutAction() throws {
-        let row = try XCTUnwrap(IntegrityPenaltyTestSupport.voteRows("revoked").first)
-        let viewModel = IntegrityPenaltyLedgerViewModel(
-            service: nil,
-            viewerTier: .administrator,
-            domain: .vote
-        )
-        viewModel.selectedStatus = .revoked
-        viewModel.penalties = [row]
-        let inspection = try IntegrityPenaltyLedgerSurface(viewModel: viewModel).inspect()
-
-        XCTAssertNoThrow(try inspection.find(text: "Voting ring"))
-        XCTAssertNoThrow(try inspection.find(text: "20%"))
-        XCTAssertNoThrow(try inspection.find(text: "moderator"))
-        XCTAssertThrowsError(try inspection.find(text: XCTUnwrap(row.revokedById)))
-        XCTAssertThrowsError(try inspection.find(button: "Revoke"))
-    }
-
     func testLedgerRendersLoadingEmptyInitialContinuationAndReconcileStates() throws {
         let row = try XCTUnwrap(IntegrityPenaltyTestSupport.reportRows("active").first)
         let viewModel = IntegrityPenaltyLedgerViewModel(
             service: nil,
-            viewerTier: .administrator,
-            domain: .report
+            viewerTier: .administrator
         )
         viewModel.isLoading = true
         var inspection = try IntegrityPenaltyLedgerSurface(viewModel: viewModel).inspect()
@@ -85,34 +65,4 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
         XCTAssertNoThrow(try inspection.find(button: "Reload result"))
     }
 
-    func testVotePenaltyActionStagesLocalizedConfirmation() throws {
-        let flag = try IntegrityTestSupport.voteFlag()
-        let service = VoteIntegrityServiceDouble()
-        let viewModel = VoteIntegrityViewModel(service: service, viewerTier: .administrator)
-        viewModel.flags = [flag]
-        let surface = VoteIntegritySurface(viewModel: viewModel)
-        let inspection = try surface.inspect()
-
-        try inspection.find(button: "Apply vote penalty").tap()
-
-        XCTAssertTrue(service.penaltyCalls.isEmpty)
-        let confirmingSurface = VoteIntegritySurface(
-            viewModel: viewModel,
-            pendingPenaltyFlag: flag
-        )
-        XCTAssertNoThrow(try confirmingSurface.inspect().find(ViewType.VStack.self).confirmationDialog())
-    }
-
-    func testAmbiguousVotePenaltyRendersUncertainAndKeepsPostDisabled() throws {
-        let flag = try IntegrityTestSupport.voteFlag()
-        let viewModel = VoteIntegrityViewModel(service: nil, viewerTier: .administrator)
-        viewModel.flags = [flag]
-        viewModel.ambiguousPenaltyFlagIds = [flag.id]
-        viewModel.mutationErrorMessages[flag.id] = "ambiguous"
-        let inspection = try VoteIntegritySurface(viewModel: viewModel).inspect()
-
-        XCTAssertNoThrow(try inspection.find(text: "The result is uncertain. Reload it before trying again."))
-        XCTAssertTrue(try inspection.find(button: "Apply vote penalty").isDisabled())
-        XCTAssertThrowsError(try inspection.find(button: "Reload result"))
-    }
 }

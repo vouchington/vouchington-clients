@@ -13,11 +13,6 @@ public sealed record ReportIntegrityRow(
     double NewAccountReporterPct,
     string Evidence);
 
-public sealed record VoteIntegrityRow(
-    VoteIntegrityFlag Flag,
-    IntegrityEntityTarget Entity,
-    string Evidence);
-
 internal static class IntegrityFlagPresentation
 {
   public static ReportIntegrityRow ReportRow(
@@ -32,10 +27,6 @@ internal static class IntegrityFlagPresentation
       ReportIntegrityFlag flag, IUiLocalization localization) =>
       ReportRow(flag, localization);
 
-  public static VoteIntegrityRow VoteRow(
-      VoteIntegrityFlag flag, IUiLocalization localization) =>
-      new(flag, VoteEntity(flag), Evidence(flag.Details, localization));
-
   private static IntegrityEntityTarget ReportEntity(ReportIntegrityFlag flag)
   {
     if (flag.ReportedUserId is { } userId)
@@ -45,22 +36,6 @@ internal static class IntegrityFlagPresentation
     if (flag.PostId is { } postId) return Target(flag.EntityLabel, postId);
     if (flag.RssFeedItemId is { } itemId)
       return Target(flag.EntityLabel, itemId);
-    return Target(flag.EntityLabel, flag.Id);
-  }
-
-  private static IntegrityEntityTarget VoteEntity(VoteIntegrityFlag flag)
-  {
-    if (flag.TopicId is { } topicId)
-      return Target(flag.EntityLabel, topicId, $"/topic/{topicId}");
-    if (flag.HostnameId is { } hostnameId)
-      return Target(flag.EntityLabel, hostnameId, $"/domain/{hostnameId}");
-    if (flag.PostId is { } postId) return Target(flag.EntityLabel, postId);
-    if (flag.RssFeedItemId is { } itemId)
-      return Target(flag.EntityLabel, itemId);
-    if (flag.EntityRelationId is { } relationId)
-      return Target(flag.EntityLabel, relationId);
-    if (flag.AgentModerationId is { } moderationId)
-      return Target(flag.EntityLabel, moderationId);
     return Target(flag.EntityLabel, flag.Id);
   }
 

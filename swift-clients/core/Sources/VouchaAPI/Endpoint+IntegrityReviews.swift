@@ -5,16 +5,8 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/report-integrity/penalties/review-due", after: after, limit: limit)
     }
 
-    static func voteIntegrityPenaltiesReviewDue(after: String? = nil, limit: Int? = nil) -> Endpoint {
-        pagedGet(path: "/api/v1/vote-integrity/penalties/review-due", after: after, limit: limit)
-    }
-
     static func reviewReportIntegrityPenalty(id: String) -> Endpoint {
         Endpoint(.POST, path: "/api/v1/report-integrity/penalties/\(pathSegment(id))/reviews")
-    }
-
-    static func reviewVoteIntegrityPenalty(id: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/vote-integrity/penalties/\(pathSegment(id))/reviews")
     }
 
     static func copyrightRepeatInfringerAccounts(noticeId: String) -> Endpoint {

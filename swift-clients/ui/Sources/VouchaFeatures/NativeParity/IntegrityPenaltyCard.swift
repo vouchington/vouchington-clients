@@ -33,12 +33,6 @@ struct IntegrityPenaltyCard: View {
                 )
             )
             LabeledContent(text(.nativeSwiftIntegrityCreated), value: date(penalty.createdAt))
-            if let multiplier = penalty.multiplier {
-                LabeledContent(
-                    text(.nativeSwiftIntegrityMultiplier),
-                    value: UiMessages.percent(multiplier, locale: nativeUiLocale)
-                )
-            }
             if let revokedAt = penalty.revokedAt {
                 LabeledContent(text(.nativeSwiftIntegrityRevokedAt), value: date(revokedAt))
             }
@@ -75,7 +69,6 @@ struct IntegrityPenaltyCard: View {
     private var reasonText: String {
         switch penalty.reason {
         case "mass_report_campaign": text(.nativeSwiftIntegrityMassReportCampaign)
-        case "voting_ring": text(.nativeSwiftIntegrityVotingRing)
         default: UiMessages.string(.verbatim(penalty.reason), locale: nativeUiLocale)
         }
     }

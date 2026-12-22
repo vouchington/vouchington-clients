@@ -132,19 +132,13 @@ public sealed partial class AppShell
         serviceProvider.GetRequiredService<ReportIntegrityPage>(),
     ModerationIntegrityRouteKind.ReportPenalties =>
         serviceProvider.GetRequiredService<ReportIntegrityPenaltiesPage>(),
-    ModerationIntegrityRouteKind.VoteFlags =>
-        serviceProvider.GetRequiredService<VoteIntegrityPage>(),
-    ModerationIntegrityRouteKind.VotePenalties =>
-        serviceProvider.GetRequiredService<VoteIntegrityPenaltiesPage>(),
     _ => throw new ArgumentOutOfRangeException(nameof(route), route, null),
   };
 
   private static Task ReloadIntegrityPageAsync(Page page) => page switch
   {
     ReportIntegrityPage report => report.ReloadAsync(),
-    VoteIntegrityPage vote => vote.ReloadAsync(),
     ReportIntegrityPenaltiesPage reportPenalties => reportPenalties.ReloadAsync(),
-    VoteIntegrityPenaltiesPage votePenalties => votePenalties.ReloadAsync(),
     _ => Task.CompletedTask,
   };
 }

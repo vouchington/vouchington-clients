@@ -11,7 +11,7 @@ extension IntegrityPenaltyLedgerViewModel {
         continuationError = nil
         do {
             let response = try await service.penalties(
-                domain: domain, status: selectedStatus.apiStatus, after: nil, limit: 25
+                status: selectedStatus.apiStatus, after: nil, limit: 25
             )
             guard generation == loadGeneration else { return }
             penalties = response.results
@@ -45,7 +45,7 @@ extension IntegrityPenaltyLedgerViewModel {
         continuationError = nil
         do {
             let response = try await service.penalties(
-                domain: domain, status: status.apiStatus, after: endCursor, limit: 25
+                status: status.apiStatus, after: endCursor, limit: 25
             )
             guard generation == loadGeneration, status == selectedStatus else { return }
             appendUnique(response.results)
@@ -55,7 +55,7 @@ extension IntegrityPenaltyLedgerViewModel {
             guard generation == loadGeneration else { return }
         } catch {
             guard generation == loadGeneration, status == selectedStatus else { return }
-            continuationError = error is IntegrityPenaltyServiceError ? .scopeUnavailable : .loadMoreFailed
+            continuationError = .loadMoreFailed
         }
         guard generation == loadGeneration else { return }
         isLoadingMore = false
@@ -67,10 +67,7 @@ extension IntegrityPenaltyLedgerViewModel {
     }
 
     private func initialError(for error: Error) -> IntegrityLedgerError {
-        if error is IntegrityPenaltyServiceError {
-            return .scopeUnavailable
-        }
-        if domain == .report, error.isHTTPStatus(404) {
+        if error.isHTTPStatus(404) {
             return .reportUnavailable
         }
         return .loadFailed

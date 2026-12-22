@@ -67,7 +67,7 @@ enum NativeRouteCatalogStaff {
         ),
         .included(
             destinationIdentifier: .moderationIntegrity,
-            representativePath: "/vote-integrity/flags",
+            representativePath: "/report-integrity/flags",
             patterns: IntegrityRouteKind.allCases.map { NativeRoutePattern($0.rawValue) }
         )
     ]

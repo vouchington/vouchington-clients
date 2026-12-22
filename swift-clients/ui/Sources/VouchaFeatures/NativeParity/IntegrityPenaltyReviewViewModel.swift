@@ -19,7 +19,6 @@ final class IntegrityPenaltyReviewViewModel {
 
     let service: (any IntegrityPenaltyReviewServicing)?
     let viewerTier: IntegrityViewerTier
-    let domain: IntegrityDomain
 
     var penalties: [IntegrityPenaltyRow] = []
     var committedIds: Set<String> = []
@@ -43,16 +42,14 @@ final class IntegrityPenaltyReviewViewModel {
 
     init(
         service: (any IntegrityPenaltyReviewServicing)?,
-        viewerTier: IntegrityViewerTier,
-        domain: IntegrityDomain
+        viewerTier: IntegrityViewerTier
     ) {
         self.service = service
         self.viewerTier = viewerTier
-        self.domain = domain
     }
 
     var canAccess: Bool {
-        viewerTier.canReviewDuePenalties(in: domain) && !permissionLost
+        viewerTier.canReviewDuePenalties && !permissionLost
     }
 
     func canConfirm(_ penalty: IntegrityPenaltyRow) -> Bool {
@@ -74,7 +71,7 @@ final class IntegrityPenaltyReviewViewModel {
         initialError = nil
         continuationError = nil
         do {
-            let page = try await service.reviewDue(domain: domain, after: nil, limit: Self.pageSize)
+            let page = try await service.reviewDue(after: nil, limit: Self.pageSize)
             guard generation == loadGeneration else { return }
             // Keep reviews completed while this request was in flight; the response may predate them.
             let completed = Dictionary(
@@ -103,7 +100,7 @@ final class IntegrityPenaltyReviewViewModel {
         isLoadingMore = true
         continuationError = nil
         do {
-            let page = try await service.reviewDue(domain: domain, after: endCursor, limit: Self.pageSize)
+            let page = try await service.reviewDue(after: endCursor, limit: Self.pageSize)
             guard generation == loadGeneration else { return }
             var ids = Set(penalties.map(\.id))
             penalties.append(contentsOf: page.results.filter {

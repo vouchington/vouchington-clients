@@ -60,35 +60,6 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest ModerationTransparency(string range = "30d", string? after = null) =>
       Get("/api/v1/moderation-transparency", Query(("range", range), ("after", after)));
 
-  public static ApiRequest VoteIntegrityFlags(IntegrityFlagStatus? status = null, string? after = null, int? limit = null) =>
-      Get("/api/v1/vote-integrity/flags", Query(("status", IntegrityStatus(status)), ("after", after), ("limit", limit)));
-
-  public static ApiRequest VoteIntegrityFlag(string flagId) =>
-      Get($"/api/v1/vote-integrity/flags/{Path(flagId)}");
-
-  public static ApiRequest ResolveVoteIntegrityFlag(string flagId, VoteIntegrityResolution resolution) =>
-      new(HttpMethod.Patch, $"/api/v1/vote-integrity/flags/{Path(flagId)}") { Body = new ResolveVoteIntegrityFlagBody(resolution) };
-
-  public static ApiRequest ApplyVoteIntegrityPenalty(string flagId) =>
-      new(HttpMethod.Post, $"/api/v1/vote-integrity/flags/{Path(flagId)}/penalties");
-
-  public static ApiRequest VoteIntegrityPenalties(
-      IntegrityPenaltyStatus? status = null,
-      string? after = null,
-      int? limit = null,
-      string? userId = null,
-      string? sourceFlagId = null) =>
-      Get("/api/v1/vote-integrity/penalties", Query(
-          ("status", PenaltyStatus(status)), ("source", "flag"),
-          ("user_id", userId), ("source_flag_id", sourceFlagId),
-          ("after", after), ("limit", limit)));
-
-  public static ApiRequest VoteIntegrityPenalty(string penaltyId) =>
-      Get($"/api/v1/vote-integrity/penalties/{Path(penaltyId)}");
-
-  public static ApiRequest RevokeVoteIntegrityPenalty(string penaltyId) =>
-      new(HttpMethod.Delete, $"/api/v1/vote-integrity/penalties/{Path(penaltyId)}");
-
   public static ApiRequest ReportIntegrityFlags(IntegrityFlagStatus? status = null, string? after = null, int? limit = null) =>
       Get("/api/v1/report-integrity/flags", Query(("status", IntegrityStatus(status)), ("after", after), ("limit", limit)));
 

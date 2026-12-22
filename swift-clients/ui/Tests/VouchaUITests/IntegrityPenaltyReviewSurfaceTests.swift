@@ -4,29 +4,27 @@ import XCTest
 
 @MainActor
 final class IntegrityPenaltyReviewSurfaceTests: XCTestCase {
-    func testRendersDueQueueWithConfirmRevokeAndMoreStatesForBothDomains() throws {
-        for domain in [IntegrityDomain.report, .vote] {
-            let page = try IntegrityPenaltyReviewTestSupport.dueRows(domain, "review-due.page-1")
-            let model = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator, domain: domain)
-            model.penalties = page.results
-            model.hasMore = true
-            let inspection = try IntegrityPenaltyReviewSection(viewModel: model).inspect()
+    func testRendersDueQueueWithConfirmRevokeAndMoreStatesForReports() throws {
+        let page = try IntegrityPenaltyReviewTestSupport.dueRows("review-due.page-1")
+        let model = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator)
+        model.penalties = page.results
+        model.hasMore = true
+        let inspection = try IntegrityPenaltyReviewSection(viewModel: model).inspect()
 
-            for text in [
-                "Annual penalty reviews", "Review due",
-                "Active penalties remain in place after review until staff revokes them.",
-                "More penalties are due. Review this page, then refresh."
-            ] {
-                XCTAssertNoThrow(try inspection.find(text: text))
-            }
-            for button in ["Refresh", "Confirm continued penalty", "Revoke", "Load more"] {
-                XCTAssertNoThrow(try inspection.find(button: button))
-            }
+        for text in [
+            "Annual penalty reviews", "Review due",
+            "Active penalties remain in place after review until staff revokes them.",
+            "More penalties are due. Review this page, then refresh."
+        ] {
+            XCTAssertNoThrow(try inspection.find(text: text))
+        }
+        for button in ["Refresh", "Confirm continued penalty", "Revoke", "Load more"] {
+            XCTAssertNoThrow(try inspection.find(button: button))
         }
     }
 
     func testRendersEmptyLoadFailedAndPermissionStates() throws {
-        let model = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator, domain: .report)
+        let model = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator)
         XCTAssertNoThrow(try IntegrityPenaltyReviewSection(viewModel: model).inspect()
             .find(text: "No penalties are due for review."))
 
@@ -34,7 +32,7 @@ final class IntegrityPenaltyReviewSurfaceTests: XCTestCase {
         XCTAssertNoThrow(try IntegrityPenaltyReviewSection(viewModel: model).inspect()
             .find(text: "Could not load reviews due. Refresh to try again."))
 
-        let denied = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .member, domain: .vote)
+        let denied = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .member)
         let inspection = try IntegrityPenaltyReviewSection(viewModel: denied).inspect()
         XCTAssertThrowsError(try inspection.find(button: "Confirm continued penalty"))
         XCTAssertThrowsError(try inspection.find(text: "Annual penalty reviews"))
@@ -45,8 +43,8 @@ final class IntegrityPenaltyReviewSurfaceTests: XCTestCase {
     }
 
     func testCommittedRowHidesConfirmAndUncertainRowOffersReload() throws {
-        let page = try IntegrityPenaltyReviewTestSupport.dueRows(.report)
-        let model = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator, domain: .report)
+        let page = try IntegrityPenaltyReviewTestSupport.dueRows()
+        let model = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator)
         model.penalties = page.results
         let id = try XCTUnwrap(page.results.first?.id)
         model.committedIds = [id]

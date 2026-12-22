@@ -69,7 +69,6 @@ extension NativeRouteSurfaceViewModel {
             || path == "/my/appeals"
             || path == "/admin/modlog"
             || path.contains("disputes")
-            || path.contains("vote-integrity")
             || path.contains("report-integrity")
     }
 

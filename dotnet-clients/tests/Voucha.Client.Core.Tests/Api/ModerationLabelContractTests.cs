@@ -58,16 +58,12 @@ public sealed class ModerationLabelContractTests
     var flags = Decode<ReportIntegrityFlagsResponse>("native.moderation.report-integrity.default");
     Assert.All(flags.Results, flag => Assert.Equal(flag.EntityLabel,
         UiLocalization.English.Resolve(IntegrityFlagPresentation.ReportRow(flag, UiLocalization.English).Entity.Label)));
-    var votes = Decode<VoteIntegrityFlagsResponse>("native.moderation.vote-integrity.default");
-    Assert.All(votes.Results, flag => Assert.Equal(flag.EntityLabel,
-        UiLocalization.English.Resolve(IntegrityFlagPresentation.VoteRow(flag, UiLocalization.English).Entity.Label)));
-    var penalties = Decode<VoteIntegrityPenaltiesResponse>("native.moderation.vote-integrity.penalties.default");
-    Assert.Null(Decode<VoteWeightPenaltyResponse>("native.moderation.vote-integrity.penalties.revoke").Penalty.RevokerDisplayName);
+    var penalties = Decode<ReportIntegrityPenaltiesResponse>("native.moderation.report-integrity.penalties.default");
     Assert.Contains(Decode<ReportIntegrityPenaltiesResponse>("native.moderation.report-integrity.penalties.default").Results,
         penalty => penalty.CreatedById is null);
     foreach (var penalty in penalties.Results)
     {
-      var row = IntegrityPenaltyPresentation.Vote(penalty);
+      var row = IntegrityPenaltyPresentation.Report(penalty);
       Assert.Equal(ModerationLabels.Person(penalty.UserDisplayName, penalty.UserUsername, UiLocalization.English),
           UiLocalization.English.Resolve(row.UserLabel));
       Assert.Equal(ModerationLabels.Person(penalty.CreatorDisplayName, penalty.CreatorUsername, UiLocalization.English),

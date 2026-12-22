@@ -68,8 +68,6 @@ internal static class IntegrityPageViews
   {
     "mass_report_suspected" =>
         UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityMassReportSuspected),
-    "velocity_spike" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityVelocitySpike),
-    "ip_correlation" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityIpCorrelation),
     _ => value,
   };
 
@@ -77,7 +75,6 @@ internal static class IntegrityPageViews
   {
     "dismissed" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityDismissedResolution),
     "penalized" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityPenalizedResolution),
-    "suspended" => UiCopy.Localize(UiMessageKey.NativeSwiftIntegritySuspendedResolution),
     _ => value,
   };
 

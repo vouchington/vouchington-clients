@@ -8,63 +8,58 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
     private typealias Support = IntegrityPenaltyReviewTestSupport
 
     private func makeModel(
-        _ domain: IntegrityDomain,
         tier: IntegrityViewerTier = .administrator,
         service: IntegrityPenaltyReviewServiceDouble
     ) -> IntegrityPenaltyReviewViewModel {
-        IntegrityPenaltyReviewViewModel(service: service, viewerTier: tier, domain: domain)
+        IntegrityPenaltyReviewViewModel(service: service, viewerTier: tier)
     }
 
-    func testLoadsBoundedQueueAndPaginatesForBothDomains() async throws {
-        for domain in [IntegrityDomain.report, .vote] {
-            let service = IntegrityPenaltyReviewServiceDouble()
-            let first = try Support.dueRows(domain, "review-due.page-1")
-            let second = try Support.dueRows(domain, "review-due.page-2")
-            service.duePages = [.success(first), .success(second), .success(second)]
-            let model = makeModel(domain, service: service)
+    func testLoadsBoundedQueueAndPaginatesForReports() async throws {
+        let service = IntegrityPenaltyReviewServiceDouble()
+        let first = try Support.dueRows("review-due.page-1")
+        let second = try Support.dueRows("review-due.page-2")
+        service.duePages = [.success(first), .success(second), .success(second)]
+        let model = makeModel(service: service)
 
-            await model.load()
-            XCTAssertEqual(model.penalties.map(\.id), first.results.map(\.id))
-            XCTAssertTrue(model.hasMore)
-            XCTAssertEqual(service.dueCalls.first?.2, 25)
+        await model.load()
+        XCTAssertEqual(model.penalties.map(\.id), first.results.map(\.id))
+        XCTAssertTrue(model.hasMore)
+        XCTAssertEqual(service.dueCalls.first?.1, 25)
 
-            await model.loadMore()
-            await model.loadMore()
-            XCTAssertEqual(model.penalties.count, 2)
-            XCTAssertFalse(model.hasMore)
-            XCTAssertEqual(service.dueCalls.count, 2)
-            XCTAssertEqual(service.dueCalls[1].1, first.pageInfo.endCursor)
-        }
+        await model.loadMore()
+        await model.loadMore()
+        XCTAssertEqual(model.penalties.count, 2)
+        XCTAssertFalse(model.hasMore)
+        XCTAssertEqual(service.dueCalls.count, 2)
+        XCTAssertEqual(service.dueCalls[1].0, first.pageInfo.endCursor)
     }
 
     func testConfirmAdoptsServerReviewAndCannotAdvanceTwice() async throws {
-        for domain in [IntegrityDomain.report, .vote] {
-            let service = IntegrityPenaltyReviewServiceDouble()
-            let due = try Support.dueRows(domain)
-            let reviewed = try Support.reviewed(domain)
-            service.duePages = [.success(due)]
-            service.reviewResults = [.success(reviewed)]
-            let model = makeModel(domain, service: service)
-            await model.load()
-            let row = try XCTUnwrap(model.penalties.first)
+        let service = IntegrityPenaltyReviewServiceDouble()
+        let due = try Support.dueRows()
+        let reviewed = try Support.reviewed()
+        service.duePages = [.success(due)]
+        service.reviewResults = [.success(reviewed)]
+        let model = makeModel(service: service)
+        await model.load()
+        let row = try XCTUnwrap(model.penalties.first)
 
-            await model.confirmReview(row)
-            await model.confirmReview(row)
+        await model.confirmReview(row)
+        await model.confirmReview(row)
 
-            XCTAssertEqual(service.reviewCalls.count, 1)
-            XCTAssertEqual(model.penalties.first?.reviewDueAt, reviewed.reviewDueAt)
-            XCTAssertNotNil(model.penalties.first?.reviewedAt)
-            XCTAssertFalse(model.canConfirm(row))
-        }
+        XCTAssertEqual(service.reviewCalls.count, 1)
+        XCTAssertEqual(model.penalties.first?.reviewDueAt, reviewed.reviewDueAt)
+        XCTAssertNotNil(model.penalties.first?.reviewedAt)
+        XCTAssertFalse(model.canConfirm(row))
     }
 
     func testStaleRefreshResponseDoesNotUndoCompletedReview() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
-        let due = try Support.dueRows(.report)
-        let reviewed = try Support.reviewed(.report)
+        let due = try Support.dueRows()
+        let reviewed = try Support.reviewed()
         service.duePages = [.success(due), .success(due)]
         service.reviewResults = [.success(reviewed)]
-        let model = makeModel(.report, service: service)
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
         await model.confirmReview(row)
@@ -78,7 +73,7 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
 
     func testReconciliationUsesPreMutationBaselineAfterRefreshDropsRow() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
-        let due = try Support.dueRows(.vote)
+        let due = try Support.dueRows()
         let empty = IntegrityPenaltyPage(results: [], pageInfo: due.pageInfo)
         service.duePages = [.success(due), .success(empty)]
         service.reviewResults = [.failure(VouchaError.network(URLError(.timedOut)))]
@@ -86,7 +81,7 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
             .failure(VouchaError.network(URLError(.timedOut))),
             .success(XCTUnwrap(due.results.first))
         ]
-        let model = makeModel(.vote, service: service)
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
         await model.confirmReview(row)
@@ -102,10 +97,10 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
 
     func testStaleRefreshResponseDoesNotRestoreRevokedPenalty() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
-        let due = try Support.dueRows(.report)
+        let due = try Support.dueRows()
         service.duePages = [.success(due), .success(due)]
         service.revokeResults = try [.success(IntegrityPenaltyTestSupport.revokedReportRow())]
-        let model = makeModel(.report, service: service)
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
         await model.revoke(row)
@@ -117,10 +112,10 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
 
     func testAmbiguousConfirmReconcilesCommittedReviewWithoutResubmitting() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
-        service.duePages = try [.success(Support.dueRows(.report))]
+        service.duePages = try [.success(Support.dueRows())]
         service.reviewResults = [.failure(VouchaError.api(statusCode: 503, preconditionCode: nil))]
-        service.exactResults = try [.success(Support.reviewed(.report))]
-        let model = makeModel(.report, service: service)
+        service.exactResults = try [.success(Support.reviewed())]
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
 
@@ -135,17 +130,17 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
 
     func testAmbiguousConfirmWithUnchangedServerStateAllowsOneRetry() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
-        let due = try Support.dueRows(.vote)
+        let due = try Support.dueRows()
         service.duePages = [.success(due)]
         service.reviewResults = try [
             .failure(VouchaError.network(URLError(.timedOut))),
-            .success(Support.reviewed(.vote))
+            .success(Support.reviewed())
         ]
         service.exactResults = try [
             .failure(VouchaError.network(URLError(.timedOut))),
             .success(XCTUnwrap(due.results.first))
         ]
-        let model = makeModel(.vote, service: service)
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
 
@@ -166,16 +161,16 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
     func testRevokeRemovesPenaltyAndReconcilesRevokedReadback() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
         let revoked = try IntegrityPenaltyTestSupport.revokedReportRow()
-        service.duePages = try [.success(Support.dueRows(.report))]
+        service.duePages = try [.success(Support.dueRows())]
         service.revokeResults = [.success(revoked)]
-        let model = makeModel(.report, service: service)
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
 
         await model.revoke(row)
         XCTAssertTrue(model.penalties.isEmpty)
 
-        service.duePages = try [.success(Support.dueRows(.report))]
+        service.duePages = try [.success(Support.dueRows())]
         service.revokeResults = [.failure(VouchaError.api(statusCode: 500, preconditionCode: nil))]
         service.exactResults = [.success(revoked)]
         await model.load()
@@ -186,13 +181,13 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
 
     func testPlainFailuresKeepActionsAndAuthorizationLossRemovesThem() async throws {
         let service = IntegrityPenaltyReviewServiceDouble()
-        service.duePages = try [.success(Support.dueRows(.report))]
+        service.duePages = try [.success(Support.dueRows())]
         service.reviewResults = [
             .failure(VouchaError.api(statusCode: 409, preconditionCode: nil)),
             .failure(VouchaError.api(statusCode: 403, preconditionCode: nil))
         ]
         service.revokeResults = [.failure(VouchaError.api(statusCode: 422, preconditionCode: nil))]
-        let model = makeModel(.report, service: service)
+        let model = makeModel(service: service)
         await model.load()
         let row = try XCTUnwrap(model.penalties.first)
 
@@ -213,11 +208,11 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
         let service = IntegrityPenaltyReviewServiceDouble()
         service.duePages = try [
             .failure(VouchaError.unexpected("boom")),
-            .success(Support.dueRows(.vote, "review-due.page-1")),
+            .success(Support.dueRows("review-due.page-1")),
             .failure(VouchaError.unexpected("boom")),
             .failure(VouchaError.api(statusCode: 401, preconditionCode: nil))
         ]
-        let model = makeModel(.vote, service: service)
+        let model = makeModel(service: service)
         await model.load()
         XCTAssertEqual(model.initialError, .loadFailed)
         XCTAssertFalse(model.isLoading)
@@ -231,13 +226,11 @@ final class IntegrityPenaltyReviewViewModelTests: XCTestCase {
         XCTAssertFalse(model.canAccess)
 
         for tier in [IntegrityViewerTier.anonymous, .member, .siteModerator, .customerSupport] {
-            let denied = makeModel(.report, tier: tier, service: IntegrityPenaltyReviewServiceDouble())
+            let denied = makeModel(tier: tier, service: IntegrityPenaltyReviewServiceDouble())
             await denied.load()
             XCTAssertFalse(denied.canAccess)
-            XCTAssertFalse(denied.viewerTier.canReviewDuePenalties(in: .vote))
             XCTAssertTrue(denied.penalties.isEmpty)
         }
-        XCTAssertTrue(IntegrityViewerTier.administrator.canReviewDuePenalties(in: .report))
-        XCTAssertTrue(IntegrityViewerTier.administrator.canReviewDuePenalties(in: .vote))
+        XCTAssertTrue(IntegrityViewerTier.administrator.canReviewDuePenalties)
     }
 }
