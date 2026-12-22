@@ -57,7 +57,7 @@ public struct DynamicConfigDraftState: Sendable {
         loaded = [:]
         for field in namespace.fields {
             seed(field)
-            guard field.name != savedField,
+            guard field.name != savedField, field.type != .boolean,
                   let draft = previousDrafts[field.name],
                   let start = previousLoaded[field.name],
                   draft != start.editableValue

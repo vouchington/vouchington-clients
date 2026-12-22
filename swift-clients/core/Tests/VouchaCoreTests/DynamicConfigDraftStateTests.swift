@@ -59,6 +59,16 @@ final class DynamicConfigDraftStateTests: XCTestCase {
         XCTAssertEqual(state.expected(for: saved.fields[0]), .boolean(true))
     }
 
+    func testSaveOfAnotherFieldDropsAStaleBooleanDraft() throws {
+        var state = DynamicConfigDraftState()
+        try state.load(makeNamespace(enabled: false, mode: "off", note: "a"), isRefresh: false)
+        state.drafts["enabled"] = "stale-boolean"
+
+        try state.applySaved(makeNamespace(enabled: false, mode: "observe", note: "a"), field: "mode")
+
+        XCTAssertNil(state.drafts["enabled"])
+    }
+
     func testSavingAConflictedFieldClearsItsConflictAndReseedsIt() throws {
         var state = DynamicConfigDraftState()
         try state.load(makeNamespace(enabled: false, mode: "off", note: "a"), isRefresh: false)
