@@ -87,7 +87,7 @@ export function validateNotificationAppEvidence(report, { preferences, announcem
     ...(!preferences.is_moderation_emails_enabled ? [['is_moderation_emails_enabled', true]] : []),
     ['moderation_email_cadence', 'selected_days'],
     ['moderation_email_days_of_week', [...preferences.moderation_email_days_of_week, 6]],
-    ['moderation_email_time_of_day', '08:00'],
+    ['moderation_email_time_of_day', '10:00'],
     ['moderation_email_timezone'],
     ['is_moderation_emails_enabled', false],
     ['is_moderation_emails_enabled', true],

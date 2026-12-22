@@ -118,12 +118,16 @@ export function nativeSession(fault = {}, fixture = {}) {
         })
         return { value: { ELEMENT: 'picker-done' } }
       }
-      assert.equal(body.using, 'accessibility id')
       if (body.value === 'auth-session-label') {
+        assert.equal(body.using, 'accessibility id')
         assert.equal(sectionGeneration, 0)
         return { value: { ELEMENT: 'identity-' + ++identityLookups } }
       }
-      assert.equal(body.value, 'notification-preferences-section')
+      assert.equal(body.using, 'xpath')
+      assert.equal(
+        body.value,
+        "//*[@identifier='notification-preferences-section'][.//*[@identifier='notification-preferences-heading']]",
+      )
       assert.equal(evidence.notificationRouteActive, true)
       assert.equal(evidence.controls.ready, true)
       if (missingOnce) {
@@ -169,6 +173,8 @@ export function nativeSession(fault = {}, fixture = {}) {
       if (Object.hasOwn(switches, control)) {
         const field = switches[control]
         persist(field, !state[field])
+      } else if (control === 'notification-time-save') {
+        persist('moderation_email_time_of_day', '10:00')
       } else if (control === 'notification-day-6') {
         assert.equal(evidence.controls.daysVisible, true)
         persist('moderation_email_days_of_week', [...state.moderation_email_days_of_week, 6])
@@ -199,8 +205,8 @@ export function nativeSession(fault = {}, fixture = {}) {
       }
       if (body.script === 'macos: keys') {
         assert.equal(editor?.control, 'hours')
-        assert.deepEqual(args.keys, ['8'])
-        persist('moderation_email_time_of_day', '08:00')
+        assert.deepEqual(args.keys, ['1', '0'])
+        if (fault.persistWhileTyping) persist('moderation_email_time_of_day', '01:00')
         editor = null
         return { value: null }
       }

@@ -1,4 +1,4 @@
-#if MACCATALYST
+#if !WINDOWS
 using ApplePicker = Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.Picker;
 using PickerUpdateMode = Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.UpdateMode;
 #endif
@@ -16,12 +16,20 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
   public NotificationPreferencesView()
   {
     InitializeComponent();
-#if MACCATALYST
+#if !WINDOWS
     // Wait for Done before saving so scrolling the sheet does not disable its picker.
     ApplePicker.SetUpdateMode(NewsPicker, PickerUpdateMode.WhenFinished);
     ApplePicker.SetUpdateMode(CommunityPicker, PickerUpdateMode.WhenFinished);
     ApplePicker.SetUpdateMode(CadencePicker, PickerUpdateMode.WhenFinished);
     ApplePicker.SetUpdateMode(TimezonePicker, PickerUpdateMode.WhenFinished);
+    // The inline Catalyst editor publishes each digit as a separate Time change.
+    SaveTime.IsVisible = true;
+    SaveTime.Clicked += (_, _) => CommitTime();
+#else
+    TimeControl.PropertyChanged += (_, e) =>
+    {
+      if (e.PropertyName == nameof(TimePicker.Time)) CommitTime();
+    };
 #endif
     BindingContextChanged += OnBindingContextChanged;
     InitializeControlAudit();
@@ -96,9 +104,9 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
   private void OnCommunityChanged(object? s, EventArgs e) => RaiseWhenChanged("community", Value(CommunityPicker), model?.CommunityDigestFrequency);
   private void OnCadenceChanged(object? s, EventArgs e) => RaiseWhenChanged("cadence", Value(CadencePicker), model?.ModerationEmailCadence);
 
-  private void OnTimeChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+  private void CommitTime()
   {
-    if (e.PropertyName != nameof(TimePicker.Time) || TimeControl.Time is not { } time) return;
+    if (TimeControl.Time is not { } time) return;
     var text = time.ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
     if (text == model?.ModerationEmailTimeOfDay) return;
     Raise("time", time);
@@ -188,6 +196,5 @@ public sealed class NotificationPreferenceChangedEventArgs : EventArgs
   }
 
   public string Field { get; }
-
   public object? Value { get; }
 }

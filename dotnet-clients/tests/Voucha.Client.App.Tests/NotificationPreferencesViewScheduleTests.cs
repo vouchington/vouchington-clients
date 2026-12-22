@@ -1,4 +1,6 @@
+using Microsoft.Maui;
 using Microsoft.Maui.Controls;
+using Apple = Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
@@ -10,6 +12,55 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class NotificationPreferencesViewTests
 {
+  [Fact]
+  public void PrivacyWheelPublishesSelectionOnlyWhenFinished()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application
+    {
+      Resources =
+      {
+        ["Headline"] = new Style(typeof(Label)),
+        ["Body"] = new Style(typeof(Label)),
+        ["Metadata"] = new Style(typeof(Label)),
+      },
+    };
+    using var settings = new SettingsViewModel(new SettingsService());
+    var page = new SettingsPage(settings);
+    var rows = page.GetVisualTreeDescendants().OfType<CollectionView>()
+        .Single(view => ReferenceEquals(view.ItemsSource, settings.PrivacySelections));
+    var row = Assert.IsType<Border>(rows.ItemTemplate.CreateContent());
+    var picker = Assert.Single(row.GetVisualTreeDescendants().OfType<Picker>());
+
+    Assert.Equal(Apple.UpdateMode.WhenFinished, Apple.Picker.GetUpdateMode(picker));
+  }
+
+  [Fact]
+  public async Task TimeEntryRemainsEnabledAndCommitsOnlyTheFinalHour()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application { Resources = { ["Headline"] = new Style(typeof(Label)), ["Body"] = new Style(typeof(Label)) } };
+    using var model = new NotificationPreferencesViewModel(new SettingsService());
+    var view = new NotificationPreferencesView { BindingContext = model };
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    view.SynchronizeControls();
+    var changes = new List<NotificationPreferenceChangedEventArgs>();
+    view.PreferenceChanged += (_, change) => changes.Add(change);
+    var editor = Find<TimePicker>(view, "notification-time");
+    editor.Time = TimeSpan.FromHours(1);
+    Assert.Empty(changes);
+    Assert.True(editor.IsEnabled);
+    editor.Time = TimeSpan.FromHours(10);
+    Assert.Empty(changes);
+    var save = Find<Button>(view, "notification-time-save");
+    Assert.True(save.IsVisible);
+    save.SendClicked();
+
+    var change = Assert.Single(changes);
+    Assert.Equal("time", change.Field);
+    Assert.Equal(TimeSpan.FromHours(10), change.Value);
+  }
+
   [Fact]
   public async Task SavingNewsDigestDoesNotRestoreTheOldPickerSelectionDuringEnablementRefresh()
   {

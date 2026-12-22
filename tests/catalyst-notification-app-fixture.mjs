@@ -38,7 +38,7 @@ export function appReport() {
     ['community_digest_frequency', 'daily'],
     ['moderation_email_cadence', 'selected_days'],
     ['moderation_email_days_of_week', [1, 2, 3, 6]],
-    ['moderation_email_time_of_day', '08:00'],
+    ['moderation_email_time_of_day', '10:00'],
     ['moderation_email_timezone', 'Africa/Abidjan'],
     ['is_moderation_emails_enabled', false],
     ['is_moderation_emails_enabled', true],

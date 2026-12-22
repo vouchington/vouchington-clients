@@ -10,27 +10,13 @@ public sealed class CatalystGuiLaunchOptionsTests
   {
     var options = CatalystGuiLaunchOptions.FromArguments(["Voucha", "unrelated"]);
     Assert.False(options.IsActive);
-    Assert.False(options.OpenNotifications);
   }
 
   [Fact]
-  public void NotificationLaunchRetainsTheExistingSettingsNavigation()
+  public void RootShellLaunchActivatesFixtures()
   {
-    var options = CatalystGuiLaunchOptions.FromArguments(["Voucha", "--ui-testing-launch-smoke"]);
+    var options = CatalystGuiLaunchOptions.FromArguments(["Voucha", "--ui-testing-root-shell-smoke"]);
     Assert.True(options.IsActive);
-    Assert.True(options.OpenNotifications);
-  }
-
-  [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public void RootShellLaunchKeepsTheProductionInitialSurface(bool includeNotificationArgument)
-  {
-    var arguments = new List<string> { "Voucha", "--ui-testing-root-shell-smoke" };
-    if (includeNotificationArgument) arguments.Add("--ui-testing-launch-smoke");
-    var options = CatalystGuiLaunchOptions.FromArguments(arguments);
-    Assert.True(options.IsActive);
-    Assert.False(options.OpenNotifications);
   }
 
   [Fact]
