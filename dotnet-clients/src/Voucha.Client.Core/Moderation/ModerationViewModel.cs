@@ -116,9 +116,10 @@ public sealed partial class ModerationViewModel : ObservableObject, IDisposable,
         {
           if (reference.Id is { } id && response.ModeratorActions.TryGetValue(id, out var action))
           {
-            var actorName = action.ActorUserId is { } actorId && response.Users.TryGetValue(actorId, out var user)
-                ? user.Username ?? actorId
-                : action.ActorUserId ?? localization.Localize(UiMessageKey.NativeDotnetModerationSystem);
+            var user = action.ActorUserId is { } actorId ? response.Users.GetValueOrDefault(actorId) : null;
+            var actorName = action.ActorUserId is null
+                ? localization.Localize(UiMessageKey.NativeDotnetModerationSystem)
+                : localization.Resolve(AccountNames.Label(user?.Username, user?.DisplayAccount?.Name));
             var detail = action.Reason ?? action.CommunityId ?? action.PostId ?? action.ReportId ?? action.ReviewDisputeId ?? localization.Localize(UiMessageKey.NativeDotnetModerationGlobal);
             return Row(action.Id, UiText.Verbatim(action.ActionType), UiText.Verbatim($"{actorName} · {detail}"), "clock-arrow-circlepath");
           }

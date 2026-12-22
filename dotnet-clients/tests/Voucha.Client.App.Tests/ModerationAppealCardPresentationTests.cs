@@ -80,6 +80,23 @@ public sealed class ModerationAppealCardPresentationTests
   }
 
   [Fact]
+  public void StaffContextNamesAccountsWithoutAnyNameAsDeletedNeverById()
+  {
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var staff = new ModerationAppealStaffContext(
+        new("appellant-id", null, null, null),
+        new(new("moderator-id", null, null, null), "Internal policy rationale"));
+    var rendered = ModerationAppealCardPresentation.Context(Appeal(
+        new ModerationAppealSuspensionContext("suspension-rich", "Repeated policy violations", Instant),
+        staff));
+
+    Assert.Contains("Appellant Deleted user", rendered);
+    Assert.Contains("Original decision by Deleted user", rendered);
+    Assert.DoesNotContain("appellant-id", rendered, StringComparison.Ordinal);
+    Assert.DoesNotContain("moderator-id", rendered, StringComparison.Ordinal);
+  }
+
+  [Fact]
   public void RawIdsRemainAsLegacyBackendFallback()
   {
     using var scope = UiCopy.PushLocalization(UiLocalization.English);

@@ -37,26 +37,10 @@ public sealed class FriendRowTests
         IsSelf: true);
 
     Assert.False(row.CanToggleFollow);
-    Assert.Equal("friend-2", row.PrimaryLabel);
+    Assert.Equal("Deleted user", row.PrimaryLabel);
     Assert.Equal(string.Empty, row.SecondaryLabel);
-    Assert.Equal("F", row.AvatarInitial);
+    Assert.Equal("D", row.AvatarInitial);
     Assert.Equal("Follow", row.FollowActionLabel);
-  }
-
-  [Fact]
-  public void AvatarInitialIsSafeWhenPrimaryLabelIsEmpty()
-  {
-    var row = new FriendRow(
-        string.Empty,
-        DisplayName: string.Empty,
-        Title: null,
-        Username: null,
-        ProfileImageId: null,
-        IsFollowing: false,
-        IsSelf: false);
-
-    Assert.Equal(string.Empty, row.PrimaryLabel);
-    Assert.Equal(string.Empty, row.AvatarInitial);
   }
 
   [Fact]

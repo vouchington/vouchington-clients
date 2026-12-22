@@ -4,6 +4,7 @@ using Voucha.Client.Core.Api;
 using Voucha.Client.Core.FollowerDistributions;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
@@ -99,7 +100,8 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     RefreshRows(selectedRecipients, state.SelectedRecipients, selectedRecipientRows, isSelected: true);
   }
 
-  private static string Name(User user) => user.Name ?? user.Username ?? user.Id;
+  private static string Name(User user) =>
+      UiCopy.Resolve(AccountNames.Label(user.DisplayAccount?.Name, user.Name, user.Username));
   private static string T(UiMessageKey key) => UiCopy.Localize(key);
 
   protected override void OnAppearing()

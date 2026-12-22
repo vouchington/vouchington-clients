@@ -8,13 +8,14 @@ namespace Voucha.Client.Core.Communities;
 public sealed record CommunityMemberRow(
     string Id,
     string UserId,
-    string DisplayName,
+    UiText NameText,
     string ProtocolRole,
     DateTimeOffset? CreatedAt,
     UiText RoleText,
     IUiLocalization Localization,
     TopicImagePlacement? ProfileImagePlacement = null)
 {
+  public string DisplayName => Localization.Resolve(NameText);
   public string Role => Localization.Resolve(RoleText);
 
   public static CommunityMemberRow FromMember(
@@ -26,7 +27,7 @@ public sealed record CommunityMemberRow(
     return new(
         member.Id,
         member.UserId,
-        user?.Name ?? user?.Username ?? member.UserId,
+        AccountNames.Member(user),
         member.Role,
         member.CreatedAt,
         UiTaxonomy.CommunityMemberRole(member.Role),

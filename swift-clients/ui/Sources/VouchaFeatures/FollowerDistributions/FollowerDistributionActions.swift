@@ -87,7 +87,7 @@ struct FollowerDistributionSendSheet: View {
     @Environment(\.dismiss)
     private var dismiss
     @Environment(\.locale)
-    private var nativeUiLocale
+    var nativeUiLocale
     @Bindable var viewModel: FollowerDistributionViewModel
     let imageConfig: AppConfig
 

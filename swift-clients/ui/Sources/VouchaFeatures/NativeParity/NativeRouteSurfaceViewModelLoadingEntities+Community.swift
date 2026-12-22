@@ -109,7 +109,7 @@ extension NativeRouteSurfaceViewModel {
             let user = members.users[member.userId]
             return row(
                 "person",
-                .verbatim(user?.displayTitle(fallback: member.userId) ?? member.userId),
+                AccountNamePresentation.member(user),
                 communityMemberRoleText(member.role)
             )
         }

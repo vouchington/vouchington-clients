@@ -13,13 +13,7 @@ public sealed partial class CommunityDetailViewModel
     {
       case CommunityDetailSurfaceSection.Bans:
         await LoadBansAsync(cancellationToken).ConfigureAwait(true);
-        Moderation = BanRows
-            .Select(row => Summary(
-                row.Id,
-                UiText.Verbatim(row.UserId),
-                UiText.Verbatim(row.Status),
-                Verbatim(row.Reason)))
-            .ToArray();
+        Moderation = BanRows.Select(BanSummary).ToArray();
         return true;
       case CommunityDetailSurfaceSection.Restrictions:
         if (await TryLoadRestrictionsAsync(cancellationToken).ConfigureAwait(true))

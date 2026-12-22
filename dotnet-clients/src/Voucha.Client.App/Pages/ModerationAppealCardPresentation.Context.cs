@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
@@ -47,8 +48,5 @@ internal static partial class ModerationAppealCardPresentation
   }
 
   private static string ActorLabel(ModerationActorSummary actor) =>
-      FirstNonBlank(actor.VerifiedDisplayName, actor.Username) ?? actor.Id;
-
-  private static string? FirstNonBlank(params string?[] values) =>
-      values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+      UiCopy.Resolve(AccountNames.Label(actor.VerifiedDisplayName, actor.Username));
 }

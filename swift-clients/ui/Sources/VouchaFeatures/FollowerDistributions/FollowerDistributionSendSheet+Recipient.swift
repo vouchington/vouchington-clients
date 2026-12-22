@@ -1,10 +1,14 @@
 import SwiftUI
 import VouchaDesignSystem
+import VouchaLocalization
 import VouchaModels
 
 extension FollowerDistributionSendSheet {
     func recipientToggle(_ recipient: PublicUser) -> some View {
-        let displayName = recipient.name ?? recipient.username ?? recipient.id
+        let displayName = UiMessages.string(
+            AccountNamePresentation.label(recipient.displayAccount?.name, recipient.name, recipient.username),
+            locale: nativeUiLocale
+        )
         let imageURL = recipient.profileImagePlacement.flatMap { placement in
             imageConfig.imageURL(
                 forPlacementId: placement.placementId,

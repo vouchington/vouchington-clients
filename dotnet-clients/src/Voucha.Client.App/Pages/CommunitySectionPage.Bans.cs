@@ -7,7 +7,7 @@ public abstract partial class CommunitySectionPage
 {
   private View BuildBanRowActions()
   {
-    var picker = new Picker { ItemDisplayBinding = new Binding(nameof(CommunityBanRow.Id)) };
+    var picker = new Picker { ItemDisplayBinding = new Binding(nameof(CommunityBanRow.UserLabel)) };
     picker.SetBinding(Picker.ItemsSourceProperty, nameof(CommunityDetailViewModel.BanRows));
     var reason = new Label();
     reason.SetBinding(Label.TextProperty, "SelectedBanDetail.Reason");
@@ -41,7 +41,7 @@ public abstract partial class CommunitySectionPage
           viewModel.RequestLiftAllBans(row.Id);
           var confirmed = await DisplayAlertAsync(
               UiCopy.Localize(UiMessageKey.ModerationCommunityBansConfirmLiftAll),
-              UiCopy.Format(UiMessageKey.ModerationCommunityBansConfirmLiftAllDescription, ("userLabel", row.UserId)),
+              UiCopy.Format(UiMessageKey.ModerationCommunityBansConfirmLiftAllDescription, ("userLabel", row.UserText)),
               UiCopy.Localize(UiMessageKey.ModerationCommunityBansLiftAll),
               UiCopy.Localize(UiMessageKey.CommonCancel)).ConfigureAwait(true);
           await InvokeAndRenderAsync(ct => viewModel.ConfirmLiftAllBansAsync(confirmed, ct)).ConfigureAwait(true);

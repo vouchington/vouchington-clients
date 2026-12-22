@@ -16,9 +16,4 @@ extension CommunityDetailViewModel {
         }
     }
 
-    func joinedDetailParts(_ parts: [String?]) -> String {
-        parts.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " · ")
-    }
 }

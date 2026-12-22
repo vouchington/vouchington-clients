@@ -1,6 +1,7 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Communities;
 
@@ -109,12 +110,21 @@ public sealed record CommunityRestrictionRow(string Id, string RestrictionType, 
   }
 }
 
-public sealed record CommunityBanRow(string Id, string UserId, string Status, string? Reason)
+public sealed record CommunityBanRow(
+    string Id, string UserId, string Status, string? Reason, UiText UserText, IUiLocalization Localization)
 {
-  public static CommunityBanRow FromBan(CommunityBan ban)
+  public string UserLabel => Localization.Resolve(UserText);
+
+  // `users` is the sideload of the page that delivered this ban.
+  public static CommunityBanRow FromBan(
+      CommunityBan ban,
+      IReadOnlyDictionary<string, PublicUser> users,
+      IUiLocalization localization)
   {
     ArgumentNullException.ThrowIfNull(ban);
-
-    return new(ban.Id, ban.UserId, ban.LiftedAt is null ? "active" : "lifted", ban.Reason);
+    ArgumentNullException.ThrowIfNull(users);
+    var user = users.GetValueOrDefault(ban.UserId);
+    return new(ban.Id, ban.UserId, ban.LiftedAt is null ? "active" : "lifted", ban.Reason,
+        AccountNames.Label(user?.DisplayAccount?.Name, user?.Username), localization);
   }
 }

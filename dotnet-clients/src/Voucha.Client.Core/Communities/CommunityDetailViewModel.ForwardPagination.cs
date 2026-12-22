@@ -84,7 +84,7 @@ public sealed partial class CommunityDetailViewModel
         var banRows = bans.Results
             .Select(reference => reference.Id)
             .Where(id => id is not null && bans.CommunityBans.ContainsKey(id))
-            .Select(id => CommunityBanRow.FromBan(bans.CommunityBans[id!]));
+            .Select(id => CommunityBanRow.FromBan(bans.CommunityBans[id!], bans.Users, localization));
         BanRows = AppendUnique(BanRows, banRows, row => row.Id);
         Moderation = AppendUnique(Moderation, BanRows.Select(BanSummary), row => row.Id);
         communityListEndCursor = bans.PageInfo.EndCursor;
@@ -102,20 +102,7 @@ public sealed partial class CommunityDetailViewModel
         var modlogRows = modlog.Results
             .Select(reference => reference.Id)
             .Where(id => id is not null && modlog.ModeratorActions.ContainsKey(id))
-            .Select(id =>
-            {
-              var action = modlog.ModeratorActions[id!];
-              var actor = action.ActorUserId is not null && modlog.Users.TryGetValue(action.ActorUserId, out var user)
-                  ? UiText.Verbatim(user.Username ?? user.Name ?? action.ActorUserId)
-                  : action.ActorUserId is { } actorId
-                      ? UiText.Verbatim(actorId)
-                      : UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModeratorAction);
-              return Summary(
-                  action.Id,
-                  UiText.Verbatim(action.ActionType),
-                  actor,
-                  UiText.Verbatim(action.TargetUserId ?? action.PostId ?? action.ReportId ?? action.CommunityApplicationId ?? action.Id));
-            });
+            .Select(id => ModlogSummary(modlog.ModeratorActions[id!], modlog.Users));
         Moderation = AppendUnique(Moderation, modlogRows, row => row.Id);
         communityListEndCursor = modlog.PageInfo.EndCursor;
         return true;
@@ -142,7 +129,7 @@ public sealed partial class CommunityDetailViewModel
       Summary(row.Id, row.RecipientText, UiText.Verbatim(row.Status), null) with { TitleLinkPath = row.ProfilePath };
 
   private CommunitySummaryRow BanSummary(CommunityBanRow row) =>
-      Summary(row.Id, UiText.Verbatim(row.UserId), UiText.Verbatim(row.Status), Verbatim(row.Reason));
+      Summary(row.Id, row.UserText, UiText.Verbatim(row.Status), Verbatim(row.Reason));
 
   private CommunitySummaryRow RestrictionSummary(CommunityRestrictionRow row) =>
       Summary(row.Id, UiText.Verbatim(row.RestrictionType), row.StatusText, Verbatim(row.Reason));

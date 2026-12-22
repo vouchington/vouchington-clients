@@ -101,7 +101,7 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
     var page = response.FollowingTopicFollowers;
     nextCursor = page.NextCursor;
     var rows = Users.ToList();
-    foreach (var row in page.Users.Select(TopicFollowerRow.From))
+    foreach (var row in page.Users.Select(user => TopicFollowerRow.From(user, localization)))
     {
       var index = rows.FindIndex(existing => existing.Id == row.Id);
       if (index < 0) rows.Add(row);

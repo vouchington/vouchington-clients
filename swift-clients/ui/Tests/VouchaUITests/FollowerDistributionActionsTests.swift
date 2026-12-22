@@ -143,7 +143,7 @@ final class FollowerDistributionActionsTests: XCTestCase {
             let legacyAvatar = try avatars[1].actualView()
             XCTAssertNil(legacyAvatar.imageURL, "Legacy image IDs must not be used as avatar URLs")
 
-            try sut.inspect().find(ViewType.Toggle.self, containing: "friend").tap()
+            try sut.inspect().find(ViewType.Toggle.self, containing: "Friendly User").tap()
             XCTAssertEqual(viewModel.selectedRecipientIds, ["friend-1"])
             let selectedAvatar = try sut.inspect().findAll(Avatar.self).first
             let selected = try XCTUnwrap(selectedAvatar).actualView()
@@ -152,7 +152,7 @@ final class FollowerDistributionActionsTests: XCTestCase {
                 "https://images.test/images/placements/00000000-0000-7000-8000-000000000301/2/00000000-0000-7000-8000-000000000201?w=96"
             )
 
-            try sut.inspect().find(ViewType.Toggle.self, containing: "friend").tap()
+            try sut.inspect().find(ViewType.Toggle.self, containing: "Friendly User").tap()
             XCTAssertTrue(viewModel.selectedRecipientIds.isEmpty)
             let deselectedAvatar = try XCTUnwrap(sut.inspect().findAll(Avatar.self).first).actualView()
             XCTAssertEqual(deselectedAvatar.imageURL, selected.imageURL)

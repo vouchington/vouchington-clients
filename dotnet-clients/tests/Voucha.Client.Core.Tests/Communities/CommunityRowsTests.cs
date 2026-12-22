@@ -8,7 +8,7 @@ namespace Voucha.Client.Core.Tests.Communities;
 public sealed class CommunityRowsTests
 {
   [Fact]
-  public void CommunityMemberRowUsesNameUsernameAndUserIdFallbacks()
+  public void CommunityMemberRowNamesTheAccountAndNeverItsId()
   {
     var member = new CommunityMember("member-1", "community-1", "user-1", "moderator");
 
@@ -18,7 +18,8 @@ public sealed class CommunityRowsTests
 
     Assert.Equal("Test User", named.DisplayName);
     Assert.Equal("tester", username.DisplayName);
-    Assert.Equal("user-1", fallback.DisplayName);
+    Assert.Equal("Deleted user", fallback.DisplayName);
+    Assert.Equal("Member", CommunityMemberRow.FromMember(member, new PublicUser("user-1", null)).DisplayName);
   }
 
   [Fact]

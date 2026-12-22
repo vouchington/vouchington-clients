@@ -51,7 +51,7 @@ public sealed class FollowerDistributionRecipientAvatarTests
         new Uri($"{imageHost}/images/placements/00000000-0000-7000-8000-000000000301/2/00000000-0000-7000-8000-000000000201?w=96"),
         Assert.IsType<UriImageSource>(images[0].Source).Uri);
     Assert.Null(images[1].Source);
-    Assert.Contains(Descendants<Label>(page), label => label.Text == "friend");
+    Assert.Contains(Descendants<Label>(page), label => label.Text == "Friendly User");
     Assert.Contains(Descendants<Label>(page), label => label.Text == "🌱 Bob");
     var initial = Assert.Single(Descendants<Label>(page), label =>
         label.AutomationId == "follower-recipient-avatar-initial" && label.Text == "🌱");
