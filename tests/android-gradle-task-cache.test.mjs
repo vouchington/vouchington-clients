@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
+  cpSync,
   mkdirSync,
+  renameSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -18,6 +20,7 @@ import {
   cacheSaveLimits,
   inspectGradleBuildCache,
 } from '../swift-clients/apps/android/tooling/check-gradle-build-cache.mjs'
+import { hashGradleInputs } from '../swift-clients/apps/android/tooling/hash-gradle-inputs.mjs'
 import { selectGradleTaskCache } from '../swift-clients/apps/android/tooling/select-gradle-task-cache.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
@@ -300,4 +303,27 @@ test('task-output cache save scan bounds logical bytes, members, and time', () =
   } finally {
     rmSync(fixture, { recursive: true, force: true })
   }
+})
+
+test('a same-byte Android move changes only the exact snapshot key', t => {
+  const root = mkdtempSync(join(tmpdir(), 'android-inputs-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  cpSync(join(import.meta.dirname, 'fixtures/android-inputs'), root, { recursive: true })
+  const select = () =>
+    selectGradleTaskCache(
+      { ...baseCacheEvent, TASK_CACHE_INPUT_HASH: hashGradleInputs(root) },
+      '/gradle/cache',
+    )
+  const before = select()
+  assert.deepEqual(select(), before)
+  for (const module of ['core', 'ui']) {
+    mkdirSync(join(root, 'swift-clients', module, 'Tests'))
+    writeFileSync(join(root, 'swift-clients', module, 'Tests', 'Ignored.swift'), 'ignored')
+  }
+  assert.deepEqual(select(), before)
+  const android = join(root, 'swift-clients/apps/android')
+  renameSync(join(android, 'Before.kt'), join(android, 'After.kt'))
+  const after = select()
+  assert.equal(after.compatiblePrefix, before.compatiblePrefix)
+  assert.notEqual(after.cacheKey, before.cacheKey)
 })
