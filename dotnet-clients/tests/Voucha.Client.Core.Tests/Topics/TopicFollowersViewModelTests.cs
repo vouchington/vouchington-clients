@@ -43,7 +43,7 @@ public sealed class TopicFollowersViewModelTests
   }
 
   [Fact]
-  public async Task LowerBoundContinuationMergesWithoutSummingAndKeepsVoteGroups()
+  public async Task LowerBoundContinuationMergesWithoutSumming()
   {
     var first = Fixture(Exact) with { FollowingTopicFollowers = Fixture(LowerBound).FollowingTopicFollowers };
     var (model, service) = Model(first, Fixture(Continuation));
@@ -57,8 +57,6 @@ public sealed class TopicFollowersViewModelTests
     Assert.Equal(["ada", "grace", "linus"], model.Users.Select(user => user.DisplayName));
     Assert.Equal("3+", model.CountLabel);
     Assert.False(model.HasAction);
-    Assert.Equal("grace", Assert.Single(model.PositiveByFollowing!.Users).Username);
-    Assert.Equal(0, model.NegativeByFollowing!.Total);
   }
 
   [Fact]

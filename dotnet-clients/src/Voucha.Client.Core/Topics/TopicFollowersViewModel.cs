@@ -27,11 +27,6 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
 
   public IReadOnlyList<TopicFollowerRow> Users { get; private set; } = [];
 
-  /// <summary>The first page's vote groups; continuations send empty ones and never replace them.</summary>
-  public FollowContextUsers? PositiveByFollowing { get; private set; }
-
-  public FollowContextUsers? NegativeByFollowing { get; private set; }
-
   public bool HasPage { get; private set; }
 
   public bool IsLoading { get; private set; }
@@ -58,8 +53,6 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
     total = 0;
     totalIsExact = true;
     Users = [];
-    PositiveByFollowing = null;
-    NegativeByFollowing = null;
     HasPage = false;
     IsLoading = false;
     HasFailed = false;
@@ -117,8 +110,6 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
     if (!HasPage)
     {
       HasPage = true;
-      PositiveByFollowing = response.PositiveByFollowing;
-      NegativeByFollowing = response.NegativeByFollowing;
       total = page.Total;
       totalIsExact = page.TotalIsExact;
       Users = rows;

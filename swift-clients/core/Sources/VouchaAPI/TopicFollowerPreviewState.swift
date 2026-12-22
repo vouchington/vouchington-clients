@@ -5,6 +5,7 @@ import VouchaModels
 public struct TopicFollowerPreviewState: Sendable {
     public struct Key: Equatable, Sendable {
         public let topicId: String
+        // periphery:ignore - compared only through the synthesized Equatable conformance
         public let viewerId: String
 
         public init(topicId: String, viewerId: String) {
@@ -23,9 +24,6 @@ public struct TopicFollowerPreviewState: Sendable {
     public static let previewSize = 5
 
     public private(set) var key: Key?
-    /// The first page's vote groups. Continuation pages send empty ones, so they never replace these.
-    public private(set) var positiveByFollowing: UserTrustContextGroup?
-    public private(set) var negativeByFollowing: UserTrustContextGroup?
     public private(set) var users: [PublicUser] = []
     public private(set) var total = 0
     /// Only the first page can report an exact total.
@@ -76,8 +74,6 @@ public struct TopicFollowerPreviewState: Sendable {
         nextCursor = page.nextCursor
         guard hasPage else {
             hasPage = true
-            positiveByFollowing = response.positiveByFollowing
-            negativeByFollowing = response.negativeByFollowing
             users = Self.merging([], page.users)
             total = page.total
             totalIsExact = page.totalIsExact

@@ -57,18 +57,6 @@ final class TopicFollowerPreviewStateTests: XCTestCase {
         XCTAssertEqual(state.beginRequest()?.after, "opaque+/=")
     }
 
-    func testContinuationKeepsFirstPageVoteGroups() throws {
-        var state = try loaded(fixture("native.topics.follow-context.exact-page", lowerBound: "cursor"))
-        XCTAssertEqual(state.positiveByFollowing?.users.map(\.username), ["grace"])
-
-        let next = try XCTUnwrap(state.beginRequest())
-        try state.finish(next, with: fixture("native.topics.follow-context.continuation-page"))
-
-        XCTAssertEqual(state.positiveByFollowing?.total, 1)
-        XCTAssertEqual(state.positiveByFollowing?.users.map(\.username), ["grace"])
-        XCTAssertEqual(state.negativeByFollowing?.total, 0)
-    }
-
     func testMergedPreviewStopsAtFivePeople() throws {
         var state = try loaded(page(total: 3, isExact: false, users: ["a", "b", "c"], cursor: "one"))
         let next = try XCTUnwrap(state.beginRequest())
@@ -145,16 +133,8 @@ final class TopicFollowerPreviewStateTests: XCTestCase {
         return state
     }
 
-    /// A real fixture, optionally turned into a lower-bound page that continues at `lowerBound`.
-    private func fixture(_ id: String, lowerBound: String? = nil) throws -> TopicFollowContextResponse {
-        var data = ApiFixtureLoader.data(id)
-        if let lowerBound {
-            data = try replacingFollowers(in: data) {
-                $0["total_is_exact"] = false
-                $0["next_cursor"] = lowerBound
-            }
-        }
-        return try makeVouchaDecoder().decode(TopicFollowContextResponse.self, from: data)
+    private func fixture(_ id: String) throws -> TopicFollowContextResponse {
+        try makeVouchaDecoder().decode(TopicFollowContextResponse.self, from: ApiFixtureLoader.data(id))
     }
 
     private func page(total: Int, isExact: Bool, users: [String], cursor: String?) throws
