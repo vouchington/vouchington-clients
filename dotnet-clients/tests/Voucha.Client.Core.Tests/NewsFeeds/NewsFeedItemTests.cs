@@ -149,7 +149,7 @@ public sealed class NewsFeedItemTests
   }
 
   [Fact]
-  public void DirectVideoTakesPrecedenceOverEmbedOnlyMetadata()
+  public void VideoNeverPlaysFromTheItemsOwnMediaUrl()
   {
     var item = new NewsFeedItem(
         "direct-video",
@@ -165,9 +165,9 @@ public sealed class NewsFeedItemTests
         VideoId: "abc123");
 
     Assert.True(item.IsVideoMedia);
-    Assert.False(item.IsEmbedOnlyVideo);
-    Assert.True(item.HasDirectPlayback);
-    Assert.True(item.HasMediaPlayback);
+    Assert.True(item.IsEmbedOnlyVideo);
+    Assert.False(item.HasDirectPlayback);
+    Assert.False(item.HasMediaPlayback);
   }
 
   [Fact]

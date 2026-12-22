@@ -208,7 +208,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
             mediaContent: nil,
             mediaType: "audio"
         )
-        let directVideo = RssFeedItem(
+        let enclosureVideo = RssFeedItem(
             id: "video-direct",
             rssFeedId: "feed-1",
             title: "Video",
@@ -232,8 +232,8 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         XCTAssertEqual(audioWithoutURL.playbackKind, .externalAudio(url: "https://example.com/audio"))
         XCTAssertFalse(audioWithoutURL.hasPlayableMedia)
         XCTAssertEqual(audioWithoutURL.displayThumbnailURLString, "https://example.com/show.jpg")
-        XCTAssertEqual(directVideo.playbackKind, .directVideo(url: "https://example.com/video.mp4"))
-        XCTAssertTrue(directVideo.hasPlayableMedia)
+        XCTAssertEqual(enclosureVideo.playbackKind, .embedOnlyVideo(platform: "youtube", videoID: "youtube-123"))
+        XCTAssertFalse(enclosureVideo.hasPlayableMedia)
     }
 
     func testMissingFlatAndEmbeddedFeedIdThrows() {

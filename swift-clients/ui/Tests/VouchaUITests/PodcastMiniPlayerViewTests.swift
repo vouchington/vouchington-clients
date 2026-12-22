@@ -140,12 +140,14 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
         XCTAssertTrue(try sut.inspect().findAll(ViewType.VideoPlayer.self).isEmpty)
     }
 
-    func testDirectVideoMiniPlayerOmitsExternalLink() throws {
+    func testMiniPlayerDoesNotPlayVideoFromTheItemEnclosure() throws {
         let controller = makeController()
         controller.currentItem = makeItem(mediaType: "video", mediaURL: "https://example.com/video.mp4")
         let sut = PodcastMiniPlayerView(controller: controller)
 
-        XCTAssertTrue(try sut.inspect().findAll(ViewType.Link.self).isEmpty)
+        XCTAssertNoThrow(try sut.inspect().find(text: "Video unavailable"))
+        XCTAssertTrue(try sut.inspect().findAll(ViewType.Button.self).isEmpty)
+        XCTAssertTrue(try sut.inspect().findAll(ViewType.VideoPlayer.self).isEmpty)
     }
 
     func testChapterButtonsRenderAndSeekToTheSelectedChapter() throws {

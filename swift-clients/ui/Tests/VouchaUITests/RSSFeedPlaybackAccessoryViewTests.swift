@@ -109,7 +109,7 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
         XCTAssertTrue(try sut.inspect().findAll(ViewType.Button.self).isEmpty)
     }
 
-    func testRendersPauseButtonForCurrentDirectVideo() throws {
+    func testDoesNotPlayVideoFromTheItemEnclosure() throws {
         let sut = RSSFeedPlaybackAccessoryView(
             item: makeVideoItem(mediaURL: "https://example.com/video.mp4"),
             isCurrentItem: true,
@@ -117,7 +117,8 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
             onPlayPauseTap: {}
         )
 
-        _ = try sut.inspect().find(button: "Pause video")
+        XCTAssertNoThrow(try sut.inspect().find(text: "Video unavailable"))
+        XCTAssertTrue(try sut.inspect().findAll(ViewType.Button.self).isEmpty)
     }
 
     func testRendersUnavailableLabelForProviderlessEmbedOnlyVideo() throws {

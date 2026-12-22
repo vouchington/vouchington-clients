@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.Content;
@@ -9,15 +11,66 @@ public sealed record UrlEmbedPreview(
     string? Provider,
     Uri? ThumbnailUrl,
     Uri? SourceUrl,
-    Uri? PlayerUrl)
+    Uri? PlayerUrl,
+    Uri? Mp4Url = null) : INotifyPropertyChanged
 {
-  public bool CanPlay => PlayerUrl is not null && UrlEmbedPreviews.IsValidSource(SourceUrl);
+  private bool playbackFailed;
+
+  public event PropertyChangedEventHandler? PropertyChanged;
+
+  /// <summary>An authorized provider player wins over <c>mp4_url</c>; nothing else can become a player.</summary>
+  public UrlEmbedPlayback? Playback
+  {
+    get
+    {
+      if (playbackFailed || SourceUrl is not { } source || !UrlEmbedPreviews.IsValidSource(source)) return null;
+      if (PlayerUrl is { } player) return new(this, player, false, source);
+      return Mp4Url is { } video ? new(this, video, true, source) : null;
+    }
+  }
+
+  public bool CanPlay => Playback is not null;
   public bool HasPreview => Title is not null || Description is not null || Provider is not null ||
-      ThumbnailUrl is not null || SourceUrl is not null || PlayerUrl is not null;
+      ThumbnailUrl is not null || SourceUrl is not null || PlayerUrl is not null || Mp4Url is not null;
   public bool HasSource => SourceUrl is not null;
+
+  internal void MarkPlaybackFailed()
+  {
+    playbackFailed = true;
+    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanPlay)));
+  }
+
+  public bool Equals(UrlEmbedPreview? other) =>
+      other is not null &&
+      (Title, Description, Provider, ThumbnailUrl, SourceUrl, PlayerUrl, Mp4Url) ==
+      (other.Title, other.Description, other.Provider, other.ThumbnailUrl, other.SourceUrl, other.PlayerUrl, other.Mp4Url);
+
+  public override int GetHashCode() =>
+      HashCode.Combine(Title, Description, Provider, ThumbnailUrl, SourceUrl, PlayerUrl, Mp4Url);
 }
 
-public static class UrlEmbedPreviews
+/// <summary>A click-to-play source produced only by <see cref="UrlEmbedPreview.Playback"/>.</summary>
+public sealed class UrlEmbedPlayback
+{
+  private readonly UrlEmbedPreview preview;
+
+  internal UrlEmbedPlayback(UrlEmbedPreview preview, Uri mediaUrl, bool isDirectVideo, Uri sourceUrl)
+  {
+    this.preview = preview;
+    MediaUrl = mediaUrl;
+    IsDirectVideo = isDirectVideo;
+    SourceUrl = sourceUrl;
+  }
+
+  public Uri MediaUrl { get; }
+  public bool IsDirectVideo { get; }
+  public Uri SourceUrl { get; }
+
+  /// <summary>Withdraws playback so the card falls back to its outbound link.</summary>
+  public void Fail() => preview.MarkPlaybackFailed();
+}
+
+public static partial class UrlEmbedPreviews
 {
   public static UrlEmbedPreview From(UrlEmbed? embed)
   {
@@ -29,14 +82,16 @@ public static class UrlEmbedPreviews
         First(embed?.ProviderName, Tag(tags, "og:site_name"), source?.Host),
         SafeUri(embed?.ThumbnailUrl),
         source,
-        SafePlayer(embed?.PlayerUrl));
+        SafePlayer(embed?.PlayerUrl),
+        SafeDirectVideo(embed?.Mp4Url));
   }
 
   public static bool IsApprovedPlayer(Uri? candidate) =>
       candidate is { IsAbsoluteUri: true, Scheme: "https", UserInfo: "", Host: not "" } &&
       HasExactHostAuthority(candidate) &&
       ((candidate.Host == "www.youtube-nocookie.com" && candidate.AbsolutePath.StartsWith("/embed/", StringComparison.Ordinal)) ||
-       (candidate.Host == "player.vimeo.com" && candidate.AbsolutePath.StartsWith("/video/", StringComparison.Ordinal)));
+       (candidate.Host == "player.vimeo.com" && candidate.AbsolutePath.StartsWith("/video/", StringComparison.Ordinal)) ||
+       PeerTubePlayer().IsMatch(candidate.OriginalString));
 
   public static bool IsValidSource(Uri? candidate) =>
       candidate is { IsAbsoluteUri: true, Scheme: "https", UserInfo: "" } &&
@@ -54,6 +109,21 @@ public static class UrlEmbedPreviews
     if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || !IsApprovedPlayer(uri)) return null;
     return uri;
   }
+
+  // PeerTube players are accepted only in the exact form the server rebuilds, with P2P off.
+  [GeneratedRegex(@"^https://video\.blender\.org/videos/embed/(?:[1-9A-HJ-NP-Za-km-z]{22}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\?p2p=0\z", RegexOptions.CultureInvariant)]
+  private static partial Regex PeerTubePlayer();
+
+  // Mirrors the web client's reviewed direct-video origins.
+  private static Uri? SafeDirectVideo(string? value) =>
+      value is not null &&
+      (value.StartsWith("https://cdn.twit.tv/", StringComparison.Ordinal) ||
+       value.StartsWith("https://twit.cachefly.net/", StringComparison.Ordinal)) &&
+      Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+      string.Equals(uri.AbsoluteUri, value, StringComparison.Ordinal) &&
+      uri.AbsolutePath.EndsWith(".mp4", StringComparison.Ordinal)
+          ? uri
+          : null;
 
   private static Uri? SafeUri(string? value) =>
       Uri.TryCreate(value, UriKind.Absolute, out var uri) && IsValidSource(uri) ? uri : null;

@@ -37,7 +37,7 @@ struct PodcastMiniPlayerMediaFallback: View {
                 }
                 .font(Typography.caption)
             }
-        case .audio, .directVideo, .unavailable, nil:
+        case .audio, .unavailable, nil:
             EmptyView()
         }
     }
