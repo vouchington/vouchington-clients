@@ -26,6 +26,6 @@ public sealed partial class FriendsViewModelTests
     await mutation;
     Assert.False(model.Items[0].IsFollowing);
     Assert.Equal(LoadState.Error, model.State);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow), model.ErrorMessage);
   }
 }

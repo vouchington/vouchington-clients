@@ -102,19 +102,22 @@ public sealed partial class ImportExportViewModel : ObservableObject, IDisposabl
       if (!SetProperty(ref results, value)) return;
       OnPropertyChanged(nameof(PresentationResults));
       OnPropertyChanged(nameof(HasPartialFailures));
+      OnPropertyChanged(nameof(ResultSummary));
     }
   }
   public IReadOnlyList<ImportResultPresentation> PresentationResults =>
       Results.Select(result => new ImportResultPresentation(result, localization)).ToArray();
-  public RssFeedImportSummary? Progress { get => progress; private set { if (SetProperty(ref progress, value)) { OnPropertyChanged(nameof(CanResume)); OnPropertyChanged(nameof(CanRetryStatus)); OnPropertyChanged(nameof(ProgressValue)); OnPropertyChanged(nameof(HasPartialFailures)); } } }
+  public RssFeedImportSummary? Progress { get => progress; private set { if (SetProperty(ref progress, value)) { OnPropertyChanged(nameof(CanResume)); OnPropertyChanged(nameof(CanRetryStatus)); OnPropertyChanged(nameof(ProgressValue)); OnPropertyChanged(nameof(HasPartialFailures)); OnPropertyChanged(nameof(ResultSummary)); } } }
   public ExportDocument? ExportDocument { get { lock (exportDocumentLock) return exportDocument; } }
   public bool HasExportDocument => ExportDocument is not null;
   public bool CanImport => !IsBusy && !IsMonitoring;
   public bool CanExport => !IsBusy && !IsMonitoring;
   public bool CanCancelActiveOperation => IsBusy || IsMonitoring;
+  // Relation-limit refusals are reported by ResultSummary, not as generic failures.
   public bool HasPartialFailures => Progress is { } summary
-      ? summary.FailedRows > 0 && summary.CompletedRows > 0
-      : Results.Any(result => result.IsTerminalFailure()) && Results.Any(result => !result.IsTerminalFailure());
+      ? summary.FailedRows > summary.SkippedRows && summary.CompletedRows > 0
+      : Results.Any(result => result.IsTerminalFailure() && !result.IsRelationLimitRefusal()) &&
+          Results.Any(result => !result.IsTerminalFailure());
   public bool IsTopics => Context.Owner == ImportExportOwner.Topics;
   public bool IsSources => Context.Owner == ImportExportOwner.Sources;
   public double ProgressValue => Progress is { TotalRows: > 0 } value
@@ -127,6 +130,7 @@ public sealed partial class ImportExportViewModel : ObservableObject, IDisposabl
   {
     OnPropertyChanged(nameof(ErrorMessage));
     OnPropertyChanged(nameof(PresentationResults));
+    OnPropertyChanged(nameof(ResultSummary));
     OnPropertyChanged(nameof(SourceExportFeedTypeOptions));
     OnPropertyChanged(nameof(SelectedSourceExportFeedTypeOption));
   }

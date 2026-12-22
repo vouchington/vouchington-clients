@@ -28,7 +28,8 @@ extension FriendsListViewModel {
                 let _: EmptyResponse = try await client.send(.followUser(userId: userId))
             }
         } catch {
-            statusMessage = .message(.nativeCommonSomethingWentWrong)
+            statusMessage = relationLimitMessage(for: error, predicate: "follow")
+                ?? .message(.nativeCommonSomethingWentWrong)
             rollbackFollowToggle(userId: userId, wasFollowing: wasFollowing, removedUser: removedUser)
         }
     }

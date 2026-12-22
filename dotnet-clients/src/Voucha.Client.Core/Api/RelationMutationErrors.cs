@@ -4,12 +4,16 @@ namespace Voucha.Client.Core.Api;
 
 public static class RelationMutationErrors
 {
-  public static string Message(Exception error, IUiLocalization localization)
+  public static string Message(Exception error, BookmarkPredicate predicate, IUiLocalization localization)
   {
     ArgumentNullException.ThrowIfNull(error);
     ArgumentNullException.ThrowIfNull(localization);
-    return error is VouchaApiException { IsRelationLimitReached: true }
-        ? localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed)
-        : error.Message;
+    if (error is not VouchaApiException { IsRelationLimitReached: true }) return error.Message;
+    return localization.Localize(predicate switch
+    {
+      BookmarkPredicate.Follow => UiMessageKey.SharedRelationLimitFollow,
+      BookmarkPredicate.Subscribe => UiMessageKey.SharedRelationLimitSubscribe,
+      _ => UiMessageKey.NativeDotnetCsharpActionFailed,
+    });
   }
 }

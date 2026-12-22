@@ -17,6 +17,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
         .merging(entityProvenanceFixtureEndpoints) { _, replacement in replacement }
         .merging(communityAutomodFixtureEndpoints) { _, replacement in replacement }
         .merging(communityLimitFixtureEndpoints) { _, replacement in replacement }
+        .merging(relationLimitFixtureEndpoints) { _, replacement in replacement }
         .merging(userProfileFixtureEndpointRegistry) { _, replacement in replacement }
         .merging(credentialFixtureEndpoints) { _, replacement in replacement }
         .merging(contractDriftFixtureEndpoints) { _, replacement in replacement }

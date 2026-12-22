@@ -19,8 +19,20 @@ public sealed class RelationLimitTests
   {
     var error = new VouchaApiException(status, $"{{\"error\":{{\"code\":\"{code}\"}}}}");
     Assert.Equal(expected, error.IsRelationLimitReached);
-    Assert.Equal(expected ? UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed) : error.Message,
-        RelationMutationErrors.Message(error, UiLocalization.English));
+    Assert.Equal(expected ? UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow) : error.Message,
+        RelationMutationErrors.Message(error, BookmarkPredicate.Follow, UiLocalization.English));
+  }
+
+  [Theory]
+  [InlineData("native.relation-limits.topic-follow.conflict", BookmarkPredicate.Follow, "shared.relationLimit.follow")]
+  [InlineData("native.relation-limits.rss-subscribe.conflict", BookmarkPredicate.Subscribe, "shared.relationLimit.subscribe")]
+  [InlineData("native.relation-limits.topic-follow.conflict", BookmarkPredicate.DismissRecommendation, "native.dotnet.csharp.actionFailed")]
+  public void RefusalTextFollowsThePredicate(string fixtureId, BookmarkPredicate predicate, string key)
+  {
+    var error = new VouchaApiException(HttpStatusCode.Conflict, ApiFixtureLoader.LoadResponse(fixtureId));
+
+    Assert.Equal(UiLocalization.English.Localize(new UiMessageKey(key)),
+        RelationMutationErrors.Message(error, predicate, UiLocalization.English));
   }
 
   [Fact]
@@ -44,10 +56,10 @@ public sealed class RelationLimitTests
 
     await model.ToggleTopicFollowAsync(TestContext.Current.CancellationToken);
     Assert.False(model.IsFollowingTopic);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow), model.ErrorMessage);
     await model.ToggleSourceFollowAsync(TestContext.Current.CancellationToken);
     Assert.False(model.IsFollowingSource);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow), model.ErrorMessage);
   }
 
   [Theory]
@@ -63,7 +75,7 @@ public sealed class RelationLimitTests
     Assert.Equal(original, Assert.Single(model.Items));
     Assert.False(model.Items[0].IsFollowingSource);
     Assert.False(model.Items[0].IsFollowingTopic);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow), model.ErrorMessage);
   }
 
   private sealed class RefusalHandler : HttpMessageHandler

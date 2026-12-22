@@ -158,7 +158,7 @@ public sealed partial class ProfileViewModel
       IsMutedUser = wasMuted;
       IsBlockedUser = wasBlocked;
       IsFollowingUser = wasFollowing;
-      ErrorMessage = RelationMutationErrors.Message(ex, localization);
+      ErrorMessage = RelationMutationErrors.Message(ex, predicate, localization);
     }
     finally
     {

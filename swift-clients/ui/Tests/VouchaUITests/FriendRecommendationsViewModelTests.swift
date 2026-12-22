@@ -69,7 +69,7 @@ final class FriendRecommendationsViewModelTests: NativeRouteSurfaceViewModelTest
         await model.follow(recommendation)
 
         XCTAssertEqual(model.recommendations.map(\.id), ["user-1"])
-        XCTAssertEqual(model.mutationErrorMessage, .message(.nativeCommonSomethingWentWrong))
+        XCTAssertEqual(model.mutationErrorMessage, .message(.sharedRelationLimitFollow))
     }
 
     func testFollowAndDismissRemoveImmediatelyAndRejectDuplicateMutation() async throws {
