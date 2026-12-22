@@ -171,10 +171,12 @@ final class CommunityAgentPromptWorkspace {
 }
 
 extension CommunityAgentPromptWorkspace {
-    /// The write is committed even when the refresh after it fails, so the cached rule takes it now.
-    func acknowledgeSave(_ action: CommunityAutomodActionSetting?, for id: String) {
+    /// The write is committed even when the refresh after it fails, so the pick is settled now. The cached
+    /// rule takes the sent action only if nothing newer was loaded since the write started.
+    func acknowledgeSave(_ action: CommunityAutomodActionSetting?, for id: String, ifCurrent revision: Int) {
         guard let action else { return }
-        pagination.replaceItems(pagination.items.map { $0.id == id ? $0.withAutomodAction(action) : $0 })
         if selectedPromptId == id, editedAction == action { editedAction = nil }
+        guard revision == self.revision else { return }
+        pagination.replaceItems(pagination.items.map { $0.id == id ? $0.withAutomodAction(action) : $0 })
     }
 }

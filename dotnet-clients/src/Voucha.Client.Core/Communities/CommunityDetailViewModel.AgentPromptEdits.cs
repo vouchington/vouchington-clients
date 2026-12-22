@@ -23,16 +23,13 @@ public sealed partial class CommunityDetailViewModel
     if (text is null && action is null) return Task.FromResult(false);
 
     return MutateAgentPromptAsync(
-        async () =>
-        {
-          await service.UpdateAgentPromptAsync(
-              communityIdOrSlug,
-              promptId,
-              new CommunityAgentPromptUpdateRequest(text, action),
-              cancellationToken).ConfigureAwait(true);
-          if (action is not null) ApplySavedRuleAction(promptId, action);
-        },
-        cancellationToken);
+        () => service.UpdateAgentPromptAsync(
+            communityIdOrSlug,
+            promptId,
+            new CommunityAgentPromptUpdateRequest(text, action),
+            cancellationToken),
+        cancellationToken,
+        applyWrite: action is null ? null : () => ApplySavedRuleAction(promptId, action));
   }
 
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.

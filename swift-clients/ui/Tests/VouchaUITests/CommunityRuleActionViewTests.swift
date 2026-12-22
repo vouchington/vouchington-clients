@@ -45,6 +45,25 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(parent.agentPromptWorkspace.editedAction, .reviewQueue)
     }
 
+    func testSaveDoesNotOverwriteRulesReloadedWhileItWasPending() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: false)
+        parent.agentPromptWorkspace.editedAction = .unpublish
+        let path = "\(rulesPath)/prompt-1"
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+
+        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "") }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
+        try serveRules(action: "review_queue", canEditText: false)
+        await parent.agentPromptWorkspace.reload()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await update.value
+
+        XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .reviewQueue)
+        XCTAssertNil(parent.agentPromptWorkspace.editedAction)
+    }
+
     func testSavedActionStaysOnTheRuleAndIsNotResentWhenTheRefreshFails() async throws {
         let parent = try await loadRules(action: "record_only", canEditText: true)
         parent.agentPromptWorkspace.editedAction = .unpublish
@@ -57,14 +76,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(parent.agentPromptWorkspace.editedAction)
         XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .unpublish)
 
-        var page = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: ApiFixtureLoader.data("web.communities.agent-prompts.default")
-        ) as? [String: Any])
-        var rules = try XCTUnwrap(page["community_agent_prompts"] as? [[String: Any]])
-        rules[0]["automod_action"] = "review_queue"
-        rules[0]["can_edit_text"] = true
-        page["community_agent_prompts"] = rules
-        CannedFeedURLProtocol.handlers[rulesPath] = try (JSONSerialization.data(withJSONObject: page), 200)
+        try serveRules(action: "review_queue", canEditText: true)
         await parent.agentPromptWorkspace.reload()
 
         XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .reviewQueue)
@@ -102,7 +114,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
-    private func loadRules(action: String, canEditText: Bool) async throws -> CommunityDetailViewModel {
+    private func serveRules(action: String, canEditText: Bool) throws {
         var page = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("web.communities.agent-prompts.default")
         ) as? [String: Any])
@@ -111,6 +123,10 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         rules[0]["can_edit_text"] = canEditText
         page["community_agent_prompts"] = rules
         CannedFeedURLProtocol.handlers[rulesPath] = try (JSONSerialization.data(withJSONObject: page), 200)
+    }
+
+    private func loadRules(action: String, canEditText: Bool) async throws -> CommunityDetailViewModel {
+        try serveRules(action: action, canEditText: canEditText)
         let parent = try CommunityDetailViewModel(
             client: makeClient(), slug: "builders", initialTab: .moderation,
             currentUserId: "user-1", isAdministrator: true

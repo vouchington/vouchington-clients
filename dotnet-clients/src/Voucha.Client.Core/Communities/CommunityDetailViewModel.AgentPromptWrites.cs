@@ -8,7 +8,8 @@ public sealed partial class CommunityDetailViewModel
   private long agentPromptWriteContext;
   private long agentPromptWriteSession;
 
-  private async Task<bool> MutateAgentPromptAsync(Func<Task> mutation, CancellationToken cancellationToken)
+  private async Task<bool> MutateAgentPromptAsync(
+      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null)
   {
     var session = Volatile.Read(ref agentPromptSessionRevision);
     if (!AcceptsAgentPromptSession(session) || agentPromptDisposed || IsLoading || isCreatingAgentPrompt ||
@@ -28,6 +29,7 @@ public sealed partial class CommunityDetailViewModel
     {
       await mutation().ConfigureAwait(true);
       if (!IsCurrent()) return false;
+      applyWrite?.Invoke();
       await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
       if (!IsCurrent()) return false;
       if (!isLoadingAgentPrompts) CompleteLoad();

@@ -81,6 +81,23 @@ public sealed class CommunityRuleActionTests
   }
 
   [Fact]
+  public async Task SaveFinishingAfterASectionSwitchLeavesTheOtherSectionsRows()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var saved = new TaskCompletionSource<CommunityAgentPrompt>();
+    service.AgentPromptUpdateHandler = _ => saved.Task;
+    var update = model.UpdateAgentPromptAsync("prompt-1", null, "unpublish", Token);
+    await model.SelectSectionAsync(CommunityDetailSurfaceSection.Bans, Token);
+    var rows = model.Moderation;
+
+    saved.SetResult(CommunityAgentPromptPagingTests.Fixture().CommunityAgentPrompts[0]);
+
+    Assert.False(await update);
+    Assert.Same(rows, model.Moderation);
+  }
+
+  [Fact]
   public async Task UnknownRuleActionShowsItsRawValueAndIsNeverSentBack()
   {
     var (_, model, requests) = await LoadRulesAsync("hold", canEditText: true);

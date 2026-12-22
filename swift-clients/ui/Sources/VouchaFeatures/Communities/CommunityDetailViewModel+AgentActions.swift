@@ -64,7 +64,7 @@ extension CommunityDetailViewModel {
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),
             success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt)
         ) {
-            agentPromptWorkspace.acknowledgeSave(edit.automodAction, for: promptId)
+            agentPromptWorkspace.acknowledgeSave(edit.automodAction, for: promptId, ifCurrent: revision)
             await agentPromptWorkspace.reload(ifCurrent: revision)
         }
     }
