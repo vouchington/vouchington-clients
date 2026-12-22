@@ -6,6 +6,7 @@ internal sealed class ConfirmationClock : TimeProvider
   private DateTimeOffset now = DateTimeOffset.UtcNow;
   public TaskCompletionSource PollDelayCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public override DateTimeOffset GetUtcNow() => now;
+  public int ActiveTimers => timers.Count(timer => !timer.IsDisposed);
   public void Jump(TimeSpan value) => now += value;
   public void Advance(TimeSpan value)
   {
@@ -25,6 +26,7 @@ internal sealed class ConfirmationClock : TimeProvider
   {
     private DateTimeOffset due = DateTimeOffset.MaxValue;
     private bool disposed;
+    public bool IsDisposed => disposed;
     public bool Change(TimeSpan dueTime, TimeSpan period)
     {
       if (disposed) return false;

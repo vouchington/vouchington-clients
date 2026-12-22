@@ -30,12 +30,17 @@ public final class FreshAccountConfirmationViewModel {
     var continuation: CheckedContinuation<String, Error>?
     private var isAdmitting = false
     var generation = UUID()
+    private let now: () -> Date
+    private var resend = EmailCodeResendState()
+    private var countdownTick = 0
 
     public init(
         client: APIClient,
         broker: NativeOAuthAuthorizationCoordinator? = nil,
-        googleAssertion: (any FreshProviderAssertion)? = nil
+        googleAssertion: (any FreshProviderAssertion)? = nil,
+        now: @escaping () -> Date = { Date() }
     ) {
+        self.now = now
         self.googleAssertion = googleAssertion
         self.broker = broker
         service = FreshAccountConfirmationService(client: client)
@@ -59,6 +64,7 @@ public final class FreshAccountConfirmationViewModel {
         methods = nil
         errorMessage = nil
         emailSent = false
+        resend = EmailCodeResendState()
         appleChallenge = nil
         brokerFlowID = nil
         passkeyPagination.reset(items: [])
@@ -96,6 +102,7 @@ public final class FreshAccountConfirmationViewModel {
         isPresented = false
         isWorking = false
         code = ""
+        resend = EmailCodeResendState()
         context = nil
         methods = nil
         appleChallenge = nil
@@ -118,13 +125,17 @@ public final class FreshAccountConfirmationViewModel {
     }
 
     public func sendEmail() async {
-        guard methods?.hasEmail == true else { return }
+        guard methods?.hasEmail == true, resendSecondsRemaining == 0 else { return }
         let owner = generation
         await verifyOperation {
-            try await self.service.sendEmail()
+            let result = try await self.service.sendEmail()
             guard await self.hasCurrentContext(owner) else { throw CancellationError() }
+            // Re-authentication has one code per session, not per address.
+            self.resend.record(result, address: "", now: self.now())
             self.emailSent = true
-            self.code = ""
+            if !result.recentlySent {
+                self.code = ""
+            }
             return nil
         }
     }
@@ -146,6 +157,25 @@ public final class FreshAccountConfirmationViewModel {
 }
 
 public extension FreshAccountConfirmationViewModel {
+    /// Seconds until another re-authentication code may be requested.
+    var resendSecondsRemaining: Int {
+        _ = countdownTick
+        return resend.remainingSeconds(for: "", now: now())
+    }
+
+    var codeWasRecentlySent: Bool {
+        resend.isRecentlySent(to: "")
+    }
+
+    var canSendEmail: Bool {
+        !isWorking && resendSecondsRemaining == 0
+    }
+
+    /// Re-reads the clock so views showing the countdown redraw.
+    func refreshResendCountdown() {
+        countdownTick &+= 1
+    }
+
     var canVerifyCode: Bool {
         guard !isWorking else { return false }
         if usingEmail {

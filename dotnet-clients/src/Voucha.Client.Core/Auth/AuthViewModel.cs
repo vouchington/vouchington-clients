@@ -26,13 +26,15 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
       AuthenticationService authenticationService,
       ISessionStore sessionStore,
       IUiLocaleController? uiLocaleController = null,
-      IUiLocalization? localization = null)
+      IUiLocalization? localization = null,
+      TimeProvider? timeProvider = null)
   {
     this.authenticationService = authenticationService ??
         throw new ArgumentNullException(nameof(authenticationService));
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     this.uiLocaleController = uiLocaleController;
     this.localization = localization ?? UiLocalization.English;
+    resend = new EmailCodeResendCountdown(timeProvider ?? TimeProvider.System, NotifyResendChanged);
     localeSubscription = uiLocaleController?.SubscribeLocaleChanges(this);
     syncContext = SynchronizationContext.Current;
     sessionStore.SessionChanged += (_, _) =>
@@ -51,7 +53,10 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
   public string Email
   {
     get => email;
-    set => SetProperty(ref email, value);
+    set
+    {
+      if (SetProperty(ref email, value)) OnEmailChanged();
+    }
   }
 
   public string Code
@@ -81,7 +86,11 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
   public bool IsLoading
   {
     get => isLoading;
-    private set => SetProperty(ref isLoading, value);
+    private set
+    {
+      SetProperty(ref isLoading, value);
+      OnPropertyChanged(nameof(CanSendEmailOtp));
+    }
   }
 
   public string? StatusMessage
@@ -120,17 +129,6 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
       sessionStore.Current.Identity?.Username is { Length: > 0 } username
           ? localization.Format(UiMessageKey.NativeDotnetAuthSignedInAs, ("username", username))
           : localization.Localize(UiMessageKey.NativeDotnetDynamicSignedOut);
-
-  public async Task RequestEmailOtpAsync(CancellationToken cancellationToken = default)
-  {
-    await RunAsync(async () =>
-    {
-      await authenticationService
-          .RequestEmailOtpAsync(Email, TurnstileToken, UiLocale, cancellationToken)
-          .ConfigureAwait(true);
-      MarkEmailOtpRequested();
-    }).ConfigureAwait(true);
-  }
 
   public async Task VerifyTotpAsync(CancellationToken cancellationToken = default)
   {

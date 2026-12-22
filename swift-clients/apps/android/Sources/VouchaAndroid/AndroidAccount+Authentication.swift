@@ -3,8 +3,17 @@ import VouchaCore
 import VouchaLocalization
 
 extension AndroidAccount {
+    var resendSecondsRemaining: Int {
+        _ = countdownTick
+        return resend.remainingSeconds(for: email, now: now())
+    }
+
+    var codeWasRecentlySent: Bool {
+        resend.isRecentlySent(to: email)
+    }
+
     func requestOTP(locale: Locale = .current) async {
-        guard !isAuthenticating, turnstileToken != nil else { return }
+        guard !isAuthenticating, turnstileToken != nil, resendSecondsRemaining == 0 else { return }
         isAuthenticating = true
         authError = nil
         defer { isAuthenticating = false }
@@ -14,12 +23,14 @@ extension AndroidAccount {
                 turnstileToken = nil
                 turnstileChallengeID = UUID()
             }
-            try await signIn.requestEmailOTP(
-                email: email,
+            let address = email
+            let result = try await signIn.requestEmailOTP(
+                email: address,
                 turnstileToken: token,
                 uiLocale: UiLocaleResolver.resolve(savedUiLocale: locale.identifier, preferredLanguages: []).rawValue
             )
             try await cookieStorage.flushCheckedPersistence()
+            resend.record(result, address: address, now: now())
             otpRequested = true
         } catch {
             turnstileToken = nil

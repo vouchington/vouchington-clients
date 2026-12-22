@@ -171,7 +171,11 @@ final class FreshAccountConfirmationTests: XCTestCase {
         await waitForAccountConfirmationState { model.methods != nil }
     }
 
-    func makeFixture(google: (any FreshProviderAssertion)? = nil, brokerEnabled: Bool = false) throws
+    func makeFixture(
+        google: (any FreshProviderAssertion)? = nil,
+        brokerEnabled: Bool = false,
+        now: @escaping () -> Date = { Date() }
+    ) throws
         -> (
             model: FreshAccountConfirmationViewModel,
             client: APIClient,
@@ -205,7 +209,7 @@ final class FreshAccountConfirmationTests: XCTestCase {
             )
         } else { broker = nil }
         return (
-            FreshAccountConfirmationViewModel(client: client, broker: broker, googleAssertion: google),
+            FreshAccountConfirmationViewModel(client: client, broker: broker, googleAssertion: google, now: now),
             client,
             cookies,
             broker

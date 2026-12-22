@@ -7,6 +7,8 @@ struct EmailOTPCodeStep: View {
     private var locale
     @Bindable
     var viewModel: EmailOTPViewModel
+    @Binding
+    var showingTurnstile: Bool
 
     var body: some View {
         VStack(spacing: Spacing.lg) {
@@ -50,6 +52,12 @@ struct EmailOTPCodeStep: View {
             .font(Typography.subheadline)
             .foregroundStyle(Colors.secondaryLabel)
             .multilineTextAlignment(.center)
+
+            if viewModel.codeWasRecentlySent {
+                Text(UiMessages.string(.extractedEmailCodeResendRecentlySent, locale: locale))
+                    .font(Typography.subheadline)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 
@@ -86,6 +94,8 @@ struct EmailOTPCodeStep: View {
             .controlSize(.large)
             .disabled(!viewModel.canVerifyCode)
 
+            resendControls
+
             Button(UiMessages.string(.nativeAuthDifferentEmail, locale: locale)) {
                 viewModel.step = .enterEmail
                 viewModel.code = ""
@@ -96,5 +106,25 @@ struct EmailOTPCodeStep: View {
             .font(Typography.subheadline)
         }
         .padding(.horizontal, Spacing.xl)
+    }
+
+    @ViewBuilder
+    private var resendControls: some View {
+        // A resend is a new send, so it needs its own bot check.
+        if viewModel.resendSecondsRemaining == 0 {
+            Button(UiMessages.string(
+                viewModel.turnstileToken == nil ? .nativeAuthVerify : .nativeAuthVerified,
+                locale: locale
+            )) { showingTurnstile = true }
+                .buttonStyle(.bordered)
+        }
+        Button(UiMessages.string(
+            emailCodeSendMessage(
+                secondsRemaining: viewModel.resendSecondsRemaining,
+                idle: .extractedMfaReauthDialogVerificationPanesResend1f948437
+            ),
+            locale: locale
+        )) { Task { await viewModel.requestCode() } }
+            .disabled(!viewModel.canRequestCode)
     }
 }

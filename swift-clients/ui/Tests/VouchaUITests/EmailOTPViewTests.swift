@@ -45,7 +45,7 @@ final class EmailOTPViewTests: XCTestCase {
         let viewModel = makeViewModel()
         viewModel.email = "alice@example.com"
         viewModel.step = .enterCode
-        let sut = EmailOTPCodeStep(viewModel: viewModel)
+        let sut = EmailOTPCodeStep(viewModel: viewModel, showingTurnstile: .constant(false))
 
         XCTAssertEqual(try sut.inspect().find(text: "Check your email").string(), "Check your email")
         XCTAssertNoThrow(try sut.inspect().find(button: "Verify Code"))

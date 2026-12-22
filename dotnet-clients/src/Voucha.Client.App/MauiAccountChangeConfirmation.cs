@@ -24,7 +24,7 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
         var session = services.GetRequiredService<ISessionStore>();
         model = new FreshAccountConfirmationViewModel(services.GetRequiredService<IFreshAccountProofService>(),
             CaptureBinding, session, services.GetRequiredService<IUiLocalization>(),
-            services.GetRequiredService<IUiLocaleController>(), cancellationToken);
+            services.GetRequiredService<IUiLocaleController>(), cancellationToken: cancellationToken);
         modal = new NavigationPage(new FreshAccountConfirmationPage(model));
         navigation = Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation
             ?? throw new OperationCanceledException();

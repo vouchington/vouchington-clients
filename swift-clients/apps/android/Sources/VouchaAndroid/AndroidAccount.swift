@@ -35,14 +35,19 @@ final class AndroidAccount {
     var turnstileToken: String?
     var loginAttemptID: String?
     var otpRequested = false
+    var resend = EmailCodeResendState()
+    var countdownTick = 0
+    let now: () -> Date
     var isAuthenticating = false
     var authError: UiVerbatimText?
 
     init(
         config: AppConfig? = nil,
         cookieStorage: AndroidSessionCookieStorage? = nil,
-        protocolClasses: [AnyClass]? = nil
+        protocolClasses: [AnyClass]? = nil,
+        now: @escaping () -> Date = { Date() }
     ) {
+        self.now = now
         let config = config ?? Self.applicationConfig
         let cookieStorage = cookieStorage ?? AndroidSessionCookieStorage(baseURL: config.baseURL)
         self.config = config

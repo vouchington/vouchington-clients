@@ -90,7 +90,13 @@ struct EmailOTPEmailStep: View {
                 if viewModel.isLoading {
                     ProgressView()
                 } else {
-                    Text(UiMessages.string(.nativeAuthSendCode, locale: locale))
+                    Text(UiMessages.string(
+                        emailCodeSendMessage(
+                            secondsRemaining: viewModel.resendSecondsRemaining,
+                            idle: .nativeAuthSendCode
+                        ),
+                        locale: locale
+                    ))
                 }
             }
             .frame(maxWidth: .infinity)
