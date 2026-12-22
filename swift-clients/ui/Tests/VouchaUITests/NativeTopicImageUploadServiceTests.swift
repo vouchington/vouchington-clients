@@ -121,8 +121,11 @@ final class NativeTopicImageUploadServiceTests: XCTestCase {
                 contentType: "image/png"
             )
             XCTFail("Expected failed upload response to throw")
+        } catch let VouchaError.api(statusCode, preconditionCode) {
+            XCTAssertEqual(statusCode, 500)
+            XCTAssertNil(preconditionCode)
         } catch {
-            XCTAssertFalse(error.localizedDescription.isEmpty)
+            XCTFail("Unexpected upload error: \(error)")
         }
 
         XCTAssertEqual(TopicImageUploadURLProtocol.capturedMethods, ["POST", "PUT"])
