@@ -1,9 +1,17 @@
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Moderation;
 
 public static class ModerationLabels
 {
+  public static IEnumerable<UiMessageKey> IndicatorKeys(ModerationReportIndicators indicators)
+  {
+    ArgumentNullException.ThrowIfNull(indicators);
+    if (indicators.ContentHashDuplicate) yield return UiMessageKey.NativeDotnetModerationRebasedDuplicateContentSignal;
+    if (indicators.EmbeddingsSimilarity) yield return UiMessageKey.NativeDotnetModerationRebasedSimilarContentSignal;
+  }
+
   public static string Person(string? displayName, string? username, IUiLocalization localization)
   {
     ArgumentNullException.ThrowIfNull(localization);

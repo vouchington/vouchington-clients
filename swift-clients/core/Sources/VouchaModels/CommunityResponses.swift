@@ -104,6 +104,7 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
 }
 
 public struct CommunityListItemCountsResponse: Codable, Sendable {
+    public var countsAreMinimum: Bool?
     public let topic: Int
     public let rssFeed: Int
     public let post: Int
@@ -166,13 +167,6 @@ public struct CommunityBansResponse: Codable, Sendable {
     public let users: [String: PublicUser]
 }
 
-public struct CommunityRaidModeSuggestion: Codable, Sendable {
-    public let velocitySpike: Bool
-    public let flagCount: Int
-    @RequiredNullable
-    public var latestFlaggedAt: Date?
-}
-
 public struct CommunityRestrictionsResult: Codable, Identifiable, Sendable {
     public let id: String
 }
@@ -181,7 +175,6 @@ public struct CommunityRestrictionsResponse: Codable, Sendable {
     public let results: [CommunityRestrictionsResult]
     public let pageInfo: Page<CommunityRestrictionsResult>.PageInfo
     public let communityRestrictions: [String: CommunityRestriction]
-    public let raidModeSuggestion: CommunityRaidModeSuggestion?
 }
 
 public struct ActivateCommunityRestrictionsResponse: Codable, Sendable {

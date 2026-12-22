@@ -147,7 +147,7 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
         try assertFixtureCoversDTO(
             $0,
             as: CommunityRestrictionsResponse.self,
-            ignoring: ["page_info.end_cursor", "page_info.start_cursor", "raid_mode_suggestion"]
+            ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
         )
     },
     RegisteredFixture(id: "web.communities.modmail.default") {

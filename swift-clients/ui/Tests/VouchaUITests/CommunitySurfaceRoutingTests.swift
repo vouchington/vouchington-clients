@@ -482,11 +482,6 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                       "lifted_by_id": null,
                       "reason": "Raid"
                     }
-                  },
-                  "raid_mode_suggestion": {
-                    "velocity_spike": true,
-                    "flag_count": 2,
-                    "latest_flagged_at": "2026-07-01T00:00:00Z"
                   }
                 }
                 """.utf8

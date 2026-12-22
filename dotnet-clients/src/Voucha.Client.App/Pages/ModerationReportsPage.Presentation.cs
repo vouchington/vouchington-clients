@@ -32,18 +32,7 @@ public sealed partial class ModerationReportsPage
   private static UiText Indicators(ModerationReportIndicators indicators) =>
       UiText.Localized(
           UiMessageKey.NativeDotnetModerationRebasedSignals,
-          ("signals", string.Join(", ", new[]
-          {
-            indicators.ContentHashDuplicate
-                ? UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedDuplicateContentSignal)
-                : null,
-            indicators.EmbeddingsSimilarity
-                ? UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedSimilarContentSignal)
-                : null,
-            indicators.VelocitySpike
-                ? UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedReportSpikeSignal)
-                : null,
-          }.Where(value => value is not null))));
+          ("signals", string.Join(", ", ModerationLabels.IndicatorKeys(indicators).Select(UiCopy.Localize))));
 
   private static void AddJudgement(VerticalStackLayout content, ModerationReportJudgement? judgement, ModerationReportDetailJudgement? saved)
   {

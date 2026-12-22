@@ -174,7 +174,7 @@ final class CommunityModelDecodingTests: XCTestCase {
         )
         try assertFixtureContainsKeys(
             "web.communities.restrictions.default",
-            keys: ["community_restrictions", "page_info", "raid_mode_suggestion", "results"]
+            keys: ["community_restrictions", "page_info", "results"]
         )
         try assertFixtureContainsKeys(
             "web.communities.moderation-queue.default",
