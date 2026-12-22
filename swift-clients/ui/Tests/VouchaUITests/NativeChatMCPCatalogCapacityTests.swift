@@ -7,6 +7,29 @@ import XCTest
 
 @MainActor
 final class NativeChatMCPCatalogCapacityTests: XCTestCase {
+    func testCatalogFollowsOpaqueAndEmptyContinuationCursors() async throws {
+        for next in ["opaque+/=", ""] {
+            var cursors: [String?] = []
+            let catalog = try await NativeChatMCPToolCatalog.listAll(page: { cursor in
+                cursors.append(cursor)
+                if cursor == nil {
+                    return .object(["tools": .array([Self.tool(named: "first")]), "nextCursor": .string(next)])
+                }
+                return .object(["tools": .array([Self.tool(named: "second")])])
+            }, assertCurrent: {})
+            XCTAssertEqual(cursors, [nil, next])
+            guard case let .object(page) = catalog, case let .array(tools)? = page["tools"] else {
+                return XCTFail("Missing tools")
+            }
+            XCTAssertNil(page["nextCursor"])
+            let names = tools.compactMap { tool -> String? in
+                guard case let .object(fields) = tool, case let .string(name)? = fields["name"] else { return nil }
+                return name
+            }
+            XCTAssertEqual(names, ["first", "second"])
+        }
+    }
+
     func testOversizedCatalogCannotPublishConnectedSession() async throws {
         let service = CapacityMCPService(count: 129)
         let session = NativeChatMCPAgentSession(service: service)
@@ -15,7 +38,7 @@ final class NativeChatMCPCatalogCapacityTests: XCTestCase {
         do {
             try await session.connect()
             XCTFail("Unsupported catalog size must fail before connection publication")
-        } catch NativeChatMCPNetworkService.Failure.invalidToolCatalog {}
+        } catch NativeChatMCPToolCatalog.Failure.invalidToolCatalog {}
 
         XCTAssertEqual(session.status, .failed)
         XCTAssertNil(session.connectedSnapshot())
@@ -34,7 +57,7 @@ final class NativeChatMCPCatalogCapacityTests: XCTestCase {
         do {
             try await session.refreshTools()
             XCTFail("An unusable refreshed catalog must invalidate the earlier snapshot")
-        } catch NativeChatMCPNetworkService.Failure.invalidToolCatalog {}
+        } catch NativeChatMCPToolCatalog.Failure.invalidToolCatalog {}
 
         XCTAssertEqual(session.status, .failed)
         XCTAssertNil(session.connectedSnapshot())
