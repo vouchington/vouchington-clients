@@ -42,10 +42,9 @@ public sealed class CommunityRuleActionPickTests
   }
 
   [Theory]
-  [InlineData("record_only")]
   [InlineData("hold")]
   [InlineData(null)]
-  public void PickingTheLoadedOrAnUnknownActionLeavesNothingUnsaved(string? picked)
+  public void PickingAnUnknownActionLeavesNothingUnsaved(string? picked)
   {
     var pick = new CommunityRuleActionPick();
     pick.Load("prompt-1", "record_only");
@@ -55,6 +54,22 @@ public sealed class CommunityRuleActionPickTests
 
     Assert.Null(pick.Picked);
     Assert.Equal("record_only", pick.Shown);
+  }
+
+  [Fact]
+  public void ReturningToTheLoadedActionWhileASaveIsPendingSurvivesIt()
+  {
+    var pick = new CommunityRuleActionPick();
+    pick.Load("prompt-1", "record_only");
+    pick.Pick("unpublish");
+    var sent = pick.Picked;
+
+    pick.Pick("record_only");
+    pick.Load("prompt-1", "unpublish");
+    pick.Saved("prompt-1", sent);
+
+    Assert.Equal("record_only", pick.Shown);
+    Assert.Equal("record_only", pick.Picked);
   }
 
   [Fact]
