@@ -26,8 +26,8 @@ public sealed class IntegrityPenaltyReviewViewModelTests
   private static void QueueReview(
       PenaltyReviewTestService reviews, Exception? failure = null)
   {
-      reviews.ReportReviews.Enqueue(() => failure is null
-          ? Task.FromResult(ReportReviewed()) : Task.FromException<ReportAbusePenaltyResponse>(failure));
+    reviews.ReportReviews.Enqueue(() => failure is null
+        ? Task.FromResult(ReportReviewed()) : Task.FromException<ReportAbusePenaltyResponse>(failure));
   }
 
   private static ModerationIntegrityTestService Exact(Func<Task<DateTimeOffset?>> reviewDue)
@@ -68,9 +68,9 @@ public sealed class IntegrityPenaltyReviewViewModelTests
   {
     var reviews = new PenaltyReviewTestService();
     var failure = Http(HttpStatusCode.BadGateway);
-      reviews.ReportDue.Enqueue(() => Task.FromException<ReportIntegrityPenaltiesResponse>(failure));
-      reviews.ReportDue.Enqueue(() => Task.FromResult(new ReportIntegrityPenaltiesResponse(
-          [], new PageInfo(null, false, null))));
+    reviews.ReportDue.Enqueue(() => Task.FromException<ReportIntegrityPenaltiesResponse>(failure));
+    reviews.ReportDue.Enqueue(() => Task.FromResult(new ReportIntegrityPenaltiesResponse(
+        [], new PageInfo(null, false, null))));
     var queue = Make(reviews);
 
     await queue.LoadAsync(Token);
@@ -249,8 +249,8 @@ public sealed class IntegrityPenaltyReviewViewModelTests
     QueueDue(reviews);
     var due = new TaskCompletionSource<bool>();
     var review = new TaskCompletionSource<bool>();
-      reviews.ReportDue.Enqueue(async () => { await due.Task; return ReportDue(); });
-      reviews.ReportReviews.Enqueue(async () => { await review.Task; return ReportReviewed(); });
+    reviews.ReportDue.Enqueue(async () => { await due.Task; return ReportDue(); });
+    reviews.ReportReviews.Enqueue(async () => { await review.Task; return ReportReviewed(); });
     var queue = Make(reviews);
     await queue.LoadAsync(Token);
     var id = queue.Rows[0].Id;

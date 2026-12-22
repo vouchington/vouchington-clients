@@ -32,6 +32,8 @@ public static partial class VouchaApiEndpoints
             ("creator", request.Creator),
             ("experience_template_key", request.ExperienceTemplateKey),
             ("experience_topic", request.ExperienceTopic),
+            ("experience_result", request.ExperienceResult),
+            ("experience_credit_score_range", request.ExperienceCreditScoreRange),
             ("sort", request.Sort),
             ("limit", request.Limit),
             ("after", request.After),

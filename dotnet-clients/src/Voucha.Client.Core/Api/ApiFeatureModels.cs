@@ -19,7 +19,9 @@ public sealed record FetchPostsRequest(
     string? SemanticSearchQuery = null,
     string? TimeRange = PostTimeRanges.Last30Days,
     bool? HasHackerNewsReferences = null,
-    string? ExperienceTopic = null);
+    string? ExperienceTopic = null,
+    string? ExperienceResult = null,
+    string? ExperienceCreditScoreRange = null);
 
 public sealed record PostResponse(
     [property: JsonPropertyName("post")] Post Post,

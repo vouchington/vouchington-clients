@@ -19,6 +19,18 @@ public sealed class VouchaApiDynamicConfigTests
   }
 
   [Fact]
+  public void DecodesExplicitMaximumExemption()
+  {
+    var field = JsonSerializer.Deserialize<DynamicConfigField>("""
+        {"name":"limit","type":"integer","description":"Limit","value":5,
+         "max_value_exemption":"The effective ceiling is bounded by the configured contribution payload size."}
+        """, VouchaApiJson.Options);
+    Assert.Equal(
+        "The effective ceiling is bounded by the configured contribution payload size.",
+        field?.MaxValueExemption);
+  }
+
+  [Fact]
   public void AllEightFixturesRoundTripStrictModels()
   {
     var fixtureTypes = new Dictionary<string, Type>

@@ -5,12 +5,22 @@ import XCTest
 final class TopicViewerMetricsTests: XCTestCase {
     private struct Response: Decodable { let topicMetrics: TopicViewerMetrics }
 
-    func testCanonicalViewerBoundsRemainIndependent() throws {
-        for (fixture, expected) in [
-            ("web.topics.show.viewer-lower-bound", [true, false, false]),
-            ("web.topics.show.viewer-review-data-lower-bound", [false, true, true])
+    func testViewerBoundsRemainIndependent() throws {
+        for (discussions, expected) in [
+            (true, [true, false, false]),
+            (false, [false, true, true])
         ] {
-            let response = try makeVouchaDecoder().decode(Response.self, from: ApiFixtureLoader.data(fixture))
+            var payload = try XCTUnwrap(JSONSerialization.jsonObject(
+                with: ApiFixtureLoader.data("web.topics.show.default")
+            ) as? [String: Any])
+            payload["topic_metrics"] = [
+                "count": ["discussions": 0, "reviews": 0, "experiences": 0],
+                "viewer_count_capped": [
+                    "discussions": discussions, "reviews": !discussions, "experiences": !discussions
+                ]
+            ] as [String: Any]
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            let response = try makeVouchaDecoder().decode(Response.self, from: data)
             let keys = ["discussions", "reviews", "experiences"]
             XCTAssertEqual(keys.map { response.topicMetrics.visibleCount($0) }, [0, 0, 0])
             XCTAssertEqual(keys.map { response.topicMetrics.isVisibleCountCapped($0) }, expected)

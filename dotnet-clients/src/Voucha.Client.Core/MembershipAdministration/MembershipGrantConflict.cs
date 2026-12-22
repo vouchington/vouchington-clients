@@ -10,6 +10,7 @@ internal static class MembershipGrantConflict
   {
     using var response = JsonDocument.Parse(error.ResponseBody!);
     var root = response.RootElement;
+    if (root.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object) root = nested;
     if (root.TryGetProperty("details", out var details) && details.ValueKind == JsonValueKind.Object &&
         details.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String)
     {

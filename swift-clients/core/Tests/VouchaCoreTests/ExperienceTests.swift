@@ -1,10 +1,24 @@
 import Foundation
-import VouchaAPI
+@testable import VouchaAPI
 import VouchaModels
 import VouchaTestSupport
 import XCTest
 
 final class ExperienceTests: XCTestCase {
+    func testExperienceFiltersUseContractQueryNames() {
+        let query = NativePostBrowseQuery(
+            sort: "new", timeRange: "all", topic: .experienceTopic("topic-1"),
+            hasHackerNewsReferences: false, postTypes: "experience",
+            experienceTemplateKey: "credit_card", experienceResult: "approved", experienceCreditScoreRange: "740-799"
+        )
+        let items = query.queryItems(after: "next")
+        XCTAssertTrue(items.contains(URLQueryItem(name: "experience_topic", value: "topic-1")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "experience_template_key", value: "credit_card")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "experience_result", value: "approved")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "experience_credit_score_range", value: "740-799")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "after", value: "next")))
+    }
+
     func testPostSummariesWithOptionalFinancialContext() throws {
         let feed = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("swift.posts.feed.default")
