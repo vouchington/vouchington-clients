@@ -84,14 +84,14 @@ final class AccountNameScreensTests: NativeRouteSurfaceViewModelTestCase {
             guard account != "user-deleted" else { continue }
             var sideload = user
             sideload["id"] = account
-            sideload["username"] = account == "user-named" ? "testuser" : NSNull()
+            sideload["username"] = account == "user-named" ? "testuser" as Any : NSNull()
             sideload["name"] = NSNull()
             users[account] = sideload
         }
         root[collection] = entries
         root["results"] = accounts.map { ["id": "entry-\($0)"] }
         root["users"] = users
-        root["page_info"] = ["has_next_page": more, "end_cursor": more ? "later" : NSNull()]
+        root["page_info"] = ["has_next_page": more, "end_cursor": more ? "later" as Any : NSNull()]
         return try JSONSerialization.data(withJSONObject: root)
     }
 }

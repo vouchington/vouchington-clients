@@ -15,6 +15,14 @@ enum AccountNamePresentation {
             ?? CommunityModmailPresentation.name(.member(profilePath: NativeUserProfileNavigationTarget.user(user)))
     }
 
+    /// The same rule for route previews, which decode `users` as generic entities.
+    static func member(_ user: NativeGenericEntity?) -> UiVerbatimText {
+        guard let user else { return label() }
+        return first([user.username, user.name]) ?? CommunityModmailPresentation.name(
+            .member(profilePath: "/user/\(user.username?.ifNotEmpty ?? user.id)")
+        )
+    }
+
     private static func first(_ names: [String?]) -> UiVerbatimText? {
         names.lazy.compactMap { $0?.trimmedOrNil }.first.map(UiVerbatimText.userContent)
     }
