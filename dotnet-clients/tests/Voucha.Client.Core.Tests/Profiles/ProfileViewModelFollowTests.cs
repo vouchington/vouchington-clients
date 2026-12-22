@@ -22,7 +22,7 @@ public sealed partial class ProfileViewModelSafetyTests
     Assert.False(model.IsFollowingUser);
     Assert.True(model.CanFollowUser);
     Assert.False(model.CanUnfollowUser);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRelationLimitFollow), model.ErrorMessage);
   }
 
   [Fact]

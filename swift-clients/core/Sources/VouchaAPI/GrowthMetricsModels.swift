@@ -18,7 +18,6 @@ public struct GrowthMetrics: Codable, Sendable {
     public let engagement: EngagementMetrics
     public let networkEffects: NetworkEffectsMetrics
     public let revenue: RevenueMetrics
-    public let infrastructure: InfrastructureMetrics
 }
 
 public struct DailyDataPoint: Codable, Hashable, Sendable {
@@ -64,9 +63,7 @@ public struct EngagementMetrics: Codable, Sendable {
 public struct NetworkEffectsMetrics: Codable, Sendable {
     public let referralCoefficient: Double
     public let topicCoverageRate: Double
-    public let landingPageVisits: Int
     public let newSignups: Int
-    public let signupVisitRatio: Double
 }
 
 public typealias MembershipsByTier = [String: Int]
@@ -79,11 +76,4 @@ public struct RevenueMetrics: Codable, Sendable {
     public let downgrades: Int
     public let cancellations: Int
     public let churnRate: Double
-}
-
-public struct InfrastructureMetrics: Codable, Sendable {
-    public let crawlerSuccessRate: Double?
-    public let queueThroughput: Int?
-    public let cacheHitRate: Double?
-    public let aiTokenUsage: Int?
 }

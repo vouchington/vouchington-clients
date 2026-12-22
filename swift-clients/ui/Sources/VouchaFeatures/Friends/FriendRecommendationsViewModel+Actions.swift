@@ -6,12 +6,13 @@ import VouchaModels
 
 extension FriendRecommendationsViewModel {
     public func follow(_ recommendation: FriendRecommendation) async {
-        await mutate(recommendation, endpoint: .followUser(userId: recommendation.id))
+        await mutate(recommendation, predicate: "follow", endpoint: .followUser(userId: recommendation.id))
     }
 
     public func dismiss(_ recommendation: FriendRecommendation) async {
         await mutate(
             recommendation,
+            predicate: "dismiss_recommendation",
             endpoint: .bookmark(
                 entityType: "user",
                 entityId: recommendation.id,
@@ -20,7 +21,11 @@ extension FriendRecommendationsViewModel {
         )
     }
 
-    private func mutate(_ recommendation: FriendRecommendation, endpoint: Endpoint) async {
+    private func mutate(
+        _ recommendation: FriendRecommendation,
+        predicate: String,
+        endpoint: Endpoint
+    ) async {
         guard mutationTokens[recommendation.id] == nil,
               let index = recommendations.firstIndex(where: { $0.id == recommendation.id })
         else { return }
@@ -48,7 +53,8 @@ extension FriendRecommendationsViewModel {
             switch error {
             case VouchaError.api(409, "RELATION_LIMIT_REACHED"),
                  VouchaError.apiMessage(409, "RELATION_LIMIT_REACHED", _):
-                mutationErrorMessage = .message(.nativeCommonSomethingWentWrong)
+                mutationErrorMessage = relationLimitMessage(for: error, predicate: predicate)
+                    ?? .message(.nativeCommonSomethingWentWrong)
             default:
                 mutationErrorMessage = .verbatim(error.localizedDescription)
             }

@@ -33,6 +33,7 @@ enum EndpointManifestCoverage {
     private static let fixtureMapEndpoints: [ManifestRegisteredEndpoint] = [
         communityAutomodFixtureEndpoints,
         communityLimitFixtureEndpoints,
+        relationLimitFixtureEndpoints,
         currentContractFixtureEndpoints,
         entityProvenanceFixtureEndpoints,
         copyrightNoticesFixtureEndpoints,

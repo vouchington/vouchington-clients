@@ -45,7 +45,12 @@ public sealed partial class FriendRecommendationsViewModel
         ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
       Restore(tombstone);
-      ErrorMessage = RelationMutationErrors.Message(ex, localization);
+      ErrorMessage = RelationMutationErrors.Message(
+          ex,
+          mutation == FriendRecommendationMutation.Follow
+              ? BookmarkPredicate.Follow
+              : BookmarkPredicate.DismissRecommendation,
+          localization);
       SetMutationCompletionState(LoadState.Error);
     }
     finally

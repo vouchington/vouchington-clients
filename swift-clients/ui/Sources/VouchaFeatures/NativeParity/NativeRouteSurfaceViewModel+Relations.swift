@@ -81,7 +81,8 @@ extension NativeRouteSurfaceViewModel {
                 }
             }
         } catch {
-            detailRelationErrorMessage = .message(.nativeCommonSomethingWentWrong)
+            detailRelationErrorMessage = relationLimitMessage(for: error, predicate: predicate)
+                ?? .message(.nativeCommonSomethingWentWrong)
             detailRelationBookmarks[predicate] = wasActive
             if clearsFollowState, wasFollowing {
                 detailRelationBookmarks["follow"] = true

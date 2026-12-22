@@ -326,7 +326,16 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
         try assertFixtureCoversDTO($0, as: UserTagsResponse.self)
     },
     RegisteredFixture(id: "web.growth-metrics.default") {
-        try assertFixtureCoversDTO($0, as: GrowthMetrics.self)
+        // Deprecated fixed fallbacks; the producer removes them once clients stop reading them (#883).
+        try assertFixtureCoversDTO($0, as: GrowthMetrics.self, ignoring: [
+            "infrastructure",
+            "infrastructure.ai_token_usage",
+            "infrastructure.cache_hit_rate",
+            "infrastructure.crawler_success_rate",
+            "infrastructure.queue_throughput",
+            "network_effects.landing_page_visits",
+            "network_effects.signup_visit_ratio"
+        ])
     }
 ]
 

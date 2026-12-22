@@ -131,14 +131,9 @@ public sealed class GrowthDashboardViewModel : ObservableObject, IDisposable, IU
     Row(UiMessageKey.NativeDotnetGrowthEngagement, UiMessageKey.NativeDotnetGrowthFollows, Count(metrics.Engagement.FollowsCreated), UiMessageKey.NativeDotnetGrowthNewFollows),
     Row(UiMessageKey.NativeDotnetGrowthNetwork, UiMessageKey.NativeDotnetGrowthReferralCoefficient, Decimal(metrics.NetworkEffects.ReferralCoefficient), UiMessageKey.NativeDotnetGrowthReferralLoop),
     Row(UiMessageKey.NativeDotnetGrowthNetwork, UiMessageKey.NativeDotnetGrowthTopicCoverage, Percent(metrics.NetworkEffects.TopicCoverageRate), UiMessageKey.NativeDotnetGrowthCoveredTopics),
-    Row(UiMessageKey.NativeDotnetGrowthNetwork, UiMessageKey.NativeDotnetGrowthLandingPageVisits, Count(metrics.NetworkEffects.LandingPageVisits), UiMessageKey.NativeDotnetGrowthProfileReach),
     Row(UiMessageKey.NativeDotnetGrowthRevenue, UiMessageKey.NativeDotnetGrowthActiveMemberships, Count(metrics.Revenue.ActiveMemberships), UiMessageKey.NativeDotnetGrowthActivePaidAccounts),
     Row(UiMessageKey.NativeDotnetGrowthRevenue, UiMessageKey.NativeDotnetGrowthMrr, MoneyList(metrics.Revenue.MrrByCurrency), UiMessageKey.NativeDotnetGrowthMonthlyRevenue),
     Row(UiMessageKey.NativeDotnetGrowthRevenue, UiMessageKey.NativeDotnetGrowthChurn, Percent(metrics.Revenue.ChurnRate), UiMessageKey.NativeDotnetGrowthCancellationRate),
-    Row(UiMessageKey.NativeDotnetGrowthInfrastructure, UiMessageKey.NativeDotnetGrowthCrawlerSuccess, Percent(metrics.Infrastructure.CrawlerSuccessRate), UiMessageKey.NativeDotnetGrowthFeedCrawlerSuccess),
-    Row(UiMessageKey.NativeDotnetGrowthInfrastructure, UiMessageKey.NativeDotnetGrowthQueueThroughput, Count(metrics.Infrastructure.QueueThroughput), UiMessageKey.NativeDotnetGrowthJobsProcessed),
-    Row(UiMessageKey.NativeDotnetGrowthInfrastructure, UiMessageKey.NativeDotnetGrowthCacheHitRate, Percent(metrics.Infrastructure.CacheHitRate), UiMessageKey.NativeDotnetGrowthCacheEfficiency),
-    Row(UiMessageKey.NativeDotnetGrowthInfrastructure, UiMessageKey.NativeDotnetGrowthAiTokenUsage, Count(metrics.Infrastructure.AiTokenUsage), UiMessageKey.NativeDotnetGrowthModelTokens),
   ];
 
   private GrowthMetricRow Row(UiMessageKey group, UiMessageKey label, string value, UiMessageKey detail) =>
@@ -146,11 +141,8 @@ public sealed class GrowthDashboardViewModel : ObservableObject, IDisposable, IU
 
   private string T(UiMessageKey key) => localization.Localize(key);
   private string Count(int value) => localization.FormatNumber(value);
-  private string Count(long value) => localization.FormatNumber(value);
-  private string Count(long? value) => value is null ? T(UiMessageKey.NativeDotnetGrowthUnavailable) : Count(value.Value);
   private string Decimal(double value) => localization.FormatNumber((decimal)value);
   private string Percent(double value) => localization.FormatPercent((decimal)value);
-  private string Percent(double? value) => value is null ? T(UiMessageKey.NativeDotnetGrowthUnavailable) : Percent(value.Value);
   private string MoneyList(IEnumerable<ScaledMoneyAggregate> values)
   {
     var formatted = values.Select(value =>

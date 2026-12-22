@@ -25,7 +25,10 @@ public sealed class GrowthDashboardViewModelTests
     Assert.Equal("30d", viewModel.Metrics?.Range);
     Assert.Contains(viewModel.Rows, row => row is { Group: "Users", Label: "Total users", Value: "1,200" });
     Assert.Contains(viewModel.Rows, row => row is { Group: "Engagement", Label: "Votes", Value: "2,100" });
-    Assert.Contains(viewModel.Rows, row => row is { Group: "Infrastructure", Label: "Queue throughput", Value: "14,200" });
+    Assert.DoesNotContain(viewModel.Rows, row => row.Group == "Infrastructure");
+    Assert.Equal(
+        ["Referral coefficient", "Topic coverage"],
+        viewModel.Rows.Where(row => row.Group == "Network").Select(row => row.Label));
   }
 
   [Fact]
@@ -75,54 +78,6 @@ public sealed class GrowthDashboardViewModelTests
     Assert.Equal(GrowthMetricsRange.SevenDays, viewModel.SelectedRange);
     Assert.Equal("7d", viewModel.Metrics?.Range);
     Assert.Equal(700, viewModel.Metrics?.UserGrowth.TotalUsers);
-  }
-
-  [Fact]
-  public async Task LoadAsyncFormatsMissingInfrastructureMetricsAsUnavailable()
-  {
-    var fixture = LoadFixture();
-    var service = new RecordingGrowthMetricsService
-    {
-      Response = fixture with
-      {
-        Infrastructure = fixture.Infrastructure with
-        {
-          CrawlerSuccessRate = null,
-          QueueThroughput = null,
-          CacheHitRate = null,
-          AiTokenUsage = null,
-        },
-      },
-    };
-    var viewModel = new GrowthDashboardViewModel(service);
-
-    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
-
-    Assert.Contains(viewModel.Rows, row => row is { Group: "Infrastructure", Label: "Crawler success", Value: "Unavailable" });
-    Assert.Contains(viewModel.Rows, row => row is { Group: "Infrastructure", Label: "Queue throughput", Value: "Unavailable" });
-  }
-
-  [Fact]
-  public async Task LoadAsyncFormatsLargeInfrastructureCounters()
-  {
-    var fixture = LoadFixture();
-    var service = new RecordingGrowthMetricsService
-    {
-      Response = fixture with
-      {
-        Infrastructure = fixture.Infrastructure with
-        {
-          QueueThroughput = 3_000_000_000L,
-          AiTokenUsage = 4_000_000_000L,
-        },
-      },
-    };
-    var viewModel = new GrowthDashboardViewModel(service);
-
-    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
-
-    Assert.Contains(viewModel.Rows, row => row is { Group: "Infrastructure", Label: "Queue throughput", Value: "3,000,000,000" });
-    Assert.Contains(viewModel.Rows, row => row is { Group: "Infrastructure", Label: "AI token usage", Value: "4,000,000,000" });
   }
 
   [Fact]

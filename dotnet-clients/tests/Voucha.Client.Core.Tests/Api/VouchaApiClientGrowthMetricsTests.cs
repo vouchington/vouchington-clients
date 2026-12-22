@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Xunit;
 
@@ -23,20 +22,6 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal(2100, response.Engagement.VotesCast);
     Assert.Equal(2.4, response.NetworkEffects.ReferralCoefficient);
     Assert.Equal(60, response.Revenue.MembershipsByTier["plus"]);
-    Assert.Equal(14200, response.Infrastructure.QueueThroughput);
-  }
-
-  [Fact]
-  public void GrowthMetricsResponseDecodesLargeInfrastructureCounters()
-  {
-    var json = ApiFixtureLoader.LoadResponse("web.growth-metrics.default")
-        .Replace("\"queue_throughput\": 14200", "\"queue_throughput\": 3000000000", StringComparison.Ordinal)
-        .Replace("\"ai_token_usage\": 4800000", "\"ai_token_usage\": 4000000000", StringComparison.Ordinal);
-
-    var response = JsonSerializer.Deserialize<GrowthMetricsResponse>(json, VouchaApiJson.Options);
-
-    Assert.Equal(3_000_000_000L, response?.Infrastructure.QueueThroughput);
-    Assert.Equal(4_000_000_000L, response?.Infrastructure.AiTokenUsage);
   }
 
   [Theory]
