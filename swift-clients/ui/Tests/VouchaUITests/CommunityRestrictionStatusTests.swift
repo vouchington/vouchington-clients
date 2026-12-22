@@ -2,7 +2,6 @@ import Foundation
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaLocalization
 import VouchaModels
 import VouchaTestSupport
 import XCTest
@@ -37,7 +36,7 @@ final class CommunityRestrictionStatusTests: NativeRouteSurfaceViewModelTestCase
         await viewModel.selectRestrictionStatus(.past)
 
         XCTAssertEqual(lastQuery(), "status=past")
-        XCTAssertEqual(details(viewModel), ["Lifted · Brigading", "Expired"])
+        XCTAssertEqual(viewModel.summary.rows.map(\.detail), ["Lifted · Brigading", "Expired"])
         XCTAssertFalse(viewModel.canLiftRestrictions)
         XCTAssertFalse(viewModel.showsNoPastRestrictions)
     }
@@ -60,7 +59,7 @@ final class CommunityRestrictionStatusTests: NativeRouteSurfaceViewModelTestCase
         await activeLoad.value
 
         XCTAssertEqual(viewModel.restrictionStatus, .past)
-        XCTAssertEqual(details(viewModel), ["Lifted · Brigading", "Expired"])
+        XCTAssertEqual(viewModel.summary.rows.map(\.detail), ["Lifted · Brigading", "Expired"])
     }
 
     func testEmptyPastListSaysSoAndOffersNoLift() async throws {
@@ -81,10 +80,6 @@ final class CommunityRestrictionStatusTests: NativeRouteSurfaceViewModelTestCase
 
         await viewModel.liftRestriction(restrictionId: "restriction-1")
         XCTAssertFalse(CannedFeedURLProtocol.capturedRequests.contains { $0.method == "DELETE" })
-    }
-
-    private func details(_ viewModel: CommunityDetailViewModel) -> [String] {
-        viewModel.summary.rows.map { UiMessages.string($0.detail, locale: Locale(identifier: "en")) }
     }
 
     private func serve(_ fixtureId: String) {
