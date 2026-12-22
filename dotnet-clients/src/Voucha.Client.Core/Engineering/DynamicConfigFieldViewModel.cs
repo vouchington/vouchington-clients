@@ -5,13 +5,14 @@ using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Engineering;
 
-public sealed class DynamicConfigFieldViewModel : ObservableObject
+public sealed partial class DynamicConfigFieldViewModel : ObservableObject
 {
   private string draft;
   private UiText? validationText;
   private readonly IUiLocalization localization;
   private readonly CultureInfo? explicitCulture;
   private bool isDraftDirty;
+  private DynamicConfigValue loadedValue;
 
   public DynamicConfigFieldViewModel(DynamicConfigField field, CultureInfo? culture = null)
       : this(field, UiLocalization.English, culture)
@@ -27,6 +28,7 @@ public sealed class DynamicConfigFieldViewModel : ObservableObject
     this.localization = localization ?? throw new ArgumentNullException(nameof(localization));
     explicitCulture = culture;
     draft = Format(field.Value, Culture);
+    loadedValue = field.Value;
     validationText = TypeMismatch(field);
   }
 
@@ -38,7 +40,8 @@ public sealed class DynamicConfigFieldViewModel : ObservableObject
   public bool IsBoolean => Field.Type == "boolean";
   public bool IsText => Field.Type == "string";
   public bool IsNumber => Field.Type == "number";
-  public bool BooleanValue => Field.Value is DynamicConfigBooleanValue value && value.Value;
+  public bool BooleanValue =>
+      (conflict?.Requested ?? Field.Value) is DynamicConfigBooleanValue { Value: true };
   public string Draft
   {
     get => draft;
@@ -107,12 +110,18 @@ public sealed class DynamicConfigFieldViewModel : ObservableObject
   {
     ApplyServerField(field);
     draft = Format(field.Value, Culture);
+    loadedValue = field.Value;
     isDraftDirty = false;
     OnPropertyChanged(nameof(Draft));
   }
 
   public void ApplyPreservingDraft(DynamicConfigField field)
   {
+    if (!isDraftDirty)
+    {
+      Apply(field);
+      return;
+    }
     ApplyServerField(field);
     _ = TryValue(out _);
   }
@@ -137,6 +146,7 @@ public sealed class DynamicConfigFieldViewModel : ObservableObject
       OnPropertyChanged(nameof(Draft));
     }
     OnPropertyChanged(nameof(ValidationMessage));
+    OnPropertyChanged(nameof(ConflictValueText));
   }
 
   private bool Invalid(UiText message, out DynamicConfigValue value)

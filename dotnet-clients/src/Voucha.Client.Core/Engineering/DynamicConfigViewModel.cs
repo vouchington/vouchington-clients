@@ -139,8 +139,9 @@ public sealed partial class DynamicConfigViewModel : ObservableObject, IDisposab
     ArgumentNullException.ThrowIfNull(field);
     if (!TryGetMutationTarget(field, out var target)) return;
     var previous = field.Field;
+    var expected = field.Expected;
     field.SetBoolean(value);
-    var succeeded = await SaveAsync(field, DynamicConfigValues.From(value), target, cancellationToken).ConfigureAwait(true);
+    var succeeded = await SaveAsync(field, DynamicConfigValues.From(value), expected, target, cancellationToken).ConfigureAwait(true);
     if (!succeeded && IsCurrent(target) && Fields.Contains(field)) field.Apply(previous);
   }
 
@@ -149,7 +150,17 @@ public sealed partial class DynamicConfigViewModel : ObservableObject, IDisposab
     ArgumentNullException.ThrowIfNull(field);
     if (TryGetMutationTarget(field, out var target) && field.TryValue(out var value))
     {
-      await SaveAsync(field, value, target, cancellationToken).ConfigureAwait(true);
+      await SaveAsync(field, value, field.Expected, target, cancellationToken).ConfigureAwait(true);
     }
+  }
+
+  /// <summary>Sends the refused change again, comparing against the current value now shown.</summary>
+  public Task RetryAsync(DynamicConfigFieldViewModel field, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(field);
+    if (!field.HasConflict) return Task.CompletedTask;
+    return field.RequestedValue is DynamicConfigBooleanValue requested
+        ? SaveBooleanAsync(field, requested.Value, cancellationToken)
+        : SaveDraftAsync(field, cancellationToken);
   }
 }

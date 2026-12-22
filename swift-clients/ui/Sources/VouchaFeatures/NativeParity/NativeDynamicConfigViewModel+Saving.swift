@@ -1,0 +1,93 @@
+import Foundation
+import VouchaAPI
+import VouchaLocalization
+
+extension NativeDynamicConfigViewModel {
+    func save(field: DynamicConfigField, value: DynamicConfigValue) async {
+        guard let client, let namespace = selectedNamespace, namespace.canUpdate, !isSaving, !isSelecting
+        else {
+            return
+        }
+        let generation = selectionGeneration
+        let loadedField = namespace.fields.first { $0.name == field.name } ?? field
+        isSaving = true
+        defer { isSaving = false }
+        errorMessage = nil
+        feedbackMessage = nil
+        do {
+            let response: DynamicConfigUpdateResponse = try await client.send(
+                .updateDynamicConfigNamespace(
+                    namespace.namespace,
+                    field: field.name,
+                    value: value,
+                    expected: draftState.expected(for: loadedField)
+                )
+            )
+            onNamespaceUpdated(response.namespace)
+            guard isCurrent(namespace, generation) else { return }
+            apply(response.namespace, savedField: field.name)
+            guard response.changed else {
+                feedbackMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsNoChange)
+                return
+            }
+            feedbackMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdated)
+            await reloadHistory(client, namespace, generation)
+        } catch let conflict as DynamicConfigConflictFailure {
+            guard isCurrent(namespace, generation) else { return }
+            if let current = conflict.current[field.name] {
+                draftState.recordConflict(field: field.name, requested: value, current: current)
+            }
+            errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
+        } catch let error where DynamicConfigSaveFailure.isSavedWithoutHistory(error) {
+            await reloadApplied(client, namespace.replacingValue(value, of: field.name), field.name, generation)
+        } catch {
+            if isCurrent(namespace, generation) {
+                errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
+            }
+        }
+    }
+
+    /// The write was applied: show it, then read the stored values back without sending it again.
+    private func reloadApplied(
+        _ client: APIClient,
+        _ applied: DynamicConfigNamespace,
+        _ savedField: String,
+        _ generation: UUID
+    ) async {
+        onNamespaceUpdated(applied)
+        if isCurrent(applied, generation) {
+            apply(applied, savedField: savedField)
+            errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailed)
+        }
+        let response: DynamicConfigNamespaceResponse? = try? await client
+            .send(.dynamicConfigNamespace(applied.namespace))
+        guard let fresh = response?.namespace else { return }
+        onNamespaceUpdated(fresh)
+        guard isCurrent(applied, generation) else { return }
+        apply(fresh, savedField: savedField)
+        await reloadHistory(client, applied, generation)
+    }
+
+    private func reloadHistory(_ client: APIClient, _ namespace: DynamicConfigNamespace, _ generation: UUID) async {
+        do {
+            let response: DynamicConfigHistoryResponse = try await client.send(
+                .dynamicConfigHistory(namespace.namespace)
+            )
+            guard isCurrent(namespace, generation) else { return }
+            history = response.history
+        } catch {
+            if isCurrent(namespace, generation) {
+                errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailed)
+            }
+        }
+    }
+
+    private func apply(_ namespace: DynamicConfigNamespace, savedField: String) {
+        draftState.applySaved(namespace, field: savedField)
+        selectedNamespace = namespace
+    }
+
+    private func isCurrent(_ namespace: DynamicConfigNamespace, _ generation: UUID) -> Bool {
+        selectionGeneration == generation && selectedNamespace?.namespace == namespace.namespace
+    }
+}

@@ -50,11 +50,16 @@ final class DynamicConfigTests: XCTestCase {
             Endpoint.dynamicConfigNamespace("feature/flags").path,
             "/api/v1/dynamic-config/namespaces/feature%2Fflags"
         )
-        let update = Endpoint.updateDynamicConfigNamespace("feature-flags", field: "fediverse", value: .boolean(true))
+        let update = Endpoint.updateDynamicConfigNamespace(
+            "feature-flags",
+            field: "apiAccess",
+            value: .boolean(true),
+            expected: .boolean(false)
+        )
         XCTAssertEqual(update.method, .PATCH)
         XCTAssertEqual(
             try requestBodyJSON(from: update),
-            .object(["config": .object(["fediverse": .bool(true)])])
+            .object(["config": .object(["apiAccess": .bool(true)]), "expected": .object(["apiAccess": .bool(false)])])
         )
         XCTAssertEqual(
             Endpoint.dynamicConfigHistory("feature-flags").path,

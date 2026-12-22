@@ -64,6 +64,8 @@ internal static partial class ApiFixtureCoverage
     ["native.dynamic-config.namespace.integer"] = typeof(DynamicConfigNamespaceResponse),
     ["native.dynamic-config.update.changed"] = typeof(DynamicConfigUpdateResponse),
     ["native.dynamic-config.update.no-op"] = typeof(DynamicConfigUpdateResponse),
+    ["native.dynamic-config.update.conflict"] = typeof(JsonElement),
+    ["native.dynamic-config.update.saved-without-history"] = typeof(JsonElement),
     ["native.dynamic-config.history.default"] = typeof(DynamicConfigHistoryResponse),
     ["web.communities.members.default"] = typeof(CommunityMembersResponse),
     ["web.communities.archive.default"] = typeof(CommunityResponse),

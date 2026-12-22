@@ -1,59 +1,9 @@
 using Voucha.Client.Core.Api;
-using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Engineering;
 
 public sealed partial class DynamicConfigViewModel
 {
-  private async Task<bool> SaveAsync(
-      DynamicConfigFieldViewModel field,
-      DynamicConfigValue value,
-      MutationTarget target,
-      CancellationToken cancellationToken)
-  {
-    IsSaving = true;
-    ErrorMessage = null;
-    SetLocalizedFeedback(null);
-    try
-    {
-      var response = await service.UpdateFieldAsync(target.Namespace, field.Name, value, cancellationToken).ConfigureAwait(true);
-      if (response.Namespace.Namespace == FeatureFlagsNamespace)
-      {
-        await ApplyRemoteFeatureFlagsAsync(response.Namespace).ConfigureAwait(true);
-      }
-      if (!IsCurrent(target)) return true;
-      ApplyNamespaceAfterSave(response.Namespace, field);
-      SetLocalizedFeedback(UiText.Localized(response.Changed
-          ? UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdated
-          : UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsNoChange));
-      if (response.Changed)
-      {
-        try
-        {
-          var refreshedHistory = await service.FetchHistoryAsync(target.Namespace, cancellationToken).ConfigureAwait(true);
-          if (IsCurrent(target)) History = refreshedHistory.History;
-        }
-        catch (Exception ex) when (IsExpected(ex))
-        {
-          if (IsCurrent(target))
-            SetLocalizedError(UiText.Localized(
-                UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailedReason,
-                ("error", UiText.ExternalContent(ex.Message))));
-        }
-      }
-      return true;
-    }
-    catch (Exception ex) when (IsExpected(ex))
-    {
-      if (IsCurrent(target))
-        SetLocalizedError(UiText.Localized(
-            UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdateFailedReason,
-            ("error", UiText.ExternalContent(ex.Message))));
-      return false;
-    }
-    finally { IsSaving = false; }
-  }
-
   private bool TryGetMutationTarget(DynamicConfigFieldViewModel field, out MutationTarget target)
   {
     if (CanMutate && Fields.Contains(field) && SelectedNamespace is { } selected)
@@ -70,10 +20,15 @@ public sealed partial class DynamicConfigViewModel
 
   private void ApplyNamespace(DynamicConfigNamespace value)
   {
+    var refreshed = SelectedNamespace?.Namespace == value.Namespace ? Fields : [];
     SelectedNamespace = value;
-    Fields = value.Fields.Select(field => new DynamicConfigFieldViewModel(
-        field,
-        localization)).ToArray();
+    Fields = value.Fields.Select(field =>
+    {
+      var next = new DynamicConfigFieldViewModel(field, localization);
+      if (refreshed.FirstOrDefault(previous => previous.Name == field.Name) is { } previous)
+        next.CarryConflict(previous);
+      return next;
+    }).ToArray();
   }
 
   private void ApplyNamespaceAfterSave(DynamicConfigNamespace value, DynamicConfigFieldViewModel savedField)

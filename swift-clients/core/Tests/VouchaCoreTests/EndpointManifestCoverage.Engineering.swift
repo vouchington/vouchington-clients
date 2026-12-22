@@ -96,10 +96,24 @@ extension EndpointManifestCoverage {
             Endpoint.dynamicConfigNamespace("post-content-limits-config")
         },
         ManifestRegisteredEndpoint(id: "native.dynamic-config.update.changed") {
-            Endpoint.updateDynamicConfigNamespace("feature-flags", field: "fediverse", value: .boolean(true))
+            Endpoint.updateDynamicConfigNamespace(
+                "feature-flags", field: "fediverse", value: .boolean(true), expected: .boolean(false)
+            )
         },
         ManifestRegisteredEndpoint(id: "native.dynamic-config.update.no-op") {
-            Endpoint.updateDynamicConfigNamespace("feature-flags", field: "fediverse", value: .boolean(false))
+            Endpoint.updateDynamicConfigNamespace(
+                "feature-flags", field: "fediverse", value: .boolean(false), expected: .boolean(false)
+            )
+        },
+        ManifestRegisteredEndpoint(id: "native.dynamic-config.update.conflict") {
+            Endpoint.updateDynamicConfigNamespace(
+                "feature-flags", field: "fediverse", value: .boolean(false), expected: .boolean(true)
+            )
+        },
+        ManifestRegisteredEndpoint(id: "native.dynamic-config.update.saved-without-history") {
+            Endpoint.updateDynamicConfigNamespace(
+                "feature-flags", field: "fediverse", value: .boolean(true), expected: .boolean(false)
+            )
         },
         ManifestRegisteredEndpoint(id: "native.dynamic-config.history.default") {
             Endpoint.dynamicConfigHistory("feature-flags")
