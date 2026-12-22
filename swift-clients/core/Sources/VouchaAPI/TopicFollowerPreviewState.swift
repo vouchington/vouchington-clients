@@ -1,6 +1,6 @@
 import VouchaModels
 
-/// The topic follower preview for one topic and viewer. Every response is applied through the
+/// The followed people shown on one topic for one viewer. Every response is applied through the
 /// request that asked for it, so an answer for an earlier topic or viewer is dropped.
 public struct TopicFollowerPreviewState: Sendable {
     public struct Key: Equatable, Sendable {
@@ -28,6 +28,9 @@ public struct TopicFollowerPreviewState: Sendable {
     public private(set) var total = 0
     /// Only the first page can report an exact total.
     public private(set) var totalIsExact = true
+    /// The signal groups of the first page. Continuation pages carry empty ones.
+    public private(set) var positive: UserTrustContextGroup?
+    public private(set) var negative: UserTrustContextGroup?
     public private(set) var nextCursor: String?
     public private(set) var hasPage = false
     public private(set) var isLoading = false
@@ -38,7 +41,13 @@ public struct TopicFollowerPreviewState: Sendable {
 
     /// Hidden while nothing is known, and when the server says exactly nobody.
     public var isVisible: Bool {
-        hasPage ? !totalIsExact || total > 0 : hasFailed
+        guard hasPage else { return hasFailed }
+        return !totalIsExact || total > 0 || (positive?.total ?? 0) > 0 || (negative?.total ?? 0) > 0
+    }
+
+    /// Only an exact total says how many followers the list leaves out.
+    public var followerOverflow: Int {
+        totalIsExact ? UserTrustContextGroup.overflow(total: total, listed: users.count) : 0
     }
 
     public var shownCount: Int {
@@ -77,6 +86,8 @@ public struct TopicFollowerPreviewState: Sendable {
             users = Self.merging([], page.users)
             total = page.total
             totalIsExact = page.totalIsExact
+            positive = response.positiveByFollowing
+            negative = response.negativeByFollowing
             return
         }
         let merged = Self.merging(users, page.users)
@@ -106,5 +117,16 @@ public struct TopicFollowerPreviewState: Sendable {
             }
         }
         return result
+    }
+}
+
+public extension UserTrustContextGroup {
+    /// People counted but not listed. An empty list shows its empty line instead.
+    var overflow: Int {
+        Self.overflow(total: total, listed: users.count)
+    }
+
+    internal static func overflow(total: Int, listed: Int) -> Int {
+        listed > 0 ? max(total - listed, 0) : 0
     }
 }

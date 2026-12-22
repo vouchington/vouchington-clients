@@ -18,6 +18,8 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
   private string? nextCursor;
   private int total;
   private bool totalIsExact = true;
+  private TopicFollowVoteUsers? positive;
+  private TopicFollowVoteUsers? negative;
 
   public TopicFollowersViewModel(ITopicsService service, IUiLocalization localization)
   {
@@ -52,6 +54,8 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
     nextCursor = null;
     total = 0;
     totalIsExact = true;
+    positive = null;
+    negative = null;
     Users = [];
     HasPage = false;
     IsLoading = false;
@@ -112,6 +116,9 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
       HasPage = true;
       total = page.Total;
       totalIsExact = page.TotalIsExact;
+      // Continuation pages carry empty vote groups, so only the first page sets them.
+      positive = response.PositiveByFollowing;
+      negative = response.NegativeByFollowing;
       Users = rows;
       return;
     }
