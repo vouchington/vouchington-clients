@@ -454,6 +454,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
         .merging(nativeContentFixtureEndpoints) { _, replacement in replacement }
         .merging(membershipStoreFixtureEndpoints) { _, replacement in replacement }
         .merging(topicClaimFixtureEndpoints) { _, replacement in replacement }
+        .merging(topicFollowContextFixtureEndpoints) { _, replacement in replacement }
         .merging(nativeSessionFixtureEndpoints) { _, replacement in replacement }
         .merging(topicRecommendationCreateFixtureEndpoints) { _, replacement in replacement }
 }

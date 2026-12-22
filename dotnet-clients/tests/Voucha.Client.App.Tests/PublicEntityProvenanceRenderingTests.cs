@@ -431,7 +431,10 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   {
     private readonly Queue<string> responses = new(bodies);
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        // Signed-in topic pages also ask for follow context; these tests queue only the page's own reads.
+        Task.FromResult(request.RequestUri!.AbsolutePath.EndsWith("/follow-context", StringComparison.Ordinal)
+            ? new HttpResponseMessage(HttpStatusCode.NotFound) { RequestMessage = request }
+            : new HttpResponseMessage(HttpStatusCode.OK)
         {
           Content = new StringContent(responses.Dequeue(), Encoding.UTF8, "application/json"),
           RequestMessage = request,

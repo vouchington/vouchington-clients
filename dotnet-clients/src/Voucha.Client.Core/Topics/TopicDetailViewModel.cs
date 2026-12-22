@@ -36,6 +36,8 @@ public sealed partial class TopicDetailViewModel : ObservableObject, IDisposable
 
   public EmailVerificationGatedMutation EmailVerificationGate { get; } = new();
 
+  public TopicFollowersViewModel Followers { get; }
+
   public TopicDetailViewModel(
       ITopicsService topicsService,
       IBookmarkService? bookmarkService = null,
@@ -53,6 +55,7 @@ public sealed partial class TopicDetailViewModel : ObservableObject, IDisposable
     this.localization = localization ?? UiLocalization.English;
     this.localeController = localeController;
     this.productSignals = productSignals;
+    Followers = new TopicFollowersViewModel(this.topicsService, this.localization);
     this.now = now ?? (() => DateTimeOffset.UtcNow);
     ApiClient = apiClient;
     CanViewPaidSourceCrawlHistory = canViewSourceCrawlHistory;

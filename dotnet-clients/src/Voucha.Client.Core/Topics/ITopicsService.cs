@@ -12,6 +12,13 @@ public interface ITopicsService
       string topicIdOrSlug,
       CancellationToken cancellationToken = default);
 
+  Task<TopicFollowContextResponse> FetchTopicFollowContextAsync(
+      string topicIdOrSlug,
+      string? after = null,
+      CancellationToken cancellationToken = default) =>
+      Task.FromException<TopicFollowContextResponse>(
+          new NotSupportedException("Topic follow context is not implemented by this topics service."));
+
   Task<TopicMutationResponse> CreateTopicAsync(
       CreateTopicRequest request,
       CancellationToken cancellationToken = default);

@@ -25,6 +25,7 @@ public sealed partial class TopicDetailViewModel
     {
       activeTopicIdOrSlug = topicIdOrSlug;
       recordedRssFeedId = null;
+      Followers.Reset();
     }
     var activation = activationVersion;
     var load = ++loadVersion;
@@ -58,6 +59,10 @@ public sealed partial class TopicDetailViewModel
       Topic = null;
     }
   }
+
+  /// <summary>Loads the viewer's follower preview for the loaded topic; a null viewer is signed out.</summary>
+  public Task LoadFollowersAsync(string? viewerId, CancellationToken cancellationToken = default) =>
+      Followers.LoadAsync(Topic?.Id, viewerId, cancellationToken);
 
   public async Task ToggleTopicFollowAsync(CancellationToken cancellationToken = default)
   {
