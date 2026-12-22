@@ -46,7 +46,10 @@ struct AndroidSignInView: View {
                         if account.resendSecondsRemaining == 0 {
                             turnstileControls
                         }
-                        sendButton(idle: .extractedMfaReauthDialogVerificationPanesResend1f948437)
+                        sendButton(idle: UiMessages.string(
+                            .extractedMfaReauthDialogVerificationPanesResend1f948437,
+                            locale: locale
+                        ))
                         Button(UiMessages.string(.nativeAuthDifferentEmail, locale: locale)) {
                             account.restartSignIn()
                         }.disabled(account.isAuthenticating)
@@ -58,7 +61,7 @@ struct AndroidSignInView: View {
                         #endif
                             .disabled(account.isAuthenticating)
                         turnstileControls
-                        sendButton(idle: .nativeAuthSendCode)
+                        sendButton(idle: UiMessages.string(.nativeAuthSendCode, locale: locale))
                     }
                     if let authError = account.authError {
                         Text(verbatim: UiMessages.string(authError, locale: locale)).foregroundStyle(.red)

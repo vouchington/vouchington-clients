@@ -82,7 +82,7 @@ final class AndroidAuthURLProtocol: URLProtocol {
             return ResponseConfiguration(status: status, identity: Self.identity, cookie: Self.responseCookies[path])
         }
         let status: Int
-        let data: Data
+        var data: Data
         status = path == "/api/v1/session" && !isCredentialedSessionRefresh(recordedRequest) ? 401 : configuration
             .status
         do {
