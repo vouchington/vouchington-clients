@@ -93,6 +93,7 @@ extension NativeRouteSurfaceViewModel {
         let response: CommunityModmailMessagesResponse = try await client.send(
             .communityModmailMessages(idOrSlug: communitySlug, conversationId: threadId, limit: 25)
         )
+        let header = await loadModmailHeaderRows(client: client, communitySlug: communitySlug, threadId: threadId)
         return [
             row(
                 "tray.full",
@@ -102,7 +103,7 @@ extension NativeRouteSurfaceViewModel {
                 ),
                 countText(response.results.count, item: "message")
             )
-        ] + response.results.map {
+        ] + header + response.results.map {
             row(
                 "bubble.left",
                 $0.senderUsername.map(UiVerbatimText.verbatim)
@@ -110,6 +111,19 @@ extension NativeRouteSurfaceViewModel {
                 .verbatim($0.bodyText)
             )
         }
+    }
+
+    /// A failure leaves the header out and keeps the messages.
+    private func loadModmailHeaderRows(client: APIClient, communitySlug: String, threadId: String) async
+        -> [NativeRouteDestinationRow] {
+        let response: CommunityModmailThreadResponse? = try? await client.send(
+            .communityModmailThread(idOrSlug: communitySlug, conversationId: threadId)
+        )
+        guard let thread = response?.thread else { return [] }
+        return CommunityModmailPresentation.header(
+            thread,
+            isModerator: thread.isViewedByStaff(currentUserId: currentUserId)
+        ).rows
     }
 
     private var chatConversationId: String? {

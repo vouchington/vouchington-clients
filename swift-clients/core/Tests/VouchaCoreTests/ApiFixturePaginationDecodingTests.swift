@@ -52,6 +52,8 @@ final class ApiFixturePaginationDecodingTests: XCTestCase {
         XCTAssertNil(threads.results.first?.assignedAt)
         XCTAssertNil(threads.results.first?.resolvedById)
         XCTAssertEqual(threads.results.first?.createdById, "user-1")
+        XCTAssertEqual(threads.results.first?.subjectUsername, "testuser")
+        XCTAssertEqual(threads.results.first?.communityName, "Test Community")
         XCTAssertEqual(messages.results.first?.bodyText, "Earlier modmail context.")
         XCTAssertEqual(replies.results.first?.orderIndex, 1)
         XCTAssertFalse(threads.pageInfo.hasNextPage)

@@ -65,11 +65,17 @@ struct CommunityWorkspaceSurface: View {
                     }
                 }
 
+                if viewModel.selectedTab == .modmail, let header = viewModel.modmailThreadHeader {
+                    CommunityModmailHeaderView(header: header, onNavigate: onNavigate)
+                }
+
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(viewModel.summary.rows) { row in
                         if viewModel.selectedTab == .applications,
                            let application = viewModel.applicationSummaries[row.id] {
                             CommunityApplicationSummaryCard(viewModel: viewModel, application: application)
+                        } else if let entry = viewModel.modmailInboxEntry(rowId: row.id) {
+                            CommunityModmailThreadCard(entry: entry, onNavigate: onNavigate)
                         } else {
                             NativeSurfaceRow(
                                 row: row,

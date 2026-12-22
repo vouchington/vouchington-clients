@@ -148,17 +148,7 @@ public sealed partial class CommunityDetailViewModel
 
     var threads = await service.FetchModmailPageAsync(community, after, 50, cancellationToken).ConfigureAwait(true);
     if (!IsCurrentCommunityPage(revision, pageRequest, community, section, threadIdAtRequest)) return;
-    AppendModeration(threads.Results.Select(thread => Summary(
-        thread.Id,
-        UiText.Localized(
-            UiMessageKey.NativeSwiftRebasedRouteSurfacesThread,
-            ("id", UiText.ProtocolValue(thread.Id))),
-        UiText.Localized(thread.ResolvedAt is null
-            ? UiMessageKey.NativeSwiftRebasedRouteSurfacesOpen
-            : UiMessageKey.NativeSwiftModerationAppealsResolved),
-        (thread.SubjectUserId ?? thread.AssignedModId) is { } actor
-            ? UiText.UserContent(actor)
-            : UiText.Verbatim(localization.FormatDateTime(thread.UpdatedAt, TimeZoneInfo.Local)))));
+    AppendModeration(threads.Results.Select(ModmailThreadRow));
     communityListEndCursor = threads.PageInfo.EndCursor;
   }
 
@@ -192,6 +182,7 @@ public sealed partial class CommunityDetailViewModel
     Interlocked.Increment(ref communityListPageRequestId);
     isLoadingMoreCommunityList = false;
     CommunityListPaginationErrorMessage = null;
+    ModmailThreadHeader = null;
     OnPropertyChanged(nameof(CanLoadMoreCommunityList));
   }
 

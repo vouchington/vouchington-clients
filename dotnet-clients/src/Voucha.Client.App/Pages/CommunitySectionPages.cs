@@ -99,6 +99,7 @@ public abstract partial class CommunitySectionPage : ContentPage
           errorLabel,
           pendingReportsPanel,
           automodFlagsView,
+          modmailHeaderPanel,
           rowsView,
           paginationControl,
           loadMoreButton,
@@ -110,6 +111,8 @@ public abstract partial class CommunitySectionPage : ContentPage
   public string? Slug { get => slug; set => slug = value; }
 
   public string? InitialModmailThreadId { get => initialModmailThreadId; set => initialModmailThreadId = value; }
+
+  public bool IsMemberModmailRoute { set => viewModel.IsMemberModmailRoute = value; }
 
   private async Task LoadAsync(string idOrSlug)
   {
@@ -176,6 +179,7 @@ public abstract partial class CommunitySectionPage : ContentPage
     RenderTransparencyRangeSelector();
     UpdateSettingsSwitches();
     rowsView.ItemsSource = section == CommunityDetailSurfaceSection.Applications ? viewModel.ApplicationRows : Rows();
+    RenderModmailHeader();
     RenderPendingReports();
     RenderAutomodFlags();
     ConfigurePaginationControl();

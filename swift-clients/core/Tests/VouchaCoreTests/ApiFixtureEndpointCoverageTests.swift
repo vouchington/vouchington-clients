@@ -106,6 +106,11 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 after: "eyJ0aW1lc3RhbXAiOiIyMDI2LTA3LTAxVDEyOjAwOjAwLjAwMDAwMFoiLCJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDUwMSJ9",
                 limit: 25
             ),
+            "web.communities.modmail.names": Endpoint.communityModmail(idOrSlug: "test-community"),
+            "web.communities.modmail-thread.default": Endpoint.communityModmailThread(
+                idOrSlug: "test-community",
+                conversationId: "00000000-0000-7000-8000-000000000501"
+            ),
             "web.communities.modmail-messages.default": Endpoint.communityModmailMessages(
                 idOrSlug: "test-community",
                 conversationId: "00000000-0000-7000-8000-000000000501"

@@ -95,14 +95,7 @@ extension CommunityDetailViewModel {
                 hasNextPage: response.pageInfo.hasNextPage
             )
             for result in response.results where modmailRowIds.insert(result.id).inserted {
-                summary.rows.append(.init(
-                    icon: "bubble.left.and.bubble.right",
-                    title: .message(
-                        .nativeSwiftRebasedRouteSurfacesThread,
-                        textParameters: ["id": .verbatim(result.id)]
-                    ),
-                    detail: .message(.nativeSwiftRebasedRouteSurfacesOpen)
-                ))
+                summary.rows.append(modmailInboxEntry(result).row)
             }
             succeedModmailPagination()
         } catch {

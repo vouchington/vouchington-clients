@@ -91,43 +91,6 @@ extension CommunityDetailViewModel {
         ]
     }
 
-    func loadModmailRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
-        if let modmailThreadId {
-            let response: CommunityModmailMessagesResponse = try await client.send(
-                .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25)
-            )
-            modmailEndCursor = response.pageInfo.endCursor
-            modmailRowIds = Set(response.results.map(\.id))
-            return response.results.map { message in
-                .init(
-                    icon: "bubble.left.and.text.bubble.right",
-                    title: message.senderUsername.map { .verbatim("@\($0)") }
-                        ?? .message(.nativeSwiftCommunitiesMessage),
-                    detail: .verbatim(message.bodyText)
-                )
-            }
-        }
-        modmailThreadPagination.reset()
-        guard let request = modmailThreadPagination.beginNextPage() else { return [] }
-        let response: CommunityModmailThreadsResponse = try await client.send(
-            .communityModmail(idOrSlug: slug, after: request.cursor, limit: 25)
-        )
-        modmailThreadPagination.complete(
-            request,
-            items: response.results,
-            endCursor: response.pageInfo.endCursor,
-            hasNextPage: response.pageInfo.hasNextPage
-        )
-        modmailRowIds = Set(response.results.map(\.id))
-        return response.results.map { result in
-            .init(
-                icon: "bubble.left.and.bubble.right",
-                title: .message(.nativeSwiftCommunityRowsThread, parameters: ["id": result.id]),
-                detail: .message(.nativeSwiftCommunityRowsOpen)
-            )
-        }
-    }
-
     func loadListItemCounts(client: APIClient) async throws -> CommunityListItemCounts {
         if let listItemCounts {
             return listItemCounts

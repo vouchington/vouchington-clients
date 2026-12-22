@@ -59,6 +59,12 @@ public sealed partial class ApiCommunitiesService
   public Task DeleteSavedReplyAsync(string idOrSlug, string replyId, CancellationToken cancellationToken = default) =>
       client.DeleteCommunitySavedReplyAsync(idOrSlug, replyId, cancellationToken);
 
+  public Task<CommunityModmailThread> FetchModmailThreadAsync(
+      string idOrSlug,
+      string threadId,
+      CancellationToken cancellationToken = default) =>
+      client.FetchCommunityModmailThreadAsync(idOrSlug, threadId, cancellationToken);
+
   public Task<CommunityModmailThread> OpenModmailAsync(
       string idOrSlug,
       OpenCommunityModmailRequest request,

@@ -82,7 +82,12 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
         viewModel.selectedTab = .modmail
         let modmailRows = try await viewModel.loadRows(client: makeClient())
         XCTAssertEqual(modmailRows, [
-            verbatimRow(icon: "bubble.left.and.bubble.right", title: "Thread thread-1", detail: "Open")
+            verbatimRow(
+                icon: "bubble.left.and.bubble.right",
+                title: "Anonymous request",
+                detail: "Thread thread-1 · Open",
+                targetPath: "/communities/builders/modmail/thread-1"
+            )
         ])
 
         viewModel.selectedTab = .moderatorVacation
@@ -398,6 +403,11 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                       "community_id": "community-1",
                       "subject_user_id": null,
                       "assigned_moderator_user_id": null,
+                      "community_name": "Test Community",
+                      "subject_username": null,
+                      "subject_deleted": false,
+                      "assigned_moderator_username": null,
+                      "assigned_moderator_deleted": false,
                       "assigned_at": null,
                       "resolved_at": null,
                       "resolved_by_id": null,
