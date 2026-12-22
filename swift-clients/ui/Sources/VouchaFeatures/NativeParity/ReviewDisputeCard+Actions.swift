@@ -39,7 +39,7 @@ extension ReviewDisputeCard {
                     locale: nativeUiLocale
                 ))
             }
-            if viewModel.ambiguousDisputeIds.contains(dispute.id) {
+            if viewModel.needsStatusRefresh(dispute.id) {
                 Button(localized(.nativeSwiftReviewDisputesRefreshStatus)) {
                     Task { await viewModel.refreshAmbiguousMutation(for: dispute.id) }
                 }

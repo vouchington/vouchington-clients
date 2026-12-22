@@ -14,13 +14,15 @@ struct ReviewDisputesSurface: View {
         client: APIClient?,
         isSignedIn: Bool,
         isAdministrator: Bool,
-        isSiteModerator: Bool
+        isSiteModerator: Bool,
+        currentUserId: String? = nil
     ) {
         _viewModel = State(initialValue: ReviewDisputesViewModel(
             client: client,
             isSignedIn: isSignedIn,
             isAdministrator: isAdministrator,
-            isSiteModerator: isSiteModerator
+            isSiteModerator: isSiteModerator,
+            currentUserId: currentUserId
         ))
     }
 

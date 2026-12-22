@@ -336,6 +336,9 @@ public sealed class ModerationDisputesViewModelTests
     cancellation.Cancel();
     await Assert.ThrowsAnyAsync<OperationCanceledException>(() => rerun);
     Assert.False(cancelling.IsMutating);
+    var held = cancelling.Disputes.Single();
+    Assert.True(cancelling.IsMutationAmbiguous(held));
+    Assert.False(cancelling.CanRerun(held));
   }
 
   [Fact]

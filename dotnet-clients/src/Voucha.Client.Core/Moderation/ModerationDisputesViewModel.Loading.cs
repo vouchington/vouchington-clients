@@ -37,17 +37,19 @@ public sealed partial class ModerationDisputesViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(disputeId);
-    if (!CanAccess || IsMutating || !Disputes.Any(row => row.Id == disputeId) ||
-        !ambiguousMutationIds.Contains(disputeId)) return;
+    if (!CanAccess || IsMutating || !Disputes.Any(row => row.Id == disputeId)) return;
+    var held = TryGetPendingRerun(disputeId, out var pending) ? pending : null;
+    if (held is null && !ambiguousMutationIds.Contains(disputeId)) return;
     _ = await MutateAsync(disputeId, async () =>
     {
-      var response = await service.FetchDisputeAsync(
+      var dispute = (await service.FetchDisputeAsync(
           disputeId,
-          cancellationToken).ConfigureAwait(true);
-      if (response.Dispute.Id == disputeId && EndObservedRun(response.Dispute)) return;
-      if (response.Dispute.Id != disputeId || !HasRerunReconciled(response.Dispute)) return;
-      UnlockRerun(disputeId);
-      Replace(response.Dispute, preserveUnconfirmedDirtyDraft: true);
+          cancellationToken).ConfigureAwait(true)).Dispute;
+      if (!CanAccess || dispute.Id != disputeId) return;
+      var wasAmbiguous = ambiguousMutationIds.Remove(disputeId);
+      if (held is not null && !SettlesRerun(held, dispute) && !wasAmbiguous) return;
+      Replace(dispute, preserveUnconfirmedDirtyDraft: true);
+      if (held is not null) ReportEndedRun(held, dispute);
     }, cancellationToken).ConfigureAwait(true);
   }
 

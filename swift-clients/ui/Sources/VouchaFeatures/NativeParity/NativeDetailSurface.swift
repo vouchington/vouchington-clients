@@ -9,6 +9,7 @@ struct NativeDetailSurface: View {
     @Bindable
     var viewModel: NativeRouteSurfaceViewModel
     var isSignedIn = true
+    var currentUserId: String?
     var canCastPublicVotes = false
     var turnstileSiteKey: String?
     var showSignIn: () -> Void = {}
@@ -40,6 +41,7 @@ struct NativeDetailSurface: View {
                 reportingControls
                 userTagControls
                 destinationRows
+                topicFollowContext
             }
         }
         .confirmationDialog(reportDialogTitle, isPresented: $showingReportDialog, titleVisibility: .visible) {

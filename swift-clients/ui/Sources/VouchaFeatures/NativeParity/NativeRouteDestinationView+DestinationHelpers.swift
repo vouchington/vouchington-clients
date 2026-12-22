@@ -76,6 +76,7 @@ extension NativeRouteDestinationSurface {
                 entry: entry,
                 viewModel: viewModel,
                 isSignedIn: isSignedIn,
+                currentUserId: currentUserId,
                 canCastPublicVotes: canCastPublicVotes,
                 turnstileSiteKey: resolvedTurnstileSiteKey,
                 showSignIn: showSignIn,

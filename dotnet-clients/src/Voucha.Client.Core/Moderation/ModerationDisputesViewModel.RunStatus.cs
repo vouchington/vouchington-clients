@@ -14,7 +14,7 @@ public sealed partial class ModerationDisputesViewModel
   {
     ArgumentNullException.ThrowIfNull(dispute);
     if (!CanAccess) return null;
-    if (rerunBaselines.TryGetValue(dispute.Id, out var pending))
+    if (TryGetPendingRerun(dispute.Id, out var pending))
     {
       var exact = pending.RunId is not null &&
           string.Equals(dispute.AiDraftRequestedRunId, pending.RunId, StringComparison.Ordinal);
@@ -25,25 +25,67 @@ public sealed partial class ModerationDisputesViewModel
     return dispute.AiDraftRequestedRunStatus is { } reported ? KeyFor(reported) : null;
   }
 
-  private void NoteQueuedRun(string disputeId, string runId)
+  private bool TryGetPendingRerun(string disputeId, out ReportJudgementAdmissionStore.Admission pending)
   {
-    if (rerunBaselines.TryGetValue(disputeId, out var baseline))
-      rerunBaselines[disputeId] = baseline with { RunId = runId };
-    OnPropertyChanged(nameof(Disputes));
+    pending = null!;
+    return CanAccess && admissionStore.TryGet(admissionOwner, disputeId, out pending);
   }
 
-  // A failed or expired exact run is recorded on the visible row before the pending re-run is
-  // released, so its status copy never falls back to the previous run's snapshot.
-  private bool EndObservedRun(ModerationDispute refreshed)
+  // Only the admitted run's own draft or end settles a re-run, apart from a change that means
+  // the dispute can no longer be re-run.
+  private static bool SettlesRerun(
+      ReportJudgementAdmissionStore.Admission pending, ModerationDispute dispute) =>
+      pending.RunId is not null &&
+      string.Equals(dispute.AiDraftRunId, pending.RunId, StringComparison.Ordinal) ||
+      EndedRunKey(pending, dispute) is not null ||
+      dispute.ApprovedAt is not null ||
+      dispute.SentAt is not null ||
+      dispute.Status != ModerationDisputeStatus.Pending;
+
+  private static UiMessageKey? EndedRunKey(
+      ReportJudgementAdmissionStore.Admission pending, ModerationDispute dispute) =>
+      pending.RunId is not null &&
+      string.Equals(dispute.AiDraftRequestedRunId, pending.RunId, StringComparison.Ordinal) &&
+      dispute.AiDraftRequestedRunStatus is
+          ModerationRunStatus.Failed or ModerationRunStatus.Expired
+          ? KeyFor(dispute.AiDraftRequestedRunStatus.Value)
+          : null;
+
+  private void ReleaseRerun(ModerationDispute dispute)
   {
-    if (!rerunBaselines.TryGetValue(refreshed.Id, out var pending) || pending.RunId is null ||
-        !string.Equals(refreshed.AiDraftRequestedRunId, pending.RunId, StringComparison.Ordinal) ||
-        refreshed.AiDraftRequestedRunStatus is not (ModerationRunStatus.Failed or ModerationRunStatus.Expired))
-      return false;
-    Replace(refreshed, preserveUnconfirmedDirtyDraft: true);
-    UnlockRerun(refreshed.Id);
-    SetError(KeyFor(refreshed.AiDraftRequestedRunStatus.Value));
-    return true;
+    if (TryGetPendingRerun(dispute.Id, out var pending) && SettlesRerun(pending, dispute))
+      admissionStore.Remove(admissionOwner, dispute.Id, pending.Token);
+  }
+
+  private void ReportEndedRun(
+      ReportJudgementAdmissionStore.Admission pending, ModerationDispute dispute)
+  {
+    if (EndedRunKey(pending, dispute) is { } ended) SetError(ended);
+  }
+
+  private async Task EnqueueRerunAsync(string disputeId, Guid token)
+  {
+    ModerationDisputeQueueResponse queued;
+    try
+    {
+      // Not cancelled with the page: only this response names the admitted run.
+      queued = await service.RerunResolutionDraftAsync(
+          disputeId,
+          CancellationToken.None).ConfigureAwait(true);
+    }
+    catch (Exception ex) when (!IsAmbiguous(ex))
+    {
+      admissionStore.Remove(admissionOwner, disputeId, token);
+      throw;
+    }
+    if (!queued.Queued)
+    {
+      admissionStore.Remove(admissionOwner, disputeId, token);
+      throw new InvalidOperationException(localization.Localize(
+          UiMessageKey.NativeSwiftReviewDisputesRerunNotQueued));
+    }
+    _ = admissionStore.SetRunId(admissionOwner, disputeId, token, queued.RunId);
+    OnPropertyChanged(nameof(Disputes));
   }
 
   private static UiMessageKey? KeyFor(ModerationRunStatus status) => status switch

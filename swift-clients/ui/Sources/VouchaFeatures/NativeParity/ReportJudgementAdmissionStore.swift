@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+/// Admitted AI runs by owning account and item: report judgements and dispute AI drafts.
 @Observable
 @MainActor
 public final class ReportJudgementAdmissionStore {

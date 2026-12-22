@@ -42,6 +42,7 @@ public sealed partial class TopicDetailViewModel
   public void OnUiLocaleChanged()
   {
     NotifyCategoryCountsChanged();
+    Followers.OnUiLocaleChanged();
     OnPropertyChanged(nameof(TopicFollowActionLabel));
     OnPropertyChanged(nameof(SourceFollowActionLabel));
     OnPropertyChanged(nameof(TopicMuteActionLabel));

@@ -8,6 +8,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest UnfollowTopic(string topicId) =>
       new(HttpMethod.Delete, $"/api/v1/bookmarks/topic/{Path(topicId)}/follow");
 
+  public static ApiRequest TopicFollowContext(string topicIdOrSlug, string? after = null) =>
+      Get($"/api/v1/topics/{Path(topicIdOrSlug)}/follow-context", Query(("after", after)));
+
   public static ApiRequest TopicAdditionalHostnames(string topicId, string? after = null, int? limit = null) =>
       Get(
           $"/api/v1/topics/{Path(topicId)}/additional-hostnames",

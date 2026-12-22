@@ -98,37 +98,23 @@ public sealed partial class ModerationDisputesViewModel
     if (!CanRerun(dispute)) return Task.CompletedTask;
     return AwaitMutationAsync(dispute.Id, async () =>
     {
-      LockPendingRerun(dispute);
-      ModerationDisputeQueueResponse queued;
-      try
-      {
-        queued = await service.RerunResolutionDraftAsync(
-            dispute.Id,
-            cancellationToken).ConfigureAwait(true);
-      }
-      catch (Exception ex) when (!IsAmbiguous(ex))
-      {
-        UnlockRerun(dispute.Id);
-        throw;
-      }
-      if (!queued.Queued)
-      {
-        UnlockRerun(dispute.Id);
-        throw new InvalidOperationException(localization.Localize(
-            UiMessageKey.NativeSwiftReviewDisputesRerunNotQueued));
-      }
-      NoteQueuedRun(dispute.Id, queued.RunId);
+      cancellationToken.ThrowIfCancellationRequested();
+      if (!admissionStore.TryAdmit(admissionOwner, dispute.Id, out var reserved)) return;
+      OnPropertyChanged(nameof(Disputes));
+      await EnqueueRerunAsync(dispute.Id, reserved.Token).ConfigureAwait(true);
       for (var attempt = 0; attempt < rerunPollAttempts; attempt++)
       {
         cancellationToken.ThrowIfCancellationRequested();
+        if (!TryGetPendingRerun(dispute.Id, out var pending) || pending.Token != reserved.Token) return;
         var refreshed = (await service.FetchDisputeAsync(
             dispute.Id,
             cancellationToken).ConfigureAwait(true)).Dispute;
-        if (EndObservedRun(refreshed)) return;
-        if (HasRerunReconciled(refreshed))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!CanAccess || refreshed.Id != dispute.Id) return;
+        if (SettlesRerun(pending, refreshed))
         {
-          UnlockRerun(dispute.Id);
           Replace(refreshed, preserveUnconfirmedDirtyDraft: true);
+          ReportEndedRun(pending, refreshed);
           return;
         }
         if (attempt + 1 < rerunPollAttempts)
@@ -136,7 +122,7 @@ public sealed partial class ModerationDisputesViewModel
       }
       throw new TimeoutException(localization.Localize(
           UiMessageKey.NativeSwiftReviewDisputesRerunStillProcessing));
-    }, cancellationToken, marksAmbiguous: true);
+    }, cancellationToken);
   }
 
   private async Task<bool> MutateAsync(
