@@ -1,10 +1,6 @@
 #if DEBUG
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui.ApplicationModel;
-using Voucha.Client.App.Pages;
-using Voucha.Client.Core.Auth;
-using Voucha.Client.Core.Navigation;
 
 namespace Voucha.Client.App;
 
@@ -13,8 +9,6 @@ internal static partial class CatalystGuiPreflight
   internal const string SharedIdentityFixtureId = "swift.my.identity.default";
   internal const string EmailPreferencesFixtureId = "native.my.email-preferences.default";
   internal const string SessionFixtureId = "native.auth.session.refresh.rotated";
-  private const string NotificationSettingsPath = "/my/notification-settings";
-
   internal static bool IsActive() => TryReadFixtures(out _, out _, out _);
 
   internal static bool TryReadFixtures(out string identityBody, out string emailPreferencesBody, out string sessionBody)
@@ -40,25 +34,10 @@ internal static partial class CatalystGuiPreflight
     }
   }
 
-  private static int openStarted;
-  private static int windowReady;
-
   internal static Window CreateProductionWindow(IServiceProvider services)
   {
     DisablePreflightAnimations();
-    var shell = services.GetRequiredService<AppShell>();
-    var window = new Window(shell);
-    if (!CatalystGuiLaunchOptions.FromArguments(Environment.GetCommandLineArgs()).OpenNotifications) return window;
-    EventHandler markReady = (_, _) =>
-    {
-      Interlocked.Exchange(ref windowReady, 1);
-      ScheduleOpen(services, shell);
-    };
-    window.Created += markReady;
-    window.Activated += markReady;
-    shell.Loaded += markReady;
-    ScheduleOpen(services, shell);
-    return window;
+    return new Window(services.GetRequiredService<AppShell>());
   }
 
   private static void DisablePreflightAnimations()
@@ -69,87 +48,6 @@ internal static partial class CatalystGuiPreflight
       window.Layer.RemoveAllAnimations();
 #endif
   }
-
-  private static void ScheduleOpen(IServiceProvider services, AppShell shell)
-  {
-    if (Interlocked.Exchange(ref openStarted, 1) != 0) return;
-    _ = OpenNotificationSettingsWithRetriesAsync(services, shell);
-  }
-
-  private static async Task OpenNotificationSettingsWithRetriesAsync(IServiceProvider services, AppShell shell)
-  {
-    var store = services.GetRequiredService<ISessionStore>();
-    var giveUp = DateTime.UtcNow.AddSeconds(40);
-    while (DateTime.UtcNow < giveUp)
-    {
-      if (Volatile.Read(ref windowReady) == 1 && store.Current.IsAuthenticated)
-      {
-        try
-        {
-          var location = await NavigateAsync(services, shell).ConfigureAwait(false);
-          Log(location);
-          if (location.Contains("focused", StringComparison.Ordinal) && IsSettingsLocation(location))
-          {
-            await Task.Delay(TimeSpan.FromMilliseconds(500)).ConfigureAwait(false);
-            var confirmed = await LocationAsync(shell).ConfigureAwait(false);
-            Log($"confirmed {confirmed}");
-            if (IsSettingsLocation(confirmed)) return;
-          }
-        }
-        catch (Exception exception)
-        {
-          Log($"navigation {exception.GetType().Name}: {exception.Message}");
-        }
-      }
-
-      await Task.Delay(TimeSpan.FromMilliseconds(500)).ConfigureAwait(false);
-    }
-
-    Log("navigation gave up");
-  }
-
-  private static Task<string> NavigateAsync(IServiceProvider services, AppShell shell) =>
-      MainThread.InvokeOnMainThreadAsync(async () =>
-      {
-        DisablePreflightAnimations();
-        await shell.OpenNativePathAsync(NotificationSettingsPath).ConfigureAwait(true);
-        var location = shell.CurrentState?.Location.ToString() ?? "";
-        if (!IsSettingsLocation(location))
-        {
-          SelectSettings(shell);
-          await shell.OpenNativePathAsync(NotificationSettingsPath).ConfigureAwait(true);
-          location = shell.CurrentState?.Location.ToString() ?? "";
-        }
-
-        if (shell.CurrentPage is not SettingsPage settings) return location;
-        var viewer = services.GetRequiredService<INavigationViewerProvider>().CurrentViewer;
-        var match = NativeDeepLinkResolver.Resolve(NotificationSettingsPath, viewer).Match;
-        if (match is null) return location + " unmatched";
-        await settings.ApplyRouteMatchAsync(match).ConfigureAwait(true);
-        return location + " focused";
-      });
-
-  private static Task<string> LocationAsync(AppShell shell) =>
-      MainThread.InvokeOnMainThreadAsync(() => shell.CurrentState?.Location.ToString() ?? "");
-
-  private static void SelectSettings(AppShell shell)
-  {
-    foreach (var item in shell.Items)
-    {
-      foreach (var section in item.Items)
-      {
-        foreach (var content in section.Items)
-        {
-          if (content.Route != "settings") continue;
-          shell.CurrentItem = item;
-          return;
-        }
-      }
-    }
-  }
-
-  private static bool IsSettingsLocation(string location) =>
-      location.Contains("settings", StringComparison.OrdinalIgnoreCase);
 
   private static bool TryReadFixtureBody(
       JsonElement fixtures, string fixtureRoot, string id, string path, out string body, string method = "GET")

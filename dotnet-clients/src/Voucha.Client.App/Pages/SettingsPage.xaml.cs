@@ -136,6 +136,10 @@ public partial class SettingsPage : ContentPage
 
     if (sender is Picker { IsFocused: true, BindingContext: SettingsSelectionRowViewModel row })
     {
+#if MACCATALYST
+      // Let Done dismiss the sheet before the save reloads the privacy rows.
+      await Task.Yield();
+#endif
       await viewModel.UpdatePrivacySelectionAsync(row);
     }
   }

@@ -6,11 +6,11 @@ public enum NativeBrowseKind: Sendable {
     case hostnames
     case urls
 
-    fileprivate var path: String {
+    fileprivate func endpoint(limit: Int) -> Endpoint {
         switch self {
-        case .topics: "/api/v1/topics"
-        case .hostnames: "/api/v1/hostnames"
-        case .urls: "/api/v1/urls"
+        case .topics: .topics(limit: limit)
+        case .hostnames: .hostnames(limit: limit)
+        case .urls: .urls(limit: limit)
         }
     }
 }
@@ -77,7 +77,7 @@ public struct NativePostBrowseQuery: Sendable {
 
 public extension APIClient {
     func nativeBrowse<Response: Decodable>(kind: NativeBrowseKind, limit: Int) async throws -> Response {
-        try await send(Endpoint(.GET, path: kind.path, queryItems: [.init(name: "limit", value: "\(limit)")]))
+        try await send(kind.endpoint(limit: limit))
     }
 
     func nativeTopicBootstrap<Response: Decodable>(limit: Int, sort: String) async throws -> Response {

@@ -3,6 +3,7 @@
     x:Class="Voucha.Client.App.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
     xmlns:api="clr-namespace:Voucha.Client.Core.Api;assembly=Voucha.Client.Core"
     xmlns:controls="clr-namespace:Voucha.Client.App.Controls"
     xmlns:pages="clr-namespace:Voucha.Client.App.Pages"
@@ -209,6 +210,7 @@
                                         ItemsSource="{Binding Options}"
                                         ItemDisplayBinding="{Binding DisplayLabel}"
                                         SelectedItem="{Binding SelectedOption}"
+                                        ios:Picker.UpdateMode="WhenFinished"
                                         SelectedIndexChanged="OnPrivacySelectionChanged" />
                                 </VerticalStackLayout>
                             </Border>

@@ -4,6 +4,10 @@ import Foundation
 #endif
 import VouchaModels
 
+public enum MemberMCPApp: String, Sendable {
+    case ios, macos, windows
+}
+
 /// A bearer-only transport for the member MCP resource. It never shares the app's cookie session.
 public actor MemberMCPClient {
     public enum Failure: Error, Sendable {
@@ -27,10 +31,6 @@ public actor MemberMCPClient {
 
     public static func clientID(siteOrigin: URL, app: MemberMCPApp) -> URL {
         siteOrigin.appendingPathComponent("api/v1/oauth/native-clients/\(app.rawValue)")
-    }
-
-    public static func redirectURI(siteOrigin: URL, app: MemberMCPApp) -> URL {
-        siteOrigin.appendingPathComponent("oauth/native/\(app.rawValue)/callback")
     }
 
     nonisolated let endpoint: URL

@@ -126,10 +126,10 @@ public final class NativeChatMCPSessionBoundService: NativeChatMCPServicing {
 public extension NativeChatMCPSessionBoundService {
     /// Clears grants a retired browser authorization left in the Keychain, then revokes them remotely.
     static func legacyGrantCleanup(
-        siteOrigin: URL, app: MemberMCPApp, tokenStore: any MemberMCPOAuthTokenStore
+        siteOrigin: URL, app: MemberMCPApp, tokenStore: any MemberMCPOAuthAccountClearing
     ) -> @MainActor (String) async throws -> Void {
         { accountId in
-            try await NativeChatMCPPersistedGrantCleanup.signOut(.init(
+            _ = try await NativeChatMCPPersistedGrantCleanup.signOut(.init(
                 accountId: accountId, siteOrigin: siteOrigin, app: app,
                 discovery: MemberMCPOAuthDiscovery(siteOrigin: siteOrigin),
                 tokenStore: tokenStore, protocolClasses: nil

@@ -45,11 +45,11 @@ public sealed partial class NotificationPreferencesViewTests
     Assert.NotNull(Find<Picker>(view, "notification-news-digest"));
     Assert.NotNull(Find<Picker>(view, "notification-community-digest"));
     Assert.NotNull(Find<Picker>(view, "notification-cadence"));
-    var timePicker = Find<TimePicker>(view, "notification-time");
+    var timeEntry = Find<Entry>(view, "notification-time");
     var timezonePicker = Find<Picker>(view, "notification-timezone");
     Assert.Equal("Moderation email time", Find<Label>(view, "notification-time-label").Text);
     Assert.Equal("Moderation email timezone", Find<Label>(view, "notification-timezone-label").Text);
-    Assert.Equal("Moderation email time", SemanticProperties.GetDescription(timePicker));
+    Assert.Equal("Moderation email time", SemanticProperties.GetDescription(timeEntry));
     Assert.Equal("Moderation email timezone", SemanticProperties.GetDescription(timezonePicker));
   }
 
@@ -73,8 +73,7 @@ public sealed partial class NotificationPreferencesViewTests
     var selectedNews = news.SelectedItem;
     news.SelectedIndex = -1;
     news.SelectedItem = selectedNews;
-    Find<TimePicker>(view, "notification-time").Time =
-        TimeSpan.Parse(model.ModerationEmailTimeOfDay, CultureInfo.InvariantCulture);
+    Find<Entry>(view, "notification-time").Text = model.ModerationEmailTimeOfDay;
     Assert.Equal(["engagement"], changes.Select(change => change.Field));
     Assert.Equal(!model.EngagementEmailsEnabled, changes[0].Value);
   }
@@ -356,7 +355,7 @@ public sealed partial class NotificationPreferencesViewTests
       case "news": Assert.Equal("weekly", ((SettingsOptionViewModel)Find<Picker>(view, "notification-news-digest").SelectedItem).Value); break;
       case "community": Assert.Equal("weekly", ((SettingsOptionViewModel)Find<Picker>(view, "notification-community-digest").SelectedItem).Value); break;
       case "cadence": Assert.Equal("selected_days", ((SettingsOptionViewModel)Find<Picker>(view, "notification-cadence").SelectedItem).Value); break;
-      case "time": Assert.Equal(new TimeSpan(9, 0, 0), Find<TimePicker>(view, "notification-time").Time); break;
+      case "time": Assert.Equal("09:00", Find<Entry>(view, "notification-time").Text); break;
       default: Assert.Equal("America/Los_Angeles", Find<Picker>(view, "notification-timezone").SelectedItem); break;
     }
   }

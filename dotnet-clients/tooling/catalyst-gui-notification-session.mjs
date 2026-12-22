@@ -116,8 +116,8 @@ export async function assertNotificationControls(request, sessionId, options = {
   const waitControls = () => poll('applied notification controls', report, value => controlsMatch(value, state))
   const exposeHeading = async () => {
     // A fresh section after each route activation bounds every descendant lookup.
-    section = await find(sectionId, null)
-    await find(headingId)
+    // Verify the heading and acquire its section in one native snapshot.
+    section = await find(`//*[@identifier='${sectionId}'][.//*[@identifier='${headingId}']]`, null, 'xpath')
   }
   const toggle = async field => {
     await waitControls()
@@ -143,14 +143,13 @@ export async function assertNotificationControls(request, sessionId, options = {
   }
   const changeTime = async () => {
     const time = await find('notification-time')
-    // Catalyst exposes a single inline time editor. The pinned English fixture
-    // renders the hour at the leading edge, before the minutes and AM/PM.
-    const rect = await command('GET', path(time, 'rect'))
     assert.equal(state[fieldNames.time], '09:00', 'fixture must start at 09:00')
-    await mutate('time', '08:00', async () => {
-      await execute('click', { x: rect.x + 12, y: rect.y + rect.height / 2 })
-      // The native editor commits each digit immediately. Use one digit for one PATCH.
-      await execute('keys', { keys: ['8'] })
+    await mutate('time', '10:00', async () => {
+      await command('POST', path(time, 'clear'), {})
+      await click(time)
+      await execute('keys', { keys: ['1', '0', ':', '0', '0'] })
+      assert.equal((await report()).patches.length, patchCount, 'time saved before confirmation')
+      await click(await find('notification-time-save'))
     })
     await waitControls()
   }

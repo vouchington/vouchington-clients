@@ -234,6 +234,7 @@ runs:
       if: runner.os != 'Windows'
       shell: bash
       env:
+        GITHUB_TOKEN: ${{ github.token }}
         CLIENT_ROOT: ${{ inputs.client-root }}
         MISE_HTTP_TIMEOUT: 120s
         MISE_TOOL: ${{ inputs.tool }}
@@ -266,9 +267,17 @@ runs:
           export MISE_DOTNET_ROOT="$mise_data_dir/dotnet-root"
           echo "MISE_DOTNET_ROOT=$MISE_DOTNET_ROOT" >> "$GITHUB_ENV"
         fi
+        # Only a numeric pin crosses into the authenticated install outside the checkout.
+        pin="$(awk -F '"' -v tool="$MISE_TOOL" '$1 == tool " = " && NF == 3 && $3 == "" {print $2}' "$client_root/.mise.toml")"
+        [[ "$pin" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+        (
+          cd "$RUNNER_TEMP"
+          MISE_TOOL="$MISE_TOOL@$pin"
+          mise install "$MISE_TOOL"
+        )
+        unset GITHUB_TOKEN
         cd "$client_root"
         mise trust "$client_root/.mise.toml"
-        mise install "$MISE_TOOL"
         if [[ "$MISE_TOOL" == dotnet ]]; then
           expected="$(jq -er '.sdk.version' global.json)"
           actual="$(mise exec -- dotnet --version)"
@@ -298,6 +307,7 @@ runs:
       if: runner.os == 'Windows' && inputs.tool == 'dotnet'
       shell: pwsh
       env:
+        GITHUB_TOKEN: ${{ github.token }}
         CLIENT_ROOT: ${{ inputs.client-root }}
         MISE_HTTP_TIMEOUT: 120s
         MISE_TOOL: ${{ inputs.tool }}
@@ -320,15 +330,24 @@ runs:
         # mise prefers an inherited DOTNET_ROOT (runner images set one) over its own dotnet-root.
         $env:MISE_DOTNET_ROOT = Join-Path $env:MISE_DATA_DIR 'dotnet-root'
         "MISE_DOTNET_ROOT=$env:MISE_DOTNET_ROOT" >> $env:GITHUB_ENV
+        $pins = Select-String -LiteralPath (Join-Path $clientRoot '.mise.toml') -Pattern '^dotnet = "([0-9]+\.[0-9]+\.[0-9]+)"$'
+        if ($pins.Count -ne 1) { throw 'Expected one pinned .NET SDK.' }
+        Push-Location $env:RUNNER_TEMP
+        try {
+          mise install "dotnet@$($pins.Matches[0].Groups[1].Value)"
+          if ($LASTEXITCODE -ne 0) {
+            throw "mise install failed with exit code $LASTEXITCODE."
+          }
+        }
+        finally {
+          Remove-Item Env:GITHUB_TOKEN
+          Pop-Location
+        }
         Push-Location $clientRoot
         try {
           mise trust (Join-Path $clientRoot '.mise.toml')
           if ($LASTEXITCODE -ne 0) {
             throw "mise trust failed with exit code $LASTEXITCODE."
-          }
-          mise install $env:MISE_TOOL
-          if ($LASTEXITCODE -ne 0) {
-            throw "mise install failed with exit code $LASTEXITCODE."
           }
           $expected = (Get-Content global.json -Raw | ConvertFrom-Json).sdk.version
           $versionOutput = & mise exec -- dotnet --version

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Chat;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Api;
@@ -16,6 +18,12 @@ public sealed partial class VouchaApiEndpointParityTests
       bool hasBody)
   {
     AssertEndpoint(name, request, method, path, query, hasBody);
+    if (name == "createClientGeneratedChat")
+    {
+      var body = JsonSerializer.SerializeToElement(request.Body);
+      Assert.Equal("windows_foundry", body.GetProperty("model_provider").GetString());
+      Assert.Equal("windows-system-language-model", body.GetProperty("model_name").GetString());
+    }
   }
 
   public static IEnumerable<object[]> ChatSupportEndpointCases()
@@ -33,7 +41,7 @@ public sealed partial class VouchaApiEndpointParityTests
             "Hello", "Hi", "windows_foundry",
             "0198ffff-0001-7000-8000-000000000001",
             "0198ffff-0001-7000-8000-000000000002",
-            "phi-silica")),
+            LocalChatProviderIds.WindowsSystemLanguageModel)),
       HttpMethod.Post,
       "/api/v1/conversations/conversation-1/client-generated-chat",
       Query(),
