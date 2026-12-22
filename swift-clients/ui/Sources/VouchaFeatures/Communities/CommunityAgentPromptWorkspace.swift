@@ -57,12 +57,6 @@ final class CommunityAgentPromptWorkspace {
         if selectedPromptId == id { selectedPromptId = nil }
     }
 
-    @discardableResult
-    func reload(ifCurrent revision: Int) async -> Bool {
-        guard revision == self.revision else { return false }
-        return await reload()
-    }
-
     /// Whether this call replaced the rules with a fresh page.
     @discardableResult
     func reload() async -> Bool {
@@ -172,5 +166,13 @@ final class CommunityAgentPromptWorkspace {
             }
             return false
         }
+    }
+}
+
+extension CommunityAgentPromptWorkspace {
+    @discardableResult
+    func reload(ifCurrent revision: Int) async -> Bool {
+        guard revision == self.revision else { return false }
+        return await reload()
     }
 }
