@@ -36,8 +36,13 @@ extension NativeDynamicConfigViewModel {
             guard isCurrent(namespace, generation) else { return }
             if let current = conflict.current[field.name] {
                 draftState.recordConflict(field: field.name, requested: value, current: current)
+                errorMessage = .message(
+                    .extractedDynamicConfigFieldRowConflict,
+                    textParameters: ["value": current.shownText]
+                )
+            } else {
+                errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
             }
-            errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
         } catch let error where DynamicConfigSaveFailure.isSavedWithoutHistory(error) {
             await reloadApplied(client, namespace.replacingValue(value, of: field.name), field.name, generation)
         } catch {
@@ -57,7 +62,7 @@ extension NativeDynamicConfigViewModel {
         onNamespaceUpdated(applied, savedField)
         if isCurrent(applied, generation) {
             apply(applied, savedField: savedField)
-            errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailed)
+            errorMessage = .message(.extractedDynamicConfigFieldRowHistoryMissing)
         }
         let response: DynamicConfigNamespaceResponse? = try? await client
             .send(.dynamicConfigNamespace(applied.namespace))
@@ -65,10 +70,16 @@ extension NativeDynamicConfigViewModel {
         onNamespaceUpdated(fresh, nil)
         guard isCurrent(applied, generation) else { return }
         apply(fresh, savedField: savedField)
-        await reloadHistory(client, applied, generation)
+        // The missing entry is the thing to report, so a failed history reload does not replace it.
+        await reloadHistory(client, applied, generation, reportsFailure: false)
     }
 
-    private func reloadHistory(_ client: APIClient, _ namespace: DynamicConfigNamespace, _ generation: UUID) async {
+    private func reloadHistory(
+        _ client: APIClient,
+        _ namespace: DynamicConfigNamespace,
+        _ generation: UUID,
+        reportsFailure: Bool = true
+    ) async {
         do {
             let response: DynamicConfigHistoryResponse = try await client.send(
                 .dynamicConfigHistory(namespace.namespace)
@@ -76,7 +87,7 @@ extension NativeDynamicConfigViewModel {
             guard isCurrent(namespace, generation) else { return }
             history = response.history
         } catch {
-            if isCurrent(namespace, generation) {
+            if reportsFailure, isCurrent(namespace, generation) {
                 errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailed)
             }
         }
