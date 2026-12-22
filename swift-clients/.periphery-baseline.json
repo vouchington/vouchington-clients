@@ -1,25 +1,17 @@
 {
   "v1": {
     "usrs": [
-      "s:10VouchaAuth18AppAttestActionTagV14disputesCreateACvpZ",
-      "s:10VouchaAuth21AppAttestationServiceV8deviceIdSSSgyYaKF",
       "s:10VouchaAuth21KeychainCookieStorageC8clearAllyyF",
       "s:10VouchaAuth23MutationChallengeBrokerC17claimPresentation2id5ownerSb10Foundation4UUIDV_AItF",
       "s:10VouchaAuth23MutationChallengeBrokerC18finishPresentation2id5owner5tokeny10Foundation4UUIDV_AJSSSgtF",
-      "s:10VouchaCore0A5ErrorO16identityRequiredSSvpZ",
-      "s:10VouchaCore13SentryRuntimeV",
       "s:10VouchaCore16SentryLaunchPlanV9accountIdSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV11queryStringSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV4bodySSSgvp",
       "s:10VouchaCore19SentryOutboundEventV5emailSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV8usernameSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV9ipAddressSSSgvp",
-      "s:10VouchaCore20SentryEventTransportP4sendyyAA0c8OutboundD0VF",
-      "s:10VouchaCore21LocalLLMSettingsStoreC10saveAPIKey_3forSbSS_10Foundation4UUIDVtYaF",
-      "s:10VouchaCore21LocalLLMSettingsStoreC11clearAPIKey3forSb10Foundation4UUIDV_tYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC4save_7apiKeysSbAA0C16LLMConfigurationV_SDy10Foundation4UUIDVSSGtYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC5clearSbyYaF",
-      "s:10VouchaCore22NativeBlueskyLinkStoreC8callback3for3nowAA0cD8CallbackOSg10Foundation3URLV_AJ4DateVtKF",
       "s:10VouchaCore22NativeBlueskyLinkStoreC8defaultsACSo14NSUserDefaultsC_tcfc",
       "s:10VouchaCore27InMemoryLocalLLMSecretStoreC",
       "s:10VouchaCore29NativeOAuthAuthorizationStoreC13pendingStatus3nowAA07PendingcdeH0O10Foundation4DateV_tF",
@@ -27,7 +19,6 @@
       "s:10VouchaCore29NativeOAuthAuthorizationStoreC7pending3nowAA07PendingcdE0VSg10Foundation4DateV_tF",
       "s:10VouchaCore30UserDefaultsNativePendingStateV",
       "s:10VouchaCore31OpenAICompatibleResponsesClientV34generateAssistantResponseWithTools7request9isCurrent8validate7executeSSSgAA19LocalLLMToolRequestV_SbyYaYbXEySS_SStYaYbKXES2S_SStYaYbKXEtYaKF",
-      "s:10VouchaCore9AppConfigV8imageURL10forImageId5widthSSSgAG_SitF",
       "s:12VouchaModels10MoneyRangeV",
       "s:12VouchaModels10TopicAliasV2id5alias7topicIdACSS_S2SSgtcfc",
       "s:12VouchaModels11ExportTopicV",
@@ -301,7 +292,6 @@
       "s:9VouchaAPI13ChatSSEReaderO",
       "s:9VouchaAPI14PostRatingBody33_B0FFA2BDF53F4D160ADE685E8725B107LLV",
       "s:9VouchaAPI17PortalSessionBody33_10C40914C11F5AC25B19ED873C599CD0LLV",
-      "s:9VouchaAPI17PostCategoryInputO7topicIdACSS_tcfc",
       "s:9VouchaAPI17SetPostImagesBody33_B0FFA2BDF53F4D160ADE685E8725B107LLV",
       "s:9VouchaAPI18ChatSSEReaderErrorO",
       "s:9VouchaAPI18RefreshSessionBody33_634DE459AD84EE4169CFFCB88162BEDALLV",
@@ -312,7 +302,6 @@
       "s:9VouchaAPI19RequestEmailOTPBody33_EE50959B08563EE73DC26A6959EFABE3LLV",
       "s:9VouchaAPI20MembershipRefundBodyV",
       "s:9VouchaAPI20UpdatePostRatingBody33_B0FFA2BDF53F4D160ADE685E8725B107LLV",
-      "s:9VouchaAPI22PublicKeyPinningPolicyV17hasConfiguredPinsSbvp",
       "s:9VouchaAPI22RssFeedDeletionOutcomeO",
       "s:9VouchaAPI22UserModerationNoteBody33_3CFA29214918ECE2827B058185F57790LLV",
       "s:9VouchaAPI23CommunityBanLiftFailureV4codeSSvp",
@@ -425,7 +414,6 @@
       "s:9VouchaAPI9APIClientC13deleteRssFeed03rssF2IdAA0eF15DeletionOutcomeOSS_tYaKF",
       "s:9VouchaAPI9APIClientC13responseLines3forAA08ResponseE0V10Foundation10URLRequestV_tYaKF",
       "s:9VouchaAPI9APIClientC18contributionStatus6actionAA012ContributionE8ResponseVSSSg_tYaKF",
-      "s:9VouchaAPI9APIClientC19clearSessionCookiesyyF",
       "s:9VouchaAPI9APIClientC26clearSessionCookiesCheckedyyKF",
       "s:9VouchaAPI9APIClientC40responseLinesUsingURLSessionDataDelegate3forAA08ResponseE0V10Foundation10URLRequestV_tYaKF",
       "s:9VouchaAPI9APIClientC6streamyScsyxs5Error_pGAA8EndpointVSeRzlF",
@@ -434,11 +422,20 @@
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV12createIntent33_0BBC6B46B3446A6C9B8DBDCD78718D75LL3key9productId8providerAA0cG10SubmissionOSS_S2StYaKF-VouchaModels",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2idAA06NativeC12VerificationVSS_tYaKF-VouchaModels",
       "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures",
-      "s:s22KeyedDecodingContainerV12VouchaModelsE6decode_6forKeyAC16TolerantNullableVyqd__GAHm_xtKSeRd__SERd__s8SendableRd__lF",
-      "s:s22KeyedDecodingContainerV9VouchaAPIE22decodeRequiredNullable33_22838F5D4341AEA9D5B25F8059957050LL_6forKeyqd__Sgqd__m_xtKSeRd__lF"
+      "s:s22KeyedDecodingContainerV12VouchaModelsE6decode_6forKeyAC16TolerantNullableVyqd__GAHm_xtKSeRd__SERd__s8SendableRd__lF"
     ]
   },
   "reasons": {
+    "Constructor for release certificate pins. PublicKeyPinningPolicy.vouchaDefault ships none yet, so production does not call it.": [
+      "s:9VouchaAPI12PublicKeyPinV13normalizeHost33_88EF51F093FCC10589B9499717FE4AFBLLyS2SFZ",
+      "s:9VouchaAPI12PublicKeyPinV4host16spkiSha256Base645labelACSS_S2Stcfc"
+    ],
+    "Decodes the native landing-page response fixtures in ApiFixtureCoverage.NativeRegistry; removing it drops that contract coverage.": [
+      "s:9VouchaAPI25LandingPageDetailResponseV",
+      "s:9VouchaAPI25MyLandingPageListResponseV",
+      "s:9VouchaAPI26LandingPageSummaryResponseV",
+      "s:9VouchaAPI29LandingPageCandidatesResponseV"
+    ],
     "Existing route catalog definitions include contract-tested routes and entries awaiting a native caller audit.": [
       "s:9VouchaAPI12CurrencyPagea",
       "s:9VouchaAPI12ListPostBody33_5BBC328FACB089C2C91FB4A48B1507D4LLV",
@@ -714,20 +711,14 @@
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2idAA06NativeC12VerificationVSS_tYaKF-VouchaModels",
       "s:s22KeyedDecodingContainerV12VouchaModelsE6decode_6forKeyAC16TolerantNullableVyqd__GAHm_xtKSeRd__SERd__s8SendableRd__lF"
     ],
-    "Present before the production usage gate. Audit the other platform and test consumers before removing these declarations in the #823 ratchet.": [
-      "s:10VouchaAuth18AppAttestActionTagV14disputesCreateACvpZ",
-      "s:10VouchaAuth21AppAttestationServiceV8deviceIdSSSgyYaKF",
-      "s:10VouchaAuth21KeychainCookieStorageC8clearAllyyF",
+    "Only called from MutationChallengePresenter, which compiles for iOS only; the macOS Periphery scan cannot see it.": [
       "s:10VouchaAuth23MutationChallengeBrokerC17claimPresentation2id5ownerSb10Foundation4UUIDV_AItF",
-      "s:10VouchaAuth23MutationChallengeBrokerC18finishPresentation2id5owner5tokeny10Foundation4UUIDV_AJSSSgtF",
-      "s:10VouchaCore0A5ErrorO16identityRequiredSSvpZ",
-      "s:10VouchaCore13SentryRuntimeV",
-      "s:10VouchaCore20SentryEventTransportP4sendyyAA0c8OutboundD0VF",
-      "s:10VouchaCore21LocalLLMSettingsStoreC10saveAPIKey_3forSbSS_10Foundation4UUIDVtYaF",
-      "s:10VouchaCore21LocalLLMSettingsStoreC11clearAPIKey3forSb10Foundation4UUIDV_tYaF",
+      "s:10VouchaAuth23MutationChallengeBrokerC18finishPresentation2id5owner5tokeny10Foundation4UUIDV_AJSSSgtF"
+    ],
+    "Present before the production usage gate. Audit the other platform and test consumers before removing these declarations in the #823 ratchet.": [
+      "s:10VouchaAuth21KeychainCookieStorageC8clearAllyyF",
       "s:10VouchaCore21LocalLLMSettingsStoreC4save_7apiKeysSbAA0C16LLMConfigurationV_SDy10Foundation4UUIDVSSGtYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC5clearSbyYaF",
-      "s:10VouchaCore22NativeBlueskyLinkStoreC8callback3for3nowAA0cD8CallbackOSg10Foundation3URLV_AJ4DateVtKF",
       "s:10VouchaCore22NativeBlueskyLinkStoreC8defaultsACSo14NSUserDefaultsC_tcfc",
       "s:10VouchaCore27InMemoryLocalLLMSecretStoreC",
       "s:10VouchaCore29NativeOAuthAuthorizationStoreC13pendingStatus3nowAA07PendingcdeH0O10Foundation4DateV_tF",
@@ -735,7 +726,6 @@
       "s:10VouchaCore29NativeOAuthAuthorizationStoreC7pending3nowAA07PendingcdE0VSg10Foundation4DateV_tF",
       "s:10VouchaCore30UserDefaultsNativePendingStateV",
       "s:10VouchaCore31OpenAICompatibleResponsesClientV34generateAssistantResponseWithTools7request9isCurrent8validate7executeSSSgAA19LocalLLMToolRequestV_SbyYaYbXEySS_SStYaYbKXES2S_SStYaYbKXEtYaKF",
-      "s:10VouchaCore9AppConfigV8imageURL10forImageId5widthSSSgAG_SitF",
       "s:14VouchaFeatures10AppSectionO11contentTypeAA07ContentF0OSgvp",
       "s:14VouchaFeatures10AppSectionO18nativeParityGroups10isSignedIn9userRolesSayAA22NativeRouteFamilyGroupVGSb_SaySSGtF",
       "s:14VouchaFeatures10AppSectionO18nativeParityGroupsSayAA22NativeRouteFamilyGroupVGvp",
@@ -844,31 +834,21 @@
       "s:18VouchaLocalization18UiLocaleControllerC6numberySSSiF",
       "s:18VouchaLocalization18UiLocaleControllerC7percentySSSdF",
       "s:18VouchaLocalization18UiLocaleControllerC8currency_4codeSSSo9NSDecimala_SStF",
-      "s:9VouchaAPI12PublicKeyPinV13normalizeHost33_88EF51F093FCC10589B9499717FE4AFBLLyS2SFZ",
-      "s:9VouchaAPI12PublicKeyPinV4host16spkiSha256Base645labelACSS_S2Stcfc",
       "s:9VouchaAPI13ChatSSEReaderO",
-      "s:9VouchaAPI17PostCategoryInputO7topicIdACSS_tcfc",
       "s:9VouchaAPI18ChatSSEReaderErrorO",
-      "s:9VouchaAPI22PublicKeyPinningPolicyV17hasConfiguredPinsSbvp",
       "s:9VouchaAPI22RssFeedDeletionOutcomeO",
       "s:9VouchaAPI23RssFeedDeletionConflict33_52E2B816C9E32EE4ECE455E1A6BAF47ALLV",
-      "s:9VouchaAPI25LandingPageDetailResponseV",
-      "s:9VouchaAPI25MyLandingPageListResponseV",
       "s:9VouchaAPI25RssFeedDeletionAcceptance33_52E2B816C9E32EE4ECE455E1A6BAF47ALLV",
       "s:9VouchaAPI26ContributionStatusResponseV",
-      "s:9VouchaAPI26LandingPageSummaryResponseV",
-      "s:9VouchaAPI29LandingPageCandidatesResponseV",
       "s:9VouchaAPI9APIClientC13deleteRssFeed03rssF2IdAA0eF15DeletionOutcomeOSS_tYaKF",
       "s:9VouchaAPI9APIClientC13responseLines3forAA08ResponseE0V10Foundation10URLRequestV_tYaKF",
       "s:9VouchaAPI9APIClientC18contributionStatus6actionAA012ContributionE8ResponseVSSSg_tYaKF",
-      "s:9VouchaAPI9APIClientC19clearSessionCookiesyyF",
       "s:9VouchaAPI9APIClientC26clearSessionCookiesCheckedyyKF",
       "s:9VouchaAPI9APIClientC40responseLinesUsingURLSessionDataDelegate3forAA08ResponseE0V10Foundation10URLRequestV_tYaKF",
       "s:9VouchaAPI9APIClientC6streamyScsyxs5Error_pGAA8EndpointVSeRzlF",
       "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore",
       "s:e:s:12VouchaModels15ChatStreamEventO0A3APIE10isTerminal33_53069A2C5F18323C079AB4DA0029685ALLSbvp-VouchaAPI",
-      "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures",
-      "s:s22KeyedDecodingContainerV9VouchaAPIE22decodeRequiredNullable33_22838F5D4341AEA9D5B25F8059957050LL_6forKeyqd__Sgqd__m_xtKSeRd__lF"
+      "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures"
     ],
     "Shared Apple app wiring includes platform-specific callbacks and SwiftUI entry points. Verify across macOS and iOS before removal.": [
       "s:6Voucha16AppLaunchContentV26fediverseUITestingArgumentSSvpZ",

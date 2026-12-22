@@ -5,10 +5,6 @@ import Foundation
 
 public extension APIClient {
     /// Clears the cookie jar used by this client's transports and persists the cleared state.
-    func clearSessionCookies() {
-        try? clearSessionCookiesChecked()
-    }
-
     func clearSessionCookiesChecked() throws {
         try cookieCoordinator.clear(persist: checkedClearPersistence)
     }

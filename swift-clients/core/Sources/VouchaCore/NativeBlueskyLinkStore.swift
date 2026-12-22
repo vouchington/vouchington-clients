@@ -96,10 +96,6 @@ public final class NativeBlueskyLinkStore: @unchecked Sendable {
         }
     }
 
-    public func callback(for url: URL, now: Date = Date()) throws -> NativeBlueskyCallback? {
-        try Self.lock.withLock { try callbackUnlocked(for: url, now: now) }
-    }
-
     public func claimCallback(for url: URL, now: Date = Date()) throws -> NativeBlueskyCallback? {
         try Self.lock.withLock {
             guard let callback = try callbackUnlocked(for: url, now: now) else { return nil }

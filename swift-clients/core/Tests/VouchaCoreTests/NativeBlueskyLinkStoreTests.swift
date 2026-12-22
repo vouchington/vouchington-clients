@@ -40,7 +40,7 @@ final class NativeBlueskyLinkStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
         let store = NativeBlueskyLinkStore(defaults: defaults)
         store.save(flowId: "flow", completionProofVerifier: verifier, now: Date(timeIntervalSince1970: 10))
-        let callback = try store.callback(
+        let callback = try store.claimCallback(
             for:
             XCTUnwrap(URL(string: "voucha://auth/bluesky/callback?flow_id=flow&completion_token=secret")),
             now: Date(timeIntervalSince1970: 20)
@@ -255,7 +255,7 @@ final class NativeBlueskyLinkStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
         let store = NativeBlueskyLinkStore(defaults: defaults)
         store.save(flowId: "expected", completionProofVerifier: verifier, now: Date(timeIntervalSince1970: 10))
-        XCTAssertNil(try store.callback(
+        XCTAssertNil(try store.claimCallback(
             for:
             XCTUnwrap(URL(string: "voucha://auth/bluesky/callback?flow_id=other&completion_token=secret")),
             now: Date(timeIntervalSince1970: 20)

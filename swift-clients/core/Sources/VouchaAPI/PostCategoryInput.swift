@@ -5,10 +5,6 @@ public enum PostCategoryInput: Encodable, Equatable, Sendable {
     case topic(topicId: String)
     case hashtag(String)
 
-    public init(topicId: String) {
-        self = .topic(topicId: topicId)
-    }
-
     public init?(hashtag: String) {
         let authored = hashtag.trimmingCharacters(in: .whitespacesAndNewlines)
         guard CanonicalHashtagSlug(rawValue: authored) != nil else { return nil }

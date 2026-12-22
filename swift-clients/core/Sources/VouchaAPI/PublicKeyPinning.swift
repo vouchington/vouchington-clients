@@ -39,11 +39,6 @@ public struct PublicKeyPinningPolicy: Sendable {
             .mapValues { Set($0.map(\.spkiSha256Base64)) }
     }
 
-    /// Indicates whether any host has pins configured; used to audit zero-pin rollout defaults.
-    public var hasConfiguredPins: Bool {
-        pinsByHost.values.contains { !$0.isEmpty }
-    }
-
     public func isEligibleHost(_ host: String) -> Bool {
         eligibleHosts.contains(Self.normalizeHost(host))
     }

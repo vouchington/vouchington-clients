@@ -2,30 +2,8 @@
 import XCTest
 
 final class SentryEventScrubberTests: XCTestCase {
-    func testMissingDsnDoesNotCallTheTransport() {
-        let transport = RecordingSentryTransport()
-        let runtime = SentryRuntime.open(
-            configuration: .release,
-            releaseName: "0.1.0+1",
-            accountId: "account-1",
-            transport: transport
-        )
-        XCTAssertNil(runtime)
-        XCTAssertTrue(transport.events.isEmpty)
-    }
-
-    func testFakeDsnSendsOneScrubbedEventThroughTheStubTransport() {
-        let transport = RecordingSentryTransport()
-        let runtime = SentryRuntime.open(
-            environment: ["VOUCHA_SENTRY_DSN": "https://public@example.invalid/1"],
-            configuration: .debug,
-            releaseName: "0.1.0+1",
-            accountId: "account-1",
-            transport: transport
-        )
-        runtime?.capture(secretEvent)
-        XCTAssertEqual(transport.events.count, 1)
-        let event = transport.events[0]
+    func testScrubRemovesIdentityCredentialsAndTypedText() {
+        let event = SentryEventScrubber.scrub(secretEvent)
         XCTAssertEqual(event.accountId, "account-1")
         XCTAssertNil(event.email)
         XCTAssertNil(event.username)
@@ -43,35 +21,18 @@ final class SentryEventScrubberTests: XCTestCase {
         XCTAssertEqual(event.extras["screen"], "settings")
         XCTAssertEqual(event.breadcrumbs.map(\.category), ["http"])
         XCTAssertEqual(event.breadcrumbs[0].data["url"], "https://voucha.ai/callback")
-        XCTAssertFalse(transport.events.contains { $0.requestURL?.contains("example.invalid") == true })
     }
 
     func testFragmentBeforeQueryIsRemovedFromTheRequestURL() {
-        let transport = RecordingSentryTransport()
-        let runtime = SentryRuntime.open(
-            environment: ["VOUCHA_SENTRY_DSN": "https://public@example.invalid/1"],
-            configuration: .debug,
-            releaseName: "0.1.0+1",
-            accountId: nil,
-            transport: transport
-        )
-        runtime?.capture(SentryOutboundEvent(
+        let event = SentryEventScrubber.scrub(SentryOutboundEvent(
             requestURL: "https://voucha.ai/callback#access_token=secret?state=x"
         ))
-        XCTAssertEqual(transport.events.first?.requestURL, "https://voucha.ai/callback")
-        XCTAssertNil(transport.events.first?.queryString)
+        XCTAssertEqual(event.requestURL, "https://voucha.ai/callback")
+        XCTAssertNil(event.queryString)
     }
 
     func testBreadcrumbQueryAndFragmentFieldsAreDropped() {
-        let transport = RecordingSentryTransport()
-        let runtime = SentryRuntime.open(
-            environment: ["VOUCHA_SENTRY_DSN": "https://public@example.invalid/1"],
-            configuration: .debug,
-            releaseName: "0.1.0+1",
-            accountId: nil,
-            transport: transport
-        )
-        runtime?.capture(SentryOutboundEvent(breadcrumbs: [
+        let event = SentryEventScrubber.scrub(SentryOutboundEvent(breadcrumbs: [
             SentryBreadcrumbDraft(
                 category: "http",
                 data: [
@@ -81,7 +42,7 @@ final class SentryEventScrubberTests: XCTestCase {
                 ]
             )
         ]))
-        let data = transport.events.first?.breadcrumbs.first?.data ?? [:]
+        let data = event.breadcrumbs.first?.data ?? [:]
         XCTAssertEqual(data["url"], "https://voucha.ai/search")
         XCTAssertNil(data["http.query"])
         XCTAssertNil(data["http.fragment"])
@@ -229,13 +190,5 @@ final class SentryEventScrubberTests: XCTestCase {
                 )
             ]
         )
-    }
-}
-
-private final class RecordingSentryTransport: SentryEventTransport {
-    private(set) var events: [SentryOutboundEvent] = []
-
-    func send(_ event: SentryOutboundEvent) {
-        events.append(event)
     }
 }

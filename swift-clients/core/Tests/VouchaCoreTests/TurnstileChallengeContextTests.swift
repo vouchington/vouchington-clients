@@ -21,7 +21,6 @@ final class TurnstileChallengeContextTests: XCTestCase {
             (.postsCreate, "posts-create"),
             (.communitiesCreate, "communities-create"),
             (.communitiesCreatePost, "communities-create-post"),
-            (.disputesCreate, "disputes-create"),
             (.appealsCreate, "appeals-create"),
             (.authEmailAddressTokens, "auth-email-address-tokens"),
             (.reportsCreate, "reports-create")

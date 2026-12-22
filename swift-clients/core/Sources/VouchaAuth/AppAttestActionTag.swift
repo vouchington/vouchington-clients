@@ -11,7 +11,6 @@ public struct AppAttestActionTag: RawRepresentable, Hashable, Sendable {
     public static let postsCreate = AppAttestActionTag(rawValue: "posts.create")
     public static let communitiesCreate = AppAttestActionTag(rawValue: "communities.create")
     public static let communitiesCreatePost = AppAttestActionTag(rawValue: "communities.create-post")
-    public static let disputesCreate = AppAttestActionTag(rawValue: "disputes.create")
     public static let appealsCreate = AppAttestActionTag(rawValue: "appeals.create")
     public static let authEmailAddressTokens = AppAttestActionTag(rawValue: "auth.email-address-tokens")
     public static let reportsCreate = AppAttestActionTag(rawValue: "reports.create")

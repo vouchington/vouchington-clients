@@ -27,7 +27,6 @@ public enum VouchaError: LocalizedError, Sendable {
         }
     }
 
-    public static let identityRequired = "IDENTITY_REQUIRED"
     public static let emailVerificationRequired = "EMAIL_VERIFICATION_REQUIRED"
     public static let mfaReauthRequired = "MFA_REAUTH_REQUIRED"
     /// 400 on email remove, OAuth disconnect, and passkey delete when it would leave no sign-in method.
@@ -61,7 +60,7 @@ public enum VouchaError: LocalizedError, Sendable {
     /// recover from, rather than a real permission failure: the bypass was rejected server-side
     /// (`bypassDisabled`), or the assertion itself was rejected (`attestationRejected`, covering
     /// invalid/replayed/device-mismatched assertions and sign-count races). Any other
-    /// `.forbidden`/`.api` code (e.g. `identityRequired`) is a genuine permission failure and
+    /// `.forbidden`/`.api` code (e.g. `IDENTITY_REQUIRED`) is a genuine permission failure and
     /// must not match here.
     public var isRecoverableByTurnstileFallback: Bool {
         switch self {
