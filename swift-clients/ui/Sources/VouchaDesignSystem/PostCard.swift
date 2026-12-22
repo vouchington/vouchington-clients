@@ -83,7 +83,7 @@ public struct PostCard: View {
             } else {
                 authoredBody(lineLimit: 2)
             }
-            if let summary = post.experienceSummary {
+            if let summary = visibleExperienceSummary {
                 Text(verbatim: summary).font(Typography.caption)
             }
             postThumbnail
@@ -107,7 +107,7 @@ public struct PostCard: View {
                     .lineLimit(4)
             }
             authoredBody(lineLimit: 6)
-            if let summary = post.experienceSummary {
+            if let summary = visibleExperienceSummary {
                 Text(verbatim: summary).font(Typography.caption)
             }
             postThumbnail

@@ -49,6 +49,7 @@
                     <Label AutomationId="authored-post-notice" Text="{Binding RootRow.LocalizedNotice}" IsVisible="{Binding RootRow.ShowNotice}" Style="{StaticResource Body}" />
                     <Label Text="{Binding RootRow.LocalizedRemovalReason}" IsVisible="{Binding RootRow.ShowAppealsAction}" Style="{StaticResource Metadata}" />
                     <Button AutomationId="authored-post-appeals" Text="{DynamicResource native.authoredPost.viewAppeals}" IsVisible="{Binding RootRow.ShowAppealsAction}" Clicked="OnAppealsClicked" />
+                    <Label AutomationId="experience-summary" Text="{Binding RootRow.ExperienceSummary}" IsVisible="{Binding RootRow.HasExperienceSummary}" Style="{StaticResource Metadata}" />
                     <controls:NativeHtmlContentView AutomationId="authored-post-body" Html="{Binding RootRow.BodyHtml}" Fallback="{Binding RootRow.BodyText}" IsRightToLeft="{Binding RootRow.ContentIsRightToLeft}" IsVisible="{Binding RootRow.ShowBodyContent}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding RootRow.VisibleImages}" Spacing="8">
                         <BindableLayout.ItemTemplate>

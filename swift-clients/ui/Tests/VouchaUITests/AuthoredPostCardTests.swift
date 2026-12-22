@@ -43,9 +43,26 @@ final class AuthoredPostCardTests: XCTestCase {
             .inspect().find(text: "No additional reason was provided."))
     }
 
-    private func makePost(markdown: String, clearanceStatus: ClearanceStatus) -> Post {
+    func testRejectedExperienceSummaryFollowsBodyVisibility() throws {
+        var post = makePost(markdown: "Private body", clearanceStatus: .rejected, postType: .experience)
+        post.experienceTemplateKey = "bank_account"
+        for variant in [CardVariant.compact, .expanded] {
+            for viewer in ["user-1", "other"] {
+                let card = PostCard(post: post, variant: variant, currentUserId: viewer)
+                XCTAssertThrowsError(try card.inspect().find(text: "bank account"))
+            }
+            let staff = PostCard(post: post, variant: variant, currentUserId: "other", isStaffViewer: true)
+            XCTAssertNoThrow(try staff.inspect().find(text: "bank account"))
+        }
+    }
+
+    private func makePost(
+        markdown: String,
+        clearanceStatus: ClearanceStatus,
+        postType: PostType = .discussion
+    ) -> Post {
         Post(
-            id: "post-1", slug: "post-1", postType: .discussion,
+            id: "post-1", slug: "post-1", postType: postType,
             title: "Discussion", markdown: markdown, html: nil,
             parentId: nil, rootId: nil, createdById: "user-1",
             createdAt: Date(timeIntervalSince1970: 0), broadcast: nil,

@@ -93,8 +93,10 @@ public sealed record PostDetailPageRow(
   public bool CanPlayEmbed => HasEmbedPreview && EmbedPreview?.CanPlay == true;
   public bool HasEmbedSource => HasEmbedPreview && EmbedPreview?.HasSource == true;
 
-  public string BodyText => IsPlaceholder ? string.Empty : string.Join("\n",
-      new[] { Post.ExperienceSummary(), Post.Markdown ?? Post.Html }.Where(value => !string.IsNullOrWhiteSpace(value)));
+  public string? ExperienceSummary => ShowBodyContent ? Post.ExperienceSummary() : null;
+  public bool HasExperienceSummary => !string.IsNullOrWhiteSpace(ExperienceSummary);
+
+  public string BodyText => IsPlaceholder ? string.Empty : Post.Markdown ?? Post.Html ?? string.Empty;
 
   public AuthoredContentLanguage ContentLanguage => AuthoredContentLanguage.Resolve(
       Post.DeclaredLanguage, Post.LinguaRsDetectedLanguage);

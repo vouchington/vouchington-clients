@@ -21,6 +21,13 @@ extension PostCard {
         }
     }
 
+    var visibleExperienceSummary: String? {
+        switch contentPresentation {
+        case .content, .underReviewForStaff: post.experienceSummary
+        case .removedForAuthor, .unavailable: nil
+        }
+    }
+
     var contentPresentation: PostContentPresentation {
         post.contentPresentation(viewerId: currentUserId, isStaffViewer: isStaffViewer)
     }
