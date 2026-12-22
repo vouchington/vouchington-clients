@@ -14,11 +14,12 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(parent.canUpdateAgentPrompt("prompt-1"))
         parent.agentPromptWorkspace.editedAction = .unpublish
         CannedFeedURLProtocol.handlers["\(rulesPath)/prompt-1"] = (Data("{}".utf8), 200)
-        let barrier = CannedFeedURLProtocol.requestBarrier(path: "\(rulesPath)/prompt-1", method: "PATCH")
 
         await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "Rewritten rule")
 
-        let request = try await barrier.wait()
+        let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first {
+            $0.method == "PATCH" && $0.url.path == "\(rulesPath)/prompt-1"
+        })
         let body = try XCTUnwrap(request.body?.data(using: .utf8))
         XCTAssertEqual(
             try JSONSerialization.jsonObject(with: body) as? [String: String],
