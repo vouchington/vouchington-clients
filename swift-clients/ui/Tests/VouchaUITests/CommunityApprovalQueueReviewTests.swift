@@ -180,15 +180,6 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertFalse(model.canModerate)
     }
 
-    func testAReviewReloadsTheCommunityScreenAroundTheQueue() async throws {
-        let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "test-community")
-
-        await viewModel.pendingPostReviewed(UiMessage(.nativeSwiftCommunityStatusApprovedPost))
-
-        XCTAssertEqual(viewModel.statusMessage, UiMessage(.nativeSwiftCommunityStatusApprovedPost))
-        XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.contains { $0.path == "/api/v1/communities/test-community" })
-    }
-
     func testPlatformStaffSendTheReasonCodesTheServerRequires() async throws {
         let model = try await loadedModel(isStaff: true)
         handle(firstId)

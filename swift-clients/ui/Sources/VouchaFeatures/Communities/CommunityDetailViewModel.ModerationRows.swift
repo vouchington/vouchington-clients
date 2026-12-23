@@ -21,31 +21,8 @@ extension CommunityDetailViewModel {
         let reports = try await pendingReports
         let stats = try await moderatorStats
         guard isCurrentCommunityLoad(revision, tab: tab) else { throw CancellationError() }
-        let imageConfig = AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL)
-        pendingReportPagination.reset(items: reports.reports)
-        pendingReportPagination.restoreContinuation(
-            endCursor: reports.pageInfo.endCursor,
-            hasMore: reports.pageInfo.hasNextPage
-        )
-        let statisticRows = (stats?.stats ?? []).map { stat in
-            let user = stats?.users[stat.actorUserId]
-            return NativeRouteDestinationRow(
-                id: stat.actorUserId,
-                icon: "person",
-                avatarURL: imageConfig.imageURL(for: user?.profileImagePlacement, width: 96),
-                title: .verbatim(user?.username ?? String(stat.actorUserId.prefix(8))),
-                detail: .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": Double(stat.total)])
-            )
-        }
-        return statisticRows + [
-            .init(
-                icon: "checklist",
-                title: UiMessage(.nativeSwiftCommunitiesPendingPosts),
-                detail: UiMessage(
-                    .nativeSwiftCommunitiesQueuedCount,
-                    numberParameters: ["count": Double(posts.results.count)]
-                )
-            ),
+        return moderatorStatRows(stats, client: client) + [
+            pendingPostsRow(count: posts.results.count),
             .init(
                 icon: "exclamationmark.triangle",
                 title: UiMessage(.nativeSwiftCommunitiesPendingReports),
@@ -55,6 +32,62 @@ extension CommunityDetailViewModel {
                 )
             )
         ]
+    }
+
+    private func moderatorStatRows(
+        _ response: CommunityModeratorStatsResponse?,
+        client: APIClient
+    ) -> [NativeRouteDestinationRow] {
+        let imageConfig = AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL)
+        return (response?.stats ?? []).map { stat in
+            let user = response?.users[stat.actorUserId]
+            return NativeRouteDestinationRow(
+                id: stat.actorUserId,
+                icon: "person",
+                avatarURL: imageConfig.imageURL(for: user?.profileImagePlacement, width: 96),
+                title: .verbatim(user?.username ?? String(stat.actorUserId.prefix(8))),
+                detail: .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": Double(stat.total)])
+            )
+        }
+    }
+
+    private func pendingPostsRow(count: Int) -> NativeRouteDestinationRow {
+        .init(
+            icon: "checklist",
+            title: UiMessage(.nativeSwiftCommunitiesPendingPosts),
+            detail: UiMessage(.nativeSwiftCommunitiesQueuedCount, numberParameters: ["count": Double(count)])
+        )
+    }
+
+    /// A review in the Pending posts list changes the pending-post count, the moderator
+    /// statistics and any moderation results on screen. Only those are refreshed, so loaded
+    /// pages of reports stay.
+    func pendingPostReviewed(_ status: UiMessage) async {
+        statusMessage = status
+        discardModerationResults()
+        guard selectedTab == .moderation, let client else { return }
+        pendingPostReviewRevision += 1
+        let reviewRevision = pendingPostReviewRevision
+        let loadRevision = communityLoadRevision
+        var isCurrent: Bool {
+            reviewRevision == pendingPostReviewRevision && isCurrentCommunityLoad(loadRevision, tab: .moderation)
+        }
+        do {
+            async let pendingPosts: NativeCommunityPostsResponse = client.send(
+                .communityPendingPosts(idOrSlug: slug, limit: 10)
+            )
+            async let moderatorStats = loadModeratorStatsIfAvailable(client: client)
+            let posts = try await pendingPosts
+            let stats = try await moderatorStats
+            guard isCurrent else { return }
+            let otherRows = summary.rows.filter { $0.icon != "person" && $0.icon != "checklist" }
+            summary.rows = moderatorStatRows(stats, client: client)
+                + [pendingPostsRow(count: posts.results.count)]
+                + otherRows
+        } catch {
+            guard isCurrent else { return }
+            state = .error(UiMessage(.nativeSwiftCommunityStatusUnableToLoadCommunity))
+        }
     }
 
     private func loadModeratorStatsIfAvailable(client: APIClient) async throws -> CommunityModeratorStatsResponse? {

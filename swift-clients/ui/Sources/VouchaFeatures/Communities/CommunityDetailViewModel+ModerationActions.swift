@@ -4,12 +4,6 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
-    /// A review in the Pending posts list changes the counts and moderation results shown around it.
-    func pendingPostReviewed(_ status: UiMessage) async {
-        statusMessage = status
-        await load()
-    }
-
     func unpublishPendingPost(postId: String) async {
         let postId = postId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !postId.isEmpty else { return }

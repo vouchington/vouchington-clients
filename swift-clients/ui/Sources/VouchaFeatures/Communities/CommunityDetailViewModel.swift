@@ -104,6 +104,8 @@ final class CommunityDetailViewModel {
     @ObservationIgnored
     var moderationResultsRequestRevision = 0
     @ObservationIgnored
+    var pendingPostReviewRevision = 0
+    @ObservationIgnored
     var moderationTransparencyContinuationToken = 0
     @ObservationIgnored
     var modmailPageRequestRevision = 0
