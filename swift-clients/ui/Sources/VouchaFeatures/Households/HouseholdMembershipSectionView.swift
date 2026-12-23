@@ -8,6 +8,9 @@ struct HouseholdMembershipSectionView: View {
     private var nativeUiLocale
     let section: HouseholdMembershipSection
     let removingMembershipIds: Set<String>
+    let isChangingFinancialAccess: Bool
+    let financialAccessNotice: HouseholdFinancialAccessNotice?
+    let changeFinancialAccess: (HouseholdMembership, Bool) async -> Void
     let loadNextPage: () async -> Void
     let remove: (HouseholdMembership) async -> Void
     @State
@@ -48,6 +51,10 @@ struct HouseholdMembershipSectionView: View {
                     .nativeSwiftHouseholdsBookmarksNoHouseholdMembers,
                     locale: nativeUiLocale
                 )).foregroundStyle(Colors.secondaryLabel)
+            }
+
+            if let financialAccessNotice {
+                HouseholdFinancialAccessNoticeView(notice: financialAccessNotice)
             }
 
             HybridPaginationControl(
@@ -97,6 +104,14 @@ struct HouseholdMembershipSectionView: View {
                 if let relationship = membership.householdDisplayRelationship {
                     Text(UiMessages.string(relationship, locale: nativeUiLocale))
                         .foregroundStyle(Colors.secondaryLabel)
+                }
+                if let granted = membership.financialAccessGranted {
+                    HouseholdFinancialAccessView(
+                        granted: granted,
+                        isOwner: section.isOwned,
+                        isChanging: isChangingFinancialAccess,
+                        change: { await changeFinancialAccess(membership, $0) }
+                    )
                 }
             }
             Spacer()

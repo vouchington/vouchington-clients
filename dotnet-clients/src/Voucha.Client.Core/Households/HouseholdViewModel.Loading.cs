@@ -25,9 +25,10 @@ public sealed partial class HouseholdViewModel
       notifications.State = true;
       notifications.ErrorMessage = true;
     }
+    var account = CurrentBinding;
     PublishNotifications(notifications);
-    var owned = LoadOwnedProbeAsync(request, cancellationToken);
-    var members = LoadMoreMemberHouseholdsAsync(request, cancellationToken);
+    var owned = LoadOwnedProbeAsync(request, account, cancellationToken);
+    var members = LoadMoreMemberHouseholdsAsync(request, account, cancellationToken);
     await Task.WhenAll(owned, members).ConfigureAwait(true);
     notifications = new HouseholdNotificationPlan();
     lock (householdStateGate)
@@ -47,42 +48,13 @@ public sealed partial class HouseholdViewModel
   {
     int request;
     lock (householdStateGate) request = listRequest;
-    return LoadMoreMemberHouseholdsAsync(request, cancellationToken);
+    return LoadMoreMemberHouseholdsAsync(request, CurrentBinding, cancellationToken);
   }
 
-  public Task RetryMembershipsAsync(string householdId, CancellationToken cancellationToken = default)
-  {
-    var section = Sections.FirstOrDefault(item => item.Id == householdId);
-    if (section is not null && !section.HasError) section.ResetForReload();
-    return LoadMembershipsAsync(householdId, cancellationToken);
-  }
-
-  public async Task LoadMembershipsAsync(string householdId, CancellationToken cancellationToken = default)
-  {
-    var section = Sections.FirstOrDefault(item => item.Id == householdId);
-    var request = section?.BeginNextPage();
-    if (section is null || request is null) return;
-    try
-    {
-      var response = await service.FetchMembershipsPageAsync(
-          householdId,
-          request.Cursor,
-          PageLimit,
-          cancellationToken).ConfigureAwait(true);
-      if (!Sections.Any(item => ReferenceEquals(item, section))) return;
-      section.ApplyMembers(request, response.Results, response.PageInfo, PendingRemovalIds(householdId));
-    }
-    catch (OperationCanceledException)
-    {
-      section.CancelLoad(request);
-    }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
-    {
-      section.FailLoad(request, ex.Message);
-    }
-  }
-
-  private async Task LoadOwnedProbeAsync(int request, CancellationToken cancellationToken)
+  private async Task LoadOwnedProbeAsync(
+      int request,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
     try
     {
@@ -103,7 +75,7 @@ public sealed partial class HouseholdViewModel
       }
       PublishNotifications(notifications);
       if (ownedHouseholdId is not null)
-        await LoadMembershipsAsync(ownedHouseholdId, cancellationToken).ConfigureAwait(true);
+        await LoadMembershipsAsync(ownedHouseholdId, account, cancellationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException) { }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
@@ -119,7 +91,10 @@ public sealed partial class HouseholdViewModel
     }
   }
 
-  private async Task LoadMoreMemberHouseholdsAsync(int request, CancellationToken cancellationToken)
+  private async Task LoadMoreMemberHouseholdsAsync(
+      int request,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
     CursorPageRequest? pageRequest;
     var notifications = new HouseholdNotificationPlan();
@@ -157,7 +132,7 @@ public sealed partial class HouseholdViewModel
         notifications.MemberPagination = true;
       }
       PublishNotifications(notifications);
-      await Task.WhenAll(newSectionIds.Select(id => LoadMembershipsAsync(id, cancellationToken))).ConfigureAwait(true);
+      await Task.WhenAll(newSectionIds.Select(id => LoadMembershipsAsync(id, account, cancellationToken))).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {

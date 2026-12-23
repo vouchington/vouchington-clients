@@ -72,6 +72,16 @@ final class HouseholdEndpointAndModelTests: XCTestCase {
         )
     }
 
+    func testFinancialAccessEndpointsAllowAndRemoveForOneHousehold() {
+        let allow = Endpoint.householdFinancialAccess(householdId: "home/one", granted: true)
+        let remove = Endpoint.householdFinancialAccess(householdId: "home/one", granted: false)
+
+        XCTAssertEqual(allow.method, .PUT)
+        XCTAssertEqual(remove.method, .DELETE)
+        XCTAssertEqual(allow.path, "/api/v1/households/home%2Fone/financial-access")
+        XCTAssertEqual(remove.path, allow.path)
+    }
+
     func testPaginationFixturesDecodeExactCursorsAndAccessPages() throws {
         let decoder = makeVouchaDecoder()
         let owned = try decoder.decode(HouseholdPage.self, from: ApiFixtureLoader.data("native.households.owned"))

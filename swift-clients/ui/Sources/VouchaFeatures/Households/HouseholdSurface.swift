@@ -72,6 +72,12 @@ struct HouseholdSurface: View {
                         HouseholdMembershipSectionView(
                             section: section,
                             removingMembershipIds: viewModel.removingMembershipIds,
+                            isChangingFinancialAccess: viewModel.financialAccessPendingOwnerIds
+                                .contains(section.household.ownerId),
+                            financialAccessNotice: viewModel.financialAccessNotices[section.id],
+                            changeFinancialAccess: {
+                                await viewModel.setFinancialAccess($1, membershipId: $0.id, householdId: section.id)
+                            },
                             loadNextPage: { await viewModel.loadNextMemberships(householdId: section.id) },
                             remove: { await viewModel.removeMembership($0, householdId: section.id) }
                         )

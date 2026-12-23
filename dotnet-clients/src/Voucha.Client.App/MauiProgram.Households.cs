@@ -15,7 +15,8 @@ public static partial class MauiProgram
         sp.GetRequiredService<ISessionStore>().Current.Identity?.Id ??
             throw new InvalidOperationException("Household management requires an authenticated user."),
         sp.GetRequiredService<IUiLocalization>(),
-        sp.GetRequiredService<IUiLocaleController>()));
+        sp.GetRequiredService<IUiLocaleController>(),
+        sp.GetRequiredService<ISessionStore>()));
     services.AddTransient<HouseholdPage>();
     services.AddSingleton<IHouseholdInvitationService, ApiHouseholdInvitationService>();
     // ActivatorUtilities keeps the disposable view model out of the root provider's tracking;

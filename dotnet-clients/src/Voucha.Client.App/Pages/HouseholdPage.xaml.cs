@@ -82,6 +82,14 @@ public partial class HouseholdPage : ContentPage
 
   private async void OnCreateClicked(object? sender, EventArgs e) => await viewModel.CreateHouseholdAsync();
 
+  private async void OnFinancialAccessClicked(object? sender, EventArgs e)
+  {
+    if (sender is not Button { CommandParameter: HouseholdMemberRow member }) return;
+    if (member.Membership.FinancialAccessGranted is not { } granted) return;
+    var section = viewModel.Sections.FirstOrDefault(item => item.Id == member.Membership.HouseholdId);
+    if (section is not null) await viewModel.SetFinancialAccessAsync(section, member, !granted);
+  }
+
   private async void OnRemoveClicked(object? sender, EventArgs e)
   {
     if (sender is not Button { CommandParameter: HouseholdMemberRow member }) return;

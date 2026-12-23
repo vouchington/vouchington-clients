@@ -106,6 +106,12 @@ struct HouseholdMembershipSection: Identifiable {
         errorMessage = nil
     }
 
+    /// Shows a confirmed change and drops any page requested before it, which could be stale.
+    mutating func applyFinancialAccess(_ granted: Bool) {
+        pagination.invalidateRequestsPreservingPage()
+        members = members.map { $0.financialAccessGranted == nil ? $0 : $0.withFinancialAccess(granted) }
+    }
+
     mutating func removeOptimistically(_ membershipId: String) -> Int? {
         if memberOrder.isEmpty {
             memberOrder = Dictionary(uniqueKeysWithValues: members.enumerated().map { ($1.id, $0) })

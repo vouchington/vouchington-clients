@@ -38,15 +38,21 @@
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="8">
                                     <BindableLayout.ItemTemplate>
                                         <DataTemplate x:DataType="households:HouseholdMemberRow">
-                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
                                                 <Label Text="{Binding LocalizedDisplayName}" />
                                                 <Label Grid.Row="1" Text="{Binding ProtocolRelationship}" Style="{StaticResource Metadata}" />
                                                 <Button Grid.Column="1" Grid.RowSpan="2" Text="{DynamicResource native.swift.householdsBookmarks.remove}" IsVisible="{Binding CanRemove}"
                                                         Clicked="OnRemoveClicked" CommandParameter="{Binding .}" />
+                                                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding LocalizedFinancialAccessStatus}" IsVisible="{Binding ShowsFinancialAccess}" Style="{StaticResource Metadata}" />
+                                                <Button Grid.Row="3" HorizontalOptions="Start" Text="{Binding LocalizedFinancialAccessAction}" IsVisible="{Binding ShowsFinancialAccessControl}"
+                                                        IsEnabled="{Binding CanChangeFinancialAccess}" Clicked="OnFinancialAccessClicked" CommandParameter="{Binding .}" />
                                             </Grid>
                                         </DataTemplate>
                                     </BindableLayout.ItemTemplate>
                                 </VerticalStackLayout>
+                                <Label Text="{Binding LocalizedFinancialAccessSuccess}" IsVisible="{Binding HasFinancialAccessSuccess}" Style="{StaticResource Metadata}" />
+                                <Label Text="{Binding LocalizedFinancialAccessFailure}" IsVisible="{Binding HasFinancialAccessFailure}" TextColor="#991B1B" />
+                                <Label Text="{Binding ExternalContentFinancialAccessError}" IsVisible="{Binding HasFinancialAccessError}" TextColor="#991B1B" />
                                 <controls:HybridPaginationControl
                                     PaginationId="{Binding MemberPaginationId}"
                                     HasMore="{Binding HasMoreMembers}"
