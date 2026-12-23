@@ -411,7 +411,7 @@ describe('native contract workflow boundary', () => {
     assert.doesNotMatch(action, /path:.*skip-swift-home/u)
   })
 
-  it('restores the job-scoped NuGet package cache for portable and MAUI jobs', async () => {
+  it('restores the job-scoped NuGet package cache for portable jobs only', async () => {
     const [action, workflow] = await Promise.all([
       readAction('prepare-native-contract'),
       readAllNativeWorkflows(),
@@ -419,6 +419,8 @@ describe('native contract workflow boundary', () => {
     const portable = jobBlock(workflow, 'dotnet-portable')
     const mauiTests = jobBlock(workflow, 'dotnet-maui-tests')
     const maui = jobBlock(workflow, 'dotnet-maui')
+    const catalystGui = jobBlock(workflow, 'dotnet-catalyst-gui')
+    const windowsMaui = jobBlock(workflow, 'dotnet-windows-maui')
     const nugetKey =
       /key: \$\{\{ runner\.os \}\}-nuget-\$\{\{ hashFiles\('candidate-clients\/dotnet-clients\/\*\*\/\*\.lock\.json', 'candidate-clients\/dotnet-clients\/Directory\.Packages\.props', 'candidate-clients\/global\.json'\) \}\}/u
 
@@ -429,20 +431,13 @@ describe('native contract workflow boundary', () => {
       portable,
       /name: Save NuGet packages from main\n\s+if: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.portable-nuget\.outputs\.cache-hit != 'true' \}\}\n\s+continue-on-error: true\n\s+uses: actions\/cache\/save@[a-f0-9]{40}/u,
     )
-    assert.match(mauiTests, /actions\/cache\/restore@[a-f0-9]{40}(?=\s|$)/u)
-    assert.match(maui, /actions\/cache\/restore@[a-f0-9]{40}(?=\s|$)/u)
     assert.match(portable, /path: \$\{\{ runner\.temp \}\}\/voucha-dotnet-cache/u)
-    assert.match(maui, /path: \|[\s\S]*\$\{\{ runner\.temp \}\}\/voucha-dotnet-cache/u)
     assert.match(portable, nugetKey)
-    assert.match(
-      maui,
-      /key: \$\{\{ runner\.os \}\}-nuget-maui-\$\{\{ hashFiles\('candidate-clients\/dotnet-clients\/\*\*\/\*\.lock\.json', 'candidate-clients\/dotnet-clients\/Directory\.Packages\.props', 'candidate-clients\/global\.json'\) \}\}/u,
-    )
-    assert.match(maui, /candidate-clients\/\.nuget\/packages/u)
-    assert.match(mauiTests, /candidate-clients\/\.nuget\/packages/u)
     assert.doesNotMatch(portable, /path:.*voucha-dotnet-temp/u)
-    assert.doesNotMatch(maui, /path:.*voucha-dotnet-temp/u)
-    assert.doesNotMatch(maui, /path:.*voucha-dotnet-lock-scratch/u)
+    // No job saves a MAUI package cache, so restoring one can only miss.
+    for (const job of [mauiTests, maui, catalystGui, windowsMaui]) {
+      assert.doesNotMatch(job, /-nuget-(maui|windows-maui)-|Restore NuGet packages/u)
+    }
   })
   it('preserves exact run identities and exposes one aggregate Tests gate', async () => {
     const workflow = await readAllNativeWorkflows()

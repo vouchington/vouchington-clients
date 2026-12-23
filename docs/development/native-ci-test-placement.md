@@ -98,8 +98,9 @@ the full Release app build, including managed compilation, trimming, AOT, native
 bundle creation. It runs on merge groups and main pushes. Release-only and AOT-only breakage is therefore caught in the merge queue, not on the pull
 request. The aggregate Tests gate accepts a skipped `dotnet-maui` only when the event is
 `pull_request`; a merge group still requires it to succeed. Each job checks out and restores its
-own exact candidate, and the NuGet cache key is shared and holds packages only, so no Debug and
-Release build output mixes. No compiled state or source timestamps are transferred between jobs.
+own exact candidate, so no Debug and Release build output mixes. No compiled state or source
+timestamps are transferred between jobs. The MAUI jobs cache no NuGet packages: an entry large
+enough to hold them would cost about as much to restore as it saves, in a shared cache budget.
 
 The macOS app smoke job builds the generated macOS app, then launches it with the existing
 root-shell XCUITest. The build stays unsigned. The launch deletes that unsigned product and signs
