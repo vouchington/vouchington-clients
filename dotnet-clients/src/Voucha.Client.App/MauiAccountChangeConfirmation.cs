@@ -7,14 +7,18 @@ using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.App;
 
-public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : IAccountChangeConfirmation
+public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : IAccountChangeConfirmation, IDisposable
 {
-  private readonly SemaphoreSlim gate = new(1, 1);
+  private readonly QueuedAccountChangeConfirmation queue = new();
 
-  public async Task<AccountChangeProof> ConfirmAsync(
-      UiMessageKey? description = null, CancellationToken cancellationToken = default)
+  public Task<AccountChangeProof> ConfirmAsync(
+      UiMessageKey? description = null, CancellationToken cancellationToken = default) =>
+      queue.ConfirmAsync(CaptureBinding, bound => PresentAsync(bound, description, cancellationToken),
+          cancellationToken);
+
+  private async Task<AccountChangeProof> PresentAsync(
+      Func<string?> captureBinding, UiMessageKey? description, CancellationToken cancellationToken)
   {
-    await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
     FreshAccountConfirmationViewModel? model = null;
     NavigationPage? modal = null;
     INavigation? navigation = null;
@@ -23,8 +27,9 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
       return await MainThread.InvokeOnMainThreadAsync(async () =>
       {
         var session = services.GetRequiredService<ISessionStore>();
+        // Throws before anything is shown when the account changed on the way to the main thread.
         model = new FreshAccountConfirmationViewModel(services.GetRequiredService<IFreshAccountProofService>(),
-            CaptureBinding, session, services.GetRequiredService<IUiLocalization>(),
+            captureBinding, session, services.GetRequiredService<IUiLocalization>(),
             services.GetRequiredService<IUiLocaleController>(), description: description,
             cancellationToken: cancellationToken);
         modal = new NavigationPage(new FreshAccountConfirmationPage(model));
@@ -48,8 +53,7 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
       }
       finally
       {
-        try { model?.Dispose(); }
-        finally { gate.Release(); }
+        model?.Dispose();
       }
     }
   }
@@ -57,4 +61,6 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
   private string? CaptureBinding() => AccountChangeSessionBinding.Capture(
       services.GetRequiredService<ISessionStore>(), services.GetRequiredService<SessionCookieJar>(),
       services.GetRequiredService<AppConfig>().ApiBaseUrl);
+
+  public void Dispose() => queue.Dispose();
 }
