@@ -5,31 +5,6 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityAutomodWorkspaceViewModel {
-    func saveAction() async {
-        guard canModerate, !isSavingAction, let client, let selectedAction else { return }
-        isSavingAction = true
-        notice = nil
-        mutationError = nil
-        defer { isSavingAction = false }
-        do {
-            let response: CommunityResponse = try await client.send(
-                .updateCommunityAutomodSettings(idOrSlug: slug, automodAction: selectedAction)
-            )
-            guard canModerate, !Task.isCancelled else { return }
-            committedAction = response.community.automodAction
-            self.selectedAction = committedAction
-            notice = UiMessage(.extractedCommunitiesCommunityAutomodActionFormAutomodActionSaved5a7127b1)
-        } catch {
-            guard canModerate, !Task.isCancelled else { return }
-            if isAuthorizationFailure(error) {
-                denyAccess()
-            } else {
-                mutationError =
-                    UiMessage(.extractedCommunitiesCommunityAutomodActionFormCouldNotSaveTheAutomodActionD095dea5)
-            }
-        }
-    }
-
     func dismiss(_ entry: CommunityModerationQueueEntry) async {
         guard canModerate, let client, entry.queueSource == CommunityModerationQueueSource.automodFlag.rawValue,
               let postId = entry.automodFlagPostId,

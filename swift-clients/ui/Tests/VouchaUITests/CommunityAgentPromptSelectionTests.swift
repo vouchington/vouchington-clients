@@ -109,6 +109,7 @@ final class CommunityAgentPromptSelectionTests: NativeRouteSurfaceViewModelTestC
             ) as? [String: Any])
             var prompts = try XCTUnwrap(object["community_agent_prompts"] as? [[String: Any]])
             prompts[0]["created_by_id"] = creator as Any? ?? NSNull()
+            prompts[0]["can_edit_text"] = owns
             object["community_agent_prompts"] = prompts
             CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: object), 200)
             let parent = try CommunityDetailViewModel(
@@ -117,6 +118,7 @@ final class CommunityAgentPromptSelectionTests: NativeRouteSurfaceViewModelTestC
             )
             await parent.agentPromptWorkspace.reload()
             parent.agentPromptWorkspace.selectPrompt("prompt-1")
+            parent.agentPromptWorkspace.draftPrompt = "Changed rule"
             let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})
             for title in ["Update", "Allocate", "Deallocate"] {
                 XCTAssertEqual(try controls.inspect().find(button: title).isDisabled(), !owns, title)

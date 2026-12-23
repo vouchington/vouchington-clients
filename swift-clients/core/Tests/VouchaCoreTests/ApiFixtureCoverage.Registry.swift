@@ -112,8 +112,5 @@ let chatFixtureCoverage: [RegisteredFixture] = [
     },
     RegisteredFixture(id: "native.my.api-keys.rotate") {
         try assertFixtureCoversDTO($0, as: ApiKeyCreationResponse.self)
-    },
-    RegisteredFixture(id: "web.communities.automod-settings.update.default") {
-        try assertFixtureCoversDTO($0, as: CommunityResponse.self)
     }
 ]

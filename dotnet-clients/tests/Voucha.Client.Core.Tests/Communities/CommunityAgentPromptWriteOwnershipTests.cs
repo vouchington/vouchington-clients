@@ -140,7 +140,7 @@ public sealed class CommunityAgentPromptWriteOwnershipTests
 
   private static Task<bool> Write(CommunityDetailViewModel model, string action) => action switch
   {
-    "update" => model.UpdateAgentPromptAsync("prompt-1", "updated", Token),
+    "update" => model.UpdateAgentPromptAsync("prompt-1", "updated", cancellationToken: Token),
     "delete" => model.DeleteAgentPromptAsync("prompt-1", Token),
     "allocate" => model.AllocateAgentPromptSlotAsync("prompt-1", Token),
     _ => model.DeallocateAgentPromptSlotAsync("prompt-1", Token),

@@ -14,6 +14,8 @@ struct CommunityAgentPromptList: View {
                 } label: {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text(verbatim: UiMessages.string(.verbatim(prompt.prompt), locale: nativeUiLocale))
+                        Text(verbatim: UiMessages.string(prompt.automodAction.nativeTitle, locale: nativeUiLocale))
+                            .accessibilityIdentifier("community-agent-prompt-action-\(prompt.id)")
                         Text(verbatim: UiMessages.string(.joined([
                             .message(
                                 .nativeSwiftCommunitiesOrderPosition,
@@ -53,6 +55,6 @@ struct CommunityAgentPromptList: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(UiMessages.string(.nativeSwiftCommunitiesPromptId, locale: nativeUiLocale))
         .task { await viewModel.reload() }
-        .onDisappear { viewModel.invalidate() }
+        .onDisappear { viewModel.close() }
     }
 }

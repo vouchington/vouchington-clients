@@ -14,7 +14,6 @@ struct CommunityAutomodWorkspaceView: View {
     var body: some View {
         if viewModel.canModerate {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                CommunityAutomodActionForm(viewModel: viewModel)
                 Text(UiMessages.string(
                     .extractedCommunitiesCommunityAutomodFlagsPanelAutomodFlagsB5fc56db,
                     locale: locale

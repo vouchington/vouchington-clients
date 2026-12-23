@@ -65,7 +65,9 @@ public sealed record CommunityAgentPrompt(
     [property: JsonPropertyName("deleted_at"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] DateTimeOffset? DeletedAt = null,
     [property: JsonPropertyName("deleted_by_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? DeletedById = null,
     [property: JsonPropertyName("created_at"), JsonRequired] DateTimeOffset CreatedAt = default,
-    [property: JsonPropertyName("updated_at"), JsonRequired] DateTimeOffset UpdatedAt = default);
+    [property: JsonPropertyName("updated_at"), JsonRequired] DateTimeOffset UpdatedAt = default,
+    [property: JsonPropertyName("automod_action"), JsonRequired] string AutomodAction = "record_only",
+    [property: JsonPropertyName("can_edit_text"), JsonRequired] bool CanEditText = false);
 
 public sealed record CommunityAgentPromptHistoryEntry(
     [property: JsonPropertyName("id")] string Id,
@@ -104,7 +106,7 @@ public sealed record CommunityAutomodSimulationSummary(
     [property: JsonPropertyName("time_window_hours")] int TimeWindowHours,
     [property: JsonPropertyName("sample_count")] int SampleCount,
     [property: JsonPropertyName("would_flag_count")] int WouldFlagCount,
-    [property: JsonPropertyName("community_automod_action")] string CommunityAutomodAction,
+    [property: JsonPropertyName("automod_action")] string AutomodAction,
     [property: JsonPropertyName("false_positive_estimate")] CommunityAutomodFalsePositiveEstimate? FalsePositiveEstimate);
 
 public sealed record CommunityAutomodFalsePositiveEstimate(

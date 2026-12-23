@@ -44,8 +44,6 @@ final class CommunityDetailActionPanelCoverageTests: NativeRouteSurfaceViewModel
             isSignedIn: true,
             showSignIn: {}
         ))
-        XCTAssertTrue(try CommunityDetailActionPanel(viewModel: viewModel, isSignedIn: true, showSignIn: {})
-            .inspect().find(button: "Save automod action").isDisabled())
         XCTAssertNoThrow(try CommunityDetailActionPanel(viewModel: viewModel, isSignedIn: true, showSignIn: {})
             .inspect()
             .find(button: "Moderation summary"))

@@ -33,7 +33,6 @@ extension CommunityViewModelTests {
                     "list_type": null,
                     "member_invites_allowed_at": null,
                     "post_approval_required_at": null,
-                    "automod_action": "record_only",
                     "should_allow_review_posts": true,
                     "should_allow_experience_posts": true,
                     "trusted_at": null,

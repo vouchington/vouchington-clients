@@ -16,7 +16,6 @@ extension Community {
         object["list_type"] = listType.map { .string($0.rawValue) } ?? .null
         object["member_invites_allowed_at"] = memberInvitesAllowedAt.map(Self.dateValue) ?? .null
         object["post_approval_required_at"] = postApprovalRequiredAt.map(Self.dateValue) ?? .null
-        object["automod_action"] = .string(automodAction.rawValue)
         object["should_allow_review_posts"] = .bool(shouldAllowReviewPosts)
         object["should_allow_experience_posts"] = .bool(shouldAllowExperiencePosts)
         object["trusted_at"] = trustedAt.map(Self.dateValue) ?? .null
