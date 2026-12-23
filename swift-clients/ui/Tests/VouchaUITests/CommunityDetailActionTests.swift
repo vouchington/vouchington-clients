@@ -393,7 +393,8 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
                       "model_output": {},
                       "current_state": "unpublished",
                       "feedback_label": null,
-                      "automod_action": null
+                      "automod_action": null,
+                      "rule_text": null
                     }
                   ],
                   "stats": {

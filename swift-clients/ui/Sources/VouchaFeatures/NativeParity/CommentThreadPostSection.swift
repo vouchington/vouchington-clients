@@ -88,6 +88,10 @@ struct CommentThreadPostSection: View {
                 }
 
                 if !isCollapsed {
+                    if let summary = visibleExperienceSummary {
+                        Text(verbatim: UiMessages.string(summary, locale: nativeUiLocale))
+                            .font(Typography.caption)
+                    }
                     postBody
                     if isRoot, post.canShowInlineImages(isStaffViewer: isStaffViewer), let images = post.images,
                        !images.isEmpty {
@@ -132,6 +136,10 @@ private extension CommentThreadPostSection {
         case .content, .underReviewForStaff: true
         case .removedForAuthor, .unavailable: false
         }
+    }
+
+    var visibleExperienceSummary: UiVerbatimText? {
+        isRoot && showsBodyContent ? post.detailExperienceSummary : nil
     }
 
     var showsAuthorAvatar: Bool {

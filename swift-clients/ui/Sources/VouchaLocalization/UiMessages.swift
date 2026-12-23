@@ -67,6 +67,8 @@ public enum UiMessages {
             string(message, locale: locale, timeZone: timeZone)
         case let .composition(parts, separator):
             parts.map { string($0, locale: locale, timeZone: timeZone) }.joined(separator: separator)
+        case let .calendarDate(date):
+            date.formatted(locale: locale)
         case let .verbatim(value):
             value
         }

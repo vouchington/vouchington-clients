@@ -142,6 +142,9 @@ public struct CommunityAutomodAction: Codable, Sendable {
     public let feedbackLabel: CommunityAutomodTrainingLabel?
     @RequiredNullable
     public var automodAction: CommunityAutomodActionSetting?
+    /// The community rule the action applied, as its owner wrote it.
+    @RequiredNullable
+    public var ruleText: String?
 }
 
 public enum CommunityAutomodFeedbackOutcome: String, Codable, Sendable {

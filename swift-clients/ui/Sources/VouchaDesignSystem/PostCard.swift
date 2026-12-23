@@ -84,7 +84,7 @@ public struct PostCard: View {
                 authoredBody(lineLimit: 2)
             }
             if let summary = visibleExperienceSummary {
-                Text(verbatim: summary).font(Typography.caption)
+                Text(verbatim: UiMessages.string(summary, locale: nativeUiLocale)).font(Typography.caption)
             }
             postThumbnail
             postFooter
@@ -108,7 +108,7 @@ public struct PostCard: View {
             }
             authoredBody(lineLimit: 6)
             if let summary = visibleExperienceSummary {
-                Text(verbatim: summary).font(Typography.caption)
+                Text(verbatim: UiMessages.string(summary, locale: nativeUiLocale)).font(Typography.caption)
             }
             postThumbnail
             postFooter

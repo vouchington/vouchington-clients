@@ -1,0 +1,14 @@
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+
+namespace Voucha.Client.Core.Posts;
+
+public sealed partial record PostRow
+{
+  internal UiText? ExperienceSummaryText { get; init; }
+  public string? ExperienceSummary => ShowBodyContent && ExperienceSummaryText is { } summary ? L.Resolve(summary) : null;
+  public bool HasExperienceSummary => ExperienceSummary is not null;
+
+  internal PostRow WithExperienceSummary(Post post) =>
+      this with { ExperienceSummaryText = ExperienceSummaryPresentation.Card(post) };
+}
