@@ -89,12 +89,13 @@ jobs:
         with:
           platform: macOS
           source-root: candidate-clients
-          clones-dir: ${{ runner.temp }}/swift-package-clones
+          # Periphery skips sources under .build; clones anywhere else are reported as unused code.
+          clones-dir: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Find unused declarations in the production Swift graph
         working-directory: candidate-clients
         env:
-          SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-package-clones
+          SWIFT_PACKAGE_CLONES: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
         run: >-
           mise exec aqua:peripheryapp/periphery@3.7.4 --
           bash swift-clients/tooling/periphery-scan.sh

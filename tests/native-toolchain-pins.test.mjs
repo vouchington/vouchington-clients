@@ -205,8 +205,10 @@ test('Periphery builds from the restored Swift package clones instead of the net
 
   assert.match(
     peripheryJob,
-    /uses: \.\/\.github\/actions\/resolve-swift-packages\n\s+with:\n\s+platform: macOS\n\s+source-root: candidate-clients\n\s+clones-dir: \$\{\{ runner\.temp \}\}\/swift-package-clones[\s\S]*SWIFT_PACKAGE_CLONES: \$\{\{ runner\.temp \}\}\/swift-package-clones[\s\S]*periphery-scan\.sh/u,
+    /uses: \.\/\.github\/actions\/resolve-swift-packages\n\s+with:\n\s+platform: macOS\n\s+source-root: candidate-clients\n(?:\s+#.*\n)?\s+clones-dir: (?<clones>.+)[\s\S]*SWIFT_PACKAGE_CLONES: \k<clones>\n[\s\S]*periphery-scan\.sh/u,
   )
+  // Periphery reports unused code in package checkouts outside a .build directory.
+  assert.match(peripheryJob, /clones-dir: .+\/\.build\/SourcePackages\n/u)
   assert.match(scan, /CLONES_DIR="\$\{SWIFT_PACKAGE_CLONES:-/u)
   assert.match(scan, /RESOLUTION_FLAGS=\(-disableAutomaticPackageResolution\)/u)
   assert.match(
