@@ -36,7 +36,7 @@ final class HouseholdInvitationsSurfaceTests: XCTestCase {
         model.pagination = CursorPaginationState(items: [ownerInvitation, otherInvitation])
         let surface = HouseholdInvitationsSurface(viewModel: model)
         XCTAssertNoThrow(try surface.inspect().find(text: "Invited by @household-owner"))
-        XCTAssertNoThrow(try surface.inspect().find(text: "Invited by @admin to A Voucha member's household"))
+        XCTAssertNoThrow(try surface.inspect().find(text: "Invited by @admin to A Vouchington member's household"))
         XCTAssertThrowsError(try surface.inspect().find(text: "private-owner-id"))
         XCTAssertNoThrow(try surface.inspect().find(button: "Accept"))
         XCTAssertNoThrow(try surface.inspect().find(button: "Decline"))

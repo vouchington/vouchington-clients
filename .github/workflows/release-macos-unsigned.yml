@@ -124,7 +124,7 @@ jobs:
         timeout-minutes: 3
         run: |
           mkdir -p "$RUNNER_TEMP/unsigned-artifacts"
-          hdiutil create -volname 'Voucha UNSIGNED CI' -srcfolder "$RUNNER_TEMP/unsigned-export/Voucha.app" -ov -format UDZO "$RUNNER_TEMP/unsigned-artifacts/Voucha-UNSIGNED-CI.dmg"
+          hdiutil create -volname 'Vouchington UNSIGNED CI' -srcfolder "$RUNNER_TEMP/unsigned-export/Voucha.app" -ov -format UDZO "$RUNNER_TEMP/unsigned-artifacts/Voucha-UNSIGNED-CI.dmg"
           hdiutil verify "$RUNNER_TEMP/unsigned-artifacts/Voucha-UNSIGNED-CI.dmg"
           shasum -a 256 "$RUNNER_TEMP/unsigned-artifacts/Voucha-UNSIGNED-CI.dmg" > "$RUNNER_TEMP/unsigned-artifacts/SHA256SUMS"
       - name: Upload unsigned CI evidence

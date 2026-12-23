@@ -163,7 +163,7 @@ final class FriendRecommendationsViewTests: NativeRouteSurfaceViewModelTestCase 
             onDismiss: {}
         )
         let genericInspection = try generic.inspect()
-        XCTAssertNoThrow(try genericInspection.find(text: "Voucha"))
+        XCTAssertNoThrow(try genericInspection.find(text: "Vouchington"))
         XCTAssertNoThrow(try genericInspection.find(text: "Member"))
         XCTAssertTrue(try genericInspection.find(button: "Follow").isDisabled())
         XCTAssertTrue(try genericInspection.find(button: "Dismiss").isDisabled())

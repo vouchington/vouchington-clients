@@ -81,7 +81,7 @@ public sealed class VouchaApiTransportTests
             new ApiRequest(HttpMethod.Get, "/api/v1/test"),
             TestContext.Current.CancellationToken)));
 
-    Assert.Equal("Voucha API returned a JSON null response body.", exception.Message);
+    Assert.Equal("Vouchington API returned a JSON null response body.", exception.Message);
     Assert.Equal(HttpStatusCode.OK, exception.StatusCode);
   }
 
@@ -109,7 +109,7 @@ public sealed class VouchaApiTransportTests
             new ApiRequest(HttpMethod.Get, "/api/v1/test"),
             TestContext.Current.CancellationToken)));
 
-    Assert.Equal("Voucha API returned an empty response body.", exception.Message);
+    Assert.Equal("Vouchington API returned an empty response body.", exception.Message);
     Assert.Equal(HttpStatusCode.NoContent, exception.StatusCode);
   }
 

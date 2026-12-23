@@ -125,7 +125,7 @@ public sealed partial class SettingsViewModel
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Settings mutations surface failures in view state.")]
   public async Task TestLocalLLMSettingsAsync(CancellationToken cancellationToken = default)
   {
-    try { var profile = BuildProfile(); ValidateProfile(profile); var response = await localLLMResponsesClient.GenerateAssistantContentAsync("Reply with exactly: Voucha local model ready.", [], profile, LocalLLMApiKey, cancellationToken).ConfigureAwait(true); LocalLLMStatusMessage = string.IsNullOrWhiteSpace(response) ? localization.Localize(UiMessageKey.NativeDotnetChatConversationLocalModelEmptyResponse) : localization.Localize(UiMessageKey.NativeDotnetSettingsLocalModelTestSucceeded); }
+    try { var profile = BuildProfile(); ValidateProfile(profile); var response = await localLLMResponsesClient.GenerateAssistantContentAsync("Reply with exactly: Vouchington local model ready.", [], profile, LocalLLMApiKey, cancellationToken).ConfigureAwait(true); LocalLLMStatusMessage = string.IsNullOrWhiteSpace(response) ? localization.Localize(UiMessageKey.NativeDotnetChatConversationLocalModelEmptyResponse) : localization.Localize(UiMessageKey.NativeDotnetSettingsLocalModelTestSucceeded); }
     catch (Exception ex) { LocalLLMStatusMessage = ex.Message; }
   }
 
