@@ -51,7 +51,7 @@ public sealed partial class OmnisearchViewModelHostnameActionTests
 
     Assert.Equal(("Neutral", "4 up, 0 down"), TrustRow(viewModel));
     Assert.False(viewModel.CanClearSelectedHostnameVote);
-    Assert.Equal("Voucha API request failed with HTTP 500.", viewModel.ErrorMessage);
+    Assert.Equal("Vouchington API request failed with HTTP 500.", viewModel.ErrorMessage);
   }
 
   [Fact]

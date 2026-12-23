@@ -13,7 +13,7 @@ public sealed class NewsFeedItemAndSampleServiceTests
     var item = new NewsFeedItem(
         "video-1",
         "Release demo",
-        "Voucha Video",
+        "Vouchington Video",
         "Summary",
         new Uri("https://example.com/video"),
         DateTimeOffset.Parse("2026-06-28T13:30:00Z"),
@@ -38,7 +38,7 @@ public sealed class NewsFeedItemAndSampleServiceTests
     var item = new NewsFeedItem(
         "video-1",
         "Release demo",
-        "Voucha Video",
+        "Vouchington Video",
         "Summary",
         new Uri("https://example.com/video"),
         DateTimeOffset.Parse("2026-06-28T13:30:00Z"),
@@ -57,10 +57,10 @@ public sealed class NewsFeedItemAndSampleServiceTests
   }
 
   [Theory]
-  [InlineData(NewsFeedScope.YourPodcasts, "podcast-ep-1", "Voucha Podcast")]
-  [InlineData(NewsFeedScope.AllPodcasts, "podcast-ep-1", "Voucha Podcast")]
-  [InlineData(NewsFeedScope.YourVideos, "video-ep-1", "Voucha Video")]
-  [InlineData(NewsFeedScope.AllVideos, "video-ep-1", "Voucha Video")]
+  [InlineData(NewsFeedScope.YourPodcasts, "podcast-ep-1", "Vouchington Podcast")]
+  [InlineData(NewsFeedScope.AllPodcasts, "podcast-ep-1", "Vouchington Podcast")]
+  [InlineData(NewsFeedScope.YourVideos, "video-ep-1", "Vouchington Video")]
+  [InlineData(NewsFeedScope.AllVideos, "video-ep-1", "Vouchington Video")]
   public async Task SampleNewsFeedServiceReturnsMediaItemsForMediaScopes(
       NewsFeedScope scope,
       string expectedId,

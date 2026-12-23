@@ -66,7 +66,7 @@ public sealed class NativeDeepLinkManifestTests
     Assert.Contains("<key>NSAllowsLocalNetworking</key>", macPlist, StringComparison.Ordinal);
     Assert.Contains("<true />", macPlist, StringComparison.Ordinal);
     Assert.Contains("<key>NSLocalNetworkUsageDescription</key>", macPlist, StringComparison.Ordinal);
-    Assert.Contains("<string>Voucha connects to language models on your local network.</string>", macPlist, StringComparison.Ordinal);
+    Assert.Contains("<string>Vouchington connects to language models on your local network.</string>", macPlist, StringComparison.Ordinal);
     Assert.Equal("10.0.17763.0", windowsManifest.Descendants(foundation + "TargetDeviceFamily").Single().Attribute("MinVersion")?.Value);
     Assert.Contains(windowsManifest.Descendants(rescap + "Capability"), capability => capability.Attribute("Name")?.Value == "systemAIModels");
   }
@@ -83,10 +83,10 @@ public sealed class NativeDeepLinkManifestTests
   }
 
   [Theory]
-  [InlineData("en", "Voucha connects to language models on your local network.")]
-  [InlineData("es", "Voucha se conecta a modelos de lenguaje en tu red local.")]
-  [InlineData("fr", "Voucha se connecte à des modèles de langage sur votre réseau local.")]
-  [InlineData("pt", "Voucha conecta-se a modelos de linguagem na sua rede local.")]
+  [InlineData("en", "Vouchington connects to language models on your local network.")]
+  [InlineData("es", "Vouchington se conecta a modelos de lenguaje en tu red local.")]
+  [InlineData("fr", "Vouchington se connecte à des modèles de langage sur votre réseau local.")]
+  [InlineData("pt", "Vouchington conecta-se a modelos de linguagem na sua rede local.")]
   public void MacCatalystLocalNetworkPurposeIsLocalized(string locale, string description)
   {
     var project = File.ReadAllText(RepoPath("dotnet-clients", "src", "Voucha.Client.App", "Voucha.Client.App.csproj"));

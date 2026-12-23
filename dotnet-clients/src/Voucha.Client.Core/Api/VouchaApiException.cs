@@ -25,7 +25,7 @@ public sealed class VouchaApiException : HttpRequestException
   }
 
   public VouchaApiException(HttpStatusCode statusCode, string? responseBody, TimeSpan? retryAfter = null)
-      : base($"Voucha API request failed with HTTP {(int)statusCode}.", null, statusCode)
+      : base($"Vouchington API request failed with HTTP {(int)statusCode}.", null, statusCode)
   {
     ResponseBody = responseBody;
     RetryAfter = retryAfter;

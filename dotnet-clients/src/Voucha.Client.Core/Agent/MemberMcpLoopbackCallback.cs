@@ -101,7 +101,7 @@ public sealed class MemberMcpLoopbackCallback : IAsyncDisposable
         line[1].StartsWith(CallbackPath + "?", StringComparison.Ordinal);
     var callback = valid ? new Uri(RedirectUri, line[1]) : null;
     valid = callback is not null && IsExpectedCallback(callback, expectedState, expectedIssuerIdentifier);
-    var body = Encoding.UTF8.GetBytes(valid ? "You may return to Voucha." : "Invalid OAuth callback.");
+    var body = Encoding.UTF8.GetBytes(valid ? "You may return to Vouchington." : "Invalid OAuth callback.");
     var header = Encoding.ASCII.GetBytes(
         $"HTTP/1.1 {(valid ? "200 OK" : "400 Bad Request")}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
     await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);

@@ -173,7 +173,7 @@ public sealed class HouseholdInvitationsViewModelTests
   {
     var invitation = HouseholdInvitationsTestService.Invitation(username: null, inviter: "admin");
     var sent = new HouseholdInvitationRow(invitation, true, UiLocalization.English);
-    Assert.Equal("Invitation for A Voucha member", sent.LocalizedTitle);
+    Assert.Equal("Invitation for A Vouchington member", sent.LocalizedTitle);
     Assert.Equal("partner", sent.LocalizedRelationship);
     var received = new HouseholdInvitationRow(invitation, false, UiLocalization.English);
     Assert.True(received.IsReceived);

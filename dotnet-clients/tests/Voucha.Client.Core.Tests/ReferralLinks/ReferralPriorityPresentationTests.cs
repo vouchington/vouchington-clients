@@ -29,7 +29,7 @@ public sealed class ReferralPriorityPresentationTests
     var row = Assert.Single(model.Items);
     Assert.Equal(detail, row.Detail);
     Assert.Equal(official, row.HasOfficialBadge);
-    Assert.Equal(official ? "Official Voucha" : null, row.LocalizedOfficialBadge);
+    Assert.Equal(official ? "Official Vouchington" : null, row.LocalizedOfficialBadge);
     UiMessageKey? expectedBadgeKey = official
         ? UiMessageKey.ExtractedReferralLinksReferralLinkCardOfficialVouchaA2d311b4 : null;
     Assert.Equal(expectedBadgeKey, row.OfficialBadgeText?.Key);
@@ -66,7 +66,7 @@ public sealed class ReferralPriorityPresentationTests
     await model.LoadPrioritizedAsync("program", all: false, TestContext.Current.CancellationToken);
     var englishRows = model.Items;
     Assert.Equal("Everyone Else", englishRows[0].Detail);
-    Assert.Equal("Official Voucha", englishRows[0].LocalizedOfficialBadge);
+    Assert.Equal("Official Vouchington", englishRows[0].LocalizedOfficialBadge);
     Assert.Equal("Use our official links", englishRows[1].Detail);
 
     controller.ApplySavedLocale("fr");
@@ -74,7 +74,7 @@ public sealed class ReferralPriorityPresentationTests
     Assert.NotSame(englishRows, model.Items);
     Assert.Equal(["z", "a"], model.Items.Select(row => row.Id));
     Assert.Equal("Tous les Autres", model.Items[0].Detail);
-    Assert.Equal("Officiel Voucha", model.Items[0].LocalizedOfficialBadge);
+    Assert.Equal("Officiel Vouchington", model.Items[0].LocalizedOfficialBadge);
     Assert.Equal("Utilisez nos liens officiels", model.Items[1].Detail);
     Assert.Single(handler.Requests);
   }

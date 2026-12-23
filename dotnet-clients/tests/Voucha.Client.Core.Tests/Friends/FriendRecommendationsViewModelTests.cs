@@ -164,7 +164,7 @@ public sealed partial class FriendRecommendationsViewModelTests
     Assert.Equal("Hydrated Friend", hydrated.PrimaryLabel);
     Assert.Equal("via GitHub", hydrated.ProviderPresentation);
     Assert.Equal("Provider Friend", providerOnly.PrimaryLabel);
-    Assert.Equal("Voucha member", fallback.PrimaryLabel);
+    Assert.Equal("Vouchington member", fallback.PrimaryLabel);
     Assert.DoesNotContain("opaque", fallback.PrimaryLabel, StringComparison.Ordinal);
   }
 

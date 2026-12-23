@@ -48,7 +48,8 @@ targets:
       path: Info.plist
       properties:
         CFBundleVersion: '$(CURRENT_PROJECT_VERSION)'
-        CFBundleDisplayName: Voucha
+        CFBundleName: Vouchington
+        CFBundleDisplayName: Vouchington
         ITSAppUsesNonExemptEncryption: false
         VOUCHA_API_BASE_URL: '$(VOUCHA_API_BASE_URL)'
         VOUCHA_IMAGE_BASE_URL: '$(VOUCHA_IMAGE_BASE_URL)'
@@ -77,7 +78,7 @@ targets:
             localhost:
               NSExceptionAllowsInsecureHTTPLoads: true
               NSIncludesSubdomains: false
-        NSLocalNetworkUsageDescription: Voucha connects to language models on your local network.
+        NSLocalNetworkUsageDescription: Vouchington connects to language models on your local network.
         NSHumanReadableCopyright: Copyright © 2026 Voucha. All rights reserved.
     entitlements:
       path: Voucha.entitlements

@@ -60,7 +60,7 @@ public sealed class NativeSessionContractTests
     Assert.Empty(sessions.Results[0].McpConnections!);
     var connection = Assert.Single(sessions.Results[1].McpConnections!);
     Assert.Equal("attested", connection.AttestationStatus);
-    Assert.Equal("Voucha iOS", connection.ClientName);
+    Assert.Equal("Vouchington iOS", connection.ClientName);
 
     var grant = Assert.Single(Decode<OAuthGrantListResponse>("native.my.oauth-grants.paginated").Results);
     Assert.Null(grant.SessionId);

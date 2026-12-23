@@ -7,7 +7,7 @@ final class NotificationTextModerationTests: XCTestCase {
     func testFixedModerationKinds() throws {
         XCTAssertEqual(
             try Support.render("report_reviewed"),
-            RenderedNotification(title: "Your report was reviewed", body: "Thanks for helping keep Voucha safe.")
+            RenderedNotification(title: "Your report was reviewed", body: "Thanks for helping keep Vouchington safe.")
         )
         XCTAssertEqual(
             try Support.render("critical_moderation_alert"),
