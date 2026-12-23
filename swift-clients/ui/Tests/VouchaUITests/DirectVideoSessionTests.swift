@@ -1,3 +1,4 @@
+import AVFoundation
 @testable import VouchaDesignSystem
 import XCTest
 
@@ -18,6 +19,50 @@ final class DirectVideoSessionTests: XCTestCase {
         XCTAssertFalse(session.isPlaying)
     }
 
+    func testPlayAfterTheEndSeeksToTheStartOnce() {
+        let seeks = SeekCount()
+        let session = DirectVideoSession(
+            url: URL(fileURLWithPath: "/nonexistent/episode.mp4"),
+            seekToStart: { _ in seeks.value += 1 },
+            onFailure: {}
+        )
+        session.start()
+        session.togglePlayback()
+        session.togglePlayback()
+        XCTAssertEqual(seeks.value, 0)
+
+        postEnd(of: session.player.currentItem)
+        XCTAssertFalse(session.isPlaying)
+        session.togglePlayback()
+        XCTAssertTrue(session.isPlaying)
+        XCTAssertEqual(seeks.value, 1)
+
+        session.togglePlayback()
+        session.togglePlayback()
+        XCTAssertEqual(seeks.value, 1)
+        session.stop()
+    }
+
+    func testIgnoresTheEndOfAnyItemButItsOwnAndStopsObservingWhenStopped() {
+        let seeks = SeekCount()
+        let url = URL(fileURLWithPath: "/nonexistent/episode.mp4")
+        let session = DirectVideoSession(url: url, seekToStart: { _ in seeks.value += 1 }, onFailure: {})
+        session.start()
+
+        postEnd(of: AVPlayerItem(url: url))
+        XCTAssertTrue(session.isPlaying)
+
+        let stoppedItem = session.player.currentItem
+        session.stop()
+        postEnd(of: stoppedItem)
+        session.togglePlayback()
+        XCTAssertEqual(seeks.value, 0)
+    }
+
+    private func postEnd(of item: AVPlayerItem?) {
+        NotificationCenter.default.post(name: .AVPlayerItemDidPlayToEndTime, object: item)
+    }
+
     func testLoadsNothingUntilStartedAndReportsAnUnplayableFile() async {
         let failed = expectation(description: "playback failure")
         failed.assertForOverFulfill = false
@@ -31,4 +76,9 @@ final class DirectVideoSessionTests: XCTestCase {
         session.stop()
         XCTAssertNil(session.player.currentItem)
     }
+}
+
+@MainActor
+private final class SeekCount {
+    var value = 0
 }

@@ -25,11 +25,15 @@ public sealed partial class CommunityDetailPage
         if (preview.Provider is { } provider) content.Add(new Label { Text = provider, FontSize = 12 });
         if (preview.Title is { } previewTitle) content.Add(new Label { Text = previewTitle, FontAttributes = FontAttributes.Bold });
         if (preview.Description is { } description) content.Add(new Label { Text = description, FontSize = 12 });
-        if (preview.Playback is { } playback)
+        if (preview.CanPlay)
         {
           var play = new Button { Text = UiCopy.Localize(UiMessageKey.NativeDotnetMediaPlaybackPlay) };
           play.SetBinding(IsVisibleProperty, new Binding(nameof(preview.CanPlay), source: preview));
-          play.Clicked += async (_, _) => await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+          // Read at the tap: the media may have failed since this row was drawn.
+          play.Clicked += async (_, _) =>
+          {
+            if (preview.Playback is { } playback) await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+          };
           content.Add(play);
         }
         if (preview.SourceUrl is { } sourceUrl)
