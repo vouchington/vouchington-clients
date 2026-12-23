@@ -11,7 +11,7 @@ public sealed class NativeOAuthAuthorizationDisconnectCodeTests
 {
   [Theory]
   [InlineData("LAST_SIGN_IN_METHOD_REMOVAL_FORBIDDEN", false)]
-  [InlineData("ADMINISTRATOR_MFA_REQUIRED", false)]
+  [InlineData("STAFF_MFA_REQUIRED", false)]
   [InlineData("UNKNOWN_CODE", true)]
   public async Task DisconnectFailureUsesLocalizedCopyOnlyForKnownCodes(string code, bool generic)
   {

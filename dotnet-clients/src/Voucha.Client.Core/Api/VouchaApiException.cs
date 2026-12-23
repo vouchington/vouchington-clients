@@ -47,7 +47,7 @@ public sealed class VouchaApiException : HttpRequestException
 
   public bool IsLastSignInMethodRemovalForbidden => HasCode("LAST_SIGN_IN_METHOD_REMOVAL_FORBIDDEN");
 
-  public bool IsAdministratorMfaRequired => HasCode("ADMINISTRATOR_MFA_REQUIRED");
+  public bool IsStaffMfaRequired => HasCode("STAFF_MFA_REQUIRED");
 
   private bool HasCode(string code) => string.Equals(ErrorCode, code, StringComparison.Ordinal);
 
