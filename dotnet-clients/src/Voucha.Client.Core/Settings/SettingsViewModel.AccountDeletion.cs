@@ -1,5 +1,6 @@
 #pragma warning disable CA1031
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Settings;
@@ -33,7 +34,7 @@ public sealed partial class SettingsViewModel
     long? BindSession()
     {
       // A confirmation can outlast the account: check again, as late as possible before sending.
-      if (!IsSameAccount()) throw new OperationCanceledException();
+      if (!IsSameAccount()) throw new AccountChangeNotSentException();
       mayHaveBeenSent = true;
       return epoch;
     }
@@ -57,15 +58,17 @@ public sealed partial class SettingsViewModel
       }
       return false;
     }
-    // Only a cancelled confirmation or an account change before sending ends without an error.
-    catch (OperationCanceledException ex) when (!mayHaveBeenSent && ex.InnerException is not TimeoutException)
+    // Only a cancelled confirmation or an account change before sending ends without an error. Any other
+    // cancellation may follow the server deleting the account.
+    catch (AccountChangeNotSentException)
     {
       return false;
     }
     catch (Exception ex)
     {
-      if (ownerInvalidationGeneration == Volatile.Read(ref apiKeyOwnerInvalidationGeneration))
-        ErrorMessage = ex.Message;
+      // The account may already be deleted, so a lost session does not hide the failure.
+      if (ownerInvalidationGeneration == Volatile.Read(ref apiKeyOwnerInvalidationGeneration) ||
+          (mayHaveBeenSent && currentUserIdOrSlug is null)) ErrorMessage = ex.Message;
       return false;
     }
     finally

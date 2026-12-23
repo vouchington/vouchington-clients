@@ -11,9 +11,13 @@ extension SettingsViewModel {
         context: ApiKeyRotationContext,
         client: APIClient
     ) async {
+        apiKeyRotationOwnerState.listVersion += 1
+        // A reload that started before this point can no longer apply its list; one that starts later
+        // is newer than this read.
+        let loadGeneration = settingsLoadGeneration
         do {
             let page: SettingsListResponse<ApiKey> = try await client.send(.myApiKeys())
-            guard context.loadGeneration == settingsLoadGeneration,
+            guard loadGeneration == settingsLoadGeneration,
                   context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration,
                   context.ownerId == identity?.id else { return }
             replaceApiKeyPage(page)
@@ -25,7 +29,7 @@ extension SettingsViewModel {
                 return
             }
             guard !Task.isCancelled,
-                  context.loadGeneration == settingsLoadGeneration,
+                  loadGeneration == settingsLoadGeneration,
                   context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration,
                   context.ownerId == identity?.id else { return }
             apiKeyPagination.invalidateRequestsPreservingPage()
@@ -47,9 +51,11 @@ extension SettingsViewModel {
               context.ownerId == identity?.id,
               let client else { return }
         statusMessage = apiKeyRotationFailureMessage(error)
+        apiKeyRotationOwnerState.listVersion += 1
+        let loadGeneration = settingsLoadGeneration
         do {
             let page: SettingsListResponse<ApiKey> = try await client.send(.myApiKeys())
-            guard context.loadGeneration == settingsLoadGeneration,
+            guard loadGeneration == settingsLoadGeneration,
                   context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration,
                   context.ownerId == identity?.id else { return }
             replaceApiKeyPage(page)

@@ -112,6 +112,24 @@ final class SettingsViewModelAccountDeletionTests: NativeRouteSurfaceViewModelTe
         XCTAssertEqual(logout.count, 0)
     }
 
+    func testFailureAfterTheRequestLeftIsShownEvenWhenAReloadFindsTheSessionGone() async throws {
+        let (model, logout) = try await makeReadyModel()
+        CannedFeedURLProtocol.requestHandlers["DELETE \(deletionPath)"] = (Data("{}".utf8), 500)
+        CannedFeedURLProtocol.suspendResponse(path: deletionPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: deletionPath) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: deletionPath, method: "DELETE")
+        let running = await startConfirmed(model) { await model.deleteAccount() }
+        _ = try await barrier.wait()
+        CannedFeedURLProtocol.requestHandlers["GET /api/v1/my/identity"] = (Data("{}".utf8), 401)
+        await model.load()
+        CannedFeedURLProtocol.releaseResponse(path: deletionPath)
+        await running.value
+
+        XCTAssertNil(model.identity)
+        XCTAssertNotNil(model.statusMessage)
+        XCTAssertEqual(logout.count, 0)
+    }
+
     func testCredentialChangeDuringConfirmationSendsNothing() async throws {
         let (model, logout) = try await makeReadyModel()
         let client = try XCTUnwrap(model.client)

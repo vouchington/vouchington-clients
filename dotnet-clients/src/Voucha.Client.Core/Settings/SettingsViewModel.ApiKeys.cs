@@ -38,6 +38,8 @@ public sealed partial class SettingsViewModel
         InvalidateApiKeyOwnerIdentityIfCurrent(ownerInvalidationGeneration);
       else if (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
                IsCurrentApiKeySecretOperation(secretOperation)) ErrorMessage = ex.Message;
+      if (ex is OperationCanceledException)
+        await RefreshApiKeysAfterUnknownResultAsync(ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
     }
     finally
     {
@@ -143,6 +145,8 @@ public sealed partial class SettingsViewModel
       }
       if (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
           IsCurrentApiKeySecretOperation(secretOperation)) ErrorMessage = ex.Message;
+      if (ex is OperationCanceledException)
+        await RefreshApiKeysAfterUnknownResultAsync(ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
     }
     finally
     {

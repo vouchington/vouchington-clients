@@ -124,6 +124,23 @@ public sealed partial class SettingsViewModelActionsTests
     Assert.Equal("timed out", harness.Model.ErrorMessage);
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task CancellationAfterTheApiKeyRequestIsSentShowsAnErrorAndReadsTheListAgain(bool rotate)
+  {
+    using var harness = await ApiKeyConfirmationHarness.CreateAsync();
+    harness.Handler.CancelResponses = true;
+    var listReads = harness.Service.FetchApiKeysCount;
+
+    await harness.IssueAsync(rotate);
+
+    Assert.Single(harness.Handler.Proofs);
+    Assert.NotNull(harness.Model.ErrorMessage);
+    Assert.Equal(listReads + 1, harness.Service.FetchApiKeysCount);
+    Assert.Null(harness.Model.ApiKeySecret);
+  }
+
   private sealed class ApiKeyConfirmationHarness : IDisposable
   {
     private readonly HttpClient http;
@@ -132,7 +149,7 @@ public sealed partial class SettingsViewModelActionsTests
     {
       http = new HttpClient(Handler) { BaseAddress = new Uri("https://api.test") };
       var api = new ApiSettingsService(new VouchaApiClient(http, Confirmation));
-      var service = new RecordingSettingsService();
+      var service = Service;
       service.CreateApiKeyOverride = () => api.CreateApiKeyAsync(service.LastCreatedApiKeyLabel!,
           service.LastCreatedApiKeyType!, service.LastCreatedApiKeyPermissions!,
           service.LastCreatedApiKeyLifetimeDays);
@@ -140,6 +157,7 @@ public sealed partial class SettingsViewModelActionsTests
       Model = new SettingsViewModel(service);
     }
 
+    public RecordingSettingsService Service { get; } = new();
     public ApiKeyIssueHandler Handler { get; } = new();
     public ApiKeyIssueConfirmation Confirmation { get; } = new();
     public SettingsViewModel Model { get; }
@@ -187,6 +205,7 @@ public sealed partial class SettingsViewModelActionsTests
   private sealed class ApiKeyIssueHandler : HttpMessageHandler
   {
     public int Refusals { get; set; }
+    public bool CancelResponses { get; set; }
     public List<string> Proofs { get; } = [];
     public List<string> Choices { get; } = [];
 
@@ -198,6 +217,8 @@ public sealed partial class SettingsViewModelActionsTests
       var proof = json.RootElement.GetProperty("re_auth_token").GetString()!;
       Proofs.Add(proof);
       Choices.Add(request.RequestUri!.AbsolutePath + body.Replace(proof, string.Empty, StringComparison.Ordinal));
+      // The server has the request; only its answer is lost.
+      if (CancelResponses) throw new TaskCanceledException();
       var refused = Refusals-- > 0;
       var issued = new ApiKeyCreationResponse(
           new ApiKey("issued", "user-1", "voucha_mcp", "mcp", "Reader", ["mcp.user:write"],

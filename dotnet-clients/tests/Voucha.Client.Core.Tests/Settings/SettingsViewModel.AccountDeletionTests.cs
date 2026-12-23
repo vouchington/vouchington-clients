@@ -144,11 +144,22 @@ public sealed partial class SettingsViewModelActionsTests
     Assert.Null(harness.Model.ErrorMessage);
   }
 
-  [Fact]
-  public async Task ACancellationAfterTheRequestLeftIsShownAsAnError()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ACancellationAfterTheRequestLeftIsShownAsAnError(bool reloadFindsTheSessionGone)
   {
     using var harness = await AccountDeletionHarness.CreateAsync();
-    harness.Handler.OnRequest = () => throw new OperationCanceledException("interrupted");
+    harness.Handler.OnRequest = async () =>
+    {
+      if (reloadFindsTheSessionGone)
+      {
+        harness.Service.FetchMyIdentityOverride = _ =>
+            Task.FromException<MyIdentityResponse>(new VouchaApiException(HttpStatusCode.Unauthorized, null));
+        await harness.Model.LoadAsync(TestContext.Current.CancellationToken);
+      }
+      throw new OperationCanceledException("interrupted");
+    };
 
     Assert.False(await harness.DeleteAsync());
 

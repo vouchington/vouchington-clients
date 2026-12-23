@@ -152,6 +152,67 @@ final class SettingsViewModelApiKeyConfirmationTests: NativeRouteSurfaceViewMode
         }
     }
 
+    func testReloadStartedBeforeARotationCannotRestoreTheOldList() async throws {
+        let listPath = "/api/v1/my/api-keys"
+        let model = try await makeReadyModel()
+        let oldIds = model.apiKeys.map(\.id)
+        stubIssue(.rotate)
+        let confirmation = try XCTUnwrap(model.freshConfirmation)
+        let rotation = Task { await Action.rotate.perform(model) }
+        await waitForAccountConfirmationState { confirmation.isPresented && confirmation.methods != nil }
+        CannedFeedURLProtocol.suspendResponse(path: listPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: listPath) }
+        let reload = Task { await model.load() }
+        let reloadRead = await CannedFeedURLProtocol.waitForSuspendedResponse(path: listPath)
+        XCTAssertTrue(reloadRead)
+        // The refresh after the rotation fails, so the screen keeps the key it was just given.
+        CannedFeedURLProtocol.handlers[listPath] = (Data("{}".utf8), 400)
+
+        await confirmPendingAccountChange(model)
+        let refreshRead = await CannedFeedURLProtocol.waitForSuspendedResponse(path: listPath, minimumCount: 2)
+        XCTAssertTrue(refreshRead)
+        CannedFeedURLProtocol.releaseNewestResponse(path: listPath)
+        await rotation.value
+        let rotatedIds = model.apiKeys.map(\.id)
+        CannedFeedURLProtocol.releaseResponse(path: listPath)
+        await reload.value
+
+        XCTAssertNotEqual(rotatedIds, oldIds)
+        XCTAssertEqual(model.apiKeys.map(\.id), rotatedIds)
+    }
+
+    func testRefusedProofLeavesANewerReloadLoading() async throws {
+        let createPath = "/api/v1/my/api-keys"
+        let identityPath = "/api/v1/my/identity"
+        let model = try await makeReadyModel()
+        CannedFeedURLProtocol.requestHandlers["POST \(createPath)"] = (
+            Data(#"{"code":"MFA_REAUTH_REQUIRED"}"#.utf8), 403
+        )
+        CannedFeedURLProtocol.suspendResponse(path: createPath)
+        CannedFeedURLProtocol.suspendResponse(path: identityPath)
+        defer {
+            CannedFeedURLProtocol.releaseResponse(path: createPath)
+            CannedFeedURLProtocol.releaseResponse(path: identityPath)
+        }
+        let confirmation = try XCTUnwrap(model.freshConfirmation)
+        let creation = await startConfirmed(model) { await model.createApiKey() }
+        let sent = await CannedFeedURLProtocol.waitForSuspendedResponse(path: createPath)
+        XCTAssertTrue(sent)
+        let reload = Task { await model.load() }
+        let reloading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: identityPath)
+        XCTAssertTrue(reloading)
+
+        CannedFeedURLProtocol.releaseResponse(path: createPath)
+        await waitForAccountConfirmationState { confirmation.isPresented }
+        XCTAssertTrue(model.isLoading)
+        confirmation.cancel()
+        await creation.value
+        XCTAssertTrue(model.isLoading)
+
+        CannedFeedURLProtocol.releaseResponse(path: identityPath)
+        await reload.value
+    }
+
     private func isListRead(_ request: CannedFeedURLProtocol.CapturedRequest) -> Bool {
         request.method == "GET" && request.url.path == "/api/v1/my/api-keys"
     }

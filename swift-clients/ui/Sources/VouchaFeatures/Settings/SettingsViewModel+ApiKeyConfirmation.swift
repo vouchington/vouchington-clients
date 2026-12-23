@@ -24,18 +24,21 @@ public extension SettingsViewModel {
         let permissions = apiKeyScopeSelection.permissions
         let lifetime: ApiKeyLifetimeChoice = apiKeyLifetimeDays.map { .days($0) } ?? .unlimited
         statusMessage = nil
+        // Set while this attempt is the one that put the screen into its loading state.
+        var ownedLoading: Int?
         do {
             let response = try await sendWithFreshApiKeyProof(
                 client: client,
                 isCurrent: { isCurrentApiKeyOperation(invalidationGeneration, secretOperationGeneration) },
                 endpoint: { proof in
+                    ownedLoading = isLoading ? nil : settingsLoadGeneration
                     state = .loading
                     return .createMyApiKey(
                         label: label, type: type, permissions: permissions, lifetime: lifetime, reAuthToken: proof
                     )
                 },
                 onRefused: {
-                    if activeMainSettingsLoadGeneration != settingsLoadGeneration { state = .loaded }
+                    if ownedLoading == settingsLoadGeneration { state = .loaded }
                 }
             )
             guard let response else { return }

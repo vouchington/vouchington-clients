@@ -38,7 +38,8 @@ public extension SettingsViewModel {
             state = .loaded
         } catch {
             // Anything after the request left may mean the server acted on it, so it is shown.
-            guard attempt.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
+            // The account may already be deleted, so a lost session does not hide the failure.
+            guard isStillSameAccount(attempt) || (attempt.mayHaveBeenSent && identity == nil) else { return }
             presentMutationFailure(error)
         }
     }
