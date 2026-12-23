@@ -46,11 +46,12 @@ struct CommunityDetailActionPanel: View {
             }
 
             if isSignedIn, viewModel.canModerateCommunity, viewModel.selectedTab == .moderation {
-                CommunityAutomodWorkspaceView(
-                    viewModel: CommunityAutomodWorkspaceViewModel(
+                CommunityApprovalQueueView(
+                    viewModel: CommunityApprovalQueueViewModel(
                         client: viewModel.client, slug: viewModel.slug,
                         canModerate: true
                     ),
+                    reviewRevision: viewModel.postReviewRevision,
                     onNavigate: onNavigate
                 )
                 .id(viewModel.slug)

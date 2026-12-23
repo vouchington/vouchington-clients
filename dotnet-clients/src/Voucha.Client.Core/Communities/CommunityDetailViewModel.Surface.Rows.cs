@@ -57,7 +57,6 @@ public sealed partial class CommunityDetailViewModel
           await Task.WhenAll(
               statsTask,
               LoadModerationQueueAsync(cancellationToken),
-              LoadAutomodFlagsAsync(cancellationToken),
               LoadPendingReportsAsync(cancellationToken)).ConfigureAwait(true);
         }
         catch (HttpRequestException) when (!IsCurrentModeratorStatsContext(requestCommunity, requestRevision))

@@ -115,7 +115,7 @@ public sealed class CommunityApplicationReviewRowTests
   private static T Find<T>(Element root, string id) where T : Element =>
       Assert.Single(root.GetVisualTreeDescendants().OfType<T>(), item => item.AutomationId == id);
 
-  public class ApplicationService : CommunityModerationPageAutomodNavigationTests.CommunityServiceProxy
+  public class ApplicationService : CommunityServiceProxy
   {
     public TaskCompletionSource<(string Community, string Application, UpdateCommunityPostReviewRequest Request)> Reviewed { get; } = new();
     protected override object? Invoke(MethodInfo? method, object?[]? args)

@@ -90,10 +90,19 @@ public enum CommunityAutomodActionSourceType: String, Codable, Sendable {
     case communityPrompt = "community_prompt"
 }
 
-public enum CommunityAutomodActionCurrentState: String, Codable, Sendable {
-    case rejected
-    case inReview = "in_review"
-    case unpublished
+/// The server may add states, so an unrecognized raw value must decode and stay readable.
+public struct CommunityAutomodActionCurrentState: RawRepresentable, Codable, Hashable, Sendable {
+    public let rawValue: String
+
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public static let rejected = Self(rawValue: "rejected")
+    public static let inReview = Self(rawValue: "in_review")
+    public static let unpublished = Self(rawValue: "unpublished")
+    /// The post waits in the approval queue, and its recent action takes a label only.
+    public static let held = Self(rawValue: "held")
 }
 
 public enum CommunityAutomodTrainingLabel: String, Codable, Sendable {

@@ -12,7 +12,7 @@ public sealed class CommunityRuleActionViewTests
 {
   [Theory]
   [InlineData("record_only")]
-  [InlineData("review_queue")]
+  [InlineData("hold")]
   [InlineData("unpublish")]
   public void SelectsTheRuleActionAndDescribesIt(string action)
   {
@@ -34,10 +34,10 @@ public sealed class CommunityRuleActionViewTests
     ConfigureResources();
     var view = new CommunityRuleActionView("rule-action");
 
-    view.Show("hold");
+    view.Show("quarantine");
 
     var picker = Assert.Single(view.Children.OfType<Picker>());
-    Assert.Equal(["Record only", "Send to review queue", "Unpublish", "hold"], picker.ItemsSource.Cast<string>());
+    Assert.Equal(["Record only", "Hold", "Unpublish", "quarantine"], picker.ItemsSource.Cast<string>());
     Assert.Equal(3, picker.SelectedIndex);
     Assert.Null(view.SelectedAction);
     picker.SelectedIndex = 2;
@@ -83,11 +83,11 @@ public sealed class CommunityRuleActionViewTests
     Assert.Single(view.Children.OfType<Picker>()).SelectedIndex = 1;
     view.ShowRule("prompt-1", "unpublish");
 
-    Assert.Equal("review_queue", view.PickedAction);
-    Assert.Equal("review_queue", view.SelectedAction);
-    view.ShowRule("prompt-1", "review_queue");
+    Assert.Equal("hold", view.PickedAction);
+    Assert.Equal("hold", view.SelectedAction);
+    view.ShowRule("prompt-1", "hold");
     Assert.Null(view.PickedAction);
-    Assert.Equal("review_queue", view.SelectedAction);
+    Assert.Equal("hold", view.SelectedAction);
   }
 
   private static void ConfigureResources()

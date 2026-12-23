@@ -7,16 +7,17 @@ extension CommunityDetailViewModel {
     func approvePendingPost(postId: String) async {
         let postId = postId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !postId.isEmpty else { return }
-        await perform(
+        let approved = await perform(
             .approveCommunityPostReview(idOrSlug: slug, postId: postId),
             success: UiMessage(.nativeSwiftCommunityStatusApprovedPost)
         )
+        if approved { postReviewRevision += 1 }
     }
 
     func rejectPendingPost(postId: String, reason: String) async {
         let postId = postId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !postId.isEmpty else { return }
-        await perform(
+        let rejected = await perform(
             .rejectCommunityPostReview(
                 idOrSlug: slug,
                 postId: postId,
@@ -24,6 +25,7 @@ extension CommunityDetailViewModel {
             ),
             success: UiMessage(.nativeSwiftCommunityStatusRejectedPost)
         )
+        if rejected { postReviewRevision += 1 }
     }
 
     func unpublishPendingPost(postId: String) async {

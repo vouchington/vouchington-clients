@@ -20,6 +20,27 @@ extension CommunityDetailViewModel {
         await loadCommunityAutomodPage(limit: limit)
     }
 
+    func awaitsHoldLabel(sourceKey: String) -> Bool {
+        automodPagination.items.contains { $0.id == sourceKey && $0.awaitsHoldLabel }
+    }
+
+    /// A held post takes a label only. The post itself is approved or rejected in the post queue.
+    func labelHeldAutomodAction(sourceKey: String, outcome: CommunityAutomodFeedbackOutcome) async {
+        guard state != .loading, awaitsHoldLabel(sourceKey: sourceKey) else { return }
+        let labelled = await perform(
+            .recordCommunityAutomodFeedback(
+                idOrSlug: slug,
+                sourceKey: sourceKey,
+                outcome: outcome,
+                action: .labelOnly
+            ),
+            success: UiMessage(.nativeSwiftCommunityStatusRecordedAutomodFeedback)
+        )
+        guard labelled else { return }
+        await loadCommunityAutomodRecentActions()
+        statusMessage = UiMessage(.nativeSwiftCommunityStatusRecordedAutomodFeedback)
+    }
+
     private func loadCommunityAutomodPage(limit: Int) async {
         guard let client, let request = automodPagination.beginNextPage() else { return }
         do {
@@ -27,7 +48,11 @@ extension CommunityDetailViewModel {
                 .communityAutomodRecentActions(idOrSlug: slug, after: request.cursor, limit: limit)
             )
             let rows = response.automodActions.map { action in
-                CommunityForwardRow(id: action.sourceKey, row: automodRow(action))
+                CommunityForwardRow(
+                    id: action.sourceKey,
+                    row: automodRow(action),
+                    awaitsHoldLabel: action.currentState == .held && action.feedbackLabel == nil
+                )
             }
             guard automodPagination.complete(
                 request,
@@ -45,11 +70,12 @@ extension CommunityDetailViewModel {
 
     private func automodRow(_ action: CommunityAutomodAction) -> NativeRouteDestinationRow {
         NativeRouteDestinationRow(
+            id: action.sourceKey,
             icon: action.isFlagged ? "exclamationmark.triangle" : "checkmark.shield",
             title: .verbatim(action.authoredTitle ?? action.title),
             detail: .joined(([
                 action.automodAction?.nativeTitle,
-                .message(action.currentState.titleKey),
+                action.currentState.nativeTitle,
                 action.confidenceScore.map {
                     .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": $0])
                 }

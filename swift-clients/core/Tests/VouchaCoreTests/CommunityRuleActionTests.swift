@@ -67,9 +67,9 @@ final class CommunityRuleActionTests: XCTestCase {
     }
 
     func testUnknownActionDecodesKeepsItsRawValueAndIsNeverSentBack() throws {
-        let rule = try rule(action: "hold", canEditText: true)
+        let rule = try rule(action: "quarantine", canEditText: true)
 
-        XCTAssertEqual(rule.automodAction.rawValue, "hold")
+        XCTAssertEqual(rule.automodAction.rawValue, "quarantine")
         XCTAssertFalse(rule.automodAction.isSelectable)
         XCTAssertNil(rule.edit(text: "New text", action: rule.automodAction)?.automodAction)
         XCTAssertNil(rule.edit(text: rule.prompt, action: CommunityAutomodActionSetting(rawValue: "approve")))
@@ -77,6 +77,25 @@ final class CommunityRuleActionTests: XCTestCase {
             idOrSlug: "builders", prompt: "Be kind", automodAction: rule.automodAction
         )
         XCTAssertEqual(try json(create), ["prompt": "Be kind"])
+    }
+
+    func testChoosingHoldSendsHold() throws {
+        let rule = try rule(action: "record_only", canEditText: false)
+
+        let edit = try XCTUnwrap(rule.edit(text: rule.prompt, action: .hold))
+        let endpoint = Endpoint.updateCommunityAgentPrompt(idOrSlug: "builders", promptId: rule.id, edit: edit)
+
+        XCTAssertEqual(try json(endpoint), ["automod_action": "hold"])
+        XCTAssertTrue(CommunityAutomodActionSetting.selectable.contains(.hold))
+    }
+
+    func testRecentActionStateKeepsAnUnknownRawValue() throws {
+        let decoder = makeVouchaDecoder()
+        let states = try decoder.decode(
+            [CommunityAutomodActionCurrentState].self, from: Data(#"["held","quarantined"]"#.utf8)
+        )
+
+        XCTAssertEqual(states, [.held, .init(rawValue: "quarantined")])
     }
 
     private func rule(action: String, canEditText: Bool) throws -> CommunityAgentPrompt {

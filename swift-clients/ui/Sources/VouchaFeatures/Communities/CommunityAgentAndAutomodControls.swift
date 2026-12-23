@@ -113,28 +113,33 @@ extension CommunityAgentAndAutomodControls {
                     actionButton(.nativeSwiftCommunityActionsLoadRecent, systemImage: "clock.arrow.circlepath") {
                         Task { await viewModel.loadCommunityAutomodRecentActions() }
                     }
-                    actionButton(.nativeSwiftCommunityActionsFalsePositive, systemImage: "hand.thumbsdown") {
-                        Task {
-                            await viewModel.recordCommunityAutomodFeedback(
-                                sourceKey: feedbackSourceKey,
-                                outcome: .falsePositive,
-                                action: .reinstate,
-                                reasonCode: feedbackReasonCode,
-                                note: feedbackNote
-                            )
+                    Group {
+                        actionButton(.nativeSwiftCommunityActionsFalsePositive, systemImage: "hand.thumbsdown") {
+                            Task {
+                                await viewModel.recordCommunityAutomodFeedback(
+                                    sourceKey: feedbackSourceKey,
+                                    outcome: .falsePositive,
+                                    action: .reinstate,
+                                    reasonCode: feedbackReasonCode,
+                                    note: feedbackNote
+                                )
+                            }
+                        }
+                        actionButton(.nativeSwiftCommunityActionsTruePositive, systemImage: "hand.thumbsup") {
+                            Task {
+                                await viewModel.recordCommunityAutomodFeedback(
+                                    sourceKey: feedbackSourceKey,
+                                    outcome: .truePositive,
+                                    action: .keepRemoved,
+                                    reasonCode: feedbackReasonCode,
+                                    note: feedbackNote
+                                )
+                            }
                         }
                     }
-                    actionButton(.nativeSwiftCommunityActionsTruePositive, systemImage: "hand.thumbsup") {
-                        Task {
-                            await viewModel.recordCommunityAutomodFeedback(
-                                sourceKey: feedbackSourceKey,
-                                outcome: .truePositive,
-                                action: .keepRemoved,
-                                reasonCode: feedbackReasonCode,
-                                note: feedbackNote
-                            )
-                        }
-                    }
+                    .disabled(viewModel.awaitsHoldLabel(
+                        sourceKey: feedbackSourceKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                    ))
                 }
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesSimulationPromptId, locale: nativeUiLocale),

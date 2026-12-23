@@ -67,7 +67,6 @@ public abstract partial class CommunitySectionPage : ContentPage
     };
     paginationControl.LoadNextPageRequested += OnLoadNextPageRequested;
     InitializePendingReportsPagination();
-    InitializeAutomodFlags();
     rowsView.RemainingItemsThreshold = 2;
     rowsView.RemainingItemsThresholdReached += (_, _) =>
     {
@@ -99,7 +98,6 @@ public abstract partial class CommunitySectionPage : ContentPage
           transparencyRangeSelector,
           errorLabel,
           pendingReportsPanel,
-          automodFlagsView,
           modmailHeaderPanel,
           restrictionStatusPanel,
           rowsView,
@@ -149,7 +147,6 @@ public abstract partial class CommunitySectionPage : ContentPage
   private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
   {
     if (AffectsPendingReports(e.PropertyName)) RenderPendingReports();
-    if (AffectsAutomodFlags(e.PropertyName)) RenderAutomodFlags();
     if (AffectsRenderedSurface(e.PropertyName))
     {
       Render();
@@ -185,7 +182,6 @@ public abstract partial class CommunitySectionPage : ContentPage
     rowsView.ItemsSource = section == CommunityDetailSurfaceSection.Applications ? viewModel.ApplicationRows : Rows();
     RenderModmailHeader();
     RenderPendingReports();
-    RenderAutomodFlags();
     ConfigurePaginationControl();
     loadMoreButton.IsVisible = viewModel.HasMoreCommunityList &&
         !viewModel.CanAutomaticallyLoadCommunityList;

@@ -262,12 +262,17 @@ internal sealed partial class ScriptedCommunitiesService
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
+  public List<(string SourceKey, CommunityAutomodFeedbackRequest Request)> AutomodFeedbackRequests { get; } = [];
+
   public Task<CommunityAutomodFeedbackResponse> RecordAutomodFeedbackAsync(
       string idOrSlug,
       string sourceKey,
       CommunityAutomodFeedbackRequest request,
-      CancellationToken cancellationToken = default) =>
-      throw new NotSupportedException();
+      CancellationToken cancellationToken = default)
+  {
+    AutomodFeedbackRequests.Add((sourceKey, request));
+    return Task.FromResult(new CommunityAutomodFeedbackResponse(false));
+  }
 
   public Func<Task>? MemberRoleUpdateHandler { get; set; }
 
