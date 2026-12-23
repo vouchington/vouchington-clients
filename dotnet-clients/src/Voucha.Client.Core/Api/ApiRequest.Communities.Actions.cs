@@ -14,15 +14,18 @@ public sealed record UpdateCommunityPostReviewRequest(
 /// <summary>
 /// A community post review. The server requires <c>reason_code</c> from platform staff, and keeps their
 /// <c>private_note</c> instead of <c>reason</c>. It ignores both new fields from a community moderator
-/// who is not staff, so every review sends them.
+/// who is not staff, so every review sends them. An approval also sends the <c>review_version</c> that
+/// came with the post the moderator read.
 /// </summary>
 public sealed record ReviewCommunityPostRequest(
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("reason_code")] string ReasonCode,
     [property: JsonPropertyName("reason")] string? Reason = null,
-    [property: JsonPropertyName("private_note")] string? PrivateNote = null)
+    [property: JsonPropertyName("private_note")] string? PrivateNote = null,
+    [property: JsonPropertyName("review_version")] string? ReviewVersion = null)
 {
-  public static ReviewCommunityPostRequest Approve() => new("approved", "staff_approved");
+  public static ReviewCommunityPostRequest Approve(string reviewVersion) =>
+      new("approved", "staff_approved", ReviewVersion: reviewVersion);
 
   public static ReviewCommunityPostRequest Reject(string? reason)
   {

@@ -16,6 +16,10 @@ final class CommunityApprovalQueueViewModel {
     var rejectionDrafts: [String: String] = [:]
     var reviewingPostIds: Set<String> = []
     var reviewErrors: [String: UiMessage] = [:]
+    /// Says why a review was refused when its post is no longer in the list.
+    var reviewNotice: CommunityApprovalReviewNotice?
+    /// Keyed by post ID.
+    var destinations: [String: CommunityApprovalDestination] = [:]
     /// Changes when access is lost, so a review that answers afterwards is ignored.
     var reviewGeneration = 0
     let client: APIClient?
@@ -45,11 +49,21 @@ final class CommunityApprovalQueueViewModel {
                 denyAccess()
                 return
             }
-            if replacing { pagination.replaceItems([]) }
+            let entries = response.entries
+                .filter { $0.queueSource == CommunityModerationQueueSource.communityReview.rawValue }
+            let found = try await loadDestinations(client: client, for: entries)
+            guard pagination.isCurrent(request), !Task.isCancelled else {
+                pagination.cancel(request)
+                return
+            }
+            if replacing {
+                pagination.replaceItems([])
+                destinations = [:]
+            }
+            destinations.merge(found) { _, new in new }
             pagination.complete(
                 request,
-                items: response.entries
-                    .filter { $0.queueSource == CommunityModerationQueueSource.communityReview.rawValue },
+                items: entries,
                 endCursor: response.pageInfo.endCursor,
                 hasNextPage: response.pageInfo.hasNextPage
             )
@@ -81,6 +95,8 @@ final class CommunityApprovalQueueViewModel {
         reviewingPostIds = []
         rejectionDrafts = [:]
         reviewErrors = [:]
+        reviewNotice = nil
+        destinations = [:]
     }
 
     private func isAuthorizationFailure(_ error: Error) -> Bool {

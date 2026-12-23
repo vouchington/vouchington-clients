@@ -42,7 +42,9 @@ public sealed record CommunityModerationQueueEntry(
     [property: JsonPropertyName("reporter_display_name")] string? ReporterDisplayName = null,
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
     [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
-    [property: JsonPropertyName("automod_hold"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] CommunityAutomodHold? AutomodHold = null);
+    [property: JsonPropertyName("automod_hold"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] CommunityAutomodHold? AutomodHold = null,
+    // The version of a waiting post, sent back to approve it. Opaque: never parse or log it.
+    [property: JsonPropertyName("review_version")] string? ReviewVersion = null);
 
 public sealed record CommunityModerationQueueResponse(
     [property: JsonPropertyName("entries")] IReadOnlyList<CommunityModerationQueueEntry> Entries,

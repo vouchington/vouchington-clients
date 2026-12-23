@@ -160,6 +160,8 @@ public struct CommunityModerationQueueEntry: Codable, Identifiable, Sendable {
     public var reviewedAt: Date?
     @RequiredNullable
     public var automodHold: CommunityAutomodHold?
+    /// The version of a waiting post, sent back to approve it. Opaque: never parse or log it.
+    public let reviewVersion: String?
 }
 
 public enum CommunityModerationQueueViewerTier: String, Codable, Sendable {

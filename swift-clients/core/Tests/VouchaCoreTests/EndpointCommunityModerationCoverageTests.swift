@@ -6,10 +6,10 @@ import XCTest
 final class EndpointCommunityModerationCoverageTests: XCTestCase {
     func testCommunityPostReviewBanRestrictionAndStatsEndpointsUseExpectedRoutesAndBodies() {
         assertEndpoint(
-            Endpoint.approveCommunityPostReview(idOrSlug: "test community", postId: "post 1"),
+            Endpoint.approveCommunityPostReview(idOrSlug: "test community", postId: "post 1", reviewVersion: "v1"),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/posts/post%201",
-            body: ["status": "approved"]
+            body: ["status": "approved", "review_version": "v1"]
         )
         assertEndpoint(
             Endpoint.rejectCommunityPostReview(
@@ -22,10 +22,12 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
             body: ["status": "rejected", "reason": "Needs sources"]
         )
         assertEndpoint(
-            Endpoint.approveCommunityPostReview(idOrSlug: "builders", postId: "post-1", reasonCode: "staff_approved"),
+            Endpoint.approveCommunityPostReview(
+                idOrSlug: "builders", postId: "post-1", reviewVersion: "v1", reasonCode: "staff_approved"
+            ),
             method: .PATCH,
             path: "/api/v1/communities/builders/posts/post-1",
-            body: ["status": "approved", "reason_code": "staff_approved"]
+            body: ["status": "approved", "reason_code": "staff_approved", "review_version": "v1"]
         )
         assertEndpoint(
             Endpoint.rejectCommunityPostReview(

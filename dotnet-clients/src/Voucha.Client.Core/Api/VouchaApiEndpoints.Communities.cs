@@ -20,6 +20,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest ApplyToCommunity(string idOrSlug, ApplyToCommunityRequest body) =>
       new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/applications") { Body = body };
 
+  public static ApiRequest CommunityPendingPosts(string idOrSlug, string? after = null, int? limit = null) =>
+      Get($"/api/v1/communities/{Path(idOrSlug)}/posts/pending", Query(("after", after), ("limit", limit)));
+
   public static ApiRequest CommunityPosts(
       string idOrSlug,
       string? after = null,

@@ -91,6 +91,9 @@ extension CommunityDetailActionTests {
             expectedFlagged: false
         )
         XCTAssertEqual(flagged, false)
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/automod/recent-actions/source-1/feedback"] = (
+            ApiFixtureLoader.data("web.communities.automod-feedback.create.default"), 200
+        )
         await viewModel.recordCommunityAutomodFeedback(
             sourceKey: "source-1",
             outcome: .falsePositive,
