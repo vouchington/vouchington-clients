@@ -11,7 +11,7 @@ test('single Android app job provisions Swift, NDK, Java and the Android SDK for
   assert.match(job, /swift package .*resolve .*--force-resolved-versions/u)
   assert.match(job, /! grep -E 'Downloading binary artifact'/u)
   assert.match(job, /Resolve Java/u)
-  assert.match(job, /uses: android-actions\/setup-android@[0-9a-f]{40}/u)
+  assert.match(job, /name: Verify preinstalled Android SDK/u)
   assert.match(job, /platforms;android-36/u)
   assert.match(job, /build-tools;36\.0\.0/u)
   assert.match(job, /ANDROID_BUILD_PHASE: app\n/u)

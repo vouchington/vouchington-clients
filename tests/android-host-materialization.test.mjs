@@ -74,7 +74,10 @@ test('host CI resolves with the verified host compiler and keeps binary cache en
     .split('  test-swift-android-host:\n')[1]
     .split('  test-swift-android-cookie:\n')[0]
   assert.match(host, /host-only: true/u)
-  assert.doesNotMatch(host, /Setup Android SDK|setup-mise-toolchain/u)
+  assert.doesNotMatch(
+    host,
+    /Verify preinstalled Android SDK|setup-android|sdkmanager|setup-mise-toolchain/u,
+  )
   assert.ok(
     host.indexOf('verify-android-host-swift.sh') < host.indexOf('Resolve Android Swift package'),
   )
@@ -91,7 +94,10 @@ test('native test-library CI retains cross-compilation without APK or emulator s
   const libs = workflow
     .split('  test-swift-android-libs:\n')[1]
     .split('  test-swift-android-host:\n')[0]
-  assert.doesNotMatch(libs, /Resolve Java|Setup Android SDK|select-xcode/u)
+  assert.doesNotMatch(
+    libs,
+    /Resolve Java|Verify preinstalled Android SDK|setup-android|sdkmanager|select-xcode/u,
+  )
   assert.match(libs, /build-android-core\.sh --test-libs/u)
   const script = await readFile(
     new URL('swift-clients/tooling/build-android-core.sh', repository),
