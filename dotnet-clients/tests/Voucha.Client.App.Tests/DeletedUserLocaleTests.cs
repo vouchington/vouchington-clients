@@ -37,7 +37,9 @@ public sealed class DeletedUserLocaleTests
     var page = new FollowerDistributionSendPage(
         state, "viewer", new SessionStore(), new AppConfig(new Uri("https://api.test")));
     await state.SearchFollowersAsync("viewer", "", TestContext.Current.CancellationToken);
-    ((IPageController)page).SendAppearing();
+    typeof(FollowerDistributionSendPage)
+        .GetMethod("OnAppearing", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)!
+        .Invoke(page, null);
     typeof(FollowerDistributionSendPage)
         .GetMethod("Refresh", BindingFlags.Instance | BindingFlags.NonPublic)!
         .Invoke(page, null);
