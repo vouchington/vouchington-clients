@@ -265,7 +265,7 @@ test('native mise setup selects only its requested SDK and Swift runtime librari
     toolingLintJob,
     /name: Run portable tooling checks\n\s+env:\n\s+MISE_DISABLE_TOOLS: dotnet,swift,swiftformat\n\s+run: pnpm run lint:portable/u,
   )
-  assert.match(toolingLintJob, /mise install actionlint shellcheck github:boyter\/scc zizmor/u)
+  assert.match(toolingLintJob, /mise install actionlint shellcheck zizmor/u)
   const gitleaksJob = jobBlock(validation, 'gitleaks')
   assert.match(gitleaksJob, /mise install aqua:gitleaks\/gitleaks/u)
   assert.match(gitleaksJob, /mise --no-config where aqua:gitleaks\/gitleaks/u)

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "scripts/paired-contract-manifest-validation.mjs",
+      "symbol": "validatePairManifest",
+      "max": 38
+    },
+    {
+      "file": "scripts/paired-native-ownership.mjs",
+      "symbol": "classifyOwnership",
+      "max": 36
+    },
+    {
+      "file": "swift-clients/apps/android/tooling/android-state-codec.mjs",
+      "symbol": "archiveChunks",
+      "max": 39
+    },
+    {
+      "file": "swift-clients/apps/android/tooling/android-state-handoff.mjs",
+      "symbol": "restoreState",
+      "max": 69
+    },
+    {
+      "file": "swift-clients/apps/android/tooling/android-state-source-metadata.mjs",
+      "symbol": "checkedMetadata",
+      "max": 33
+    },
+    {
+      "file": "tests/catalyst-auth-news-fake-appium.mjs",
+      "symbol": "server::arrow#1",
+      "max": 33
+    }
+  ],
+  "fileTotals": [
+    {
+      "file": "dotnet-clients/tooling/catalyst-gui-notification-session.mjs",
+      "max": 92
+    },
+    {
+      "file": "scripts/paired-native-ownership.mjs",
+      "max": 85
+    },
+    {
+      "file": "swift-clients/apps/android/tooling/android-kotlin-cache.mjs",
+      "max": 77
+    },
+    {
+      "file": "swift-clients/apps/android/tooling/android-state-handoff.mjs",
+      "max": 110
+    },
+    {
+      "file": "swift-clients/apps/android/tooling/android-state-source-metadata.mjs",
+      "max": 101
+    }
+  ]
+}
