@@ -12,7 +12,7 @@ public sealed class CommunityInviteRecipientTests
   {
     { "friend@example.test", "named", "friend@example.test", "friend@example.test", null },
     { null, "named", "@river", "@river", "/user/river" },
-    { null, "unnamed", "Member", "Miembro", "/user/unnamed" },
+    { null, "unnamed", "Unknown user", "Usuario desconocido", "/user/unnamed" },
     { null, "gone", "Deleted user", "Usuario eliminado", null },
     { null, null, "Deleted user", "Usuario eliminado", null },
   };
@@ -33,6 +33,30 @@ public sealed class CommunityInviteRecipientTests
   }
 
   [Fact]
+  public async Task DeclinedInviteRowShowsTheTranslatedStatus()
+  {
+    var service = new ScriptedCommunitiesService();
+    SeedLoadResponseSet(service, CreateDetailResponse(hasMembership: true, hasPendingApplication: false));
+    service.InvitesResponses.Clear();
+    var declined = Invite("invite-1", null, "friend@example.test") with { DeclinedAt = DateTimeOffset.UnixEpoch };
+    service.InvitesResponses.Enqueue(new(
+        [new EntityReference(null, null, declined.Id, null, null, null, null, null, null, null, null)],
+        new PageInfo(null, false, null),
+        new Dictionary<string, CommunityInvite> { [declined.Id] = declined },
+        new Dictionary<string, PublicUser>()));
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var viewModel = new CommunityDetailViewModel(
+        service, new TestSessionStore(SessionSnapshotForTests.Authenticated), localization: new UiLocalization(controller));
+
+    await viewModel.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.Invites, TestContext.Current.CancellationToken);
+
+    var row = Assert.Single(viewModel.Invites);
+    Assert.Equal("Declined", row.Subtitle);
+    controller.ApplySavedLocale("es");
+    Assert.Equal("Rechazado", row.Subtitle);
+  }
+
+  [Fact]
   public async Task FirstAndLaterPagesNameEveryKindOfRecipient()
   {
     var service = new ScriptedCommunitiesService();
@@ -50,7 +74,7 @@ public sealed class CommunityInviteRecipientTests
         {
           ($"{prefix}@example.test", null),
           ($"@{prefix}-river", $"/user/{prefix}-river"),
-          ("Member", $"/user/{prefix}-unnamed"),
+          ("Unknown user", $"/user/{prefix}-unnamed"),
           ("Deleted user", null),
           ("Deleted user", null),
         }),

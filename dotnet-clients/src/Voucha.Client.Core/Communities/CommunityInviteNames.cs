@@ -22,6 +22,7 @@ internal static class CommunityInviteNames
 
     return user.Username is { } username
         ? (UiText.UserContent($"@{username}"), CommunityModmailNames.ProfilePath(username))
-        : (CommunityModmailNames.Member(), CommunityModmailNames.ProfilePath(userId));
+        : (UiText.Localized(UiMessageKey.ExtractedCommunitiesCommunityMemberRowUnknownUser0bca6947),
+            CommunityModmailNames.ProfilePath(userId));
   }
 }

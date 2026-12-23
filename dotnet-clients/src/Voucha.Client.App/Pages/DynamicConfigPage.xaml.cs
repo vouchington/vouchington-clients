@@ -73,17 +73,13 @@ public partial class DynamicConfigPage : ContentPage
   {
     var current = new Label { TextColor = Color.FromArgb("#991B1B"), AutomationId = $"dynamic-config-{field.Name}-current", BindingContext = field };
     current.SetBinding(Label.TextProperty, nameof(DynamicConfigFieldViewModel.ConflictValueText));
-    var label = UiCopy.Bind(
-        new Label { TextColor = Color.FromArgb("#991B1B") },
-        Label.TextProperty,
-        UiMessageKey.NativeSwiftCommonCurrent);
     var retry = UiCopy.Bind(
         new Button { AutomationId = $"dynamic-config-{field.Name}-retry", BindingContext = viewModel },
         Button.TextProperty,
         UiMessageKey.NativeSwiftCommonTryAgain);
     retry.SetBinding(IsEnabledProperty, nameof(DynamicConfigViewModel.CanMutate));
     retry.Clicked += async (_, _) => await viewModel.RetryAsync(field).ConfigureAwait(true);
-    var notice = new HorizontalStackLayout { Spacing = 8, BindingContext = field, Children = { label, current, retry } };
+    var notice = new HorizontalStackLayout { Spacing = 8, BindingContext = field, Children = { current, retry } };
     notice.SetBinding(IsVisibleProperty, nameof(DynamicConfigFieldViewModel.HasConflict));
     return notice;
   }

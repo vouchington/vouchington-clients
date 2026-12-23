@@ -30,9 +30,13 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         XCTAssertEqual(patchCount, 1)
         try assertLastPatch(value: false, expected: true)
         XCTAssertEqual(viewModel.conflicts["fediverse"]?.requested, .boolean(false))
-        XCTAssertEqual(viewModel.errorMessage, "Failed to update dynamic config")
+        XCTAssertEqual(
+            viewModel.errorMessage,
+            "Another admin changed this setting or a related setting. " +
+                "The current value is Disabled. Review it before saving again."
+        )
         let sut = NativeDynamicConfigSurface(viewModel: viewModel)
-        XCTAssertNoThrow(try sut.inspect().find(text: "Global value: Disabled"))
+        XCTAssertNoThrow(try sut.inspect().find(text: "Stored value: Disabled"))
         XCTAssertNoThrow(try sut.inspect().find(button: "Try Again"))
 
         try await viewModel.retry(field: fediverse(viewModel))
@@ -67,6 +71,15 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         try await assertSavedWithoutHistory()
     }
 
+    func testSavedWithoutHistoryKeepsReportingTheMissingEntryWhenTheHistoryReloadFails() async throws {
+        queueFlags([("no-op", 200), ("saved-without-history", 500), ("changed", 200)])
+        CannedFeedURLProtocol.queuedHandlers[Self.flagsPath + "/history"] = [
+            (Data(#"{"history":[]}"#.utf8), 200, 0),
+            (Data("{}".utf8), 503, 0)
+        ]
+        try await assertSavedWithoutHistory()
+    }
+
     func testSavedWithoutHistoryKeepsNewerValuesOfOtherSharedFlagsWhenTheReloadFails() async throws {
         queueFlags([("no-op", 200), ("saved-without-history", 500), ("saved-without-history", 503)])
         let featureFlags = makeFeatureFlags()
@@ -90,7 +103,7 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == Self.flagsPath }.count, 3)
         XCTAssertEqual(try fediverse(viewModel).value, .boolean(true))
         XCTAssertEqual(featureFlags.effective["fediverse"], true)
-        XCTAssertEqual(viewModel.errorMessage, "Dynamic config updated, but history could not be refreshed")
+        XCTAssertEqual(viewModel.errorMessage, "The setting changed, but its history entry is missing.")
     }
 
     private var patchCount: Int {

@@ -75,7 +75,7 @@ struct NativeDynamicConfigFieldRow: View {
 
     private func conflictNotice(_ conflict: DynamicConfigFieldConflict) -> some View {
         HStack {
-            Text(currentValueText(conflict.current))
+            Text(storedValueText(conflict.current))
                 .font(Typography.subheadline)
                 .foregroundStyle(.red)
             Button(UiMessages.string(.nativeSwiftCommonTryAgain, locale: nativeUiLocale)) {
@@ -85,20 +85,9 @@ struct NativeDynamicConfigFieldRow: View {
         }
     }
 
-    private func currentValueText(_ value: DynamicConfigValue) -> String {
-        let shown: String = if case let .boolean(enabled) = value {
-            UiMessages.string(
-                enabled
-                    ? .nativeSwiftDynamicConfigFeatureFlagsEnabled
-                    : .nativeSwiftDynamicConfigFeatureFlagsDisabled,
-                locale: nativeUiLocale
-            )
-        } else {
-            value.displayValue
-        }
-        return UiMessages.string(
-            .nativeSwiftDynamicConfigFeatureFlagsGlobalValueFormat,
-            parameters: ["value": shown],
+    private func storedValueText(_ value: DynamicConfigValue) -> String {
+        UiMessages.string(
+            .message(.extractedDynamicConfigFieldRowStoredValue, textParameters: ["value": value.shownText]),
             locale: nativeUiLocale
         )
     }
@@ -106,5 +95,16 @@ struct NativeDynamicConfigFieldRow: View {
     var isEditingDisabled: Bool {
         !namespace.canUpdate || viewModel.isSaving || viewModel.isSelecting
     }
+}
 
+extension DynamicConfigValue {
+    /// How a stored value reads in a message: booleans by their translated label.
+    var shownText: UiVerbatimText {
+        guard case let .boolean(enabled) = self else { return .verbatim(displayValue) }
+        return .message(
+            enabled
+                ? .nativeSwiftDynamicConfigFeatureFlagsEnabled
+                : .nativeSwiftDynamicConfigFeatureFlagsDisabled
+        )
+    }
 }

@@ -228,7 +228,9 @@ public sealed class DynamicConfigPageTests
     await PageTestWait.WaitUntilAsync(() => service.UpdateCalls == 1 && !viewModel.IsSaving);
 
     Assert.Equal("observe", Find<Entry>(page, "dynamic-config-mode-value").Text);
-    Assert.Equal("enforce", Find<Label>(page, "dynamic-config-mode-current").Text);
+    Assert.Equal("Stored value: enforce", Find<Label>(page, "dynamic-config-mode-current").Text);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text ==
+        "Another admin changed this setting or a related setting. The current value is enforce. Review it before saving again.");
 
     Find<Button>(page, "dynamic-config-mode-retry").SendClicked();
     await PageTestWait.WaitUntilAsync(() => service.UpdateCalls == 2 && !viewModel.IsSaving);

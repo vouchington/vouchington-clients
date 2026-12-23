@@ -57,7 +57,11 @@ final class NativeTopicFollowContextTests: NativeRouteSurfaceViewModelTestCase {
         let section = try await section()
 
         XCTAssertNoThrow(try section.inspect().find(text: "From People You Follow"))
+        XCTAssertNoThrow(try section.inspect().find(text: "Follow this topic"))
         XCTAssertNoThrow(try section.inspect().find(text: "1+"))
+        XCTAssertNoThrow(try section.inspect().find(
+            text: "No followed users left a positive signal for this topic yet."
+        ))
         XCTAssertNoThrow(try section.inspect().find(text: "ada"))
         XCTAssertNoThrow(try section.inspect().find(button: "Keep looking"))
     }
@@ -67,7 +71,30 @@ final class NativeTopicFollowContextTests: NativeRouteSurfaceViewModelTestCase {
         let section = try await section()
 
         XCTAssertNoThrow(try section.inspect().find(text: "2"))
+        XCTAssertNoThrow(try section.inspect().find(text: "Positive signals for this topic"))
+        XCTAssertNoThrow(try section.inspect().find(text: "Negative signals for this topic"))
+        XCTAssertNoThrow(try section.inspect().find(
+            text: "No followed users left a negative signal for this topic yet."
+        ))
         XCTAssertThrowsError(try section.inspect().find(button: "Keep looking"))
+    }
+
+    func testSectionShowsVotesWithoutFollowersAndHowManyMoreAndOpensAVoter() async throws {
+        CannedFeedURLProtocol.handlers[path] = (Data("""
+        {"positive_by_following":{"total":4,"users":[{"id":"user-9","username":"river"}]},
+        "negative_by_following":{"total":0,"users":[]},
+        "following_topic_followers":{"total":0,"total_is_exact":true,"users":[],"next_cursor":null}}
+        """.utf8), 200)
+        var opened: [String] = []
+        var rendered = try await section()
+        rendered.onNavigate = { opened.append($0) }
+
+        XCTAssertNoThrow(try rendered.inspect().find(text: "and 3 more"))
+        XCTAssertNoThrow(try rendered.inspect().find(text: "No followed users follow this topic yet."))
+        try rendered.inspect().find(ViewType.Button.self) { button in
+            (try? button.find(text: "river")) != nil
+        }.tap()
+        XCTAssertEqual(opened, ["/user/river"])
     }
 
     func testSectionRendersLoadFailureWithRetry() async throws {
