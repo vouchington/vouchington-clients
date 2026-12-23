@@ -263,9 +263,14 @@ public sealed class TopicFollowersViewModelTests
     var shown = model.VoteGroups;
     Assert.Equal("Deleted user", Assert.Single(shown[0].Users).DisplayName);
 
+    var notified = new List<string?>();
+    model.PropertyChanged += (_, change) => notified.Add(change.PropertyName);
+
     controller.ApplySavedLocale("es");
     model.OnUiLocaleChanged();
 
+    // An empty name tells the page to read every binding again, VoteGroups included.
+    Assert.Contains(string.Empty, notified);
     var translated = model.VoteGroups;
     // A new list makes the bound groups and their buttons read their text again.
     Assert.NotSame(shown, translated);
