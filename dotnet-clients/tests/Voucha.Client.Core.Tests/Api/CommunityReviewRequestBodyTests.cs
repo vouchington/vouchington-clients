@@ -1,0 +1,60 @@
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Api;
+
+public sealed class CommunityReviewRequestBodyTests
+{
+  [Fact]
+  public async Task ApprovingAPostSendsTheStaffReasonCodeAndNoText()
+  {
+    var body = await SendAsync((service, token) =>
+        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Approve(), token));
+
+    Assert.Equal("""{"status":"approved","reason_code":"staff_approved"}""", body);
+  }
+
+  [Fact]
+  public async Task RejectingAPostSendsTheTypedReasonAsReasonAndPrivateNote()
+  {
+    var body = await SendAsync((service, token) =>
+        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Reject("spam"), token));
+
+    Assert.Equal(
+        """{"status":"rejected","reason_code":"staff_rejected","reason":"spam","private_note":"spam"}""",
+        body);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("   ")]
+  public async Task RejectingAPostWithoutATypedReasonSendsNoText(string? reason)
+  {
+    var body = await SendAsync((service, token) =>
+        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Reject(reason), token));
+
+    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected"}""", body);
+  }
+
+  [Fact]
+  public async Task ReviewingAnApplicationSendsNoReasonCodeOrPrivateNote()
+  {
+    var body = await SendAsync((service, token) =>
+        service.ReviewApplicationAsync(
+            "community-1",
+            "application-1",
+            new UpdateCommunityPostReviewRequest("rejected", "spam"),
+            token));
+
+    Assert.Equal("""{"status":"rejected","reason":"spam"}""", body);
+  }
+
+  private static async Task<string?> SendAsync(Func<ApiCommunitiesService, CancellationToken, Task> send)
+  {
+    var handler = new RecordingHandler("{}");
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    await send(new ApiCommunitiesService(new VouchaApiClient(http)), TestContext.Current.CancellationToken);
+    return handler.RequestBody;
+  }
+}
