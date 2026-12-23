@@ -85,7 +85,7 @@ public sealed class CommunityApplicationDetailPageTests
     Assert.DoesNotContain(Labels(page), label => label.AutomationId == "application-detail-message");
   }
 
-  public class ApplicationService : CommunityModerationPageAutomodNavigationTests.CommunityServiceProxy
+  public class ApplicationService : CommunityServiceProxy
   {
     private readonly TaskCompletionSource<CommunityApplicationResponse> detail = new();
     public void Complete() => detail.SetResult(JsonSerializer.Deserialize<CommunityApplicationResponse>("""

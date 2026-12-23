@@ -8,6 +8,11 @@ internal static class UiCopy
 
   public static IUiLocalization CurrentLocalization => localization;
 
+  public static UiLocaleVersion? LocaleVersion =>
+      Application.Current?.Resources.TryGetValue("UiLocaleVersion", out var version) == true
+          ? version as UiLocaleVersion
+          : null;
+
   public static void UseLocalization(IUiLocalization value) =>
       localization = value ?? throw new ArgumentNullException(nameof(value));
 

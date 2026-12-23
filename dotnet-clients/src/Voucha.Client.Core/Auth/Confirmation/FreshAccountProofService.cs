@@ -75,9 +75,20 @@ public sealed class FreshAccountProofService(
         VouchaApiEndpoints.ReAuthProviderChallenge(provider), cancellationToken).ConfigureAwait(true);
     if (string.IsNullOrWhiteSpace(challenge.FlowId) || string.IsNullOrWhiteSpace(challenge.Nonce) ||
         challenge.ExpiresAt <= clock.GetUtcNow()) throw new InvalidOperationException();
-    var credential = await sdk.GetCredentialAsync(provider, challenge.Nonce, cancellationToken).ConfigureAwait(false);
+    string credential;
+    try
+    {
+      credential = await sdk.GetCredentialAsync(provider, challenge.Nonce, cancellationToken).ConfigureAwait(false);
+    }
+    catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested &&
+        exception.InnerException is not TimeoutException)
+    {
+      // The provider UI was dismissed, or it stayed open past the challenge.
+      throw new ReAuthInterruptedException(challenge.ExpiresAt <= clock.GetUtcNow()
+          ? ReAuthInterruption.Expired : ReAuthInterruption.Canceled, exception);
+    }
     cancellationToken.ThrowIfCancellationRequested();
-    if (challenge.ExpiresAt <= clock.GetUtcNow()) throw new InvalidOperationException();
+    if (challenge.ExpiresAt <= clock.GetUtcNow()) throw new ReAuthInterruptedException(ReAuthInterruption.Expired);
     return (await client.SendAsync<ReAuthTokenResponse>(VouchaApiEndpoints.VerifyReAuthProvider(
         provider, challenge.FlowId, credential), cancellationToken).ConfigureAwait(false)).ReAuthToken;
   }

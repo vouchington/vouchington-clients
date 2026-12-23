@@ -223,10 +223,17 @@ final class FreshAccountConfirmationTests: XCTestCase {
     }
 }
 
-private actor FreshGoogleAssertionSpy: FreshProviderAssertion {
+actor FreshGoogleAssertionSpy: FreshProviderAssertion {
     var nonces: [String] = []
+    private let failure: (any Error)?
+
+    init(failure: (any Error)? = nil) {
+        self.failure = failure
+    }
+
     func assertion(nonce: String) async throws -> String {
         nonces.append(nonce)
+        if let failure { throw failure }
         return "fresh-sdk-assertion"
     }
 }

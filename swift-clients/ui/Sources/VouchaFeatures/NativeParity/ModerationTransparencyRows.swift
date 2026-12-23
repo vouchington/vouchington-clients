@@ -75,6 +75,7 @@ private let moderationTransparencyCategoryTitles: [String: UiMessageKey] = [
     "dismiss_appeal": .nativeSwiftCommunityRowsTransparencyCategoriesDismissAppeal,
     "dismiss_report": .nativeSwiftCommunityRowsTransparencyCategoriesDismissReport,
     "harassment": .nativeSwiftCommunityRowsTransparencyCategoriesHarassment,
+    "hold": .nativeSwiftCommunityRowsTransparencyCategoriesHold,
     "illegal_content": .nativeSwiftCommunityRowsTransparencyCategoriesIllegalContent,
     "lift_ban": .nativeSwiftCommunityRowsTransparencyCategoriesLiftBan,
     "lift_restriction": .nativeSwiftCommunityRowsTransparencyCategoriesLiftRestriction,

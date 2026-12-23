@@ -19,12 +19,6 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.CommunityModerationQueue(idOrSlug, after, limit, source),
           cancellationToken);
 
-  public Task DismissCommunityAutomodFlagAsync(
-      string idOrSlug,
-      string postId,
-      CancellationToken cancellationToken = default) =>
-      SendAsync(VouchaApiEndpoints.DismissCommunityAutomodFlag(idOrSlug, postId), cancellationToken);
-
   public Task<CommunityPendingReportsResponse> FetchCommunityPendingReportsAsync(
       string idOrSlug,
       string? after = null,

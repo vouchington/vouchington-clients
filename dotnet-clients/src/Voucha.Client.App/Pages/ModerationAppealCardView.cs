@@ -9,6 +9,7 @@ internal sealed partial class ModerationAppealCardView : VerticalStackLayout
 {
   private readonly ModerationAppealsViewModel viewModel;
   private readonly Func<CancellationToken> lifecycleToken;
+  private UiLocaleVersion? localeVersion;
   private readonly ModerationActionErrorLabel actionError;
   private readonly Label heading = new() { FontAttributes = FontAttributes.Bold };
   private readonly Label context = new() { FontSize = 12 };
@@ -170,11 +171,21 @@ internal sealed partial class ModerationAppealCardView : VerticalStackLayout
   {
     viewModel.PropertyChanged -= ViewModelChanged;
     viewModel.PropertyChanged += ViewModelChanged;
+    localeVersion ??= UiCopy.LocaleVersion;
+    if (localeVersion is not null)
+    {
+      localeVersion.PropertyChanged -= ViewModelChanged;
+      localeVersion.PropertyChanged += ViewModelChanged;
+    }
     Populate();
   }
 
-  private void OnUnloaded(object? sender, EventArgs args) =>
-      viewModel.PropertyChanged -= ViewModelChanged;
+  private void OnUnloaded(object? sender, EventArgs args)
+  {
+    viewModel.PropertyChanged -= ViewModelChanged;
+    if (localeVersion is not null) localeVersion.PropertyChanged -= ViewModelChanged;
+  }
+
   private static void PopulateReadOnly(
       Label label,
       UiMessageKey heading,

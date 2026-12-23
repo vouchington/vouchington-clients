@@ -115,6 +115,7 @@ final class CommunityDetailViewModel {
     var listItemCounts: CommunityListItemCounts?
     var suppressCommunityDigestsWhileOnVacation = false
     var state: CommunitySurfaceState = .idle
+    var postReviewRevision = 0
 
     let agentPromptWorkspace: CommunityAgentPromptWorkspace
     let currentUserId: String?

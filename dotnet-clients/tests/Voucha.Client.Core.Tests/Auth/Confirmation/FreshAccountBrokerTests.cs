@@ -52,8 +52,7 @@ public sealed class FreshAccountBrokerTests
   [Theory]
   [InlineData(HttpStatusCode.Unauthorized)]
   [InlineData(HttpStatusCode.Forbidden)]
-  [InlineData(HttpStatusCode.Gone)]
-  public async Task NonceSubjectOrExpiredProviderRejectionDoesNotRetryOrReturnProof(HttpStatusCode status)
+  public async Task NonceOrSubjectProviderRejectionDoesNotRetryOrReturnProof(HttpStatusCode status)
   {
     var handler = new BrokerHandler { CompletionStatus = status };
     var browser = new Browser();
@@ -64,6 +63,20 @@ public sealed class FreshAccountBrokerTests
     await Assert.ThrowsAsync<VouchaApiException>(() => proof);
     Assert.Equal(2, handler.Requests.Count);
     Assert.DoesNotContain(handler.Requests, request => request.Path.EndsWith("/proofs", StringComparison.Ordinal));
+  }
+
+  [Fact]
+  public async Task ServerExpiredAuthorizationAsksToConfirmAgain()
+  {
+    var handler = new BrokerHandler { CompletionStatus = HttpStatusCode.Gone };
+    var browser = new Browser();
+    var broker = new FreshAccountBroker(Client(handler), browser);
+    var proof = broker.VerifyAsync("github", TestContext.Current.CancellationToken);
+    await browser.Opened.Task.WaitAsync(TestContext.Current.CancellationToken);
+    Assert.True(await broker.HandleCallbackAsync(Callback, TestContext.Current.CancellationToken));
+    var error = await Assert.ThrowsAsync<ReAuthInterruptedException>(() => proof);
+    Assert.Equal(ReAuthInterruption.Expired, error.Reason);
+    Assert.Equal(2, handler.Requests.Count);
   }
 
   [Fact]
@@ -150,8 +163,22 @@ public sealed class FreshAccountBrokerTests
     await browser.Opened.Task.WaitAsync(TestContext.Current.CancellationToken);
     clock.Jump(TimeSpan.FromMinutes(2));
     Assert.True(await broker.HandleCallbackAsync(Callback, TestContext.Current.CancellationToken));
-    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => proof);
+    var error = await Assert.ThrowsAsync<ReAuthInterruptedException>(() => proof);
+    Assert.Equal(ReAuthInterruption.Expired, error.Reason);
     Assert.Single(handler.Requests);
+  }
+
+  [Fact]
+  public async Task AuthorizationThatElapsesWhileTheBrowserIsOpenAsksToConfirmAgain()
+  {
+    var clock = new ConfirmationClock();
+    var browser = new Browser();
+    var broker = new FreshAccountBroker(Client(new BrokerHandler()), browser, clock);
+    var proof = broker.VerifyAsync("github", TestContext.Current.CancellationToken);
+    await browser.Opened.Task.WaitAsync(TestContext.Current.CancellationToken);
+    clock.Advance(TimeSpan.FromMinutes(2));
+    var error = await Assert.ThrowsAsync<ReAuthInterruptedException>(() => proof);
+    Assert.Equal(ReAuthInterruption.Expired, error.Reason);
   }
 
   [Fact]

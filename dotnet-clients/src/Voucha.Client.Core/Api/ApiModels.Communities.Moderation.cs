@@ -41,7 +41,8 @@ public sealed record CommunityModerationQueueEntry(
     [property: JsonPropertyName("target_content")] AuthoredContentText? TargetContent = null,
     [property: JsonPropertyName("reporter_display_name")] string? ReporterDisplayName = null,
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
-    [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null);
+    [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
+    [property: JsonPropertyName("automod_hold"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] CommunityAutomodHold? AutomodHold = null);
 
 public sealed record CommunityModerationQueueResponse(
     [property: JsonPropertyName("entries")] IReadOnlyList<CommunityModerationQueueEntry> Entries,

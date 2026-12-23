@@ -30,21 +30,32 @@ final class PresentationLocalizationMappingTests: XCTestCase {
                 CommunityRestrictionType.approvedMembersOnly.titleKey,
                 .nativeTaxonomyCommunityApprovedMembersOnly
             ),
-            (
-                CommunityAutomodActionCurrentState.rejected.titleKey,
-                .nativeTaxonomyModerationRejected
-            ),
-            (
-                CommunityAutomodActionCurrentState.inReview.titleKey,
-                .nativeTaxonomyModerationInReview
-            ),
-            (
-                CommunityAutomodActionCurrentState.unpublished.titleKey,
-                .nativeTaxonomyModerationUnpublished
-            ),
             (ExperienceTemplateKey.creditCard.titleKey, .nativeTaxonomyDataPointCreditCard),
             (ExperienceTemplateKey.bankAccount.titleKey, .nativeTaxonomyDataPointBankAccount)
         ])
+    }
+
+    func testAutomodActionStatesUseCopyAndKeepUnknownValues() {
+        XCTAssertEqual(
+            CommunityAutomodActionCurrentState.rejected.nativeTitle,
+            .message(.nativeTaxonomyModerationRejected)
+        )
+        XCTAssertEqual(
+            CommunityAutomodActionCurrentState.inReview.nativeTitle,
+            .message(.nativeTaxonomyModerationInReview)
+        )
+        XCTAssertEqual(
+            CommunityAutomodActionCurrentState.unpublished.nativeTitle,
+            .message(.nativeTaxonomyModerationUnpublished)
+        )
+        XCTAssertEqual(
+            CommunityAutomodActionCurrentState.held.nativeTitle,
+            .message(.extractedCommunitiesCommunityAutomodReviewActionWaitingForApproval9e3b7c25)
+        )
+        XCTAssertEqual(
+            CommunityAutomodActionCurrentState(rawValue: "quarantined").nativeTitle,
+            .protocolValue("quarantined")
+        )
     }
 
     func testWorkflowStatusEnumsMapEveryCaseToTypedKeys() {

@@ -10,6 +10,7 @@ internal sealed class ModerationSummaryRow : VerticalStackLayout
   private readonly ModerationDisputesViewModel? disputes;
   private readonly ModerationAppealsViewModel? appeals;
   private readonly Func<Page, Task> open;
+  private UiLocaleVersion? localeVersion;
 
   public ModerationSummaryRow(ModerationDisputesViewModel viewModel,
       Func<Page, Task> open)
@@ -117,6 +118,8 @@ internal sealed class ModerationSummaryRow : VerticalStackLayout
     Unsubscribe();
     if (disputes is not null) disputes.PropertyChanged += Changed;
     if (appeals is not null) appeals.PropertyChanged += Changed;
+    localeVersion = UiCopy.LocaleVersion;
+    if (localeVersion is not null) localeVersion.PropertyChanged += Changed;
     Populate();
   }
 
@@ -124,6 +127,7 @@ internal sealed class ModerationSummaryRow : VerticalStackLayout
   {
     if (disputes is not null) disputes.PropertyChanged -= Changed;
     if (appeals is not null) appeals.PropertyChanged -= Changed;
+    if (localeVersion is not null) localeVersion.PropertyChanged -= Changed;
   }
 
   private void Changed(object? sender, PropertyChangedEventArgs args) => Populate();

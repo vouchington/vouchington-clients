@@ -5,7 +5,7 @@ import VouchaLocalization
 import XCTest
 
 @MainActor
-final class ReAuthConfirmationModelTests: XCTestCase {
+final class AccountChangeFailureMessageTests: XCTestCase {
     private let expired = VouchaError.api(statusCode: 410, preconditionCode: "MFA_REAUTH_REQUIRED")
     private let otherSession = VouchaError.forbidden(preconditionCode: "MFA_REAUTH_REQUIRED")
 
@@ -58,39 +58,5 @@ final class ReAuthConfirmationModelTests: XCTestCase {
             viewModel.disconnectErrorMessage(for: VouchaError.unexpected("boom")),
             .verbatim("boom")
         )
-    }
-
-    func testExpiredCanceledAndRejectedThenChooseAnotherMethodReturnsToSelection() {
-        let model = ReAuthConfirmationModel()
-        XCTAssertNil(model.message)
-
-        model.recordFailure(expired)
-        XCTAssertEqual(model.state, .expired)
-        XCTAssertEqual(model.message, UiMessage(.sharedReauthConfirmationExpired))
-
-        model.recordCancellation()
-        XCTAssertEqual(model.state, .canceled)
-        XCTAssertEqual(model.message, UiMessage(.sharedReauthConfirmationCanceled))
-
-        model.recordFailure(otherSession)
-        XCTAssertEqual(model.state, .rejected)
-        XCTAssertEqual(model.message, UiMessage(.sharedReauthConfirmationChooseAnotherMethod))
-
-        model.chooseAnotherMethod()
-        XCTAssertEqual(model.state, .selectingMethod)
-        XCTAssertNil(model.message)
-        XCTAssertEqual(model.prompt, UiMessage(.sharedReauthConfirmationChooseAnotherMethod))
-
-        model.beginAttempt()
-        XCTAssertNil(model.prompt)
-    }
-
-    func testUnrecognizedFailureIsPassedThroughWithoutChangingState() {
-        let model = ReAuthConfirmationModel()
-        model.recordFailure(VouchaError.api(statusCode: 500, preconditionCode: nil))
-        XCTAssertEqual(model.state, .selectingMethod)
-        XCTAssertNotNil(model.unrecognizedError)
-        model.recordFailure(expired)
-        XCTAssertNil(model.unrecognizedError)
     }
 }

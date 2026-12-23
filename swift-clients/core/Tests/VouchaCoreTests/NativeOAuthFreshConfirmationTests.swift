@@ -48,6 +48,45 @@ extension NativeOAuthAuthorizationCoordinatorTests {
         }
     }
 
+    func testServerExpiredConfirmationIsPublishedAsExpiredRatherThanAGenericFailure() async throws {
+        let fixture = try makeFixture()
+        let pending = try claim(
+            store: fixture.store,
+            flowId: "gone-flow",
+            provider: .github,
+            purpose: .reauthenticate,
+            now: fixture.now
+        )
+        OAuthCoordinatorURLProtocol.responses["/api/v1/auth/oauth/authorizations/gone-flow/complete"] = [
+            (Data(#"{"message":"OAuth authorization expired"}"#.utf8), 410)
+        ]
+        await fixture.coordinator.finalize(pending)
+        XCTAssertEqual(fixture.coordinator.result, .expired(provider: .github, purpose: .reauthenticate))
+        XCTAssertNil(fixture.coordinator.errorMessage)
+    }
+
+    func testServerExpiryThatCannotBeSavedReportsARecoverableFailure() async throws {
+        let persistence = FlakyOAuthSecureState()
+        let fixture = try makeFixture(persistence: persistence)
+        let pending = try claim(
+            store: fixture.store,
+            flowId: "unsaved-flow",
+            provider: .github,
+            purpose: .reauthenticate,
+            now: fixture.now
+        )
+        OAuthCoordinatorURLProtocol.responses["/api/v1/auth/oauth/authorizations/unsaved-flow/complete"] = [
+            (Data(#"{"message":"OAuth authorization expired"}"#.utf8), 410)
+        ]
+        persistence.failNextWrite = true
+        await fixture.coordinator.finalize(pending)
+        XCTAssertNil(fixture.coordinator.result)
+        XCTAssertEqual(
+            fixture.coordinator.errorMessage,
+            NativeOAuthSecureStateError.unavailable.localizedDescription
+        )
+    }
+
     func testCanceledFreshBrokerCannotPublishALateConfirmation() async throws {
         let fixture = try makeFixture()
         let pending = try claim(

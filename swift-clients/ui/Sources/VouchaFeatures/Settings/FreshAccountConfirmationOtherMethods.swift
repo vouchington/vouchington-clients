@@ -95,9 +95,8 @@ struct FreshAccountConfirmationOtherMethods: View {
                                 return
                             }
                             Task { await model.verifyApple(credential: token, flowId: challenge.flowId) }
-                        case .failure:
-                            model.appleChallenge = nil
-                            model.errorMessage = .init(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+                        case let .failure(error):
+                            model.appleAuthorizationFailed(error)
                         }
                     }
                     .frame(height: 44)

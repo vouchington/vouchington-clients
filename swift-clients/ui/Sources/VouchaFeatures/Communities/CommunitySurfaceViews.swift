@@ -75,18 +75,9 @@ struct CommunityWorkspaceSurface: View {
 
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(viewModel.summary.rows) { row in
-                        if viewModel.selectedTab == .applications,
-                           let application = viewModel.applicationSummaries[row.id] {
-                            CommunityApplicationSummaryCard(viewModel: viewModel, application: application)
-                        } else if let entry = viewModel.modmailInboxEntry(rowId: row.id) {
-                            CommunityModmailThreadCard(entry: entry, onNavigate: onNavigate)
-                        } else if viewModel.selectedTab == .invites {
-                            CommunityInviteRowView(row: row, onNavigate: onNavigate)
-                        } else {
-                            NativeSurfaceRow(
-                                row: row,
-                                isStaffViewer: viewModel.isAdministrator || viewModel.isSiteModerator
-                            )
+                        rowView(row)
+                        if viewModel.awaitsHoldLabel(sourceKey: row.id) {
+                            CommunityHeldAutomodActionControls(viewModel: viewModel, sourceKey: row.id)
                         }
                         if let embed = viewModel.postEmbedsByPostId[row.id]
                             ?? viewModel.rssFeedItemEmbedsById[row.id] {
@@ -167,5 +158,20 @@ struct CommunityWorkspaceSurface: View {
         }
         .task { await viewModel.load() }
         .onDisappear { viewModel.dismissInviteCode() }
+    }
+}
+
+private extension CommunityWorkspaceSurface {
+    @ViewBuilder
+    func rowView(_ row: NativeRouteDestinationRow) -> some View {
+        if viewModel.selectedTab == .applications, let application = viewModel.applicationSummaries[row.id] {
+            CommunityApplicationSummaryCard(viewModel: viewModel, application: application)
+        } else if let entry = viewModel.modmailInboxEntry(rowId: row.id) {
+            CommunityModmailThreadCard(entry: entry, onNavigate: onNavigate)
+        } else if viewModel.selectedTab == .invites {
+            CommunityInviteRowView(row: row, onNavigate: onNavigate)
+        } else {
+            NativeSurfaceRow(row: row, isStaffViewer: viewModel.isAdministrator || viewModel.isSiteModerator)
+        }
     }
 }

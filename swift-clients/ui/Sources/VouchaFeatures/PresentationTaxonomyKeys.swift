@@ -58,11 +58,14 @@ extension CommunityRestrictionType {
 }
 
 extension CommunityAutomodActionCurrentState {
-    var titleKey: UiMessageKey {
+    /// A state this build does not know is shown under its raw value.
+    var nativeTitle: UiVerbatimText {
         switch self {
-        case .rejected: .nativeTaxonomyModerationRejected
-        case .inReview: .nativeTaxonomyModerationInReview
-        case .unpublished: .nativeTaxonomyModerationUnpublished
+        case .rejected: .message(.nativeTaxonomyModerationRejected)
+        case .inReview: .message(.nativeTaxonomyModerationInReview)
+        case .unpublished: .message(.nativeTaxonomyModerationUnpublished)
+        case .held: .message(.extractedCommunitiesCommunityAutomodReviewActionWaitingForApproval9e3b7c25)
+        default: .protocolValue(rawValue)
         }
     }
 }

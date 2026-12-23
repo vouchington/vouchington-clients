@@ -43,11 +43,18 @@ public sealed partial class CommunityDetailViewModel
           return Summary(
               action.SourceKey,
               UiText.Verbatim(authoredTitle ?? action.Title),
-              UiText.Verbatim(action.CurrentState),
+              action.CurrentState == HeldState
+                  ? UiText.Localized(UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewActionWaitingForApproval9e3b7c25)
+                  : UiText.ProtocolValue(action.CurrentState),
               Verbatim(action.PostType),
               titleDeclaredLanguage: authoredTitle is null ? null : action.DeclaredLanguage,
               titleDetectedLanguage: authoredTitle is null ? null : action.LinguaRsDetectedLanguage) with
-          { RuleActionText = CommunityRuleActions.Label(action.AutomodAction) };
+          {
+            RuleActionText = CommunityRuleActions.Label(action.AutomodAction),
+            HeldAutomodSourceKey = action.CurrentState == HeldState && action.FeedbackLabel is null
+                ? action.SourceKey
+                : null,
+          };
         })
         .ToArray();
     OnPropertyChanged(nameof(Moderation));

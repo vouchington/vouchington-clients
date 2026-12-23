@@ -349,7 +349,9 @@ final class NativeOAuthAuthorizationCoordinatorTests: XCTestCase {
         XCTAssertFalse(capability.supportsNative(.authenticate))
     }
 
-    func makeFixture() throws -> CoordinatorFixture {
+    func makeFixture(
+        persistence: (any NativeOAuthSecureStatePersisting)? = nil
+    ) throws -> CoordinatorFixture {
         let now = try XCTUnwrap(
             ISO8601DateFormatter().date(from: "2027-01-01T00:00:00Z")
         )
@@ -363,7 +365,8 @@ final class NativeOAuthAuthorizationCoordinatorTests: XCTestCase {
             protocolClasses: [OAuthCoordinatorURLProtocol.self],
             bootstrapSession: false
         )
-        let store = makeStore(defaults: defaults)
+        let store = persistence.map { NativeOAuthAuthorizationStore(secureState: $0) }
+            ?? makeStore(defaults: defaults)
         let sessionManager = SessionManager(client: client)
         return CoordinatorFixture(
             coordinator: NativeOAuthAuthorizationCoordinator(

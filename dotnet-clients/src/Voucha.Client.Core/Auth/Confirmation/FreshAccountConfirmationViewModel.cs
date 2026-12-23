@@ -137,16 +137,12 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     error = null;
     OnPropertyChanged(nameof(ErrorMessage));
     try { EnsureCurrent(); await action().ConfigureAwait(true); EnsureCurrent(); }
-    catch (OperationCanceledException) { Cancel(); }
-    catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or NotSupportedException)
+    // HttpClient reports a network timeout as a cancellation; only that one keeps the dialog open.
+    catch (OperationCanceledException exception) when (exception.InnerException is not TimeoutException) { Cancel(); }
+    catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException
+        or NotSupportedException or OperationCanceledException)
     {
-      SetError(emailVerification && exception is VouchaApiException
-      {
-        StatusCode: System.Net.HttpStatusCode.BadRequest or
-          System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Gone
-      }
-          ? UiMessageKey.ExtractedMyEmailManagerInvalidOrExpiredVerificationCode9b5b98fe
-          : UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96);
+      SetError(FailureKey(exception, emailVerification));
     }
     finally { IsBusy = false; }
   }
