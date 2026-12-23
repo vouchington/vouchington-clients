@@ -34,6 +34,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -65,6 +66,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -75,6 +77,7 @@ jobs:
         working-directory: candidate-clients
         run: bash dotnet-clients/tooling/select-xcode.sh 26.6
       - uses: ./.github/actions/setup-swift-native
+        timeout-minutes: 5
         with: { tools: periphery }
       - name: Install pinned XcodeGen
         run: |

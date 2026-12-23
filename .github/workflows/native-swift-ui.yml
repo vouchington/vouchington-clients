@@ -49,6 +49,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -102,6 +103,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington

@@ -113,10 +113,56 @@ test('callers of one platform share a Swift package clones path, so they share o
 })
 
 test('every workflow cache restore has a step timeout, so a hung restore cannot hold the job', () => {
-  // Composite actions cannot set timeout-minutes on a step; their callers are tracked in #1019.
+  // A composite's inner steps cannot carry one; the next test covers the steps that call them.
   const offenders = allSteps
     .filter(step => step.file.startsWith('.github/workflows/'))
     .filter(step => usesAction(step, 'cache/restore'))
+    .filter(step => !/\n\s*timeout-minutes:\s*\d+/u.test(step.text))
+  assert.deepEqual(offenders.map(where), [])
+})
+
+// Composites that contain a cache restore, directly or through another local composite.
+function restoringComposites() {
+  const composites = new Map(
+    readdirSync(join(root, '.github/actions'), { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => {
+        const text = readFileSync(join(root, '.github/actions', entry.name, 'action.yml'), 'utf8')
+        const code = text.replace(/^\s*#.*$/gmu, '')
+        return [
+          entry.name,
+          {
+            restores: /\buses:\s*["']?actions\/cache\/restore@/u.test(code),
+            calls: [...code.matchAll(/\buses:\s*["']?\.\/\.github\/actions\/([\w-]+)/gu)].map(
+              match => match[1],
+            ),
+          },
+        ]
+      }),
+  )
+  const found = new Set([...composites].filter(([, value]) => value.restores).map(([name]) => name))
+  for (let grew = true; grew;) {
+    grew = false
+    for (const [name, { calls }] of composites) {
+      if (!found.has(name) && calls.some(call => found.has(call))) {
+        found.add(name)
+        grew = true
+      }
+    }
+  }
+  return found
+}
+
+test('every workflow step that calls a composite with a cache restore has a step timeout', () => {
+  // A composite cannot set timeout-minutes on its inner restore step, so its caller must bound it.
+  const composites = restoringComposites()
+  assert.ok(composites.size > 0, 'found no composite with a cache restore')
+  const offenders = allSteps
+    .filter(step => step.file.startsWith('.github/workflows/'))
+    .filter(step => {
+      const action = /\buses:\s*["']?\.\/\.github\/actions\/([\w-]+)/u.exec(step.text)?.[1]
+      return action !== undefined && composites.has(action)
+    })
     .filter(step => !/\n\s*timeout-minutes:\s*\d+/u.test(step.text))
   assert.deepEqual(offenders.map(where), [])
 })
