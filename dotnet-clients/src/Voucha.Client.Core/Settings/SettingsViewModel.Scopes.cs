@@ -51,6 +51,7 @@ public sealed partial class SettingsViewModel
 
   private void ResetCredentialAuthorization()
   {
+    RetainApiKeyScopeChoice();
     loadedUser = null;
     scopeCatalog = [];
     RebuildScopeSelection();
@@ -72,6 +73,7 @@ public sealed partial class SettingsViewModel
       scopeCatalog = response.Scopes;
       RebuildScopeSelection();
       SetCredentialNotice(null);
+      RestoreApiKeyScopeChoice();
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException or ArgumentException or OperationCanceledException)
     {

@@ -164,6 +164,7 @@ public sealed class SettingsApiKeyLifecycleViewTests
           new ScopeCatalogEntry("rss:read", "api", "rss", "read", ["api-key"], null, null),
       ])),
       nameof(ISettingsService.FetchOAuthGrantsAsync) => Task.FromResult(new OAuthGrantListResponse([], new PageInfo(null, false, null))),
+      nameof(ISettingsService.PinAccountSession) => (Func<bool>)(() => true),
       nameof(ISettingsService.RotateApiKeyAsync) => Rotate((string)args![0]!),
       _ => throw new NotSupportedException(targetMethod?.Name),
     };

@@ -10,7 +10,10 @@ import XCTest
 extension SettingsViewModelActionCoverageTests {
     func testHeldRotationOfOneKeyBlocksAnotherUntilItsSecretIsDismissed() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         let listPath = "/api/v1/my/api-keys"
         let firstPath = "/api/v1/my/api-keys/key-1/rotate"
@@ -34,7 +37,7 @@ extension SettingsViewModelActionCoverageTests {
         defer { CannedFeedURLProtocol.releaseResponse(path: firstPath) }
 
         let firstRequest = CannedFeedURLProtocol.requestBarrier(path: firstPath, method: "POST")
-        let firstRotation = Task { await model.rotateApiKey(id: "key-1") }
+        let firstRotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         do {
             _ = try await firstRequest.wait()
             let secondKey = try XCTUnwrap(model.apiKeys.first { $0.id == "key-2" })
@@ -60,7 +63,7 @@ extension SettingsViewModelActionCoverageTests {
         model.dismissRawApiKey()
         XCTAssertTrue(model.canRotateApiKey(secondKey))
         XCTAssertNoThrow(try surface.apiKeysSection.inspect().find(button: uiEnglish(.nativeApiKeysRotate)))
-        await model.rotateApiKey(id: secondKey.id)
+        await startConfirmed(model) { await model.rotateApiKey(id: secondKey.id) }.value
         XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.count {
             $0.method == "POST" && $0.url.path == secondPath
         }, 1)
@@ -72,7 +75,10 @@ extension SettingsViewModelActionCoverageTests {
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
             PrivateUserTestFixture.identityEnvelope(roles: ["administrator"]), 200
         )
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         XCTAssertTrue(model.isApiKeyAdministrator)
         XCTAssertEqual(model.apiKeyLifetimeDays, 30)
@@ -86,7 +92,7 @@ extension SettingsViewModelActionCoverageTests {
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys"] = (
             ApiFixtureLoader.data("native.my.api-keys.create"), 201
         )
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
         let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last { $0.method == "POST" })
         let body = try XCTUnwrap(request.body).data(using: .utf8)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(body)) as? [String: Any])
@@ -98,12 +104,15 @@ extension SettingsViewModelActionCoverageTests {
 
     func testApiKeyRotationShowsReplacementOnceAndRejectsMissingOrInactiveKeys() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys/key-1/rotate"] = (
             Data(#"{"error":"missing"}"#.utf8), 404
         )
-        await model.rotateApiKey(id: "key-1")
+        await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }.value
         XCTAssertNil(model.latestRawAPIKey)
         XCTAssertEqual(model.apiKeys.map(\.id), ["key-1"])
         XCTAssertEqual(uiEnglish(model.statusMessage), "This key is no longer available. Refresh your keys.")
@@ -111,7 +120,7 @@ extension SettingsViewModelActionCoverageTests {
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys/key-1/rotate"] = (
             Data(#"{"error":"inactive"}"#.utf8), 409
         )
-        await model.rotateApiKey(id: "key-1")
+        await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }.value
         XCTAssertNil(model.latestRawAPIKey)
         XCTAssertEqual(uiEnglish(model.statusMessage), "This key cannot be rotated. Refresh its state or revoke it.")
 
@@ -119,7 +128,7 @@ extension SettingsViewModelActionCoverageTests {
             ApiFixtureLoader.data("native.my.api-keys.rotate"), 201
         )
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys"] = (Data(#"{"error":"unavailable"}"#.utf8), 503)
-        await model.rotateApiKey(id: "key-1")
+        await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }.value
         XCTAssertEqual(model.latestRawAPIKey, "fixture-rotated-api-key")
         XCTAssertEqual(model.apiKeys.first?.id, "00000000-0000-7000-8000-000000000702")
         model.dismissRawApiKey()
@@ -128,7 +137,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testLateRotationListCannotReplaceNewerSettingsLoad() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         let path = "/api/v1/my/api-keys"
         let oldPage = try XCTUnwrap(CannedFeedURLProtocol.handlers[path]).0
@@ -140,7 +152,7 @@ extension SettingsViewModelActionCoverageTests {
         CannedFeedURLProtocol.suspendResponse(path: path)
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let firstBarrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         do {
             _ = try await firstBarrier.wait()
         } catch {
@@ -171,14 +183,17 @@ extension SettingsViewModelActionCoverageTests {
 
     func testLateRotationPostShowsSecretAfterSameOwnerReload() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         let path = "/api/v1/my/api-keys/key-1/rotate"
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.my.api-keys.rotate"), 201)
         CannedFeedURLProtocol.suspendResponse(path: path)
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         do {
             _ = try await barrier.wait()
         } catch {
@@ -196,7 +211,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testSameOwnerReloadKeepsHeldRotationExclusiveUntilItFinishes() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         let path = "/api/v1/my/api-keys/key-1/rotate"
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.my.api-keys.rotate"), 201)
@@ -204,7 +222,7 @@ extension SettingsViewModelActionCoverageTests {
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
 
         let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         do {
             _ = try await barrier.wait()
             await model.load()

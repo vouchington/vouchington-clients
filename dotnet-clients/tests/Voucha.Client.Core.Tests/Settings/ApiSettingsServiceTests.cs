@@ -173,7 +173,8 @@ public sealed class ApiSettingsServiceTests
       params RecordedResponse[] responses)
   {
     var handler = new RecordingHandler(responses);
-    var client = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
+    var client = new VouchaApiClient(
+        new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }, new TestAccountChangeConfirmation());
     return (new ApiSettingsService(client), handler);
   }
 

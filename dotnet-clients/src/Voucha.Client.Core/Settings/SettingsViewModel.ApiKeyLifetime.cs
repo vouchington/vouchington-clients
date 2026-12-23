@@ -6,6 +6,7 @@ namespace Voucha.Client.Core.Settings;
 public sealed partial class SettingsViewModel
 {
   private string apiKeyLifetime = "90";
+  private (string? OwnerId, bool IsAdministrator)? apiKeyLifetimeDefaultedFor;
 
   public bool IsApiKeyAdministrator => loadedUser?.Roles?.Contains("administrator", StringComparer.Ordinal) == true;
 
@@ -39,7 +40,9 @@ public sealed partial class SettingsViewModel
   private void RefreshApiKeyLifetimeForUser(User user)
   {
     var isAdmin = user.Roles?.Contains("administrator", StringComparer.Ordinal) == true;
-    apiKeyLifetime = isAdmin ? "30" : "90";
+    // A reload for the same member keeps the lifetime they chose.
+    if (apiKeyLifetimeDefaultedFor != (currentUserIdOrSlug, isAdmin)) apiKeyLifetime = isAdmin ? "30" : "90";
+    apiKeyLifetimeDefaultedFor = (currentUserIdOrSlug, isAdmin);
     OnPropertyChanged(nameof(IsApiKeyAdministrator));
     OnPropertyChanged(nameof(ApiKeyLifetimeOptions));
     OnPropertyChanged(nameof(SelectedApiKeyLifetimeOption));

@@ -57,6 +57,7 @@ public extension SettingsViewModel {
             }
 
             async let linksResponse: SettingsListResponse<VouchaModels.ProfileLink> = client.send(.myProfileLinks)
+            let listVersion = apiKeyRotationOwnerState.listVersion
             async let apiKeysResponse: SettingsListResponse<ApiKey> = client.send(.myApiKeys())
             async let pushSubscriptionsResponse: SettingsListResponse<WebPushSubscription> = client
                 .send(.myPushSubscriptions())
@@ -79,7 +80,8 @@ public extension SettingsViewModel {
 
             profileMarkdown = profileResponse.profile.markdown
             profileLinks = links.results
-            replaceApiKeyPage(loadedApiKeys)
+            // A rotation that landed since this read began has the newer list.
+            if listVersion == apiKeyRotationOwnerState.listVersion { replaceApiKeyPage(loadedApiKeys) }
             replacePushSubscriptionPage(loadedPushSubscriptions)
             replaceSessionPage(loadedSessions)
             membershipOverview = loadedMembership
