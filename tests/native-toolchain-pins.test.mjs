@@ -255,7 +255,7 @@ test('native mise setup selects only its requested SDK and Swift runtime librari
   }
   assert.match(
     action,
-    /export MISE_DISABLE_TOOLS="\$disabled_tools"[\s\S]*?echo "MISE_DISABLE_TOOLS=\$MISE_DISABLE_TOOLS" >> "\$GITHUB_ENV"[\s\S]*?mise install "\$MISE_TOOL"/u,
+    /export MISE_DISABLE_TOOLS="\$disabled_tools"[\s\S]*?echo "MISE_DISABLE_TOOLS=\$MISE_DISABLE_TOOLS" >> "\$GITHUB_ENV"[\s\S]*?install-pinned-tool\.sh" "\$MISE_TOOL" "\$pin"/u,
   )
   const swiftLintJob = jobBlock(validation, 'swift-lint')
   assert.match(swiftLintJob, /apt-get install --yes --no-install-recommends libncurses6/u)
