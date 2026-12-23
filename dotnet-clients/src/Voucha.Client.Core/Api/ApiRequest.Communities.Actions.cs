@@ -11,6 +11,26 @@ public sealed record UpdateCommunityPostReviewRequest(
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("reason")] string? Reason = null);
 
+/// <summary>
+/// A community post review. The server requires <c>reason_code</c> from platform staff, and keeps their
+/// <c>private_note</c> instead of <c>reason</c>. It ignores both new fields from a community moderator
+/// who is not staff, so every review sends them.
+/// </summary>
+public sealed record ReviewCommunityPostRequest(
+    [property: JsonPropertyName("status")] string Status,
+    [property: JsonPropertyName("reason_code")] string ReasonCode,
+    [property: JsonPropertyName("reason")] string? Reason = null,
+    [property: JsonPropertyName("private_note")] string? PrivateNote = null)
+{
+  public static ReviewCommunityPostRequest Approve() => new("approved", "staff_approved");
+
+  public static ReviewCommunityPostRequest Reject(string? reason)
+  {
+    var text = string.IsNullOrWhiteSpace(reason) ? null : reason;
+    return new("rejected", "staff_rejected", text, text);
+  }
+}
+
 public sealed record SendCommunityInviteRequest(
     [property: JsonPropertyName("email")] string? Email = null,
     [property: JsonPropertyName("username")] string? Username = null);
