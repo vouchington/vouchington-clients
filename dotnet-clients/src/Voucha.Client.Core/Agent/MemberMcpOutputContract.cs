@@ -13,7 +13,7 @@ internal sealed class MemberMcpOutputContract
   {
     root = tool.GetProperty("outputSchema").Clone();
     MemberMcpInputSchema.Inspect(root, output: true);
-    var names = OptionNames(tool.GetProperty("inputSchema"));
+    var names = MemberMcpOptionEnvelope.Read(tool.GetProperty("inputSchema"))?.Names;
     var hasMapping = tool.TryGetProperty("_meta", out var meta) && meta.ValueKind == JsonValueKind.Object &&
         meta.TryGetProperty("voucha/optionOutputPointers", out _);
     if (!hasMapping)
@@ -35,7 +35,7 @@ internal sealed class MemberMcpOutputContract
       var pointer = entry.Value.GetString()!;
       if (pointer != "#") rootAnyOfOptions[entry.Name] = int.Parse(pointer.Split('/')[2], CultureInfo.InvariantCulture);
     }
-    if (names.Count == 0 || !names.SetEquals(options.Keys))
+    if (!names.SetEquals(options.Keys))
       throw new InvalidDataException("Incomplete MCP option output mapping.");
   }
 
@@ -54,35 +54,6 @@ internal sealed class MemberMcpOutputContract
     if (result.StructuredContent is not { } value ||
         !MemberMcpInputSchema.AcceptsOutput(value, selected, root, selectedIndex))
       throw new InvalidDataException("Invalid MCP structured output.");
-  }
-
-  internal static HashSet<string>? OptionNames(JsonElement schema)
-  {
-    if (schema.ValueKind != JsonValueKind.Object || !schema.TryGetProperty("oneOf", out var branches) ||
-        branches.ValueKind != JsonValueKind.Array || branches.GetArrayLength() == 0) return null;
-    var names = new HashSet<string>(StringComparer.Ordinal);
-    foreach (var branch in branches.EnumerateArray())
-    {
-      if (branch.ValueKind != JsonValueKind.Object ||
-          !branch.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String || type.GetString() != "object" ||
-          !branch.TryGetProperty("additionalProperties", out var closed) || closed.ValueKind != JsonValueKind.False ||
-          !branch.TryGetProperty("required", out var required) || required.ValueKind != JsonValueKind.Array ||
-          required.GetArrayLength() != 2 || !required.EnumerateArray().Any(item => item.GetString() == "option") ||
-          !required.EnumerateArray().Any(item => item.GetString() == "arguments") ||
-          !branch.TryGetProperty("properties", out var properties) || properties.ValueKind != JsonValueKind.Object ||
-          properties.EnumerateObject().Count() != 2 || !properties.TryGetProperty("arguments", out _) ||
-          !properties.TryGetProperty("option", out var option) || option.ValueKind != JsonValueKind.Object)
-        return null;
-      if (option.TryGetProperty("const", out var literal) && literal.ValueKind == JsonValueKind.String)
-        names.Add(literal.GetString()!);
-      else if (option.TryGetProperty("enum", out var choices) && choices.ValueKind == JsonValueKind.Array &&
-          choices.GetArrayLength() == 1 && choices[0].ValueKind == JsonValueKind.String)
-        names.Add(choices[0].GetString()!);
-      else return null;
-    }
-    if (names.Count != branches.GetArrayLength())
-      throw new InvalidDataException("Duplicate MCP option literal.");
-    return names;
   }
 
   private JsonElement Resolve(string pointer)

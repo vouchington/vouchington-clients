@@ -30,6 +30,18 @@ internal static partial class MemberMcpInputSchema
     return Check(value, schema, schema, 0, ref remainingWork);
   }
 
+  /// <summary>Checks a value already accepted against <paramref name="root"/> against one of its branches.</summary>
+  public static bool AcceptsBranch(JsonElement value, JsonElement branch, JsonElement root)
+  {
+    var remainingWork = 4_096;
+    return Check(value, branch, root, 0, ref remainingWork);
+  }
+
+  public static JsonElement Dereference(JsonElement schema, JsonElement root) =>
+      schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("$ref", out var reference)
+          ? Reference(reference, root)
+          : schema;
+
   private static bool HasUniqueObjectMembers(JsonElement value, int depth, ref int remainingWork)
   {
     if (depth >= MaxDepth || remainingWork-- <= 0)

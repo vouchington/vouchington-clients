@@ -16,8 +16,7 @@ struct NativeChatMCPOutputContract {
         if let meta = fields["_meta"], case .object = meta {} else if fields["_meta"] != nil {
             throw NativeChatMCPToolBridge.Failure.invalidCatalog
         }
-        let names = Self.optionNames(fields["inputSchema"])
-        if names?.isEmpty == true { throw NativeChatMCPToolBridge.Failure.invalidCatalog }
+        let names = try NativeChatMCPOptionEnvelope.read(fields["inputSchema"])?.names
         guard case let .object(meta)? = fields["_meta"], let pointers = meta["voucha/optionOutputPointers"] else {
             guard names == nil else { throw NativeChatMCPToolBridge.Failure.invalidCatalog }
             options = nil
@@ -56,37 +55,6 @@ struct NativeChatMCPOutputContract {
             // unsupportedSchema error here means output validation could not safely complete.
             throw NativeChatMCPToolBridge.Failure.invalidOutput
         }
-    }
-
-    static func optionNames(_ input: DecodedJSONValue?) -> Set<String>? {
-        guard case let .object(root)? = input, case let .array(branches)? = root["oneOf"], !branches.isEmpty else {
-            return nil
-        }
-        var names = Set<String>()
-        for branch in branches {
-            guard case let .object(body) = branch, case .string("object")? = body["type"],
-                  case .bool(false)? = body["additionalProperties"],
-                  case let .array(required)? = body["required"],
-                  required.count == 2,
-                  required.contains(where: { if case .string("option") = $0 { true } else { false } }),
-                  required.contains(where: { if case .string("arguments") = $0 { true } else { false } }),
-                  case let .object(properties)? = body["properties"],
-                  Set(properties.keys) == Set(["option", "arguments"]),
-                  case let .object(option)? = properties["option"] else { return nil }
-            let name: String
-            if case let .string(literal)? = option["const"] {
-                name = literal
-            } else if case let .array(values)? = option["enum"], values.count == 1,
-                      case let .string(literal)? = values.first {
-                name = literal
-            } else {
-                return nil
-            }
-            // An empty set is an invalid-canonical-options sentinel: this shape always has at
-            // least one option, while nil means the schema is an ordinary, unselected oneOf.
-            guard names.insert(name).inserted else { return [] }
-        }
-        return names
     }
 
     private static func pointerMapping(_ fields: DecodedJSONObject) -> DecodedJSONObject {
