@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import VouchaAPI
 import VouchaCore
+import VouchaLocalization
 import VouchaModels
 
 /// Posts waiting for approval, including the ones automod holds.
@@ -11,13 +12,22 @@ final class CommunityApprovalQueueViewModel {
     var pagination = CursorPaginationState<CommunityModerationQueueEntry>()
     var canModerate: Bool
     var replaceNextPage = true
+    /// Keyed by post ID. A post has a draft while its rejection reason is being written.
+    var rejectionDrafts: [String: String] = [:]
+    var reviewingPostIds: Set<String> = []
+    var reviewErrors: [String: UiMessage] = [:]
+    /// Changes when access is lost, so a review that answers afterwards is ignored.
+    var reviewGeneration = 0
     let client: APIClient?
     let slug: String
+    /// Platform staff override a publication, which the server only accepts with a reason code.
+    let isStaff: Bool
 
-    init(client: APIClient?, slug: String, canModerate: Bool) {
+    init(client: APIClient?, slug: String, canModerate: Bool, isStaff: Bool = false) {
         self.client = client
         self.slug = slug
         self.canModerate = canModerate
+        self.isStaff = isStaff
     }
 
     func loadNextPage() async {
@@ -67,6 +77,10 @@ final class CommunityApprovalQueueViewModel {
     func denyAccess() {
         canModerate = false
         pagination.reset()
+        reviewGeneration += 1
+        reviewingPostIds = []
+        rejectionDrafts = [:]
+        reviewErrors = [:]
     }
 
     private func isAuthorizationFailure(_ error: Error) -> Bool {

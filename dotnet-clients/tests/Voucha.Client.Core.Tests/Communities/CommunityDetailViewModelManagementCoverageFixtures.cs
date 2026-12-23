@@ -256,11 +256,17 @@ internal sealed partial class ScriptedCommunitiesService
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
+  public Func<CommunityAutomodSimulationRequest, Task<CommunityAutomodSimulation>>? SimulationHandler { get; set; }
+  public List<CommunityAutomodSimulationRequest> SimulationRequests { get; } = [];
+
   public Task<CommunityAutomodSimulation> SimulateAutomodAsync(
       string idOrSlug,
       CommunityAutomodSimulationRequest request,
-      CancellationToken cancellationToken = default) =>
-      throw new NotSupportedException();
+      CancellationToken cancellationToken = default)
+  {
+    SimulationRequests.Add(request);
+    return SimulationHandler?.Invoke(request) ?? throw new NotSupportedException();
+  }
 
   public List<(string SourceKey, CommunityAutomodFeedbackRequest Request)> AutomodFeedbackRequests { get; } = [];
 

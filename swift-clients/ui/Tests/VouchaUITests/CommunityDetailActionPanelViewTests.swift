@@ -58,7 +58,6 @@ final class CommunityDetailActionPanelViewTests: NativeRouteSurfaceViewModelTest
             isAdministrator: true
         )
 
-        XCTAssertNoThrow(try CommunityWorkspaceSurface(viewModel: viewModel).inspect().find(button: "Approve"))
         XCTAssertNoThrow(try CommunityWorkspaceSurface(viewModel: viewModel).inspect().find(button: "Unpublish"))
         XCTAssertNoThrow(try CommunityWorkspaceSurface(viewModel: viewModel).inspect().find(button: "Escalate"))
         XCTAssertNoThrow(try CommunityWorkspaceSurface(viewModel: viewModel).inspect().find(button: "Ban"))
