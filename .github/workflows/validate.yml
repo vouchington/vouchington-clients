@@ -54,6 +54,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: .
           tool: dotnet
@@ -96,6 +97,7 @@ jobs:
         with:
           version: latest-12
       - uses: ./.github/actions/setup-mise
+        timeout-minutes: 5
       - name: Install the pinned portable lint tools
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -121,6 +123,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-mise
+        timeout-minutes: 5
       - name: Install the pinned secret scanner
         env:
           GITHUB_TOKEN: ${{ github.token }}

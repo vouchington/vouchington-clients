@@ -13,11 +13,15 @@ extension NativeUserProfileSurface {
                 size: 72
             )
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(verbatim: profile.user.displayAccount?.name
-                    ?? profile.user.verifiedDisplayName
-                    ?? profile.user.username
-                    ?? profile.user.id)
-                    .font(Typography.headline).bold()
+                Text(UiMessages.string(
+                    AccountNamePresentation.label(
+                        profile.user.displayAccount?.name,
+                        profile.user.verifiedDisplayName,
+                        profile.user.username
+                    ),
+                    locale: nativeUiLocale
+                ))
+                .font(Typography.headline).bold()
                 AccountTypeBadge(accountType: profile.user.accountType)
                 if let username = profile.user.username?.ifNotEmpty {
                     Text(verbatim: UiMessages.string(.userContent("@\(username)"), locale: nativeUiLocale))

@@ -20,7 +20,11 @@ struct NativeDynamicConfigHistorySection: View {
             }
             ForEach(history) { entry in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(actorName(entry)).font(Typography.headline)
+                    Text(UiMessages.string(
+                        AccountNamePresentation.label(entry.changedBy?.username),
+                        locale: nativeUiLocale
+                    ))
+                    .font(Typography.headline)
                     Text(UiMessages.abbreviatedDateTime(
                         entry.createdAt,
                         locale: nativeUiLocale
@@ -44,19 +48,5 @@ struct NativeDynamicConfigHistorySection: View {
                 .padding(.vertical, Spacing.sm)
             }
         }
-    }
-
-    private func actorName(_ entry: DynamicConfigHistoryEntry) -> String {
-        if let username = entry.changedBy?.username {
-            return username
-        }
-        if let id = entry.changedBy?.id {
-            return UiMessages.string(
-                .nativeSwiftDynamicConfigFeatureFlagsUser,
-                parameters: ["id": id],
-                locale: nativeUiLocale
-            )
-        }
-        return UiMessages.string(.nativeSwiftDynamicConfigFeatureFlagsDeletedUser, locale: nativeUiLocale)
     }
 }
