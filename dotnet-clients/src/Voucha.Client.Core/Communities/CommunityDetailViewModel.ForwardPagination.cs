@@ -129,7 +129,7 @@ public sealed partial class CommunityDetailViewModel
       Summary(row.Id, row.RecipientText, row.StatusText, null) with { TitleLinkPath = row.ProfilePath };
 
   private CommunitySummaryRow BanSummary(CommunityBanRow row) =>
-      Summary(row.Id, row.UserText, UiText.Verbatim(row.Status), Verbatim(row.Reason));
+      Summary(row.Id, row.UserText, row.StatusText, Verbatim(row.Reason));
 
   private CommunitySummaryRow RestrictionSummary(CommunityRestrictionRow row) =>
       Summary(row.Id, UiText.Verbatim(row.RestrictionType), row.StatusText, Verbatim(row.Reason));
