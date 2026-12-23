@@ -142,6 +142,7 @@ public sealed partial class CommunityDetailViewModel
     "dismiss_appeal" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesDismissAppeal),
     "dismiss_report" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesDismissReport),
     "harassment" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesHarassment),
+    "hold" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesHold),
     "illegal_content" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesIllegalContent),
     "lift_ban" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesLiftBan),
     "lift_restriction" => UiText.Localized(UiMessageKey.NativeSwiftCommunityRowsTransparencyCategoriesLiftRestriction),

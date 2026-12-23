@@ -14,11 +14,11 @@ public struct CommunityAutomodActionSetting: RawRepresentable, Codable, Hashable
     }
 
     public static let recordOnly = Self(rawValue: "record_only")
-    public static let reviewQueue = Self(rawValue: "review_queue")
+    public static let hold = Self(rawValue: "hold")
     public static let unpublish = Self(rawValue: "unpublish")
 
     /// The actions a person can choose. Nothing else is ever sent back to the server.
-    public static let selectable: [Self] = [.recordOnly, .reviewQueue, .unpublish]
+    public static let selectable: [Self] = [.recordOnly, .hold, .unpublish]
 
     public var isSelectable: Bool {
         Self.selectable.contains(self)

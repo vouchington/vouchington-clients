@@ -37,7 +37,7 @@ extension CommunityAutomodActionSetting {
     var nativeTitle: UiVerbatimText {
         switch self {
         case .recordOnly: .message(.extractedCommunitiesCommunityAutomodActionFormRecordOnlyC9184072)
-        case .reviewQueue: .message(.extractedCommunitiesCommunityAutomodActionFormSendToReviewQueue1c3a1b74)
+        case .hold: .message(.extractedCommunitiesCommunityAutomodActionFormHold8b0f2c41)
         case .unpublish: .message(.extractedCommunitiesCommunityAutomodActionFormUnpublish2db04a54)
         default: .protocolValue(rawValue)
         }
@@ -46,7 +46,7 @@ extension CommunityAutomodActionSetting {
     var nativeDescriptionKey: UiMessageKey? {
         switch self {
         case .recordOnly: .extractedCommunitiesCommunityAutomodActionFormKeepThePostPublishedTheFlagAppears01b0cba0
-        case .reviewQueue: .extractedCommunitiesCommunityAutomodActionFormKeepThePostPublishedAndAddIt56f75b30
+        case .hold: .extractedCommunitiesCommunityAutomodActionFormHideThePostUntilAmoderatorApproves4d7a9e12
         case .unpublish: .extractedCommunitiesCommunityAutomodActionFormRemoveThePostFromTheCommunityRight215c4ec5
         default: nil
         }

@@ -140,7 +140,8 @@ public sealed partial class CommunityDetailViewModel
           UiText.Verbatim(row.Target),
           UiText.Verbatim(row.Status),
           Verbatim(row.Reason),
-          authoredContent: row.TargetContent);
+          authoredContent: row.TargetContent) with
+      { AutomodHold = row.AutomodHold };
 
   private void SetCommunityContinuation(string? endCursor)
   {

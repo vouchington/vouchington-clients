@@ -26,6 +26,9 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.landing-page-analytics.default") {
             Endpoint.myLandingPageAnalytics(pageId: "landing-page-1")
         },
+        ManifestRegisteredEndpoint(id: "native.landing-page-analytics.pending") {
+            Endpoint.myLandingPageAnalytics(pageId: "landing-page-1")
+        },
         ManifestRegisteredEndpoint(id: "native.admin-user-landing-pages.default") {
             Endpoint.adminUserLandingPages(userId: "user-abc")
         },
