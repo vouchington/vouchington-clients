@@ -36,6 +36,18 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.HouseholdMemberships(householdId, after, limit),
           cancellationToken);
 
+  public Task SetHouseholdFinancialAccessAsync(
+      string householdId,
+      bool granted,
+      long? expectedSessionEpoch = null,
+      CancellationToken cancellationToken = default) =>
+      SendAsync(
+          VouchaApiEndpoints.HouseholdFinancialAccess(householdId, granted) with
+          {
+            ExpectedSessionEpoch = expectedSessionEpoch,
+          },
+          cancellationToken);
+
   public Task DeleteHouseholdMembershipAsync(
       string householdId,
       string membershipId,

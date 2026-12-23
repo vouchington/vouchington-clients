@@ -23,6 +23,10 @@ internal sealed class FakeHouseholdService : IHouseholdService
 
   internal List<string> RemovalCalls { get; } = [];
 
+  internal List<(string HouseholdId, bool Granted)> FinancialAccessCalls { get; } = [];
+
+  internal Func<Task>? FinancialAccessResult { get; set; }
+
   public Task<HouseholdsResponse> FetchHouseholdsAsync(CancellationToken cancellationToken = default) =>
       FetchHouseholdsPageAsync(HouseholdAccess.All, null, 25, cancellationToken);
 
@@ -75,6 +79,19 @@ internal sealed class FakeHouseholdService : IHouseholdService
     return MembershipResults.TryGetValue(householdId, out var results) && results.Count > 0
         ? results.Dequeue()()
         : Task.FromResult(Members([]));
+  }
+
+  internal List<long?> FinancialAccessEpochs { get; } = [];
+
+  public Task SetFinancialAccessAsync(
+      string householdId,
+      bool granted,
+      long? expectedSessionEpoch,
+      CancellationToken cancellationToken = default)
+  {
+    FinancialAccessCalls.Add((householdId, granted));
+    FinancialAccessEpochs.Add(expectedSessionEpoch);
+    return FinancialAccessResult?.Invoke() ?? Task.CompletedTask;
   }
 
   public Task RemoveMembershipAsync(

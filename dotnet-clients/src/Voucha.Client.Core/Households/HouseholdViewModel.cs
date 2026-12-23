@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Pagination;
 using Voucha.Client.Core.Support;
@@ -12,6 +13,7 @@ public sealed partial class HouseholdViewModel : ObservableObject, IDisposable, 
   private readonly IUiLocalization localization;
   private readonly object householdStateGate = new();
   private readonly IDisposable? localeSubscription;
+  private readonly ISessionStore? sessionStore;
   private readonly HashSet<string> pendingRemovalKeys = new(StringComparer.Ordinal);
   private readonly CursorPaginationState<Household, string> memberHouseholdPagination =
       new(household => household.Id);
@@ -30,8 +32,10 @@ public sealed partial class HouseholdViewModel : ObservableObject, IDisposable, 
       IHouseholdService service,
       string currentUserId,
       IUiLocalization? localization = null,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      ISessionStore? sessionStore = null)
   {
+    this.sessionStore = sessionStore;
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     ArgumentException.ThrowIfNullOrWhiteSpace(currentUserId);
     this.currentUserId = currentUserId;

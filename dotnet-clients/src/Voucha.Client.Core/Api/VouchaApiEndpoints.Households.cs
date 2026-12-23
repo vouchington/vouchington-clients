@@ -31,6 +31,12 @@ public static partial class VouchaApiEndpoints
           $"/api/v1/households/{Path(householdId)}/memberships",
           Query(("after", after), ("limit", limit)));
 
+  /// <summary>Allows or removes the household owner's access to the caller's own financial profile.</summary>
+  public static ApiRequest HouseholdFinancialAccess(string householdId, bool granted) =>
+      new(
+          granted ? HttpMethod.Put : HttpMethod.Delete,
+          $"/api/v1/households/{Path(householdId)}/financial-access");
+
   public static ApiRequest DeleteHouseholdMembership(string householdId, string membershipId) =>
       new(
           HttpMethod.Delete,

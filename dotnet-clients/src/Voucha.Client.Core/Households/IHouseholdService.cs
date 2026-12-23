@@ -32,6 +32,12 @@ public interface IHouseholdService
     return response with { PageInfo = new PageInfo(null, false, null) };
   }
 
+  Task SetFinancialAccessAsync(
+      string householdId,
+      bool granted,
+      long? expectedSessionEpoch,
+      CancellationToken cancellationToken = default);
+
   Task RemoveMembershipAsync(
       string householdId,
       string membershipId,

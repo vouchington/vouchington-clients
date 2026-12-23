@@ -20,6 +20,8 @@ final class HouseholdServiceStub: HouseholdServicing {
     var paginatedMembershipHandler: ((String, String?) async throws -> HouseholdMembershipPage)?
     var householdHandler: ((HouseholdAccess, String?) async throws -> HouseholdPage)?
     var removalHandler: ((String, String) async throws -> Void)?
+    var financialAccessCalls: [String] = []
+    var financialAccessHandler: ((String, Bool) async throws -> Void)?
 
     func households(access: HouseholdAccess, after: String?, limit _: Int) async throws -> HouseholdPage {
         if let householdHandler {
@@ -61,6 +63,11 @@ final class HouseholdServiceStub: HouseholdServicing {
         removalCalls[membershipId, default: 0] += 1
         try await removalHandler?(householdId, membershipId)
     }
+
+    func setFinancialAccess(householdId: String, granted: Bool) async throws {
+        financialAccessCalls.append("\(householdId):\(granted)")
+        try await financialAccessHandler?(householdId, granted)
+    }
 }
 
 enum HouseholdTestError: Error {
@@ -78,14 +85,16 @@ func makeHouseholdMembership(
     id: String,
     householdId: String,
     username: String? = "alice",
-    relationship: String? = "spouse"
+    relationship: String? = "spouse",
+    financialAccessGranted: Bool? = nil
 ) -> HouseholdMembership {
     HouseholdMembership(
         id: id,
         householdId: householdId,
         individual: HouseholdIndividual(id: "individual-\(id)", username: username, updatedAt: householdTestDate),
         relationship: relationship,
-        updatedAt: householdTestDate
+        updatedAt: householdTestDate,
+        financialAccessGranted: financialAccessGranted
     )
 }
 

@@ -14,6 +14,30 @@ public sealed record HouseholdMemberRow(
 
   public string LocalizedDisplayName => Localization.Resolve(DisplayNameText);
 
+  public bool IsChangingFinancialAccess { get; init; }
+
+  /// <summary>The server sends null when the setting does not apply to the viewer.</summary>
+  public bool ShowsFinancialAccess => Membership.FinancialAccessGranted is not null;
+
+  /// <summary>Only the member changes their own consent; an owner, who can remove members, sees it.</summary>
+  public bool ShowsFinancialAccessControl => ShowsFinancialAccess && !CanRemove;
+
+  public bool CanChangeFinancialAccess => !IsChangingFinancialAccess;
+
+  public string LocalizedFinancialAccessStatus => Membership.FinancialAccessGranted is { } granted
+      ? Localization.Localize((CanRemove, granted) switch
+      {
+        (true, true) => UiMessageKey.SettingsHouseholdFinancialAccessMemberAllowed,
+        (true, false) => UiMessageKey.SettingsHouseholdFinancialAccessMemberNotAllowed,
+        (false, true) => UiMessageKey.SettingsHouseholdFinancialAccessYouAllowed,
+        (false, false) => UiMessageKey.SettingsHouseholdFinancialAccessYouNotAllowed,
+      })
+      : string.Empty;
+
+  public string LocalizedFinancialAccessAction => Localization.Localize(Membership.FinancialAccessGranted == true
+      ? UiMessageKey.SettingsHouseholdFinancialAccessRemove
+      : UiMessageKey.SettingsHouseholdFinancialAccessAllow);
+
   public static HouseholdMemberRow FromMembership(
       HouseholdMembership membership,
       bool canRemove,
