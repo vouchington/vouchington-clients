@@ -48,6 +48,23 @@ extension NativeOAuthAuthorizationCoordinatorTests {
         }
     }
 
+    func testServerExpiredConfirmationIsPublishedAsExpiredRatherThanAGenericFailure() async throws {
+        let fixture = try makeFixture()
+        let pending = try claim(
+            store: fixture.store,
+            flowId: "gone-flow",
+            provider: .github,
+            purpose: .reauthenticate,
+            now: fixture.now
+        )
+        OAuthCoordinatorURLProtocol.responses["/api/v1/auth/oauth/authorizations/gone-flow/complete"] = [
+            (Data(#"{"message":"OAuth authorization expired"}"#.utf8), 410)
+        ]
+        await fixture.coordinator.finalize(pending)
+        XCTAssertEqual(fixture.coordinator.result, .expired(provider: .github, purpose: .reauthenticate))
+        XCTAssertNil(fixture.coordinator.errorMessage)
+    }
+
     func testCanceledFreshBrokerCannotPublishALateConfirmation() async throws {
         let fixture = try makeFixture()
         let pending = try claim(

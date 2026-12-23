@@ -39,6 +39,22 @@ The clients also guard their pending continuation against account/session/device
 server remains authoritative for expired, replayed, revoked, cross-session or wrong-owner proofs.
 Proof tokens and provider assertions do not belong in persistent settings or diagnostic output.
 
+## Linked provider recovery
+
+A failed linked-provider confirmation keeps the method list open and says how to recover. The
+clients decide from the status and the stable `code`, never from the server's English text.
+
+| What happened                                                        | Message                   |
+| -------------------------------------------------------------------- | ------------------------- |
+| `MFA_REAUTH_REQUIRED` with 403: the proof belongs to another session | Choose another way        |
+| `MFA_REAUTH_REQUIRED` with any other status, such as 401 or 410      | No longer valid           |
+| The authorization or challenge expired on the device or server       | No longer valid           |
+| The user dismissed the provider's own sheet                          | Canceled                  |
+| Anything else, including an uncoded 403 or a network cancel          | Generic verification text |
+
+A provider reached through the external browser reports no dismissal to the app, so closing that
+browser ends as an expiry, and a rejection returned by the provider shows the generic text.
+
 Opening an email sign-in link does not confirm a protected change. Confirmation requires the
 user's explicit submission on the purpose-specific flow.
 
@@ -65,8 +81,8 @@ The supplied fifteen keys do not include specific last-sign-in-method or final-a
 recovery messages. Those producer failures also lack stable machine-readable codes. Clients must
 not classify English response text. They use canonical generic failure/retry presentation until
 the producer publishes distinct stable codes and appropriate native message claims. A sent-code
-message interpolating an email address, and distinct cancellation/expired/replayed/revoked-proof
-copy, likewise require producer-owned messages if those distinctions are presented.
+message interpolating an email address, and distinct replayed or revoked-proof copy, likewise
+require producer-owned messages if those distinctions are presented.
 
 ## Evidence
 

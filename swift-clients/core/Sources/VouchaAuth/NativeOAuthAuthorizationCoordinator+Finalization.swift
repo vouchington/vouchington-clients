@@ -35,6 +35,11 @@ extension NativeOAuthAuthorizationCoordinator {
             persistExpiration(for: pending)
         } catch is CancellationError {
             return
+        } catch let error as VouchaError
+            where error.apiStatusCode == 410 && pending.purpose == .reauthenticate {
+            // The server expired the confirmation before this device's deadline.
+            if isFreshConfirmationAbandoned(pending, since: epoch) { return }
+            persistExpiration(for: pending)
         } catch {
             errorMessage = error.localizedDescription
         }
