@@ -4,30 +4,6 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
-    func approvePendingPost(postId: String) async {
-        let postId = postId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !postId.isEmpty else { return }
-        let approved = await perform(
-            .approveCommunityPostReview(idOrSlug: slug, postId: postId),
-            success: UiMessage(.nativeSwiftCommunityStatusApprovedPost)
-        )
-        if approved { postReviewRevision += 1 }
-    }
-
-    func rejectPendingPost(postId: String, reason: String) async {
-        let postId = postId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !postId.isEmpty else { return }
-        let rejected = await perform(
-            .rejectCommunityPostReview(
-                idOrSlug: slug,
-                postId: postId,
-                rejectionReason: reason.trimmedOrNil ?? ""
-            ),
-            success: UiMessage(.nativeSwiftCommunityStatusRejectedPost)
-        )
-        if rejected { postReviewRevision += 1 }
-    }
-
     func unpublishPendingPost(postId: String) async {
         let postId = postId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !postId.isEmpty else { return }

@@ -80,8 +80,6 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
             modmailThreadId: "thread-1"
         )
 
-        await viewModel.approvePendingPost(postId: "post-1")
-        await viewModel.rejectPendingPost(postId: "post-1", reason: "Needs sources")
         await viewModel.unpublishPendingPost(postId: "post-1")
         await viewModel.claimPendingPost(postId: "post-1")
         await viewModel.releasePendingPost(postId: "post-1")
@@ -156,8 +154,6 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
             .contains { $0.path == "/api/v1/communities/builders/modmail" })
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs
             .contains { $0.path == "/api/v1/communities/builders/modmail/thread-1" })
-        XCTAssertTrue(CannedFeedURLProtocol.capturedBodies
-            .contains { $0?.contains(#""reason":"Needs sources""#) == true })
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies
             .contains { $0?.contains(#""status":"unpublished""#) == true })
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies

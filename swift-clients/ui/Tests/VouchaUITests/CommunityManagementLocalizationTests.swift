@@ -50,7 +50,7 @@ final class CommunityManagementLocalizationTests: NativeRouteSurfaceViewModelTes
             viewModel: viewModel,
             isSignedIn: false,
             showSignIn: showSignIn
-        ).inspect().find(button: "Approve").tap()
+        ).inspect().find(button: "Unpublish").tap()
         try CommunityModmailControls(
             viewModel: viewModel,
             isSignedIn: false,

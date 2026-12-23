@@ -8,8 +8,7 @@ struct CommunityApprovalQueueView: View {
     private var locale
     @State
     var viewModel: CommunityApprovalQueueViewModel
-    /// Changes after a post is approved or rejected, so the queue is read again.
-    var reviewRevision = 0
+    var onReviewed: (UiMessage) -> Void = { _ in }
     var onNavigate: (String) -> Void = { _ in }
 
     var body: some View {
@@ -40,9 +39,6 @@ struct CommunityApprovalQueueView: View {
             }
             .task {
                 if !viewModel.pagination.hasLoadedPage { await viewModel.loadNextPage() }
-            }
-            .onChange(of: reviewRevision) { _, _ in
-                Task { await viewModel.refresh() }
             }
         }
     }
@@ -79,6 +75,9 @@ struct CommunityApprovalQueueView: View {
                         declared: content.declaredLanguage,
                         detected: content.linguaRsDetectedLanguage
                     )
+            }
+            if let postId = entry.reviewablePostId {
+                CommunityApprovalQueueReviewControls(viewModel: viewModel, postId: postId, onReviewed: onReviewed)
             }
         }
         .padding(Spacing.sm)
