@@ -65,6 +65,28 @@ extension NativeOAuthAuthorizationCoordinatorTests {
         XCTAssertNil(fixture.coordinator.errorMessage)
     }
 
+    func testServerExpiryThatCannotBeSavedReportsARecoverableFailure() async throws {
+        let persistence = FlakyOAuthSecureState()
+        let fixture = try makeFixture(persistence: persistence)
+        let pending = try claim(
+            store: fixture.store,
+            flowId: "unsaved-flow",
+            provider: .github,
+            purpose: .reauthenticate,
+            now: fixture.now
+        )
+        OAuthCoordinatorURLProtocol.responses["/api/v1/auth/oauth/authorizations/unsaved-flow/complete"] = [
+            (Data(#"{"message":"OAuth authorization expired"}"#.utf8), 410)
+        ]
+        persistence.failNextWrite = true
+        await fixture.coordinator.finalize(pending)
+        XCTAssertNil(fixture.coordinator.result)
+        XCTAssertEqual(
+            fixture.coordinator.errorMessage,
+            NativeOAuthSecureStateError.unavailable.localizedDescription
+        )
+    }
+
     func testCanceledFreshBrokerCannotPublishALateConfirmation() async throws {
         let fixture = try makeFixture()
         let pending = try claim(

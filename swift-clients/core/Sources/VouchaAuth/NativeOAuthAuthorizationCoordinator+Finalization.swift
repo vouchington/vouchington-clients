@@ -39,7 +39,11 @@ extension NativeOAuthAuthorizationCoordinator {
             where error.apiStatusCode == 410 && pending.purpose == .reauthenticate {
             // The server expired the confirmation before this device's deadline.
             if isFreshConfirmationAbandoned(pending, since: epoch) { return }
-            persistExpiration(for: pending)
+            do {
+                try persistResult(.expired(provider: pending.provider, purpose: pending.purpose), for: pending)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

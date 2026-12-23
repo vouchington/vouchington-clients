@@ -52,8 +52,10 @@ clients decide from the status and the stable `code`, never from the server's En
 | The user dismissed the provider's own sheet                          | Canceled                  |
 | Anything else, including an uncoded 403 or a network cancel          | Generic verification text |
 
-A provider reached through the external browser reports no dismissal to the app, so closing that
-browser ends as an expiry, and a rejection returned by the provider shows the generic text.
+A provider reached through the external browser reports no dismissal to the app, and a rejection
+returned by the provider shows the generic text. If the user closes that browser, .NET says the
+confirmation expired at its deadline. Swift runs no timer for it, so the dialog says so only when a
+late callback finds the deadline passed.
 
 Opening an email sign-in link does not confirm a protected change. Confirmation requires the
 user's explicit submission on the purpose-specific flow.
