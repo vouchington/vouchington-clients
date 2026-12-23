@@ -44,7 +44,8 @@ public sealed record CommunityAutomodAction(
     [property: JsonPropertyName("current_state")] string CurrentState,
     [property: JsonPropertyName("feedback_label")] string? FeedbackLabel,
     [property: JsonPropertyName("authored_title")] string? AuthoredTitle = null,
-    [property: JsonPropertyName("automod_action"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? AutomodAction = null);
+    [property: JsonPropertyName("automod_action"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? AutomodAction = null,
+    [property: JsonPropertyName("rule_text"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? RuleText = null);
 
 public sealed record CommunityAutomodActionsResponse(
     [property: JsonPropertyName("automod_actions")] IReadOnlyList<CommunityAutomodAction> AutomodActions,
