@@ -35,6 +35,18 @@ final class CommunityRuleActionTests: XCTestCase {
         XCTAssertNil(rule.edit(text: "  ", action: nil))
     }
 
+    func testSavedEditChangesOnlyTheFieldsItSent() throws {
+        let rule = try rule(action: "record_only", canEditText: true)
+
+        let renamed = rule.applying(CommunityAgentPromptEdit(prompt: "New text"))
+        let acted = rule.applying(CommunityAgentPromptEdit(automodAction: .unpublish))
+
+        XCTAssertEqual(renamed.prompt, "New text")
+        XCTAssertEqual(renamed.automodAction, .recordOnly)
+        XCTAssertEqual(acted.prompt, rule.prompt)
+        XCTAssertEqual(acted.automodAction, .unpublish)
+    }
+
     func testRecentActionWithNullActionDecodes() throws {
         let response = try makeVouchaDecoder().decode(
             CommunityAutomodRecentActionsResponse.self,

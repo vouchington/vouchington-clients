@@ -51,6 +51,8 @@ final class CommunityAgentPromptSelectionTests: NativeRouteSurfaceViewModelTestC
             XCTAssertNoThrow(try controls.inspect().find(text: "Order 1 · gpt-5.4-nano · openai"))
             XCTAssertNoThrow(try controls.inspect().find(text: "Order 2 · gpt-5.4-nano · openai"))
             XCTAssertEqual(model.draftPrompt, "Unsent editing draft")
+            XCTAssertTrue(try controls.inspect().find(button: "Update").isDisabled())
+            model.typePrompt("Edited rule text", for: "second")
             XCTAssertFalse(try controls.inspect().find(button: "Update").isDisabled())
             XCTAssertTrue(try controls.inspect().findAll(ViewType.TextField.self).allSatisfy {
                 (try? $0.labelView().text().string()) != "Prompt ID"
@@ -62,7 +64,7 @@ final class CommunityAgentPromptSelectionTests: NativeRouteSurfaceViewModelTestC
             let body = try XCTUnwrap(request.body?.data(using: .utf8))
             XCTAssertEqual(
                 try JSONSerialization.jsonObject(with: body) as? [String: String],
-                ["prompt": "Unsent editing draft"]
+                ["prompt": "Edited rule text"]
             )
             CannedFeedURLProtocol.releaseResponse(path: mutationPath)
             await settle { parent.state != .loading }
@@ -118,7 +120,7 @@ final class CommunityAgentPromptSelectionTests: NativeRouteSurfaceViewModelTestC
             )
             await parent.agentPromptWorkspace.reload()
             parent.agentPromptWorkspace.selectPrompt("prompt-1")
-            parent.agentPromptWorkspace.draftPrompt = "Changed rule"
+            parent.agentPromptWorkspace.typePrompt("Changed rule", for: "prompt-1")
             let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})
             for title in ["Update", "Allocate", "Deallocate"] {
                 XCTAssertEqual(try controls.inspect().find(button: title).isDisabled(), !owns, title)
@@ -126,7 +128,7 @@ final class CommunityAgentPromptSelectionTests: NativeRouteSurfaceViewModelTestC
             XCTAssertFalse(try controls.inspect().find(button: "Delete").isDisabled())
             if !owns {
                 let count = CannedFeedURLProtocol.capturedMethods.count
-                await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "No permission")
+                await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
                 await parent.allocateCommunityAgentPrompt(promptId: "prompt-1")
                 await parent.deallocateCommunityAgentPrompt(promptId: "prompt-1")
                 XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.count, count)

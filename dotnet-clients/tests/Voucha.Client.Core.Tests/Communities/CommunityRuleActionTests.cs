@@ -81,6 +81,42 @@ public sealed class CommunityRuleActionTests
   }
 
   [Fact]
+  public async Task ChangingOnlyTheActionSendsNoRuleText()
+  {
+    var (_, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var text = new CommunityRuleTextEdit();
+    text.Load("prompt-1", model.AgentPrompts[0].Prompt);
+
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", text.Send(), "unpublish", Token));
+
+    Assert.Equal("{\"automod_action\":\"unpublish\"}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public async Task SavedTextStaysShownAndIsNotResentAfterItsRefreshFails()
+  {
+    var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var text = new CommunityRuleTextEdit();
+    void ShowRule() => text.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.Prompt);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    text.Type(" Rewritten rule ");
+    service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
+        new HttpRequestException("offline"));
+
+    Assert.False(await model.UpdateAgentPromptAsync("prompt-1", text.Send(), null, Token));
+
+    Assert.Equal("Rewritten rule", text.Shown);
+    Assert.Null(text.Edited);
+    Assert.Equal("{\"prompt\":\"Rewritten rule\"}", Assert.Single(requests));
+  }
+
+  [Fact]
   public async Task SaveFinishingAfterASectionSwitchLeavesTheOtherSectionsRows()
   {
     var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);

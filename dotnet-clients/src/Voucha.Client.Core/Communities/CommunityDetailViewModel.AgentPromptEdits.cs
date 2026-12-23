@@ -16,7 +16,7 @@ public sealed partial class CommunityDetailViewModel
     var rule = AgentPrompts.FirstOrDefault(item => item.Id == promptId);
     var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } || prompt.Trim() == rule?.Prompt
         ? null
-        : prompt;
+        : prompt.Trim();
     var action = CommunityRuleActions.IsSelectable(automodAction) && automodAction != rule?.AutomodAction
         ? automodAction
         : null;
@@ -29,13 +29,15 @@ public sealed partial class CommunityDetailViewModel
             new CommunityAgentPromptUpdateRequest(text, action),
             cancellationToken),
         cancellationToken,
-        applyWrite: action is null ? null : () => ApplySavedRuleAction(promptId, action));
+        applyWrite: () => ApplySavedRule(promptId, text, action));
   }
 
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.
-  private void ApplySavedRuleAction(string promptId, string action)
+  private void ApplySavedRule(string promptId, string? text, string? action)
   {
-    AgentPrompts = AgentPrompts.Select(rule => rule.Id == promptId ? rule with { AutomodAction = action } : rule).ToArray();
+    AgentPrompts = AgentPrompts.Select(rule => rule.Id == promptId
+        ? rule with { Prompt = text ?? rule.Prompt, AutomodAction = action ?? rule.AutomodAction }
+        : rule).ToArray();
     ApplyAgentPromptRows();
     OnPropertyChanged(nameof(AgentPrompts));
   }

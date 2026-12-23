@@ -162,7 +162,9 @@ final class CommunityAgentPromptWorkspaceTests: NativeRouteSurfaceViewModelTestC
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("web.communities.agent-prompts.default"), 200)
         await parent.agentPromptWorkspace.reload()
         let barrier = CannedFeedURLProtocol.requestBarrier(path: mutationPath, method: "PATCH")
-        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "Updated") }
+        parent.agentPromptWorkspace.selectPrompt("prompt-1")
+        parent.agentPromptWorkspace.typePrompt("Updated", for: "prompt-1")
+        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
         _ = try await barrier.wait()
         try CommunityAgentPromptList(viewModel: parent.agentPromptWorkspace).inspect().vStack().callOnDisappear()
         CannedFeedURLProtocol.releaseResponse(path: mutationPath)
@@ -192,7 +194,7 @@ final class CommunityAgentPromptWorkspaceTests: NativeRouteSurfaceViewModelTestC
             XCTAssertTrue(try controls.inspect().find(button: title).isDisabled(), title)
         }
         await parent.deleteCommunityAgentPrompt(promptId: "prompt-1")
-        await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "Changed")
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
         await parent.allocateCommunityAgentPrompt(promptId: "prompt-1")
         await parent.deallocateCommunityAgentPrompt(promptId: "prompt-1")
         await parent.createCommunityAgentPrompt(prompt: "Duplicate")
@@ -223,7 +225,7 @@ final class CommunityAgentPromptWorkspaceTests: NativeRouteSurfaceViewModelTestC
         parent.state = .loading
         await parent.createCommunityAgentPrompt(prompt: "Draft")
         await parent.deleteCommunityAgentPrompt(promptId: "prompt-1")
-        await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "Changed")
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
         await parent.allocateCommunityAgentPrompt(promptId: "prompt-1")
         await parent.deallocateCommunityAgentPrompt(promptId: "prompt-1")
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)

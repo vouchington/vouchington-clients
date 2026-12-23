@@ -74,7 +74,9 @@ extension CommunityDetailActionTests {
             modelName: "gpt-4.1",
             modelProvider: "openai"
         )
-        await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "Be precise")
+        viewModel.agentPromptWorkspace.selectPrompt("prompt-1")
+        viewModel.agentPromptWorkspace.typePrompt("Be precise", for: "prompt-1")
+        await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1")
         await viewModel.allocateCommunityAgentPrompt(promptId: "prompt-1")
         await viewModel.deallocateCommunityAgentPrompt(promptId: "prompt-1")
         await viewModel.deleteCommunityAgentPrompt(promptId: "prompt-1")

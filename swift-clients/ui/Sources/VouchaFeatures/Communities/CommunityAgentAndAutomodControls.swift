@@ -62,12 +62,7 @@ extension CommunityAgentAndAutomodControls {
                 Text(UiMessages.string(.nativeSwiftCommunitiesPrompts, locale: nativeUiLocale))
                     .font(Typography.subheadline)
                 CommunityAgentPromptList(viewModel: viewModel.agentPromptWorkspace)
-                LabeledContent(UiMessages.string(.nativeSwiftCommunitiesPromptText, locale: nativeUiLocale)) {
-                    Text(verbatim: UiMessages.string(
-                        prompts.selectedPrompt.map { .verbatim($0.prompt) } ?? .message(.nativeSwiftCommunityRowsNone),
-                        locale: nativeUiLocale
-                    ))
-                }
+                selectedRuleText
                 selectedRuleActionPicker
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesPromptText, locale: nativeUiLocale),

@@ -15,7 +15,7 @@ public struct CommunityAgentPrompt: Codable, Identifiable, Sendable {
     @RequiredNullable
     public var deletedById: String?
     public let agentId: String
-    public let prompt: String
+    public private(set) var prompt: String
     public let modelName: String
     public let modelProvider: String
     public let createdAt: Date
@@ -23,9 +23,11 @@ public struct CommunityAgentPrompt: Codable, Identifiable, Sendable {
     public private(set) var automodAction: CommunityAutomodActionSetting
     public let canEditText: Bool
 
-    public func withAutomodAction(_ action: CommunityAutomodActionSetting) -> Self {
+    /// The rule as it is once `edit` is saved.
+    public func applying(_ edit: CommunityAgentPromptEdit) -> Self {
         var copy = self
-        copy.automodAction = action
+        copy.prompt = edit.prompt ?? prompt
+        copy.automodAction = edit.automodAction ?? automodAction
         return copy
     }
 }

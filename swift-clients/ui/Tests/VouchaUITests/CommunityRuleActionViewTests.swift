@@ -10,12 +10,13 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
 
     func testRuleWithoutTextPermissionChangesOnlyItsAction() async throws {
         let parent = try await loadRules(action: "record_only", canEditText: false)
-        parent.agentPromptWorkspace.draftPrompt = "Rewritten rule"
+        parent.agentPromptWorkspace.draftPrompt = "Draft for a new rule"
+        parent.agentPromptWorkspace.typePrompt("Rewritten rule", for: "prompt-1")
         XCTAssertFalse(parent.canUpdateAgentPrompt("prompt-1"))
         parent.agentPromptWorkspace.editedAction = .unpublish
         CannedFeedURLProtocol.handlers["\(rulesPath)/prompt-1"] = (Data("{}".utf8), 200)
 
-        await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "Rewritten rule")
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
 
         let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first {
             $0.method == "PATCH" && $0.url.path == "\(rulesPath)/prompt-1"
@@ -35,7 +36,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
 
-        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "") }
+        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
         let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
         XCTAssertTrue(suspended)
         parent.agentPromptWorkspace.editedAction = .reviewQueue
@@ -52,7 +53,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
 
-        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "") }
+        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
         let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
         XCTAssertTrue(suspended)
         try serveRules(action: "review_queue", canEditText: false)
@@ -71,7 +72,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
 
-        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "") }
+        let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
         let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
         XCTAssertTrue(suspended)
         CannedFeedURLProtocol.handlers[rulesPath] = (Data("{}".utf8), 500)
@@ -90,7 +91,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["\(rulesPath)/prompt-1"] = (Data("{}".utf8), 200)
         CannedFeedURLProtocol.handlers[rulesPath] = (Data("{}".utf8), 500)
 
-        await parent.updateCommunityAgentPrompt(promptId: "prompt-1", prompt: "")
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
 
         XCTAssertNotNil(parent.agentPromptWorkspace.refreshError)
         XCTAssertNil(parent.agentPromptWorkspace.editedAction)
@@ -100,9 +101,106 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         await parent.agentPromptWorkspace.reload()
 
         XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .reviewQueue)
-        let edit = try XCTUnwrap(parent.agentPromptEdit("prompt-1", text: "New text"))
+        parent.agentPromptWorkspace.typePrompt("New text", for: "prompt-1")
+        let edit = try XCTUnwrap(parent.agentPromptEdit("prompt-1"))
         XCTAssertNil(edit.automodAction)
         XCTAssertEqual(edit.prompt, "New text")
+    }
+
+    func testChangingOnlyTheActionWithANewRuleDraftSendsNoText() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        parent.agentPromptWorkspace.draftPrompt = "Draft for a new rule"
+        parent.agentPromptWorkspace.editedAction = .unpublish
+
+        let body = try await updateBody(parent)
+
+        XCTAssertEqual(body, ["automod_action": "unpublish"])
+        XCTAssertEqual(parent.agentPromptWorkspace.draftPrompt, "Draft for a new rule")
+    }
+
+    func testRuleTextFieldShowsTheRuleAndSendsOnlyWhatWasTyped() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        parent.agentPromptWorkspace.draftPrompt = "Draft for a new rule"
+        let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})
+        let loaded = try XCTUnwrap(parent.agentPromptWorkspace.selectedPrompt?.prompt)
+        let field = try ruleTextField(controls)
+        XCTAssertEqual(try field.input(), loaded)
+        try field.setInput(loaded)
+        XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
+        XCTAssertTrue(try controls.inspect().find(button: "Update").isDisabled())
+        try field.setInput("Rewritten rule")
+
+        let body = try await updateBody(parent)
+
+        XCTAssertEqual(body, ["prompt": "Rewritten rule"])
+        XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
+    }
+
+    func testRuleWithoutTextPermissionHasNoTextField() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: false)
+        let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})
+
+        XCTAssertThrowsError(try ruleTextField(controls))
+    }
+
+    func testSavedTextStaysShownWhenTheRefreshFails() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        parent.agentPromptWorkspace.typePrompt("Rewritten rule", for: "prompt-1")
+        CannedFeedURLProtocol.handlers[rulesPath] = (Data("{}".utf8), 500)
+
+        _ = try await updateBody(parent)
+
+        XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
+        XCTAssertEqual(parent.agentPromptWorkspace.shownPrompt, "Rewritten rule")
+    }
+
+    func testTextTypedWhileASaveIsPendingSurvivesIt() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        let original = parent.agentPromptWorkspace.shownPrompt
+        let path = "\(rulesPath)/prompt-1"
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
+        for newer in ["Newer text", original] {
+            try serveRules(action: "record_only", canEditText: true)
+            await parent.agentPromptWorkspace.reload()
+            parent.agentPromptWorkspace.typePrompt("Rewritten rule", for: "prompt-1")
+            CannedFeedURLProtocol.suspendResponse(path: path)
+            let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
+            let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+            XCTAssertTrue(suspended)
+            parent.agentPromptWorkspace.typePrompt(newer, for: "prompt-1")
+            try serveRules(action: "record_only", canEditText: true, prompt: "Rewritten rule")
+            await parent.agentPromptWorkspace.reload()
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await update.value
+
+            XCTAssertEqual(parent.agentPromptWorkspace.editedPrompt, newer)
+        }
+    }
+
+    func testReloadUpdatesTheShownTextAndNeverResendsAnUndoneEdit() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        let original = parent.agentPromptWorkspace.shownPrompt
+        parent.agentPromptWorkspace.typePrompt("Half typed", for: "prompt-1")
+        parent.agentPromptWorkspace.typePrompt(original, for: "prompt-1")
+
+        try serveRules(action: "record_only", canEditText: true, prompt: "Changed elsewhere")
+        await parent.agentPromptWorkspace.reload()
+
+        XCTAssertEqual(parent.agentPromptWorkspace.shownPrompt, "Changed elsewhere")
+        XCTAssertNil(parent.agentPromptEdit("prompt-1"))
+    }
+
+    func testPendingTextEditSurvivesAReloadAndIsDroppedWithItsRule() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        parent.agentPromptWorkspace.typePrompt("My edit", for: "prompt-1")
+
+        try serveRules(action: "record_only", canEditText: true, prompt: "Changed elsewhere")
+        await parent.agentPromptWorkspace.reload()
+        XCTAssertEqual(parent.agentPromptWorkspace.shownPrompt, "My edit")
+
+        try serveRules(action: "record_only", canEditText: true, id: "prompt-2")
+        await parent.agentPromptWorkspace.reload()
+        XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
     }
 
     func testUnknownRuleActionIsListedByItsRawValueAndNotSentBack() async throws {
@@ -111,7 +209,8 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         let list = CommunityAgentPromptList(viewModel: parent.agentPromptWorkspace)
 
         XCTAssertNoThrow(try list.inspect().find(text: "hold"))
-        XCTAssertNil(parent.agentPromptEdit("prompt-1", text: "New text")?.automodAction)
+        parent.agentPromptWorkspace.typePrompt("New text", for: "prompt-1")
+        XCTAssertNil(parent.agentPromptEdit("prompt-1")?.automodAction)
     }
 
     func testRecentActionRowNamesItsRuleActionAndOmitsANullOne() async throws {
@@ -134,13 +233,36 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
-    private func serveRules(action: String, canEditText: Bool) throws {
+    private func ruleTextField(
+        _ controls: CommunityAgentAndAutomodControls
+    ) throws -> InspectableView<ViewType.TextField> {
+        try XCTUnwrap(controls.inspect().findAll(ViewType.TextField.self).first {
+            (try? $0.accessibilityIdentifier()) == "community-agent-prompt-text"
+        })
+    }
+
+    private func updateBody(_ parent: CommunityDetailViewModel) async throws -> [String: String] {
+        let path = "\(rulesPath)/prompt-1"
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+        let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last {
+            $0.method == "PATCH" && $0.url.path == path
+        })
+        let body = try XCTUnwrap(request.body?.data(using: .utf8))
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+    }
+
+    private func serveRules(
+        action: String, canEditText: Bool, prompt: String? = nil, id: String? = nil
+    ) throws {
         var page = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("web.communities.agent-prompts.default")
         ) as? [String: Any])
         var rules = try XCTUnwrap(page["community_agent_prompts"] as? [[String: Any]])
         rules[0]["automod_action"] = action
         rules[0]["can_edit_text"] = canEditText
+        if let prompt { rules[0]["prompt"] = prompt }
+        if let id { rules[0]["id"] = id }
         page["community_agent_prompts"] = rules
         CannedFeedURLProtocol.handlers[rulesPath] = try (JSONSerialization.data(withJSONObject: page), 200)
     }
