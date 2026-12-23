@@ -7,14 +7,14 @@ generated iOS and macOS `Package.resolved` files.
 
 | Package       | Version / revision                                  | Shipping and manifest evidence                                                                                                                          |
 | ------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| swift-crypto  | 5.2.0 / `b0b1963823fe828065ef49c09c8c9489f43cf7be`  | Core/UI locks. The shipped `Crypto` product includes its privacy resource on Darwin.                                                                    |
+| swift-crypto  | 5.3.0 / `c6588776c40292b7f35e58d98dd38366e5585a04`  | Core/UI locks. The shipped `Crypto` product includes its privacy resource on Darwin.                                                                    |
 | swift-asn1    | 1.7.1 / `a9a5efd40eaf558a2bcd48d64b1d1646be686008`  | Transitive lockfile pin through swift-crypto. `CryptoExtras` links `SwiftASN1`. The apps select `Crypto`.                                               |
 | SwiftSoup     | 2.14.4 / `8397a860c6955924b584c50c5265c6aac0970015` | UI lock, used by `VouchaDesignSystem`. No standalone privacy manifest.                                                                                  |
 | ViewInspector | 0.10.5 / `2dacb6e514be19379c605a5a11564d0f3fea89d9` | Test-only; not a product dependency of either app.                                                                                                      |
 | sentry-cocoa  | 9.31.0 / `2f64c77f77514acd01780d1aac86ae75b7fccd04` | Both app projects pin the version. `swift-clients/tooling/generate.sh` injects this revision into the generated app lock. Core/UI do not import Sentry. |
 
 The `Crypto` product's privacy manifest declares no collection, tracking or required-reason APIs.
-[Pinned swift-crypto manifest](https://github.com/apple/swift-crypto/blob/b0b1963823fe828065ef49c09c8c9489f43cf7be/Sources/Crypto/PrivacyInfo.xcprivacy).
+[Pinned swift-crypto manifest](https://github.com/apple/swift-crypto/blob/c6588776c40292b7f35e58d98dd38366e5585a04/Sources/Crypto/PrivacyInfo.xcprivacy).
 
 The pinned Sentry xcframework's iOS and macOS manifests declare user
 defaults (`CA92.1`), boot time (`35F9.1`), and file timestamps (`C617.1`). Its vendor
