@@ -60,6 +60,16 @@ test('cold-cache .NET SDK is seeded from the release CDN, never dot.net, before 
   assert.doesNotMatch(seeds, /installs\/dotnet/u)
 })
 
+test('the Windows SDK download fails a stalled transfer so the retry loop can run', () => {
+  const seed = action.slice(
+    stepIndex('Seed .NET SDK from builds.dotnet.microsoft.com on Windows'),
+    stepIndex('Link mise .NET install to the seeded SDK'),
+  )
+  // -OperationTimeoutSeconds needs PowerShell 7.4+, so Windows PowerShell 5.1 would reject it.
+  assert.match(seed, /shell: pwsh\n/u)
+  assert.match(seed, /Invoke-WebRequest [^\n]*-OperationTimeoutSeconds 30\b/u)
+})
+
 test('mise install link points at dotnet-root after cache hits and seeds, before mise install', () => {
   const posixLink = stepIndex('Link mise .NET install to the seeded SDK')
   const windowsLink = stepIndex('Link mise .NET install to the seeded SDK on Windows')

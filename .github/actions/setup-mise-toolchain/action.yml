@@ -165,8 +165,9 @@ runs:
         function Get-WithRetry($uri, $outFile) {
           for ($attempt = 1; $attempt -le 5; $attempt++) {
             try {
-              # Callers cap this step at 5 minutes: a 2-minute attempt leaves room for a retry.
-              Invoke-WebRequest -Uri $uri -OutFile $outFile -TimeoutSec 120
+              # -TimeoutSec only limits the wait for the response. A stall of 30 s during the download fails the
+              # attempt, so the loop retries within the caller's 5-minute step timeout.
+              Invoke-WebRequest -Uri $uri -OutFile $outFile -TimeoutSec 120 -OperationTimeoutSeconds 30
               return
             }
             catch {
