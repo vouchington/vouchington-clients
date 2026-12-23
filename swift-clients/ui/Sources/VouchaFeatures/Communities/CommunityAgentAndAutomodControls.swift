@@ -144,21 +144,32 @@ extension CommunityAgentAndAutomodControls {
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesSimulationPromptId, locale: nativeUiLocale),
                     text: $simulationPromptId
-                ).textFieldStyle(.roundedBorder)
+                )
+                .textFieldStyle(.roundedBorder)
+                .onChange(of: simulationPromptId) { viewModel.chooseSimulationRule(simulationPromptId) }
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesSimulationPrompt, locale: nativeUiLocale),
                     text: $simulationPrompt,
                     axis: .vertical
-                ).textFieldStyle(.roundedBorder)
+                )
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("community-automod-simulation-text")
+                .onChange(of: simulationPrompt) { viewModel.discardAutomodSimulation() }
                 HStack {
                     TextField(
                         UiMessages.string(.nativeSwiftCommunitiesHours, locale: nativeUiLocale),
                         text: $simulationTimeWindowHours
-                    ).textFieldStyle(.roundedBorder)
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("community-automod-simulation-hours")
+                    .onChange(of: simulationTimeWindowHours) { viewModel.discardAutomodSimulation() }
                     TextField(
                         UiMessages.string(.nativeSwiftCommunitiesLimit, locale: nativeUiLocale),
                         text: $simulationLimit
-                    ).textFieldStyle(.roundedBorder)
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("community-automod-simulation-limit")
+                    .onChange(of: simulationLimit) { viewModel.discardAutomodSimulation() }
                     actionButton(.nativeSwiftCommunityActionsSimulate, systemImage: "sparkles") {
                         Task {
                             await viewModel.simulateCommunityAutomod(
