@@ -23,7 +23,7 @@ final class CommunityAgentPromptWorkspace {
     var editedAction: CommunityAutomodActionSetting?
     /// What the person typed over the selected rule's text; `nil` until they type.
     var editedPrompt: String?
-    /// The rule text last sent, so a reload that returns it is not taken for someone else's change.
+    /// The rule text being written, so a reload that returns it is not taken for someone else's change.
     var sendingPrompt: String?
     var pagination = CursorPaginationState<CommunityAgentPrompt>()
     private(set) var slotInfo: CommunityAgentPromptSlotInfo?

@@ -190,6 +190,20 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(parent.agentPromptEdit("prompt-1"))
     }
 
+    func testTextFromAFailedSaveIsNotSentBackAfterSomeoneElseSavesIt() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        let original = parent.agentPromptWorkspace.shownPrompt
+        parent.agentPromptWorkspace.typePrompt("Rewritten rule", for: "prompt-1")
+        CannedFeedURLProtocol.handlers["\(rulesPath)/prompt-1"] = (Data("{}".utf8), 500)
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+        parent.agentPromptWorkspace.typePrompt(original, for: "prompt-1")
+
+        try serveRules(action: "record_only", canEditText: true, prompt: "Rewritten rule")
+        await parent.agentPromptWorkspace.reload()
+
+        XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
+    }
+
     func testPendingTextEditSurvivesAReloadAndIsDroppedWithItsRule() async throws {
         let parent = try await loadRules(action: "record_only", canEditText: true)
         parent.agentPromptWorkspace.typePrompt("My edit", for: "prompt-1")

@@ -61,6 +61,7 @@ extension CommunityDetailViewModel {
         guard canMutateCommunityAgentPrompt, let edit = agentPromptEdit(promptId) else { return }
         let closings = agentPromptWorkspace.closings
         agentPromptWorkspace.sendingPrompt = edit.prompt
+        defer { agentPromptWorkspace.sendingPrompt = nil }
         if await perform(
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),
             success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt)

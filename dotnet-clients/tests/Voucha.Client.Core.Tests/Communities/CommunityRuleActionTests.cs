@@ -145,6 +145,33 @@ public sealed class CommunityRuleActionTests
   }
 
   [Fact]
+  public async Task TextFromAFailedSaveIsNotSentBackAfterSomeoneElseSavesIt()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var original = model.AgentPrompts[0].Prompt;
+    var text = new CommunityRuleTextEdit();
+    void ShowRule() => text.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.Prompt);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    var changedElsewhere = model.AgentPrompts[0] with { Prompt = "Rewritten rule" };
+    service.AgentPromptUpdateHandler = _ => Task.FromException<CommunityAgentPrompt>(
+        new HttpRequestException("offline"));
+    text.Type("Rewritten rule");
+    Assert.False(await model.SaveAgentPromptAsync("prompt-1", text, null, Token));
+    text.Type(original);
+
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
+    await model.LoadAgentPromptsAsync(Token);
+
+    Assert.Null(text.Edited);
+  }
+
+  [Fact]
   public async Task SaveFinishingAfterASectionSwitchLeavesTheOtherSectionsRows()
   {
     var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);

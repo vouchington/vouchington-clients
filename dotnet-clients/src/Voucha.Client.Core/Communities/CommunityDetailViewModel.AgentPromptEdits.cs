@@ -22,14 +22,14 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(text);
-    return WriteAgentPromptAsync(promptId, text.Edited, automodAction, text.Sending, cancellationToken);
+    return WriteAgentPromptAsync(promptId, text.Edited, automodAction, text.Writing, cancellationToken);
   }
 
   private Task<bool> WriteAgentPromptAsync(
       string promptId,
       string? prompt,
       string? automodAction,
-      Action? starting,
+      Action<bool>? writing,
       CancellationToken cancellationToken)
   {
     var rule = AgentPrompts.FirstOrDefault(item => item.Id == promptId);
@@ -49,7 +49,7 @@ public sealed partial class CommunityDetailViewModel
             cancellationToken),
         cancellationToken,
         applyWrite: () => ApplySavedRule(promptId, text, action),
-        starting: starting);
+        writing: writing);
   }
 
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.

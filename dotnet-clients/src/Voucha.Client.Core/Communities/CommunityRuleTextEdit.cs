@@ -20,8 +20,8 @@ public sealed class CommunityRuleTextEdit
   public static string Lines(string? text) =>
       (text ?? string.Empty).ReplaceLineEndings("\n");
 
-  /// <summary>A write of the edit started, so loading it back is not another person's change.</summary>
-  public void Sending() => sent = Edited;
+  /// <summary>While a write of the edit runs, loading its text back is not another person's change.</summary>
+  public void Writing(bool active) => sent = active ? Edited : null;
 
   public void Load(string? id, string? text)
   {
