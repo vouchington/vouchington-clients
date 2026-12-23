@@ -5,7 +5,7 @@ import VouchaModels
 
 @MainActor
 extension PodcastPlaybackController {
-    func start(_ item: RssFeedItem) async {
+    func start(_ item: RssFeedItem, at chosenSeconds: Double? = nil) async {
         let startToken = advancePlaybackStartToken()
         guard let url = directPlayableURL(for: item) else { return }
         cancelChapterLoad()
@@ -32,12 +32,14 @@ extension PodcastPlaybackController {
         durationSeconds = max(0, Double(item.durationSeconds ?? 0))
         isPlaying = false
         currentItemStartedPlayback = false
+        currentItemNeedsStart = false
+        positionChosenBeforeStart = nil
         cancelProgressTask()
 
         player.pause()
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
 
-        let resumeSeconds = await resumeSecondsIfNeeded(for: item)
+        let resumeSeconds = await resumeSecondsIfNeeded(for: item, chosen: chosenSeconds)
         guard startToken == playbackStartToken else { return }
         guard currentItem?.id == item.id else { return }
         if resumeSeconds > 0 {
@@ -45,6 +47,7 @@ extension PodcastPlaybackController {
         } else {
             currentTimeSeconds = 0
         }
+        guard startToken == playbackStartToken else { return }
 
         isLoading = false
         player.playImmediately(atRate: Float(playbackRate))
@@ -55,10 +58,16 @@ extension PodcastPlaybackController {
     }
 
     func resumeCurrentItem() async {
-        guard currentItem != nil else { return }
+        guard let item = currentItem else { return }
         guard !isLoading else { return }
+        if currentItemNeedsStart {
+            await start(item, at: positionChosenBeforeStart)
+            return
+        }
         if durationSeconds > 0, currentTimeSeconds >= durationSeconds {
+            let startToken = playbackStartToken
             await seekPlayer(to: 0)
+            guard startToken == playbackStartToken else { return }
         }
         player.playImmediately(atRate: Float(playbackRate))
         isPlaying = true
@@ -66,7 +75,10 @@ extension PodcastPlaybackController {
         startProgressTask()
     }
 
-    func resumeSecondsIfNeeded(for item: RssFeedItem) async -> Double {
+    func resumeSecondsIfNeeded(for item: RssFeedItem, chosen: Double? = nil) async -> Double {
+        if let chosen {
+            return chosen
+        }
         guard sessionManager.isSignedIn else { return 0 }
         guard case .audio = item.playbackKind else { return 0 }
 

@@ -17,7 +17,7 @@ final class PodcastPlaybackControllerTests: XCTestCase {
         CannedFeedURLProtocol.capturedBodies = []
     }
 
-    private func makeClient() -> APIClient {
+    func makeClient() -> APIClient {
         APIClient(
             config: AppConfig(baseURL: URL(string: "http://localhost:2999")!, turnstileSiteKey: "test-site-key"),
             cookieStorage: HTTPCookieStorage(),
@@ -25,7 +25,7 @@ final class PodcastPlaybackControllerTests: XCTestCase {
         )
     }
 
-    private func makeSignedInSessionManager() async throws -> SessionManager {
+    func makeSignedInSessionManager() async throws -> SessionManager {
         let client = makeClient()
         let sessionManager = SessionManager(client: client)
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
@@ -41,7 +41,7 @@ final class PodcastPlaybackControllerTests: XCTestCase {
         return sessionManager
     }
 
-    private func makeAudioItem(id: String = "item-1", thumbnailURL: String? = nil) -> RssFeedItem {
+    func makeAudioItem(id: String = "item-1", thumbnailURL: String? = nil) -> RssFeedItem {
         RssFeedItem(
             id: id,
             rssFeedId: "feed-1",
@@ -269,7 +269,7 @@ final class PodcastPlaybackControllerTests: XCTestCase {
         XCTAssertFalse(controller.isLoading)
     }
 
-    private func playbackWrites(path: String) -> [CannedFeedURLProtocol.CapturedRequest] {
+    func playbackWrites(path: String) -> [CannedFeedURLProtocol.CapturedRequest] {
         CannedFeedURLProtocol.capturedRequests.filter { request in
             request.url.path == path && request.method == "PUT"
         }

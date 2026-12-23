@@ -76,7 +76,8 @@ public sealed class UrlEmbedPlaybackTests
   [Fact]
   public void FailedPlaybackWithdrawsThePlayerAndKeepsTheOutboundLink()
   {
-    var preview = UrlEmbedPreviews.From(new UrlEmbed(SourceUrl: Source, Mp4Url: Mp4));
+    // Failures outlive the preview, so each failing test uses media of its own.
+    var preview = UrlEmbedPreviews.From(new UrlEmbed(SourceUrl: Source, Mp4Url: UniqueMp4()));
     var changes = new List<string?>();
     preview.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
 
@@ -87,4 +88,32 @@ public sealed class UrlEmbedPlaybackTests
     Assert.True(preview.HasSource);
     Assert.Equal([nameof(UrlEmbedPreview.CanPlay)], changes);
   }
+
+  [Fact]
+  public void FailedMediaStaysWithdrawnWhenThePreviewIsBuiltAgain()
+  {
+    var embed = new UrlEmbed(SourceUrl: Source, Mp4Url: UniqueMp4());
+    UrlEmbedPreviews.From(embed).Playback!.Fail();
+
+    var rebuilt = UrlEmbedPreviews.From(embed);
+
+    Assert.False(rebuilt.CanPlay);
+    Assert.True(rebuilt.HasSource);
+    Assert.True(UrlEmbedPreviews.From(new UrlEmbed(SourceUrl: Source, Mp4Url: UniqueMp4())).CanPlay);
+  }
+
+  [Fact]
+  public void OnlyTheLatestHundredFailuresAreRemembered()
+  {
+    var embeds = Enumerable.Range(0, 101)
+        .Select(_ => new UrlEmbed(SourceUrl: Source, Mp4Url: UniqueMp4()))
+        .ToArray();
+
+    foreach (var embed in embeds) UrlEmbedPreviews.From(embed).Playback!.Fail();
+
+    Assert.True(UrlEmbedPreviews.From(embeds[0]).CanPlay);
+    Assert.False(UrlEmbedPreviews.From(embeds[1]).CanPlay);
+  }
+
+  private static string UniqueMp4() => $"https://cdn.twit.tv/promo/{Guid.NewGuid():N}.mp4";
 }
