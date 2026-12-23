@@ -17,6 +17,7 @@ struct CommunityApprovalQueueView: View {
                 Text(UiMessages.string(.nativeSwiftCommunitiesPendingPosts, locale: locale))
                     .font(Typography.headline)
                     .accessibilityAddTraits(.isHeader)
+                if let notice = viewModel.reviewNotice { reviewNotice(notice) }
                 ForEach(viewModel.pagination.items) { entry in
                     postCard(entry)
                 }
@@ -39,6 +40,33 @@ struct CommunityApprovalQueueView: View {
             }
             .task {
                 if !viewModel.pagination.hasLoadedPage { await viewModel.loadNextPage() }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func reviewNotice(_ notice: CommunityApprovalReviewNotice) -> some View {
+        Text(verbatim: UiMessages.string(notice.message, locale: locale))
+            .foregroundStyle(.red)
+            .accessibilityIdentifier("community-approval-notice")
+        if let reason = notice.unsentReason {
+            Text(verbatim: UiMessages.string(.userContent(reason), locale: locale))
+                .textSelection(.enabled)
+                .accessibilityIdentifier("community-approval-notice-reason")
+        }
+    }
+
+    @ViewBuilder
+    private func destinationLink(_ entry: CommunityModerationQueueEntry) -> some View {
+        if let destination = viewModel.destination(for: entry) {
+            let text = UiMessages.string(.userContent(destination.text), locale: locale)
+            if let url = destination.url {
+                Link(destination: url) { Text(verbatim: text) }
+                    .accessibilityIdentifier("community-approval-link-\(entry.id)")
+            } else {
+                Text(verbatim: text)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("community-approval-link-\(entry.id)")
             }
         }
     }
@@ -76,8 +104,14 @@ struct CommunityApprovalQueueView: View {
                         detected: content.linguaRsDetectedLanguage
                     )
             }
+            destinationLink(entry)
             if let postId = entry.reviewablePostId {
-                CommunityApprovalQueueReviewControls(viewModel: viewModel, postId: postId, onReviewed: onReviewed)
+                CommunityApprovalQueueReviewControls(
+                    viewModel: viewModel,
+                    postId: postId,
+                    reviewVersion: entry.reviewVersion,
+                    onReviewed: onReviewed
+                )
             }
         }
         .padding(Spacing.sm)

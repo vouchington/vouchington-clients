@@ -21,7 +21,8 @@ public sealed record CommunitySummaryRow(
     string? TitleLinkPath = null,
     UiText? RuleActionText = null,
     CommunityAutomodHold? AutomodHold = null,
-    string? HeldAutomodSourceKey = null)
+    string? HeldAutomodSourceKey = null,
+    string? LinkDestination = null)
 {
   public CommunitySummaryRow(string id, string title, string subtitle, string? detail = null)
       : this(
@@ -55,6 +56,8 @@ public sealed record CommunitySummaryRow(
   public bool HasAutomodRule => AutomodRuleLabel is not null;
 
   public bool AwaitsHoldLabel => HeldAutomodSourceKey is not null;
+
+  public bool HasLinkDestination => LinkDestination is not null;
 
   public string? TitleFlowDirection =>
       AuthoredContentLanguage.Resolve(TitleDeclaredLanguage, TitleDetectedLanguage).Direction?.ToString();

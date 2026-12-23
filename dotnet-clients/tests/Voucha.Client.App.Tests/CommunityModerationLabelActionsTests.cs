@@ -97,10 +97,58 @@ public sealed class CommunityModerationLabelActionsTests
         element => element.AutomationId == "community-moderation-reason");
     var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element =>
         element.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost));
-    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.PostId is not null);
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.ReviewVersion is not null);
 
     reason.Text = new string('a', 1001);
     Assert.True(button.IsEnabled);
+  }
+
+  [Fact]
+  public async Task AWaitingLinkPostShowsItsDestinationAndARefusedRejectionKeepsTheTypedReason()
+  {
+    var handler = new FixtureHandler { MutationStatus = HttpStatusCode.Conflict };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-moderation-target");
+    var status = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-post-review-status");
+    var reason = Assert.Single(VisualTreeElements.Descendants<Entry>(page),
+        element => element.AutomationId == "community-moderation-reason");
+    var destination = Assert.Single(VisualTreeElements.Descendants<Label>(page),
+        element => element.AutomationId == "community-moderation-destination");
+    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element =>
+        element.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost));
+
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.ReviewVersion is not null);
+    Assert.Equal("https://example.com/story", destination.Text);
+    Assert.True(destination.IsVisible);
+    status.SelectedIndex = 1;
+    reason.Text = "Needs sources";
+    button.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => model.ErrorMessage is not null);
+
+    Assert.Equal("Needs sources", reason.Text);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task ApprovalIsNotOfferedForARowWithoutAVersion()
+  {
+    var handler = new FixtureHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-moderation-target");
+    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element =>
+        element.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost));
+
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>()
+        .First(row => row.PostId is not null && row.ReviewVersion is null);
+
+    Assert.False(button.IsEnabled);
   }
 
   private static async Task<CommunityModerationPage> LoadModerationPageAsync(CommunityDetailViewModel model)
@@ -136,6 +184,7 @@ public sealed class CommunityModerationLabelActionsTests
   {
     public string? MutatedPath { get; private set; }
     public string? MutatedBody { get; private set; }
+    public HttpStatusCode MutationStatus { get; init; } = HttpStatusCode.NoContent;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
@@ -143,7 +192,15 @@ public sealed class CommunityModerationLabelActionsTests
       {
         MutatedBody = await request.Content!.ReadAsStringAsync(cancellationToken);
         MutatedPath = path;
-        return new HttpResponseMessage(HttpStatusCode.NoContent);
+        return new HttpResponseMessage(MutationStatus);
+      }
+      if (path.EndsWith("/posts/pending", StringComparison.Ordinal))
+      {
+        return Ok("""
+            {"posts":{"00000000-0000-7000-8000-000000000902":{"review_version":"first"}},
+            "post_link_embeds":{"00000000-0000-7000-8000-000000000902":{"source_url":"https://example.com/story"}},
+            "page_info":{"end_cursor":null,"has_next_page":false,"start_cursor":null}}
+            """, request);
       }
       var fixture = path.Split('/').Last() switch
       {
@@ -152,15 +209,21 @@ public sealed class CommunityModerationLabelActionsTests
         "posts" => "web.communities.posts.default",
         "counts" => "web.communities.list-items.counts.default",
         "moderator-stats" => "web.communities.moderator-stats.default",
-        "moderation-queue" => "web.communities.moderation-queue.default",
+        "moderation-queue" => "native.communities.moderation-queue.held.default",
         "pending" => "native.community.pending-reports.paginated",
         _ => throw new InvalidOperationException($"Unexpected request {path}"),
       };
-      return new HttpResponseMessage(HttpStatusCode.OK)
-      {
-        Content = new StringContent(Fixture(fixture), Encoding.UTF8, "application/json"),
-        RequestMessage = request,
-      };
+      var body = Fixture(fixture);
+      return Ok(path.EndsWith("/moderation-queue", StringComparison.Ordinal)
+          ? body.Replace("\"queue_source\"", "\"review_version\": \"first\", \"queue_source\"", StringComparison.Ordinal)
+          : body, request);
     }
+
+    private static HttpResponseMessage Ok(string body, HttpRequestMessage request) =>
+        new(HttpStatusCode.OK)
+        {
+          Content = new StringContent(body, Encoding.UTF8, "application/json"),
+          RequestMessage = request,
+        };
   }
 }

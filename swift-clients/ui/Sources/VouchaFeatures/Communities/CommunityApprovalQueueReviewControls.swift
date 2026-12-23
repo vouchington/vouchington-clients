@@ -8,6 +8,8 @@ struct CommunityApprovalQueueReviewControls: View {
     private var locale
     let viewModel: CommunityApprovalQueueViewModel
     let postId: String
+    /// The version of the post this row shows.
+    let reviewVersion: String?
     let onReviewed: (UiMessage) -> Void
 
     var body: some View {
@@ -18,11 +20,12 @@ struct CommunityApprovalQueueReviewControls: View {
                 HStack {
                     Button(text(.nativeSwiftCommonApprove), systemImage: "checkmark.circle") {
                         Task {
-                            if await viewModel.approve(postId: postId) {
+                            if await viewModel.approve(postId: postId, reviewVersion: reviewVersion) {
                                 onReviewed(UiMessage(.nativeSwiftCommunityStatusApprovedPost))
                             }
                         }
                     }
+                    .disabled(reviewVersion?.isEmpty != false)
                     .accessibilityIdentifier("community-approval-approve-\(postId)")
                     Button(text(.nativeSwiftCommunitiesReject), systemImage: "xmark.circle") {
                         viewModel.startRejection(postId: postId)

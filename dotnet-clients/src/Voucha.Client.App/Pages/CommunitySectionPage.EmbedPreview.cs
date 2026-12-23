@@ -15,4 +15,12 @@ public abstract partial class CommunitySectionPage
     if (sender is Button { BindingContext: CommunitySummaryRow { EmbedPreview.SourceUrl: { } sourceUrl } })
       await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
   }
+
+  private static Label LinkDestinationLabel()
+  {
+    var destination = new Label { AutomationId = "community-row-link-destination" };
+    destination.SetBinding(Label.TextProperty, nameof(CommunitySummaryRow.LinkDestination));
+    destination.SetBinding(IsVisibleProperty, nameof(CommunitySummaryRow.HasLinkDestination));
+    return destination;
+  }
 }

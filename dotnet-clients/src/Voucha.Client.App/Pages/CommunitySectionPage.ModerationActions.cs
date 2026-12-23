@@ -34,7 +34,13 @@ public abstract partial class CommunitySectionPage
             ("count", reason.Text!.Trim().Length));
     }
     reason.TextChanged += (_, _) => CountReason();
-    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, reason, reasonCount, reportStatus, postStatus } };
+    var destination = new Label { AutomationId = "community-moderation-destination", IsVisible = false };
+    selection.SelectedIndexChanged += (_, _) =>
+    {
+      destination.Text = (selection.SelectedItem as CommunityModerationRow)?.LinkDestination;
+      destination.IsVisible = destination.Text is not null;
+    };
+    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, destination, reason, reasonCount, reportStatus, postStatus } };
     void Add(UiMessageKey key, Func<CommunityModerationRow, bool> enabled,
         Func<CommunityModerationRow, CancellationToken, Task> action, Func<bool>? sendsReason = null)
     {
@@ -58,10 +64,11 @@ public abstract partial class CommunitySectionPage
         async (row, ct) => { await viewModel.IssueWarningAsync(row.UserId!, reason.Text ?? string.Empty,
             reportId: row.ReportId, cancellationToken: ct).ConfigureAwait(true); },
         () => true);
-    Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost, row => row.PostId is not null,
+    Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost,
+        row => row.PostId is not null && (postStatus.SelectedIndex == 1 || row.ReviewVersion is not null),
         async (row, ct) => { await (postStatus.SelectedIndex == 1
             ? viewModel.RejectPostAsync(row.PostId!, OptionalText(reason), ct)
-            : viewModel.ApprovePostAsync(row.PostId!, ct)).ConfigureAwait(true); },
+            : viewModel.ApprovePostAsync(row.PostId!, row.ReviewVersion, ct)).ConfigureAwait(true); },
         () => postStatus.SelectedIndex == 1);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesResolveReport, row => row.ReportId is not null,
         async (row, ct) => { await viewModel.ResolveModerationReportAsync(row.ReportId!, reportStatus.SelectedIndex == 1 ? "dismissed" : "reviewed", ct).ConfigureAwait(true); });

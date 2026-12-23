@@ -10,9 +10,9 @@ public sealed class CommunityReviewRequestBodyTests
   public async Task ApprovingAPostSendsTheStaffReasonCodeAndNoText()
   {
     var body = await SendAsync((service, token) =>
-        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Approve(), token));
+        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Approve("v1"), token));
 
-    Assert.Equal("""{"status":"approved","reason_code":"staff_approved"}""", body);
+    Assert.Equal("""{"status":"approved","reason_code":"staff_approved","review_version":"v1"}""", body);
   }
 
   [Fact]

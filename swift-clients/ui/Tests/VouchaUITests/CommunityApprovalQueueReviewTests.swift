@@ -26,7 +26,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         await fulfillment(of: [reviewed], timeout: 5)
 
         XCTAssertEqual(messages, [UiMessage(.nativeSwiftCommunityStatusApprovedPost)])
-        XCTAssertEqual(reviewBodies(firstId), [["status": "approved"]])
+        XCTAssertEqual(reviewBodies(firstId), [["status": "approved", "review_version": version(firstId)]])
         XCTAssertEqual(queueReads, 2)
         XCTAssertEqual(model.pagination.items.map(\.id), [secondId])
         XCTAssertTrue(model.reviewingPostIds.isEmpty)
@@ -126,7 +126,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         let model = try await loadedModel()
         handle(firstId)
         CannedFeedURLProtocol.suspendResponse(path: reviewPath(firstId))
-        let first = Task { await model.approve(postId: firstId) }
+        let first = Task { await model.approve(postId: firstId, reviewVersion: self.version(firstId)) }
         let suspended = await ModerationAppealsTestSupport
             .waitForSuspendedCannedFeedResponse(path: reviewPath(firstId))
         XCTAssertTrue(suspended)
@@ -153,7 +153,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
             let model = try await loadedModel()
             handle(firstId, status: status)
             CannedFeedURLProtocol.suspendResponse(path: reviewPath(firstId))
-            let review = Task { await model.approve(postId: firstId) }
+            let review = Task { await model.approve(postId: firstId, reviewVersion: self.version(firstId)) }
             let suspended = await ModerationAppealsTestSupport
                 .waitForSuspendedCannedFeedResponse(path: reviewPath(firstId))
             XCTAssertTrue(suspended)
@@ -174,7 +174,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         handle(firstId)
         CannedFeedURLProtocol.handlers[queuePath] = (queue([], viewerTier: "member"), 200)
 
-        let accepted = await model.approve(postId: firstId)
+        let accepted = await model.approve(postId: firstId, reviewVersion: version(firstId))
 
         XCTAssertFalse(accepted)
         XCTAssertFalse(model.canModerate)
@@ -185,12 +185,14 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         handle(firstId)
         handle(secondId)
 
-        _ = await model.approve(postId: firstId)
+        _ = await model.approve(postId: firstId, reviewVersion: version(firstId))
         model.startRejection(postId: secondId)
         model.setRejectionReason("Spam", postId: secondId)
         _ = await model.reject(postId: secondId)
 
-        XCTAssertEqual(reviewBodies(firstId), [["status": "approved", "reason_code": "staff_approved"]])
+        XCTAssertEqual(reviewBodies(firstId), [[
+            "status": "approved", "reason_code": "staff_approved", "review_version": version(firstId)
+        ]])
         XCTAssertEqual(reviewBodies(secondId), [[
             "status": "rejected", "reason": "Spam", "reason_code": "staff_rejected", "private_note": "Spam"
         ]])
@@ -205,6 +207,10 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         let view = CommunityApprovalQueueView(viewModel: other)
         XCTAssertThrowsError(try view.inspect().find(button: "Approve"))
         XCTAssertThrowsError(try view.inspect().find(button: "Reject"))
+    }
+
+    private func version(_ postId: String) -> String {
+        CommunityApprovalTestSupport.version(postId)
     }
 
     private var queueReads: Int {
@@ -231,6 +237,9 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
     ) async throws -> CommunityApprovalQueueViewModel {
         CannedFeedURLProtocol.reset()
         CannedFeedURLProtocol.handlers[queuePath] = (data ?? queue([firstId, secondId]), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/communities/test-community/posts/pending"] = (
+            CommunityApprovalTestSupport.pendingPage([.init(id: firstId), .init(id: secondId)]), 200
+        )
         let model = try CommunityApprovalQueueViewModel(
             client: makeClient(), slug: "test-community", canModerate: true, isStaff: isStaff
         )
@@ -250,6 +259,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
             var entry = template
             entry["id"] = id
             entry["entity_id"] = id
+            entry["review_version"] = version(id)
             change(&entry)
             return entry
         }

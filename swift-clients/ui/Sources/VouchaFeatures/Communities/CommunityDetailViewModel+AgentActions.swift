@@ -141,18 +141,29 @@ extension CommunityDetailViewModel {
         note: String? = nil
     ) async {
         let sourceKey = sourceKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !sourceKey.isEmpty else { return }
-        await perform(
-            .recordCommunityAutomodFeedback(
-                idOrSlug: slug,
-                sourceKey: sourceKey,
-                outcome: outcome,
-                action: action,
-                reasonCode: reasonCode?.trimmedOrNil,
-                note: note?.trimmedOrNil
-            ),
-            success: UiMessage(.nativeSwiftCommunityStatusRecordedAutomodFeedback)
-        )
+        guard !sourceKey.isEmpty, let client else { return }
+        state = .loading
+        do {
+            let response: CommunityAutomodFeedbackResponse = try await client.send(
+                .recordCommunityAutomodFeedback(
+                    idOrSlug: slug,
+                    sourceKey: sourceKey,
+                    outcome: outcome,
+                    action: action,
+                    reasonCode: reasonCode?.trimmedOrNil,
+                    note: note?.trimmedOrNil
+                )
+            )
+            // The label is saved either way, but a reinstate can leave the post removed.
+            statusMessage = UiMessage(
+                action == .reinstate && !response.appliedAction
+                    ? .extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631
+                    : .nativeSwiftCommunityStatusRecordedAutomodFeedback
+            )
+            await load()
+        } catch {
+            state = .error(UiMessage(.nativeSwiftCommunityStatusActionFailed))
+        }
     }
 
     func loadCommunityAutomodRecentActions(limit: Int = 10) async {
