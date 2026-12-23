@@ -62,8 +62,14 @@ public sealed partial class CommunityDetailViewModel
     var rows = response.Results.Where(item => item.Id is not null && response.CommunityBans.ContainsKey(item.Id))
         .Select(item => CommunityBanRow.FromBan(response.CommunityBans[item.Id!], response.Users, localization, clock));
     BanRows = append ? AppendUnique(BanRows, rows, row => row.Id) : rows.ToArray();
-    Moderation = BanRows.Select(BanSummary).ToArray();
     OnPropertyChanged(nameof(BanRows));
+    RefreshBanSummaries();
+  }
+
+  // A summary copies its ban's state, so rebuild them all: a ban can run out while it is listed.
+  private void RefreshBanSummaries()
+  {
+    Moderation = BanRows.Select(BanSummary).ToArray();
     OnPropertyChanged(nameof(Moderation));
   }
 
@@ -92,6 +98,7 @@ public sealed partial class CommunityDetailViewModel
   {
     pendingLiftAll = BanRows.FirstOrDefault(row => row.Id == banId && row.CanLift) is { } row
         ? (communityIdOrSlug, row.UserId, Volatile.Read(ref communityContextRevision)) : null;
+    RefreshBanSummaries();
   }
 
   public Task<bool> ConfirmLiftAllBansAsync(bool confirmed, CancellationToken cancellationToken = default)
@@ -104,10 +111,13 @@ public sealed partial class CommunityDetailViewModel
         : Task.FromResult(false);
   }
 
-  public Task<bool> LiftBanAsync(string banId, CancellationToken cancellationToken = default) =>
-      BanRows.Any(row => row.Id == banId && row.CanLift)
-          ? LiftBansAsync(() => service.LiftBanAsync(communityIdOrSlug, banId, cancellationToken))
-          : Task.FromResult(false);
+  public Task<bool> LiftBanAsync(string banId, CancellationToken cancellationToken = default)
+  {
+    if (BanRows.Any(row => row.Id == banId && row.CanLift))
+      return LiftBansAsync(() => service.LiftBanAsync(communityIdOrSlug, banId, cancellationToken));
+    RefreshBanSummaries();
+    return Task.FromResult(false);
+  }
 
   private async Task<bool> LiftBansAsync(Func<Task<CommunityBanLiftResponse>> mutation)
   {
@@ -122,11 +132,10 @@ public sealed partial class CommunityDetailViewModel
       if (community != communityIdOrSlug || revision != Volatile.Read(ref communityListRevision)) return false;
       var lifted = response.LiftedBanIds.ToHashSet(StringComparer.Ordinal);
       BanRows = BanRows.Where(row => !lifted.Contains(row.Id)).ToArray();
-      Moderation = Moderation.Where(row => !lifted.Contains(row.Id)).ToArray();
       if (SelectedBanDetail is not null && lifted.Contains(SelectedBanDetail.Id)) SelectedBanDetail = null;
       OnPropertyChanged(nameof(SelectedBanDetail));
       OnPropertyChanged(nameof(BanRows));
-      OnPropertyChanged(nameof(Moderation));
+      RefreshBanSummaries();
       CompleteLoad();
       return true;
     }

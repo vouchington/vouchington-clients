@@ -41,13 +41,14 @@ public abstract partial class CommunitySectionPage
     var liftAll = liftAllBansButton = ActionButton(UiMessageKey.ModerationCommunityBansLiftAll);
     liftAll.Clicked += async (_, _) =>
     {
-      // The ban can run out after it was selected, so ask again before confirming.
-      if (picker.SelectedItem is not CommunityBanRow { CanLift: true } row)
+      if (picker.SelectedItem is not CommunityBanRow row) return;
+      viewModel.RequestLiftAllBans(row.Id);
+      // The ban can run out after it was selected: show that instead of asking to confirm.
+      if (!row.CanLift)
       {
-        RenderBanLiftActions();
+        Render();
         return;
       }
-      viewModel.RequestLiftAllBans(row.Id);
       var confirmed = await DisplayAlertAsync(
           UiCopy.Localize(UiMessageKey.ModerationCommunityBansConfirmLiftAll),
           UiCopy.Format(UiMessageKey.ModerationCommunityBansConfirmLiftAllDescription, ("userLabel", row.LiftAllAccountLabel)),

@@ -110,10 +110,12 @@ public sealed class CommunityBanManagementTests
     Assert.True(await model.ConfirmLiftAllBansAsync(true, TestContext.Current.CancellationToken));
     await model.LoadBanHistoryAsync(TestContext.Current.CancellationToken);
     var requests = handler.Paths.Count;
+    Assert.Equal(["Active", "Active"], model.Moderation.Select(row => row.Subtitle));
 
     clock.Jump(TimeSpan.FromHours(2));
 
     Assert.False(await model.LiftBanAsync("sibling-ban", TestContext.Current.CancellationToken));
+    Assert.Equal(["Active", "Expired"], model.Moderation.Select(row => row.Subtitle));
     model.RequestLiftAllBans("sibling-ban");
     Assert.False(await model.ConfirmLiftAllBansAsync(true, TestContext.Current.CancellationToken));
     Assert.Equal(requests, handler.Paths.Count);
