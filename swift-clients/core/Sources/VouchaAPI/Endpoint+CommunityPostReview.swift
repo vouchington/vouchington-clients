@@ -1,5 +1,4 @@
 import Foundation
-import VouchaModels
 
 private struct CommunityModerationStatusBody: Encodable {
     let status: String
