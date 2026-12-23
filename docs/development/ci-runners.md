@@ -38,9 +38,24 @@ must not run persistent-workspace cleanup, restore a trusted base only to wipe t
 Jobs may restore hash-keyed GitHub Actions caches for package stores and checksum-verified download
 archives. Frozen install commands remain the authority (`--frozen-lockfile`, `--locked-mode`,
 `--force-resolved-versions`). Extracted toolchains, SDKs, and NDK trees stay in `$RUNNER_TEMP` and
-are not cached. Shared pnpm stores restore on every run. A missing primary key is saved only after
-the frozen install on a `push` to `refs/heads/main`. Pull requests and merge-queue runs restore and
+are not cached. Every cache restores on every run, with `continue-on-error`, so a failed restore is
+a miss. A missing primary key is saved only from a `push` to `refs/heads/main`, with
+`actions/cache/save`; no job uses the combined `actions/cache` step, which also saves on pull-request
+refs. An entry saved from a pull request is scoped to that ref, nobody else reuses it, and it evicts
+main's entries from the repository's 10 GB budget. Pull requests and merge-queue runs restore and
 install, and they do not save. Another job may reserve that key first; the lost save does not fail the run.
+
+The pnpm stores set no `restore-keys`: a fallback store carries every older lockfile's packages
+forward, and main saved it back on each lockfile change (the macOS store reached 1.3 GB against
+150 MB on Linux). Keep each entry at or under 1 GB and the total under about half the budget.
+Expected sizes:
+
+- `pnpm-clients-v2`, per OS: about 150 MB
+- `swiftpm-macOS`, `swiftpm-iOS` (Swift package clones): about 920 MB each
+- `swift-android-archives` (checksummed SDK and NDK): about 1 GB
+- `gradle`: about 800 MB
+- `mise-dotnet-sdk-v2`, per OS: about 200 MB
+- `nuget`, `nuget-maui`, Windows NuGet: under 250 MB each
 
 The Windows image decoder NuGet cache keeps the main-only save policy, after the job's tests succeed.
 Its exact key, package paths, and workload-specific restore prefix stay the same. A PR with new

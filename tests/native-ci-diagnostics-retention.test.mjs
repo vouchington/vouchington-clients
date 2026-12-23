@@ -27,7 +27,7 @@ describe('native CI failure diagnostics', () => {
     assert.doesNotMatch(workflow, /rm -rf "\$XCODE_DERIVED_DATA" "\$SWIFT_PACKAGE_CLONES"/u)
     assert.match(
       workflow,
-      /uses: \.\/\.github\/actions\/resolve-swift-packages\n\s+with:\n\s+platform: macOS\n\s+source-root: candidate-clients\n\s+clones-dir: \$\{\{ runner\.temp \}\}\/swift-package-clones/u,
+      /uses: \.\/\.github\/actions\/resolve-swift-packages\n\s+with:\n\s+platform: macOS\n\s+source-root: candidate-clients\n(?:\s+#.*\n)*\s+clones-dir: \$\{\{ github\.workspace \}\}\/candidate-clients\/swift-clients\/apps\/macOS\/\.build\/SourcePackages\n/u,
     )
   })
 })

@@ -15,7 +15,7 @@ test('mise .NET SDK is restored from cache before any dot.net download', () => {
   assert.ok(restore < stepIndex('Install candidate-pinned .NET SDK on Windows'))
   assert.match(
     action,
-    /id: dotnet-sdk\s+if: inputs\.tool == 'dotnet'\s+uses: actions\/cache\/restore@[0-9a-f]{40} # v/u,
+    /id: dotnet-sdk\s+if: inputs\.tool == 'dotnet'\s+continue-on-error: true\s+uses: actions\/cache\/restore@[0-9a-f]{40} # v/u,
   )
   assert.match(action, /path: \$\{\{ runner\.temp \}\}\/mise-data\/dotnet-root/u)
   assert.match(

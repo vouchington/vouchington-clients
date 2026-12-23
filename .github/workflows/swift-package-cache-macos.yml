@@ -40,6 +40,7 @@ jobs:
           persist-credentials: false
       - name: Check for an existing cache
         id: swift-package-clones
+        continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           lookup-only: true
