@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 
 namespace Voucha.Client.Core.Settings;
 
@@ -24,13 +25,32 @@ public sealed partial class SettingsViewModel
       {
         // The proof was refused. The next attempt asks for a new one.
       }
-      // HttpClient reports a network timeout as a cancellation too; that one stays an error.
-      catch (OperationCanceledException ex) when (ex.InnerException is not TimeoutException)
+      // Any other cancellation may follow the request reaching the server, so the caller handles it.
+      catch (AccountChangeNotSentException)
       {
         return null;
       }
     }
     return null;
+  }
+
+  /// <summary>The answer never arrived, so the server may have issued a key: read the list again.</summary>
+  private async Task RefreshApiKeysAfterUnknownResultAsync(string ownerId, int ownerInvalidationGeneration, long operation)
+  {
+    if (!IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) || !IsCurrentApiKeySecretOperation(operation)) return;
+    apiKeyListVersion++;
+    var listGeneration = Volatile.Read(ref settingsLoadGeneration);
+    try
+    {
+      // The caller's token may be the one that was cancelled.
+      var page = await settingsService.FetchApiKeysAsync(CancellationToken.None).ConfigureAwait(true);
+      if (IsCurrentSettingsLoad(listGeneration) && IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
+          IsCurrentApiKeySecretOperation(operation)) ReplaceApiKeyPage(page);
+    }
+    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or OperationCanceledException)
+    {
+      // The first failure is already shown.
+    }
   }
 
   private void RetainApiKeyScopeChoice()

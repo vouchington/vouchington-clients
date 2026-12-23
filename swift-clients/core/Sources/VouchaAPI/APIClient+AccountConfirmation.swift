@@ -12,7 +12,8 @@ public struct AccountConfirmationContext: Equatable, Sendable {
 }
 
 public extension APIClient {
-    func accountConfirmationContext() -> AccountConfirmationContext? {
+    /// Readable without waiting for the client, so a caller captures it before anything can change it.
+    nonisolated func accountConfirmationContext() -> AccountConfirmationContext? {
         let cookies = cookieStorage.cookies(for: baseURL) ?? []
         guard let device = cookies.first(where: { $0.name == "dt" })?.value,
               let session = cookies.first(where: { $0.name == "st" })?.value,

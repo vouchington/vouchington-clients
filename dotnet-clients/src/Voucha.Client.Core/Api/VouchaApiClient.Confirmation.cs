@@ -18,9 +18,17 @@ public sealed partial class VouchaApiClient
   private async Task<ApiRequest> ConfirmAccountChangeAsync(ApiRequest request, CancellationToken cancellationToken)
   {
     if (request.ConfirmationFactory is not { } createRequest) return request;
-    var proof = await accountChangeConfirmation.ConfirmAsync(request.ConfirmationDescription, cancellationToken)
-        .ConfigureAwait(false);
-    cancellationToken.ThrowIfCancellationRequested();
-    return createRequest(proof.Consume());
+    try
+    {
+      var proof = await accountChangeConfirmation.ConfirmAsync(request.ConfirmationDescription, cancellationToken)
+          .ConfigureAwait(false);
+      cancellationToken.ThrowIfCancellationRequested();
+      return createRequest(proof.Consume());
+    }
+    // A network timeout is reported as a cancellation too; it stays an ordinary failure.
+    catch (OperationCanceledException ex) when (ex.InnerException is not TimeoutException)
+    {
+      throw new AccountChangeNotSentException(ex.Message, ex);
+    }
   }
 }
