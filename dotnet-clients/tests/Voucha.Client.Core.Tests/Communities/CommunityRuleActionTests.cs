@@ -1,0 +1,180 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+using static Voucha.Client.Core.Tests.Communities.CommunityDetailViewModelCoverageFixtures;
+
+namespace Voucha.Client.Core.Tests.Communities;
+
+public sealed class CommunityRuleActionTests
+{
+  private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+  [Fact]
+  public void CommunityWithoutAutomodActionDecodes()
+  {
+    var body = ApiFixtureLoader.LoadResponse("web.communities.show.default");
+
+    var response = JsonSerializer.Deserialize<CommunityResponse>(body, VouchaApiJson.Options)!;
+
+    Assert.DoesNotContain("automod_action", body, StringComparison.Ordinal);
+    Assert.NotEmpty(response.Community.Id);
+  }
+
+  [Theory]
+  [InlineData("Rewritten rule")]
+  [InlineData("")]
+  public async Task RuleWithoutTextPermissionSendsOnlyTheChosenAction(string typed)
+  {
+    var (_, model, requests) = await LoadRulesAsync("record_only", canEditText: false);
+    using var owned = model;
+
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", typed, "unpublish", Token));
+
+    Assert.Equal("{\"automod_action\":\"unpublish\"}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public async Task RuleWithoutTextPermissionAndNoActionChangeSendsNothing()
+  {
+    var (_, model, requests) = await LoadRulesAsync("record_only", canEditText: false);
+    using var owned = model;
+
+    Assert.False(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", "record_only", Token));
+
+    Assert.Empty(requests);
+  }
+
+  [Fact]
+  public async Task SavedActionIsNotPendingOrResentAfterItsRefreshFails()
+  {
+    var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var changedElsewhere = model.AgentPrompts[0] with { AutomodAction = "review_queue" };
+    var pick = new CommunityRuleActionPick();
+    void ShowRule() => pick.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.AutomodAction);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    pick.Pick("unpublish");
+    service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
+        new HttpRequestException("offline"));
+
+    Assert.False(await model.UpdateAgentPromptAsync("prompt-1", null, pick.Picked, Token));
+
+    Assert.True(model.HasError);
+    Assert.Equal("unpublish", pick.Shown);
+    Assert.Null(pick.Picked);
+
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
+    await model.LoadAgentPromptsAsync(Token);
+    Assert.Equal("review_queue", pick.Shown);
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", pick.Picked, Token));
+
+    Assert.Equal(["{\"automod_action\":\"unpublish\"}", "{\"prompt\":\"Rewritten rule\"}"], requests);
+  }
+
+  [Fact]
+  public async Task SaveFinishingAfterASectionSwitchLeavesTheOtherSectionsRows()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var saved = new TaskCompletionSource<CommunityAgentPrompt>();
+    service.AgentPromptUpdateHandler = _ => saved.Task;
+    var update = model.UpdateAgentPromptAsync("prompt-1", null, "unpublish", Token);
+    await model.SelectSectionAsync(CommunityDetailSurfaceSection.Bans, Token);
+    var rows = model.Moderation;
+
+    saved.SetResult(CommunityAgentPromptPagingTests.Fixture().CommunityAgentPrompts[0]);
+
+    Assert.False(await update);
+    Assert.Same(rows, model.Moderation);
+  }
+
+  [Fact]
+  public async Task UnknownRuleActionShowsItsRawValueAndIsNeverSentBack()
+  {
+    var (_, model, requests) = await LoadRulesAsync("hold", canEditText: true);
+    using var owned = model;
+
+    var row = Assert.Single(model.Moderation);
+    Assert.Equal(UiText.ProtocolValue("hold"), row.RuleActionText);
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", "hold", Token));
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", null, "record_only", Token));
+
+    Assert.Equal(["{\"prompt\":\"Rewritten rule\"}", "{\"automod_action\":\"record_only\"}"], requests);
+  }
+
+  [Theory]
+  [InlineData(null, "{\"prompt\":\"Rewritten rule\"}")]
+  [InlineData("review_queue", "{\"prompt\":\"Rewritten rule\",\"automod_action\":\"review_queue\"}")]
+  public async Task UpdateAfterAReloadSendsAnActionOnlyWhenItWasPicked(string? picked, string expected)
+  {
+    var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var pick = new CommunityRuleActionPick();
+    pick.Load("prompt-1", model.AgentPrompts[0].AutomodAction);
+    if (picked is not null) pick.Pick(picked);
+    var changedElsewhere = model.AgentPrompts[0] with { AutomodAction = "unpublish" };
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
+    await model.LoadAgentPromptsAsync(Token);
+    pick.Load("prompt-1", model.AgentPrompts[0].AutomodAction);
+
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", pick.Picked, Token));
+
+    Assert.Equal(expected, Assert.Single(requests));
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData("unpublish")]
+  [InlineData("approve")]
+  public async Task RecentActionShowsItsRuleActionWhenPresent(string? action)
+  {
+    var body = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.communities.automod-recent-actions.default"))!;
+    body["automod_actions"]![0]!["automod_action"] = action;
+    var service = new ScriptedCommunitiesService();
+    SeedLoadResponseSet(service, CreateDetailResponse(true, false, membershipRole: "moderator"));
+    service.AutomodRecentActionsResponses.Enqueue(body.Deserialize<CommunityAutomodActionsResponse>(VouchaApiJson.Options)!);
+    using var model = new CommunityDetailViewModel(service);
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.Posts, Token);
+
+    await model.LoadAutomodRecentActionsAsync(cancellationToken: Token);
+
+    var expected = action switch
+    {
+      null => (UiText?)null,
+      "unpublish" => UiText.Localized(UiMessageKey.ExtractedCommunitiesCommunityAutomodActionFormUnpublish2db04a54),
+      _ => UiText.ProtocolValue(action),
+    };
+    var actual = Assert.Single(model.Moderation).RuleActionText;
+    Assert.Equal(expected?.Key, actual?.Key);
+    Assert.Equal(expected?.VerbatimValue, actual?.VerbatimValue);
+  }
+
+  private static async Task<(ScriptedCommunitiesService, CommunityDetailViewModel, List<string>)> LoadRulesAsync(
+      string action, bool canEditText)
+  {
+    var service = new ScriptedCommunitiesService();
+    SeedLoadResponseSet(service, CreateDetailResponse(true, false, membershipRole: "moderator"));
+    var page = CommunityAgentPromptPagingTests.Fixture();
+    var rule = page.CommunityAgentPrompts[0] with { AutomodAction = action, CanEditText = canEditText };
+    service.AgentPromptPageHandler = _ => Task.FromResult(page with { CommunityAgentPrompts = [rule] });
+    var requests = new List<string>();
+    service.AgentPromptUpdateHandler = request =>
+    {
+      requests.Add(JsonSerializer.Serialize(request, VouchaApiJson.Options));
+      return Task.FromResult(rule);
+    };
+    var model = new CommunityDetailViewModel(service);
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, Token);
+    return (service, model, requests);
+  }
+}

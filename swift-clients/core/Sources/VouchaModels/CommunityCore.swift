@@ -14,7 +14,6 @@ public struct Community: Codable, Identifiable, Sendable {
     public var memberInvitesAllowedAt: Date?
     @RequiredNullable
     public var postApprovalRequiredAt: Date?
-    public let automodAction: CommunityAutomodActionSetting
     public let shouldAllowReviewPosts: Bool
     public let shouldAllowExperiencePosts: Bool
     @RequiredNullable
@@ -59,7 +58,6 @@ public struct Community: Codable, Identifiable, Sendable {
         case listType
         case memberInvitesAllowedAt
         case postApprovalRequiredAt
-        case automodAction
         case shouldAllowReviewPosts
         case shouldAllowExperiencePosts
         case trustedAt
@@ -102,7 +100,6 @@ public struct Community: Codable, Identifiable, Sendable {
         _listType = try container.decode(RequiredNullable<CommunityListType>.self, forKey: .listType)
         _memberInvitesAllowedAt = try container.decode(RequiredNullable<Date>.self, forKey: .memberInvitesAllowedAt)
         _postApprovalRequiredAt = try container.decode(RequiredNullable<Date>.self, forKey: .postApprovalRequiredAt)
-        automodAction = try container.decode(CommunityAutomodActionSetting.self, forKey: .automodAction)
         shouldAllowReviewPosts = try container.decode(Bool.self, forKey: .shouldAllowReviewPosts)
         shouldAllowExperiencePosts = try container.decode(Bool.self, forKey: .shouldAllowExperiencePosts)
         _trustedAt = try container.decode(RequiredNullable<Date>.self, forKey: .trustedAt)

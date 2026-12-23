@@ -16,6 +16,18 @@ extension CommunityAgentAndAutomodControls {
         }
     }
 
+    @ViewBuilder var selectedRuleActionPicker: some View {
+        if viewModel.canModerateCommunity, let rule = viewModel.agentPromptWorkspace.selectedPrompt {
+            CommunityRuleActionPicker(
+                action: Binding(
+                    get: { viewModel.agentPromptWorkspace.editedAction ?? rule.automodAction },
+                    set: { viewModel.agentPromptWorkspace.editedAction = $0 }
+                ),
+                identifier: "community-agent-prompt-action"
+            )
+        }
+    }
+
     var promptActions: some View {
         HStack {
             actionButton(.nativeSwiftCommonCreate, systemImage: "plus") {

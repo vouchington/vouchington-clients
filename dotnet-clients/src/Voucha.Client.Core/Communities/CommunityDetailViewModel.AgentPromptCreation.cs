@@ -16,7 +16,8 @@ public sealed partial class CommunityDetailViewModel
   public string? AgentPromptCreationError => agentPromptCreationError is { } text ? localization.Resolve(text) : null;
 
   public async Task<bool> CreateAgentPromptAsync(
-      string prompt, string? modelName = null, string? modelProvider = null, CancellationToken cancellationToken = default)
+      string prompt, string? modelName = null, string? modelProvider = null, string? automodAction = null,
+      CancellationToken cancellationToken = default)
   {
     var sessionRevision = Volatile.Read(ref agentPromptSessionRevision);
     if (!AcceptsAgentPromptSession(sessionRevision) || !CanModerateCommunity || isCreatingAgentPrompt || isWritingAgentPrompt || IsLoading || isLoadingAgentPrompts || isLoadingMoreCommunityList || agentPromptDisposed) return false;
@@ -37,7 +38,9 @@ public sealed partial class CommunityDetailViewModel
     try
     {
       await service.CreateAgentPromptAsync(community,
-          new CommunityAgentPromptUpsertRequest(prompt, modelName, modelProvider), cancellationToken).ConfigureAwait(true);
+          new CommunityAgentPromptUpsertRequest(
+              prompt, modelName, modelProvider, CommunityRuleActions.IsSelectable(automodAction) ? automodAction : null),
+          cancellationToken).ConfigureAwait(true);
       if (!IsCurrentAgentPromptContext(community, revision, owner, section, sessionRevision)) return false;
       await RefreshAgentPromptsAfterCreateAsync(cancellationToken).ConfigureAwait(true);
       var current = IsCurrentAgentPromptContext(community, revision, owner, section, sessionRevision);

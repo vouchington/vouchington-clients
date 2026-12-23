@@ -326,7 +326,8 @@ internal sealed partial class ScriptedCommunitiesService : ICommunitiesService
                 "categories": ["quality"],
                 "model_output": { "confidence_score": 0.82, "flagged": true, "reason": "Low quality" },
                 "current_state": "rejected",
-                "feedback_label": null
+                "feedback_label": null,
+                "automod_action": null
               }
             ],
             "stats": { "total_count": 1, "false_positive_count": 0, "false_positive_rate": 0 },

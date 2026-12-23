@@ -5,10 +5,24 @@ public struct CommunityAiAgentEntitlement: Codable, Sendable {
     public let reason: String?
 }
 
-public enum CommunityAutomodActionSetting: String, Codable, Sendable {
-    case recordOnly = "record_only"
-    case reviewQueue = "review_queue"
-    case unpublish
+/// The server may add actions, so an unrecognized raw value must decode and stay readable.
+public struct CommunityAutomodActionSetting: RawRepresentable, Codable, Hashable, Sendable {
+    public let rawValue: String
+
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public static let recordOnly = Self(rawValue: "record_only")
+    public static let reviewQueue = Self(rawValue: "review_queue")
+    public static let unpublish = Self(rawValue: "unpublish")
+
+    /// The actions a person can choose. Nothing else is ever sent back to the server.
+    public static let selectable: [Self] = [.recordOnly, .reviewQueue, .unpublish]
+
+    public var isSelectable: Bool {
+        Self.selectable.contains(self)
+    }
 }
 
 public struct CommunityAiAgent: Codable, Sendable {

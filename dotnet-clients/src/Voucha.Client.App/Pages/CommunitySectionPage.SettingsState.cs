@@ -8,11 +8,8 @@ namespace Voucha.Client.App.Pages;
 
 public abstract partial class CommunitySectionPage
 {
-  private CommunityAutomodActionView? settingsAutomodActionView;
-
   private void UpdateSettingsSwitches()
   {
-    settingsAutomodActionView?.Update(viewModel.Community?.AutomodAction);
     if (viewModel.Community is not { } community)
     {
       return;
@@ -105,6 +102,9 @@ public abstract partial class CommunitySectionPage
     subtitle.SetBinding(Label.TextProperty, nameof(CommunitySummaryRow.Subtitle));
     var detail = new Label();
     detail.SetBinding(Label.TextProperty, nameof(CommunitySummaryRow.Detail));
+    var ruleAction = new Label { AutomationId = "community-row-rule-action" };
+    ruleAction.SetBinding(Label.TextProperty, nameof(CommunitySummaryRow.RuleAction));
+    ruleAction.SetBinding(IsVisibleProperty, nameof(CommunitySummaryRow.HasRuleAction));
     var staffChannel = new Label { FontSize = 12, AutomationId = "CommunityPostStaffChannel" };
     staffChannel.SetBinding(Label.TextProperty, nameof(CommunitySummaryRow.StaffChannelLabel));
     staffChannel.SetBinding(IsVisibleProperty, nameof(CommunitySummaryRow.HasStaffChannel));
@@ -127,7 +127,7 @@ public abstract partial class CommunitySectionPage
     var text = new VerticalStackLayout
     {
       Spacing = 3,
-      Children = { title, authoredContent, subtitle, detail, staffChannel, embed },
+      Children = { title, authoredContent, subtitle, detail, ruleAction, staffChannel, embed },
     };
     if (section is not (CommunityDetailSurfaceSection.Members or CommunityDetailSurfaceSection.Moderation))
     {

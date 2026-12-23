@@ -127,7 +127,6 @@ public sealed record Community(
     [property: JsonPropertyName("lingua_rs_detected_language")] string? LinguaRsDetectedLanguage = null,
     [property: JsonPropertyName("rules_markdown")] string? RulesMarkdown = null,
     [property: JsonPropertyName("owner")] User? Owner = null,
-    [property: JsonPropertyName("automod_action")] string? AutomodAction = null,
     [property: JsonPropertyName("banner_image_placement")] TopicImagePlacement? BannerImagePlacement = null,
     [property: JsonPropertyName("profile_image_placement")] TopicImagePlacement? ProfileImagePlacement = null,
     [property: JsonPropertyName("provenance")] PublicContentProvenance? Provenance = null,
