@@ -27,6 +27,13 @@ public readonly record struct UiText
       params (string Name, object? Value)[] arguments) =>
       new(key, null, null, arguments);
 
+  /// <summary>The texts that <see cref="Joined"/> resolves one by one, or null for any other text.</summary>
+  public IReadOnlyList<UiText>? Parts { get; private init; }
+
+  /// <summary>Texts joined at resolve time, so each part still follows the current language.</summary>
+  public static UiText Joined(string separator, IReadOnlyList<UiText> parts) =>
+      new(null, separator, null, []) { Parts = parts };
+
   public static UiText Verbatim(string value) => new(null, value ?? string.Empty, null, []);
 
   public static UiText Number(decimal value) => new(null, null, value, []);

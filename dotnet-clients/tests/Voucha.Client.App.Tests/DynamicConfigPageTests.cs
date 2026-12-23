@@ -238,6 +238,37 @@ public sealed class DynamicConfigPageTests
   }
 
   [Fact]
+  public async Task ConflictWithManyRelatedSettingsWrapsInFullAndKeepsTheRetryButton()
+  {
+    var related = Enumerable.Range(1, 24).Select(index => $"related_setting_{index}").ToArray();
+    var service = new PageService
+    {
+      Selected = TypedNamespace(canUpdate: true),
+      UpdateFailure = new VouchaApiException(
+          HttpStatusCode.Conflict,
+          """{"code":"DYNAMIC_CONFIG_CONFLICT","message":"Changed","current":{"mode":"off","""
+          + string.Join(",", related.Select(name => $"\"{name}\":1"))
+          + "}}"),
+    };
+    using var state = new FeatureFlagState(new MemoryStore());
+    var viewModel = new DynamicConfigViewModel(service, state);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+    var page = CreatePage(viewModel);
+
+    Find<Entry>(page, "dynamic-config-mode-value").Text = "observe";
+    Find<Button>(page, "dynamic-config-mode-save").SendClicked();
+    await PageTestWait.WaitUntilAsync(() => service.UpdateCalls == 1 && !viewModel.IsSaving);
+
+    var error = Assert.Single(
+        VisualTreeElements.Descendants<Label>(page), label => label.Text == viewModel.ErrorMessage);
+    Assert.Contains(
+        "off, " + string.Join(", ", related.Select(name => name + ": 1")), error.Text, StringComparison.Ordinal);
+    Assert.Equal(LineBreakMode.WordWrap, error.LineBreakMode);
+    Assert.Equal(-1, error.MaxLines);
+    Assert.True(Find<Button>(page, "dynamic-config-mode-retry").IsEnabled);
+  }
+
+  [Fact]
   public void EngineeringDynamicConfigRouteResolvesTheRealNativePage()
   {
     using var state = new FeatureFlagState(new MemoryStore());

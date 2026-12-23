@@ -38,8 +38,15 @@ let dynamicConfigApiFixtureCoverage: [RegisteredFixture] = [
         XCTAssertThrowsError(try DynamicConfigConflictFailure.check(statusCode: 409, code: code, data: data)) {
             XCTAssertEqual(
                 $0 as? DynamicConfigConflictFailure,
-                DynamicConfigConflictFailure(current: ["fediverse": .boolean(false)])
+                DynamicConfigConflictFailure(current: [.init(name: "fediverse", value: .boolean(false))])
             )
+        }
+    },
+    RegisteredFixture(id: "native.dynamic-config.update.conflict-related-settings") {
+        let data = ApiFixtureLoader.data($0)
+        let code = try JSONDecoder().decode(APIErrorPayload.self, from: data).code
+        XCTAssertThrowsError(try DynamicConfigConflictFailure.check(statusCode: 409, code: code, data: data)) {
+            XCTAssertEqual(($0 as? DynamicConfigConflictFailure)?.current.count, 18)
         }
     },
     RegisteredFixture(id: "native.dynamic-config.update.saved-without-history") {
@@ -78,6 +85,12 @@ let dynamicConfigEndpointFixtureCoverage: [String: Endpoint] = [
         field: "fediverse",
         value: .boolean(false),
         expected: .boolean(true)
+    ),
+    "native.dynamic-config.update.conflict-related-settings": Endpoint.updateDynamicConfigNamespace(
+        "vote-weight-config",
+        field: "threshold_30_days_ms",
+        value: .number(1_296_000_000),
+        expected: .number(2_592_000_000)
     ),
     "native.dynamic-config.update.saved-without-history": Endpoint.updateDynamicConfigNamespace(
         "feature-flags",

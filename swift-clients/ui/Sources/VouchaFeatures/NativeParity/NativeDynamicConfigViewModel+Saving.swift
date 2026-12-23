@@ -34,15 +34,7 @@ extension NativeDynamicConfigViewModel {
             await reloadHistory(client, namespace, generation)
         } catch let conflict as DynamicConfigConflictFailure {
             guard isCurrent(namespace, generation) else { return }
-            if let current = conflict.current[field.name] {
-                draftState.recordConflict(field: field.name, requested: value, current: current)
-                errorMessage = .message(
-                    .extractedDynamicConfigFieldRowConflict,
-                    textParameters: ["value": current.shownText]
-                )
-            } else {
-                errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
-            }
+            show(conflict, field: field.name, requested: value)
         } catch let error where DynamicConfigSaveFailure.isSavedWithoutHistory(error) {
             await reloadApplied(client, namespace.replacingValue(value, of: field.name), field.name, generation)
         } catch {
@@ -50,6 +42,23 @@ extension NativeDynamicConfigViewModel {
                 errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
             }
         }
+    }
+
+    private func show(_ conflict: DynamicConfigConflictFailure, field: String, requested: DynamicConfigValue) {
+        guard let current = conflict.value(of: field) else {
+            errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
+            return
+        }
+        let refused = DynamicConfigFieldConflict(
+            requested: requested,
+            current: current,
+            related: conflict.related(to: field)
+        )
+        draftState.recordConflict(field: field, refused)
+        errorMessage = .message(
+            .extractedDynamicConfigFieldRowConflict,
+            textParameters: ["value": refused.storedValuesText]
+        )
     }
 
     /// The write was applied: show it, then read the stored values back without sending it again.

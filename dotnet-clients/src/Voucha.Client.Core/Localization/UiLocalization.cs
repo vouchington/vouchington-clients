@@ -106,7 +106,9 @@ public sealed partial class UiLocalization : IUiLocalization
   }
 
   public string Resolve(UiText text) =>
-      text.Key is UiMessageKey key
+      text.Parts is { } parts
+          ? string.Join(text.VerbatimValue, parts.Select(Resolve))
+          : text.Key is UiMessageKey key
           ? text.Arguments is { Count: > 0 }
               ? Format(key, [.. text.Arguments])
               : Localize(key)
