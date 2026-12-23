@@ -110,12 +110,8 @@ public sealed partial class CommunityDetailViewModel
 
   public Task<bool> DeleteAgentPromptAsync(string promptId, CancellationToken cancellationToken = default) =>
       MutateAgentPromptAsync(
-          () => service.DeleteAgentPromptAsync(communityIdOrSlug, promptId, cancellationToken),
-          cancellationToken,
-          applyWrite: () =>
-          {
-            if (promptId == simulationRuleId) ForgetRuleSimulation();
-          });
+          () => WriteRuleAsync(promptId, service.DeleteAgentPromptAsync(communityIdOrSlug, promptId, cancellationToken)),
+          cancellationToken);
 
   public Task<bool> AllocateAgentPromptSlotAsync(string promptId, CancellationToken cancellationToken = default) =>
       MutateAgentPromptAsync(() => service.AllocateAgentPromptSlotAsync(communityIdOrSlug, promptId, cancellationToken), cancellationToken);

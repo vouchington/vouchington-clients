@@ -113,18 +113,25 @@ public sealed class CommunityRuleSimulationTests
   }
 
   [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task SavingOrDeletingTheRuleDropsItsResult(bool deletes)
+  [InlineData(false, false)]
+  [InlineData(false, true)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task SavingOrDeletingTheRuleDropsItsResult(bool deletes, bool leaves)
   {
     var (service, model, _) = await LoadAsync();
     using var owned = model;
     service.SimulationHandler = _ => Task.FromResult(Simulation());
-    service.AgentPromptMutationHandler = _ => Task.CompletedTask;
+    var committed = new TaskCompletionSource();
+    service.AgentPromptMutationHandler = _ => committed.Task;
     await model.SimulateRuleAsync(null, 168, null, Token);
 
-    if (deletes) await model.DeleteAgentPromptAsync("prompt-1", Token);
-    else await model.UpdateAgentPromptAsync("prompt-1", automodAction: "unpublish", cancellationToken: Token);
+    var write = deletes
+        ? model.DeleteAgentPromptAsync("prompt-1", Token)
+        : model.UpdateAgentPromptAsync("prompt-1", automodAction: "unpublish", cancellationToken: Token);
+    if (leaves) await model.SelectSectionAsync(CommunityDetailSurfaceSection.Posts, Token);
+    committed.SetResult();
+    await write;
 
     Assert.Null(model.RuleSimulation);
   }

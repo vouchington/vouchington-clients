@@ -42,6 +42,7 @@ extension CommunityDetailActionTests {
     }
 
     func testChoosingAnotherRuleDropsTheResultAndALateAnswer() async throws {
+        defer { CannedFeedURLProtocol.releaseResponse(path: simulatePath) }
         let answer = try simulationData(results: "[]")
         CannedFeedURLProtocol.handlers[simulatePath] = (answer, 200)
         let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
@@ -52,15 +53,13 @@ extension CommunityDetailActionTests {
         XCTAssertNil(viewModel.automodSimulation)
 
         for (status, choosesAgain) in [(200, false), (500, false), (200, true), (500, true)] {
-            CannedFeedURLProtocol.queuedHandlers[simulatePath] = [(answer, status, 0.05)]
-            let run = Task { await viewModel.simulateCommunityAutomod(promptId: "prompt-1") }
-            while viewModel.state != .loading {
-                await Task.yield()
-            }
+            CannedFeedURLProtocol.handlers[simulatePath] = (answer, status)
+            let run = try await suspendedRun(viewModel)
             viewModel.chooseSimulationRule("prompt-2")
             if choosesAgain {
                 viewModel.chooseSimulationRule("prompt-1")
             }
+            CannedFeedURLProtocol.releaseResponse(path: simulatePath)
             await run.value
 
             XCTAssertNil(viewModel.automodSimulation)
@@ -70,6 +69,7 @@ extension CommunityDetailActionTests {
     }
 
     func testEditingTheTextHoursOrLimitDropsTheResultAndALateAnswer() async throws {
+        defer { CannedFeedURLProtocol.releaseResponse(path: simulatePath) }
         let answer = try simulationData(results: "[]")
         let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
         let controls = CommunityAgentAndAutomodControls(viewModel: viewModel, isSignedIn: true, showSignIn: {})
@@ -87,12 +87,9 @@ extension CommunityDetailActionTests {
             XCTAssertNil(viewModel.automodSimulation)
             XCTAssertNil(viewModel.statusMessage)
 
-            CannedFeedURLProtocol.queuedHandlers[simulatePath] = [(answer, 200, 0.05)]
-            let run = Task { await viewModel.simulateCommunityAutomod(promptId: "prompt-1") }
-            while viewModel.state != .loading {
-                await Task.yield()
-            }
+            let run = try await suspendedRun(viewModel)
             try edit()
+            CannedFeedURLProtocol.releaseResponse(path: simulatePath)
             await run.value
 
             XCTAssertNil(viewModel.automodSimulation)
@@ -131,8 +128,23 @@ extension CommunityDetailActionTests {
 
         await viewModel.simulateCommunityAutomod(promptId: "prompt-1")
         XCTAssertNotNil(viewModel.automodSimulation)
-        await viewModel.deleteCommunityAgentPrompt(promptId: "prompt-1")
+        let community = "/api/v1/communities/builders"
+        CannedFeedURLProtocol.suspendResponse(path: community)
+        defer { CannedFeedURLProtocol.releaseResponse(path: community) }
+        let delete = Task { await viewModel.deleteCommunityAgentPrompt(promptId: "prompt-1") }
+        _ = try await CannedFeedURLProtocol.requestBarrier(path: community, method: "GET").wait()
+        // The delete committed, so the result goes before the reload answers.
         XCTAssertNil(viewModel.automodSimulation)
+        CannedFeedURLProtocol.releaseResponse(path: community)
+        await delete.value
+    }
+
+    private func suspendedRun(_ viewModel: CommunityDetailViewModel) async throws -> Task<Void, Never> {
+        CannedFeedURLProtocol.suspendResponse(path: simulatePath)
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: simulatePath, method: "POST")
+        let run = Task { await viewModel.simulateCommunityAutomod(promptId: "prompt-1") }
+        _ = try await barrier.wait()
+        return run
     }
 
     private func simulationData(results: String) throws -> Data {

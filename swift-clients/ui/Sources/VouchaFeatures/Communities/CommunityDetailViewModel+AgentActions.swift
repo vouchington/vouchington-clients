@@ -48,9 +48,9 @@ extension CommunityDetailViewModel {
         let revision = agentPromptWorkspace.revision
         if await perform(
             .deleteCommunityAgentPrompt(idOrSlug: slug, promptId: promptId),
-            success: UiMessage(.nativeSwiftCommunityStatusDeletedAgentPrompt)
+            success: UiMessage(.nativeSwiftCommunityStatusDeletedAgentPrompt),
+            onCommit: { discardAutomodSimulation(ofRule: promptId) }
         ) {
-            if promptId == simulationRuleId { discardAutomodSimulation() }
             agentPromptWorkspace.acknowledgeDeletion(promptId, ifCurrent: revision)
             await agentPromptWorkspace.reload(ifCurrent: revision)
         }
@@ -63,10 +63,10 @@ extension CommunityDetailViewModel {
         let save = agentPromptWorkspace.beginSave(edit, for: promptId)
         let saved = await perform(
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),
-            success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt)
+            success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt),
+            onCommit: { discardAutomodSimulation(ofRule: promptId) }
         )
         agentPromptWorkspace.endSave(save, saved: saved)
-        if saved, promptId == simulationRuleId { discardAutomodSimulation() }
         if saved, !agentPromptWorkspace.isClosed { await agentPromptWorkspace.reload() }
     }
 

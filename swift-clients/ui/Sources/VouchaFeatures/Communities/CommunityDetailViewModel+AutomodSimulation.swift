@@ -11,6 +11,10 @@ extension CommunityDetailViewModel {
         discardAutomodSimulation()
     }
 
+    func discardAutomodSimulation(ofRule promptId: String) {
+        if promptId == simulationRuleId { discardAutomodSimulation() }
+    }
+
     /// Drops the shown result and ignores a run still waiting, which described the old choices.
     func discardAutomodSimulation() {
         simulationGeneration += 1

@@ -44,20 +44,26 @@ public sealed partial class CommunityDetailViewModel
     if (text is null && action is null) return Task.FromResult(false);
 
     return MutateAgentPromptAsync(
-        () => service.UpdateAgentPromptAsync(
+        () => WriteRuleAsync(promptId, service.UpdateAgentPromptAsync(
             communityIdOrSlug,
             promptId,
             new CommunityAgentPromptUpdateRequest(text, action),
-            cancellationToken),
+            cancellationToken)),
         cancellationToken,
         applyWrite: () => ApplySavedRule(promptId, text, action),
         writing: writing is null ? null : () => writing(text is not null));
   }
 
+  // A committed write ends the rule's result, even when the moderator has moved on before it answered.
+  private async Task WriteRuleAsync(string promptId, Task write)
+  {
+    await write.ConfigureAwait(true);
+    if (promptId == simulationRuleId) ForgetRuleSimulation();
+  }
+
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.
   private void ApplySavedRule(string promptId, string? text, string? action)
   {
-    if (promptId == simulationRuleId) ForgetRuleSimulation();
     AgentPrompts = AgentPrompts.Select(rule => rule.Id == promptId
         ? rule with { Prompt = text ?? rule.Prompt, AutomodAction = action ?? rule.AutomodAction }
         : rule).ToArray();
