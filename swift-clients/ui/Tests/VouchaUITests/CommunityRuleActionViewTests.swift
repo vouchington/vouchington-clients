@@ -234,11 +234,11 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testUnknownRuleActionIsListedByItsRawValueAndNotSentBack() async throws {
-        let parent = try await loadRules(action: "hold", canEditText: true)
+        let parent = try await loadRules(action: "quarantine", canEditText: true)
 
         let list = CommunityAgentPromptList(viewModel: parent.agentPromptWorkspace)
 
-        XCTAssertNoThrow(try list.inspect().find(text: "hold"))
+        XCTAssertNoThrow(try list.inspect().find(text: "quarantine"))
         parent.agentPromptWorkspace.typePrompt("New text", for: "prompt-1")
         XCTAssertNil(parent.agentPromptEdit("prompt-1")?.automodAction)
     }
