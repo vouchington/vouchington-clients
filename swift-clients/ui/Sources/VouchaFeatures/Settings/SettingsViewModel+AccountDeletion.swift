@@ -16,10 +16,12 @@ public extension SettingsViewModel {
             statusMessage = .message(.nativeSwiftSettingsTypeDeleteToConfirm)
             return
         }
-        // Every request below is refused once another account replaces the one signed in now.
+        // Pinned before anything suspends: every dialog and request belongs to the session that asked.
+        guard let session = client.accountConfirmationContext() else { return }
         var attempt = AccountDeletionAttempt(
             client: client,
             ownerId: ownerId,
+            session: session,
             sessionEpoch: client.sessionEpoch,
             invalidationGeneration: apiKeyRotationOwnerState.invalidationGeneration
         )
@@ -28,18 +30,19 @@ public extension SettingsViewModel {
         statusMessage = nil
         do {
             guard let response = try await confirmAndDelete(&attempt) else {
-                state = .loaded
+                settleDeletionState()
                 return
             }
             completeAccountDeletion(response, ownerId: attempt.ownerId)
         } catch is CancellationError where !attempt.mayHaveBeenSent {
-            state = .loaded
+            settleDeletionState()
         } catch AccountConfirmationError.contextChanged {
-            state = .loaded
+            settleDeletionState()
         } catch {
             // Anything after the request left may mean the server acted on it, so it is shown.
             // The account may already be deleted, so a lost session does not hide the failure.
-            guard isStillSameAccount(attempt) || (attempt.mayHaveBeenSent && identity == nil) else { return }
+            guard isShowingAccount(attempt.ownerId), attempt.mayHaveBeenSent ||
+                attempt.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
             presentMutationFailure(error)
         }
     }
@@ -48,15 +51,28 @@ public extension SettingsViewModel {
 private struct AccountDeletionAttempt {
     let client: APIClient
     let ownerId: String
+    let session: AccountConfirmationContext
     let sessionEpoch: UInt64
     let invalidationGeneration: Int
     var mayHaveBeenSent = false
 }
 
 private extension SettingsViewModel {
+    /// A reload clears `identity` until it answers, so only another account's identity is a change.
+    func isShowingAccount(_ ownerId: String) -> Bool {
+        identity == nil || identity?.id == ownerId
+    }
+
+    /// The live session decides: the page changes only when Settings reloads.
     func isStillSameAccount(_ attempt: AccountDeletionAttempt) -> Bool {
-        attempt.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration &&
-            identity?.id == attempt.ownerId
+        attempt.client.accountConfirmationContext() == attempt.session &&
+            attempt.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration &&
+            isShowingAccount(attempt.ownerId)
+    }
+
+    /// Leaves a reload that is still running to set the page state.
+    func settleDeletionState() {
+        if identity != nil { state = .loaded }
     }
 
     /// Asks again with a new proof when the server refuses one. Returns nil when the account changed.
@@ -80,7 +96,7 @@ private extension SettingsViewModel {
                     expectedSessionEpoch: attempt.sessionEpoch
                 )
             } catch let error as VouchaError where error.isMfaReauthRequired {
-                state = .loaded
+                settleDeletionState()
             }
         }
         return nil
@@ -89,7 +105,7 @@ private extension SettingsViewModel {
     func completeAccountDeletion(_ response: DeleteAccountResponse, ownerId: String) {
         // A reload can find the deleted session already gone and clear the identity. Only another
         // account being signed in makes this answer stale.
-        guard identity == nil || identity?.id == ownerId else { return }
+        guard isShowingAccount(ownerId) else { return }
         state = .loaded
         statusMessage = .message(
             response.logout

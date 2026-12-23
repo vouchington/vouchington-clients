@@ -31,5 +31,12 @@ public sealed class QueuedAccountChangeConfirmation : IDisposable
     }
   }
 
+  public static Func<bool> PinSession(Func<string?> captureBinding)
+  {
+    ArgumentNullException.ThrowIfNull(captureBinding);
+    var origin = captureBinding();
+    return () => origin is not null && captureBinding() == origin;
+  }
+
   public void Dispose() => gate.Dispose();
 }

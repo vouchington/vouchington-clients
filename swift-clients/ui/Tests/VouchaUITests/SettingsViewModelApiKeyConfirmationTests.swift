@@ -248,3 +248,36 @@ final class SettingsViewModelApiKeyConfirmationTests: NativeRouteSurfaceViewMode
         }
     }
 }
+
+extension SettingsViewModelApiKeyConfirmationTests {
+    func testSessionChangeAfterARefusedProofAsksAndSendsNothingMore() async throws {
+        for action in Action.allCases {
+            let model = try await makeReadyModel()
+            let client = try XCTUnwrap(model.client)
+            CannedFeedURLProtocol.requestHandlers["POST \(action.path)"] = (
+                Data(#"{"code":"MFA_REAUTH_REQUIRED"}"#.utf8), 403
+            )
+            CannedFeedURLProtocol.suspendResponse(path: action.path)
+            defer { CannedFeedURLProtocol.releaseResponse(path: action.path) }
+            let confirmation = try XCTUnwrap(model.freshConfirmation)
+            let running = await startConfirmed(model) { await action.perform(model) }
+            let sent = await CannedFeedURLProtocol.waitForSuspendedResponse(path: action.path)
+            XCTAssertTrue(sent)
+            // The session changes and Settings does not reload.
+            let cookies = await client.cookieStorage
+            try cookies.setCookie(XCTUnwrap(HTTPCookie(properties: [
+                .name: "st", .value: "another-account", .domain: "localhost", .path: "/"
+            ])))
+            let asked = confirmation.generation
+
+            CannedFeedURLProtocol.releaseResponse(path: action.path)
+            await running.value
+
+            XCTAssertEqual(confirmation.generation, asked)
+            XCTAssertFalse(confirmation.isPresented)
+            XCTAssertEqual(issueRequests(action).count, 1)
+            XCTAssertNil(model.statusMessage)
+            XCTAssertNil(model.latestRawAPIKey)
+        }
+    }
+}

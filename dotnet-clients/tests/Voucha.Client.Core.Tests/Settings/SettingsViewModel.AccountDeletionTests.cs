@@ -60,6 +60,45 @@ public sealed partial class SettingsViewModelActionsTests
     Assert.Null(harness.Model.ErrorMessage);
   }
 
+  [Fact]
+  public async Task ASessionSwitchAfterARefusedProofOpensNoSecondDialog()
+  {
+    using var harness = await AccountDeletionHarness.CreateAsync();
+    harness.Handler.Refusals = 1;
+    // Only the live session changes: the page and the session store have not caught up.
+    harness.Handler.OnRequest = () =>
+    {
+      harness.Confirmation.SessionChanged = true;
+      return Task.CompletedTask;
+    };
+
+    Assert.False(await harness.DeleteAsync());
+
+    Assert.Single(harness.Confirmation.Descriptions);
+    Assert.Single(harness.Handler.Requests);
+    Assert.Null(harness.Model.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task AProofArrivingWhileTheSameAccountReloadsStillDeletes()
+  {
+    using var harness = await AccountDeletionHarness.CreateAsync();
+    var identity = new TaskCompletionSource<MyIdentityResponse>();
+    var reload = Task.CompletedTask;
+    harness.Confirmation.OnConfirm = () =>
+    {
+      harness.Service.FetchMyIdentityOverride = _ => identity.Task;
+      reload = harness.Model.LoadAsync(TestContext.Current.CancellationToken);
+      return Task.CompletedTask;
+    };
+
+    Assert.True(await harness.DeleteAsync());
+
+    Assert.Single(harness.Handler.Requests);
+    identity.SetResult(RecordingSettingsService.CreateIdentity("user-1"));
+    await reload;
+  }
+
   [Theory]
   [InlineData("proof-expired")]
   [InlineData("account")]
@@ -220,6 +259,7 @@ public sealed partial class SettingsViewModelActionsTests
       http = new HttpClient(Handler) { BaseAddress = new Uri("https://api.test") };
       var api = new ApiSettingsService(new VouchaApiClient(http, Confirmation));
       Service.DeleteUserOverride = () => api.DeleteUserAsync(Service.LastDeletedUserId!, Service.LastDeletionBinding!);
+      Service.PinAccountSessionOverride = api.PinAccountSession;
       Session.Change("user-1", 7);
       Model = new SettingsViewModel(Service, sessionStore: Session);
     }
@@ -252,6 +292,9 @@ public sealed partial class SettingsViewModelActionsTests
     public List<UiMessageKey?> Descriptions { get; } = [];
     public Func<Task>? OnConfirm { get; set; }
     public bool IsCurrent { get; set; } = true;
+    public bool SessionChanged { get; set; }
+
+    public Func<bool> PinSession() => () => !SessionChanged;
 
     public async Task<AccountChangeProof> ConfirmAsync(
         UiMessageKey? description = null, CancellationToken cancellationToken = default)

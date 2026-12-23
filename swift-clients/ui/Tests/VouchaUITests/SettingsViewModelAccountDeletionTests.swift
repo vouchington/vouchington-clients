@@ -96,6 +96,59 @@ final class SettingsViewModelAccountDeletionTests: NativeRouteSurfaceViewModelTe
         }
     }
 
+    func testSessionSwitchAfterARefusedProofOpensNoSecondDialog() async throws {
+        let (model, logout) = try await makeReadyModel()
+        let client = try XCTUnwrap(model.client)
+        CannedFeedURLProtocol.requestHandlers["DELETE \(deletionPath)"] = (
+            Data(#"{"code":"MFA_REAUTH_REQUIRED"}"#.utf8), 403
+        )
+        CannedFeedURLProtocol.suspendResponse(path: deletionPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: deletionPath) }
+        let confirmation = try XCTUnwrap(model.freshConfirmation)
+        let running = await startConfirmed(model) { await model.deleteAccount() }
+        let sent = await CannedFeedURLProtocol.waitForSuspendedResponse(path: deletionPath)
+        XCTAssertTrue(sent)
+        // The session changes and Settings does not reload.
+        let cookies = await client.cookieStorage
+        try cookies.setCookie(XCTUnwrap(HTTPCookie(properties: [
+            .name: "st", .value: "another-account", .domain: "localhost", .path: "/"
+        ])))
+        let asked = confirmation.generation
+
+        CannedFeedURLProtocol.releaseResponse(path: deletionPath)
+        await running.value
+
+        XCTAssertEqual(confirmation.generation, asked)
+        XCTAssertFalse(confirmation.isPresented)
+        XCTAssertEqual(deletionRequests().count, 1)
+        XCTAssertEqual(logout.count, 0)
+        XCTAssertNil(model.statusMessage)
+    }
+
+    func testProofArrivingWhileTheSameAccountReloadsStillDeletes() async throws {
+        let (model, logout) = try await makeReadyModel()
+        let identityPath = "/api/v1/my/identity"
+        let confirmation = try XCTUnwrap(model.freshConfirmation)
+        let running = Task { await model.deleteAccount() }
+        await waitForAccountConfirmationState { confirmation.isPresented && confirmation.methods != nil }
+        CannedFeedURLProtocol.suspendResponse(path: identityPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: identityPath) }
+        let reload = Task { await model.load() }
+        let loading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: identityPath)
+        XCTAssertTrue(loading)
+        XCTAssertNil(model.identity)
+
+        await confirmPendingAccountChange(model)
+        let checking = await CannedFeedURLProtocol.waitForSuspendedResponse(path: identityPath, minimumCount: 2)
+        XCTAssertTrue(checking, "The deletion goes on to check who is signed in")
+        CannedFeedURLProtocol.releaseResponse(path: identityPath)
+        await running.value
+        await reload.value
+
+        XCTAssertEqual(try sentProofs(), ["fresh-settings-proof"])
+        XCTAssertEqual(logout.count, 1)
+    }
+
     func testInterruptionAfterTheRequestLeftIsShownAsAnError() async throws {
         let (model, logout) = try await makeReadyModel()
         let client = try XCTUnwrap(model.client)

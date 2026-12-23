@@ -62,6 +62,8 @@ public sealed class ProfileViewModelAdminLandingPagesTests
 
   private sealed class NoOpSettingsService : ISettingsService
   {
+    public Func<bool> PinAccountSession() => () => true;
+
     public Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<MyIdentityResponse> UpdateMyIdentityAsync(UpdateMyIdentityBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<MyProfileResponse> FetchMyProfileAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();

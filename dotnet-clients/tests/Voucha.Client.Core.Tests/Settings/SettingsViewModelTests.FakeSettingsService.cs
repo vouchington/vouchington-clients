@@ -7,6 +7,8 @@ public sealed partial class SettingsViewModelTests
 {
   private partial class FakeSettingsService : ISettingsService, INotificationPreferencesService
   {
+    public Func<bool> PinAccountSession() => () => true;
+
     public string? LastFetchedUserIdOrSlug { get; private set; }
 
     public string? LastUpdatedUserIdOrSlug { get; private set; }

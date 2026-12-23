@@ -24,6 +24,8 @@ public sealed partial class SettingsViewModel
 
     // The page must know which account and session the phrase was typed in.
     if (currentUserIdOrSlug is not { } ownerId || sessionStore is null) return false;
+    // Pinned before anything waits: every dialog and request belongs to the session that asked.
+    var isSameSession = settingsService.PinAccountSession();
     var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
     var (signedInId, epoch) = sessionStore.Current.MemberBinding;
     bool IsSameAccount() => IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
@@ -34,7 +36,7 @@ public sealed partial class SettingsViewModel
     long? BindSession()
     {
       // A confirmation can outlast the account: check again, as late as possible before sending.
-      if (!IsSameAccount()) throw new AccountChangeNotSentException();
+      if (!isSameSession() || !IsSameAccount()) throw new AccountChangeNotSentException();
       mayHaveBeenSent = true;
       return epoch;
     }
@@ -42,27 +44,14 @@ public sealed partial class SettingsViewModel
     SetAccountDeletionInFlight(true);
     try
     {
-      while (IsSameAccount())
+      // Only a cancelled confirmation or an account change before sending ends without an error. Any
+      // other cancellation may follow the server deleting the account.
+      var response = await ConfirmedAccountChange.SendAsync(isSameSession, IsSameAccount, () =>
       {
         mayHaveBeenSent = false;
-        try
-        {
-          var response = await settingsService.DeleteUserAsync(ownerId, BindSession, cancellationToken)
-              .ConfigureAwait(true);
-          return CompleteAccountDeletion(response, ownerId, ownerInvalidationGeneration);
-        }
-        catch (VouchaApiException ex) when (ex.IsMfaReauthRequired)
-        {
-          // The proof was refused. The next attempt asks for a new one.
-        }
-      }
-      return false;
-    }
-    // Only a cancelled confirmation or an account change before sending ends without an error. Any other
-    // cancellation may follow the server deleting the account.
-    catch (AccountChangeNotSentException)
-    {
-      return false;
+        return settingsService.DeleteUserAsync(ownerId, BindSession, cancellationToken);
+      }).ConfigureAwait(true);
+      return response is not null && CompleteAccountDeletion(response, ownerId, ownerInvalidationGeneration);
     }
     catch (Exception ex)
     {

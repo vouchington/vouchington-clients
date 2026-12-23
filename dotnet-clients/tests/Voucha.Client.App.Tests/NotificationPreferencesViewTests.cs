@@ -391,6 +391,8 @@ public sealed partial class NotificationPreferencesViewTests
 
   private sealed class SettingsService : ISettingsService, INotificationPreferencesService
   {
+    public Func<bool> PinAccountSession() => () => true;
+
     public TaskCompletionSource<EmailPreferencesResponse>? PendingUpdate { get; set; }
     public EmailPreferences Preferences { get; set; } = new(true, "weekly", true, "weekly", "selected_days", [1], "09:00", null);
 

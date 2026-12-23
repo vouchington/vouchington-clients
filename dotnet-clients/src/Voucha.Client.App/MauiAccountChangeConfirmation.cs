@@ -16,6 +16,8 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
       queue.ConfirmAsync(CaptureBinding, bound => PresentAsync(bound, description, cancellationToken),
           cancellationToken);
 
+  public Func<bool> PinSession() => QueuedAccountChangeConfirmation.PinSession(CaptureBinding);
+
   private async Task<AccountChangeProof> PresentAsync(
       Func<string?> captureBinding, UiMessageKey? description, CancellationToken cancellationToken)
   {

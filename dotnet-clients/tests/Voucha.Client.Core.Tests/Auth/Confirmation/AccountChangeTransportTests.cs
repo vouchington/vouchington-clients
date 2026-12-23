@@ -176,6 +176,7 @@ public sealed class AccountChangeTransportTests
 
   private sealed class RecordingConfirmation : IAccountChangeConfirmation
   {
+    public Func<bool> PinSession() => () => true;
     public int Calls { get; private set; }
     public Func<AccountChangeProof>? Create { get; init; }
     public Task<AccountChangeProof> ConfirmAsync(

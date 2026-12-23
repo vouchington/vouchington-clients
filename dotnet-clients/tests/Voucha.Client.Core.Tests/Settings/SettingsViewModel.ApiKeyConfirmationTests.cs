@@ -125,12 +125,14 @@ public sealed partial class SettingsViewModelActionsTests
   }
 
   [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task CancellationAfterTheApiKeyRequestIsSentShowsAnErrorAndReadsTheListAgain(bool rotate)
+  [InlineData(false, false)]
+  [InlineData(true, false)]
+  [InlineData(false, true)]
+  [InlineData(true, true)]
+  public async Task LosingTheAnswerToAnApiKeyRequestShowsAnErrorAndReadsTheListAgain(bool rotate, bool connectionLost)
   {
     using var harness = await ApiKeyConfirmationHarness.CreateAsync();
-    harness.Handler.CancelResponses = true;
+    harness.Handler.LostResponse = connectionLost ? new HttpRequestException("lost") : new TaskCanceledException();
     var listReads = harness.Service.FetchApiKeysCount;
 
     await harness.IssueAsync(rotate);
@@ -138,6 +140,24 @@ public sealed partial class SettingsViewModelActionsTests
     Assert.Single(harness.Handler.Proofs);
     Assert.NotNull(harness.Model.ErrorMessage);
     Assert.Equal(listReads + 1, harness.Service.FetchApiKeysCount);
+    Assert.Null(harness.Model.ApiKeySecret);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task SessionChangeAfterARefusedProofAsksAndSendsNothingMore(bool rotate)
+  {
+    using var harness = await ApiKeyConfirmationHarness.CreateAsync();
+    harness.Handler.Refusals = 1;
+    // The session changes while the first request is out; Settings does not reload.
+    harness.Handler.OnRequest = () => harness.Confirmation.Session = "account-b";
+
+    await harness.IssueAsync(rotate);
+
+    Assert.Single(harness.Confirmation.Descriptions);
+    Assert.Single(harness.Handler.Proofs);
+    Assert.Null(harness.Model.ErrorMessage);
     Assert.Null(harness.Model.ApiKeySecret);
   }
 
@@ -154,6 +174,7 @@ public sealed partial class SettingsViewModelActionsTests
           service.LastCreatedApiKeyType!, service.LastCreatedApiKeyPermissions!,
           service.LastCreatedApiKeyLifetimeDays);
       service.RotateApiKeyOverride = id => api.RotateApiKeyAsync(id);
+      service.PinAccountSessionOverride = api.PinAccountSession;
       Model = new SettingsViewModel(service);
     }
 
@@ -191,6 +212,9 @@ public sealed partial class SettingsViewModelActionsTests
     public List<UiMessageKey?> Descriptions { get; } = [];
     public Func<Task>? OnConfirm { get; set; }
     public bool IsCurrent { get; set; } = true;
+    public string Session { get; set; } = "account-a";
+
+    public Func<bool> PinSession() => QueuedAccountChangeConfirmation.PinSession(() => Session);
 
     public async Task<AccountChangeProof> ConfirmAsync(
         UiMessageKey? description = null, CancellationToken cancellationToken = default)
@@ -205,7 +229,8 @@ public sealed partial class SettingsViewModelActionsTests
   private sealed class ApiKeyIssueHandler : HttpMessageHandler
   {
     public int Refusals { get; set; }
-    public bool CancelResponses { get; set; }
+    public Exception? LostResponse { get; set; }
+    public Action? OnRequest { get; set; }
     public List<string> Proofs { get; } = [];
     public List<string> Choices { get; } = [];
 
@@ -218,7 +243,8 @@ public sealed partial class SettingsViewModelActionsTests
       Proofs.Add(proof);
       Choices.Add(request.RequestUri!.AbsolutePath + body.Replace(proof, string.Empty, StringComparison.Ordinal));
       // The server has the request; only its answer is lost.
-      if (CancelResponses) throw new TaskCanceledException();
+      OnRequest?.Invoke();
+      if (LostResponse is { } lost) throw lost;
       var refused = Refusals-- > 0;
       var issued = new ApiKeyCreationResponse(
           new ApiKey("issued", "user-1", "voucha_mcp", "mcp", "Reader", ["mcp.user:write"],

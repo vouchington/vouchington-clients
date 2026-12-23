@@ -397,6 +397,8 @@ public sealed partial class ProfileViewModelSafetyTests
 
   private sealed class RecordingSettingsService(User user, UserMetrics? metrics = null) : ISettingsService
   {
+    public Func<bool> PinAccountSession() => () => true;
+
     public Task<UserResponse> FetchUserAsync(
         string idOrSlug,
         bool includeBio = false,
