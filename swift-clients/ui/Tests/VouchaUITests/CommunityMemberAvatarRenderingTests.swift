@@ -77,7 +77,7 @@ final class CommunityMemberAvatarRenderingTests: NativeRouteSurfaceViewModelTest
         try await assertMemberIdentity(
             client: client,
             viewModel: viewModel,
-            title: "Deleted user",
+            title: "Unknown user",
             mutate: { users in
                 users.removeValue(forKey: "user-1")
             }
@@ -85,7 +85,7 @@ final class CommunityMemberAvatarRenderingTests: NativeRouteSurfaceViewModelTest
         try await assertMemberIdentity(
             client: client,
             viewModel: viewModel,
-            title: "Member",
+            title: "Unknown user",
             retainedLegacyImageId: legacyImageId,
             mutate: { users in
                 users["user-1"]?["name"] = NSNull()

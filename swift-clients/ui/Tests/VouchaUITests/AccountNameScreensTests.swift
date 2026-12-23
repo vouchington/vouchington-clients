@@ -4,6 +4,7 @@ import VouchaModels
 import XCTest
 
 /// Community lists name a named account, one without any name, and one missing from `users`.
+/// A member roster calls the last two unknown; bans and the modlog call them deleted.
 @MainActor
 final class AccountNameScreensTests: NativeRouteSurfaceViewModelTestCase {
     private let base = "/api/v1/communities/builders"
@@ -21,7 +22,7 @@ final class AccountNameScreensTests: NativeRouteSurfaceViewModelTestCase {
         let later = try await model.loadRows(client: makeClient(), after: "later", tab: .members, revision: 0)
 
         XCTAssertEqual(first.items.map(\.row.title), ["testuser"])
-        XCTAssertEqual(later.items.map(\.row.title), ["testuser", "Member", "Deleted user"])
+        XCTAssertEqual(later.items.map(\.row.title), ["testuser", "Unknown user", "Unknown user"])
     }
 
     func testBansAreNamedOnTheFirstAndLaterPages() async throws {

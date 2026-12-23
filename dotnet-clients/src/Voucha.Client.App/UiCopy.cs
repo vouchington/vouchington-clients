@@ -28,6 +28,12 @@ internal static class UiCopy
 
   public static IUiLocalization CurrentLocalization => Localization;
 
+  /// <summary>Raises PropertyChanged on a language change, for views that set their text in code.</summary>
+  public static UiLocaleVersion? LocaleVersion =>
+      Application.Current?.Resources.TryGetValue("UiLocaleVersion", out var version) == true
+          ? version as UiLocaleVersion
+          : null;
+
   private static IUiLocalization Localization =>
       (Application.Current as App)?.Localization
       ?? throw new InvalidOperationException("The MAUI application localization service is unavailable.");

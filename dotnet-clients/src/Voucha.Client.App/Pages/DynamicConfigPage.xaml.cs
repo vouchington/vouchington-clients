@@ -3,6 +3,7 @@ using System.Globalization;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Engineering;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
@@ -125,10 +126,7 @@ public partial class DynamicConfigPage : ContentPage
 
   private static View CreateHistoryCard(DynamicConfigHistoryEntry entry)
   {
-    var actor = entry.ChangedBy?.Username ?? entry.ChangedBy?.Id;
-    var actorText = actor is null
-        ? UiText.Localized(UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsDeletedUser)
-        : UiText.UserContent(actor);
+    var actorText = AccountNames.Label(entry.ChangedBy?.Username);
     var fields = string.Join(", ", (entry.ChangedFields ?? new Dictionary<string, DynamicConfigFieldChange>())
         .OrderBy(pair => pair.Key, StringComparer.Ordinal)
         .Select(pair => $"{pair.Key}: {DisplayValue(pair.Value.Previous)} → {DisplayValue(pair.Value.Next)}"));

@@ -19,7 +19,7 @@ public sealed class CommunityAccountNamesTests
     var viewModel = await LoadAsync(
         CommunityDetailSurfaceSection.Members, Members, onLaterPage);
 
-    Assert.Equal(["testuser", "Member", "Deleted user"], viewModel.Members.Select(row => row.DisplayName));
+    Assert.Equal(["testuser", "Unknown user", "Unknown user"], viewModel.Members.Select(row => row.DisplayName));
   }
 
   [Theory]

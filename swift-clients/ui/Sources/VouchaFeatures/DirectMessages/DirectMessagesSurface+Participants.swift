@@ -78,17 +78,7 @@ extension DirectMessagesSurface {
                 Task { await viewModel.searchParticipantUsers(query: composeState.participantQuery) }
             }
             ForEach(viewModel.participantUserResults, id: \.id) { user in
-                Button(UiMessages.string(
-                    .nativeSwiftDirectMessagesAddUser,
-                    parameters: [
-                        "username": UiMessages.string(
-                            user.username.map(UiVerbatimText.verbatim)
-                                ?? .message(.nativeSwiftCommunitiesUnknownRecipient),
-                            locale: nativeUiLocale
-                        )
-                    ],
-                    locale: nativeUiLocale
-                )) {
+                Button(UiMessages.string(directMessageAddTitle(user), locale: nativeUiLocale)) {
                     Task { await viewModel.addParticipant(userId: user.id) }
                 }
             }
@@ -115,6 +105,23 @@ func directMessageParticipantRoleLabel(_ role: String, locale: Locale) -> String
     UiMessages.string(communityMemberRoleText(role), locale: locale)
 }
 
+/// The @username, else a name the response includes, so that two recipients can be told apart.
 func directMessageHandle(_ user: PublicUser) -> UiVerbatimText {
-    user.username.map { UiVerbatimText.userContent("@\($0)") } ?? .message(.nativeSwiftCommunitiesUnknownRecipient)
+    if let username = user.username { return .userContent("@\(username)") }
+    let names = [user.displayAccount?.name, user.verifiedDisplayName, user.name]
+    return names.lazy.compactMap { $0?.trimmedOrNil }.first.map(UiVerbatimText.userContent)
+        ?? .message(.nativeSwiftCommunitiesUnknownRecipient)
+}
+
+/// "Add @username". An account known only by a display name is shown by that name, without the "@".
+func directMessageAddTitle(_ user: PublicUser) -> UiVerbatimText {
+    let handle = directMessageHandle(user)
+    let unknown = UiVerbatimText.message(.nativeSwiftCommunitiesUnknownRecipient)
+    if user.username == nil, handle != unknown {
+        return handle
+    }
+    return .message(
+        .nativeSwiftDirectMessagesAddUser,
+        textParameters: ["username": user.username.map(UiVerbatimText.userContent) ?? unknown]
+    )
 }

@@ -37,6 +37,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   private readonly Button more = new() { Text = T(UiMessageKey.NativeSwiftFollowerDistributionLoadMoreFollowers) };
   private readonly Label error = new() { TextColor = Colors.IndianRed };
   private readonly SessionChangedSubscription sessionChangedSubscription = new();
+  private UiLocaleVersion? localeVersion;
   private bool isDismissing;
 
   public FollowerDistributionSendPage(
@@ -100,6 +101,9 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     RefreshRows(selectedRecipients, state.SelectedRecipients, selectedRecipientRows, isSelected: true);
   }
 
+  private void OnLocaleVersionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) =>
+      Refresh();
+
   private static string Name(User user) =>
       UiCopy.Resolve(AccountNames.Label(user.DisplayAccount?.Name, user.Name, user.Username));
   private static string T(UiMessageKey key) => UiCopy.Localize(key);
@@ -108,6 +112,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   {
     base.OnAppearing();
     AttachSessionChanged();
+    AttachLocaleChanged();
     _ = LoadRecipientLimitAsync();
   }
 
@@ -120,8 +125,21 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   protected override void OnDisappearing()
   {
     DetachSessionChanged();
+    DetachLocaleChanged();
     state.Dispose();
     base.OnDisappearing();
+  }
+
+  private void AttachLocaleChanged()
+  {
+    DetachLocaleChanged();
+    localeVersion = UiCopy.LocaleVersion;
+    if (localeVersion is not null) localeVersion.PropertyChanged += OnLocaleVersionChanged;
+  }
+
+  private void DetachLocaleChanged()
+  {
+    if (localeVersion is not null) localeVersion.PropertyChanged -= OnLocaleVersionChanged;
   }
 
   private void AttachSessionChanged() =>
