@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Engineering;
 using Voucha.Client.Core.FeatureFlags;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -186,7 +187,127 @@ public sealed class DynamicConfigConditionalSaveTests
     Assert.StartsWith(UpdateFailed, harness.ViewModel.ErrorMessage, StringComparison.Ordinal);
   }
 
+  [Fact]
+  public async Task RelatedSettingsFixtureShowsAllEighteenAndRetriesOnlyTheSavedField()
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var harness = new Harness();
+    var fields = await harness.SelectAsync(VoteWeights());
+    var field = fields.Single(item => item.Name == SavedWeight);
+    field.Draft = "1296000000";
+    harness.Server.Reply(HttpStatusCode.Conflict, Fixture("conflict-related-settings"));
+
+    await harness.ViewModel.SaveDraftAsync(field, token);
+
+    Assert.Equal(Conflict(
+        "3456000000, multiplier_2_plus_oauth: 2, multiplier_account_1_year: 2, multiplier_account_2_years: 2, " +
+        "multiplier_account_30_days: 2, multiplier_account_5_years: 2, multiplier_admin: 10000, " +
+        "multiplier_has_oauth: 1.5, multiplier_mfa: 1.5, multiplier_oauth_1_year: 1.5, " +
+        "multiplier_oauth_5_years: 3, multiplier_plus: 50, multiplier_pro: 200, " +
+        "threshold_1_year_ms: 31536000000, threshold_2_years_ms: 63072000000, " +
+        "threshold_5_years_ms: 157680000000, threshold_7_days_ms: 1728000000, weight_new_account: 0.01"),
+        harness.ViewModel.ErrorMessage);
+    Assert.Equal("Stored value: 3456000000", field.ConflictValueText);
+
+    harness.Server.Reply(HttpStatusCode.Conflict, Fixture("conflict-related-settings"));
+    await harness.ViewModel.RetryAsync(field, token);
+
+    AssertPatch(
+        """{"config":{"threshold_30_days_ms":1296000000},"expected":{"threshold_30_days_ms":3456000000}}""",
+        harness.Server.Patches[1]);
+  }
+
+  [Fact]
+  public async Task RelatedSettingsKeepTheirOrderAndFollowTheLanguageWhileTheSavedValueIsUnchanged()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(controller);
+    using var harness = new Harness(localization, controller);
+    var field = (await harness.SelectAsync(TextNamespace("off", "a")))[0];
+    field.Draft = "observe";
+    harness.Server.Reply(HttpStatusCode.Conflict, ConflictBody(
+        """{"zeta":true,"mode":"off","gone":null,"list":[1],"nested":{},"alpha":"b"}"""));
+
+    await harness.ViewModel.SaveDraftAsync(field, token);
+
+    Assert.Equal(Conflict("off, zeta: Enabled, alpha: b"), harness.ViewModel.ErrorMessage);
+
+    controller.ApplySavedLocale("fr");
+    harness.ViewModel.OnUiLocaleChanged();
+
+    Assert.Contains(
+        "off, zeta: " + localization.Localize(UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsEnabled) + ", alpha: b",
+        harness.ViewModel.ErrorMessage,
+        StringComparison.Ordinal);
+  }
+
+  [Fact]
+  public async Task ConflictWithoutTheSavedFieldReportsAFailedUpdate()
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var harness = new Harness();
+    var field = (await harness.SelectAsync(TextNamespace("off", "a")))[0];
+    field.Draft = "observe";
+    harness.Server.Reply(HttpStatusCode.Conflict, ConflictBody("""{"note":"b"}"""));
+
+    await harness.ViewModel.SaveDraftAsync(field, token);
+
+    Assert.False(field.HasConflict);
+    Assert.StartsWith(UpdateFailed, harness.ViewModel.ErrorMessage, StringComparison.Ordinal);
+  }
+
+  [Fact]
+  public async Task AnotherNamespaceDropsTheRelatedSettings()
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var harness = new Harness();
+    var field = (await harness.SelectAsync(TextNamespace("off", "a")))[0];
+    field.Draft = "observe";
+    harness.Server.Reply(HttpStatusCode.Conflict, ConflictBody("""{"mode":"off","note":"b"}"""));
+    await harness.ViewModel.SaveDraftAsync(field, token);
+
+    var other = await harness.SelectAsync(VoteWeights());
+
+    Assert.Null(harness.ViewModel.ErrorMessage);
+    Assert.DoesNotContain(other, item => item.HasConflict);
+  }
+
+  private const string SavedWeight = "threshold_30_days_ms";
   private const string History = """{"history":[]}""";
+
+  private static string ConflictBody(string current) =>
+      """{"code":"DYNAMIC_CONFIG_CONFLICT","message":"Changed","current":CURRENT}"""
+          .Replace("CURRENT", current, StringComparison.Ordinal);
+
+  // The settings the conflict fixture names, with the saved field as it was before another admin.
+  private static string VoteWeights()
+  {
+    var current = JsonNode.Parse(Fixture("conflict-related-settings"))!["current"]!.AsObject();
+    var fields = new JsonArray(current.Select(setting => (JsonNode)new JsonObject
+    {
+      ["name"] = setting.Key,
+      ["type"] = "number",
+      ["description"] = setting.Key,
+      ["value"] = setting.Key == SavedWeight ? 2592000000 : setting.Value!.DeepClone(),
+    }).ToArray());
+    var config = new JsonObject(fields.Select(item =>
+        KeyValuePair.Create(item!["name"]!.GetValue<string>(), (JsonNode?)item["value"]!.DeepClone())));
+    return new JsonObject
+    {
+      ["namespace"] = new JsonObject
+      {
+        ["namespace"] = "vote-weight-config",
+        ["label"] = "Vote weights",
+        ["description"] = "Vote weights",
+        ["field_count"] = fields.Count,
+        ["can_view"] = true,
+        ["can_update"] = true,
+        ["config"] = config,
+        ["fields"] = fields,
+      },
+    }.ToJsonString();
+  }
 
   private static string Conflict(string value) =>
       $"Another admin changed this setting or a related setting. The current value is {value}. Review it before saving again.";
@@ -221,10 +342,11 @@ public sealed class DynamicConfigConditionalSaveTests
   {
     private readonly HttpClient http;
 
-    public Harness()
+    public Harness(IUiLocalization? localization = null, IUiLocaleController? localeController = null)
     {
       http = new HttpClient(Server) { BaseAddress = new Uri("https://api.test") };
-      ViewModel = new DynamicConfigViewModel(new ApiDynamicConfigService(new VouchaApiClient(http)), Flags);
+      var service = new ApiDynamicConfigService(new VouchaApiClient(http));
+      ViewModel = new DynamicConfigViewModel(service, Flags, localization, localeController);
     }
 
     public ScriptedHandler Server { get; } = new();

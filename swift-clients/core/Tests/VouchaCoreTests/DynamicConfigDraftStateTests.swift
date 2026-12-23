@@ -9,7 +9,7 @@ final class DynamicConfigDraftStateTests: XCTestCase {
         state.load(namespace, isRefresh: false)
         state.drafts["mode"] = "observe"
 
-        state.recordConflict(field: "mode", requested: .string("observe"), current: .string("enforce"))
+        state.recordConflict(field: "mode", .init(requested: .string("observe"), current: .string("enforce")))
 
         XCTAssertEqual(state.drafts["mode"], "observe")
         XCTAssertEqual(state.expected(for: namespace.fields[1]), .string("enforce"))
@@ -21,7 +21,7 @@ final class DynamicConfigDraftStateTests: XCTestCase {
         state.load(namespace, isRefresh: false)
         state.drafts["mode"] = "observe"
         state.drafts["note"] = "unsaved"
-        state.recordConflict(field: "mode", requested: .string("observe"), current: .string("enforce"))
+        state.recordConflict(field: "mode", .init(requested: .string("observe"), current: .string("enforce")))
 
         state.load(namespace, isRefresh: true)
 
@@ -31,12 +31,30 @@ final class DynamicConfigDraftStateTests: XCTestCase {
         XCTAssertEqual(state.drafts["note"], "a")
     }
 
+    func testConflictKeepsTheRelatedSettingsUntilARefresh() throws {
+        let namespace = try makeNamespace(enabled: false, mode: "off", note: "a")
+        let related = [DynamicConfigSetting(name: "note", value: .string("b"))]
+        var state = DynamicConfigDraftState()
+        state.load(namespace, isRefresh: false)
+        state.recordConflict(
+            field: "mode",
+            .init(requested: .string("observe"), current: .string("off"), related: related)
+        )
+
+        XCTAssertEqual(state.conflicts["mode"]?.related, related)
+        XCTAssertEqual(state.expected(for: namespace.fields[1]), .string("off"))
+
+        state.load(namespace, isRefresh: true)
+
+        XCTAssertEqual(state.conflicts["mode"]?.related, [])
+    }
+
     func testLoadingAnotherNamespaceDropsConflicts() throws {
         let namespace = try makeNamespace(enabled: false, mode: "off", note: "a")
         var state = DynamicConfigDraftState()
         state.load(namespace, isRefresh: false)
         state.drafts["mode"] = "observe"
-        state.recordConflict(field: "mode", requested: .string("observe"), current: .string("enforce"))
+        state.recordConflict(field: "mode", .init(requested: .string("observe"), current: .string("enforce")))
 
         state.load(namespace, isRefresh: false)
 
@@ -62,7 +80,7 @@ final class DynamicConfigDraftStateTests: XCTestCase {
     func testSaveOfAnotherFieldKeepsAConflictedDraftThatMatchesItsStartingValue() throws {
         var state = DynamicConfigDraftState()
         try state.load(makeNamespace(enabled: false, mode: "off", note: "a"), isRefresh: false)
-        state.recordConflict(field: "mode", requested: .string("observe"), current: .string("enforce"))
+        state.recordConflict(field: "mode", .init(requested: .string("observe"), current: .string("enforce")))
         state.drafts["mode"] = "off"
         let saved = try makeNamespace(enabled: true, mode: "enforce", note: "a")
 
@@ -86,7 +104,7 @@ final class DynamicConfigDraftStateTests: XCTestCase {
         var state = DynamicConfigDraftState()
         try state.load(makeNamespace(enabled: false, mode: "off", note: "a"), isRefresh: false)
         state.drafts["mode"] = "observe"
-        state.recordConflict(field: "mode", requested: .string("observe"), current: .string("enforce"))
+        state.recordConflict(field: "mode", .init(requested: .string("observe"), current: .string("enforce")))
         let saved = try makeNamespace(enabled: false, mode: "observe", note: "a")
 
         state.applySaved(saved, field: "mode")
@@ -112,7 +130,7 @@ final class DynamicConfigDraftStateTests: XCTestCase {
         let refused = try await failure(status: 409, code: conflict)
         XCTAssertEqual(
             refused as? DynamicConfigConflictFailure,
-            DynamicConfigConflictFailure(current: ["apiAccess": .boolean(true)])
+            DynamicConfigConflictFailure(current: [.init(name: "apiAccess", value: .boolean(true))])
         )
         let applied = try await failure(status: 500, code: saved)
         XCTAssertTrue(DynamicConfigSaveFailure.isSavedWithoutHistory(applied))

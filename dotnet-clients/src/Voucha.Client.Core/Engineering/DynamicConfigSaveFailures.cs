@@ -11,8 +11,11 @@ internal static class DynamicConfigSaveFailures
       error.StatusCode == HttpStatusCode.InternalServerError &&
       string.Equals(error.ErrorCode, "DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY", StringComparison.Ordinal);
 
-  /// <summary>The stored value of the field, when the server refused the save as stale.</summary>
-  public static DynamicConfigValue? ConflictValue(Exception error, string field)
+  /// <summary>
+  /// The stored settings, when the server refused the save as stale: the field's value, then every
+  /// other string, number, or boolean in the order sent.
+  /// </summary>
+  public static DynamicConfigStoredValues? ConflictValues(Exception error, string field)
   {
     if (error is not VouchaApiException { StatusCode: HttpStatusCode.Conflict, ResponseBody: { } body } failure ||
         !string.Equals(failure.ErrorCode, "DYNAMIC_CONFIG_CONFLICT", StringComparison.Ordinal))
@@ -20,11 +23,21 @@ internal static class DynamicConfigSaveFailures
     try
     {
       using var document = JsonDocument.Parse(body);
-      return document.RootElement.TryGetProperty("current", out var current) &&
-          current.ValueKind == JsonValueKind.Object &&
-          current.TryGetProperty(field, out var value)
-          ? value.Deserialize<DynamicConfigValue>()
-          : null;
+      if (!document.RootElement.TryGetProperty("current", out var current) ||
+          current.ValueKind != JsonValueKind.Object)
+        return null;
+      DynamicConfigValue? saved = null;
+      var related = new List<KeyValuePair<string, DynamicConfigValue>>();
+      foreach (var setting in current.EnumerateObject())
+      {
+        if (setting.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number
+            or JsonValueKind.True or JsonValueKind.False))
+          continue;
+        var value = setting.Value.Deserialize<DynamicConfigValue>()!;
+        if (setting.NameEquals(field)) saved = value;
+        else related.Add(new(setting.Name, value));
+      }
+      return saved is null ? null : new(saved, related);
     }
     catch (JsonException)
     {
@@ -32,3 +45,6 @@ internal static class DynamicConfigSaveFailures
     }
   }
 }
+
+internal sealed record DynamicConfigStoredValues(
+    DynamicConfigValue Current, IReadOnlyList<KeyValuePair<string, DynamicConfigValue>> Related);

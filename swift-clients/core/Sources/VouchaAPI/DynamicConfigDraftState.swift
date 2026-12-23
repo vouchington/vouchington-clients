@@ -2,10 +2,17 @@
 public struct DynamicConfigFieldConflict: Sendable, Equatable {
     public let requested: DynamicConfigValue
     public var current: DynamicConfigValue
+    /// The other settings the refusal named. A refresh drops them with the message that listed them.
+    public var related: [DynamicConfigSetting]
 
-    public init(requested: DynamicConfigValue, current: DynamicConfigValue) {
+    public init(
+        requested: DynamicConfigValue,
+        current: DynamicConfigValue,
+        related: [DynamicConfigSetting] = []
+    ) {
         self.requested = requested
         self.current = current
+        self.related = related
     }
 }
 
@@ -23,12 +30,8 @@ public struct DynamicConfigDraftState: Sendable {
         conflicts[field.name]?.current ?? loaded[field.name] ?? field.value
     }
 
-    public mutating func recordConflict(
-        field: String,
-        requested: DynamicConfigValue,
-        current: DynamicConfigValue
-    ) {
-        conflicts[field] = DynamicConfigFieldConflict(requested: requested, current: current)
+    public mutating func recordConflict(field: String, _ conflict: DynamicConfigFieldConflict) {
+        conflicts[field] = conflict
     }
 
     /// Replaces the drafts with a loaded namespace. Refreshing the same namespace keeps the
@@ -43,6 +46,7 @@ public struct DynamicConfigDraftState: Sendable {
             seed(field)
             guard var conflict = kept[field.name] else { continue }
             conflict.current = field.value
+            conflict.related = []
             conflicts[field.name] = conflict
             drafts[field.name] = keptDrafts[field.name]
         }

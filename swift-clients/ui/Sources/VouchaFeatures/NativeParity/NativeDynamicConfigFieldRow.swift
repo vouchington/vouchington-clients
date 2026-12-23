@@ -97,6 +97,16 @@ struct NativeDynamicConfigFieldRow: View {
     }
 }
 
+extension DynamicConfigFieldConflict {
+    /// The stored value of the saved setting, then each other setting as `name: value`.
+    var storedValuesText: UiVerbatimText {
+        let others = related.map { setting in
+            UiVerbatimText.joined([.verbatim(setting.name), setting.value.shownText], separator: ": ")
+        }
+        return .joined([current.shownText] + others, separator: ", ")
+    }
+}
+
 extension DynamicConfigValue {
     /// How a stored value reads in a message: booleans by their translated label.
     var shownText: UiVerbatimText {

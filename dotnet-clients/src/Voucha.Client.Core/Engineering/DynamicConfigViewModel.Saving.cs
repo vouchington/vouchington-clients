@@ -38,12 +38,12 @@ public sealed partial class DynamicConfigViewModel
     {
       if (IsCurrent(target))
       {
-        if (DynamicConfigSaveFailures.ConflictValue(ex, field.Name) is { } current)
+        if (DynamicConfigSaveFailures.ConflictValues(ex, field.Name) is { } stored)
         {
-          field.SetConflict(value, current);
+          field.SetConflict(value, stored.Current, stored.Related);
           SetLocalizedError(UiText.Localized(
               UiMessageKey.ExtractedDynamicConfigFieldRowConflict,
-              ("value", field.Shown(current))));
+              ("value", field.StoredValuesText)));
         }
         else
         {
