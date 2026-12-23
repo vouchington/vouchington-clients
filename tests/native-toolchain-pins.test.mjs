@@ -207,6 +207,11 @@ test('Periphery builds from the restored Swift package clones instead of the net
     peripheryJob,
     /uses: \.\/\.github\/actions\/resolve-swift-packages\n\s+with:\n\s+platform: macOS\n\s+source-root: candidate-clients\n(?:\s+#.*\n)?\s+clones-dir: (?<clones>.+)[\s\S]*SWIFT_PACKAGE_CLONES: \k<clones>\n[\s\S]*periphery-scan\.sh/u,
   )
+  // A failed restore must fall through to the resolve step, not fail the required Tests gate.
+  assert.match(
+    read('.github/actions/resolve-swift-packages/action.yml'),
+    /- name: Restore Swift package clones\n\s+id: clones\n(?:\s+#.*\n)?\s+continue-on-error: true\n/u,
+  )
   // Periphery reports unused code in package checkouts outside a .build directory.
   assert.match(peripheryJob, /clones-dir: .+\/\.build\/SourcePackages\n/u)
   assert.match(scan, /CLONES_DIR="\$\{SWIFT_PACKAGE_CLONES:-/u)
