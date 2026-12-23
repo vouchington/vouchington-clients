@@ -83,8 +83,18 @@ jobs:
           printf '%s  %s\n' "$XCODEGEN_SHA256" "$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION.zip" -d "$xcodegen_root"
           echo "$xcodegen_root/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Resolve pinned Swift packages
+        timeout-minutes: 5
+        uses: ./.github/actions/resolve-swift-packages
+        with:
+          platform: macOS
+          source-root: candidate-clients
+          clones-dir: ${{ runner.temp }}/swift-package-clones
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Find unused declarations in the production Swift graph
         working-directory: candidate-clients
+        env:
+          SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-package-clones
         run: >-
           mise exec aqua:peripheryapp/periphery@3.7.4 --
           bash swift-clients/tooling/periphery-scan.sh
