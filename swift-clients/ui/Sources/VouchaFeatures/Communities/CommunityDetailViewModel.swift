@@ -20,6 +20,8 @@ final class CommunityDetailViewModel {
             moderationTransparencyContinuationToken += 1
             moderationTransparencyIsLoadingOlder = false
             discardModerationResults()
+            // The simulation controls are rebuilt with empty fields, so their result goes too.
+            discardAutomodSimulation()
             modmailThreadPagination.reset(items: modmailThreadPagination.items)
             isLoadingMoreModmail = false
             modmailPaginationError = nil

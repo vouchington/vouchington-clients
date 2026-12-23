@@ -85,6 +85,7 @@ extension CommunityDetailActionTests {
             XCTAssertNotNil(viewModel.automodSimulation)
             try edit()
             XCTAssertNil(viewModel.automodSimulation)
+            XCTAssertNil(viewModel.statusMessage)
 
             CannedFeedURLProtocol.queuedHandlers[simulatePath] = [(answer, 200, 0.05)]
             let run = Task { await viewModel.simulateCommunityAutomod(promptId: "prompt-1") }
@@ -97,6 +98,40 @@ extension CommunityDetailActionTests {
             XCTAssertNil(viewModel.automodSimulation)
             XCTAssertEqual(viewModel.state, .loaded)
         }
+    }
+
+    func testChangingTabsOrWritingTheRuleDropsItsResult() async throws {
+        let rules = "/api/v1/communities/builders/agent-prompts"
+        CannedFeedURLProtocol.handlers[simulatePath] = try (simulationData(results: "[]"), 200)
+        CannedFeedURLProtocol.handlers[rules] = try (ApiFixtureLoader.data("web.communities.agent-prompts.default"), 200)
+        CannedFeedURLProtocol.handlers[rules + "/prompt-1"] = (Data("{}".utf8), 200)
+        let viewModel = try CommunityDetailViewModel(
+            client: makeClient(),
+            slug: "builders",
+            initialTab: .moderation,
+            currentUserId: "user-1",
+            isAdministrator: true
+        )
+        await viewModel.agentPromptWorkspace.reload()
+
+        await viewModel.simulateCommunityAutomod(promptId: "prompt-1")
+        XCTAssertNotNil(viewModel.automodSimulation)
+        viewModel.selectedTab = .posts
+        XCTAssertNil(viewModel.automodSimulation)
+        XCTAssertNil(viewModel.statusMessage)
+        viewModel.selectedTab = .moderation
+
+        await viewModel.simulateCommunityAutomod(promptId: "prompt-1")
+        XCTAssertNotNil(viewModel.automodSimulation)
+        viewModel.agentPromptWorkspace.selectPrompt("prompt-1")
+        viewModel.agentPromptWorkspace.typePrompt("Updated", for: "prompt-1")
+        await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1")
+        XCTAssertNil(viewModel.automodSimulation)
+
+        await viewModel.simulateCommunityAutomod(promptId: "prompt-1")
+        XCTAssertNotNil(viewModel.automodSimulation)
+        await viewModel.deleteCommunityAgentPrompt(promptId: "prompt-1")
+        XCTAssertNil(viewModel.automodSimulation)
     }
 
     private func simulationData(results: String) throws -> Data {

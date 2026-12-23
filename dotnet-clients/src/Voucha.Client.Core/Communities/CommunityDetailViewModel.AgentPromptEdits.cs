@@ -57,6 +57,7 @@ public sealed partial class CommunityDetailViewModel
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.
   private void ApplySavedRule(string promptId, string? text, string? action)
   {
+    if (promptId == simulationRuleId) ForgetRuleSimulation();
     AgentPrompts = AgentPrompts.Select(rule => rule.Id == promptId
         ? rule with { Prompt = text ?? rule.Prompt, AutomodAction = action ?? rule.AutomodAction }
         : rule).ToArray();

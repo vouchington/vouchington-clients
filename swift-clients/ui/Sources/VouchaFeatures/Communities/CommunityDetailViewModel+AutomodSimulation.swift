@@ -15,6 +15,9 @@ extension CommunityDetailViewModel {
     func discardAutomodSimulation() {
         simulationGeneration += 1
         automodSimulation = nil
+        if statusMessage == UiMessage(.nativeSwiftCommunityStatusSimulatedAutomod) {
+            statusMessage = nil
+        }
     }
 
     func simulateCommunityAutomod(
