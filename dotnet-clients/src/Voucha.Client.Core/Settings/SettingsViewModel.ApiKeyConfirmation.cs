@@ -9,30 +9,18 @@ public sealed partial class SettingsViewModel
   private int apiKeyListVersion;
 
   /// <summary>
-  /// Sends a key-issuing request, which asks the member to confirm, and asks again when the server
-  /// refuses the proof. Returns null when nothing was issued: the member cancelled, or the account changed.
+  /// Sends a key-issuing request, which asks the member to confirm. Returns null when nothing was
+  /// issued: the member cancelled, or the account changed.
   /// </summary>
-  private async Task<ApiKeyCreationResponse?> IssueApiKeyAsync(
-      Func<Task<ApiKeyCreationResponse>> send, string ownerId, int ownerInvalidationGeneration, long operation)
-  {
-    while (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) && IsCurrentApiKeySecretOperation(operation))
-    {
-      try
-      {
-        return await send().ConfigureAwait(true);
-      }
-      catch (VouchaApiException ex) when (ex.IsMfaReauthRequired)
-      {
-        // The proof was refused. The next attempt asks for a new one.
-      }
-      // Any other cancellation may follow the request reaching the server, so the caller handles it.
-      catch (AccountChangeNotSentException)
-      {
-        return null;
-      }
-    }
-    return null;
-  }
+  private Task<ApiKeyCreationResponse?> IssueApiKeyAsync(
+      Func<Task<ApiKeyCreationResponse>> send, string ownerId, int ownerInvalidationGeneration, long operation) =>
+      ConfirmedAccountChange.SendAsync(settingsService.PinAccountSession(),
+          () => IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) && IsCurrentApiKeySecretOperation(operation),
+          send);
+
+  /// <summary>Whether a failure leaves open that the server issued the key.</summary>
+  private static bool IsApiKeyResultUnknown(Exception error) =>
+      error is OperationCanceledException or (HttpRequestException and not VouchaApiException);
 
   /// <summary>The answer never arrived, so the server may have issued a key: read the list again.</summary>
   private async Task RefreshApiKeysAfterUnknownResultAsync(string ownerId, int ownerInvalidationGeneration, long operation)

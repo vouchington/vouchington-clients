@@ -11,6 +11,8 @@ public sealed partial class VouchaApiClient
   {
   }
 
+  internal Func<bool> PinAccountSession() => accountChangeConfirmation.PinSession();
+
   internal Task<ConfirmationPasskeyPage> FetchConfirmationPasskeysAsync(
       string? after, CancellationToken cancellationToken) =>
       SendAsync<ConfirmationPasskeyPage>(VouchaApiEndpoints.ConfirmationPasskeys(after), cancellationToken);

@@ -84,6 +84,8 @@ public sealed class QueuedAccountChangeConfirmationTests
         UiMessageKey? description = null, CancellationToken cancellationToken = default) =>
         queue.ConfirmAsync(() => Binding, _ => { Dialogs++; return Finish.Task; }, cancellationToken);
 
+    public Func<bool> PinSession() => QueuedAccountChangeConfirmation.PinSession(() => Binding);
+
     public void Dispose() => queue.Dispose();
   }
 
