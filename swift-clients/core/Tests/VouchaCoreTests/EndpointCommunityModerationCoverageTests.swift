@@ -43,7 +43,7 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
             Endpoint.unpublishCommunityPostReview(idOrSlug: "test community", postId: "post 1"),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/posts/post%201",
-            body: ["status": "unpublished"]
+            body: ["status": "unpublished", "reason_code": "staff_unpublished"]
         )
         assertEndpoint(
             Endpoint.banCommunityMember(idOrSlug: "test community", userId: "user 1", reason: "spam"),

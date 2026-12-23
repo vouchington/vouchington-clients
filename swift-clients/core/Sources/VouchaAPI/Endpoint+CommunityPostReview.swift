@@ -41,11 +41,12 @@ public extension Endpoint {
         )
     }
 
+    /// The server requires a reason code from platform staff and ignores it from everyone else.
     static func unpublishCommunityPostReview(idOrSlug: String, postId: String) -> Endpoint {
         Endpoint(
             .PATCH,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/posts/\(pathSegment(postId))",
-            body: CommunityModerationStatusBody(status: "unpublished", reason: nil)
+            body: CommunityModerationStatusBody(status: "unpublished", reason: nil, reasonCode: "staff_unpublished")
         )
     }
 }
