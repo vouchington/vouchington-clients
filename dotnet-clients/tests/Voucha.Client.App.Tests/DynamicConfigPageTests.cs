@@ -118,6 +118,21 @@ public sealed class DynamicConfigPageTests
   }
 
   [Fact]
+  public async Task HistoryNeverShowsTheAccountIdOfAnEditorWithoutUsername()
+  {
+    var service = new PageService { Selected = FeatureFlagsNamespace(), HistoryUsername = null };
+    using var state = new FeatureFlagState(new MemoryStore());
+    var viewModel = new DynamicConfigViewModel(service, state);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+    var page = CreatePage(viewModel);
+
+    var history = Assert.Single(VisualTreeElements.Descendants<Label>(page),
+        label => label.Text?.Contains("fediverse: false → true", StringComparison.Ordinal) == true);
+    Assert.Contains("Deleted user", history.Text, StringComparison.Ordinal);
+    Assert.DoesNotContain("editor-account-id", history.Text, StringComparison.Ordinal);
+  }
+
+  [Fact]
   public async Task ChangedGlobalWriteLocksControlsAndRefreshesRenderedHistory()
   {
     var service = new PageService { Selected = FeatureFlagsNamespace(), HoldUpdate = true, Changed = true };
@@ -332,6 +347,7 @@ public sealed class DynamicConfigPageTests
     public string? SlowNamespace { get; init; }
     public bool HoldUpdate { get; init; }
     public bool Changed { get; init; }
+    public string? HistoryUsername { get; init; } = "qa-developer";
     public Exception? UpdateFailure { get; init; }
     public int HistoryCalls { get; private set; }
     public int UpdateCalls { get; private set; }
@@ -378,7 +394,7 @@ public sealed class DynamicConfigPageTests
     {
       HistoryCalls++;
       return Task.FromResult(new DynamicConfigHistoryResponse([
-        new("history", namespaceName, DateTimeOffset.UnixEpoch, new("user", "qa-developer"),
+        new("history", namespaceName, DateTimeOffset.UnixEpoch, new("editor-account-id", HistoryUsername),
             new Dictionary<string, DynamicConfigValue>(), new Dictionary<string, DynamicConfigValue>(),
             new Dictionary<string, DynamicConfigFieldChange> { ["fediverse"] = new(DynamicConfigValues.From(false), DynamicConfigValues.From(true)) }),
       ]));

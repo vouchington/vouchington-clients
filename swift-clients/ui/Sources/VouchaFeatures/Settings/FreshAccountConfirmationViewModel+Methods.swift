@@ -9,17 +9,6 @@ import VouchaModels
 #endif
 
 extension FreshAccountConfirmationViewModel {
-    func failureMessage(_ error: Error, emailCode: Bool) -> UiMessage {
-        if emailCode {
-            switch error as? VouchaError {
-            case .api(400, _), .api(410, _), .apiMessage(400, _, _), .apiMessage(410, _, _):
-                return .init(.extractedMyEmailManagerInvalidOrExpiredVerificationCode9b5b98fe)
-            default: break
-            }
-        }
-        return .init(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
-    }
-
     func loadMethods(request: UUID) async {
         do {
             guard await hasCurrentContext(request) else { return }
@@ -93,7 +82,15 @@ extension FreshAccountConfirmationViewModel {
                 .reAuthProviderChallenge(provider: "google")
             )
             guard await self.hasCurrentContext(owner) else { throw CancellationError() }
-            let credential = try await googleAssertion.assertion(nonce: challenge.nonce)
+            let credential: String
+            do {
+                credential = try await googleAssertion.assertion(nonce: challenge.nonce)
+            } catch is CancellationError where !Task.isCancelled {
+                // The provider sheet was dismissed; keep the confirmation open for another method.
+                guard await self.hasCurrentContext(owner) else { throw CancellationError() }
+                self.errorMessage = .init(.sharedReauthConfirmationCanceled)
+                return nil
+            }
             guard await self.hasCurrentContext(owner) else { throw CancellationError() }
             let result: ReAuthTokenResponse = try await self.service.client.send(.verifyReAuthProvider(
                 provider: "google", flowId: challenge.flowId, credential: credential
@@ -137,7 +134,7 @@ extension FreshAccountConfirmationViewModel {
         }
         if case .expired(_, .reauthenticate) = result, brokerFlowID != nil {
             brokerFlowID = nil
-            errorMessage = .init(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+            errorMessage = .init(.sharedReauthConfirmationExpired)
             broker?.acknowledgeResult()
             return
         }

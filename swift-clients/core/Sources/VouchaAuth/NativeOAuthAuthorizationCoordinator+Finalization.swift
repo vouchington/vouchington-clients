@@ -35,6 +35,9 @@ extension NativeOAuthAuthorizationCoordinator {
             persistExpiration(for: pending)
         } catch is CancellationError {
             return
+        } catch let error as VouchaError
+            where error.apiStatusCode == 410 && pending.purpose == .reauthenticate {
+            recordServerExpiration(for: pending, since: epoch)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -75,6 +78,16 @@ extension NativeOAuthAuthorizationCoordinator {
             return true
         case .authenticated, .mfaRequired:
             throw NativeOAuthAuthorizationCoordinatorError.invalidAuthorization
+        }
+    }
+
+    /// The server expired the confirmation before this device's deadline.
+    private func recordServerExpiration(for pending: PendingNativeOAuthAuthorization, since epoch: Int) {
+        if isFreshConfirmationAbandoned(pending, since: epoch) { return }
+        do {
+            try persistResult(.expired(provider: pending.provider, purpose: pending.purpose), for: pending)
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

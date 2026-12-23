@@ -1,3 +1,4 @@
+using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Fediverse;
 
@@ -39,6 +40,11 @@ public sealed class FreshAccountBroker(VouchaApiClient client, INativeExternalBr
       if (!await browser.OpenAsync(authorization.RedirectUrl, linked.Token).ConfigureAwait(false))
         throw new OperationCanceledException();
       return await flow.Completion.Task.WaitAsync(linked.Token).ConfigureAwait(false);
+    }
+    catch (OperationCanceledException exception) when (expiration.IsCancellationRequested &&
+        !cancellationToken.IsCancellationRequested)
+    {
+      throw new ReAuthInterruptedException(ReAuthInterruption.Expired, exception);
     }
     finally
     {
@@ -84,7 +90,11 @@ public sealed class FreshAccountBroker(VouchaApiClient client, INativeExternalBr
         flow.Completion.TrySetResult(proof.ReAuthToken);
         return true;
       }
-      flow.Completion.TrySetCanceled(cancellationToken);
+      flow.Completion.TrySetException(new ReAuthInterruptedException(ReAuthInterruption.Expired));
+    }
+    catch (VouchaApiException exception) when (exception.StatusCode == HttpStatusCode.Gone)
+    {
+      flow.Completion.TrySetException(new ReAuthInterruptedException(ReAuthInterruption.Expired, exception));
     }
     catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or OperationCanceledException)
     {

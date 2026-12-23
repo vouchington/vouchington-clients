@@ -24,11 +24,11 @@ public sealed class CommunityRuleActionPickTests
   {
     var pick = new CommunityRuleActionPick();
     pick.Load("prompt-1", "record_only");
-    pick.Pick("review_queue");
+    pick.Pick("hold");
 
     pick.Load("prompt-1", "unpublish");
-    Assert.Equal("review_queue", pick.Shown);
-    Assert.Equal("review_queue", pick.Picked);
+    Assert.Equal("hold", pick.Shown);
+    Assert.Equal("hold", pick.Picked);
 
     pick.Load("prompt-2", "record_only");
     Assert.Null(pick.Picked);
@@ -50,7 +50,7 @@ public sealed class CommunityRuleActionPickTests
   }
 
   [Theory]
-  [InlineData("hold")]
+  [InlineData("quarantine")]
   [InlineData(null)]
   public void PickingAnUnknownActionLeavesNothingUnsaved(string? picked)
   {
@@ -87,9 +87,9 @@ public sealed class CommunityRuleActionPickTests
     pick.Pick("unpublish");
 
     pick.Load("prompt-1", "unpublish");
-    pick.Load("prompt-1", "review_queue");
+    pick.Load("prompt-1", "hold");
 
     Assert.Null(pick.Picked);
-    Assert.Equal("review_queue", pick.Shown);
+    Assert.Equal("hold", pick.Shown);
   }
 }

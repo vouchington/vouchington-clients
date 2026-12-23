@@ -56,44 +56,4 @@ public sealed class AccountChangeFailureMessageTests
     Assert.Null(AccountChangeFailureMessage.KeyFor(
         new InvalidOperationException("x"), AccountChangeContext.ProviderReAuth));
   }
-
-  [Fact]
-  public void ReAuthRecoveryReturnsToMethodSelection()
-  {
-    var model = new ReAuthConfirmationViewModel();
-    Assert.Null(model.Message);
-
-    model.RecordFailure(Error(HttpStatusCode.Gone, "MFA_REAUTH_REQUIRED"));
-    Assert.Equal(ReAuthConfirmationState.Expired, model.State);
-    Assert.NotNull(model.Message);
-
-    model.RecordCancellation();
-    Assert.Equal(ReAuthConfirmationState.Canceled, model.State);
-    Assert.NotNull(model.Message);
-
-    model.RecordFailure(Error(HttpStatusCode.Forbidden, "MFA_REAUTH_REQUIRED"));
-    Assert.Equal(ReAuthConfirmationState.Rejected, model.State);
-    Assert.NotNull(model.Message);
-
-    model.ChooseAnotherMethod();
-    Assert.Equal(ReAuthConfirmationState.SelectingMethod, model.State);
-    Assert.Null(model.Message);
-    Assert.NotNull(model.Prompt);
-
-    model.BeginAttempt();
-    Assert.Null(model.Prompt);
-  }
-
-  [Fact]
-  public void UnrecognizedFailuresKeepGenericPresentation()
-  {
-    var model = new ReAuthConfirmationViewModel();
-    var error = Error(HttpStatusCode.BadRequest, "SOMETHING_NEW");
-
-    model.RecordFailure(error);
-
-    Assert.Same(error, model.UnrecognizedError);
-    Assert.Equal(ReAuthConfirmationState.SelectingMethod, model.State);
-    Assert.Throws<ArgumentNullException>(() => model.RecordFailure(null!));
-  }
 }

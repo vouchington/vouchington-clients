@@ -214,7 +214,7 @@ public sealed class CommunityActionInvitePageLifecycleTests
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
 
-  public class InviteSurfaceService : CommunityModerationPageAutomodNavigationTests.CommunityServiceProxy
+  public class InviteSurfaceService : CommunityServiceProxy
   {
     public string? MembershipRole { get; set; } = "moderator";
     public bool MemberInvitesAllowed { get; set; }

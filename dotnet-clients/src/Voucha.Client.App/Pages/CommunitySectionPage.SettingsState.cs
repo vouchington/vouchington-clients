@@ -127,7 +127,7 @@ public abstract partial class CommunitySectionPage
     var text = new VerticalStackLayout
     {
       Spacing = 3,
-      Children = { title, authoredContent, subtitle, detail, ruleAction, staffChannel, embed },
+      Children = { title, AutomodHoldView(), authoredContent, subtitle, detail, ruleAction, staffChannel, embed, HeldAutomodLabelsView() },
     };
     if (section is not (CommunityDetailSurfaceSection.Members or CommunityDetailSurfaceSection.Moderation))
     {

@@ -1,41 +1,25 @@
 import SwiftUI
-import VouchaAPI
 import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
 
-struct CommunityAutomodWorkspaceView: View {
+struct CommunityApprovalQueueView: View {
     @Environment(\.locale)
     private var locale
     @State
-    var viewModel: CommunityAutomodWorkspaceViewModel
+    var viewModel: CommunityApprovalQueueViewModel
+    /// Changes after a post is approved or rejected, so the queue is read again.
+    var reviewRevision = 0
     var onNavigate: (String) -> Void = { _ in }
 
     var body: some View {
         if viewModel.canModerate {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text(UiMessages.string(
-                    .extractedCommunitiesCommunityAutomodFlagsPanelAutomodFlagsB5fc56db,
-                    locale: locale
-                ))
-                .font(Typography.headline)
-                .accessibilityAddTraits(.isHeader)
-                Text(UiMessages.string(
-                    .extractedCommunitiesCommunityAutomodFlagsPanelPostsAutomodFlaggedForModeratorReview90005619,
-                    locale: locale
-                ))
-                .foregroundStyle(.secondary)
-                if let notice = viewModel.notice {
-                    Text(UiMessages.string(notice, locale: locale))
-                        .accessibilityIdentifier("community-automod-notice")
-                }
-                if let error = viewModel.mutationError {
-                    Text(UiMessages.string(error, locale: locale))
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("community-automod-mutation-error")
-                }
+                Text(UiMessages.string(.nativeSwiftCommunitiesPendingPosts, locale: locale))
+                    .font(Typography.headline)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(viewModel.pagination.items) { entry in
-                    flagCard(entry)
+                    postCard(entry)
                 }
                 if viewModel.pagination.isLoading { ProgressView() }
                 if viewModel.pagination.lastError != nil {
@@ -49,7 +33,7 @@ struct CommunityAutomodWorkspaceView: View {
                     hasMore: viewModel.pagination.hasLoadedPage && viewModel.pagination.hasMore,
                     isLoading: viewModel.pagination.isLoading,
                     hasError: viewModel.pagination.lastError != nil,
-                    accessibilityIdentifier: "community-automod-flags-pagination"
+                    accessibilityIdentifier: "community-approval-queue-pagination"
                 ) {
                     await viewModel.loadNextPage()
                 }
@@ -57,10 +41,13 @@ struct CommunityAutomodWorkspaceView: View {
             .task {
                 if !viewModel.pagination.hasLoadedPage { await viewModel.loadNextPage() }
             }
+            .onChange(of: reviewRevision) { _, _ in
+                Task { await viewModel.refresh() }
+            }
         }
     }
 
-    private func flagCard(_ entry: CommunityModerationQueueEntry) -> some View {
+    private func postCard(_ entry: CommunityModerationQueueEntry) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             if entry.targetPath != nil {
                 Button {
@@ -68,8 +55,23 @@ struct CommunityAutomodWorkspaceView: View {
                 } label: {
                     Text(verbatim: UiMessages.string(.userContent(entry.targetLabel), locale: locale))
                 }
-                .disabled(entry.targetPath == nil || !entry.targetAvailable)
-                .accessibilityIdentifier("community-automod-post-\(entry.id)")
+                .disabled(!entry.targetAvailable)
+                .accessibilityIdentifier("community-approval-post-\(entry.id)")
+            }
+            if let hold = entry.automodHold {
+                Text(UiMessages.string(.extractedCommunitiesModQueuePostsHeldByAutomod6c1e5a90, locale: locale))
+                    .font(Typography.subheadline)
+                    .accessibilityIdentifier("community-automod-hold-\(entry.id)")
+                if let ruleText = hold.ruleText, !ruleText.isEmpty {
+                    Text(verbatim: UiMessages.string(
+                        .message(
+                            .extractedCommunitiesModQueuePostsAutomodRule2a7d4b18,
+                            parameters: ["rule": ruleText]
+                        ),
+                        locale: locale
+                    ))
+                    .accessibilityIdentifier("community-automod-hold-rule-\(entry.id)")
+                }
             }
             if let content = entry.targetContent {
                 Text(verbatim: UiMessages.string(.userContent(content.text), locale: locale))
@@ -78,15 +80,6 @@ struct CommunityAutomodWorkspaceView: View {
                         detected: content.linguaRsDetectedLanguage
                     )
             }
-            if let reason = entry.reason ?? entry.flaggedReason, !reason.isEmpty {
-                Text(verbatim: UiMessages.string(.userContent(reason), locale: locale))
-            }
-            Button(UiMessages.string(.extractedCommunitiesCommunityAutomodFlagsPanelDismiss48845bff, locale: locale)) {
-                Task { await viewModel.dismiss(entry) }
-            }
-            .disabled(entry.automodFlagPostId == nil || viewModel.dismissingPostIds
-                .contains(entry.automodFlagPostId ?? ""))
-            .accessibilityIdentifier("community-dismiss-automod-\(entry.id)")
         }
         .padding(Spacing.sm)
     }

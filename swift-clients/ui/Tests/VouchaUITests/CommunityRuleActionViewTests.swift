@@ -39,11 +39,11 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
         let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
         XCTAssertTrue(suspended)
-        parent.agentPromptWorkspace.editedAction = .reviewQueue
+        parent.agentPromptWorkspace.editedAction = .hold
         CannedFeedURLProtocol.releaseResponse(path: path)
         await update.value
 
-        XCTAssertEqual(parent.agentPromptWorkspace.editedAction, .reviewQueue)
+        XCTAssertEqual(parent.agentPromptWorkspace.editedAction, .hold)
     }
 
     func testSaveDoesNotOverwriteRulesReloadedWhileItWasPending() async throws {
@@ -56,12 +56,12 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         let update = Task { await parent.updateCommunityAgentPrompt(promptId: "prompt-1") }
         let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
         XCTAssertTrue(suspended)
-        try serveRules(action: "review_queue", canEditText: false)
+        try serveRules(action: "hold", canEditText: false)
         await parent.agentPromptWorkspace.reload()
         CannedFeedURLProtocol.releaseResponse(path: path)
         await update.value
 
-        XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .reviewQueue)
+        XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .hold)
         XCTAssertNil(parent.agentPromptWorkspace.editedAction)
     }
 
@@ -97,10 +97,10 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(parent.agentPromptWorkspace.editedAction)
         XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .unpublish)
 
-        try serveRules(action: "review_queue", canEditText: true)
+        try serveRules(action: "hold", canEditText: true)
         await parent.agentPromptWorkspace.reload()
 
-        XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .reviewQueue)
+        XCTAssertEqual(parent.agentPromptWorkspace.selectedPrompt?.automodAction, .hold)
         parent.agentPromptWorkspace.typePrompt("New text", for: "prompt-1")
         let edit = try XCTUnwrap(parent.agentPromptEdit("prompt-1"))
         XCTAssertNil(edit.automodAction)
@@ -234,11 +234,11 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testUnknownRuleActionIsListedByItsRawValueAndNotSentBack() async throws {
-        let parent = try await loadRules(action: "hold", canEditText: true)
+        let parent = try await loadRules(action: "quarantine", canEditText: true)
 
         let list = CommunityAgentPromptList(viewModel: parent.agentPromptWorkspace)
 
-        XCTAssertNoThrow(try list.inspect().find(text: "hold"))
+        XCTAssertNoThrow(try list.inspect().find(text: "quarantine"))
         parent.agentPromptWorkspace.typePrompt("New text", for: "prompt-1")
         XCTAssertNil(parent.agentPromptEdit("prompt-1")?.automodAction)
     }

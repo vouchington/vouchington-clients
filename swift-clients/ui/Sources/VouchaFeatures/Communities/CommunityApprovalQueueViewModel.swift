@@ -2,17 +2,14 @@ import Foundation
 import Observation
 import VouchaAPI
 import VouchaCore
-import VouchaLocalization
 import VouchaModels
 
+/// Posts waiting for approval, including the ones automod holds.
 @Observable
 @MainActor
-final class CommunityAutomodWorkspaceViewModel {
+final class CommunityApprovalQueueViewModel {
     var pagination = CursorPaginationState<CommunityModerationQueueEntry>()
     var canModerate: Bool
-    var dismissingPostIds: Set<String> = []
-    var notice: UiMessage?
-    var mutationError: UiMessage?
     var replaceNextPage = true
     let client: APIClient?
     let slug: String
@@ -28,7 +25,7 @@ final class CommunityAutomodWorkspaceViewModel {
         let replacing = replaceNextPage
         do {
             let response: CommunityModerationQueueResponse = try await client.send(
-                .communityModerationQueue(idOrSlug: slug, after: request.cursor, limit: 20, source: .automodFlag)
+                .communityModerationQueue(idOrSlug: slug, after: request.cursor, limit: 20, source: .communityReview)
             )
             guard pagination.isCurrent(request), !Task.isCancelled else {
                 pagination.cancel(request)
@@ -42,7 +39,7 @@ final class CommunityAutomodWorkspaceViewModel {
             pagination.complete(
                 request,
                 items: response.entries
-                    .filter { $0.queueSource == CommunityModerationQueueSource.automodFlag.rawValue },
+                    .filter { $0.queueSource == CommunityModerationQueueSource.communityReview.rawValue },
                 endCursor: response.pageInfo.endCursor,
                 hasNextPage: response.pageInfo.hasNextPage
             )
@@ -70,12 +67,9 @@ final class CommunityAutomodWorkspaceViewModel {
     func denyAccess() {
         canModerate = false
         pagination.reset()
-        dismissingPostIds = []
-        notice = nil
-        mutationError = nil
     }
 
-    func isAuthorizationFailure(_ error: Error) -> Bool {
+    private func isAuthorizationFailure(_ error: Error) -> Bool {
         guard let error = error as? VouchaError else { return false }
         switch error {
         case .unauthorized, .sessionExpired, .forbidden: return true

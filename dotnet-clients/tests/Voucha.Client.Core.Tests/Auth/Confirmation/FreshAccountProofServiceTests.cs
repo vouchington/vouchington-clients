@@ -135,9 +135,42 @@ public sealed class FreshAccountProofServiceTests
     var client = NewClient(handler);
     var service = new FreshAccountProofService(client, new PasskeyAdapter(), sdk,
         new FreshAccountBroker(client, new Browser(), clock), clock);
-    await Assert.ThrowsAsync<InvalidOperationException>(() => service.VerifyProviderAsync("apple", TestContext.Current.CancellationToken));
+    var error = await Assert.ThrowsAsync<ReAuthInterruptedException>(() =>
+        service.VerifyProviderAsync("apple", TestContext.Current.CancellationToken));
+    Assert.Equal(ReAuthInterruption.Expired, error.Reason);
     Assert.Single(sdk.Calls);
     Assert.Single(handler.Requests);
+  }
+
+  [Theory]
+  [InlineData(0, ReAuthInterruption.Canceled)]
+  [InlineData(2, ReAuthInterruption.Expired)]
+  public async Task DismissedSdkSheetIsAUserCancelUntilItsChallengeExpires(int minutesOpen, ReAuthInterruption reason)
+  {
+    var clock = new ConfirmationClock();
+    var handler = new ProofHandler();
+    var sdk = new AssertionAdapter
+    {
+      BeforeReturning = () => clock.Jump(TimeSpan.FromMinutes(minutesOpen)),
+      Failure = new OperationCanceledException(),
+    };
+    var client = NewClient(handler);
+    var service = new FreshAccountProofService(client, new PasskeyAdapter(), sdk,
+        new FreshAccountBroker(client, new Browser(), clock), clock);
+    var error = await Assert.ThrowsAsync<ReAuthInterruptedException>(() =>
+        service.VerifyProviderAsync("apple", TestContext.Current.CancellationToken));
+    Assert.Equal(reason, error.Reason);
+    Assert.Single(handler.Requests);
+  }
+
+  [Fact]
+  public async Task SdkNetworkTimeoutIsNotAUserCancel()
+  {
+    var sdk = new AssertionAdapter { Failure = new TaskCanceledException("timeout", new TimeoutException()) };
+    var client = NewClient(new ProofHandler());
+    var service = new FreshAccountProofService(client, new PasskeyAdapter(), sdk, new FreshAccountBroker(client, new Browser()));
+    await Assert.ThrowsAsync<TaskCanceledException>(() =>
+        service.VerifyProviderAsync("apple", TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -159,11 +192,13 @@ public sealed class FreshAccountProofServiceTests
   {
     public bool Unavailable { get; init; }
     public Action? BeforeReturning { get; init; }
+    public Exception? Failure { get; init; }
     public List<(string Provider, string Nonce)> Calls { get; } = [];
     public Task<string> GetCredentialAsync(string provider, string nonce, CancellationToken cancellationToken)
     {
       Calls.Add((provider, nonce));
       BeforeReturning?.Invoke();
+      if (Failure is not null) return Task.FromException<string>(Failure);
       return Unavailable ? Task.FromException<string>(new NotSupportedException()) : Task.FromResult("fresh-sdk-assertion");
     }
   }

@@ -158,7 +158,7 @@ public sealed class CommunityAgentPromptPageTests
     Assert.True(done());
   }
 
-  public class PromptProxy : CommunityModerationPageAutomodNavigationTests.CommunityServiceProxy
+  public class PromptProxy : CommunityServiceProxy
   {
     public ApiCommunitiesService Api { get; set; } = null!;
     public List<CommunityAgentPromptUpdateRequest> Updates { get; } = [];

@@ -3,6 +3,8 @@ import VouchaModels
 struct CommunityForwardRow: Identifiable {
     let id: String
     let row: NativeRouteDestinationRow
+    /// A held post's recent action that still takes a label.
+    var awaitsHoldLabel = false
 }
 
 struct CommunityForwardPage {

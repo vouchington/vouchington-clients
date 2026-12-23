@@ -31,7 +31,7 @@ public sealed class CommunityDetailViewModelCoverageTests
     Assert.False(viewModel.IsArchived);
     Assert.True(viewModel.HasMembers);
     Assert.True(viewModel.HasPosts);
-    Assert.Equal("Deleted user", viewModel.Members[0].DisplayName);
+    Assert.Equal("Unknown user", viewModel.Members[0].DisplayName);
     Assert.Equal("fallback-title", viewModel.Posts[0].Title);
     Assert.Equal("post", viewModel.Posts[0].ProtocolPostType);
     Assert.Equal(UiMessageKey.NativeDotnetPostsPostTypePost, viewModel.Posts[0].PostTypeText.Key);

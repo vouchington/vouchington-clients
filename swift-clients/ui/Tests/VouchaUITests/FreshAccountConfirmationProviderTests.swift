@@ -242,7 +242,7 @@ extension FreshAccountConfirmationTests {
         } catch is CancellationError {}
     }
 
-    private func seedFreshBroker() {
+    func seedFreshBroker() {
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/methods"] = (
             Data(#"{"has_email":false,"has_passkey":false,"has_totp":false,"providers":["github"]}"#.utf8), 200
         )

@@ -173,7 +173,7 @@ public sealed class CommunityApplicantRenderingTests
     }
   }
 
-  public class ApplicationsProxy : CommunityModerationPageAutomodNavigationTests.CommunityServiceProxy
+  public class ApplicationsProxy : CommunityServiceProxy
   {
     public bool Deleted { get; set; }
     public bool Empty { get; set; }

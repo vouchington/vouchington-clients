@@ -18,8 +18,8 @@ public sealed class CommunityRowsTests
 
     Assert.Equal("Test User", named.DisplayName);
     Assert.Equal("tester", username.DisplayName);
-    Assert.Equal("Deleted user", fallback.DisplayName);
-    Assert.Equal("Member", CommunityMemberRow.FromMember(member, new PublicUser("user-1", null)).DisplayName);
+    Assert.Equal("Unknown user", fallback.DisplayName);
+    Assert.Equal("Unknown user", CommunityMemberRow.FromMember(member, new PublicUser("user-1", null)).DisplayName);
   }
 
   [Fact]

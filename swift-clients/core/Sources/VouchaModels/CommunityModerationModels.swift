@@ -158,6 +158,8 @@ public struct CommunityModerationQueueEntry: Codable, Identifiable, Sendable {
     public let caseId: String?
     @RequiredNullable
     public var reviewedAt: Date?
+    @RequiredNullable
+    public var automodHold: CommunityAutomodHold?
 }
 
 public enum CommunityModerationQueueViewerTier: String, Codable, Sendable {

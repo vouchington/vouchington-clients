@@ -19,7 +19,9 @@ public sealed record CommunitySummaryRow(
     TopicImagePlacement? ProfileImagePlacement = null,
     CommunityModmailRowLinks? Modmail = null,
     string? TitleLinkPath = null,
-    UiText? RuleActionText = null)
+    UiText? RuleActionText = null,
+    CommunityAutomodHold? AutomodHold = null,
+    string? HeldAutomodSourceKey = null)
 {
   public CommunitySummaryRow(string id, string title, string subtitle, string? detail = null)
       : this(
@@ -40,6 +42,19 @@ public sealed record CommunitySummaryRow(
   public string? RuleAction => RuleActionText is UiText action ? Localization.Resolve(action) : null;
 
   public bool HasRuleAction => RuleActionText is not null;
+
+  public string? HeldByAutomodLabel => AutomodHold is null ? null
+      : Localization.Resolve(UiText.Localized(UiMessageKey.ExtractedCommunitiesModQueuePostsHeldByAutomod6c1e5a90));
+
+  public bool HasAutomodHold => AutomodHold is not null;
+
+  public string? AutomodRuleLabel => AutomodHold?.RuleText is { Length: > 0 } rule
+      ? Localization.Resolve(UiText.Localized(UiMessageKey.ExtractedCommunitiesModQueuePostsAutomodRule2a7d4b18, ("rule", rule)))
+      : null;
+
+  public bool HasAutomodRule => AutomodRuleLabel is not null;
+
+  public bool AwaitsHoldLabel => HeldAutomodSourceKey is not null;
 
   public string? TitleFlowDirection =>
       AuthoredContentLanguage.Resolve(TitleDeclaredLanguage, TitleDetectedLanguage).Direction?.ToString();

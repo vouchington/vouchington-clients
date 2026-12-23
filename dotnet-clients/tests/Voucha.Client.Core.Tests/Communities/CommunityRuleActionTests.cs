@@ -53,7 +53,7 @@ public sealed class CommunityRuleActionTests
   {
     var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
     using var owned = model;
-    var changedElsewhere = model.AgentPrompts[0] with { AutomodAction = "review_queue" };
+    var changedElsewhere = model.AgentPrompts[0] with { AutomodAction = "hold" };
     var pick = new CommunityRuleActionPick();
     void ShowRule() => pick.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.AutomodAction);
     model.PropertyChanged += (_, args) =>
@@ -74,7 +74,7 @@ public sealed class CommunityRuleActionTests
     service.AgentPromptPageHandler = _ => Task.FromResult(
         CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
     await model.LoadAgentPromptsAsync(Token);
-    Assert.Equal("review_queue", pick.Shown);
+    Assert.Equal("hold", pick.Shown);
     Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", pick.Picked, Token));
 
     Assert.Equal(["{\"automod_action\":\"unpublish\"}", "{\"prompt\":\"Rewritten rule\"}"], requests);
@@ -239,12 +239,12 @@ public sealed class CommunityRuleActionTests
   [Fact]
   public async Task UnknownRuleActionShowsItsRawValueAndIsNeverSentBack()
   {
-    var (_, model, requests) = await LoadRulesAsync("hold", canEditText: true);
+    var (_, model, requests) = await LoadRulesAsync("quarantine", canEditText: true);
     using var owned = model;
 
     var row = Assert.Single(model.Moderation);
-    Assert.Equal(UiText.ProtocolValue("hold"), row.RuleActionText);
-    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", "hold", Token));
+    Assert.Equal(UiText.ProtocolValue("quarantine"), row.RuleActionText);
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", "Rewritten rule", "quarantine", Token));
     Assert.True(await model.UpdateAgentPromptAsync("prompt-1", null, "record_only", Token));
 
     Assert.Equal(["{\"prompt\":\"Rewritten rule\"}", "{\"automod_action\":\"record_only\"}"], requests);
@@ -252,7 +252,7 @@ public sealed class CommunityRuleActionTests
 
   [Theory]
   [InlineData(null, "{\"prompt\":\"Rewritten rule\"}")]
-  [InlineData("review_queue", "{\"prompt\":\"Rewritten rule\",\"automod_action\":\"review_queue\"}")]
+  [InlineData("hold", "{\"prompt\":\"Rewritten rule\",\"automod_action\":\"hold\"}")]
   public async Task UpdateAfterAReloadSendsAnActionOnlyWhenItWasPicked(string? picked, string expected)
   {
     var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
