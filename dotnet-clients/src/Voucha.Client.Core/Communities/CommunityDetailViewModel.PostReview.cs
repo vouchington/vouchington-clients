@@ -25,7 +25,7 @@ public sealed partial class CommunityDetailViewModel
           {
             refusal = exception.ErrorCode == PostContentChangedCode
                 ? UiMessageKey.ExtractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
-                : UiMessageKey.NativeDotnetCsharpActionFailed;
+                : UiMessageKey.NativeCommunitiesPostAlreadyDecided;
           }
         },
         cancellationToken).ConfigureAwait(true);

@@ -130,7 +130,7 @@ public sealed class CommunityModerationLabelActionsTests
     await PageTestWait.WaitUntilAsync(() => model.ErrorMessage is not null);
 
     Assert.Equal("Needs sources", reason.Text);
-    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), model.ErrorMessage);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeCommunitiesPostAlreadyDecided), model.ErrorMessage);
   }
 
   [Fact]
