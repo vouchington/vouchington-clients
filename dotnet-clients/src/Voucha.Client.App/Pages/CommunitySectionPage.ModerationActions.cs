@@ -14,7 +14,9 @@ public abstract partial class CommunitySectionPage
     };
     selection.SetBinding(Picker.ItemsSourceProperty, nameof(CommunityDetailViewModel.ModerationActionRows));
     selection.SetDynamicResource(Picker.TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesModerationResults.Value);
+    // No Entry.MaxLength: it cuts a paste without saying so. Keep the text and hold back the actions that send it.
     var reason = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesReason);
+    reason.AutomationId = "community-moderation-reason";
     var reportStatus = LocalizedPicker(UiMessageKey.NativeDotnetModerationRebasedReviewed,
         UiMessageKey.NativeSwiftModerationReportsDismissed);
     reportStatus.AutomationId = "community-report-resolution-status";
@@ -23,14 +25,26 @@ public abstract partial class CommunitySectionPage
         UiMessageKey.NativeDotnetModerationRejected);
     postStatus.AutomationId = "community-post-review-status";
     postStatus.SelectedIndex = 0;
-    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, reason, reportStatus, postStatus } };
+    var reasonCount = new Label { AutomationId = "community-moderation-reason-count", IsVisible = false };
+    void CountReason()
+    {
+      reasonCount.IsVisible = !CommunityDetailViewModel.FitsModerationReason(reason.Text);
+      if (reasonCount.IsVisible)
+        reasonCount.Text = UiCopy.Format(UiMessageKey.NativeDotnetSettingsCharacterCount,
+            ("count", reason.Text!.Trim().Length));
+    }
+    reason.TextChanged += (_, _) => CountReason();
+    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, reason, reasonCount, reportStatus, postStatus } };
     void Add(UiMessageKey key, Func<CommunityModerationRow, bool> enabled,
-        Func<CommunityModerationRow, CancellationToken, Task> action)
+        Func<CommunityModerationRow, CancellationToken, Task> action, Func<bool>? sendsReason = null)
     {
       var button = ActionButton(key);
       button.IsEnabled = false;
-      selection.SelectedIndexChanged += (_, _) =>
-          button.IsEnabled = selection.SelectedItem is CommunityModerationRow row && enabled(row);
+      void Refresh() => button.IsEnabled = selection.SelectedItem is CommunityModerationRow row && enabled(row) &&
+          (sendsReason?.Invoke() != true || CommunityDetailViewModel.FitsModerationReason(reason.Text));
+      selection.SelectedIndexChanged += (_, _) => Refresh();
+      reason.TextChanged += (_, _) => Refresh();
+      postStatus.SelectedIndexChanged += (_, _) => Refresh();
       button.Clicked += async (_, _) =>
       {
         if (selection.SelectedItem is CommunityModerationRow row && enabled(row))
@@ -42,11 +56,13 @@ public abstract partial class CommunitySectionPage
         async (row, ct) => { await viewModel.LoadModerationResultsAsync(row.PostId!, ct).ConfigureAwait(true); });
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesWarn, row => row.UserId is not null,
         async (row, ct) => { await viewModel.IssueWarningAsync(row.UserId!, reason.Text ?? string.Empty,
-            reportId: row.ReportId, cancellationToken: ct).ConfigureAwait(true); });
+            reportId: row.ReportId, cancellationToken: ct).ConfigureAwait(true); },
+        () => true);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost, row => row.PostId is not null,
         async (row, ct) => { await (postStatus.SelectedIndex == 1
             ? viewModel.RejectPostAsync(row.PostId!, OptionalText(reason), ct)
-            : viewModel.ApprovePostAsync(row.PostId!, ct)).ConfigureAwait(true); });
+            : viewModel.ApprovePostAsync(row.PostId!, ct)).ConfigureAwait(true); },
+        () => postStatus.SelectedIndex == 1);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesResolveReport, row => row.ReportId is not null,
         async (row, ct) => { await viewModel.ResolveModerationReportAsync(row.ReportId!, reportStatus.SelectedIndex == 1 ? "dismissed" : "reviewed", ct).ConfigureAwait(true); });
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesConfirmEvasion, row => row.UserId is not null && row.HasBanEvasion,

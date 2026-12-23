@@ -22,4 +22,13 @@ public sealed class CommunityPostReviewViewModelTests
     Assert.Contains("post-2:rejected:staff_rejected:spam", service.MutationDetails);
     Assert.Equal(LoadState.Loaded, viewModel.State);
   }
+
+  [Theory]
+  [InlineData("", 1000, "", true)]
+  [InlineData("", 1001, "", false)]
+  [InlineData("  ", 1000, "\n", true)]
+  [InlineData("😀", 998, "", true)]
+  [InlineData("😀", 999, "", false)]
+  public void ModerationReasonLimitCountsTrimmedUtf16Units(string prefix, int length, string suffix, bool fits) =>
+      Assert.Equal(fits, CommunityDetailViewModel.FitsModerationReason(prefix + new string('a', length) + suffix));
 }
