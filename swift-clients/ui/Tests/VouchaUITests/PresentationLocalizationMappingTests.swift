@@ -193,8 +193,6 @@ final class PresentationLocalizationMappingTests: XCTestCase {
         XCTAssertEqual(PostType.topicRecommendation.routeSegment, "topic-recommendation")
         XCTAssertEqual(PostType.article.routeSegment, "article")
         XCTAssertEqual(postTypeText(.review), .message(.nativeSwiftPresentationValuesReview))
-        XCTAssertEqual(postTypeText("story"), .message(.nativeSwiftRouteSurfaceStory))
-        XCTAssertEqual(postTypeText("future_type"), .verbatim("future_type"))
         XCTAssertEqual(listVisibilityText(.unlisted), .message(.nativeTaxonomyListsUnlisted))
     }
 

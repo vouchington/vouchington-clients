@@ -22,7 +22,7 @@ final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
         await viewModel.load()
         await viewModel.loadMoreForwardRows()
 
-        XCTAssertEqual(viewModel.rows.map { uiEnglish($0.detail) }, [
+        XCTAssertEqual(viewModel.rows.map(\.detail), [
             "By testuser", "By Display Name", "Discussion", "Discussion", "Discussion",
             "Shared by sharer", "By testuser", "By testuser"
         ])
@@ -59,7 +59,7 @@ final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
         await viewModel.load()
         await viewModel.loadMoreForwardRows()
 
-        XCTAssertEqual(viewModel.rows.map { uiEnglish($0.detail) }, [
+        XCTAssertEqual(viewModel.rows.map(\.detail), [
             "testuser", "Display Name", "Deleted user", "Referral link"
         ])
     }
@@ -73,7 +73,7 @@ final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
 
         let rows = try await viewModel.loadReferralPage(client: makeClient(), after: nil).rows
 
-        XCTAssertEqual(rows.map { uiEnglish($0.row.detail) }, ["Referral link"])
+        XCTAssertEqual(rows.map(\.row.detail), ["Referral link"])
     }
 
     func testPostWithoutTextShowsNoIdAsItsBody() async throws {
@@ -87,7 +87,7 @@ final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
 
         let rows = try await viewModel.loadPostRows(for: .postDetail, client: makeClient())
 
-        XCTAssertEqual(rows.map { uiEnglish($0.detail) }, [""])
+        XCTAssertEqual(rows.map(\.detail), [""])
     }
 
     func testHydratedPostEntityDoesNotStandTheAuthorIdInForItsText() throws {
@@ -195,10 +195,19 @@ final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
     private func referralPage(_ owners: [String], more: Bool) throws -> Data {
         let results = owners.map { ["id": "link-\($0)", "user_id": $0, "label": $0] }
         return try page(results, more: more, extra: ["users": [
-            "named": ["id": "named", "username": "testuser", "display_name": "Ignored"],
-            "display": ["id": "display", "username": NSNull(), "display_name": "Display Name"],
-            "unnamed": ["id": "unnamed", "username": NSNull(), "display_name": NSNull()]
+            "named": referralUser("named", username: "testuser", displayName: "Ignored"),
+            "display": referralUser("display", displayName: "Display Name"),
+            "unnamed": referralUser("unnamed")
         ]])
+    }
+
+    private func referralUser(_ id: String, username: String? = nil, displayName: String? = nil) -> [String: Any] {
+        [
+            "id": id,
+            "username": username as Any? ?? NSNull(),
+            "display_name": displayName as Any? ?? NSNull(),
+            "account_type": NSNull()
+        ]
     }
 
     private func page(_ results: [[String: Any]], more: Bool, extra: [String: Any] = [:]) throws -> Data {
