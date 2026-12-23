@@ -21,6 +21,7 @@ struct ApiKeyRotationOwnerState {
     var invalidationGeneration = 0
     var secretOperationGeneration = 0
     var lastConfirmedOwnerId: String?
+    var lastShownOwnerId: String?
     var identityConfirmed = false
 }
 
