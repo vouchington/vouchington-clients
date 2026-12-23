@@ -21,9 +21,9 @@ extension PostCard {
         }
     }
 
-    var visibleExperienceSummary: String? {
+    var visibleExperienceSummary: UiVerbatimText? {
         switch contentPresentation {
-        case .content, .underReviewForStaff: post.experienceSummary
+        case .content, .underReviewForStaff: post.cardExperienceSummary
         case .removedForAuthor, .unavailable: nil
         }
     }

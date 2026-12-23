@@ -34,6 +34,11 @@ public readonly record struct UiText
   public static UiText Joined(string separator, IReadOnlyList<UiText> parts) =>
       new(null, separator, null, []) { Parts = parts };
 
+  internal LocalizedCalendarDate? CalendarValue { get; private init; }
+
+  internal static UiText CalendarDate(LocalizedCalendarDate value) =>
+      new(null, null, null, []) { CalendarValue = value };
+
   public static UiText Verbatim(string value) => new(null, value ?? string.Empty, null, []);
 
   public static UiText Number(decimal value) => new(null, null, value, []);
