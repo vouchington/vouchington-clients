@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Posts;
 
@@ -37,10 +38,9 @@ public sealed record CommentThreadRow(
 
   public string Body => CommentPlaceholder.IsPlaceholder(Post) ? string.Empty : Post.Markdown ?? Post.Html ?? "";
 
-  public string Author => CommentPlaceholder.IsPlaceholder(Post) ? string.Empty : Post.CreatedBy?.Username
-      ?? Post.CreatedById
-      ?? (Localization ?? UiLocalization.English).Localize(
-          UiMessageKey.NativeDotnetPostsAnonymous);
+  public string Author => CommentPlaceholder.IsPlaceholder(Post)
+      ? string.Empty
+      : (Localization ?? UiLocalization.English).Resolve(AccountNames.Author(Post));
 
   public string? AuthorAccountTypeLabel => CommentPlaceholder.IsPlaceholder(Post) || Post.IsAnonymous == true || Post.DeletedAt is not null
       ? null

@@ -3,6 +3,7 @@ using Voucha.Client.Core.Content;
 using Voucha.Client.Core.FollowerDistributions;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
@@ -105,11 +106,12 @@ public sealed record PostDetailPageRow(
 
   public string AuthorText => IsPlaceholder ? string.Empty : Post.DeletedAt is not null
       ? Localization.Localize(UiMessageKey.NativeDotnetPostsDeleted)
-      : Post.IsAnonymous == true || Post.CreatedBy is null
+      : Post.IsAnonymous == true
           ? Localization.Localize(UiMessageKey.NativeDotnetPostsAnonymous)
-          : Post.CreatedBy.Username
-              ?? Post.CreatedById
-              ?? Localization.Localize(UiMessageKey.NativeDotnetPostsUnknown);
+          // As on the web, the post's own byline calls a missing account unknown and a comment's calls it deleted.
+          : Depth == 0 && Post.CreatedBy is null
+              ? Localization.Localize(UiMessageKey.NativeDotnetPostsUnknown)
+              : Localization.Resolve(AccountNames.Author(Post));
 
   public TopicImagePlacement? AuthorImagePlacement =>
       !IsPlaceholder && Post.DeletedAt is null && Post.IsAnonymous != true ? Post.CreatedBy?.ProfileImagePlacement : null;

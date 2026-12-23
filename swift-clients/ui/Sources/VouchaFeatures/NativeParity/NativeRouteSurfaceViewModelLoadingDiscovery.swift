@@ -35,12 +35,14 @@ extension NativeRouteSurfaceViewModel {
         let response: ReferralLinkFeedResponse = try await client.send(
             .referralLinksFeed(feedType: feedType, after: after, limit: 10)
         )
-        let rows = response.results.map {
-            forwardRow(
-                id: $0.id,
+        let rows = response.results.map { link in
+            let owner = link.userId.flatMap { response.users?[$0] }
+            return forwardRow(
+                id: link.id,
                 icon: "link",
-                title: rawText($0.label ?? $0.url ?? $0.id),
-                detail: $0.userId.map(rawText) ?? appText(.nativeSwiftRouteSurfaceReferralLink)
+                title: rawText(link.label ?? link.url ?? link.id),
+                detail: owner.map { AccountNamePresentation.label($0.username, $0.displayName) }
+                    ?? appText(.nativeSwiftRouteSurfaceReferralLink)
             )
         }
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)

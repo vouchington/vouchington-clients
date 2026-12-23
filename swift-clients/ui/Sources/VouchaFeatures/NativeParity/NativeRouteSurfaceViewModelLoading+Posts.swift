@@ -24,7 +24,7 @@ extension NativeRouteSurfaceViewModel {
             row(
                 postTypeIcon(for: post.postType),
                 title?.text ?? post.slug.map(rawText) ?? postTypeText(post.postType),
-                rawText(post.markdown ?? post.createdById ?? post.id),
+                rawText(post.markdown ?? ""),
                 declaredLanguage: title?.declaredLanguage,
                 detectedLanguage: title?.detectedLanguage,
                 detailDeclaredLanguage: detail?.declaredLanguage,

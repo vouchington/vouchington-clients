@@ -10,6 +10,21 @@ public static class AccountNames
   public static UiText Label(params string?[] names) =>
       First(names) ?? UiText.Localized(UiMessageKey.SharedUserDeletedUser);
 
+  /// <summary>The first name the response includes, for places where the web shows no one without a name.</summary>
+  public static UiText? Named(params string?[] names) => First(names);
+
+  /// <summary>
+  /// The byline of a thread post. The server withholds <c>created_by</c> for anonymous posts and deleted accounts.
+  /// </summary>
+  public static UiText Author(Post post)
+  {
+    ArgumentNullException.ThrowIfNull(post);
+    if (post.CreatedBy is { } user) return Label(user.DisplayAccount?.Name, user.Username);
+    return UiText.Localized(post.IsAnonymous == true
+        ? UiMessageKey.NativeDotnetPostsAnonymous
+        : UiMessageKey.NativeDotnetPostsDeleted);
+  }
+
   /// <summary>A roster entry: an account without a name, or missing from `users`, is unknown.</summary>
   public static UiText Member(PublicUser? user) =>
       First(user?.Name, user?.Username, user?.DisplayAccount?.Name)

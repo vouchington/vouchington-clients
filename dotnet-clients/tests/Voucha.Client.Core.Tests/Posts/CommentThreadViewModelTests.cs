@@ -199,7 +199,8 @@ public sealed partial class CommentThreadViewModelTests
         title: "",
         markdown: null,
         html: "<p>Body</p>",
-        createdAt: Now(1));
+        createdAt: Now(1)) with
+    { IsAnonymous = true };
     var locked = unlocked with
     {
       Id = "comment-2",
