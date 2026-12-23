@@ -285,3 +285,11 @@ rules:
     options:
       # Allow short orchestration blocks, including jq gates, while flagging longer scripts.
       maxLines: 30
+  - rule: complexity
+    scope: repository
+    include: ['**/*.mjs']
+    exclude: ['**/*.test.mjs']
+    options:
+      max: 30
+      fileMax: 75
+      baselineFile: scripts/complexity-baseline.json

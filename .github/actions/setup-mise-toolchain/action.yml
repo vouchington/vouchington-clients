@@ -248,10 +248,10 @@ runs:
         set -euo pipefail
         case "$MISE_TOOL" in
           dotnet)
-            disabled_tools='actionlint,swift,shellcheck,github:boyter/scc,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
+            disabled_tools='actionlint,swift,shellcheck,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
             ;;
           swift)
-            disabled_tools='actionlint,dotnet,shellcheck,github:boyter/scc,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
+            disabled_tools='actionlint,dotnet,shellcheck,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
             ;;
           *) echo "unsupported mise tool: $MISE_TOOL" >&2; exit 2 ;;
         esac
@@ -318,7 +318,7 @@ runs:
       # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Keep Windows pin validation and installation under the same job-local mise environment.
       run: |
         $ErrorActionPreference = 'Stop'
-        $disabledTools = 'actionlint,swift,shellcheck,github:boyter/scc,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
+        $disabledTools = 'actionlint,swift,shellcheck,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
         "MISE_DISABLE_TOOLS=$disabledTools" >> $env:GITHUB_ENV
         $env:MISE_DISABLE_TOOLS = $disabledTools
         $clientRoot = Join-Path $env:GITHUB_WORKSPACE $env:CLIENT_ROOT

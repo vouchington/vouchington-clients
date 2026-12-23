@@ -102,7 +102,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: >-
-          mise install actionlint shellcheck github:boyter/scc zizmor
+          mise install actionlint shellcheck zizmor
           aqua:gitleaks/gitleaks aqua:lycheeverse/lychee
       - name: Install pinned tooling dependencies
         run: pnpm install --frozen-lockfile
