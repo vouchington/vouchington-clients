@@ -54,6 +54,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -83,6 +84,7 @@ jobs:
           } >>"$GITHUB_ENV"
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -190,6 +192,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -219,6 +222,7 @@ jobs:
           } >>"$GITHUB_ENV"
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -294,6 +298,7 @@ jobs:
           persist-credentials: false
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -323,6 +328,7 @@ jobs:
           key: ${{ runner.os }}-appium-3.8.0-mac2-4.5.0
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -525,6 +531,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -545,6 +552,7 @@ jobs:
             ${{ runner.os }}-nuget-windows-image-preview-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -588,6 +596,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -607,6 +616,7 @@ jobs:
             ${{ runner.os }}-nuget-windows-maui-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -674,6 +684,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -694,6 +705,7 @@ jobs:
             ${{ runner.os }}-nuget-windows-language-model-surface-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet

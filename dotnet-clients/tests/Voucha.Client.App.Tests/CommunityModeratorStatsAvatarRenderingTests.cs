@@ -81,7 +81,7 @@ public sealed class CommunityModeratorStatsAvatarRenderingTests
     Assert.Null(JsonNode.Parse(withheld)!["users"]!["user-1"]!["profile_image_placement"]);
     await AssertHiddenModeratorStat(withheld, "testuser");
 
-    await AssertHiddenModeratorStat(MutateStats(_ => { }, removeUser: true), "user-1");
+    await AssertHiddenModeratorStat(MutateStats(_ => { }, removeUser: true), "Deleted user");
 
     var anonymous = MutateStats(user =>
     {
@@ -90,7 +90,7 @@ public sealed class CommunityModeratorStatsAvatarRenderingTests
       user["profile_image_id"] = legacyImageId;
     });
     Assert.Equal(legacyImageId, JsonNode.Parse(anonymous)!["users"]!["user-1"]!["profile_image_id"]!.GetValue<string>());
-    await AssertHiddenModeratorStat(anonymous, "user-1");
+    await AssertHiddenModeratorStat(anonymous, "Deleted user");
   }
 
   private static async Task AssertHiddenModeratorStat(string statsJson, string title)

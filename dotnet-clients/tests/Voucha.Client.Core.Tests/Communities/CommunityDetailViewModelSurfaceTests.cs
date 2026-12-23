@@ -33,7 +33,7 @@ public sealed class CommunityDetailViewModelSurfaceTests
   }
 
   [Fact]
-  public async Task MissingModeratorUserUsesShortActorFallbackWithoutAvatar()
+  public async Task MissingModeratorUserReadsDeletedWithoutAvatar()
   {
     var (viewModel, _) = CreateViewModel(
         new RecordedResponse(ApiFixtureLoader.LoadResponse("web.communities.show.default")),
@@ -50,7 +50,7 @@ public sealed class CommunityDetailViewModelSurfaceTests
         TestContext.Current.CancellationToken);
 
     var stat = Assert.Single(viewModel.Moderation, row => row.Id == "00000000-0000-7000-8000-000000000499");
-    Assert.Equal("00000000", stat.Title);
+    Assert.Equal("Deleted user", stat.Title);
     Assert.Null(stat.ProfileImagePlacement);
     Assert.Contains(viewModel.Moderation, row => row.Id == "queue-1");
   }

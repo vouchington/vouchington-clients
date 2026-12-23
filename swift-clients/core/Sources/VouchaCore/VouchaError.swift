@@ -32,7 +32,7 @@ public enum VouchaError: LocalizedError, Sendable {
     /// 400 on email remove, OAuth disconnect, and passkey delete when it would leave no sign-in method.
     public static let lastSignInMethodRemovalForbidden = "LAST_SIGN_IN_METHOD_REMOVAL_FORBIDDEN"
     /// 403 on passkey/TOTP delete when an administrator would be left without an MFA factor.
-    public static let administratorMfaRequired = "ADMINISTRATOR_MFA_REQUIRED"
+    public static let staffMfaRequired = "STAFF_MFA_REQUIRED"
     /// Backend code on the 403 that `verifyCaptchaOrAttestation` throws when the App Attest
     /// Turnstile bypass itself is rejected (e.g. disabled via config) — see
     /// `backend/services/captcha/verify-or-attestation.mts`. Callers use this to distinguish a
@@ -145,8 +145,8 @@ public enum VouchaError: LocalizedError, Sendable {
         apiCode == VouchaError.lastSignInMethodRemovalForbidden
     }
 
-    public var isAdministratorMfaRequired: Bool {
-        apiCode == VouchaError.administratorMfaRequired
+    public var isStaffMfaRequired: Bool {
+        apiCode == VouchaError.staffMfaRequired
     }
 
     /// HTTP status of API-shaped errors; `.forbidden` is always 403.

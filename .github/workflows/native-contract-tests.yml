@@ -409,6 +409,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ needs.verify.outputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -427,6 +428,7 @@ jobs:
             ${{ runner.os }}-nuget-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -520,6 +522,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ needs.verify.outputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -570,6 +573,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ needs.verify.outputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -578,6 +582,7 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Set up mise-managed Swift compiler
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: swift
@@ -656,6 +661,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ needs.verify.outputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington

@@ -103,7 +103,8 @@ extension CommunityDetailActionTests {
     func testChangingTabsOrWritingTheRuleDropsItsResult() async throws {
         let rules = "/api/v1/communities/builders/agent-prompts"
         CannedFeedURLProtocol.handlers[simulatePath] = try (simulationData(results: "[]"), 200)
-        CannedFeedURLProtocol.handlers[rules] = try (ApiFixtureLoader.data("web.communities.agent-prompts.default"), 200)
+        let listed = try ApiFixtureLoader.data("web.communities.agent-prompts.default")
+        CannedFeedURLProtocol.handlers[rules] = (listed, 200)
         CannedFeedURLProtocol.handlers[rules + "/prompt-1"] = (Data("{}".utf8), 200)
         let viewModel = try CommunityDetailViewModel(
             client: makeClient(),

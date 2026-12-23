@@ -362,7 +362,7 @@ public sealed class CommunityDetailViewModelCoverageTests
     Assert.Single(viewModel.AgentPrompts);
 
     await viewModel.SelectSectionAsync(CommunityDetailSurfaceSection.Moderation, TestContext.Current.CancellationToken);
-    Assert.Contains(viewModel.Moderation, row => row.Title == "user-1" && row.Detail == "2");
+    Assert.Contains(viewModel.Moderation, row => row.Title == "Deleted user" && row.Detail == "2");
     Assert.Contains(viewModel.Moderation, row => row.Title == "Fixture post" && row.Detail == "spam");
     Assert.Single(viewModel.ModerationRows);
   }
@@ -408,7 +408,7 @@ public sealed class CommunityDetailViewModelCoverageTests
     Assert.True(await viewModel.ClearModeratorVacationAsync(TestContext.Current.CancellationToken));
     Assert.True(await viewModel.ClaimModerationReportAsync("report-1", TestContext.Current.CancellationToken));
     Assert.True(await viewModel.ReleaseModerationReportAsync("report-1", TestContext.Current.CancellationToken));
-    Assert.True(await viewModel.ReviewPostAsync("post-1", "approved", "ok", TestContext.Current.CancellationToken));
+    Assert.True(await viewModel.ApprovePostAsync("post-1", TestContext.Current.CancellationToken));
 
     Assert.Contains(("list-add", "community-1"), service.MutationCalls);
     Assert.Contains(("application-review", "community-1"), service.MutationCalls);

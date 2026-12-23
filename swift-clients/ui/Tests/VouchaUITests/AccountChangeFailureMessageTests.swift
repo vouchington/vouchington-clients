@@ -21,9 +21,9 @@ final class AccountChangeFailureMessageTests: XCTestCase {
         )
         XCTAssertEqual(
             AccountChangeFailureMessage.key(
-                for: VouchaError.forbidden(preconditionCode: "ADMINISTRATOR_MFA_REQUIRED"), context: removal
+                for: VouchaError.forbidden(preconditionCode: "STAFF_MFA_REQUIRED"), context: removal
             ),
-            .sharedSignInMethodRemovalAdministratorMfa
+            .sharedSignInMethodRemovalStaffMfa
         )
         XCTAssertEqual(
             AccountChangeFailureMessage.key(for: otherSession, context: removal),

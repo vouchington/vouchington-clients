@@ -38,7 +38,7 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest RedeemCommunityInvite(RedeemCommunityInviteRequest body) =>
       new(HttpMethod.Post, "/api/v1/communities/invite-redemptions") { Body = body };
 
-  public static ApiRequest ReviewCommunityPost(string idOrSlug, string postId, UpdateCommunityPostReviewRequest body) =>
+  public static ApiRequest ReviewCommunityPost(string idOrSlug, string postId, ReviewCommunityPostRequest body) =>
       new(HttpMethod.Patch, $"/api/v1/communities/{Path(idOrSlug)}/posts/{Path(postId)}") { Body = body };
 
   public static ApiRequest UpdateCommunityPinnedPosts(string idOrSlug, CommunityPinnedPostsUpdateRequest body) =>

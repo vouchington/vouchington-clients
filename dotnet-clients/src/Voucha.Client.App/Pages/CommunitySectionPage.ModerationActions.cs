@@ -44,7 +44,9 @@ public abstract partial class CommunitySectionPage
         async (row, ct) => { await viewModel.IssueWarningAsync(row.UserId!, reason.Text ?? string.Empty,
             reportId: row.ReportId, cancellationToken: ct).ConfigureAwait(true); });
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost, row => row.PostId is not null,
-        async (row, ct) => { await viewModel.ReviewPostAsync(row.PostId!, postStatus.SelectedIndex == 1 ? "rejected" : "approved", OptionalText(reason), ct).ConfigureAwait(true); });
+        async (row, ct) => { await (postStatus.SelectedIndex == 1
+            ? viewModel.RejectPostAsync(row.PostId!, OptionalText(reason), ct)
+            : viewModel.ApprovePostAsync(row.PostId!, ct)).ConfigureAwait(true); });
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesResolveReport, row => row.ReportId is not null,
         async (row, ct) => { await viewModel.ResolveModerationReportAsync(row.ReportId!, reportStatus.SelectedIndex == 1 ? "dismissed" : "reviewed", ct).ConfigureAwait(true); });
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesConfirmEvasion, row => row.UserId is not null && row.HasBanEvasion,

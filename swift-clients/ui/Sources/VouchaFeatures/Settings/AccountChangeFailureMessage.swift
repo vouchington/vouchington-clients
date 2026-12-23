@@ -14,7 +14,7 @@ public enum AccountChangeFailureMessage {
     public static func key(for error: Error, context: Context) -> UiMessageKey? {
         guard let error = error as? VouchaError else { return nil }
         if error.isLastSignInMethodRemovalForbidden { return UiMessageKey.sharedSignInMethodRemovalLastMethod }
-        if error.isAdministratorMfaRequired { return UiMessageKey.sharedSignInMethodRemovalAdministratorMfa }
+        if error.isStaffMfaRequired { return UiMessageKey.sharedSignInMethodRemovalStaffMfa }
         guard error.isMfaReauthRequired else { return nil }
         if context == .providerReAuth, error.apiStatusCode == 403 {
             return UiMessageKey.sharedReauthConfirmationChooseAnotherMethod
