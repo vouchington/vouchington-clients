@@ -122,7 +122,12 @@ final class SettingsEndpointCoverageTests: XCTestCase {
                 "moderation_email_timezone": "America/Los_Angeles"
             ]
         )
-        assertEndpoint(Endpoint.deleteUser(idOrSlug: "alice"), method: .DELETE, path: "/api/v1/users/alice")
+        assertEndpoint(
+            Endpoint.deleteUser(idOrSlug: "alice", reAuthToken: "proof"),
+            method: .DELETE,
+            path: "/api/v1/users/alice",
+            body: ["re_auth_token": "proof"]
+        )
         assertEndpoint(Endpoint.userDataRequest(idOrSlug: "alice"), path: "/api/v1/users/alice/data-request")
         assertEndpoint(
             Endpoint.createUserDataRequest(idOrSlug: "alice"),

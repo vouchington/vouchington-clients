@@ -50,6 +50,7 @@ extension SettingsViewModelActionCoverageTests {
                 default: await model.deleteAccount()
                 }
             }
+            if transition == "account" { await confirmPendingAccountChange(model) }
             _ = try await barrier.wait()
 
             CannedFeedURLProtocol.queuedHandlers["/api/v1/my/identity"] = [

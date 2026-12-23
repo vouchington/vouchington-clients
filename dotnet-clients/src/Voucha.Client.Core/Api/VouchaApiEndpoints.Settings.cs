@@ -33,8 +33,11 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest UpdateUser(string idOrSlug, UpdateUserPrivacyBody body) =>
       new(HttpMethod.Patch, $"/api/v1/users/{Path(idOrSlug)}") { Body = body };
 
-  public static ApiRequest DeleteUser(string idOrSlug) =>
-      new(HttpMethod.Delete, $"/api/v1/users/{Path(idOrSlug)}");
+  public static ApiRequest DeleteUser(string idOrSlug, string? reAuthToken = null) =>
+      new ApiRequest(HttpMethod.Delete, $"/api/v1/users/{Path(idOrSlug)}")
+      { Body = reAuthToken is null ? null : new ReAuthTokenBody(reAuthToken) }
+          .ConfirmWith(reAuthToken, proof => DeleteUser(idOrSlug, proof)) with
+      { ConfirmationDescription = Voucha.Client.Core.Localization.UiMessageKey.SettingsDeleteAccountReauthDescription };
 
   public static ApiRequest CreateUserDataRequest(string idOrSlug) =>
       new(HttpMethod.Post, $"/api/v1/users/{Path(idOrSlug)}/data-request");

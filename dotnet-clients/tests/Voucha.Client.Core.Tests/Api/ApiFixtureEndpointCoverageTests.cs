@@ -371,7 +371,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["native.users.profile.sources-following.article"] = VouchaApiEndpoints.UserRssFeeds("user-abc", feedType: "article"),
         ["native.users.profile.communities-member.first-page"] = VouchaApiEndpoints.UserCommunities("user-abc", "member"),
         ["native.users.profile.communities-member.next-page"] = VouchaApiEndpoints.UserCommunities("user-abc", "member", "eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDAwMiJ9"),
-        ["native.users.delete.default"] = VouchaApiEndpoints.DeleteUser("user-abc"),
+        ["native.users.delete.default"] = VouchaApiEndpoints.DeleteUser("user-abc", "fresh-auth-fixture"),
         ["native.users.data-request.default"] = VouchaApiEndpoints.UserDataRequest("user-abc"),
         ["native.users.data-request.create.default"] = VouchaApiEndpoints.CreateUserDataRequest("user-abc"),
         ["native.hostnames.default"] = VouchaApiEndpoints.Hostnames(query: "example"),

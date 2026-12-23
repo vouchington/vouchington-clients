@@ -43,38 +43,6 @@ public sealed partial class SettingsViewModel
     }
   }
 
-  public async Task<bool> DeleteAccountAsync(CancellationToken cancellationToken = default)
-  {
-    var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
-    try
-    {
-      if (!CanDeleteAccount)
-      {
-        ErrorMessage = localization.Format(
-            UiMessageKey.NativeDotnetCsharpTypeDeleteConfirmation,
-            ("phrase", DeleteAccountConfirmationPhrase));
-        return false;
-      }
-
-      await EnsureUserIdAsync(cancellationToken).ConfigureAwait(true);
-      if (ownerInvalidationGeneration != Volatile.Read(ref apiKeyOwnerInvalidationGeneration)) return false;
-      var response = await settingsService.DeleteUserAsync(currentUserIdOrSlug!, cancellationToken)
-          .ConfigureAwait(true);
-      if (ownerInvalidationGeneration != Volatile.Read(ref apiKeyOwnerInvalidationGeneration)) return false;
-      if (response.Logout) InvalidateApiKeyOwnerIdentityIfCurrent(ownerInvalidationGeneration);
-      IdentitySummary = response.Logout
-          ? localization.Localize(UiMessageKey.NativeDotnetCsharpAccountDeleted)
-          : IdentitySummary;
-      return response.Logout;
-    }
-    catch (Exception ex)
-    {
-      if (ownerInvalidationGeneration != Volatile.Read(ref apiKeyOwnerInvalidationGeneration)) return false;
-      ErrorMessage = ex.Message;
-      return false;
-    }
-  }
-
   public Task<string> CheckoutMembershipAsync(
       MembershipSku membershipSku,
       CancellationToken cancellationToken = default)

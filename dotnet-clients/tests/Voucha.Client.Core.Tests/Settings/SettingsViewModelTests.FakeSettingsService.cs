@@ -209,6 +209,7 @@ public sealed partial class SettingsViewModelTests
 
     public Task<DeleteUserResponse> DeleteUserAsync(
         string idOrSlug,
+        Func<long?> bindConfirmedSession,
         CancellationToken cancellationToken = default)
     {
       LastDeletedUserIdOrSlug = idOrSlug;

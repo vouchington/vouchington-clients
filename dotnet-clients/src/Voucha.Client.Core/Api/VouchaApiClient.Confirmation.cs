@@ -25,7 +25,8 @@ public sealed partial class VouchaApiClient
       var proof = await accountChangeConfirmation.ConfirmAsync(request.ConfirmationDescription, cancellationToken)
           .ConfigureAwait(false);
       cancellationToken.ThrowIfCancellationRequested();
-      return createRequest(proof.Consume());
+      var confirmed = createRequest(proof.Consume());
+      return request.BindConfirmedSession is { } bind ? confirmed with { ExpectedSessionEpoch = bind() } : confirmed;
     }
     // A network timeout is reported as a cancellation too; it stays an ordinary failure.
     catch (OperationCanceledException ex) when (ex.InnerException is not TimeoutException)

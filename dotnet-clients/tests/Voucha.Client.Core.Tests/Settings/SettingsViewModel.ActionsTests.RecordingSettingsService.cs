@@ -58,6 +58,10 @@ public sealed partial class SettingsViewModelActionsTests
 
     public int DeleteUserCallCount { get; private set; }
 
+    public string? LastDeletedUserId { get; private set; }
+
+    public Func<long?>? LastDeletionBinding { get; private set; }
+
     public string? LastDeletedAuthSessionId { get; private set; }
 
     public UpdateUserPrivacyBody? LastPrivacyUpdateBody { get; private set; }
@@ -143,9 +147,12 @@ public sealed partial class SettingsViewModelActionsTests
 
     public Task<DeleteUserResponse> DeleteUserAsync(
         string idOrSlug,
+        Func<long?> bindConfirmedSession,
         CancellationToken cancellationToken = default)
     {
       DeleteUserCallCount++;
+      LastDeletedUserId = idOrSlug;
+      LastDeletionBinding = bindConfirmedSession;
       return DeleteUserOverride?.Invoke() ?? Task.FromResult(new DeleteUserResponse(true));
     }
 

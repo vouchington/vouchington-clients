@@ -28,6 +28,13 @@ public sealed record ApiRequest(HttpMethod Method, string Path)
   [JsonIgnore]
   public Localization.UiMessageKey? ConfirmationDescription { get; init; }
 
+  /// <summary>
+  /// Runs after the confirmation and before the request is sent. Returns the native session the request
+  /// may be sent in, or throws <see cref="OperationCanceledException"/> to send nothing.
+  /// </summary>
+  [JsonIgnore]
+  public Func<long?>? BindConfirmedSession { get; init; }
+
   public ApiRequest ConfirmWith(string? proof, Func<string, ApiRequest> factory, bool required = true) =>
       required && string.IsNullOrWhiteSpace(proof) ? this with { ConfirmationFactory = factory } : this;
 }

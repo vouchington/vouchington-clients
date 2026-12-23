@@ -12,10 +12,14 @@ public extension APIClient {
 }
 
 extension APIClient {
-    func mutationData(for rawRequest: URLRequest, endpoint: Endpoint) async throws -> (Data, URLResponse) {
+    func mutationData(
+        for rawRequest: URLRequest, endpoint: Endpoint, expectedEpoch: UInt64? = nil
+    ) async throws -> (Data, URLResponse) {
         let method = rawRequest.httpMethod ?? "GET"
         let initialRevision = cookieCoordinator.stamp.revision
-        let first = try await executeBuffered(rawRequest, endpoint: endpoint, mayRecover: true)
+        let first = try await executeBuffered(
+            rawRequest, endpoint: endpoint, mayRecover: true, expectedEpoch: expectedEpoch
+        )
         guard !isProductSignal(endpoint), rawRequest.url?.scheme == baseURL.scheme,
               rawRequest.url?.host == baseURL.host, rawRequest.url?.port == baseURL.port,
               rawRequest.httpBodyStream == nil, ["POST", "PUT", "PATCH", "DELETE"].contains(method),
@@ -43,7 +47,8 @@ extension APIClient {
         try Task.checkCancellation()
         guard mutationSessionIdentity() == sessionIdentity else { return first }
         return try await executeBuffered(
-            replay, endpoint: endpoint, mayRecover: owner.revision == initialRevision, expectedEpoch: owner.epoch
+            replay, endpoint: endpoint, mayRecover: owner.revision == initialRevision,
+            expectedEpoch: expectedEpoch ?? owner.epoch
         )
     }
 

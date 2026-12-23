@@ -476,7 +476,7 @@ public sealed partial class ProfileViewModelTests
 
     public Task<UserDataRequestResponse?> FetchUserDataRequestAsync(string idOrSlug, CancellationToken cancellationToken = default) => Task.FromResult<UserDataRequestResponse?>(null);
     public Task<UserDataRequestCreationResponse> CreateUserDataRequestAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<DeleteUserResponse> DeleteUserAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<DeleteUserResponse> DeleteUserAsync(string idOrSlug, Func<long?> bindConfirmedSession, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Func<bool> PinAccountSession() => () => true;
     public Task<ApiKeyListResponse> FetchApiKeysAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ApiKeyCreationResponse> CreateApiKeyAsync(string label, string type, IReadOnlyList<string> permissions, CancellationToken cancellationToken = default) => throw new NotSupportedException();

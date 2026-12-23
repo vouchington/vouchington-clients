@@ -29,7 +29,7 @@ public sealed class ApiSettingsServiceSettingsCoverageTests
             UiLocale: JsonNullableString.FromString("fr")),
         TestContext.Current.CancellationToken);
     await service.CreateUserDataRequestAsync("user-1", TestContext.Current.CancellationToken);
-    await service.DeleteUserAsync("user-1", TestContext.Current.CancellationToken);
+    await service.DeleteUserAsync("user-1", () => null, TestContext.Current.CancellationToken);
     await service.FetchAuthSessionsAsync(TestContext.Current.CancellationToken);
     await service.DeleteAuthSessionAsync("session-1", TestContext.Current.CancellationToken);
     await service.RevokeAuthSessionsAsync(TestContext.Current.CancellationToken);

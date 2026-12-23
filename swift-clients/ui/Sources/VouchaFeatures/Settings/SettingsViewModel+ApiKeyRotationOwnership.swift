@@ -20,7 +20,7 @@ struct ApiKeyRotationOwnerState {
     var pendingCreation: PendingApiKeyCreation?
     var invalidationGeneration = 0
     var secretOperationGeneration = 0
-    var lastConfirmedOwnerId: String?
+    var lastConfirmedOwnerId: String?, lastShownOwnerId: String?
     var identityConfirmed = false
     var listVersion = 0
 }

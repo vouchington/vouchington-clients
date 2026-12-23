@@ -298,7 +298,7 @@ internal static partial class ApiFixtureCoverage
         ["native.users.profile.communities-member.first-page"] = VouchaApiEndpoints.UserCommunities("user-abc", "member"),
         ["native.users.profile.communities-member.next-page"] = VouchaApiEndpoints.UserCommunities("user-abc", "member", "eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDAwMiJ9"),
         ["swift.users.followers.default"] = VouchaApiEndpoints.UserFollowers("user-abc"),
-        ["native.users.delete.default"] = VouchaApiEndpoints.DeleteUser("user-abc"),
+        ["native.users.delete.default"] = VouchaApiEndpoints.DeleteUser("user-abc", "fresh-auth-fixture"),
         ["native.users.data-request.default"] = VouchaApiEndpoints.UserDataRequest("user-abc"),
         ["native.users.data-request.create.default"] = VouchaApiEndpoints.CreateUserDataRequest("user-abc"),
         ["swift.my.identity.default"] = VouchaApiEndpoints.MyIdentity(),
