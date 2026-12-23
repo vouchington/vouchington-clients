@@ -440,9 +440,8 @@ final class EngineeringOpsSurfaceCoverageTests: NativeRouteSurfaceViewModelTestC
             (
                 .sessions,
                 "Flush Sessions?",
-                "Clears cached records of sign-outs and role changes. Nobody is signed out, " +
-                    "and ended sessions stay ended. Recent role changes can take longer to apply. " +
-                    "This cannot be undone."
+                "Clears cached records of sign-outs and role changes. Nobody is signed out, and ended " +
+                    "sessions stay ended. Recent role changes can take longer to apply. This cannot be undone."
             ),
             (.queues, "Flush Queues?", "Empties every queue. Enqueued jobs will be lost.")
         ]

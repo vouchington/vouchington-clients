@@ -249,6 +249,7 @@
                                     <Label Text="{Binding LocalizedRemovalReason}" IsVisible="{Binding ShowAppealsAction}" Style="{StaticResource Metadata}" />
                                     <Button AutomationId="authored-post-appeals" Text="{DynamicResource native.authoredPost.viewAppeals}" IsVisible="{Binding ShowAppealsAction}" Clicked="OnHistoryAppealsClicked" />
                                     <controls:NativeHtmlContentView AutomationId="authored-post-body" Html="{Binding BodyHtml}" Fallback="{Binding Body}" MaxLines="3" IsRightToLeft="{Binding ContentIsRightToLeft}" IsVisible="{Binding ShowBodyContent}" />
+                                    <Label AutomationId="experience-summary" Text="{Binding ExperienceSummary}" IsVisible="{Binding HasExperienceSummary}" Style="{StaticResource Metadata}" />
                                     <Image AutomationId="post-card-placement-image" WidthRequest="96" HeightRequest="96" HorizontalOptions="Start" Aspect="AspectFit"
                                            IsVisible="{Binding HasInlineImage}" Source="{Binding InlineImage, Converter={StaticResource ProfilePlacementImageSource96}}"
                                            SemanticProperties.Description="{DynamicResource native.dotnet.residual.image}" />

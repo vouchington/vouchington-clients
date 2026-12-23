@@ -306,27 +306,6 @@ public sealed class AccountTypeAuthorRenderingTests
         EmbedPreview = Preview,
       };
 
-  [Fact]
-  public void ExperienceSummaryIsSeparateFromHtmlAndHiddenWhenRejected()
-  {
-    InstallPageResources();
-    var page = new PostDetailPage();
-    var binding = new PostDetailPageBinding(
-        new CommentThreadViewModel(Proxy<ICommentThreadService>(), "post"),
-        new AnonymousSessionStore());
-    var root = typeof(PostDetailPageBinding).GetProperty(nameof(PostDetailPageBinding.RootRow))!;
-    var post = Post(null) with { PostType = "experience", ExperienceTemplateKey = "bank_account" };
-    var row = DetailRow(null) with { Post = post, Depth = 0, RootPostType = "experience", BodyHtml = "<p>Body</p>" };
-    root.SetValue(binding, row);
-    page.BindingContext = binding;
-    var summary = Named<Label>(page, "experience-summary");
-    Assert.True(summary.IsVisible);
-    Assert.Equal("bank account", summary.Text);
-    Assert.Equal("Body", row.BodyText);
-    root.SetValue(binding, row with { Post = post with { ClearanceStatus = "rejected" } });
-    Assert.False(summary.IsVisible);
-  }
-
   private static T Named<T>(Element root, string id) where T : VisualElement =>
       Assert.Single(Descendants<T>(root), element => element.AutomationId == id);
 
@@ -373,7 +352,7 @@ public sealed class AccountTypeAuthorRenderingTests
   private static IEnumerable<T> Descendants<T>(Element root) where T : Element =>
       root.GetVisualTreeDescendants().OfType<T>();
 
-  private static void InstallPageResources()
+  internal static void InstallPageResources()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var app = new Application();

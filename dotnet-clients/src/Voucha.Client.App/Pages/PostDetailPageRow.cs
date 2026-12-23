@@ -93,8 +93,11 @@ public sealed record PostDetailPageRow(
   public UrlEmbedPreview? VisibleEmbedPreview => HasEmbedPreview ? EmbedPreview : null;
   public bool HasEmbedSource => HasEmbedPreview && EmbedPreview?.HasSource == true;
 
-  public string? ExperienceSummary => ShowBodyContent ? Post.ExperienceSummary() : null;
-  public bool HasExperienceSummary => !string.IsNullOrWhiteSpace(ExperienceSummary);
+  public string? ExperienceSummary =>
+      Depth == 0 && ShowBodyContent && ExperienceSummaryPresentation.Detail(Post) is { } summary
+          ? Localization.Resolve(summary)
+          : null;
+  public bool HasExperienceSummary => ExperienceSummary is not null;
 
   public string BodyText => IsPlaceholder ? string.Empty : Post.Markdown ?? Post.Html ?? string.Empty;
 
