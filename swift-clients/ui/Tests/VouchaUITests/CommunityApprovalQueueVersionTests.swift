@@ -20,7 +20,7 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         let model = try await loadedModel(version: "first")
         CannedFeedURLProtocol.suspendResponse(path: reviewPath)
         let reviewed = expectation(description: "reviewed")
-        let view = CommunityApprovalQueueView(viewModel: model) { _ in reviewed.fulfill() }
+        let view = CommunityApprovalQueueView(viewModel: model, onReviewed: { _ in reviewed.fulfill() })
 
         try view.inspect().find(viewWithAccessibilityIdentifier: "community-approval-approve-\(postId)")
             .button().tap()
