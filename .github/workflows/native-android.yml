@@ -40,6 +40,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -87,6 +88,7 @@ jobs:
             build-tools;36.0.0
       - name: Set up mise-managed Swift compiler
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: swift
@@ -202,6 +204,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -244,6 +247,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -253,6 +257,7 @@ jobs:
           skip-candidate-install: true
       - name: Install mise for the pinned host compiler
         uses: ./.github/actions/setup-mise
+        timeout-minutes: 5
       - name: Configure isolated host compiler installation
         working-directory: candidate-clients
         run: |
@@ -492,6 +497,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
