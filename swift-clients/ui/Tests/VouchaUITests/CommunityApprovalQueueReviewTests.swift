@@ -169,6 +169,26 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         }
     }
 
+    func testNoSuccessIsReportedWhenTheRereadShowsAccessIsLost() async throws {
+        let model = try await loadedModel()
+        handle(firstId)
+        CannedFeedURLProtocol.handlers[queuePath] = (queue([], viewerTier: "member"), 200)
+
+        let accepted = await model.approve(postId: firstId)
+
+        XCTAssertFalse(accepted)
+        XCTAssertFalse(model.canModerate)
+    }
+
+    func testAReviewReloadsTheCommunityScreenAroundTheQueue() async throws {
+        let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "test-community")
+
+        await viewModel.pendingPostReviewed(UiMessage(.nativeSwiftCommunityStatusApprovedPost))
+
+        XCTAssertEqual(viewModel.statusMessage, UiMessage(.nativeSwiftCommunityStatusApprovedPost))
+        XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.contains { $0.path == "/api/v1/communities/test-community" })
+    }
+
     func testPlatformStaffSendTheReasonCodesTheServerRequires() async throws {
         let model = try await loadedModel(isStaff: true)
         handle(firstId)
@@ -227,7 +247,11 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         return model
     }
 
-    private func queue(_ ids: [String], change: (inout [String: Any]) -> Void = { _ in }) -> Data {
+    private func queue(
+        _ ids: [String],
+        viewerTier: String = "moderator",
+        change: (inout [String: Any]) -> Void = { _ in }
+    ) -> Data {
         let fixture = ApiFixtureLoader.data("native.communities.moderation-queue.held.default")
         guard var page = try? JSONSerialization.jsonObject(with: fixture) as? [String: Any],
               let template = (page["entries"] as? [[String: Any]])?.first else { return Data() }
@@ -238,6 +262,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
             change(&entry)
             return entry
         }
+        page["viewer_tier"] = viewerTier
         return (try? JSONSerialization.data(withJSONObject: page)) ?? Data()
     }
 }

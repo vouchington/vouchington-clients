@@ -73,6 +73,7 @@ extension CommunityApprovalQueueViewModel {
         pagination.replaceItems(pagination.items.filter { $0.reviewablePostId != postId })
         await refresh()
         reviewingPostIds.remove(postId)
-        return true
+        // The reread can find that access is gone.
+        return generation == reviewGeneration
     }
 }

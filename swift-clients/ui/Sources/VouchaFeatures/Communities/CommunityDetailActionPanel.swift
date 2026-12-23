@@ -52,7 +52,7 @@ struct CommunityDetailActionPanel: View {
                         canModerate: true,
                         isStaff: viewModel.isAdministrator || viewModel.isSiteModerator
                     ),
-                    onReviewed: { viewModel.statusMessage = $0 },
+                    onReviewed: { status in Task { await viewModel.pendingPostReviewed(status) } },
                     onNavigate: onNavigate
                 )
                 .id("\(viewModel.slug)|\(viewModel.currentUserId ?? "")")
