@@ -34,6 +34,8 @@
     <Compile Include="../Voucha.Client.Core.Tests/Support/TestAccountChangeConfirmation.cs" Link="TestSupport/TestAccountChangeConfirmation.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/FreshAccountProofTestSupport.cs" Link="TestSupport/FreshAccountProofTestSupport.cs" />
     <ProjectReference Include="../../src/Voucha.Client.Core/Voucha.Client.Core.csproj" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/StaffMfaBannerHost.cs" Link="Controls/StaffMfaBannerHost.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/StaffMfaBannerView.cs" Link="Controls/StaffMfaBannerView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PublicLandingPagePage.cs" Link="Pages/PublicLandingPagePage.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/LandingPages/PublicLandingPageTestSupport.cs" Link="TestSupport/PublicLandingPageTestSupport.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SourceCreationPage.xaml" Link="Pages/SourceCreationPage.xaml" />

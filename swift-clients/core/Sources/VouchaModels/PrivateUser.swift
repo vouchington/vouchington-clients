@@ -6,6 +6,9 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let username: String?
     public let useDisplayNameFrom: DisplayNameSource?
     public let roles: [String]
+    /// `true` only when the account holds a site staff role this session cannot use until it has
+    /// signed in with a second factor. Absent otherwise.
+    public let staffMfaRequired: Bool?
     public let accountType: AccountType?
     public let profileImageId: String?
     public let profileImagePlacement: ImagePlacement?
@@ -58,7 +61,7 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
         case communityDigestFrequency, moderationEmailCadence
         case moderationEmailDaysOfWeek, moderationEmailTimeOfDay, moderationEmailTimezone
         case blueskyAccount, facebookAccount, xAccount, githubAccount, linkedinAccount
-        case microsoftAccount, googleAccount
+        case microsoftAccount, googleAccount, staffMfaRequired
         case processingRestrictedAt, thirdPartyMarketing, country, uiLocale
         case engagementEmailsEnabled = "isEngagementEmailsEnabled"
         case moderationEmailsEnabled = "isModerationEmailsEnabled"

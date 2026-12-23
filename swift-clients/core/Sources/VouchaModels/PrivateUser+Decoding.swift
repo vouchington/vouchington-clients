@@ -8,6 +8,7 @@ extension PrivateUser {
         username = try container.decodeIfPresent(String.self, forKey: .username)
         useDisplayNameFrom = try container.decodeIfPresent(DisplayNameSource.self, forKey: .useDisplayNameFrom)
         roles = try container.decode([String].self, forKey: .roles)
+        staffMfaRequired = try container.decodeIfPresent(Bool.self, forKey: .staffMfaRequired)
         accountType = try container.decodeIfPresent(AccountType.self, forKey: .accountType)
         profileImageId = try container.decodeIfPresent(String.self, forKey: .profileImageId)
         profileImagePlacement = try container.decodeIfPresent(ImagePlacement.self, forKey: .profileImagePlacement)

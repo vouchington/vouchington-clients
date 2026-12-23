@@ -85,7 +85,8 @@ public sealed record User(
     [property: JsonPropertyName("suspended_at")] DateTimeOffset? SuspendedAt = null,
     [property: JsonPropertyName("verification_status")] string? VerificationStatus = null,
     [property: JsonPropertyName("profile_image_placement")] TopicImagePlacement? ProfileImagePlacement = null,
-    [property: JsonPropertyName("is_verified_badge_visible")] bool? IsVerifiedBadgeVisible = null);
+    [property: JsonPropertyName("is_verified_badge_visible")] bool? IsVerifiedBadgeVisible = null,
+    [property: JsonPropertyName("staff_mfa_required")] bool? StaffMfaRequired = null);
 
 public sealed record PublicDisplayAccount(
     [property: JsonPropertyName("name")] string? Name);
