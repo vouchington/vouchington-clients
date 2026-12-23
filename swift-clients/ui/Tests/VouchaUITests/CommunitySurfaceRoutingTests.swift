@@ -114,7 +114,7 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
         viewModel.selectedTab = .bans
         let banRows = try await viewModel.loadRows(client: makeClient())
         XCTAssertEqual(banRows, [
-            verbatimRow(icon: "nosign", title: "alice", detail: "Spam · No expiry")
+            verbatimRow(icon: "nosign", title: "alice", detail: "Active · Spam · No expiry")
         ])
 
         viewModel.selectedTab = .restrictions

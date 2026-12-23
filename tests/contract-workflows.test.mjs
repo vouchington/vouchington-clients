@@ -284,7 +284,7 @@ describe('native contract workflow boundary', () => {
 
     assert.match(validation, /setup-mise-toolchain[\s\S]*?tool: dotnet/u)
     assert.match(action, /jq -er '\.sdk\.version' global\.json/u)
-    assert.match(action, /mise install "\$MISE_TOOL"/u)
+    assert.match(action, /install-pinned-tool\.sh" "\$MISE_TOOL" "\$pin"/u)
     assert.doesNotMatch(validation, /actions\/setup-dotnet@/u)
     // no-mistakes-disable-next-line test-no-dependency-pins -- setup-dotnet input this repository must not select
     assert.doesNotMatch(validation, /dotnet-version: 10\.0\.x/u)

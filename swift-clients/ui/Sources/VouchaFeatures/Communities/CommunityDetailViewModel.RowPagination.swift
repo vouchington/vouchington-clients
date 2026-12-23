@@ -11,6 +11,8 @@ extension CommunityDetailViewModel {
                 let page = try await loadRows(client: client, after: request.cursor, tab: tab, revision: revision)
                 guard isCurrentCommunityLoad(revision, tab: tab) else { return }
                 guard commitRowPage(request, page, replacingEmbeds: false) else { return }
+                // An earlier page's ban can have run out since it was listed.
+                if tab == .bans { refreshBanRows() }
                 summary.rows = rowPagination.items.map(\.row)
             } catch let error as VouchaError {
                 _ = rowPagination.fail(request, error: error)

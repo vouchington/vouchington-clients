@@ -8,8 +8,11 @@ public sealed class CommunityRuleTextEdit
   private string? ruleId;
   private string? loaded;
   private string? unsaved;
-  private string? sent;
-  private long writes;
+  // Text saves still running, counted per rule. Only a save's own end lowers its count.
+  private readonly Dictionary<string, int> saving = [];
+
+  /// <summary>A save ended and finished the edit, so the field shows the rule's text again.</summary>
+  public event EventHandler? Finished;
 
   /// <summary>What the field shows; null while the rule's text cannot be edited.</summary>
   public string? Shown => loaded is null ? null : unsaved ?? loaded;
@@ -22,17 +25,20 @@ public sealed class CommunityRuleTextEdit
       (text ?? string.Empty).ReplaceLineEndings("\n");
 
   /// <summary>
-  /// While a write of the edit runs, loading its text back is not another person's change.
-  /// The returned action ends that for this write only, never for a newer one.
+  /// Call when a write of this rule starts, and the returned action when it ends. An edit the person
+  /// has not touched since is finished once the write succeeds, including a blank box whose text was
+  /// left out. While the write carries text, a list load drops no edit of that rule.
   /// </summary>
-  public Action Writing()
+  public Action<bool> Writing(bool sendsText)
   {
-    if (Edited is null) return static () => { };
-    var write = ++writes;
-    sent = Edited;
-    return () =>
+    if (ruleId is not { } rule || Edited is not { } typed) return static _ => { };
+    if (sendsText) saving[rule] = saving.GetValueOrDefault(rule) + 1;
+    return saved =>
     {
-      if (write == writes) sent = null;
+      if (sendsText && --saving[rule] == 0) saving.Remove(rule);
+      if (!saved || rule != ruleId || !Same(unsaved, typed)) return;
+      unsaved = null;
+      Finished?.Invoke(this, EventArgs.Empty);
     };
   }
 
@@ -41,13 +47,12 @@ public sealed class CommunityRuleTextEdit
     var next = text is null ? null : Lines(text);
     if (id != ruleId || next is null)
     {
-      unsaved = sent = null;
+      unsaved = null;
     }
-    else if (next != loaded)
+    else if (next != loaded && !saving.ContainsKey(id ?? string.Empty))
     {
       // An edit that was undone is dropped, so the old text is never sent over the new one.
-      var undone = Same(unsaved, loaded) && !Same(sent, next);
-      if (undone || Same(unsaved, next)) unsaved = null;
+      if (Same(unsaved, loaded) || Same(unsaved, next)) unsaved = null;
     }
     ruleId = id;
     loaded = next;

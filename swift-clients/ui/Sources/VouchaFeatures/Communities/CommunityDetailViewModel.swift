@@ -82,6 +82,12 @@ final class CommunityDetailViewModel {
     var isLiftingBans = false
     var banRequestRevision = 0
     var banDetailRevision = 0
+    /// Bumped to redraw ban states after the clock ended a ban that was still listed.
+    var banStateRevision = 0
+    /// The bans behind the Bans tab rows, so those rows can be rebuilt.
+    @ObservationIgnored
+    var listedBans: [String: CommunityBan] = [:]
+    let now: @Sendable () -> Date
 
     var statusMessage: UiMessage?
     var summary = CommunityWorkspaceSummary()
@@ -146,8 +152,10 @@ final class CommunityDetailViewModel {
         isAdministrator: Bool = false,
         isSiteModerator: Bool = false,
         isApplicationFormRoute: Bool = false,
-        modmailThreadId: String? = nil
+        modmailThreadId: String? = nil,
+        now: @escaping @Sendable () -> Date = Date.init
     ) {
+        self.now = now
         agentPromptWorkspace = CommunityAgentPromptWorkspace(client: client, slug: slug)
         self.currentUserId = currentUserId
         self.client = client
@@ -158,7 +166,9 @@ final class CommunityDetailViewModel {
         self.modmailThreadId = modmailThreadId
         selectedTab = initialTab
     }
+}
 
+extension CommunityDetailViewModel {
     func beginModmailPagination() {
         isLoadingMoreModmail = true
         modmailPaginationError = nil

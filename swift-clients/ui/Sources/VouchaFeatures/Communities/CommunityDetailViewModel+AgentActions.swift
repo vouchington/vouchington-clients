@@ -59,16 +59,13 @@ extension CommunityDetailViewModel {
         let promptId = promptId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !promptId.isEmpty else { return }
         guard canMutateCommunityAgentPrompt, let edit = agentPromptEdit(promptId) else { return }
-        let closings = agentPromptWorkspace.closings
-        let write = agentPromptWorkspace.beginSending(edit.prompt)
-        defer { agentPromptWorkspace.endSending(write) }
-        if await perform(
+        let save = agentPromptWorkspace.beginSave(edit, for: promptId)
+        let saved = await perform(
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),
             success: UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt)
-        ) {
-            agentPromptWorkspace.acknowledgeSave(edit, for: promptId)
-            if closings == agentPromptWorkspace.closings { await agentPromptWorkspace.reload() }
-        }
+        )
+        agentPromptWorkspace.endSave(save, saved: saved)
+        if saved, !agentPromptWorkspace.isClosed { await agentPromptWorkspace.reload() }
     }
 
     func allocateCommunityAgentPrompt(promptId: String) async {

@@ -73,7 +73,7 @@ public sealed class CommunityRuleTextEditTests
     edit.Load("prompt-1", "Original");
     edit.Type("Sent");
     var sent = edit.Edited;
-    edit.Writing();
+    edit.Writing(sendsText: true);
 
     edit.Type(newer);
     edit.Load("prompt-1", sent);
@@ -81,17 +81,20 @@ public sealed class CommunityRuleTextEditTests
     Assert.Equal(newer, edit.Edited);
   }
 
-  [Fact]
-  public void LoadingTheSentTextSettlesItSoItIsNotSentAgain()
+  [Theory]
+  [InlineData(true, null)]
+  [InlineData(false, "  Sent  ")]
+  public void ASaveThatEndsFinishesTheSentEditOnlyWhenItSucceeded(bool saved, string? left)
   {
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("  Sent  ");
-    edit.Writing();
-
+    var finish = edit.Writing(sendsText: true);
     edit.Load("prompt-1", "Sent");
 
-    Assert.Null(edit.Edited);
+    finish(saved);
+
+    Assert.Equal(left, edit.Edited);
   }
 
   [Fact]
@@ -100,11 +103,11 @@ public sealed class CommunityRuleTextEditTests
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("First");
-    var finishFirst = edit.Writing();
+    var finishFirst = edit.Writing(sendsText: true);
     edit.Type("Second");
-    edit.Writing();
+    edit.Writing(sendsText: true);
 
-    finishFirst();
+    finishFirst(false);
     edit.Type("Original");
     edit.Load("prompt-1", "Second");
 

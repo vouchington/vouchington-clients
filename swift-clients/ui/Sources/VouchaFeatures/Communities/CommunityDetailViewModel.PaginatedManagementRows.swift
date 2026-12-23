@@ -35,29 +35,14 @@ extension CommunityDetailViewModel {
         )
         let items = response.results.compactMap { result -> CommunityForwardRow? in
             guard let ban = response.communityBans[result.id] else { return nil }
+            listedBans[result.id] = ban
             let user = response.users[ban.userId]
-            let detail: UiVerbatimText = if let expiresAt = ban.expiresAt {
-                .message(
-                    ban.reason == nil
-                        ? .nativeSwiftCommunityRowsExpires
-                        : .nativeSwiftCommunityRowsExpiresWithReason,
-                    parameters: ban.reason.map { ["reason": $0] } ?? [:],
-                    dateParameters: ["date": .init(expiresAt, dateStyle: .numeric)]
-                )
-            } else {
-                .message(
-                    ban.reason == nil
-                        ? .nativeSwiftCommunityRowsNoExpiry
-                        : .nativeSwiftCommunityRowsNoExpiryWithReason,
-                    parameters: ban.reason.map { ["reason": $0] } ?? [:]
-                )
-            }
             return .init(
                 id: result.id,
                 row: .init(
                     icon: "nosign",
                     title: AccountNamePresentation.label(user?.displayAccount?.name, user?.username),
-                    detail: detail
+                    detail: banRowDetail(ban)
                 )
             )
         }
