@@ -250,9 +250,9 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
     private func ruleTextField(
         _ controls: CommunityAgentAndAutomodControls
     ) throws -> InspectableView<ViewType.TextField> {
-        try XCTUnwrap(controls.inspect().findAll(ViewType.TextField.self).first {
-            (try? $0.accessibilityIdentifier()) == "community-agent-prompt-text"
-        })
+        try controls.inspect().find(ViewType.TextField.self) {
+            try $0.accessibilityIdentifier() == "community-agent-prompt-text"
+        }
     }
 
     private func updateBody(_ parent: CommunityDetailViewModel) async throws -> [String: String] {
