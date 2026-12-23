@@ -145,7 +145,8 @@ Swift Android native compilation and APK assembly run in one macOS job that exec
 libraries and both APKs, with Gradle parallelism enabled. Host Swift package tests and native
 test-library preparation run in parallel jobs. The job still verifies the exact native contract
 but omits candidate pnpm installation; its candidate tooling uses Node builtins, shell, Swift, and
-Gradle. Extracted Swift, Android SDK, and NDK toolchains are materialized in the job. The existing
+Gradle. The job uses the runner image's Android SDK and installs only packages the image lacks;
+the Swift toolchain, Swift Android SDK, and NDK are still materialized in the job. The existing
 cookie runtime job also reports the stable `Swift Android Skip` check: it first requires the app
 job, host tests, and test libraries to succeed, then runs the full cookie restart proof. `Tests`
 requires the Android reusable workflow to succeed. The job budget is 35 minutes, a safety bound and not evidence

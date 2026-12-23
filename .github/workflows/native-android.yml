@@ -76,8 +76,8 @@ jobs:
           "$java_home/bin/java" -version
           echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
           echo "$java_home/bin" >> "$GITHUB_PATH"
-      # The macOS image preinstalls the Android SDK and sets ANDROID_HOME to it; setup-android
-      # downloads only the packages it lacks, so a normal run fetches nothing from Google (#983).
+      # The macOS image preinstalls the Android SDK and sets ANDROID_HOME to it. setup-android still
+      # fetches its command-line tools and the package index, but only missing SDK packages (#983).
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:

@@ -203,6 +203,6 @@ test('Android app job builds both APKs in one job without exact-run state handof
 test('the Android app build uses the runner image SDK instead of downloading a fresh one', () => {
   const app = readReusableWorkflow('native-android').split('  test-swift-android-libs:')[0]
   // Pointing ANDROID_HOME at an empty directory makes setup-android download every package (#983).
-  assert.doesNotMatch(app, /ANDROID_(HOME|SDK_ROOT)=/u)
+  assert.doesNotMatch(app, /ANDROID_(HOME|SDK_ROOT)\s*[=:]/u)
   assert.match(app, /uses: android-actions\/setup-android@[0-9a-f]{40}/u)
 })
