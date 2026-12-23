@@ -304,9 +304,9 @@ internal sealed partial class ScriptedCommunitiesService
   public Task ReviewPostAsync(
       string idOrSlug,
       string postId,
-      UpdateCommunityPostReviewRequest request,
+      ReviewCommunityPostRequest request,
       CancellationToken cancellationToken = default) =>
-      RecordCompleted("post-review", idOrSlug, $"{postId}:{request.Status}:{request.Reason}");
+      RecordCompleted("post-review", idOrSlug, $"{postId}:{request.Status}:{request.ReasonCode}:{request.Reason}");
 
   public Task UpdatePinnedPostsAsync(
       string idOrSlug,

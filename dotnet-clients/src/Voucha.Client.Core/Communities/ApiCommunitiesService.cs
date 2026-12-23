@@ -141,7 +141,7 @@ public sealed partial class ApiCommunitiesService : ICommunitiesService
   public Task<CommunityInviteRedemptionResponse> RedeemInviteAsync(RedeemCommunityInviteRequest request, CancellationToken cancellationToken = default) =>
       client.RedeemCommunityInviteAsync(request, cancellationToken);
 
-  public Task ReviewPostAsync(string idOrSlug, string postId, UpdateCommunityPostReviewRequest request, CancellationToken cancellationToken = default) =>
+  public Task ReviewPostAsync(string idOrSlug, string postId, ReviewCommunityPostRequest request, CancellationToken cancellationToken = default) =>
       client.SendAsync(VouchaApiEndpoints.ReviewCommunityPost(idOrSlug, postId, request), cancellationToken);
 
   public Task UpdatePinnedPostsAsync(string idOrSlug, CommunityPinnedPostsUpdateRequest request, CancellationToken cancellationToken = default) =>

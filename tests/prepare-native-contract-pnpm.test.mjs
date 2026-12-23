@@ -58,16 +58,14 @@ test('shared pnpm stores restore always and save only a trusted main miss', asyn
       restore: 'Restore candidate pnpm store',
       save: 'Save candidate pnpm store from main',
       stepId: 'pnpm-store',
-      key: "${{ runner.os }}-pnpm-clients-${{ hashFiles('candidate-clients/pnpm-lock.yaml') }}",
-      restoreKey: '${{ runner.os }}-pnpm-clients-',
+      key: "${{ runner.os }}-pnpm-clients-v2-${{ hashFiles('candidate-clients/pnpm-lock.yaml') }}",
     },
     {
       source: jobBlock(workflow, 'produce'),
       restore: 'Restore Vouchington pnpm store',
       save: 'Save Vouchington pnpm store from main',
       stepId: 'vouchington-pnpm-store',
-      key: "${{ runner.os }}-pnpm-vouchington-${{ hashFiles('vouchington/pnpm-lock.yaml') }}",
-      restoreKey: '${{ runner.os }}-pnpm-vouchington-',
+      key: "${{ runner.os }}-pnpm-vouchington-v2-${{ hashFiles('vouchington/pnpm-lock.yaml') }}",
     },
   ]
 
@@ -83,7 +81,10 @@ test('shared pnpm stores restore always and save only a trusted main miss', asyn
 
     assert.match(
       restore,
-      new RegExp(`id: ${store.stepId}\\n\\s+uses: actions/cache/restore@${cachePin}`, 'u'),
+      new RegExp(
+        `id: ${store.stepId}\\n(?:\\s+timeout-minutes: \\d+\\n)?\\s+continue-on-error: true\\n\\s+uses: actions/cache/restore@${cachePin}`,
+        'u',
+      ),
     )
     if (store.stepId === 'pnpm-store') {
       assert.match(restore, /if: \$\{\{ inputs\.skip-candidate-install != 'true' \}\}/u)
@@ -95,13 +96,8 @@ test('shared pnpm stores restore always and save only a trusted main miss', asyn
       restore,
       new RegExp(`key: ${store.key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`, 'u'),
     )
-    assert.match(
-      restore,
-      new RegExp(
-        `restore-keys:[\\s\\S]*${store.restoreKey.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`,
-        'u',
-      ),
-    )
+    // A fallback store carries older lockfiles' packages forward into every main save.
+    assert.doesNotMatch(restore, /restore-keys:/u)
     assert.ok(installAt > store.source.indexOf(`name: ${store.restore}`) && installAt < saveAt)
     assert.match(save, new RegExp(`if: ${expectedIf.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`, 'u'))
     assert.equal(save.includes(expectedIf), true)

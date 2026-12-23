@@ -65,9 +65,15 @@ public sealed partial class CommunityDetailViewModel
   public Task<bool> ReleaseModerationReportAsync(string reportId, CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(() => service.ReleaseModerationReportAsync(communityIdOrSlug, reportId, cancellationToken), cancellationToken);
 
-  public Task<bool> ReviewPostAsync(string postId, string status, string? reason = null, CancellationToken cancellationToken = default) =>
+  public Task<bool> ApprovePostAsync(string postId, CancellationToken cancellationToken = default) =>
+      ReviewPostAsync(postId, ReviewCommunityPostRequest.Approve(), cancellationToken);
+
+  public Task<bool> RejectPostAsync(string postId, string? reason = null, CancellationToken cancellationToken = default) =>
+      ReviewPostAsync(postId, ReviewCommunityPostRequest.Reject(reason), cancellationToken);
+
+  private Task<bool> ReviewPostAsync(string postId, ReviewCommunityPostRequest request, CancellationToken cancellationToken) =>
       MutateAndReloadSectionAsync(
-          () => service.ReviewPostAsync(communityIdOrSlug, postId, new UpdateCommunityPostReviewRequest(status, reason), cancellationToken),
+          () => service.ReviewPostAsync(communityIdOrSlug, postId, request, cancellationToken),
           cancellationToken);
 
   private async Task<bool> MutateAndReloadSectionAsync(

@@ -24,10 +24,10 @@ final class AccountChangeErrorCodeTests: XCTestCase {
     func testRemovalCodesAreDecodedOnBadRequestAndForbidden() async throws {
         let last = try await failure(status: 400, code: "LAST_SIGN_IN_METHOD_REMOVAL_FORBIDDEN")
         XCTAssertTrue(last.isLastSignInMethodRemovalForbidden)
-        XCTAssertFalse(last.isAdministratorMfaRequired)
-        let admin = try await failure(status: 403, code: "ADMINISTRATOR_MFA_REQUIRED")
-        XCTAssertTrue(admin.isAdministratorMfaRequired)
-        XCTAssertEqual(admin.apiStatusCode, 403)
+        XCTAssertFalse(last.isStaffMfaRequired)
+        let staff = try await failure(status: 403, code: "STAFF_MFA_REQUIRED")
+        XCTAssertTrue(staff.isStaffMfaRequired)
+        XCTAssertEqual(staff.apiStatusCode, 403)
     }
 
     func testReauthCodeSurvivesUnauthorizedGoneAndForbidden() async throws {

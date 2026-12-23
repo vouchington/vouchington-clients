@@ -50,7 +50,7 @@ extension CommunityDetailViewModel {
                 id: stat.actorUserId,
                 icon: "person",
                 avatarURL: imageConfig.imageURL(for: user?.profileImagePlacement, width: 96),
-                title: .verbatim(user?.username ?? String(stat.actorUserId.prefix(8))),
+                title: AccountNamePresentation.label(user?.verifiedDisplayName, user?.username),
                 detail: .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": Double(stat.total)])
             )
         }

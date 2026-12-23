@@ -1,6 +1,7 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Communities;
 
@@ -80,10 +81,9 @@ public sealed partial class CommunityDetailViewModel
             PublicUser? user = null;
             if (users is not null)
               users.TryGetValue(stat.ActorId, out user);
-            var title = user?.Username ?? (stat.ActorId.Length <= 8 ? stat.ActorId : stat.ActorId[..8]);
             return Summary(
                 stat.ActorId,
-                UiText.Verbatim(title),
+                AccountNames.Label(user?.VerifiedDisplayName, user?.Username),
                 UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModeratorStats),
                 UiText.Verbatim(localization.FormatNumber(stat.Total))) with
             {

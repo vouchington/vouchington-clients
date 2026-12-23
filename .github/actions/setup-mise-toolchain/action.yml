@@ -33,6 +33,7 @@ runs:
         echo "bin=$data/bin" >> "$GITHUB_OUTPUT"
     - name: Restore the mise binary
       id: mise-bin
+      continue-on-error: true
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         # The binary, its version record, and the signed checksums mise-action verifies it against offline.
@@ -93,6 +94,7 @@ runs:
     - name: Restore mise-managed .NET SDK
       id: dotnet-sdk
       if: inputs.tool == 'dotnet'
+      continue-on-error: true
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/mise-data/dotnet-root
@@ -118,7 +120,8 @@ runs:
           *) echo "unsupported runner: $RUNNER_OS_NAME/$RUNNER_ARCH_NAME" >&2; exit 2 ;;
         esac
         channel="$(echo "$DOTNET_VERSION" | cut -d. -f1,2)"
-        curl_get() { curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 20 --max-time 600 "$@"; }
+        # Callers cap this step at 5 minutes: a stalled transfer (under 100 KB/s for 30 s) fails fast so a retry fits.
+        curl_get() { curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 20 --speed-limit 102400 --speed-time 30 --max-time 120 "$@"; }
         work="$(mktemp -d)"
         curl_get --output "$work/releases.json" "https://builds.dotnet.microsoft.com/dotnet/release-metadata/${channel}/releases.json"
         entry="$(jq -er --arg v "$DOTNET_VERSION" --arg rid "$rid" '[.releases[] | (.sdk, (.sdks // [])[]) | select(.version == $v) | .files[] | select(.rid == $rid and (.name | test("[.](tar[.]gz|zip)$")))][0] | "\(.url) \(.hash)"' "$work/releases.json")"
@@ -162,7 +165,8 @@ runs:
         function Get-WithRetry($uri, $outFile) {
           for ($attempt = 1; $attempt -le 5; $attempt++) {
             try {
-              Invoke-WebRequest -Uri $uri -OutFile $outFile -TimeoutSec 600
+              # Callers cap this step at 5 minutes: a 2-minute attempt leaves room for a retry.
+              Invoke-WebRequest -Uri $uri -OutFile $outFile -TimeoutSec 120
               return
             }
             catch {

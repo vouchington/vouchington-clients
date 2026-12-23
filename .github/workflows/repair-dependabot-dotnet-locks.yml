@@ -170,6 +170,7 @@ jobs:
             "$RUNNER_TEMP/nuget-metadata.json" "$RUNNER_TEMP/validated.props"
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: .
           tool: dotnet

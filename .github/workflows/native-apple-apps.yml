@@ -38,6 +38,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -77,13 +78,15 @@ jobs:
         with:
           platform: macOS
           source-root: candidate-clients
-          clones-dir: ${{ runner.temp }}/swift-package-clones
+          # The Periphery job restores the same clones to this path, so the two share one cache
+          # entry: actions/cache versions an entry by its path as well as its key.
+          clones-dir: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Build macOS app shell
         working-directory: candidate-clients
         env:
           XCODE_DERIVED_DATA: ${{ runner.temp }}/xcode-derived-data
-          SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-package-clones
+          SWIFT_PACKAGE_CLONES: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
         run: |
           rm -rf "$XCODE_DERIVED_DATA"
           ./swift-clients/tooling/generate.sh macOS
@@ -93,7 +96,7 @@ jobs:
         working-directory: candidate-clients
         env:
           XCODE_DERIVED_DATA: ${{ runner.temp }}/xcode-derived-data
-          SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-package-clones
+          SWIFT_PACKAGE_CLONES: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
         run: |
           xcodebuild -project swift-clients/apps/macOS/Voucha.xcodeproj -scheme Voucha -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile -disablePackageRepositoryCache -clonedSourcePackagesDirPath "$SWIFT_PACKAGE_CLONES" -derivedDataPath "$XCODE_DERIVED_DATA" -destination 'platform=macOS' -parallel-testing-enabled NO -only-testing:VouchaSentryBoundaryTests -only-testing:VouchaLaunchTransportTests -resultBundlePath "$RUNNER_TEMP/macos-sentry-boundary.xcresult" test SYMROOT="$XCODE_DERIVED_DATA/Build/Products" OBJROOT="$XCODE_DERIVED_DATA/Build/Intermediates.noindex" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/macos-sentry-boundary.xcresult" | jq -e '.totalTestCount == 4 and .passedTests == 4 and .failedTests == 0 and .skippedTests == 0'
@@ -102,7 +105,7 @@ jobs:
         working-directory: candidate-clients
         env:
           XCODE_DERIVED_DATA: ${{ runner.temp }}/xcode-derived-data
-          SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-package-clones
+          SWIFT_PACKAGE_CLONES: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
         run: |
           xcodebuild -project swift-clients/apps/macOS/Voucha.xcodeproj -scheme Voucha -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile -disablePackageRepositoryCache -clonedSourcePackagesDirPath "$SWIFT_PACKAGE_CLONES" -derivedDataPath "$XCODE_DERIVED_DATA" -destination 'platform=macOS' -parallel-testing-enabled NO -only-testing:VouchaFeedTransportTests -resultBundlePath "$RUNNER_TEMP/macos-feed-transport.xcresult" test SYMROOT="$XCODE_DERIVED_DATA/Build/Products" OBJROOT="$XCODE_DERIVED_DATA/Build/Intermediates.noindex" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" VOUCHA_CONTRACT_ROOT="$VOUCHA_CONTRACT_ROOT"
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/macos-feed-transport.xcresult" | jq -e '.totalTestCount == 5 and .passedTests == 5 and .failedTests == 0 and .skippedTests == 0'
@@ -111,7 +114,7 @@ jobs:
         working-directory: candidate-clients
         env:
           XCODE_DERIVED_DATA: ${{ runner.temp }}/xcode-derived-data
-          SWIFT_PACKAGE_CLONES: ${{ runner.temp }}/swift-package-clones
+          SWIFT_PACKAGE_CLONES: ${{ github.workspace }}/candidate-clients/swift-clients/apps/macOS/.build/SourcePackages
         run: |
           destinations="$(xcodebuild -project swift-clients/apps/macOS/Voucha.xcodeproj -scheme Voucha -showdestinations -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile -disablePackageRepositoryCache -clonedSourcePackagesDirPath "$SWIFT_PACKAGE_CLONES" -derivedDataPath "$XCODE_DERIVED_DATA" 2>&1)"
           if ! printf '%s\n' "$destinations" | grep -q 'platform:macOS'; then
@@ -166,6 +169,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -261,6 +265,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -359,6 +364,7 @@ jobs:
             *) echo "::error::iPhone Simulator is not bootable: $simulator_state" >&2; exit 1 ;;
           esac
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 10
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -574,6 +580,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington

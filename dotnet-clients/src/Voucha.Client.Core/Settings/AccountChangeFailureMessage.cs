@@ -22,7 +22,7 @@ public static class AccountChangeFailureMessage
   {
     if (error is not VouchaApiException api) return null;
     if (api.IsLastSignInMethodRemovalForbidden) return UiMessageKey.SharedSignInMethodRemovalLastMethod;
-    if (api.IsAdministratorMfaRequired) return UiMessageKey.SharedSignInMethodRemovalAdministratorMfa;
+    if (api.IsStaffMfaRequired) return UiMessageKey.SharedSignInMethodRemovalStaffMfa;
     if (!api.IsMfaReauthRequired) return null;
     return context == AccountChangeContext.ProviderReAuth && api.StatusCode == System.Net.HttpStatusCode.Forbidden
         ? UiMessageKey.SharedReauthConfirmationChooseAnotherMethod

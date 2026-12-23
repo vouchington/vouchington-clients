@@ -54,6 +54,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -61,6 +62,8 @@ jobs:
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -81,6 +84,7 @@ jobs:
           } >>"$GITHUB_ENV"
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -188,6 +192,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -195,6 +200,8 @@ jobs:
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -215,6 +222,7 @@ jobs:
           } >>"$GITHUB_ENV"
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -290,6 +298,7 @@ jobs:
           persist-credentials: false
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -297,6 +306,8 @@ jobs:
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -309,12 +320,15 @@ jobs:
             ${{ runner.os }}-nuget-maui-
       - name: Restore Appium Mac2
         id: catalyst-appium-cache
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/catalyst-appium
           key: ${{ runner.os }}-appium-3.8.0-mac2-4.5.0
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -517,6 +531,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -525,6 +540,8 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         id: windows-image-preview-nuget-cache
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -535,6 +552,7 @@ jobs:
             ${{ runner.os }}-nuget-windows-image-preview-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -578,6 +596,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -585,6 +604,8 @@ jobs:
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -595,6 +616,7 @@ jobs:
             ${{ runner.os }}-nuget-windows-maui-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet
@@ -662,6 +684,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Prepare verified candidate
         uses: ./.github/actions/prepare-native-contract
+        timeout-minutes: 5
         with:
           candidate-revision-sha: ${{ inputs.revision-sha }}
           expected-contract-repository: vouchington/vouchington
@@ -670,6 +693,8 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         id: windows-language-model-surface-nuget-cache
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -680,6 +705,7 @@ jobs:
             ${{ runner.os }}-nuget-windows-language-model-surface-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
+        timeout-minutes: 5
         with:
           client-root: candidate-clients
           tool: dotnet

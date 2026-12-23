@@ -110,6 +110,12 @@ extension EndpointManifestCoverage {
                 "feature-flags", field: "fediverse", value: .boolean(false), expected: .boolean(true)
             )
         },
+        ManifestRegisteredEndpoint(id: "native.dynamic-config.update.conflict-related-settings") {
+            Endpoint.updateDynamicConfigNamespace(
+                "vote-weight-config", field: "threshold_30_days_ms",
+                value: .number(1_296_000_000), expected: .number(2_592_000_000)
+            )
+        },
         ManifestRegisteredEndpoint(id: "native.dynamic-config.update.saved-without-history") {
             Endpoint.updateDynamicConfigNamespace(
                 "feature-flags", field: "fediverse", value: .boolean(true), expected: .boolean(false)

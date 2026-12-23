@@ -16,7 +16,7 @@ public sealed class AccountChangeFailureMessageTests
   {
     Assert.True(Error(HttpStatusCode.BadRequest, "LAST_SIGN_IN_METHOD_REMOVAL_FORBIDDEN")
         .IsLastSignInMethodRemovalForbidden);
-    Assert.True(Error(HttpStatusCode.Forbidden, "ADMINISTRATOR_MFA_REQUIRED").IsAdministratorMfaRequired);
+    Assert.True(Error(HttpStatusCode.Forbidden, "STAFF_MFA_REQUIRED").IsStaffMfaRequired);
     Assert.True(Error(HttpStatusCode.Unauthorized, "MFA_REAUTH_REQUIRED").IsMfaReauthRequired);
     Assert.False(Error(HttpStatusCode.Forbidden, "OTHER").IsMfaReauthRequired);
   }
@@ -25,8 +25,8 @@ public sealed class AccountChangeFailureMessageTests
   {
     { HttpStatusCode.BadRequest, "LAST_SIGN_IN_METHOD_REMOVAL_FORBIDDEN",
         AccountChangeContext.SignInMethodRemoval, UiMessageKey.SharedSignInMethodRemovalLastMethod },
-    { HttpStatusCode.Forbidden, "ADMINISTRATOR_MFA_REQUIRED",
-        AccountChangeContext.SignInMethodRemoval, UiMessageKey.SharedSignInMethodRemovalAdministratorMfa },
+    { HttpStatusCode.Forbidden, "STAFF_MFA_REQUIRED",
+        AccountChangeContext.SignInMethodRemoval, UiMessageKey.SharedSignInMethodRemovalStaffMfa },
     { HttpStatusCode.Forbidden, "MFA_REAUTH_REQUIRED",
         AccountChangeContext.SignInMethodRemoval, UiMessageKey.SharedReauthConfirmationExpired },
     { HttpStatusCode.Unauthorized, "MFA_REAUTH_REQUIRED",
