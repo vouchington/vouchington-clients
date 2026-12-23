@@ -100,7 +100,8 @@ final class SettingsViewModelApiKeyConfirmationTests: NativeRouteSurfaceViewMode
             let confirmation = try XCTUnwrap(model.freshConfirmation)
             let running = Task { await action.perform(model) }
             await waitForAccountConfirmationState { confirmation.isPresented && confirmation.methods != nil }
-            try client.cookieStorage.setCookie(XCTUnwrap(HTTPCookie(properties: [
+            let cookies = await client.cookieStorage
+            try cookies.setCookie(XCTUnwrap(HTTPCookie(properties: [
                 .name: "st", .value: "another-account", .domain: "localhost", .path: "/"
             ])))
             confirmation.usingEmail = false
