@@ -20,6 +20,7 @@ public sealed partial class LandingPagesViewModel
         OnPropertyChanged(nameof(HasSelectedPageAnalytics));
         OnPropertyChanged(nameof(HasSelectedPageAnalyticsSection));
         OnPropertyChanged(nameof(SelectedAnalyticsItemClicks));
+        OnPropertyChanged(nameof(ShowsSelectedPageAnalyticsValues));
       }
     }
   }
@@ -44,6 +45,7 @@ public sealed partial class LandingPagesViewModel
       {
         OnPropertyChanged(nameof(HasSelectedPageAnalyticsSection));
         OnPropertyChanged(nameof(HasSelectedPageAnalyticsError));
+        OnPropertyChanged(nameof(CanReloadAnalytics));
       }
     }
   }
@@ -52,6 +54,8 @@ public sealed partial class LandingPagesViewModel
 
   private void ClearSelectedPageAnalytics()
   {
+    analyticsPolling.Cancel();
+    SetAnalyticsProgress(LandingPageAnalyticsProgress.Idle);
     SelectedPageAnalytics = null;
     SelectedPageAnalyticsError = null;
   }
@@ -64,6 +68,7 @@ public sealed partial class LandingPagesViewModel
       return;
     }
 
+    cancellationToken = analyticsPolling.Begin(cancellationToken);
     var requestedPageId = SelectedPage.Id;
     var requestGeneration = unchecked(++selectedPageAnalyticsLoadGeneration);
     if (!await RefreshAnalyticsEntitlementAsync(requestedPageId, requestGeneration, cancellationToken).ConfigureAwait(true)) return;
@@ -80,6 +85,10 @@ public sealed partial class LandingPagesViewModel
 
       SelectedPageAnalytics = response.Analytics;
       SelectedPageAnalyticsError = null;
+      if (response.Analytics.IsPending)
+      {
+        await PollPendingAnalyticsAsync(requestedPageId, requestGeneration, cancellationToken).ConfigureAwait(true);
+      }
     }
     catch (OperationCanceledException)
     {

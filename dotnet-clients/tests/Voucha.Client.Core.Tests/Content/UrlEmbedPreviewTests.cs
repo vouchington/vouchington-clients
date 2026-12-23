@@ -145,6 +145,13 @@ public sealed class UrlEmbedPreviewTests
   [InlineData("https://user@www.youtube-nocookie.com/embed/video-id", false)]
   [InlineData("https://www.youtube.com/embed/video-id", false)]
   [InlineData("http://player.vimeo.com/video/123", false)]
+  [InlineData("https://video.blender.org/videos/embed/9c9de5e8-0a1e-484a-b099-e80766180a6d?p2p=0", true)]
+  [InlineData("https://video.blender.org/videos/embed/2sPJnqdwDZ5ksKsUs2Sdau?p2p=0", true)]
+  [InlineData("https://video.blender.org/videos/embed/9c9de5e8-0a1e-484a-b099-e80766180a6d", false)]
+  [InlineData("https://video.blender.org/videos/embed/9c9de5e8-0a1e-484a-b099-e80766180a6d?p2p=1", false)]
+  [InlineData("https://video.blender.org/videos/embed/9c9de5e8-0a1e-484a-b099-e80766180a6d?p2p=0&autoplay=1", false)]
+  [InlineData("https://video.blender.org/videos/embed/short?p2p=0", false)]
+  [InlineData("https://peertube.example/videos/embed/2sPJnqdwDZ5ksKsUs2Sdau?p2p=0", false)]
   public void AllowsOnlyExactApprovedPlayers(string url, bool expected)
   {
     Assert.Equal(expected, UrlEmbedPreviews.IsApprovedPlayer(new Uri(url)));

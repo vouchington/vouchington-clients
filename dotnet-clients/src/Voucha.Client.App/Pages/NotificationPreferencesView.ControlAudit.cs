@@ -15,6 +15,18 @@ public sealed partial class NotificationPreferencesView
     ScheduleControls.PropertyChanged += OnAuditPropertyChanged;
     DaysControls.PropertyChanged += OnAuditPropertyChanged;
     ParentChanged += OnAuditParentChanged;
+    AuditPicker(NewsPicker, "news_digest_frequency", () => Value(NewsPicker));
+    AuditPicker(CommunityPicker, "community_digest_frequency", () => Value(CommunityPicker));
+    AuditPicker(CadencePicker, "moderation_email_cadence", () => Value(CadencePicker));
+    AuditPicker(TimezonePicker, "moderation_email_timezone", () => TimezonePicker.SelectedItem as string);
+  }
+
+  // A picker saves on Done. Recording its commit and its close tells a lost Done,
+  // a wheel that did not move, and a committed value that sent no PATCH apart.
+  private static void AuditPicker(Picker picker, string field, Func<string?> value)
+  {
+    picker.SelectedIndexChanged += (_, _) => CatalystGuiAudit.Current?.PickerEvent(field, "selected", value());
+    picker.Unfocused += (_, _) => CatalystGuiAudit.Current?.PickerEvent(field, "closed", value());
   }
 
   private readonly List<VisualElement> auditedAncestors = [];

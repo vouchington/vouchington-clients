@@ -18,7 +18,7 @@ export const inputs = {
 
 export function appReport() {
   const report = {
-    schemaVersion: 4,
+    schemaVersion: 5,
     controls: {
       preferences: null,
       scheduleVisible: true,
@@ -30,6 +30,7 @@ export function appReport() {
     patches: [],
     activations: [],
     accessibilityDispatches: [],
+    pickerEvents: [],
   }
   let state = structuredClone(inputs.preferences)
   for (const [field, value] of [

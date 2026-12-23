@@ -53,6 +53,7 @@ public final class PodcastPlaybackController {
     var playbackStartToken: UInt64 = 0
     var playbackPositionWriteGeneration: UInt64 = 0
     var playbackPositionWriteTask: Task<Void, Never>?
+    var playbackSession = PodcastPlaybackSession()
     let persistenceOperations = PersistenceOperationTracker()
     var progressTask: Task<Void, Never>?
     var chapterLoadToken: UInt64 = 0
@@ -104,16 +105,9 @@ public final class PodcastPlaybackController {
         case let .externalAudio(urlString):
             guard let urlString else { return nil }
             return URL(string: urlString)
-        case .audio, .directVideo, .embedOnlyVideo, .unavailable, nil:
+        case .audio, .embedOnlyVideo, .unavailable, nil:
             return nil
         }
-    }
-
-    public var showsVideoPlayer: Bool {
-        if case .directVideo = currentPlaybackKind {
-            return true
-        }
-        return false
     }
 
     public var showsSpeedControls: Bool {
@@ -156,6 +150,13 @@ public final class PodcastPlaybackController {
         persistProgressInOperation(for: item, completed: false, positionSeconds: pausedPositionSeconds)
     }
 
+    /// Pauses before an embedded video starts. Only a playing episode is paused, so a finished or
+    /// paused one does not re-save its position and clear a completion.
+    public func pauseForEmbeddedPlayback() {
+        guard isPlaying else { return }
+        pause()
+    }
+
     public func seek(to seconds: Double) {
         guard let item = currentItem else { return }
         let clamped = max(0, seconds)
@@ -175,21 +176,4 @@ public final class PodcastPlaybackController {
     func drainPersistenceOperations() async {
         await persistenceOperations.drain()
     }
-
-    func persistProgressInOperation(
-        for item: RssFeedItem,
-        completed: Bool,
-        positionSeconds: Double
-    ) {
-        let operationID = persistenceOperations.register()
-        Task {
-            defer { persistenceOperations.complete(operationID) }
-            await persistProgress(
-                for: item,
-                completed: completed,
-                positionSeconds: positionSeconds
-            )
-        }
-    }
-
 }

@@ -9,15 +9,20 @@ extension CommunityDetailViewModel {
         )
         let items = response.results.compactMap { result -> CommunityForwardRow? in
             guard let entry = response.moderatorActions[result.id] else { return nil }
-            let actor = entry.actorUserId.flatMap { response.users[$0]?.username } ?? entry.actorUserId
-            let target = entry.targetUserId.flatMap { response.users[$0]?.username } ?? entry.targetUserId
+            let name = { (userId: String) -> UiVerbatimText in
+                let user = response.users[userId]
+                return AccountNamePresentation.label(user?.username, user?.displayAccount?.name)
+            }
+            let reason = entry.reason?.trimmedOrNil.map(UiVerbatimText.userContent)
+            let detail = entry.actorUserId.map { actorId in
+                UiVerbatimText.joined([name(actorId), entry.targetUserId.map(name), reason].compactMap(\.self))
+            }
             return .init(
                 id: result.id,
                 row: .init(
                     icon: "list.bullet.rectangle",
                     title: .verbatim(entry.actionType),
-                    detail: actor.map { .verbatim(joinedDetailParts([$0, target, entry.reason])) }
-                        ?? .message(.nativeSwiftCommunityRowsSystem)
+                    detail: detail ?? .message(.nativeSwiftCommunityRowsSystem)
                 )
             )
         }
@@ -30,7 +35,7 @@ extension CommunityDetailViewModel {
         )
         let items = response.results.compactMap { result -> CommunityForwardRow? in
             guard let ban = response.communityBans[result.id] else { return nil }
-            let user = response.users[ban.userId]?.username ?? ban.userId
+            let user = response.users[ban.userId]
             let detail: UiVerbatimText = if let expiresAt = ban.expiresAt {
                 .message(
                     ban.reason == nil
@@ -49,7 +54,11 @@ extension CommunityDetailViewModel {
             }
             return .init(
                 id: result.id,
-                row: .init(icon: "nosign", title: .verbatim(user), detail: detail)
+                row: .init(
+                    icon: "nosign",
+                    title: AccountNamePresentation.label(user?.displayAccount?.name, user?.username),
+                    detail: detail
+                )
             )
         }
         return .init(items: items, endCursor: response.pageInfo.endCursor, hasMore: response.pageInfo.hasNextPage)

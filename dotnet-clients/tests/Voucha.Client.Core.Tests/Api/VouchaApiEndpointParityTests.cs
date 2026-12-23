@@ -355,7 +355,7 @@ public sealed partial class VouchaApiEndpointParityTests
     yield return Case("createImageUploadUrl", VouchaApiEndpoints.CreateImageUploadUrl(new CreateImageUploadUrlBody("image/png", 123)), HttpMethod.Post, "/api/v1/images/upload-url", Query(), true);
     yield return Case("completeImageUpload", VouchaApiEndpoints.CompleteImageUpload("image 1"), HttpMethod.Post, "/api/v1/images/image%201/completions", Query());
     yield return Case("imageUploadState", VouchaApiEndpoints.ImageUploadState("image 1"), HttpMethod.Get, "/api/v1/images/image%201/upload-state", Query());
-    yield return Case("updatePodcastPlaybackPosition", VouchaApiEndpoints.UpdatePodcastPlaybackPosition("item 1", 12.5, false), HttpMethod.Put, "/api/v1/podcast-episodes/item%201/playback-position", Query(), true);
+    yield return Case("updatePodcastPlaybackPosition", VouchaApiEndpoints.UpdatePodcastPlaybackPosition("item 1", Guid.NewGuid(), 1, 12.5, false), HttpMethod.Put, "/api/v1/podcast-episodes/item%201/playback-position", Query(), true);
     yield return Case("podcastPlaybackPosition", VouchaApiEndpoints.PodcastPlaybackPosition("item-1"), HttpMethod.Get, "/api/v1/podcast-episodes/item-1/playback-position", Query());
   }
 

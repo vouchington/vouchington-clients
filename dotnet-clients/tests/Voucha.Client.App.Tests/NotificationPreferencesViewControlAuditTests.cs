@@ -83,6 +83,53 @@ public sealed partial class NotificationPreferencesViewTests
     }
   }
 
+  [Fact]
+  public async Task PickerAuditRecordsTheCommittedSelectionAndTheSheetClosing()
+  {
+    DispatcherProvider.SetCurrent(new AuditDispatcher());
+    _ = new Application { Resources = { ["Headline"] = new Style(typeof(Label)), ["Body"] = new Style(typeof(Label)) } };
+    var directory = Path.Combine(Path.GetTempPath(), "voucha-picker-audit-" + Guid.NewGuid());
+    Directory.CreateDirectory(directory);
+    var result = Path.Combine(directory, "result.json");
+    var previous = Environment.GetEnvironmentVariable("CATALYST_GUI_RESULT");
+    JsonArray Events() => JsonNode.Parse(File.ReadAllText(result + ".app.json"))!["pickerEvents"]!.AsArray();
+    try
+    {
+      Environment.SetEnvironmentVariable("CATALYST_GUI_RESULT", result);
+      CatalystGuiAudit.Start(new JsonObject());
+      var service = new SettingsService();
+      service.Preferences = service.Preferences with { ModerationEmailTimezone = "America/Los_Angeles" };
+      using var model = new NotificationPreferencesViewModel(service);
+      var view = new NotificationPreferencesView { BindingContext = model };
+      await model.LoadAsync(TestContext.Current.CancellationToken);
+      view.SynchronizeControls();
+      var timezone = Find<Picker>(view, "notification-timezone");
+      var start = Events().Count;
+
+      // A sheet closed without moving the wheel records only its unchanged value.
+      ((IView)timezone).IsFocused = true;
+      ((IView)timezone).IsFocused = false;
+      var other = timezone.ItemsSource.Cast<string>().First(value => value != "America/Los_Angeles");
+      ((IView)timezone).IsFocused = true;
+      timezone.SelectedItem = other;
+      ((IView)timezone).IsFocused = false;
+
+      Assert.True(JsonNode.DeepEquals(new JsonArray(
+          new JsonObject { ["field"] = "moderation_email_timezone", ["kind"] = "closed", ["value"] = "America/Los_Angeles" },
+          new JsonObject { ["field"] = "moderation_email_timezone", ["kind"] = "selected", ["value"] = other },
+          new JsonObject { ["field"] = "moderation_email_timezone", ["kind"] = "closed", ["value"] = other }),
+          new JsonArray(Events().Skip(start).Select(item => item!.DeepClone()).ToArray())));
+    }
+    finally
+    {
+      Environment.SetEnvironmentVariable("CATALYST_GUI_RESULT", null);
+      CatalystGuiAudit.Start(new JsonObject());
+      Environment.SetEnvironmentVariable("CATALYST_GUI_RESULT", previous);
+      Directory.Delete(directory, true);
+      DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    }
+  }
+
   private sealed class AuditDispatcher : IDispatcher, IDispatcherProvider
   {
     private readonly Queue<Action> pending = new();

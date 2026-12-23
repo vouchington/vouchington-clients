@@ -81,44 +81,6 @@ extension PodcastPlaybackController {
         }
     }
 
-    func persistProgress(
-        for item: RssFeedItem,
-        completed: Bool,
-        positionSeconds: Double
-    ) async {
-        guard sessionManager.isSignedIn else { return }
-        guard case .audio = item.playbackKind else { return }
-        let completedDurationSeconds = effectiveDurationSeconds()
-        let persistedCompleted = completed && completedDurationSeconds > 0
-        let playbackPositionSeconds = persistedCompleted
-            ? max(positionSeconds, completedDurationSeconds)
-            : positionSeconds
-        playbackPositionWriteGeneration &+= 1
-        let writeGeneration = playbackPositionWriteGeneration
-        let previousWriteTask = playbackPositionWriteTask
-        let writeTask = Task { [client, sessionManager, previousWriteTask] in
-            await previousWriteTask?.value
-            guard sessionManager.isSignedIn else { return }
-            guard case .audio = item.playbackKind else { return }
-            do {
-                let _: EmptyResponse = try await client.send(
-                    .updatePodcastPlaybackPosition(
-                        rssFeedItemId: item.id,
-                        positionSeconds: playbackPositionSeconds,
-                        completed: persistedCompleted
-                    )
-                )
-            } catch {
-                return
-            }
-        }
-        playbackPositionWriteTask = writeTask
-        await writeTask.value
-        if playbackPositionWriteGeneration == writeGeneration {
-            playbackPositionWriteTask = nil
-        }
-    }
-
     func installObservers() {
         periodicTimeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 1, preferredTimescale: 2),
@@ -160,10 +122,7 @@ extension PodcastPlaybackController {
     }
 
     func directPlayableURL(for item: RssFeedItem) -> URL? {
-        guard case let .audio(urlString) = item.playbackKind else {
-            guard case let .directVideo(urlString) = item.playbackKind else { return nil }
-            return URL(string: normalizedPlayableMediaURLString(urlString))
-        }
+        guard case let .audio(urlString) = item.playbackKind else { return nil }
         return URL(string: normalizedPlayableMediaURLString(urlString))
     }
 

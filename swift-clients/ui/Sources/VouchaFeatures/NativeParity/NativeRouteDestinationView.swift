@@ -106,6 +106,9 @@ struct NativeRouteDestinationSurface: View {
             viewModel.beginProductSurfaceActivation()
             await viewModel.load()
         }
+        .task(id: viewModel.pendingLandingAnalytics?.pollID) {
+            await viewModel.pollPendingLandingAnalytics()
+        }
         .emailVerificationRecovery(
             client: viewModel.client,
             gate: viewModel.emailVerificationGate

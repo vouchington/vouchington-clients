@@ -5,7 +5,6 @@ import VouchaModels
 struct CommunityBanManagementControls: View {
     @Environment(\.locale) var nativeUiLocale
     @Bindable var viewModel: CommunityDetailViewModel
-    @State private var userId = ""
     @State private var showsLiftAllConfirmation = false
 
     var body: some View {
@@ -19,9 +18,12 @@ struct CommunityBanManagementControls: View {
                     Task { await viewModel.loadBanHistory(more: true) }
                 }
             }
-            TextField(UiMessages.string(.nativeSwiftCommunitiesUserId, locale: nativeUiLocale), text: $userId)
+            TextField(
+                UiMessages.string(.nativeSwiftCommunitiesUserId, locale: nativeUiLocale),
+                text: $viewModel.banLookupUserId
+            )
             Button(UiMessages.string(UiMessageKey.moderationCommunityBansActive, locale: nativeUiLocale)) {
-                Task { await viewModel.loadActiveBans(userId: userId) }
+                Task { await viewModel.loadActiveBans(userId: viewModel.banLookupUserId) }
             }
             banRows(viewModel.activeBans)
             if viewModel.activeBansCursor != nil {
@@ -59,7 +61,9 @@ struct CommunityBanManagementControls: View {
         } message: {
             Text(verbatim: UiMessages.string(
                 UiMessageKey.moderationCommunityBansConfirmLiftAllDescription,
-                parameters: ["userLabel": viewModel.pendingLiftAllUserId ?? ""], locale: nativeUiLocale
+                parameters: ["userLabel": viewModel.pendingLiftAllUserId.map {
+                    UiMessages.string(viewModel.liftAllAccountLabel($0), locale: nativeUiLocale)
+                } ?? ""], locale: nativeUiLocale
             ))
         }
     }
@@ -72,7 +76,12 @@ struct CommunityBanManagementControls: View {
                 } label: {
                     Text(verbatim: ban.id)
                 }
-                Text(verbatim: ban.userId)
+                // Naming the account fills the user ID field, so the ID is never shown as a name.
+                Button {
+                    viewModel.banLookupUserId = ban.userId
+                } label: {
+                    Text(verbatim: UiMessages.string(viewModel.banUserLabel(ban.userId), locale: nativeUiLocale))
+                }
                 if ban.liftedAt == nil {
                     Button(UiMessages.string(.nativeSwiftCommunityActionsLiftBan, locale: nativeUiLocale)) {
                         Task { await viewModel.liftBan(banId: ban.id) }

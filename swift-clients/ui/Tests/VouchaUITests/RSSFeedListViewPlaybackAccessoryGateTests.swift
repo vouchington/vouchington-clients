@@ -133,7 +133,7 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
         XCTAssertNoThrow(try sut.inspect().find(button: "Play video"))
     }
 
-    func testApprovedEmbedDoesNotSuppressDirectVideoPlaybackAccessory() async throws {
+    func testApprovedEmbedReplacesTheAccessoryForEnclosureVideo() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
             feedPageWithApprovedEmbed(mediaType: "video"),
             200
@@ -142,7 +142,7 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
         await viewModel.load()
         let sut = RSSFeedListView(viewModel: viewModel, playbackController: makePlaybackController())
 
-        XCTAssertNoThrow(try sut.inspect().find(ViewType.View<RSSFeedPlaybackAccessoryView>.self))
+        XCTAssertThrowsError(try sut.inspect().find(ViewType.View<RSSFeedPlaybackAccessoryView>.self))
         XCTAssertNoThrow(try sut.inspect().find(button: "Play video"))
     }
 

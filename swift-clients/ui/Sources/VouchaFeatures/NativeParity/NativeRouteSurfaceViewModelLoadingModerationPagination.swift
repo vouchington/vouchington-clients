@@ -43,13 +43,15 @@ extension NativeRouteSurfaceViewModel {
         let response: AdminModlogResponse = try await client.send(.adminModlog(after: after, limit: 25))
         let rows = response.results.compactMap { result -> NativeForwardRow? in
             guard let action = response.moderatorActions[result.id] else { return nil }
-            let actorName = action.actorUserId.flatMap { response.users[$0]?.username } ?? action.actorUserId
+            let actorName = action.actorUserId.map {
+                AccountNamePresentation.label(response.users[$0]?.username, response.users[$0]?.displayAccount?.name)
+            }
             return forwardRow(
                 id: result.id,
                 icon: "clock.arrow.circlepath",
                 title: rawText(action.actionType),
                 detail: .joined([
-                    actorName.map(rawText) ?? appText(.nativeSwiftCommunityRowsSystem),
+                    actorName ?? appText(.nativeSwiftCommunityRowsSystem),
                     (action.reason ?? action.communityId).map(rawText) ?? appText(.nativeSwiftRouteSurfaceGlobal)
                 ])
             )

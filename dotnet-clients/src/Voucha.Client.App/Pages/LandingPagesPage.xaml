@@ -168,66 +168,71 @@
                     <Label Text="{DynamicResource native.swift.landingPages.analytics}" Style="{StaticResource Headline}" />
                     <Label Text="{Binding SelectedPageAnalyticsError}" TextColor="#991B1B" Style="{StaticResource Body}" IsVisible="{Binding HasSelectedPageAnalyticsError}" />
                     <Label AutomationId="landing-pages-analytics-upgrade-required" Text="{DynamicResource native.swift.landingPages.analyticsPaidAccessRequired}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsPaidAccessRequired}" />
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
-                        <VerticalStackLayout Spacing="2">
-                            <Label Text="{DynamicResource native.dotnet.landingPages.visits}" Style="{StaticResource Metadata}" />
-                            <Label Text="{Binding SelectedPageAnalytics.TotalVisits}" Style="{StaticResource Headline}" />
+                    <Label AutomationId="landing-pages-analytics-computing" Text="{DynamicResource shared.landingPageAnalytics.computing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsComputing}" />
+                    <Label AutomationId="landing-pages-analytics-still-computing" Text="{DynamicResource native.landingPages.analyticsStillComputing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsStillComputing}" />
+                    <Button AutomationId="landing-pages-analytics-reload" Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnReloadAnalyticsClicked" IsVisible="{Binding CanReloadAnalytics}" />
+                    <VerticalStackLayout AutomationId="landing-pages-analytics-values" Spacing="10" IsVisible="{Binding ShowsSelectedPageAnalyticsValues}">
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="{DynamicResource native.dotnet.landingPages.visits}" Style="{StaticResource Metadata}" />
+                                <Label Text="{Binding SelectedPageAnalytics.TotalVisits}" Style="{StaticResource Headline}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                <Label Text="{DynamicResource native.dotnet.landingPages.clicks}" Style="{StaticResource Metadata}" />
+                                <Label Text="{Binding SelectedPageAnalytics.TotalClicks}" Style="{StaticResource Headline}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2" Spacing="2">
+                                <Label Text="{DynamicResource native.dotnet.landingPages.visitors}" Style="{StaticResource Metadata}" />
+                                <Label Text="{Binding SelectedPageAnalytics.UniqueVisitors}" Style="{StaticResource Headline}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="3" Spacing="2">
+                                <Label Text="{DynamicResource native.dotnet.landingPages.ctr}" Style="{StaticResource Metadata}" />
+                                <Label Text="{app:UiLocalizedValue Path=SelectedPageAnalytics.Ctr, Format=percent}" Style="{StaticResource Headline}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Label Text="{app:UiLocalizedValue Path=SelectedPageAnalytics.ConversionFunnel.TotalSignups, Format=message:native.dotnet.landingPages.signupCount|number}" Style="{StaticResource Metadata}" />
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{DynamicResource native.dotnet.landingPages.itemClicks}" Style="{StaticResource Metadata}" />
+                            <CollectionView ItemsSource="{Binding SelectedAnalyticsItemClicks}" SelectionMode="None">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="landing:LandingPageItemClickRow">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding LocalizedItemType}" Style="{StaticResource Body}" />
+                                            <Label Text="{Binding ProtocolItemId}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation" />
+                                            <Label Text="{app:UiLocalizedValue Path=ClickCount, Format=message:native.dotnet.landingPages.clickCount|number}" Style="{StaticResource Metadata}" />
+                                        </HorizontalStackLayout>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
                         </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="1" Spacing="2">
-                            <Label Text="{DynamicResource native.dotnet.landingPages.clicks}" Style="{StaticResource Metadata}" />
-                            <Label Text="{Binding SelectedPageAnalytics.TotalClicks}" Style="{StaticResource Headline}" />
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{DynamicResource native.dotnet.landingPages.dailyStats}" Style="{StaticResource Metadata}" />
+                            <CollectionView ItemsSource="{Binding SelectedPageAnalytics.DailyStats}" SelectionMode="None">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="api:LandingPageDailyStats">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding Date}" Style="{StaticResource Body}" />
+                                            <Label Text="{app:UiLocalizedValue Path=Visits, Format=message:native.dotnet.landingPages.visitCount|number}" Style="{StaticResource Metadata}" />
+                                            <Label Text="{app:UiLocalizedValue Path=UniqueVisitors, Format=message:native.dotnet.landingPages.visitorCount|number}" Style="{StaticResource Metadata}" />
+                                            <Label Text="{app:UiLocalizedValue Path=Clicks, Format=message:native.dotnet.landingPages.clickCount|number}" Style="{StaticResource Metadata}" />
+                                        </HorizontalStackLayout>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
                         </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="2" Spacing="2">
-                            <Label Text="{DynamicResource native.dotnet.landingPages.visitors}" Style="{StaticResource Metadata}" />
-                            <Label Text="{Binding SelectedPageAnalytics.UniqueVisitors}" Style="{StaticResource Headline}" />
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{DynamicResource native.dotnet.landingPages.utmSources}" Style="{StaticResource Metadata}" />
+                            <CollectionView ItemsSource="{Binding SelectedPageAnalytics.UtmSources}" SelectionMode="None">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="api:LandingPageUtmSourceStats">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding UtmSource}" Style="{StaticResource Body}" />
+                                            <Label Text="{app:UiLocalizedValue Path=Visits, Format=message:native.dotnet.landingPages.visitCount|number}" Style="{StaticResource Metadata}" />
+                                        </HorizontalStackLayout>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
                         </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="3" Spacing="2">
-                            <Label Text="{DynamicResource native.dotnet.landingPages.ctr}" Style="{StaticResource Metadata}" />
-                            <Label Text="{app:UiLocalizedValue Path=SelectedPageAnalytics.Ctr, Format=percent}" Style="{StaticResource Headline}" />
-                        </VerticalStackLayout>
-                    </Grid>
-                    <Label Text="{app:UiLocalizedValue Path=SelectedPageAnalytics.ConversionFunnel.TotalSignups, Format=message:native.dotnet.landingPages.signupCount|number}" Style="{StaticResource Metadata}" />
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="{DynamicResource native.dotnet.landingPages.itemClicks}" Style="{StaticResource Metadata}" />
-                        <CollectionView ItemsSource="{Binding SelectedAnalyticsItemClicks}" SelectionMode="None">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="landing:LandingPageItemClickRow">
-                                    <HorizontalStackLayout Spacing="8">
-                                        <Label Text="{Binding LocalizedItemType}" Style="{StaticResource Body}" />
-                                        <Label Text="{Binding ProtocolItemId}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation" />
-                                        <Label Text="{app:UiLocalizedValue Path=ClickCount, Format=message:native.dotnet.landingPages.clickCount|number}" Style="{StaticResource Metadata}" />
-                                    </HorizontalStackLayout>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </VerticalStackLayout>
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="{DynamicResource native.dotnet.landingPages.dailyStats}" Style="{StaticResource Metadata}" />
-                        <CollectionView ItemsSource="{Binding SelectedPageAnalytics.DailyStats}" SelectionMode="None">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="api:LandingPageDailyStats">
-                                    <HorizontalStackLayout Spacing="8">
-                                        <Label Text="{Binding Date}" Style="{StaticResource Body}" />
-                                        <Label Text="{app:UiLocalizedValue Path=Visits, Format=message:native.dotnet.landingPages.visitCount|number}" Style="{StaticResource Metadata}" />
-                                        <Label Text="{app:UiLocalizedValue Path=UniqueVisitors, Format=message:native.dotnet.landingPages.visitorCount|number}" Style="{StaticResource Metadata}" />
-                                        <Label Text="{app:UiLocalizedValue Path=Clicks, Format=message:native.dotnet.landingPages.clickCount|number}" Style="{StaticResource Metadata}" />
-                                    </HorizontalStackLayout>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </VerticalStackLayout>
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="{DynamicResource native.dotnet.landingPages.utmSources}" Style="{StaticResource Metadata}" />
-                        <CollectionView ItemsSource="{Binding SelectedPageAnalytics.UtmSources}" SelectionMode="None">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="api:LandingPageUtmSourceStats">
-                                    <HorizontalStackLayout Spacing="8">
-                                        <Label Text="{Binding UtmSource}" Style="{StaticResource Body}" />
-                                        <Label Text="{app:UiLocalizedValue Path=Visits, Format=message:native.dotnet.landingPages.visitCount|number}" Style="{StaticResource Metadata}" />
-                                    </HorizontalStackLayout>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>

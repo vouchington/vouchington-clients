@@ -31,7 +31,7 @@ public sealed class CommunityDetailViewModelCoverageTests
     Assert.False(viewModel.IsArchived);
     Assert.True(viewModel.HasMembers);
     Assert.True(viewModel.HasPosts);
-    Assert.Equal("user-1", viewModel.Members[0].DisplayName);
+    Assert.Equal("Deleted user", viewModel.Members[0].DisplayName);
     Assert.Equal("fallback-title", viewModel.Posts[0].Title);
     Assert.Equal("post", viewModel.Posts[0].ProtocolPostType);
     Assert.Equal(UiMessageKey.NativeDotnetPostsPostTypePost, viewModel.Posts[0].PostTypeText.Key);
@@ -339,7 +339,7 @@ public sealed class CommunityDetailViewModelCoverageTests
     Assert.Equal("pending", viewModel.InviteRows[0].Status);
 
     await viewModel.SelectSectionAsync(CommunityDetailSurfaceSection.Bans, TestContext.Current.CancellationToken);
-    Assert.Equal("banned-user", viewModel.Moderation[0].Title);
+    Assert.Equal("Deleted user", viewModel.Moderation[0].Title);
     Assert.Equal("active", viewModel.BanRows[0].Status);
 
     await viewModel.SelectSectionAsync(CommunityDetailSurfaceSection.Restrictions, TestContext.Current.CancellationToken);

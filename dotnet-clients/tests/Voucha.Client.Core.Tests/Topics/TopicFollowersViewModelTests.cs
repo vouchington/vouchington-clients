@@ -213,6 +213,67 @@ public sealed class TopicFollowersViewModelTests
     Assert.False(model.IsLoading);
   }
 
+  [Fact]
+  public async Task FollowersWithoutAnyNameAreNotShownByAccountId()
+  {
+    var page = Decode("""
+        {"following_topic_followers":{"total":2,"total_is_exact":true,"next_cursor":null,
+          "users":[{"id":"user-1","username":"ada"},{"id":"user-2","username":null}]},
+         "positive_by_following":{"total":0,"users":[]},"negative_by_following":{"total":0,"users":[]}}
+        """);
+    var service = new FollowContextService(Task.FromResult(page));
+    var model = new TopicFollowersViewModel(service, UiLocalization.English);
+
+    await LoadAsync(model);
+
+    Assert.Equal(["ada", "Deleted user"], model.Users.Select(user => user.DisplayName));
+    Assert.EndsWith("/user-2", model.Users[1].TargetPath, StringComparison.Ordinal);
+  }
+
+  [Fact]
+  public async Task AShownDeletedUserNameFollowsALocaleChange()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var page = Page(1, true, ["user-1"], null);
+    var user = page.FollowingTopicFollowers.Users[0] with { Username = null };
+    page = page with { FollowingTopicFollowers = page.FollowingTopicFollowers with { Users = [user] } };
+    var model = new TopicFollowersViewModel(
+        new FollowContextService(Task.FromResult(page)), new UiLocalization(controller));
+    await LoadAsync(model);
+    var shown = model.Users;
+    Assert.Equal("Deleted user", Assert.Single(shown).DisplayName);
+
+    controller.ApplySavedLocale("es");
+    model.OnUiLocaleChanged();
+
+    Assert.Equal("Usuario eliminado", Assert.Single(model.Users).DisplayName);
+    // A new list makes the bound follower buttons read their names again.
+    Assert.NotSame(shown, model.Users);
+  }
+
+  [Fact]
+  public async Task VoteGroupsFollowALanguageChange()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var unnamed = new TopicFollowVoteUsers(1, [new PublicUser("account-1", null)]);
+    var service = new FollowContextService(
+        Task.FromResult(WithVotes(Page(0, isExact: true, [], cursor: null), unnamed, Group(0))));
+    var model = new TopicFollowersViewModel(service, new UiLocalization(controller));
+    await LoadAsync(model);
+    var shown = model.VoteGroups;
+    Assert.Equal("Deleted user", Assert.Single(shown[0].Users).DisplayName);
+
+    controller.ApplySavedLocale("es");
+    model.OnUiLocaleChanged();
+
+    var translated = model.VoteGroups;
+    // A new list makes the bound groups and their buttons read their text again.
+    Assert.NotSame(shown, translated);
+    Assert.Equal("Usuario eliminado", Assert.Single(translated[0].Users).DisplayName);
+    Assert.NotEqual(shown[0].Title, translated[0].Title);
+    Assert.NotEqual(shown[1].EmptyText, translated[1].EmptyText);
+  }
+
   private static Task LoadAsync(TopicFollowersViewModel model) =>
       model.LoadAsync("topic-1", "viewer-1", TestContext.Current.CancellationToken);
 

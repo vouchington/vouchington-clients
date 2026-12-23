@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Moderation;
 using Voucha.Client.Core.Localization;
@@ -219,6 +220,44 @@ public sealed class ModerationViewModelTests
         "/api/v1/admin/moderation-analytics?range=30d",
         "Scope",
         "global");
+  }
+
+  [Theory]
+  [InlineData("""{"admin-1":{"id":"admin-1","username":"admin"}}""", "admin · Spam")]
+  [InlineData("""{"admin-1":{"id":"admin-1","username":null}}""", "Deleted user · Spam")]
+  [InlineData("{}", "Deleted user · Spam")]
+  public async Task AdminModlogNamesTheActor(string users, string expectedDetail)
+  {
+    var page = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.modlog.default"))!;
+    page["users"] = JsonNode.Parse(users);
+    var viewModel = new ModerationViewModel(
+        new ApiModerationService(Client(new RecordingHandler(page.ToJsonString()))));
+    Assert.True(ModerationRoutes.TryResolve("/admin/modlog", out var context));
+    viewModel.SetContext(context);
+
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(expectedDetail, Assert.Single(viewModel.Items).Detail);
+  }
+
+  [Fact]
+  public async Task AdminModlogFallbacksFollowALocaleChange()
+  {
+    var page = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.modlog.default"))!;
+    page["users"] = new JsonObject();
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var viewModel = new ModerationViewModel(
+        new ApiModerationService(Client(new RecordingHandler(page.ToJsonString()))),
+        new UiLocalization(controller),
+        controller);
+    Assert.True(ModerationRoutes.TryResolve("/admin/modlog", out var context));
+    viewModel.SetContext(context);
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("Deleted user · Spam", Assert.Single(viewModel.Items).Detail);
+
+    controller.ApplySavedLocale("es");
+
+    Assert.Equal("Usuario eliminado · Spam", Assert.Single(viewModel.Items).Detail);
   }
 
   private static object[] Case(

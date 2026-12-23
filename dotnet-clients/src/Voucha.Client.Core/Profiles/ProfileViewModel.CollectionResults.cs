@@ -85,6 +85,7 @@ public sealed partial class ProfileViewModel
       user.ProfileImageId,
       following,
       string.Equals(user.Id, currentViewerUserId, StringComparison.Ordinal),
+      localization,
       ProfileImagePlacement: user.ProfileImagePlacement);
 
   private TopicRow ToTopicRow(Topic topic) => new(

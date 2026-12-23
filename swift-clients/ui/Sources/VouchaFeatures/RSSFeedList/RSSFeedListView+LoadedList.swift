@@ -85,7 +85,7 @@ private extension RSSFeedListView {
         guard case .embedOnlyVideo = item.playbackKind else {
             return true
         }
-        return viewModel.embedsByItemId[item.id]?.approvedPlayerWithSource == nil
+        return viewModel.embedsByItemId[item.id]?.approvedPlayback == nil
     }
 
     var admissionErrorMessageKey: UiMessageKey? {

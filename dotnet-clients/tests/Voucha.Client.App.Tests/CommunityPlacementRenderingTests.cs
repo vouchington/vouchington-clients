@@ -170,7 +170,7 @@ public sealed class CommunityPlacementRenderingTests
     Assert.Equal(legacyImageId, JsonNode.Parse(withheld)!["users"]!["user-1"]!["profile_image_id"]!.GetValue<string>());
     await AssertMemberFallback(withheld, "Test User");
 
-    await AssertMemberFallback(MutateMember(_ => { }, removeUser: true), "user-1");
+    await AssertMemberFallback(MutateMember(_ => { }, removeUser: true), "Deleted user");
 
     var anonymous = MutateMember(user =>
     {
@@ -179,7 +179,7 @@ public sealed class CommunityPlacementRenderingTests
       user.Remove("profile_image_placement");
     });
     Assert.Equal(legacyImageId, JsonNode.Parse(anonymous)!["users"]!["user-1"]!["profile_image_id"]!.GetValue<string>());
-    await AssertMemberFallback(anonymous, "user-1");
+    await AssertMemberFallback(anonymous, "Member");
   }
 
   [Fact]

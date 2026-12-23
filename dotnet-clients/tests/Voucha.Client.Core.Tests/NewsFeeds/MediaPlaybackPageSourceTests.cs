@@ -33,7 +33,9 @@ public sealed class MediaPlaybackPageSourceTests
 
     Assert.Contains("x:Name=\"ChapterButtonsLayout\"", xaml, StringComparison.Ordinal);
     Assert.Contains("FetchPodcastPlaybackPositionAsync(item.Id)", playback, StringComparison.Ordinal);
-    Assert.Contains("UpdatePodcastPlaybackPositionAsync(item.Id, positionSeconds, completed)", persistence, StringComparison.Ordinal);
+    Assert.Contains("private readonly PodcastPlaybackSession playbackSession = new();", persistence, StringComparison.Ordinal);
+    Assert.Matches(@"var positionSeconds = Player\.Position\.TotalSeconds;\s+var report = playbackSession\.NextReport\(\);", persistence);
+    Assert.Contains("item.Id, report.PlaybackSessionId, report.Sequence, positionSeconds, completed", persistence, StringComparison.Ordinal);
     Assert.Contains("FetchPodcastEpisodeChaptersAsync(item.Id)", chapters, StringComparison.Ordinal);
     Assert.Contains("await ApplyUserSeekAsync(chapter.StartSeconds);", chapters, StringComparison.Ordinal);
     Assert.Contains("Player.Speed = speed;", speed, StringComparison.Ordinal);

@@ -117,11 +117,13 @@ extension NativeRouteSurfaceViewModel {
                         return (index, NativeRouteDestinationRow(
                             icon: "chart.bar.xaxis",
                             title: .userContent(analytics.landingPage.title),
-                            detail: .joined([
-                                .count(analytics.analytics.totalVisits, item: "visit"),
-                                .count(analytics.analytics.totalClicks, item: "click"),
-                                .count(analytics.analytics.conversionFunnel.totalSignups, item: "signup")
-                            ])
+                            detail: analytics.analytics.isPending
+                                ? .message(.nativeLandingPagesAnalyticsStillComputing)
+                                : .joined([
+                                    .count(analytics.analytics.totalVisits, item: "visit"),
+                                    .count(analytics.analytics.totalClicks, item: "click"),
+                                    .count(analytics.analytics.conversionFunnel.totalSignups, item: "signup")
+                                ])
                         ))
                     }
                 }

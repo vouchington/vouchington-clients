@@ -30,6 +30,7 @@ extension CommunityDetailViewModel {
             }
             let response: CommunityBansResponse = try await client.send(endpoint)
             guard revision == banRequestRevision else { return }
+            banUsers.merge(response.users) { _, latest in latest }
             let page = response.results.compactMap { response.communityBans[$0.id] }
             var rows = more ? (isActive ? activeBans : banHistory) : []
             var ids = Set(rows.map(\.id))
@@ -61,6 +62,16 @@ extension CommunityDetailViewModel {
         } catch {
             banError = UiMessage(UiMessageKey.moderationCommunityBansDetailLoadFailed)
         }
+    }
+
+    func banUserLabel(_ userId: String) -> UiVerbatimText {
+        let user = banUsers[userId]
+        return AccountNamePresentation.label(user?.displayAccount?.name, user?.username)
+    }
+
+    /// Lift-all acts on the account, so its confirmation names the account ID.
+    func liftAllAccountLabel(_ userId: String) -> UiVerbatimText {
+        .joined([banUserLabel(userId), .verbatim(userId)])
     }
 
     func requestLiftAllBans(userId: String) {

@@ -21,6 +21,7 @@ public sealed partial class ProfileViewModel
     BuildScopeTabs();
     HistoryItems = HistoryItems.Select(row => row with { }).ToArray();
     TopicItems = TopicItems.Select(row => row.WithLocalization(localization)).ToArray();
+    FriendItems = FriendItems.Select(row => row with { Localization = localization }).ToArray();
     SourceItems = SourceItems.Select(row => row with { Localization = localization }).ToArray();
     CommunityItems = CommunityItems.Select(row => row with { Localization = localization }).ToArray();
     ReferralLinkItems = ReferralLinkItems.Select(row => row with { Localization = localization }).ToArray();

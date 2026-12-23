@@ -85,35 +85,12 @@ public struct UrlEmbed: Codable, Sendable {
         return Self.trimmedNonEmpty(host)
     }
 
-    public var playableProviderURL: URL? {
-        guard let playerUrl, let url = URL(string: playerUrl), Self.isAllowedProviderURL(url) else { return nil }
-        return url
-    }
-
     public var validatedSourceURL: URL? {
         guard let sourceUrl,
               let url = URL(string: sourceUrl),
               Self.isAllowedSourceURL(url)
         else { return nil }
         return url
-    }
-
-    public var approvedPlayerWithSource: (playerURL: URL, sourceURL: URL)? {
-        guard let playerURL = playableProviderURL, let sourceURL = validatedSourceURL else { return nil }
-        return (playerURL, sourceURL)
-    }
-
-    public static func isAllowedProviderURL(_ url: URL) -> Bool {
-        guard rawAuthority(of: url) == "www.youtube-nocookie.com" || rawAuthority(of: url) == "player.vimeo.com",
-              url.scheme == "https",
-              url.user == nil, url.password == nil, url.port == nil,
-              let host = url.host
-        else { return false }
-        switch host {
-        case "www.youtube-nocookie.com": return url.path.hasPrefix("/embed/")
-        case "player.vimeo.com": return url.path.hasPrefix("/video/")
-        default: return false
-        }
     }
 
     public static func isAllowedSourceURL(_ url: URL) -> Bool {
@@ -142,7 +119,7 @@ public struct UrlEmbed: Codable, Sendable {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private static func rawAuthority(of url: URL) -> String? {
+    static func rawAuthority(of url: URL) -> String? {
         guard let schemeRange = url.absoluteString.range(of: "://"),
               url.absoluteString[..<schemeRange.lowerBound] == "https"
         else { return nil }

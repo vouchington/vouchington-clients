@@ -102,11 +102,13 @@ public static partial class VouchaApiEndpoints
 
   public static ApiRequest UpdatePodcastPlaybackPosition(
       string rssFeedItemId,
+      Guid playbackSessionId,
+      long sequence,
       double positionSeconds,
       bool completed) =>
       new(HttpMethod.Put, $"/api/v1/podcast-episodes/{Path(rssFeedItemId)}/playback-position")
       {
-        Body = new UpdatePodcastPlaybackPositionBody(positionSeconds, completed),
+        Body = new UpdatePodcastPlaybackPositionBody(playbackSessionId, sequence, positionSeconds, completed),
       };
 
   public static ApiRequest PodcastPlaybackPosition(string rssFeedItemId) =>

@@ -416,6 +416,24 @@ final class PodcastPlaybackControllerTests: XCTestCase {
         )
     }
 
+    func testEmbeddedPlaybackPausesOnlyAPlayingEpisode() async throws {
+        let client = makeClient()
+        let sessionManager = try await makeSignedInSessionManager()
+        let controller = PodcastPlaybackController(client: client, sessionManager: sessionManager)
+
+        await controller.start(makeAudioItem())
+        controller.pauseForEmbeddedPlayback()
+        XCTAssertFalse(controller.isPlaying)
+        await controller.drainPersistenceOperations()
+
+        CannedFeedURLProtocol.resetCapturedRequests()
+        controller.pauseForEmbeddedPlayback()
+        await controller.drainPersistenceOperations()
+
+        // A paused or finished episode keeps its saved position and completion.
+        XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("PUT"))
+    }
+
     func testCompletedPlaybackPositionRequiresKnownDuration() async throws {
         let client = makeClient()
         let sessionManager = try await makeSignedInSessionManager()

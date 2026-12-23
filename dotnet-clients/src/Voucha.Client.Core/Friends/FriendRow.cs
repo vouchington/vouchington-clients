@@ -17,7 +17,8 @@ public sealed record FriendRow(
 {
   public bool CanToggleFollow => !IsSelf;
 
-  public string PrimaryLabel => TrimmedText.NonEmpty(DisplayName) ?? TrimmedText.NonEmpty(Title) ?? TrimmedText.NonEmpty(Username) ?? TrimmedText.NonEmpty(Id) ?? string.Empty;
+  public string PrimaryLabel => (Localization ?? UiLocalization.English).Resolve(AccountNames.Label(
+      TrimmedText.NonEmpty(DisplayName), TrimmedText.NonEmpty(Title), TrimmedText.NonEmpty(Username)));
 
   public string SecondaryLabel => UiUserHandle.FromUsername(Username).Value;
 

@@ -18,10 +18,17 @@ public sealed partial class VouchaApiClient
 
   public Task UpdatePodcastPlaybackPositionAsync(
       string rssFeedItemId,
+      Guid playbackSessionId,
+      long sequence,
       double positionSeconds,
       bool completed,
       CancellationToken cancellationToken = default) =>
       SendAsync(
-          VouchaApiEndpoints.UpdatePodcastPlaybackPosition(rssFeedItemId, positionSeconds, completed),
+          VouchaApiEndpoints.UpdatePodcastPlaybackPosition(
+              rssFeedItemId,
+              playbackSessionId,
+              sequence,
+              positionSeconds,
+              completed),
           cancellationToken);
 }

@@ -16,13 +16,14 @@ public sealed class CatalystGuiAuditStore
     this.path = path;
     report = new JsonObject
     {
-      ["schemaVersion"] = 4,
+      ["schemaVersion"] = 5,
       ["controls"] = null,
       ["notificationRouteActive"] = false,
       ["initialPreferences"] = initialPreferences.DeepClone(),
       ["patches"] = new JsonArray(),
       ["activations"] = new JsonArray(),
       ["accessibilityDispatches"] = new JsonArray(),
+      ["pickerEvents"] = new JsonArray(),
     };
     Write();
   }
@@ -119,6 +120,28 @@ public sealed class CatalystGuiAuditStore
       entry["activationId"] = activationId;
       report["accessibilityDispatches"]!.AsArray().Add(entry);
       Write();
+    }
+  }
+
+  // Separates a lost picker gesture from a commit that sent no PATCH.
+  public void PickerEvent(string field, string kind, string? value)
+  {
+    ArgumentNullException.ThrowIfNull(field);
+    ArgumentNullException.ThrowIfNull(kind);
+    lock (gate)
+    {
+      var events = report["pickerEvents"]!.AsArray();
+      events.Add(new JsonObject { ["field"] = field, ["kind"] = kind, ["value"] = value });
+      var written = false;
+      try
+      {
+        Write();
+        written = true;
+      }
+      finally
+      {
+        if (!written) events.RemoveAt(events.Count - 1);
+      }
     }
   }
 

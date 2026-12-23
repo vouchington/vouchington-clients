@@ -22,6 +22,18 @@ public partial class LandingPageAnalyticsPage : ContentPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
-    await PageLoadGuard.RunAsync(() => viewModel.LoadAsync(username, slug)).ConfigureAwait(true);
+    viewModel.ResumeAnalyticsPolling();
+    await PageLoadGuard.RunAsync(LoadAsync).ConfigureAwait(true);
   }
+
+  protected override void OnDisappearing()
+  {
+    viewModel.StopAnalyticsPolling();
+    base.OnDisappearing();
+  }
+
+  private async void OnReloadAnalyticsClicked(object? sender, EventArgs e) =>
+      await PageLoadGuard.RunAsync(LoadAsync).ConfigureAwait(true);
+
+  private Task LoadAsync() => viewModel.LoadAsync(username, slug);
 }

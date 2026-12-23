@@ -53,12 +53,17 @@ public sealed partial class TopicFollowersViewModel
       ? UiMessageKey.NativeCommonRetry
       : UiMessageKey.ExtractedTopicsTopicFollowerSectionKeepLooking);
 
-  public void OnUiLocaleChanged() => NotifyChanged();
+  public void OnUiLocaleChanged()
+  {
+    // Bound buttons keep their text while the list is the same instance.
+    Users = Users.ToArray();
+    NotifyChanged();
+  }
 
   private TopicFollowVoteGroup VoteGroup(TopicFollowVoteUsers group, UiMessageKey title, UiMessageKey empty) => new(
       localization.Localize(title),
       localization.FormatNumber(group.Total),
-      group.Users.Select(TopicFollowerRow.From).ToList(),
+      group.Users.Select(user => TopicFollowerRow.From(user, localization)).ToList(),
       localization.Localize(empty),
       Overflow(group.Total, group.Users.Count));
 
