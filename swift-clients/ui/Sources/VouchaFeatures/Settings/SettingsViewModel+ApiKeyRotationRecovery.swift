@@ -40,8 +40,9 @@ extension SettingsViewModel {
     }
 
     func recoverApiKeysAfterCreationFailure(
-        _ error: Error, resultUnknown: Bool, context: ApiKeyRotationContext, client: APIClient
+        _ error: Error, sent: Bool, context: ApiKeyRotationContext, client: APIClient
     ) async {
+        let resultUnknown = sent && VouchaError.leavesResultUnknown(error)
         guard context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return }
         if isUnauthorized(error) {
             failCurrentApiKeyCredentialAsUnauthorized(ifGenerationMatches: context.invalidationGeneration)
@@ -58,8 +59,9 @@ extension SettingsViewModel {
     }
 
     func recoverApiKeysAfterRotationFailure(
-        _ error: Error, resultUnknown: Bool, context: ApiKeyRotationContext
+        _ error: Error, sent: Bool, context: ApiKeyRotationContext
     ) async {
+        let resultUnknown = sent && VouchaError.leavesResultUnknown(error)
         if isUnauthorized(error) {
             guard context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration
             else { return }

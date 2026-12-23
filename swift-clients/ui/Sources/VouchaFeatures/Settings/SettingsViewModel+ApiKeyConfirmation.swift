@@ -28,6 +28,10 @@ public extension SettingsViewModel {
         var ownedLoading: Int?
         // A failure before the request is sent changes nothing on the server.
         var sent = false
+        let context = ApiKeyRotationContext(
+            ownerId: ownerId, loadGeneration: settingsLoadGeneration,
+            invalidationGeneration: invalidationGeneration, secretOperationGeneration: secretOperationGeneration
+        )
         do {
             let response = try await sendWithFreshApiKeyProof(
                 client: client,
@@ -46,24 +50,9 @@ public extension SettingsViewModel {
                 }
             )
             guard let response else { return }
-            handleApiKeyCreationSuccess(
-                response,
-                ownerId: ownerId,
-                invalidationGeneration: invalidationGeneration,
-                secretOperationGeneration: secretOperationGeneration
-            )
+            handleApiKeyCreationSuccess(response, context: context)
         } catch {
-            await recoverApiKeysAfterCreationFailure(
-                error,
-                resultUnknown: sent && VouchaError.leavesResultUnknown(error),
-                context: ApiKeyRotationContext(
-                    ownerId: ownerId,
-                    loadGeneration: settingsLoadGeneration,
-                    invalidationGeneration: invalidationGeneration,
-                    secretOperationGeneration: secretOperationGeneration
-                ),
-                client: client
-            )
+            await recoverApiKeysAfterCreationFailure(error, sent: sent, context: context, client: client)
         }
     }
 
@@ -106,12 +95,8 @@ public extension SettingsViewModel {
                 },
                 onRefused: { sent = false }
             )
-            guard let response, publishOrHoldApiKeyRotationSecret(
-                response.rawKey,
-                ownerId: context.ownerId,
-                invalidationGeneration: context.invalidationGeneration,
-                secretOperationGeneration: context.secretOperationGeneration
-            ) else { return }
+            guard let response, publishOrHoldApiKeyRotationSecret(response.rawKey, context: context)
+            else { return }
             statusMessage = .message(.nativeApiKeysRotated)
             await refreshApiKeysAfterRotation(
                 response,
@@ -120,9 +105,7 @@ public extension SettingsViewModel {
                 client: client
             )
         } catch {
-            await recoverApiKeysAfterRotationFailure(
-                error, resultUnknown: sent && VouchaError.leavesResultUnknown(error), context: context
-            )
+            await recoverApiKeysAfterRotationFailure(error, sent: sent, context: context)
         }
     }
 }

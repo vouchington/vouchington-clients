@@ -78,13 +78,10 @@ extension SettingsViewModel {
         apiKeySecretOperationInFlight = true
     }
 
-    func publishOrHoldApiKeyRotationSecret(
-        _ rawKey: String,
-        ownerId: String,
-        invalidationGeneration: Int,
-        secretOperationGeneration: Int
-    ) -> Bool {
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
+    func publishOrHoldApiKeyRotationSecret(_ rawKey: String, context: ApiKeyRotationContext) -> Bool {
+        let ownerId = context.ownerId
+        let secretOperationGeneration = context.secretOperationGeneration
+        guard context.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
               secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return false }
         guard let currentOwnerId = identity?.id else {
             apiKeyRotationOwnerState.pendingSecret = PendingApiKeySecret(
@@ -156,13 +153,10 @@ extension SettingsViewModel {
         statusMessage = .message(.nativeSwiftSettingsApiKeyCreated)
     }
 
-    func handleApiKeyCreationSuccess(
-        _ response: SettingsApiKeyResponse,
-        ownerId: String,
-        invalidationGeneration: Int,
-        secretOperationGeneration: Int
-    ) {
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
+    func handleApiKeyCreationSuccess(_ response: SettingsApiKeyResponse, context: ApiKeyRotationContext) {
+        let ownerId = context.ownerId
+        let secretOperationGeneration = context.secretOperationGeneration
+        guard context.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
               secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return }
         guard identity?.id == ownerId else {
             if identity == nil, apiKeyRotationOwnerState.lastConfirmedOwnerId == ownerId {
