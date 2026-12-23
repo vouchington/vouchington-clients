@@ -47,6 +47,11 @@ public extension Endpoint {
         )
     }
 
+    /// Allows or removes the household owner's access to the caller's own financial profile.
+    static func householdFinancialAccess(householdId: String, granted: Bool) -> Endpoint {
+        Endpoint(granted ? .PUT : .DELETE, path: "/api/v1/households/\(pathSegment(householdId))/financial-access")
+    }
+
     static func deleteHouseholdMembership(householdId: String, membershipId: String) -> Endpoint {
         Endpoint(
             .DELETE,

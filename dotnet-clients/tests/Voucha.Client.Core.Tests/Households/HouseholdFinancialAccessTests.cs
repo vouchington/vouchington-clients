@@ -1,0 +1,222 @@
+using System.Net;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Households;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Support;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Households;
+
+public sealed class HouseholdFinancialAccessTests
+{
+  [Fact]
+  public async Task AllowingAndRemovingShowTheConfirmedState()
+  {
+    var context = await CreateContextAsync(false);
+
+    await context.ChangeAsync(true);
+    Assert.True(context.Granted("first"));
+    Assert.Equal(Text(UiMessageKey.SettingsHouseholdFinancialAccessAllowedToast),
+        context.Section.LocalizedFinancialAccessSuccess);
+    Assert.False(context.Section.HasFinancialAccessFailure);
+
+    await context.ChangeAsync(false);
+    Assert.False(context.Granted("first"));
+    Assert.Equal(Text(UiMessageKey.SettingsHouseholdFinancialAccessRemovedToast),
+        context.Section.LocalizedFinancialAccessSuccess);
+    Assert.Equal([("first", true), ("first", false)], context.Service.FinancialAccessCalls);
+  }
+
+  [Fact]
+  public async Task AChangeAppliesToEveryHouseholdOfTheSameOwnerOnly()
+  {
+    var context = await CreateContextAsync(false);
+
+    await context.ChangeAsync(true);
+
+    Assert.True(context.Granted("second"));
+    Assert.False(context.Granted("unrelated"));
+    Assert.False(context.SectionFor("second").HasFinancialAccessSuccess);
+  }
+
+  [Fact]
+  public async Task ARefusedChangeKeepsTheStateAndShowsTheServerReason()
+  {
+    var context = await CreateContextAsync(false);
+    context.Service.FinancialAccessResult = () => Task.FromException(new VouchaApiException(
+        HttpStatusCode.Forbidden, """{"message":"Account suspended"}"""));
+    var reads = context.Service.MembershipCalls.Count;
+
+    await context.ChangeAsync(true);
+
+    Assert.False(context.Granted("first"));
+    Assert.False(context.Granted("second"));
+    Assert.Equal(reads, context.Service.MembershipCalls.Count);
+    Assert.Equal(Text(UiMessageKey.SettingsHouseholdFinancialAccessUpdateFailed),
+        context.Section.LocalizedFinancialAccessFailure);
+    Assert.Equal("Account suspended", context.Section.ExternalContentFinancialAccessError);
+    Assert.True(context.Member.CanChangeFinancialAccess);
+  }
+
+  [Theory]
+  [InlineData(true, true)]
+  [InlineData(false, false)]
+  public async Task AnUnknownResultIsReadAgain(bool serverApplied, bool succeeded)
+  {
+    var context = await CreateContextAsync(false);
+    context.Service.FinancialAccessResult = () =>
+    {
+      context.SetServerState(serverApplied);
+      return Task.FromException(new HttpRequestException("connection lost"));
+    };
+
+    await context.ChangeAsync(true);
+
+    Assert.Equal(serverApplied, context.Granted("first"));
+    Assert.Equal(serverApplied, context.Granted("second"));
+    Assert.Equal(succeeded, context.Section.HasFinancialAccessSuccess);
+    Assert.Equal(!succeeded, context.Section.HasFinancialAccessFailure);
+    Assert.False(context.Section.HasFinancialAccessError);
+  }
+
+  [Fact]
+  public async Task NoStateIsShownWhenTheStateCannotBeReadAgain()
+  {
+    var context = await CreateContextAsync(false);
+    context.Service.FinancialAccessResult = () =>
+    {
+      foreach (var id in new[] { "first", "second" })
+        context.Service.MembershipResults[id].Enqueue(
+            () => Task.FromException<HouseholdMembershipsResponse>(new HttpRequestException("offline")));
+      return Task.FromException(new TaskCanceledException());
+    };
+
+    await context.ChangeAsync(true);
+
+    Assert.Empty(context.Section.Members);
+    Assert.Empty(context.SectionFor("second").Members);
+    Assert.True(context.Section.HasError);
+    Assert.True(context.Section.HasFinancialAccessFailure);
+  }
+
+  [Fact]
+  public async Task NullShowsNothingAndSendsNothing()
+  {
+    var context = await CreateContextAsync(null);
+
+    Assert.False(context.Member.ShowsFinancialAccess);
+    Assert.False(context.Member.ShowsFinancialAccessControl);
+    Assert.Empty(context.Member.LocalizedFinancialAccessStatus);
+    await context.ChangeAsync(true);
+    Assert.Empty(context.Service.FinancialAccessCalls);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void TheOwnerSeesTheStateWithoutAControl(bool granted)
+  {
+    var row = HouseholdMemberRow.FromMembership(Membership("owned", granted), canRemove: true);
+
+    Assert.True(row.ShowsFinancialAccess);
+    Assert.False(row.ShowsFinancialAccessControl);
+    Assert.Equal(Text(granted
+        ? UiMessageKey.SettingsHouseholdFinancialAccessMemberAllowed
+        : UiMessageKey.SettingsHouseholdFinancialAccessMemberNotAllowed), row.LocalizedFinancialAccessStatus);
+  }
+
+  [Fact]
+  public async Task ASecondChangeWaitsAndAPageRequestedBeforeTheAnswerIsReadAgain()
+  {
+    var context = await CreateContextAsync(false);
+    var answer = new TaskCompletionSource();
+    context.Service.FinancialAccessResult = () => answer.Task;
+    var second = context.SectionFor("second");
+
+    var change = context.ChangeAsync(true);
+    Assert.False(context.Member.CanChangeFinancialAccess);
+    Assert.False(second.Members.Single().CanChangeFinancialAccess);
+    await context.ViewModel.SetFinancialAccessAsync(second, second.Members.Single(), true,
+        TestContext.Current.CancellationToken);
+    Assert.Single(context.Service.FinancialAccessCalls);
+
+    second.ForgetMembers();
+    context.SetServerState(true);
+    answer.SetResult();
+    await change;
+
+    Assert.True(context.Granted("second"));
+    Assert.True(second.Members.Single().CanChangeFinancialAccess);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task AnAnswerAfterAnAccountSwitchIsNotApplied(bool succeeds)
+  {
+    var context = await CreateContextAsync(false);
+    var answer = new TaskCompletionSource();
+    context.Service.FinancialAccessResult = () => answer.Task;
+    var reads = context.Service.MembershipCalls.Count;
+
+    var change = context.ChangeAsync(true);
+    context.Session.Change("next", 2);
+    if (succeeds) answer.SetResult();
+    else answer.SetException(new HttpRequestException("connection lost"));
+    await change;
+
+    Assert.False(context.Granted("first"));
+    Assert.False(context.Section.HasFinancialAccessSuccess);
+    Assert.False(context.Section.HasFinancialAccessFailure);
+    Assert.Equal(reads, context.Service.MembershipCalls.Count);
+
+    await context.ChangeAsync(true);
+    Assert.Single(context.Service.FinancialAccessCalls);
+  }
+
+  private static string Text(UiMessageKey key) => UiLocalization.English.Localize(key);
+
+  private static HouseholdMembership Membership(string householdId, bool? granted) =>
+      FakeHouseholdService.Membership($"member-{householdId}", householdId) with { FinancialAccessGranted = granted };
+
+  private static async Task<Context> CreateContextAsync(bool? granted)
+  {
+    var service = new FakeHouseholdService();
+    service.HouseholdResults.Enqueue(() => Task.FromResult(FakeHouseholdService.Page(
+        FakeHouseholdService.Household("first", "owner"),
+        FakeHouseholdService.Household("second", "owner"),
+        FakeHouseholdService.Household("unrelated", "someone-else"))));
+    var session = new DeletionSessionStore();
+    session.Change("me", 1);
+    var context = new Context(service, new HouseholdViewModel(service, "me", sessionStore: session), session);
+    context.SetServerState(granted);
+    service.MembershipResults["unrelated"] = new([
+      () => Task.FromResult(FakeHouseholdService.Members(Membership("unrelated", granted))),
+    ]);
+    await context.ViewModel.LoadAsync(TestContext.Current.CancellationToken);
+    return context;
+  }
+
+  private sealed record Context(FakeHouseholdService Service, HouseholdViewModel ViewModel, DeletionSessionStore Session)
+  {
+    private bool? serverState;
+
+    public HouseholdSection Section => SectionFor("first");
+    public HouseholdMemberRow Member => Section.Members.Single();
+    public HouseholdSection SectionFor(string id) => ViewModel.Sections.Single(section => section.Id == id);
+    public bool? Granted(string id) => SectionFor(id).Members.Single().Membership.FinancialAccessGranted;
+
+    public Task ChangeAsync(bool granted) =>
+        ViewModel.SetFinancialAccessAsync(Section, Member, granted, TestContext.Current.CancellationToken);
+
+    /// <summary>What the next membership reads of the shared owner's households return.</summary>
+    public void SetServerState(bool? granted)
+    {
+      serverState = granted;
+      foreach (var id in new[] { "first", "second" })
+        Service.MembershipResults[id] = new([
+          () => Task.FromResult(FakeHouseholdService.Members(Membership(id, serverState))),
+        ]);
+    }
+  }
+}
