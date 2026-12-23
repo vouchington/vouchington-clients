@@ -5,37 +5,100 @@ import test from 'node:test'
 
 const root = new URL('..', import.meta.url).pathname
 
-function workflowFiles(dir) {
+function yamlFiles(dir) {
   return readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && /\.ya?ml$/u.test(entry.name))
     .map(entry => join(entry.parentPath, entry.name).slice(root.length))
 }
 
 // Every workflow and composite action, so a new file is covered without being listed here.
-const files = [...workflowFiles('.github/workflows'), ...workflowFiles('.github/actions')]
+const files = [...yamlFiles('.github/workflows'), ...yamlFiles('.github/actions')]
 
-function stepContaining(lines, index) {
-  let start = index
-  while (start > 0 && !/^\s*- /u.test(lines[start])) start -= 1
-  return lines.slice(start, index + 1).join('\n')
+// Each step of a file as text, without comment lines, so a commented-out key never counts.
+function steps(file) {
+  const lines = readFileSync(join(root, file), 'utf8')
+    .split('\n')
+    .filter(line => !/^\s*#/u.test(line))
+  const found = []
+  lines.forEach((line, index) => {
+    const start = /^(\s*)- /u.exec(line)
+    if (!start) return
+    const indent = start[1].length
+    let end = index + 1
+    while (end < lines.length) {
+      const next = /^(\s*)\S/u.exec(lines[end])
+      if (next && next[1].length <= indent) break
+      end += 1
+    }
+    found.push({ file, line: index + 1, text: lines.slice(index, end).join('\n') })
+  })
+  return found
 }
 
+const allSteps = files.flatMap(steps)
+const usesAction = (step, action) =>
+  new RegExp(`\\buses:\\s*["']?actions/${action}@`, 'u').test(step.text)
+const where = step => `${step.file}:${step.line}`
+const condition = step => /\n\s*if:\s*(.*)/u.exec(step.text)?.[1] ?? ''
+
 test('no workflow uses the combined cache step, which also saves on pull-request refs', () => {
-  const offenders = files.filter(file =>
-    /uses: actions\/cache@/u.test(readFileSync(join(root, file), 'utf8')),
-  )
-  assert.deepEqual(offenders, [])
+  assert.deepEqual(allSteps.filter(step => usesAction(step, 'cache')).map(where), [])
 })
 
 test('every cache restore is a miss on failure, never a job failure', () => {
-  const offenders = []
-  for (const file of files) {
-    const lines = readFileSync(join(root, file), 'utf8').split('\n')
-    lines.forEach((line, index) => {
-      if (!/uses: actions\/cache\/restore@/u.test(line)) return
-      if (!/continue-on-error: true/u.test(stepContaining(lines, index)))
-        offenders.push(`${file}:${index + 1}`)
+  const offenders = allSteps
+    .filter(step => usesAction(step, 'cache/restore'))
+    .filter(step => !/\n\s*continue-on-error:\s*true\b/u.test(step.text))
+  assert.deepEqual(offenders.map(where), [])
+})
+
+test('every cache save runs only from main', () => {
+  const mainOnly = text => text.includes("github.ref == 'refs/heads/main'")
+  const offenders = allSteps
+    .filter(step => usesAction(step, 'cache/save'))
+    .filter(step => {
+      const gate = condition(step)
+      if (mainOnly(gate)) return false
+      // A composite's save-cache input: each caller must pass a main-only expression or false.
+      if (gate.includes('inputs.save-cache')) return false
+      // A save gated on an earlier step's output: that step must itself run only from main.
+      const id = /steps\.([\w-]+)\.outputs\.save\b/u.exec(gate)?.[1]
+      const gating = id && allSteps.find(s => s.file === step.file && s.text.includes(`id: ${id}`))
+      return !(gating && mainOnly(condition(gating)))
     })
+  assert.deepEqual(offenders.map(where), [])
+
+  // Composites whose save depends only on the input leave the main-only check to each caller.
+  const inputGated = allSteps
+    .filter(step => usesAction(step, 'cache/save'))
+    .filter(step => condition(step).includes('inputs.save-cache') && !mainOnly(condition(step)))
+    .map(step => step.file.split('/').at(-2))
+  const callers = allSteps.flatMap(step => {
+    const action = /uses:\s*\.\/\.github\/actions\/([\w-]+)/u.exec(step.text)?.[1]
+    const value = /\n\s*save-cache:\s*(.*)/u.exec(step.text)?.[1]
+    return inputGated.includes(action) && value !== undefined ? [{ step, value }] : []
+  })
+  const unsafe = callers.filter(({ value }) => !/^'?false'?$/u.test(value) && !mainOnly(value))
+  assert.deepEqual(
+    unsafe.map(({ step }) => where(step)),
+    [],
+  )
+})
+
+test('callers of one platform share a Swift package clones path, so they share one cache entry', () => {
+  // actions/cache versions an entry by its path: two paths for one key are two entries.
+  const byPlatform = new Map()
+  for (const step of allSteps.filter(s => s.text.includes('actions/resolve-swift-packages'))) {
+    const platform = /\n\s*platform:\s*(\S+)/u.exec(step.text)?.[1]
+    const clones = /\n\s*clones-dir:\s*(.+)/u.exec(step.text)?.[1]?.trim()
+    assert.ok(platform && clones, `${where(step)} passes platform and clones-dir`)
+    byPlatform.set(platform, [...(byPlatform.get(platform) ?? []), clones])
   }
-  assert.deepEqual(offenders, [])
+  for (const [platform, paths] of byPlatform) {
+    assert.equal(
+      new Set(paths).size,
+      1,
+      `${platform} callers use ${[...new Set(paths)].join(', ')}`,
+    )
+  }
 })

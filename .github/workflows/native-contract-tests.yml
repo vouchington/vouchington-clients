@@ -134,8 +134,7 @@ jobs:
           test "$(git -C "$VOUCHINGTON_ROOT" rev-parse HEAD)" = "$PINNED_COMMIT"
           printf 'candidate_revision_sha=%s\n' "$(git -C "$CANDIDATE_ROOT" rev-parse HEAD)" >>"$GITHUB_OUTPUT"
           printf 'vouchington_sha=%s\n' "$PINNED_COMMIT" >>"$GITHUB_OUTPUT"
-      # No restore-keys: a fallback store carries every older lockfile's packages forward, and
-      # main saved it back on each lockfile change until the entry outgrew the 1 GB cache cap.
+      # No restore-keys: a fallback store carries older lockfiles' packages into each save.
       - name: Restore Vouchington pnpm store
         id: vouchington-pnpm-store
         timeout-minutes: 3

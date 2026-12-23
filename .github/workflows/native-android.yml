@@ -121,6 +121,7 @@ jobs:
       - name: Restore Gradle user home
         id: android-gradle-cache
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/voucha/gradle
@@ -128,6 +129,7 @@ jobs:
       - name: Restore Gradle task-output cache
         id: android-task-cache
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.android-task-cache-path.outputs.path }}
@@ -514,8 +516,7 @@ jobs:
         run: |
           export VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR="$HOME/.cache/voucha/swift-android/downloads"
           bash swift-clients/tooling/build-android-core.sh --fetch
-      # Only main saves: an entry saved from a pull request is scoped to that ref, nobody reuses it,
-      # and each one (about 1 GB) evicted main's caches from the shared 10 GB budget.
+      # Only main saves: a pull-request entry cannot be reused and still uses the shared budget.
       - name: Save checksummed Swift Android archives from main
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.android-core-archives.outputs.cache-hit != 'true' }}
         continue-on-error: true

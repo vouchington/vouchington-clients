@@ -62,6 +62,7 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -197,6 +198,7 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -300,6 +302,7 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -313,6 +316,7 @@ jobs:
       - name: Restore Appium Mac2
         id: catalyst-appium-cache
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/catalyst-appium
@@ -530,6 +534,7 @@ jobs:
       - name: Restore NuGet packages
         id: windows-image-preview-nuget-cache
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -591,6 +596,7 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Restore NuGet packages
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -677,6 +683,7 @@ jobs:
       - name: Restore NuGet packages
         id: windows-language-model-surface-nuget-cache
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |

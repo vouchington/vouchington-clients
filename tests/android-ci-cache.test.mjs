@@ -69,7 +69,7 @@ test('Android caches restore on all runs and save only completed trusted main ph
   )
   assert.match(
     app,
-    /id: android-gradle-cache\n\s+continue-on-error: true\n\s+uses: actions\/cache\/restore@[0-9a-f]{40}/u,
+    /id: android-gradle-cache\n\s+continue-on-error: true\n(?:\s+timeout-minutes: \d+\n)?\s+uses: actions\/cache\/restore@[0-9a-f]{40}/u,
   )
   assert.match(
     app,
@@ -89,7 +89,7 @@ test('Android caches restore on all runs and save only completed trusted main ph
     assert.match(job, /select-gradle-task-cache\.mjs/u)
     assert.match(
       job,
-      /name: Restore Gradle task-output cache\n\s+id: android-task-cache\n\s+continue-on-error: true\n\s+uses: actions\/cache\/restore@[0-9a-f]{40}/u,
+      /name: Restore Gradle task-output cache\n\s+id: android-task-cache\n\s+continue-on-error: true\n(?:\s+timeout-minutes: \d+\n)?\s+uses: actions\/cache\/restore@[0-9a-f]{40}/u,
     )
     assert.match(
       job,
@@ -151,11 +151,11 @@ test('Android caches restore on all runs and save only completed trusted main ph
   assert.doesNotMatch(coreJob, /uses: actions\/cache@/u)
   assert.match(
     coreJob,
-    /id: android-core-archives\n\s+timeout-minutes: \d+\n\s+continue-on-error: true\n\s+uses: actions\/cache\/restore@[0-9a-f]{40}/u,
+    /id: android-core-archives\n\s+timeout-minutes: \d+\n\s+continue-on-error: true\n(?:\s+timeout-minutes: \d+\n)?\s+uses: actions\/cache\/restore@[0-9a-f]{40}/u,
   )
   assert.match(
     coreJob,
-    /name: Save checksummed Swift Android archives from main\n\s+if: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.android-core-archives\.outputs\.cache-hit != 'true' \}\}\n\s+continue-on-error: true\n\s+uses: actions\/cache\/save@[0-9a-f]{40}/u,
+    /name: Save checksummed Swift Android archives from main\n\s+if: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.android-core-archives\.outputs\.cache-hit != 'true' \}\}\n\s+continue-on-error: true\n(?:\s+timeout-minutes: \d+\n)?\s+uses: actions\/cache\/save@[0-9a-f]{40}/u,
   )
   assert.ok(coreJob.indexOf('--fetch') < coreJob.indexOf('Save checksummed Swift Android archives'))
   assert.match(coreJob, /path: ~\/\.cache\/voucha\/swift-android\/downloads/u)

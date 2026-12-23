@@ -69,6 +69,7 @@ jobs:
       - name: Restore Swift package clones
         id: swift-package-clones
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -95,7 +96,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :VOUCHA_TURNSTILE_SITE_KEY' "$app/Contents/Info.plist")" = "$release_site_key"
           test "$(lipo -archs "$app/Contents/MacOS/Voucha")" = arm64
       - name: Save Swift package clones
-        if: ${{ steps.swift-package-clones.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.swift-package-clones.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

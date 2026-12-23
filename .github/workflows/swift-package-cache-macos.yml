@@ -41,6 +41,7 @@ jobs:
       - name: Check for an existing cache
         id: swift-package-clones
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           lookup-only: true
@@ -78,7 +79,7 @@ jobs:
           test -d "$RUNNER_TEMP/swift-package-clones/checkouts/sentry-cocoa"
           test -f "$RUNNER_TEMP/swift-package-clones/workspace-state.json"
       - name: Save Swift package clones
-        if: ${{ steps.swift-package-clones.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.swift-package-clones.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
