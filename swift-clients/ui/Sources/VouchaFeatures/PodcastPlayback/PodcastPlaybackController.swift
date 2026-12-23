@@ -61,6 +61,8 @@ public final class PodcastPlaybackController {
     var periodicTimeObserver: Any?
     var playbackFinishedObserver: NSObjectProtocol?
     var currentItemStartedPlayback = false
+    /// Set when a hand-off cancels a start before the saved position was applied.
+    var currentItemNeedsStart = false
 
     public let availablePlaybackRates: [Double] = [0.75, 1, 1.25, 1.5, 2]
 
@@ -150,11 +152,17 @@ public final class PodcastPlaybackController {
         persistProgressInOperation(for: item, completed: false, positionSeconds: pausedPositionSeconds)
     }
 
-    /// Pauses before an embedded video starts. Only a playing episode is paused, so a finished or
-    /// paused one does not re-save its position and clear a completion.
+    /// Stops the episode before an embedded video starts, including one that has not begun yet.
+    /// Only a playing episode saves its position, so a loading, finished or paused one does not
+    /// overwrite a saved position or clear a completion.
     public func pauseForEmbeddedPlayback() {
-        guard isPlaying else { return }
-        pause()
+        _ = advancePlaybackStartToken()
+        if isLoading {
+            isLoading = false
+            currentItemNeedsStart = true
+        } else if isPlaying {
+            pause()
+        }
     }
 
     public func seek(to seconds: Double) {

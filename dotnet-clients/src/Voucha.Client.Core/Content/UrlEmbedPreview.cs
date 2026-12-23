@@ -14,8 +14,6 @@ public sealed record UrlEmbedPreview(
     Uri? PlayerUrl,
     Uri? Mp4Url = null) : INotifyPropertyChanged
 {
-  private bool playbackFailed;
-
   public event PropertyChangedEventHandler? PropertyChanged;
 
   /// <summary>An authorized provider player wins over <c>mp4_url</c>; nothing else can become a player.</summary>
@@ -23,9 +21,10 @@ public sealed record UrlEmbedPreview(
   {
     get
     {
-      if (playbackFailed || SourceUrl is not { } source || !UrlEmbedPreviews.IsValidSource(source)) return null;
-      if (PlayerUrl is { } player) return new(this, player, false, source);
-      return Mp4Url is { } video ? new(this, video, true, source) : null;
+      if (SourceUrl is not { } source || !UrlEmbedPreviews.IsValidSource(source)) return null;
+      var media = PlayerUrl ?? Mp4Url;
+      if (media is null || FailedPlaybackMemory.Contains(media)) return null;
+      return new(this, media, PlayerUrl is null, source);
     }
   }
 
@@ -34,9 +33,9 @@ public sealed record UrlEmbedPreview(
       ThumbnailUrl is not null || SourceUrl is not null || PlayerUrl is not null || Mp4Url is not null;
   public bool HasSource => SourceUrl is not null;
 
-  internal void MarkPlaybackFailed()
+  internal void MarkPlaybackFailed(Uri mediaUrl)
   {
-    playbackFailed = true;
+    FailedPlaybackMemory.Add(mediaUrl);
     PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanPlay)));
   }
 
@@ -67,7 +66,7 @@ public sealed class UrlEmbedPlayback
   public Uri SourceUrl { get; }
 
   /// <summary>Withdraws playback so the card falls back to its outbound link.</summary>
-  public void Fail() => preview.MarkPlaybackFailed();
+  public void Fail() => preview.MarkPlaybackFailed(MediaUrl);
 }
 
 public static partial class UrlEmbedPreviews

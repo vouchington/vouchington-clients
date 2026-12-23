@@ -32,6 +32,7 @@ extension PodcastPlaybackController {
         durationSeconds = max(0, Double(item.durationSeconds ?? 0))
         isPlaying = false
         currentItemStartedPlayback = false
+        currentItemNeedsStart = false
         cancelProgressTask()
 
         player.pause()
@@ -45,6 +46,7 @@ extension PodcastPlaybackController {
         } else {
             currentTimeSeconds = 0
         }
+        guard startToken == playbackStartToken else { return }
 
         isLoading = false
         player.playImmediately(atRate: Float(playbackRate))
@@ -55,10 +57,16 @@ extension PodcastPlaybackController {
     }
 
     func resumeCurrentItem() async {
-        guard currentItem != nil else { return }
+        guard let item = currentItem else { return }
         guard !isLoading else { return }
+        if currentItemNeedsStart {
+            await start(item)
+            return
+        }
         if durationSeconds > 0, currentTimeSeconds >= durationSeconds {
+            let startToken = playbackStartToken
             await seekPlayer(to: 0)
+            guard startToken == playbackStartToken else { return }
         }
         player.playImmediately(atRate: Float(playbackRate))
         isPlaying = true

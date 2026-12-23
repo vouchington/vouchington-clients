@@ -37,9 +37,18 @@ final class DirectVideoSession {
     private var statusObservation: NSKeyValueObservation?
     private var controlObservation: NSKeyValueObservation?
     private var failureObserver: NSObjectProtocol?
+    private var endObserver: NSObjectProtocol?
+    /// Where the player stopped when the item finished. `play()` does nothing from there.
+    private var endTime: CMTime?
+    private let seekToStart: @MainActor (AVPlayer) -> Void
 
-    init(url: URL, onFailure: @escaping @MainActor () -> Void) {
+    init(
+        url: URL,
+        seekToStart: @escaping @MainActor (AVPlayer) -> Void = { $0.seek(to: .zero) },
+        onFailure: @escaping @MainActor () -> Void
+    ) {
         self.url = url
+        self.seekToStart = seekToStart
         self.onFailure = onFailure
     }
 
@@ -57,6 +66,17 @@ final class DirectVideoSession {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.onFailure() }
         }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.endTime = self.player.currentTime()
+                self.isPlaying = false
+            }
+        }
         player.replaceCurrentItem(with: item)
         // The player's own controls can pause too, so the button label follows the player.
         controlObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
@@ -71,6 +91,11 @@ final class DirectVideoSession {
         if isPlaying {
             player.pause()
         } else {
+            // The player's own controls may have moved back since the end; keep that position.
+            if let endTime, player.currentTime() >= endTime {
+                seekToStart(player)
+            }
+            endTime = nil
             player.play()
         }
         isPlaying.toggle()
@@ -86,6 +111,11 @@ final class DirectVideoSession {
             NotificationCenter.default.removeObserver(failureObserver)
         }
         failureObserver = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+        }
+        endObserver = nil
+        endTime = nil
         player.pause()
         player.replaceCurrentItem(with: nil)
     }
