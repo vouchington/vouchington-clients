@@ -39,11 +39,7 @@ extension PodcastPlaybackController {
         player.pause()
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
 
-        let resumeSeconds = if let chosenSeconds {
-            chosenSeconds
-        } else {
-            await resumeSecondsIfNeeded(for: item)
-        }
+        let resumeSeconds = await resumeSecondsIfNeeded(for: item, chosen: chosenSeconds)
         guard startToken == playbackStartToken else { return }
         guard currentItem?.id == item.id else { return }
         if resumeSeconds > 0 {
@@ -79,7 +75,10 @@ extension PodcastPlaybackController {
         startProgressTask()
     }
 
-    func resumeSecondsIfNeeded(for item: RssFeedItem) async -> Double {
+    func resumeSecondsIfNeeded(for item: RssFeedItem, chosen: Double? = nil) async -> Double {
+        if let chosen {
+            return chosen
+        }
         guard sessionManager.isSignedIn else { return 0 }
         guard case .audio = item.playbackKind else { return 0 }
 
