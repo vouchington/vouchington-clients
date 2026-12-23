@@ -159,7 +159,7 @@ final class ViewModel {
         let history = messages.dropLast().suffix(6).map {
             "\($0.role): \(String($0.content.prefix(1_000)))"
         }.joined(separator: "\n")
-        let instruction = "You are Voucha's chat assistant. Answer the latest message."
+        let instruction = "You are Vouchington's chat assistant. Answer the latest message."
         let latestMessage = "user: \(String(latest.prefix(2_000)))"
         return [instruction, history, latestMessage].joined(separator: "\n")
     }

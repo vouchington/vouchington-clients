@@ -48,7 +48,8 @@ targets:
       properties:
         CFBundleShortVersionString: '$(MARKETING_VERSION)'
         CFBundleVersion: '$(CURRENT_PROJECT_VERSION)'
-        CFBundleDisplayName: Voucha
+        CFBundleName: Vouchington
+        CFBundleDisplayName: Vouchington
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
@@ -87,7 +88,7 @@ targets:
             localhost:
               NSExceptionAllowsInsecureHTTPLoads: true
               NSIncludesSubdomains: false
-        NSLocalNetworkUsageDescription: Voucha connects to language models on your local network.
+        NSLocalNetworkUsageDescription: Vouchington connects to language models on your local network.
     entitlements:
       path: Voucha.entitlements
       properties:

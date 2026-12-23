@@ -108,6 +108,8 @@ public sealed partial class ApiSettingsService : ISettingsService, INotification
               JsonSerializer.SerializeToElement(lifetimeDays)),
           cancellationToken);
 
+  public Func<bool> PinAccountSession() => client.PinAccountSession();
+
   public Task<ApiKeyCreationResponse> RotateApiKeyAsync(string id, CancellationToken cancellationToken = default) =>
       client.RotateApiKeyAsync(id, cancellationToken);
 

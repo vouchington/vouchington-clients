@@ -43,8 +43,11 @@ describe('in-app display metadata', () => {
     const plist = readRepoFile('swift-clients/apps/iOS/Info.plist')
     const project = readRepoFile('swift-clients/apps/iOS/project.yml')
 
-    assert.equal(plistElement(plist, 'CFBundleDisplayName'), '<string>Voucha</string>')
-    assert.match(project, /CFBundleDisplayName: Voucha/u)
+    assert.equal(plistElement(plist, 'CFBundleDisplayName'), '<string>Vouchington</string>')
+    assert.equal(plistElement(plist, 'CFBundleName'), '<string>Vouchington</string>')
+    assert.match(project, /CFBundleDisplayName: Vouchington/u)
+    assert.match(project, /CFBundleName: Vouchington/u)
+    assert.match(project, /PRODUCT_NAME: Voucha$/mu)
     assert.equal(plistElement(plist, 'UILaunchScreen'), '<dict/>')
     assert.match(project, /UILaunchScreen: \{\}/u)
     assert.doesNotMatch(plistElement(plist, 'UILaunchScreen'), /UIImageName|UIColorName/u)
@@ -70,8 +73,11 @@ describe('in-app display metadata', () => {
     const plist = readRepoFile('swift-clients/apps/macOS/Info.plist')
     const project = readRepoFile('swift-clients/apps/macOS/project.yml')
 
-    assert.equal(plistElement(plist, 'CFBundleDisplayName'), '<string>Voucha</string>')
-    assert.match(project, /CFBundleDisplayName: Voucha/u)
+    assert.equal(plistElement(plist, 'CFBundleDisplayName'), '<string>Vouchington</string>')
+    assert.equal(plistElement(plist, 'CFBundleName'), '<string>Vouchington</string>')
+    assert.match(project, /CFBundleDisplayName: Vouchington/u)
+    assert.match(project, /CFBundleName: Vouchington/u)
+    assert.match(project, /PRODUCT_NAME: Voucha$/mu)
     assert.doesNotMatch(plist, /<key>UILaunchScreen<\/key>/u)
     assert.doesNotMatch(plist, /<key>UISupportedInterfaceOrientations/u)
     assert.doesNotMatch(project, /UILaunchScreen:/u)
@@ -85,8 +91,28 @@ describe('in-app display metadata', () => {
           `swift-clients/apps/${platform}/Resources/${locale}.lproj/InfoPlist.strings`,
         )
         const displayName = strings.match(/"CFBundleDisplayName"\s*=\s*"([^"]*)"/u)
-        if (displayName) assert.equal(displayName[1], 'Voucha', `${platform} ${locale}`)
+        if (displayName) assert.equal(displayName[1], 'Vouchington', `${platform} ${locale}`)
       }
     }
+  })
+
+  it('names the .NET and Android apps without renaming the Mac bundle', () => {
+    const csproj = readRepoFile('dotnet-clients/src/Voucha.Client.App/Voucha.Client.App.csproj')
+    const catalyst = readRepoFile(
+      'dotnet-clients/src/Voucha.Client.App/Platforms/MacCatalyst/Info.plist',
+    )
+    const appx = readRepoFile(
+      'dotnet-clients/src/Voucha.Client.App/Platforms/Windows/Package.appxmanifest',
+    )
+    const android = readRepoFile(
+      'swift-clients/apps/android/Android/app/src/main/AndroidManifest.xml',
+    )
+
+    assert.match(csproj, /<ApplicationTitle>Vouchington<\/ApplicationTitle>/u)
+    assert.match(csproj, /<_AppBundleName>Voucha<\/_AppBundleName>/u)
+    assert.equal(plistElement(catalyst, 'CFBundleName'), '<string>Vouchington</string>')
+    assert.match(appx, /<DisplayName>Vouchington<\/DisplayName>/u)
+    assert.match(appx, /DisplayName="Vouchington"/u)
+    assert.match(android, /android:label="Vouchington"/u)
   })
 })

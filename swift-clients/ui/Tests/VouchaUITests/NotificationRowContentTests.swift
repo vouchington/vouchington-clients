@@ -85,7 +85,7 @@ final class NotificationRowContentTests: XCTestCase {
         let card = NotificationCard(notification: notification, title: content.title, detail: content.body)
         let inspected = try card.inspect()
         XCTAssertNoThrow(try inspected.find(text: "Your report was reviewed"))
-        XCTAssertNoThrow(try inspected.find(text: "Thanks for helping keep Voucha safe."))
+        XCTAssertNoThrow(try inspected.find(text: "Thanks for helping keep Vouchington safe."))
     }
 
     func testCardOmitsBodyForTitleOnlyRows() throws {

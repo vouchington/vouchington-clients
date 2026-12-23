@@ -394,7 +394,6 @@ public sealed partial class ProfileViewModelTests
             ProfileImagePlacement: new TopicImagePlacement("avatar-1", "avatar-placement", 2));
 
     public string? LastFetchedUserIdOrSlug { get; private set; }
-
     public bool LastIncludeBio { get; private set; }
 
     public string? LastSavedMarkdown { get; private set; }
@@ -478,6 +477,7 @@ public sealed partial class ProfileViewModelTests
     public Task<UserDataRequestResponse?> FetchUserDataRequestAsync(string idOrSlug, CancellationToken cancellationToken = default) => Task.FromResult<UserDataRequestResponse?>(null);
     public Task<UserDataRequestCreationResponse> CreateUserDataRequestAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<DeleteUserResponse> DeleteUserAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Func<bool> PinAccountSession() => () => true;
     public Task<ApiKeyListResponse> FetchApiKeysAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ApiKeyCreationResponse> CreateApiKeyAsync(string label, string type, IReadOnlyList<string> permissions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ScopeCatalogResponse> FetchScopeCatalogAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();

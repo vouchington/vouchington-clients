@@ -18,4 +18,21 @@ enum NativeChatMCPInputSchema {
         return try check(value, schema: schema, root: schema, depth: 0, remainingWork: &remainingWork)
     }
 
+    /// Checks a value already accepted against `root` against one of its branches.
+    static func accepts(_ value: DecodedJSONValue, branch: DecodedJSONValue, root: DecodedJSONValue) throws -> Bool {
+        var remainingWork = 4_096
+        return try check(value, schema: branch, root: root, depth: 0, remainingWork: &remainingWork)
+    }
+
+    /// The fields of a schema, following its local `$ref` when it has one.
+    static func dereference(_ schema: DecodedJSONValue, root: DecodedJSONValue) throws -> DecodedJSONObject {
+        guard case let .object(fields) = schema else { throw Failure.unsupportedSchema }
+        guard case let .string(path)? = fields["$ref"] else { return fields }
+        guard let name = localDefinitionName(from: path),
+              case let .object(rootFields) = root,
+              case let .object(definitions)? = rootFields["$defs"],
+              case let .object(target)? = definitions[name] else { throw Failure.unsupportedSchema }
+        return target
+    }
+
 }

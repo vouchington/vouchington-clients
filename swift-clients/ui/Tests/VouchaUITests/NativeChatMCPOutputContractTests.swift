@@ -156,18 +156,13 @@ final class NativeChatMCPOutputContractTests: NativeRouteSurfaceViewModelTestCas
         }
     }
 
-    func testCanonicalOptionSchemaRejectsDuplicateOptionLiterals() throws {
+    func testCanonicalOptionSchemaRejectsDuplicateOptionNames() throws {
         for hasOutputMapping in [false, true] {
             var tool = mappedTool()
             var input = try XCTUnwrap(tool["inputSchema"] as? [String: Any])
-            var branches = try XCTUnwrap(input["oneOf"] as? [[String: Any]])
-            var second = branches[1]
-            var properties = try XCTUnwrap(second["properties"] as? [String: Any])
-            properties["option"] = ["const": "bio"]
-            properties["arguments"] = ["type": "string"]
-            second["properties"] = properties
-            branches[1] = second
-            input["oneOf"] = branches
+            var properties = try XCTUnwrap(input["properties"] as? [String: Any])
+            properties["option"] = ["type": "string", "enum": ["bio", "bio"]]
+            input["properties"] = properties
             tool["inputSchema"] = input
             if !hasOutputMapping { tool.removeValue(forKey: "_meta") }
 
@@ -386,14 +381,12 @@ final class NativeChatMCPOutputContractTests: NativeRouteSurfaceViewModelTestCas
     }
 
     private func mappedTool() -> [String: Any] {
-        ["name": "edit_profile", "inputSchema": ["type": "object", "oneOf": ["bio", "links"].map { option in
-            [
-                "type": "object",
-                "properties": ["option": ["enum": [option]], "arguments": ["type": "object"]],
-                "required": ["option", "arguments"],
-                "additionalProperties": false
-            ] as [String: Any]
-        }], "outputSchema": ["type": "object", "anyOf": [
+        ["name": "edit_profile", "inputSchema": [
+            "type": "object",
+            "properties": ["option": ["type": "string", "enum": ["bio", "links"]], "arguments": ["type": "object"]],
+            "required": ["option", "arguments"],
+            "additionalProperties": false
+        ], "outputSchema": ["type": "object", "anyOf": [
             [
                 "type": "object",
                 "properties": ["bio": ["type": "string"]],

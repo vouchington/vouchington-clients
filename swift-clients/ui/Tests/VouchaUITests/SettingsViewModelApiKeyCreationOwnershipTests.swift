@@ -7,7 +7,10 @@ import XCTest
 extension SettingsViewModelActionCoverageTests {
     func testHeldCreationCannotPublishOriginalOwnerSecretAfterIdentityChanges() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -24,7 +27,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let createBarrier = CannedFeedURLProtocol.requestBarrier(path: keyPath, method: "POST")
-        let creation = Task { await model.createApiKey() }
+        let creation = await startConfirmed(model) { await model.createApiKey() }
         _ = try await createBarrier.wait()
         CannedFeedURLProtocol.handlers[identityPath] = (
             PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "bob"), 200
@@ -50,7 +53,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldCreationRevealsSecretOnlyAfterSameOwnerIsReconfirmed() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -66,7 +72,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let createBarrier = CannedFeedURLProtocol.requestBarrier(path: keyPath, method: "POST")
-        let creation = Task { await model.createApiKey() }
+        let creation = await startConfirmed(model) { await model.createApiKey() }
         _ = try await createBarrier.wait()
         let identityBarrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
         let reload = Task { await model.load() }
@@ -93,7 +99,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldCreationErrorCannotReplaceNewOwnersReloadState() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -109,7 +118,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let createBarrier = CannedFeedURLProtocol.requestBarrier(path: keyPath, method: "POST")
-        let creation = Task { await model.createApiKey() }
+        let creation = await startConfirmed(model) { await model.createApiKey() }
         _ = try await createBarrier.wait()
         CannedFeedURLProtocol.handlers[identityPath] = (
             PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "bob"), 200
@@ -136,7 +145,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testHeldCreationBlocksRotationUntilItsOneTimeSecretIsDismissed() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -148,7 +160,7 @@ extension SettingsViewModelActionCoverageTests {
         defer { CannedFeedURLProtocol.releaseResponse(path: keyPath) }
 
         let creationBarrier = CannedFeedURLProtocol.requestBarrier(path: keyPath, method: "POST")
-        let creation = Task { await model.createApiKey() }
+        let creation = await startConfirmed(model) { await model.createApiKey() }
         _ = try await creationBarrier.wait()
 
         CannedFeedURLProtocol.handlers[rotatePath] = (
@@ -170,13 +182,16 @@ extension SettingsViewModelActionCoverageTests {
 
         model.dismissRawApiKey()
         XCTAssertTrue(model.canRotateApiKey(key))
-        await model.rotateApiKey(id: key.id)
+        await startConfirmed(model) { await model.rotateApiKey(id: key.id) }.value
         XCTAssertEqual(model.latestRawAPIKey, "fixture-rotated-api-key")
     }
 
     func testDisplayedCreationSecretIsPrivateDuringReloadAndRestoredOnlyForSameOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -184,7 +199,7 @@ extension SettingsViewModelActionCoverageTests {
         let identityPath = "/api/v1/my/identity"
         let keyPage = try XCTUnwrap(CannedFeedURLProtocol.handlers[keyPath])
         CannedFeedURLProtocol.handlers[keyPath] = (ApiFixtureLoader.data("native.my.api-keys.create"), 201)
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
         XCTAssertEqual(model.latestRawAPIKey, "fixture-raw-api-key")
         XCTAssertEqual(model.statusMessage, .message(.nativeSwiftSettingsApiKeyCreated))
 
@@ -218,14 +233,17 @@ extension SettingsViewModelActionCoverageTests {
 
     func testDisplayedCreationSecretIsDiscardedWhenReloadConfirmsAnotherOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
         let keyPath = "/api/v1/my/api-keys"
         let identityPath = "/api/v1/my/identity"
         CannedFeedURLProtocol.handlers[keyPath] = (ApiFixtureLoader.data("native.my.api-keys.create"), 201)
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
         XCTAssertEqual(model.latestRawAPIKey, "fixture-raw-api-key")
 
         CannedFeedURLProtocol.handlers[keyPath] = (emptyApiKeyPage(), 200)
@@ -257,7 +275,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testOldOwnersHeldUnauthorizedCreationCannotInvalidateNewOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -267,7 +288,7 @@ extension SettingsViewModelActionCoverageTests {
         CannedFeedURLProtocol.suspendResponse(path: keyPath)
         defer { CannedFeedURLProtocol.releaseResponse(path: keyPath) }
         let creationBarrier = CannedFeedURLProtocol.requestBarrier(path: keyPath, method: "POST")
-        let creation = Task { await model.createApiKey() }
+        let creation = await startConfirmed(model) { await model.createApiKey() }
         _ = try await creationBarrier.wait()
 
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
@@ -293,7 +314,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testCurrentUnauthorizedCreationDuringIdentityReloadDoesNotLeavePermanentLoading() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
         model.apiKeyLabel = "Agent"
         model.setApiKeyScope("feed:read", selected: true)
@@ -309,7 +333,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let creationBarrier = CannedFeedURLProtocol.requestBarrier(path: keyPath, method: "POST")
-        let creation = Task { await model.createApiKey() }
+        let creation = await startConfirmed(model) { await model.createApiKey() }
         _ = try await creationBarrier.wait()
         let identityBarrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
         let reload = Task { await model.load() }

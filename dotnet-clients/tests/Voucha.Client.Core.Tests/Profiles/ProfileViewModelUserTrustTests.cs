@@ -98,7 +98,7 @@ public sealed partial class ProfileViewModelSafetyTests
     await viewModel.VoteUserTrustAsync(ElectionVoteChoice.Disavow, TestContext.Current.CancellationToken);
 
     Assert.Equal(ElectionVoteChoice.Vouch, viewModel.UserTrustChoice);
-    Assert.Equal("Voucha API request failed with HTTP 500.", viewModel.ErrorMessage);
+    Assert.Equal("Vouchington API request failed with HTTP 500.", viewModel.ErrorMessage);
     Assert.False(viewModel.IsVotingUserTrust);
     Assert.True(viewModel.IsFollowingUser);
     Assert.False(viewModel.IsMutedUser);

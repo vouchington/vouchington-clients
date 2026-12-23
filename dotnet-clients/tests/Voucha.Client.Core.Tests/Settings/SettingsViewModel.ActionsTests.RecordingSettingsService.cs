@@ -6,6 +6,10 @@ public sealed partial class SettingsViewModelActionsTests
 {
   private sealed partial class RecordingSettingsService : ISettingsService
   {
+    public Func<bool> PinAccountSession() => PinAccountSessionOverride?.Invoke() ?? (() => true);
+
+    public Func<Func<bool>>? PinAccountSessionOverride { get; set; }
+
     public int FetchMyIdentityCount { get; private set; }
 
     public Func<int, Task<MyIdentityResponse>>? FetchMyIdentityOverride { get; set; }

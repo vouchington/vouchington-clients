@@ -6,7 +6,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
   <Identity Name="ai.voucha.dotnet" Publisher="CN=Voucha" Version="1.0.0.0" />
   <Properties>
-    <DisplayName>Voucha</DisplayName>
+    <DisplayName>Vouchington</DisplayName>
     <PublisherDisplayName>Voucha</PublisherDisplayName>
     <Logo>appicon.png</Logo>
   </Properties>
@@ -16,8 +16,8 @@
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="Voucha"
-        Description="Voucha"
+        DisplayName="Vouchington"
+        Description="Vouchington"
         Square150x150Logo="appicon.png"
         Square44x44Logo="appicon.png"
         BackgroundColor="transparent" />

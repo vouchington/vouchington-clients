@@ -113,12 +113,14 @@ public extension Endpoint {
 
     static func createMyApiKey(
         label: String, type: ApiKeyType = .rss, permissions: [String],
-        lifetime: ApiKeyLifetimeChoice = .serverDefault
+        lifetime: ApiKeyLifetimeChoice = .serverDefault, reAuthToken: String
     ) -> Endpoint {
         Endpoint(
             .POST,
             path: "/api/v1/my/api-keys",
-            body: CreateApiKeyBody(label: label, type: type, permissions: permissions, lifetime: lifetime)
+            body: CreateApiKeyBody(
+                label: label, type: type, permissions: permissions, lifetime: lifetime, reAuthToken: reAuthToken
+            )
         )
     }
 
@@ -126,8 +128,12 @@ public extension Endpoint {
         Endpoint(.DELETE, path: "/api/v1/my/api-keys/\(pathSegment(id))")
     }
 
-    static func rotateMyApiKey(id: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/my/api-keys/\(pathSegment(id))/rotate")
+    static func rotateMyApiKey(id: String, reAuthToken: String) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/my/api-keys/\(pathSegment(id))/rotate",
+            body: ["re_auth_token": reAuthToken]
+        )
     }
 
     static var membershipMe: Endpoint {

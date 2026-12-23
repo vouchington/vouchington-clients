@@ -60,6 +60,9 @@ public partial interface ISettingsService
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException("Explicit API-key lifetimes require a lifecycle-aware settings service.");
 
+  /// <summary>Captures the signed-in session for a change the member has just asked for.</summary>
+  Func<bool> PinAccountSession();
+
   Task<ApiKeyCreationResponse> RotateApiKeyAsync(string id, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 

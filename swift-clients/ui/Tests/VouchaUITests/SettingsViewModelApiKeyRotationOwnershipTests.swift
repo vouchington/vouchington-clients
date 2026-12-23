@@ -8,7 +8,10 @@ import XCTest
 extension SettingsViewModelActionCoverageTests {
     func testRotationSecretWaitsForLatestSameOwnerAcrossOverlappingAndTransientLoads() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -30,7 +33,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let rotationBarrier = CannedFeedURLProtocol.requestBarrier(path: rotationPath, method: "POST")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         _ = try await rotationBarrier.wait()
 
         let staleIdentityBarrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
@@ -71,7 +74,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testLateRotationCannotRestoreOriginalOwnerSecretAfterOwnerChangesAndReturns() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -92,7 +98,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let rotationBarrier = CannedFeedURLProtocol.requestBarrier(path: rotationPath, method: "POST")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         _ = try await rotationBarrier.wait()
 
         let otherOwnerBarrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
@@ -123,7 +129,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testRotationSecretIsDiscardedWhenRefreshConfirmsAnotherOwner() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -142,7 +151,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let rotationBarrier = CannedFeedURLProtocol.requestBarrier(path: rotationPath, method: "POST")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         _ = try await rotationBarrier.wait()
         let identityBarrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
         let load = Task { await model.load() }
@@ -160,7 +169,10 @@ extension SettingsViewModelActionCoverageTests {
 
     func testRotationSecretIsDiscardedWhenRefreshConfirmsSignedOutSession() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.load()
 
         let identityPath = "/api/v1/my/identity"
@@ -179,7 +191,7 @@ extension SettingsViewModelActionCoverageTests {
         }
 
         let rotationBarrier = CannedFeedURLProtocol.requestBarrier(path: rotationPath, method: "POST")
-        let rotation = Task { await model.rotateApiKey(id: "key-1") }
+        let rotation = await startConfirmed(model) { await model.rotateApiKey(id: "key-1") }
         _ = try await rotationBarrier.wait()
         let identityBarrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
         let load = Task { await model.load() }

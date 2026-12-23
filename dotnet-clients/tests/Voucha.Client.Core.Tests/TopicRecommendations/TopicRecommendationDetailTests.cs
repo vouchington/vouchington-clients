@@ -148,7 +148,7 @@ public sealed class TopicRecommendationDetailTests
     await viewModel.VoteAsync(ElectionVoteChoice.Oppose, TestContext.Current.CancellationToken);
 
     Assert.Equal(ElectionVoteChoice.Support, viewModel.CurrentVoteChoice);
-    Assert.Equal("Voucha API request failed with HTTP 403.", viewModel.ErrorMessage);
+    Assert.Equal("Vouchington API request failed with HTTP 403.", viewModel.ErrorMessage);
     Assert.True(await viewModel.EmailVerificationGate.ConsumeRecoveryRequestAsync(
         _ => Task.CompletedTask,
         TestContext.Current.CancellationToken));

@@ -171,7 +171,7 @@ public sealed partial class VouchaApiClient
   private static VouchaApiDecodeException DecodeFailure(
       HttpResponseMessage response, string reason, Exception? inner = null) =>
       new(response.StatusCode,
-          $"Voucha API returned {(reason.StartsWith("JSON", StringComparison.Ordinal) ? "a" : "an")} {reason}.",
+          $"Vouchington API returned {(reason.StartsWith("JSON", StringComparison.Ordinal) ? "a" : "an")} {reason}.",
           inner);
 
   private static T Require<T>(T? value)

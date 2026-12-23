@@ -29,7 +29,7 @@ internal static class CurrentFixtureRequests
     registry.Add("native.chat.page-2", VouchaApiEndpoints.MyChatConversationMessages(ConversationId, ChatPageCursor, 1));
     registry.Add("native.chat.incomplete", VouchaApiEndpoints.MyChatConversationMessages(ConversationId, limit: 1));
     registry.Add("native.chat.conversations", VouchaApiEndpoints.MyChatConversations());
-    registry.Add("native.my.api-keys.rotate", VouchaApiEndpoints.RotateApiKey(ApiKeyId));
+    registry.Add("native.my.api-keys.rotate", VouchaApiEndpoints.RotateApiKey(ApiKeyId, "fresh-auth-fixture"));
     registry.Add("native.moderation.appeals.detail.default", VouchaApiEndpoints.Appeal("00000000-0000-7000-8000-000000000102"));
     return registry;
   }

@@ -46,10 +46,18 @@ public static partial class VouchaApiEndpoints
       Get("/api/v1/my/api-keys", Query(("limit", limit), ("after", after)));
 
   public static ApiRequest CreateApiKey(CreateApiKeyBody body) =>
-      new(HttpMethod.Post, "/api/v1/my/api-keys") { Body = body };
+      ConfirmApiKeyIssue(new ApiRequest(HttpMethod.Post, "/api/v1/my/api-keys") { Body = body },
+          (body ?? throw new ArgumentNullException(nameof(body))).ReAuthToken,
+          proof => CreateApiKey(body with { ReAuthToken = proof }));
 
-  public static ApiRequest RotateApiKey(string id) =>
-      new(HttpMethod.Post, $"/api/v1/my/api-keys/{Path(id)}/rotate");
+  public static ApiRequest RotateApiKey(string id, string? reAuthToken = null) =>
+      ConfirmApiKeyIssue(new ApiRequest(HttpMethod.Post, $"/api/v1/my/api-keys/{Path(id)}/rotate")
+      { Body = reAuthToken is null ? null : new ReAuthTokenBody(reAuthToken) },
+          reAuthToken, proof => RotateApiKey(id, proof));
+
+  private static ApiRequest ConfirmApiKeyIssue(ApiRequest request, string? reAuthToken, Func<string, ApiRequest> factory) =>
+      request.ConfirmWith(reAuthToken, factory) with
+      { ConfirmationDescription = Voucha.Client.Core.Localization.UiMessageKey.SettingsApiKeysReauthDescription };
 
   public static ApiRequest DeleteApiKey(string id) =>
       new(HttpMethod.Delete, $"/api/v1/my/api-keys/{Path(id)}");

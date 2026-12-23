@@ -7,7 +7,7 @@
     Title="{DynamicResource extracted.my.mfaReauthDialog.reAuthenticate_3887afa4}">
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
-            <Label Text="{DynamicResource extracted.my.mfaReauthDialog.verifyYourIdentityToRemoveYour_e7d1fbdb}" Style="{StaticResource Headline}" />
+            <Label AutomationId="account-confirmation-description" Text="{Binding Description}" Style="{StaticResource Headline}" />
             <Label Text="{Binding ErrorMessage}" Style="{StaticResource Body}" />
             <Button Text="{DynamicResource extracted.mfaReauthDialog.methodSelector.emailVerification_4d225196}" IsVisible="{Binding CanEmail}" Clicked="OnEmailSelected" />
             <Button Text="{DynamicResource extracted.mfaReauthDialog.methodSelector.authenticatorApp_09a12ace}" IsVisible="{Binding CanTotp}" Clicked="OnTotpSelected" />

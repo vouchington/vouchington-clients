@@ -43,7 +43,7 @@ public sealed class ReferralPriorityRenderingTests
         : new[] { "Everyone Else", "Use our official links", "Use our official links", "Priority group 1" },
         englishCards.Select(card => card.Detail));
     Assert.Equal([false, true, false, true], englishCards.Select(card => card.HasBadge));
-    Assert.Equal([null, "Official Voucha", null, "Official Voucha"], englishCards.Select(card => card.Badge));
+    Assert.Equal([null, "Official Vouchington", null, "Official Vouchington"], englishCards.Select(card => card.Badge));
 
     controller.ApplySavedLocale("fr");
 
@@ -53,7 +53,7 @@ public sealed class ReferralPriorityRenderingTests
     Assert.Equal("Tous les Autres", frenchCards[0].Detail);
     Assert.Equal(all ? "Tous les Autres" : "Utilisez nos liens officiels", frenchCards[1].Detail);
     Assert.Equal(all ? "Tous les Autres" : "Utilisez nos liens officiels", frenchCards[2].Detail);
-    Assert.Equal([null, "Officiel Voucha", null, "Officiel Voucha"], frenchCards.Select(card => card.Badge));
+    Assert.Equal([null, "Officiel Vouchington", null, "Officiel Vouchington"], frenchCards.Select(card => card.Badge));
     Assert.Equal([false, true, false, true], frenchCards.Select(card => card.HasBadge));
     Assert.Equal(1, handler.Requests);
     Assert.Equal(all, handler.RequestedAll);
