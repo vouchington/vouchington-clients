@@ -48,7 +48,9 @@ public sealed class CommunityBanPickerTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
-    _ = new Application();
+    var application = new Application();
+    // Button text is a dynamic resource, which the app fills from the same keys.
+    foreach (var key in UiMessageKey.All) application.Resources[key.Value] = UiLocalization.English.Localize(key);
     using var model = new CommunityDetailViewModel(
         new ApiCommunitiesService(new VouchaApiClient(
             new HttpClient(new BansHandler { AddExpiredBan = true }) { BaseAddress = new Uri("https://api.test") })));
