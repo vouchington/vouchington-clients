@@ -129,12 +129,12 @@ public static class PostRows
                 UiMessageKey.NativeDotnetPostsUntitledPostType,
                 ("type", localizer.Resolve(type)))
             : UiText.Verbatim(title),
-        post.CreatedById is null
+        AccountNames.Named(post.CreatedBy?.Username, post.CreatedBy?.DisplayAccount?.Name) is not { } author
             ? type
             : UiText.Localized(
                 UiMessageKey.NativeDotnetPostsPostTypeByAuthor,
                 ("type", localizer.Resolve(type)),
-                ("author", post.CreatedById)),
+                ("author", localizer.Resolve(author))),
         post.Markdown,
         BodyHtml: post.Html,
         post.PostType ?? "post",

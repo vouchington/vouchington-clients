@@ -16,7 +16,7 @@ extension NativeRouteSurfaceViewModel {
                     id: $0.id,
                     icon: "link",
                     title: rawText($0.label ?? $0.url ?? $0.id),
-                    detail: $0.userId.map(rawText) ?? appText(.nativeSwiftRouteSurfaceReferralLink)
+                    detail: appText(.nativeSwiftRouteSurfaceReferralLink)
                 )
             }
             return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)

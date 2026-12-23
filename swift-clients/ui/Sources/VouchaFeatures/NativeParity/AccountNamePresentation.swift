@@ -8,6 +8,26 @@ enum AccountNamePresentation {
         first(names) ?? CommunityModmailPresentation.name(.deleted)
     }
 
+    /// The first name the response includes, for places where the web shows no one without a name.
+    static func name(_ names: String?...) -> UiVerbatimText? {
+        first(names)
+    }
+
+    /// The byline of a thread post. The server withholds `createdBy` for anonymous posts and
+    /// deleted accounts, and from the reply it returns to the person who just wrote it.
+    static func author(of post: Post, viewerId: String?) -> UiVerbatimText {
+        if let user = post.createdBy {
+            return label(user.displayAccount?.name, user.username)
+        }
+        if post.isAnonymous {
+            return .message(.nativeSwiftModerationReportsReviewQueueAnonymous)
+        }
+        if let viewerId, post.createdById == viewerId {
+            return .message(.nativeSwiftChatYou)
+        }
+        return .message(.nativeSwiftPresentationValuesDeleted)
+    }
+
     /// A roster entry: an account without a name, or missing from `users`, is unknown.
     static func member(_ user: PublicUser?) -> UiVerbatimText {
         first([user?.username, user?.displayAccount?.name, user?.name]) ?? unknownMember

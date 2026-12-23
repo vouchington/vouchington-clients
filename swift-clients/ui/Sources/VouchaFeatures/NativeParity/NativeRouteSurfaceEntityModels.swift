@@ -66,7 +66,7 @@ struct NativeGenericListResponse: Decodable {
             hostname: nil,
             url: nil,
             description: post.markdown,
-            summary: post.createdById,
+            summary: nil,
             declaredLanguage: post.declaredLanguage,
             linguaRsDetectedLanguage: post.linguaRsDetectedLanguage
         )

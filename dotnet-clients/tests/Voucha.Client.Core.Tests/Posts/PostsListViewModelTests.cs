@@ -13,7 +13,7 @@ public sealed class PostsListViewModelTests
   {
     var service = new RecordingPostsService
     {
-      FeedResponse = MakeResponse(new Post("post-1", "review", "Card review", "Body", "user-1")),
+      FeedResponse = MakeResponse(new Post("post-1", "review", "Card review", "Body", "user-1", CreatedBy: new User("user-1", "alice"))),
     };
     var viewModel = new PostsListViewModel(service);
 
@@ -26,7 +26,7 @@ public sealed class PostsListViewModelTests
     {
       Assert.Equal("post-1", item.Id);
       Assert.Equal("Card review", item.Title);
-      Assert.Equal("Review by user-1", item.Subtitle);
+      Assert.Equal("Review by alice", item.Subtitle);
     });
   }
 

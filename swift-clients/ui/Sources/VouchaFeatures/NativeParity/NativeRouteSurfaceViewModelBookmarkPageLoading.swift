@@ -142,7 +142,8 @@ extension NativeRouteSurfaceViewModel {
             entityId: post.id,
             icon: postTypeIcon(for: post.postType),
             title: NativeBookmarkRow.postTitle(type: post.postType, title: post.title),
-            detail: post.createdById.map(UiVerbatimText.userContent) ?? .message(post.postType.titleKey),
+            detail: AccountNamePresentation.name(post.createdBy?.username, post.createdBy?.displayAccount?.name)
+                ?? .message(post.postType.titleKey),
             destination: destination,
             inverseAction: collection.inverseAction,
             rank: rank,

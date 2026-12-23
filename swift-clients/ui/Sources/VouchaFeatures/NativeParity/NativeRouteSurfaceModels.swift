@@ -33,13 +33,14 @@ struct NativePostFeedResponse: Decodable {
     let pageInfo: Page<FixtureReference>.PageInfo?
     let postHackerNewsReferences: [String: HackerNewsReferences]?
     let posts: [String: NativePostSummary]
+    /// Only the accounts that shared a result. Authors are on each post.
+    let users: [String: PublicUser]?
 }
 
 struct NativePostFeedResult: Decodable {
     let id: String
     let entityId: String?
-    let deliveryType: String?
-    let sharedByUserId: String?
+    let sharedById: String?
 }
 
 struct NativePostSummary: Decodable, Identifiable {
@@ -50,13 +51,14 @@ struct NativePostSummary: Decodable, Identifiable {
     let markdown: String?
     let declaredLanguage: String?
     let linguaRsDetectedLanguage: String?
-    let createdById: String?
+    /// Absent for anonymous posts and deleted accounts.
+    let createdBy: PublicUser?
     let rootId: String?
     let provenance: PublicContentProvenance?
     let staffProvenance: StaffContentProvenance?
 
     private enum CodingKeys: String, CodingKey {
-        case id, slug, postType, title, markdown, declaredLanguage, linguaRsDetectedLanguage, createdById
+        case id, slug, postType, title, markdown, declaredLanguage, linguaRsDetectedLanguage, createdBy
         case rootId = "rootPostId"
         case provenance, staffProvenance
     }

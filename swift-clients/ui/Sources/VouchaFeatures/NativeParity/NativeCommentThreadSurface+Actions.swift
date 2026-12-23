@@ -143,9 +143,7 @@ extension NativeCommentThreadSurface {
     }
 
     func authorName(for post: Post) -> UiVerbatimText {
-        (post.createdBy?.username).map(UiVerbatimText.verbatim)
-            ?? post.createdById.map(UiVerbatimText.verbatim)
-            ?? .message(.nativeSwiftPresentationValuesDeleted)
+        AccountNamePresentation.author(of: post, viewerId: currentUserId)
     }
 
     func quoteMarkdown(_ post: Post) -> String {

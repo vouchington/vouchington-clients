@@ -87,12 +87,14 @@ public sealed partial class ReferralLinksViewModel
 
   private bool IsCurrentRequest(int currentRequest) => currentRequest == Volatile.Read(ref requestId);
 
-  private ReferralLinkRow RowFromFeed(ReferralLinkFeedItem item) =>
+  private ReferralLinkRow RowFromFeed(ReferralLinkFeedItem item, IReadOnlyDictionary<string, ReferralLinkFeedUser> users) =>
       new(
           item.Id,
           UiText.Verbatim(item.Label ?? item.ReferralProgramName),
           ParseUri(item.Url),
-          UiText.Verbatim(item.UserId),
+          users.GetValueOrDefault(item.UserId) is { } owner
+              ? AccountNames.Label(owner.Username, owner.DisplayName)
+              : UiText.Verbatim(string.Empty),
           Localization: localization);
 
   private ReferralLinkRow RowFromMine(ReferralLink item) =>

@@ -51,7 +51,7 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
                   "entity_id": "post-1",
                   "post_type": "discussion",
                   "delivery_type": "share",
-                  "shared_by_user_id": "user-2"
+                  "shared_by_id": "user-2"
                 }
               ],
               "posts": {
@@ -72,7 +72,8 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
                   "community_id": null,
                   "clearance_status": null
                 }
-              }
+              },
+              "users": { "user-2": { "id": "user-2", "username": "sharer" } }
             }
             """.utf8),
             200
@@ -88,7 +89,7 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertEqual(components?.queryItems?.first(where: { $0.name == "sort" })?.value, "hot")
         XCTAssertEqual(
             viewModel.rows.first,
-            verbatimRow(icon: "doc.text", title: "Native post", detail: "Shared by user-2")
+            verbatimRow(icon: "doc.text", title: "Native post", detail: "Shared by sharer")
         )
     }
 
