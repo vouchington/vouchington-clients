@@ -11,6 +11,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   private readonly string binding;
   private readonly ISessionStore sessionStore;
   private readonly IUiLocalization localization;
+  private readonly UiMessageKey descriptionKey;
   private readonly IDisposable? localeSubscription;
   private readonly CancellationTokenSource cancellation;
   private readonly EmailCodeResendCountdown resend;
@@ -28,7 +29,8 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
 
   public FreshAccountConfirmationViewModel(IFreshAccountProofService service, Func<string?> captureBinding,
       ISessionStore sessionStore, IUiLocalization localization, IUiLocaleController? localeController = null,
-      TimeProvider? timeProvider = null, CancellationToken cancellationToken = default)
+      TimeProvider? timeProvider = null, UiMessageKey? description = null,
+      CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(service);
     ArgumentNullException.ThrowIfNull(captureBinding);
@@ -38,6 +40,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     this.captureBinding = captureBinding;
     this.sessionStore = sessionStore;
     this.localization = localization;
+    descriptionKey = description ?? UiMessageKey.ExtractedMyMfaReauthDialogVerifyYourIdentityToRemoveYourE7d1fbdb;
     resend = new EmailCodeResendCountdown(timeProvider ?? TimeProvider.System, NotifyResendChanged);
     binding = captureBinding() ?? throw new OperationCanceledException();
     cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -57,6 +60,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   public bool CanSendEmail => CanEmail && IsEmailMode && !HasSentEmail;
   public string Code { get => code; set => SetProperty(ref code, IsEmailMode ? EmailVerificationCode.Normalize(value) : value); }
   public string? ErrorMessage => error is { } text ? localization.Resolve(text) : null;
+  public string Description => localization.Localize(descriptionKey);
   public string VerifyLabel => localization.Localize(IsBusy
       ? UiMessageKey.ExtractedMfaReauthDialogVerificationPanesVerifying2ec1ac7d
       : UiMessageKey.ExtractedMfaReauthDialogVerificationPanesVerifyEea2745e);
@@ -150,7 +154,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   private void SetError(UiMessageKey key) { error = UiText.Localized(key); OnPropertyChanged(nameof(ErrorMessage)); }
   private void OnSessionChanged(object? sender, SessionChangedEventArgs args) { if (!IsCurrent()) Cancel(); }
   public void Cancel() { resend.Stop(); if (!disposed) cancellation.Cancel(); completion.TrySetCanceled(); }
-  public void OnUiLocaleChanged() { OnPropertyChanged(nameof(ErrorMessage)); OnPropertyChanged(nameof(VerifyLabel)); OnPropertyChanged(nameof(Providers)); NotifyResendChanged(); }
+  public void OnUiLocaleChanged() { OnPropertyChanged(nameof(Description)); OnPropertyChanged(nameof(ErrorMessage)); OnPropertyChanged(nameof(VerifyLabel)); OnPropertyChanged(nameof(Providers)); NotifyResendChanged(); }
   public void Dispose()
   {
     if (disposed) return;

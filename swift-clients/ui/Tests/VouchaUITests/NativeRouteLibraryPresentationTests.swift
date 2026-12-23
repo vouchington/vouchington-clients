@@ -78,7 +78,7 @@ final class NativeRouteLibraryPresentationTests: NativeRouteSurfaceViewModelTest
         let clickRows = try await clicksViewModel.loadReferralRows(client: client)
 
         XCTAssertEqual(linkRows.map(\.title), ["Card link"])
-        XCTAssertEqual(linkRows.map(\.detail), ["user-1"])
+        XCTAssertEqual(linkRows.map(\.detail), ["Referral link"])
         XCTAssertEqual(clickRows.map(\.title), [
             "https://example.com/click",
             "https://example.com/signup",

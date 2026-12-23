@@ -156,10 +156,6 @@ func postTypeText(_ postType: PostType) -> UiVerbatimText {
     .message(postType.titleKey)
 }
 
-func postTypeText(_ postType: String) -> UiVerbatimText {
-    PostType(rawValue: postType).map { postTypeText($0) } ?? .protocolValue(postType)
-}
-
 func listVisibilityText(_ visibility: ListVisibility) -> UiVerbatimText {
     .message(visibility.titleKey)
 }

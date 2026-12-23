@@ -397,7 +397,8 @@ jobs:
         run: node scripts/contracts-pull.mjs
       - name: Set up Swift toolchain
         uses: ./.github/actions/setup-mise-toolchain
-        timeout-minutes: 5
+        # The uncached 1.6 GB Swift download has taken 276 s, and a corrupt one downloads twice (#1006).
+        timeout-minutes: 15
         with:
           client-root: clients-candidate
           tool: swift
@@ -449,7 +450,8 @@ jobs:
           allow-unsafe-pr-checkout: true
       - name: Set up candidate-pinned Swift toolchain
         uses: ./.github/actions/setup-mise-toolchain
-        timeout-minutes: 5
+        # The uncached 1.6 GB Swift download has taken 276 s, and a corrupt one downloads twice (#1006).
+        timeout-minutes: 15
         with:
           client-root: clients-candidate
           tool: swift
@@ -507,7 +509,8 @@ jobs:
         run: node scripts/contracts-pull.mjs
       - name: Set up trusted Swift toolchain
         uses: ./.github/actions/setup-mise-toolchain
-        timeout-minutes: 5
+        # The uncached 1.6 GB Swift download has taken 276 s, and a corrupt one downloads twice (#1006).
+        timeout-minutes: 15
         with:
           client-root: .
           tool: swift

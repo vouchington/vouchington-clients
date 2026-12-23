@@ -298,8 +298,8 @@ final class NativeParityCatalogTests: XCTestCase {
 
         XCTAssertEqual(try sut.inspect().find(text: "Search results").string(), "Search results")
         XCTAssertEqual(
-            try sut.inspect().find(text: "Search across Voucha content and people").string(),
-            "Search across Voucha content and people"
+            try sut.inspect().find(text: "Search across Vouchington content and people").string(),
+            "Search across Vouchington content and people"
         )
         XCTAssertEqual(try sut.inspect().find(text: "Search results").string(), "Search results")
     }

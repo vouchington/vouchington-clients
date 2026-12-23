@@ -12,10 +12,12 @@ struct CreateApiKeyBody: Encodable {
     let type: ApiKeyType
     let permissions: [String]
     let lifetime: ApiKeyLifetimeChoice
+    let reAuthToken: String
 
     private enum CodingKeys: String, CodingKey {
         case label, type, permissions
         case lifetimeDays = "lifetime_days"
+        case reAuthToken = "re_auth_token"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -23,6 +25,7 @@ struct CreateApiKeyBody: Encodable {
         try container.encode(label, forKey: .label)
         try container.encode(type, forKey: .type)
         try container.encode(permissions, forKey: .permissions)
+        try container.encode(reAuthToken, forKey: .reAuthToken)
         switch lifetime {
         case .serverDefault: break
         case let .days(days): try container.encode(days, forKey: .lifetimeDays)

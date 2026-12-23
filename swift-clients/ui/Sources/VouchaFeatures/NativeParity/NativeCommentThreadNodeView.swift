@@ -42,9 +42,7 @@ struct NativeCommentThreadNodeView: View {
         let isCollapsed = collapsedIds.contains(post.id)
         VStack(alignment: .leading, spacing: Spacing.sm) {
             CommentThreadPostSection(
-                title: (post.createdBy?.username).map(UiVerbatimText.verbatim)
-                    ?? post.createdById.map(UiVerbatimText.verbatim)
-                    ?? .message(.nativeSwiftPresentationValuesDeleted),
+                title: AccountNamePresentation.author(of: post, viewerId: currentUserId),
                 post: post,
                 imageConfig: imageConfig,
                 embed: postEmbedsByPostId[post.id],

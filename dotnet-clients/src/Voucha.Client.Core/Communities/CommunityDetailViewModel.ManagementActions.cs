@@ -68,6 +68,12 @@ public sealed partial class CommunityDetailViewModel
   public Task<bool> ApprovePostAsync(string postId, CancellationToken cancellationToken = default) =>
       ReviewPostAsync(postId, ReviewCommunityPostRequest.Approve(), cancellationToken);
 
+  /// <summary>The server's limit on a warning reason and a community moderator's rejection reason, in UTF-16 units after trimming.</summary>
+  public const int ModerationReasonMaximumLength = 1000;
+
+  public static bool FitsModerationReason(string? reason) =>
+      (reason?.Trim().Length ?? 0) <= ModerationReasonMaximumLength;
+
   public Task<bool> RejectPostAsync(string postId, string? reason = null, CancellationToken cancellationToken = default) =>
       ReviewPostAsync(postId, ReviewCommunityPostRequest.Reject(reason), cancellationToken);
 

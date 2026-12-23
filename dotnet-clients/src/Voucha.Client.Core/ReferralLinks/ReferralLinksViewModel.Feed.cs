@@ -62,7 +62,7 @@ public sealed partial class ReferralLinksViewModel
           continue;
         }
 
-        var rows = response.Results.Select(RowFromFeed);
+        var rows = response.Results.Select(item => RowFromFeed(item, response.Users));
         CompleteLoad(currentRequest, (append ? Items.Concat(rows) : rows).DistinctBy(row => row.Id).ToArray());
         return;
       }

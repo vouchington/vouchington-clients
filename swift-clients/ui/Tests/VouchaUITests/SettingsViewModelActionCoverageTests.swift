@@ -8,7 +8,7 @@ import XCTest
 final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTestCase {
     func testIdentityPrivacyAndProfileActionsSendExpectedRequests() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await viewModel.load()
 
         viewModel.username = "alice-2"
@@ -74,7 +74,7 @@ final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTes
 
     func testProfileLinkActionsCreateAndUpdateEntries() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await viewModel.load()
 
         viewModel.profileLinkType = .github
@@ -146,7 +146,7 @@ final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTes
     func testManagementActionsCoverMcpApiKeysRevokeAndDeletePaths() async throws {
         seedSettingsResponses()
         var didRequestLogout = false
-        let viewModel = try SettingsViewModel(client: makeClient()) {
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient()) {
             didRequestLogout = true
         }
         await viewModel.load()
@@ -175,7 +175,7 @@ final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTes
             201
         )
 
-        await viewModel.createApiKey()
+        await startConfirmed(viewModel) { await viewModel.createApiKey() }.value
 
         XCTAssertEqual(viewModel.apiKeys.first?.type, .mcp)
         XCTAssertEqual(viewModel.latestRawAPIKey, "voucha_mcp_raw")

@@ -283,7 +283,7 @@ final class NativeCommentThreadComponentTests: XCTestCase {
             showSignIn: {}
         )
         XCTAssertNotEqual(surface.loadTaskId, staffSurface.loadTaskId)
-        XCTAssertEqual(surface.authorName(for: post), .verbatim("user-1"))
+        XCTAssertEqual(surface.authorName(for: post), .message(.nativeSwiftPresentationValuesDeleted))
         XCTAssertEqual(surface.threadRootType(post), "comment")
         XCTAssertNil(surface.noteOrNil("  "))
         XCTAssertEqual(surface.noteOrNil(" note "), "note")

@@ -9,7 +9,7 @@ import VouchaLocalization
 struct NativeChatAppleFoundationModelsProvider: NativeChatTitleProviding {
     static let maximumAssistantPromptCharacters = 12_000
     private static let assistantInstruction =
-        "You are Voucha's chat assistant. Answer the latest user message using the conversation context."
+        "You are Vouchington's chat assistant. Answer the latest user message using the conversation context."
     private static let latestMessageHeading = "\n\nLatest user message:\n"
     struct BoundedAssistantContext {
         let transcript: String

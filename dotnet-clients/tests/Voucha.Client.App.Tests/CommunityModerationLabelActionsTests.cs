@@ -21,18 +21,10 @@ public sealed class CommunityModerationLabelActionsTests
   [Fact]
   public async Task LoadedReportLabelsPopulatePickerAndSelectionDrivesOpaqueActionIds()
   {
-    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
-    UiCopy.UseLocalization(UiLocalization.English);
-    _ = new Application();
-    foreach (var key in UiMessageKey.All)
-      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var handler = new FixtureHandler();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
-    var session = new Session();
-    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
-    var page = new CommunityModerationPage(model, session, new ServiceCollection().BuildServiceProvider());
-    await model.LoadSurfaceAsync("test-community", CommunityDetailSurfaceSection.Moderation,
-        TestContext.Current.CancellationToken);
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
     var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
         element => element.AutomationId == "community-moderation-target");
     var report = JsonSerializer.Deserialize<CommunityPendingReportsResponse>(
@@ -51,6 +43,77 @@ public sealed class CommunityModerationLabelActionsTests
     await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
     Assert.Equal($"/api/v1/communities/test-community/reports/{report.Id}", handler.MutatedPath);
     Assert.Equal("reviewed", JsonDocument.Parse(handler.MutatedBody!).RootElement.GetProperty("status").GetString());
+  }
+
+  [Theory]
+  [InlineData("Warn", 0)]
+  [InlineData("ReviewPost", 1)]
+  public async Task ReasonIsSentUpToTheServerLimitAndKeptUnsentPastIt(string action, int postStatusIndex)
+  {
+    var handler = new FixtureHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-moderation-target");
+    var status = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-post-review-status");
+    var reason = Assert.Single(VisualTreeElements.Descendants<Entry>(page),
+        element => element.AutomationId == "community-moderation-reason");
+    var count = Assert.Single(VisualTreeElements.Descendants<Label>(page),
+        element => element.AutomationId == "community-moderation-reason-count");
+    var label = UiLocalization.English.Localize(action == "Warn"
+        ? UiMessageKey.NativeDotnetCsharpCommunitiesWarn
+        : UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost);
+    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element => element.Text == label);
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.UserId is not null);
+    status.SelectedIndex = postStatusIndex;
+
+    reason.Text = new string('a', 1001);
+    Assert.False(button.IsEnabled);
+    Assert.True(count.IsVisible);
+    Assert.Equal("1001 characters", count.Text);
+    Assert.Equal(1001, reason.Text.Length);
+
+    reason.Text = new string('a', 1000);
+    Assert.True(button.IsEnabled);
+    Assert.False(count.IsVisible);
+    button.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
+    var body = JsonDocument.Parse(handler.MutatedBody!).RootElement;
+    Assert.Equal(reason.Text, body.GetProperty("reason").GetString());
+  }
+
+  [Fact]
+  public async Task ApprovingIsNotHeldBackByAReasonItDoesNotSend()
+  {
+    var handler = new FixtureHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-moderation-target");
+    var reason = Assert.Single(VisualTreeElements.Descendants<Entry>(page),
+        element => element.AutomationId == "community-moderation-reason");
+    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element =>
+        element.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost));
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.PostId is not null);
+
+    reason.Text = new string('a', 1001);
+    Assert.True(button.IsEnabled);
+  }
+
+  private static async Task<CommunityModerationPage> LoadModerationPageAsync(CommunityDetailViewModel model)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    UiCopy.UseLocalization(UiLocalization.English);
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new CommunityModerationPage(model, new Session(), new ServiceCollection().BuildServiceProvider());
+    await model.LoadSurfaceAsync("test-community", CommunityDetailSurfaceSection.Moderation,
+        TestContext.Current.CancellationToken);
+    return page;
   }
 
   private static string Fixture(string id)
@@ -76,7 +139,7 @@ public sealed class CommunityModerationLabelActionsTests
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
-      if (request.Method == HttpMethod.Patch)
+      if (request.Method == HttpMethod.Patch || request.Method == HttpMethod.Post)
       {
         MutatedBody = await request.Content!.ReadAsStringAsync(cancellationToken);
         MutatedPath = path;

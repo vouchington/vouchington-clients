@@ -289,6 +289,7 @@ public sealed class SettingsCredentialsRenderedControlsTests
       nameof(ISettingsService.FetchScopeCatalogAsync) => Task.FromResult(Catalog),
       nameof(ISettingsService.FetchOAuthGrantsAsync) => FetchGrants(args),
       nameof(ISettingsService.RevokeOAuthGrantAsync) => Revoke(args),
+      nameof(ISettingsService.PinAccountSession) => (Func<bool>)(() => true),
       nameof(ISettingsService.CreateApiKeyAsync) => CreateApiKey(args),
       _ => throw new NotSupportedException(targetMethod?.Name),
     };

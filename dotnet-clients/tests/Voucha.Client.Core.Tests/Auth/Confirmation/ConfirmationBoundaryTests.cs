@@ -64,6 +64,22 @@ public sealed class ConfirmationBoundaryTests
   }
 
   [Fact]
+  public void DialogNamesTheChangeBeingConfirmedInTheCurrentLocale()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en-US"));
+    using var model = new FreshAccountConfirmationViewModel(new FreshAccountProofServiceStub(), () => "session",
+        new ConfirmationSessionStore(), new UiLocalization(controller), controller,
+        description: UiMessageKey.SettingsApiKeysReauthDescription);
+    var english = model.Description;
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SettingsApiKeysReauthDescription), english);
+    var notifications = new List<string?>();
+    model.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+    controller.ApplySavedLocale("fr");
+    Assert.Contains(nameof(model.Description), notifications);
+    Assert.NotEqual(english, model.Description);
+  }
+
+  [Fact]
   public async Task InFlightVerificationDisplaysCanonicalBusyLabelAndKeepsOneRequest()
   {
     var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);

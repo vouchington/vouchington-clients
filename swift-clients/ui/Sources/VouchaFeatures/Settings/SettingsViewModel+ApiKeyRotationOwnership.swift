@@ -22,11 +22,12 @@ struct ApiKeyRotationOwnerState {
     var secretOperationGeneration = 0
     var lastConfirmedOwnerId: String?
     var identityConfirmed = false
+    var listVersion = 0
 }
 
 struct ApiKeyRotationContext {
     let ownerId: String
-    let loadGeneration: Int
+    var loadGeneration: Int
     let invalidationGeneration: Int
     let secretOperationGeneration: Int
 }

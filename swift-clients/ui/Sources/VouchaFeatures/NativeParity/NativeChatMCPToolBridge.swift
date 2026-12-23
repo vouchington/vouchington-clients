@@ -10,6 +10,7 @@ struct NativeChatMCPToolBridge {
     let tools: [LocalLLMFunctionTool]
     private let schemas: [String: DecodedJSONValue]
     private let outputs: [String: NativeChatMCPOutputContract]
+    private let envelopes: [String: NativeChatMCPOptionEnvelope]
 
     init(catalog: DecodedJSONValue) throws {
         let catalogData = try catalog.exactJSONData()
@@ -21,6 +22,7 @@ struct NativeChatMCPToolBridge {
         var outputs: [String: NativeChatMCPOutputContract] = [:]
         var projected: [LocalLLMFunctionTool] = []
         var schemas: [String: DecodedJSONValue] = [:]
+        var envelopes: [String: NativeChatMCPOptionEnvelope] = [:]
         for entry in entries {
             guard case let .object(fields) = entry,
                   case let .string(name)? = fields["name"], Self.validModelFunctionName(name),
@@ -40,8 +42,9 @@ struct NativeChatMCPToolBridge {
             let hasOutputMapping: Bool = if case let .object(meta)? = fields["_meta"] {
                 meta["voucha/optionOutputPointers"] != nil
             } else { false }
-            if NativeChatMCPOutputContract.optionNames(fields["inputSchema"]) != nil,
-               fields["outputSchema"] == nil || !hasOutputMapping { throw Failure.invalidCatalog }
+            let envelope = try NativeChatMCPOptionEnvelope.read(value)
+            envelopes[name] = envelope
+            if envelope != nil, fields["outputSchema"] == nil || !hasOutputMapping { throw Failure.invalidCatalog }
             if fields["outputSchema"] != nil || hasOutputMapping {
                 outputs[name] = try NativeChatMCPOutputContract(fields: fields)
             }
@@ -49,6 +52,7 @@ struct NativeChatMCPToolBridge {
         tools = projected
         self.schemas = schemas
         self.outputs = outputs
+        self.envelopes = envelopes
     }
 
     private static func validModelFunctionName(_ name: String) -> Bool {
@@ -119,7 +123,8 @@ struct NativeChatMCPToolBridge {
               let data = rawArguments.data(using: .utf8),
               let arguments = try? DecodedJSONValue(exactJSONData: data),
               case let .object(object) = arguments,
-              (try? NativeChatMCPInputSchema.accepts(arguments, schema: schema)) == true
+              (try? NativeChatMCPInputSchema.accepts(arguments, schema: schema)) == true,
+              (try? envelopes[name]?.accepts(object) ?? true) == true
         else { throw Failure.invalidArguments }
         return object
     }

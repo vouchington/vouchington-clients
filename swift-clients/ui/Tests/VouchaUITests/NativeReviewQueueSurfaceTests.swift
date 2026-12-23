@@ -75,6 +75,18 @@ final class NativeReviewQueueSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         await fulfillment(of: [inspected], timeout: 1)
     }
 
+    func testRowWithAnAuthorShowsNoAccountId() throws {
+        let viewModel = NativeReviewQueueViewModel(client: nil, isSignedIn: true, isAdministrator: true)
+        let item = try NativeReviewQueueItem(post: decodedPost(author: #""user-9""#), clearanceStatus: .rejected)
+
+        let row = try NativeReviewQueueRow(item: item, timeZone: uiTestTimeZone, viewModel: viewModel)
+            .environment(\.locale, uiEnglishTestLocale)
+            .inspect()
+
+        let texts = try row.findAll(ViewType.Text.self).map { try $0.string() }
+        XCTAssertFalse(texts.contains { $0.contains("user-9") || $0.contains("Author:") })
+    }
+
     func testNonterminalDrainedPageShowsLoadMoreWithoutEmptyCopy() throws {
         let viewModel = NativeReviewQueueViewModel(client: nil, isSignedIn: true, isAdministrator: true)
         viewModel.state = .loaded
@@ -170,9 +182,9 @@ final class NativeReviewQueueSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try memberSurface.inspect().find(text: "Administrator access required"))
     }
 
-    private func decodedPost(status: String = "rejected") throws -> AdminReviewQueuePost {
+    private func decodedPost(status: String = "rejected", author: String = "null") throws -> AdminReviewQueuePost {
         let data = Data(
-            #"{"id":"post-1","title":" ","post_label":"Post","declared_language":null,"lingua_rs_detected_language":null,"slug":null,"markdown_preview":" ","post_type":"comment","created_by_id":null,"created_at":"2026-06-01T11:30:00.000Z","root_post_id":"root-1","root_post_type":"discussion","root_slug":"root-slug","clearance_status":"\#(status)","clearance_updated_at":null,"moderation_summary":{"disposition":"review","evidence_summary":{"flagged_category_count":0,"signal_count":1},"reason_codes":["spam_signal"]},"media_reveal":{"requires_reveal":false,"images":[]}}"#
+            #"{"id":"post-1","title":" ","post_label":"Post","declared_language":null,"lingua_rs_detected_language":null,"slug":null,"markdown_preview":" ","post_type":"comment","created_by_id":\#(author),"created_at":"2026-06-01T11:30:00.000Z","root_post_id":"root-1","root_post_type":"discussion","root_slug":"root-slug","clearance_status":"\#(status)","clearance_updated_at":null,"moderation_summary":{"disposition":"review","evidence_summary":{"flagged_category_count":0,"signal_count":1},"reason_codes":["spam_signal"]},"media_reveal":{"requires_reveal":false,"images":[]}}"#
                 .utf8
         )
         return try JSONDecoder.vouchaFixtureDecoder.decode(AdminReviewQueuePost.self, from: data)

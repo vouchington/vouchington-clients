@@ -95,7 +95,7 @@ public sealed class CommunityCapConflictTests
     model.Code = "invite-code";
 
     Assert.False(await model.SubmitAsync(TestContext.Current.CancellationToken));
-    Assert.Equal($"Voucha API request failed with HTTP {(int)status}.", model.ErrorMessage);
+    Assert.Equal($"Vouchington API request failed with HTTP {(int)status}.", model.ErrorMessage);
     Assert.Single(handler.Requests);
   }
 

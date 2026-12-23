@@ -249,7 +249,7 @@ public sealed class CommunityDetailViewModelTests
 
     Assert.True(viewModel.HasError);
     Assert.False(viewModel.IsLoading);
-    Assert.Equal("Voucha API request failed with HTTP 400.", viewModel.ErrorMessage);
+    Assert.Equal("Vouchington API request failed with HTTP 400.", viewModel.ErrorMessage);
   }
 
   private static (CommunityDetailViewModel ViewModel, RecordingHandler Handler) CreateViewModel(

@@ -8,7 +8,7 @@ public readonly record struct UiInvariantText(string Value)
 
   public static UiInvariantText UnknownDuration { get; } = new("--:--");
 
-  public static UiInvariantText VouchaBrand { get; } = new("Voucha");
+  public static UiInvariantText VouchaBrand { get; } = new("Vouchington");
 
   public string AppendTo(string value) =>
       string.IsNullOrEmpty(value) ? Value : $"{value} {Value}";

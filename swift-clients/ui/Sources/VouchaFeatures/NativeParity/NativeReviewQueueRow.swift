@@ -19,11 +19,13 @@ struct NativeReviewQueueRow: View {
                 fallback: .nativeSwiftModerationReportsReviewQueueNoPreview
             )
             .foregroundStyle(.secondary)
-            Text(localized(
-                .nativeSwiftModerationReportsReviewQueueAuthor,
-                parameters: ["author": item.post
-                    .createdById ?? localized(.nativeSwiftModerationReportsReviewQueueAnonymous)]
-            ))
+            // The response carries no name, so only the anonymous case has an author to show.
+            if item.post.createdById == nil {
+                Text(localized(
+                    .nativeSwiftModerationReportsReviewQueueAuthor,
+                    parameters: ["author": localized(.nativeSwiftModerationReportsReviewQueueAnonymous)]
+                ))
+            }
             Text(localized(
                 .nativeSwiftModerationReportsReviewQueuePostType,
                 parameters: ["postType": item.post.postType]

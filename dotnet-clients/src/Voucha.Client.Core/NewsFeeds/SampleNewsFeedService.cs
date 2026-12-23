@@ -44,7 +44,7 @@ public sealed class SampleNewsFeedService : INewsFeedService
       new(
             "podcast-ep-1",
             "Product design review with the platform team",
-            "Voucha Podcast",
+            "Vouchington Podcast",
             "A recorded discussion about release planning, metrics, and the UX changes shipping this week.",
             new Uri("https://example.com/podcasts/product-design-review"),
             new DateTimeOffset(2026, 6, 28, 12, 0, 0, TimeSpan.Zero),
@@ -60,7 +60,7 @@ public sealed class SampleNewsFeedService : INewsFeedService
       new(
             "video-ep-1",
             "Release demo: native playback on .NET MAUI",
-            "Voucha Video",
+            "Vouchington Video",
             "A walkthrough of the media feed and playback surfaces from the latest app release.",
             new Uri("https://example.com/videos/native-playback"),
             new DateTimeOffset(2026, 6, 28, 13, 30, 0, TimeSpan.Zero),

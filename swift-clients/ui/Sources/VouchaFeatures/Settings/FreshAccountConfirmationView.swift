@@ -23,9 +23,7 @@ struct FreshAccountConfirmationView: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             Text(UiMessages.string(.extractedMyMfaReauthDialogReAuthenticate3887afa4, locale: locale))
                 .font(.headline)
-            Text(UiMessages.string(
-                .extractedMyMfaReauthDialogVerifyYourIdentityToRemoveYourE7d1fbdb, locale: locale
-            ))
+            Text(UiMessages.string(model.descriptionKey, locale: locale))
             if let methods = model.methods {
                 if methods.hasEmail {
                     Button(UiMessages.string(

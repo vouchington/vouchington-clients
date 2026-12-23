@@ -582,7 +582,8 @@ jobs:
           producer-run-id: ${{ github.run_id }}
       - name: Set up mise-managed Swift compiler
         uses: ./.github/actions/setup-mise-toolchain
-        timeout-minutes: 5
+        # The uncached 1.6 GB Swift download has taken 276 s, and a corrupt one downloads twice (#1006).
+        timeout-minutes: 15
         with:
           client-root: candidate-clients
           tool: swift

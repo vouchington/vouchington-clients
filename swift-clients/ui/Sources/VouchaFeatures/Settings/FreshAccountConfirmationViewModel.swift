@@ -13,6 +13,8 @@ public final class FreshAccountConfirmationViewModel {
     public internal(set) var isWorking = false
     public internal(set) var methods: ReAuthMethodsResponse?
     public internal(set) var errorMessage: UiMessage?
+    /// Names the change being confirmed.
+    public internal(set) var descriptionKey = FreshAccountConfirmationViewModel.defaultDescriptionKey
     public internal(set) var emailSent = false
     var appleChallenge: ReAuthProviderChallengeResponse?
     var brokerFlowID: String?
@@ -28,7 +30,6 @@ public final class FreshAccountConfirmationViewModel {
     let broker: NativeOAuthAuthorizationCoordinator?
     var context: AccountConfirmationContext?
     var continuation: CheckedContinuation<String, Error>?
-    private var isAdmitting = false
     var generation = UUID()
     private let now: () -> Date
     private var resend = EmailCodeResendState()
@@ -46,13 +47,15 @@ public final class FreshAccountConfirmationViewModel {
         service = FreshAccountConfirmationService(client: client)
     }
 
-    public func authorize() async throws -> String {
-        guard continuation == nil, !isPresented, !isAdmitting else { throw AccountConfirmationError.invalidProof }
-        // Reserve the slot before suspending so a concurrent call cannot overwrite our continuation.
-        isAdmitting = true
-        let admittedContext = await service.client.accountConfirmationContext()
-        isAdmitting = false
-        guard let context = admittedContext else {
+    public nonisolated static let defaultDescriptionKey: UiMessageKey =
+        .extractedMyMfaReauthDialogVerifyYourIdentityToRemoveYourE7d1fbdb
+
+    public func authorize(
+        description: UiMessageKey = FreshAccountConfirmationViewModel.defaultDescriptionKey
+    ) async throws -> String {
+        guard continuation == nil, !isPresented else { throw AccountConfirmationError.invalidProof }
+        // Captured before anything suspends, so the proof belongs to the account that asked.
+        guard let context = service.client.accountConfirmationContext() else {
             throw AccountConfirmationError.contextChanged
         }
         if case .confirmationReady = broker?.result { broker?.acknowledgeResult() }
@@ -63,6 +66,7 @@ public final class FreshAccountConfirmationViewModel {
         let request = generation
         methods = nil
         errorMessage = nil
+        descriptionKey = description
         emailSent = false
         resend = EmailCodeResendState()
         appleChallenge = nil
@@ -80,7 +84,7 @@ public final class FreshAccountConfirmationViewModel {
                 Task { @MainActor in self.cancel(request: request) }
             }
             try Task.checkCancellation()
-            guard generation == request, await service.client.accountConfirmationContext() == context else {
+            guard generation == request, service.client.accountConfirmationContext() == context else {
                 throw AccountConfirmationError.contextChanged
             }
             return proof
@@ -115,7 +119,7 @@ public final class FreshAccountConfirmationViewModel {
 
     func hasCurrentContext(_ request: UUID) async -> Bool {
         guard generation == request, isPresented, let context else { return false }
-        let current = await service.client.accountConfirmationContext()
+        let current = service.client.accountConfirmationContext()
         guard generation == request, isPresented else { return false }
         guard current == context else {
             cancel(request: request)
@@ -183,5 +187,4 @@ public extension FreshAccountConfirmationViewModel {
         }
         return methods?.hasTotp == true && code.utf8.count == 6 && code.utf8.allSatisfy { (48 ... 57).contains($0) }
     }
-
 }

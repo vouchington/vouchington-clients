@@ -17,10 +17,10 @@ final class LocalLLMPlatformWiringTests: XCTestCase {
 
     func testAppleAppLocalNetworkDescriptionsAreLocalized() throws {
         let expected = [
-            "en": "Voucha connects to language models on your local network.",
-            "es": "Voucha se conecta a modelos de lenguaje en tu red local.",
-            "fr": "Voucha se connecte à des modèles de langage sur votre réseau local.",
-            "pt": "Voucha conecta-se a modelos de linguagem na sua rede local."
+            "en": "Vouchington connects to language models on your local network.",
+            "es": "Vouchington se conecta a modelos de lenguaje en tu red local.",
+            "fr": "Vouchington se connecte à des modèles de langage sur votre réseau local.",
+            "pt": "Vouchington conecta-se a modelos de linguagem na sua rede local."
         ]
         for platform in ["iOS", "macOS"] {
             let project = try String(contentsOf: appsURL(platform).appendingPathComponent("project.yml"))
