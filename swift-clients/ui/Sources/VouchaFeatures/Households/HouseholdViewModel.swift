@@ -15,6 +15,8 @@ final class HouseholdViewModel {
     var errorMessage: UiVerbatimText?
     var mutationErrorMessage: UiVerbatimText?
     var removingMembershipIds: Set<String> = []
+    var financialAccessPendingOwnerIds: Set<String> = []
+    var financialAccessNotices: [String: HouseholdFinancialAccessNotice] = [:]
 
     let service: any HouseholdServicing
     var hasConfirmedNoOwnedHousehold = false
@@ -59,6 +61,7 @@ final class HouseholdViewModel {
         errorMessage = nil
         memberHouseholdPagination.reset()
         removedMembershipIds = []
+        financialAccessNotices = [:]
         for index in sections.indices {
             sections[index].resetForReload()
         }
@@ -144,7 +147,7 @@ final class HouseholdViewModel {
         }
     }
 
-    private func loadInitialMemberships(householdIds: Set<String>) async {
+    func loadInitialMemberships(householdIds: Set<String>) async {
         await withTaskGroup(of: Void.self) { group in
             for householdId in householdIds {
                 group.addTask { await self.loadMemberships(householdId: householdId) }

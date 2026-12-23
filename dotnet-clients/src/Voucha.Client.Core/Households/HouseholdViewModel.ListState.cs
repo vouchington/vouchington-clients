@@ -18,7 +18,10 @@ public sealed partial class HouseholdViewModel
         notifications.RefreshedSections.Add(existing);
         return existing;
       }
-      return new HouseholdSection(household, isOwned, localization);
+      var added = new HouseholdSection(household, isOwned, localization);
+      // A reload during a change replaces the sections, and the new controls must stay disabled too.
+      if (!isOwned && pendingFinancialAccessOwnerIds.Contains(household.OwnerId)) added.SetChangingFinancialAccess(true);
+      return added;
     }).ToArray();
     return notifications;
   }

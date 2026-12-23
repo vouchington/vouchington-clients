@@ -34,6 +34,13 @@ public sealed class ApiHouseholdService : IHouseholdService
       CancellationToken cancellationToken = default) =>
       client.FetchHouseholdMembershipsAsync(householdId, after, limit, cancellationToken);
 
+  public Task SetFinancialAccessAsync(
+      string householdId,
+      bool granted,
+      long? expectedSessionEpoch,
+      CancellationToken cancellationToken = default) =>
+      client.SetHouseholdFinancialAccessAsync(householdId, granted, expectedSessionEpoch, cancellationToken);
+
   public Task RemoveMembershipAsync(
       string householdId,
       string membershipId,
