@@ -55,6 +55,6 @@ struct CommunityAgentPromptList: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(UiMessages.string(.nativeSwiftCommunitiesPromptId, locale: nativeUiLocale))
         .task { await viewModel.reload() }
-        .onDisappear { viewModel.invalidate() }
+        .onDisappear { viewModel.close() }
     }
 }

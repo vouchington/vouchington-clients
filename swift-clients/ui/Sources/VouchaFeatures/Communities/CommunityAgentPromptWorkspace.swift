@@ -39,6 +39,7 @@ final class CommunityAgentPromptWorkspace {
     private let client: APIClient?
     private let slug: String
     private(set) var revision = 0
+    private(set) var closings = 0
 
     init(client: APIClient?, slug: String) {
         self.client = client
@@ -171,8 +172,14 @@ final class CommunityAgentPromptWorkspace {
 }
 
 extension CommunityAgentPromptWorkspace {
+    /// The rules screen closed, so a write that finishes later does not start a list read.
+    func close() {
+        closings += 1
+        invalidate()
+    }
+
     /// The write is committed even when the refresh after it fails, so the cached rule takes it now.
-    /// The caller then reloads, which brings in anything newer.
+    /// The caller then reloads unless the screen closed, which brings in anything newer.
     func acknowledgeSave(_ action: CommunityAutomodActionSetting?, for id: String) {
         guard let action else { return }
         pagination.replaceItems(pagination.items.map { $0.id == id ? $0.withAutomodAction(action) : $0 })
