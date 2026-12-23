@@ -33,15 +33,14 @@ public struct HouseholdMembership: Codable, Identifiable, Hashable, Sendable {
         householdId: String,
         individual: HouseholdIndividual,
         relationship: String? = nil,
-        updatedAt: Date,
-        financialAccessGranted: Bool? = nil
+        updatedAt: Date
     ) {
         self.id = id
         self.householdId = householdId
         self.individual = individual
         self.relationship = relationship
         self.updatedAt = updatedAt
-        self.financialAccessGranted = financialAccessGranted
+        financialAccessGranted = nil
     }
 }
 
