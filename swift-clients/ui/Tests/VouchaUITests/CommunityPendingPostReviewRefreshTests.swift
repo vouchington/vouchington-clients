@@ -41,8 +41,8 @@ final class CommunityPendingPostReviewRefreshTests: NativeRouteSurfaceViewModelT
     func testOpeningModerationKeepsLaterReportPagesLoadable() async throws {
         handlePendingPosts()
         registerEmptyCommunityModeratorStatsResponse(slug: "builders")
-        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/reports/pending"] = (
-            ApiFixtureLoader.data("native.community.pending-reports.paginated"), 200
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/reports/pending"] = try (
+            pendingReportsWithANextPage(), 200
         )
         let viewModel = try screen()
 
@@ -51,6 +51,17 @@ final class CommunityPendingPostReviewRefreshTests: NativeRouteSurfaceViewModelT
         XCTAssertFalse(viewModel.pendingReportPagination.items.isEmpty)
         XCTAssertTrue(viewModel.pendingReportPagination.hasLoadedPage)
         XCTAssertTrue(viewModel.pendingReportPagination.hasMore)
+    }
+
+    private func pendingReportsWithANextPage() throws -> Data {
+        var response = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.community.pending-reports.paginated")
+        ) as? [String: Any])
+        var pageInfo = try XCTUnwrap(response["page_info"] as? [String: Any])
+        pageInfo["has_next_page"] = true
+        pageInfo["end_cursor"] = "next-report-page"
+        response["page_info"] = pageInfo
+        return try JSONSerialization.data(withJSONObject: response)
     }
 
     private func handlePendingPosts() {
