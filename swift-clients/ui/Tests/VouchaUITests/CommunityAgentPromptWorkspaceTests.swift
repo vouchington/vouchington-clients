@@ -4,6 +4,7 @@ import SwiftUI
 import ViewInspector
 @testable import VouchaFeatures
 import VouchaLocalization
+import VouchaModels
 import XCTest
 
 @MainActor
@@ -88,17 +89,18 @@ final class CommunityAgentPromptWorkspaceTests: NativeRouteSurfaceViewModelTestC
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 2)
     }
 
-    func testAnEarlierWriteFinishingLeavesALaterWritesTextMarked() {
+    func testAnEarlierSaveFinishingLeavesALaterSaveRunning() {
         let workspace = CommunityAgentPromptWorkspace(client: nil, slug: "builders")
-        let first = workspace.beginSending("First")
-        let second = workspace.beginSending("Second")
+        let first = workspace.beginSave(CommunityAgentPromptEdit(prompt: "First"), for: "prompt-1")
+        let second = workspace.beginSave(CommunityAgentPromptEdit(prompt: "Second"), for: "prompt-1")
+        let actionOnly = workspace.beginSave(CommunityAgentPromptEdit(automodAction: .hold), for: "prompt-1")
 
-        workspace.endSending(first)
-        XCTAssertNil(workspace.beginSending(nil))
-        XCTAssertEqual(workspace.sendingPrompt, "Second")
+        workspace.endSave(first, saved: false)
+        workspace.endSave(actionOnly, saved: false)
+        XCTAssertEqual(workspace.runningTextSaves, ["prompt-1": 1])
 
-        workspace.endSending(second)
-        XCTAssertNil(workspace.sendingPrompt)
+        workspace.endSave(second, saved: false)
+        XCTAssertEqual(workspace.runningTextSaves, [:])
     }
 
     func testDisappearanceFencesDelayedPageAndAccountRouteIdentityChanges() async throws {

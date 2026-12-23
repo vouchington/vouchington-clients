@@ -9,7 +9,7 @@ public sealed partial class CommunityDetailViewModel
   private long agentPromptWriteSession;
 
   private async Task<bool> MutateAgentPromptAsync(
-      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null, Func<Action>? writing = null)
+      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null, Func<Action<bool>>? writing = null)
   {
     var session = Volatile.Read(ref agentPromptSessionRevision);
     if (!AcceptsAgentPromptSession(session) || agentPromptDisposed || IsLoading || isCreatingAgentPrompt ||
@@ -24,13 +24,23 @@ public sealed partial class CommunityDetailViewModel
     agentPromptWriteContext = context;
     agentPromptWriteSession = session;
     var written = writing?.Invoke();
+    var saved = false;
     BeginMutation();
     bool IsCurrent() => operation == agentPromptWriteOperation && IsCurrentAgentPromptContext(community, context, owner, section, session);
     try
     {
-      await mutation().ConfigureAwait(true);
+      try
+      {
+        await mutation().ConfigureAwait(true);
+        saved = true;
+        if (IsCurrent()) applyWrite?.Invoke();
+      }
+      finally
+      {
+        // The write ends here, so the refresh after it reconciles the edit as any other load does.
+        written?.Invoke(saved);
+      }
       if (!IsCurrent()) return false;
-      applyWrite?.Invoke();
       await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
       if (!IsCurrent()) return false;
       if (!isLoadingAgentPrompts) CompleteLoad();
@@ -48,7 +58,6 @@ public sealed partial class CommunityDetailViewModel
     }
     finally
     {
-      written?.Invoke();
       if (operation == agentPromptWriteOperation && AcceptsAgentPromptSession(session))
       {
         agentPromptWriteSettled = true;
