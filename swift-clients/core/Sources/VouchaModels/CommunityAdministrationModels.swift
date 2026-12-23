@@ -52,6 +52,21 @@ public struct CommunityBan: Codable, Identifiable, Sendable {
     public let liftedById: String?
 }
 
+public enum CommunityBanState: Sendable {
+    case active
+    case lifted
+    case expired
+}
+
+public extension CommunityBan {
+    /// Lifted wins over a passed expiry date; a ban that expires exactly now has expired.
+    func state(at now: Date) -> CommunityBanState {
+        if liftedAt != nil { return .lifted }
+        if let expiresAt, expiresAt <= now { return .expired }
+        return .active
+    }
+}
+
 public struct CommunityBanEvasionContext: Codable, Sendable {
     public let communityId: String
     public let communitySlug: String

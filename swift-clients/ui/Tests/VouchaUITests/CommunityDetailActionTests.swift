@@ -115,6 +115,7 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
 
         viewModel.selectedTab = .bans
         await viewModel.banMember(userId: "user-2", reason: "spam", expiresAt: nil)
+        viewModel.listedBans["user-2"] = makeCommunityBan(id: "user-2", userId: "user-2")
         await viewModel.liftBan(banId: "user-2")
 
         viewModel.selectedTab = .restrictions
