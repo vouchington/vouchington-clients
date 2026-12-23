@@ -23,6 +23,7 @@ public abstract partial class CommunitySectionPage
   private View BuildAgentPromptActions()
   {
     var promptId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesPromptId);
+    promptId.AutomationId = "community-agent-prompt-id";
     var prompt = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesPrompt);
     prompt.AutomationId = "community-agent-prompt-draft";
     var creationError = new Label { AutomationId = "community-agent-prompt-creation-error" };
@@ -38,12 +39,17 @@ public abstract partial class CommunitySectionPage
     var newRuleAction = new CommunityRuleActionView("community-agent-prompt-new-action");
     newRuleAction.Show(CommunityRuleActions.RecordOnly);
     var ruleAction = new CommunityRuleActionView("community-agent-prompt-action");
-    void ShowRuleAction() => ruleAction.ShowRule(
-        promptId.Text, viewModel.AgentPrompts.FirstOrDefault(rule => rule.Id == promptId.Text)?.AutomodAction);
-    promptId.TextChanged += (_, _) => ShowRuleAction();
+    var ruleText = new CommunityRuleTextView("community-agent-prompt-text");
+    void ShowRule()
+    {
+      var rule = viewModel.AgentPrompts.FirstOrDefault(item => item.Id == promptId.Text);
+      ruleAction.ShowRule(promptId.Text, rule?.AutomodAction);
+      ruleText.ShowRule(promptId.Text, rule is { CanEditText: true } ? rule.Prompt : null);
+    }
+    promptId.TextChanged += (_, _) => ShowRule();
     viewModel.PropertyChanged += (_, args) =>
     {
-      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRuleAction();
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
     };
     return new VerticalStackLayout
     {
@@ -55,6 +61,7 @@ public abstract partial class CommunitySectionPage
         retry,
         new HorizontalStackLayout { Spacing = 8, Children = { promptId, prompt, modelName, modelProvider } },
         newRuleAction,
+        ruleText,
         ruleAction,
         new HorizontalStackLayout
         {
@@ -62,7 +69,7 @@ public abstract partial class CommunitySectionPage
           Children =
           {
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesCreate).Also(button => { button.AutomationId = "community-agent-prompt-create"; button.Clicked += async (_, _) => await SubmitAgentPromptAsync(prompt, modelName, modelProvider, newRuleAction).ConfigureAwait(true); }),
-            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.UpdateAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text, ruleAction.PickedAction, ct)).ConfigureAwait(true)),
+            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).Also(button => { button.AutomationId = "community-agent-prompt-update"; button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.SaveAgentPromptAsync(promptId.Text ?? string.Empty, ruleText.Edit, ruleAction.PickedAction, ct)).ConfigureAwait(true); }),
             ActionButton(UiMessageKey.NativeDotnetCsharpDelete).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.DeleteAgentPromptAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesAllocate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.AllocateAgentPromptSlotAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesDeallocate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.DeallocateAgentPromptSlotAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),

@@ -118,6 +118,37 @@ public sealed class CommunityAgentPromptPageTests
     Assert.False(Find<Button>(page, "community-agent-prompt-refresh-retry").IsVisible);
   }
 
+  [Fact]
+  public async Task ActionOnlyUpdateSendsNoRuleTextAndAnEditedRuleTextIsSent()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateTimerDispatcherProvider(ImmediateTimerStart.StopAfterTick));
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    using var http = new HttpClient(new PromptHandler()) { BaseAddress = new Uri("https://api.test") };
+    var service = DispatchProxy.Create<ICommunitiesService, PromptProxy>();
+    var proxy = (PromptProxy)service;
+    proxy.Api = new ApiCommunitiesService(new VouchaApiClient(http));
+    var session = new Session();
+    using var model = new CommunityDetailViewModel(service, session);
+    var page = new CommunityAgentPromptsPage(model, session);
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, TestContext.Current.CancellationToken);
+    var loaded = model.AgentPrompts[0].Prompt;
+    Find<Entry>(page, "community-agent-prompt-draft").Text = "Draft for a new rule";
+    Find<Entry>(page, "community-agent-prompt-id").Text = "prompt-1";
+    var text = Find<Editor>(page, "community-agent-prompt-text-editor");
+    Assert.Equal(loaded, text.Text);
+    var action = Find<CommunityRuleActionView>(page, "community-agent-prompt-action");
+    Assert.Single(action.Children.OfType<Picker>()).SelectedIndex = 2;
+
+    Find<Button>(page, "community-agent-prompt-update").SendClicked();
+    await WaitAsync(() => proxy.Updates.Count == 1 && !model.IsLoading);
+    text.Text = "Rewritten rule";
+    Find<Button>(page, "community-agent-prompt-update").SendClicked();
+    await WaitAsync(() => proxy.Updates.Count == 2 && !model.IsLoading);
+
+    Assert.Equal(new CommunityAgentPromptUpdateRequest[] { new(null, "unpublish"), new("Rewritten rule", null) }, proxy.Updates);
+    Assert.Equal("Draft for a new rule", Find<Entry>(page, "community-agent-prompt-draft").Text);
+  }
+
   private static T Find<T>(Element page, string id) where T : Element =>
       Assert.Single(VisualTreeElements.Descendants<T>(page), item => item.AutomationId == id);
 
@@ -130,12 +161,20 @@ public sealed class CommunityAgentPromptPageTests
   public class PromptProxy : CommunityModerationPageAutomodNavigationTests.CommunityServiceProxy
   {
     public ApiCommunitiesService Api { get; set; } = null!;
+    public List<CommunityAgentPromptUpdateRequest> Updates { get; } = [];
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method?.Name switch
     {
       nameof(ICommunitiesService.FetchAgentPromptsPageAsync) => Api.FetchAgentPromptsPageAsync((string)args![0]!, (string?)args[1], (int)args[2]!, (CancellationToken)args[3]!),
       nameof(ICommunitiesService.CreateAgentPromptAsync) => Api.CreateAgentPromptAsync((string)args![0]!, (CommunityAgentPromptUpsertRequest)args[1]!, (CancellationToken)args[2]!),
+      nameof(ICommunitiesService.UpdateAgentPromptAsync) => Update((CommunityAgentPromptUpdateRequest)args![2]!),
       _ => base.Invoke(method, args),
     };
+
+    private Task<CommunityAgentPrompt> Update(CommunityAgentPromptUpdateRequest request)
+    {
+      Updates.Add(request);
+      return Task.FromResult<CommunityAgentPrompt>(null!);
+    }
   }
 
   private sealed class PromptHandler : HttpMessageHandler

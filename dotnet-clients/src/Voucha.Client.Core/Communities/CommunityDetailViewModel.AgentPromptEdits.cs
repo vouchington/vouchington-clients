@@ -11,12 +11,33 @@ public sealed partial class CommunityDetailViewModel
       string promptId,
       string? prompt = null,
       string? automodAction = null,
+      CancellationToken cancellationToken = default) =>
+      WriteAgentPromptAsync(promptId, prompt, automodAction, null, cancellationToken);
+
+  /// <summary>Updates from the rule's text field, which hears when the write starts.</summary>
+  public Task<bool> SaveAgentPromptAsync(
+      string promptId,
+      CommunityRuleTextEdit text,
+      string? automodAction,
       CancellationToken cancellationToken = default)
   {
+    ArgumentNullException.ThrowIfNull(text);
+    return WriteAgentPromptAsync(promptId, text.Edited, automodAction, text.Writing, cancellationToken);
+  }
+
+  private Task<bool> WriteAgentPromptAsync(
+      string promptId,
+      string? prompt,
+      string? automodAction,
+      Func<Action>? writing,
+      CancellationToken cancellationToken)
+  {
     var rule = AgentPrompts.FirstOrDefault(item => item.Id == promptId);
-    var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } || prompt.Trim() == rule?.Prompt
+    var saved = rule is null ? null : CommunityRuleTextEdit.Lines(rule.Prompt).Trim();
+    var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } ||
+        CommunityRuleTextEdit.Lines(prompt).Trim() == saved
         ? null
-        : prompt;
+        : prompt.Trim();
     var action = CommunityRuleActions.IsSelectable(automodAction) && automodAction != rule?.AutomodAction
         ? automodAction
         : null;
@@ -29,13 +50,16 @@ public sealed partial class CommunityDetailViewModel
             new CommunityAgentPromptUpdateRequest(text, action),
             cancellationToken),
         cancellationToken,
-        applyWrite: action is null ? null : () => ApplySavedRuleAction(promptId, action));
+        applyWrite: () => ApplySavedRule(promptId, text, action),
+        writing: writing);
   }
 
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.
-  private void ApplySavedRuleAction(string promptId, string action)
+  private void ApplySavedRule(string promptId, string? text, string? action)
   {
-    AgentPrompts = AgentPrompts.Select(rule => rule.Id == promptId ? rule with { AutomodAction = action } : rule).ToArray();
+    AgentPrompts = AgentPrompts.Select(rule => rule.Id == promptId
+        ? rule with { Prompt = text ?? rule.Prompt, AutomodAction = action ?? rule.AutomodAction }
+        : rule).ToArray();
     ApplyAgentPromptRows();
     OnPropertyChanged(nameof(AgentPrompts));
   }

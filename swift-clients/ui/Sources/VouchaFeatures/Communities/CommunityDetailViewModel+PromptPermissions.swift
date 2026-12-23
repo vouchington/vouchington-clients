@@ -12,15 +12,19 @@ extension CommunityDetailViewModel {
         ownsAgentPrompt(id)
     }
 
-    /// Text needs `canEditText`; the action needs a moderator. `nil` when neither would change.
-    func agentPromptEdit(_ id: String, text: String) -> CommunityAgentPromptEdit? {
-        guard let prompt = agentPromptWorkspace.pagination.items.first(where: { $0.id == id }) else { return nil }
-        let choosesAction = canModerateCommunity && id == agentPromptWorkspace.selectedPromptId
-        return prompt.edit(text: text, action: choosesAction ? agentPromptWorkspace.editedAction : nil)
+    /// Only the selected rule has edits. Text needs `canEditText`; the action needs a moderator.
+    /// `nil` when neither would change.
+    func agentPromptEdit(_ id: String) -> CommunityAgentPromptEdit? {
+        let workspace = agentPromptWorkspace
+        guard id == workspace.selectedPromptId, let prompt = workspace.selectedPrompt else { return nil }
+        return prompt.edit(
+            text: workspace.editedPrompt ?? "",
+            action: canModerateCommunity ? workspace.editedAction : nil
+        )
     }
 
     func canUpdateAgentPrompt(_ id: String) -> Bool {
-        agentPromptEdit(id, text: agentPromptWorkspace.draftPrompt) != nil
+        agentPromptEdit(id) != nil
     }
 
     func canDeleteAgentPrompt(_ id: String) -> Bool {

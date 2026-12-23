@@ -81,6 +81,145 @@ public sealed class CommunityRuleActionTests
   }
 
   [Fact]
+  public async Task ChangingOnlyTheActionSendsNoRuleText()
+  {
+    var (_, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var text = new CommunityRuleTextEdit();
+    text.Load("prompt-1", model.AgentPrompts[0].Prompt);
+
+    Assert.True(await model.SaveAgentPromptAsync("prompt-1", text, "unpublish", Token));
+
+    Assert.Equal("{\"automod_action\":\"unpublish\"}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public async Task SavedTextStaysShownAndIsNotResentAfterItsRefreshFails()
+  {
+    var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var text = new CommunityRuleTextEdit();
+    void ShowRule() => text.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.Prompt);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    text.Type(" Rewritten rule ");
+    service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
+        new HttpRequestException("offline"));
+
+    Assert.False(await model.SaveAgentPromptAsync("prompt-1", text, null, Token));
+
+    Assert.Equal("Rewritten rule", text.Shown);
+    Assert.Null(text.Edited);
+    Assert.Equal("{\"prompt\":\"Rewritten rule\"}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public async Task TextRestoredDuringASaveSurvivesARejectedSecondUpdate()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var original = model.AgentPrompts[0].Prompt;
+    var text = new CommunityRuleTextEdit();
+    void ShowRule() => text.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.Prompt);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    var saved = new TaskCompletionSource<CommunityAgentPrompt>();
+    service.AgentPromptUpdateHandler = _ => saved.Task;
+    service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
+        new HttpRequestException("offline"));
+    text.Type("Rewritten rule");
+    var first = model.SaveAgentPromptAsync("prompt-1", text, null, Token);
+    text.Type(original);
+
+    Assert.False(await model.SaveAgentPromptAsync("prompt-1", text, null, Token));
+    saved.SetResult(CommunityAgentPromptPagingTests.Fixture().CommunityAgentPrompts[0]);
+    await first;
+
+    Assert.Equal(original, text.Edited);
+  }
+
+  [Fact]
+  public async Task TextFromAFailedSaveIsNotSentBackAfterSomeoneElseSavesIt()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var original = model.AgentPrompts[0].Prompt;
+    var text = new CommunityRuleTextEdit();
+    void ShowRule() => text.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.Prompt);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    var changedElsewhere = model.AgentPrompts[0] with { Prompt = "Rewritten rule" };
+    service.AgentPromptUpdateHandler = _ => Task.FromException<CommunityAgentPrompt>(
+        new HttpRequestException("offline"));
+    text.Type("Rewritten rule");
+    Assert.False(await model.SaveAgentPromptAsync("prompt-1", text, null, Token));
+    text.Type(original);
+
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [changedElsewhere] });
+    await model.LoadAgentPromptsAsync(Token);
+
+    Assert.Null(text.Edited);
+  }
+
+  [Fact]
+  public async Task RestoringTheShownTextOfAnUntidyRuleSendsOnlyTheAction()
+  {
+    var (service, model, requests) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var untidy = model.AgentPrompts[0] with { Prompt = "  First\r\nSecond  " };
+    service.AgentPromptPageHandler = _ => Task.FromResult(
+        CommunityAgentPromptPagingTests.Fixture() with { CommunityAgentPrompts = [untidy] });
+    await model.LoadAgentPromptsAsync(Token);
+    var text = new CommunityRuleTextEdit();
+    text.Load("prompt-1", model.AgentPrompts[0].Prompt);
+    var shown = text.Shown;
+    text.Type("Something else");
+    text.Type(shown);
+
+    Assert.True(await model.SaveAgentPromptAsync("prompt-1", text, "unpublish", Token));
+
+    Assert.Equal("{\"automod_action\":\"unpublish\"}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public async Task AWriteAbandonedByAReloadLeavesTheNextWritesTextMarked()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var rule = model.AgentPrompts[0];
+    var text = new CommunityRuleTextEdit();
+    text.Load("prompt-1", rule.Prompt);
+    var abandoned = new TaskCompletionSource<CommunityAgentPrompt>();
+    var pending = new TaskCompletionSource<CommunityAgentPrompt>();
+    service.AgentPromptUpdateHandler = _ => abandoned.Task;
+    text.Type("First");
+    var first = model.SaveAgentPromptAsync("prompt-1", text, null, Token);
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, Token);
+    service.AgentPromptUpdateHandler = _ => pending.Task;
+    text.Type("Second");
+    var second = model.SaveAgentPromptAsync("prompt-1", text, null, Token);
+
+    abandoned.SetResult(rule);
+    Assert.False(await first);
+    text.Type(rule.Prompt);
+    text.Load("prompt-1", "Second");
+
+    Assert.Equal(rule.Prompt, text.Edited);
+    pending.SetResult(rule);
+    await second;
+  }
+
+  [Fact]
   public async Task SaveFinishingAfterASectionSwitchLeavesTheOtherSectionsRows()
   {
     var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);

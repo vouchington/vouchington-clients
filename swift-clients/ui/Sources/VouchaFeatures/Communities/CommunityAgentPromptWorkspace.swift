@@ -9,13 +9,9 @@ import VouchaModels
 @Observable
 final class CommunityAgentPromptWorkspace {
     private(set) var selectedPromptId: String?
-    var selectedPrompt: CommunityAgentPrompt? {
-        pagination.items.first { $0.id == selectedPromptId }
-    }
-
     func selectPrompt(_ id: String) {
         guard pagination.items.contains(where: { $0.id == id }) else { return }
-        if selectedPromptId != id { editedAction = nil }
+        if selectedPromptId != id { dropEdits() }
         selectedPromptId = id
     }
 
@@ -25,15 +21,16 @@ final class CommunityAgentPromptWorkspace {
     var draftAction = CommunityAutomodActionSetting.recordOnly
     /// The action chosen for the selected rule; `nil` until the person picks one, so it is never echoed back.
     var editedAction: CommunityAutomodActionSetting?
+    /// What the person typed over the selected rule's text; `nil` until they type.
+    var editedPrompt: String?
+    /// The rule text being written, so a reload that returns it is not taken for someone else's change.
+    var sendingPrompt: String?
+    var textWrites = 0
     var pagination = CursorPaginationState<CommunityAgentPrompt>()
     private(set) var slotInfo: CommunityAgentPromptSlotInfo?
     private(set) var isCreating = false
     private(set) var isRefreshing = false
     private(set) var refreshError: VouchaError?
-    var isLoading: Bool {
-        isRefreshing || pagination.isLoading
-    }
-
     private(set) var creationLimitReached = false
     private(set) var notice: UiVerbatimText?
     private let client: APIClient?
@@ -55,12 +52,10 @@ final class CommunityAgentPromptWorkspace {
     func acknowledgeDeletion(_ id: String, ifCurrent revision: Int) {
         guard revision == self.revision else { return }
         pagination.remove { $0.id == id }
-        if selectedPromptId == id { selectedPromptId = nil }
-    }
-
-    func reload(ifCurrent revision: Int) async {
-        guard revision == self.revision else { return }
-        await reload()
+        if selectedPromptId == id {
+            selectedPromptId = nil
+            dropEdits()
+        }
     }
 
     func reload() async {
@@ -77,6 +72,7 @@ final class CommunityAgentPromptWorkspace {
                 .communityAgentPrompts(idOrSlug: slug, limit: 25)
             )
             guard revision == self.revision, !Task.isCancelled else { return }
+            let shown = selectedPrompt
             pagination.reset(items: response.communityAgentPrompts)
             pagination.restoreContinuation(
                 endCursor: response.pageInfo.endCursor,
@@ -84,6 +80,7 @@ final class CommunityAgentPromptWorkspace {
             )
             slotInfo = response.slotInfo
             if selectedPrompt == nil { selectedPromptId = nil }
+            reconcileEdits(after: shown)
         } catch {
             guard revision == self.revision, !Task.isCancelled, !(error is CancellationError) else { return }
             refreshError = error as? VouchaError ?? .unexpected(error.localizedDescription)
@@ -172,17 +169,22 @@ final class CommunityAgentPromptWorkspace {
 }
 
 extension CommunityAgentPromptWorkspace {
+    var selectedPrompt: CommunityAgentPrompt? {
+        pagination.items.first { $0.id == selectedPromptId }
+    }
+
+    var isLoading: Bool {
+        isRefreshing || pagination.isLoading
+    }
+
+    func reload(ifCurrent revision: Int) async {
+        guard revision == self.revision else { return }
+        await reload()
+    }
+
     /// The rules screen closed, so a write that finishes later does not start a list read.
     func close() {
         closings += 1
         invalidate()
-    }
-
-    /// The write is committed even when the refresh after it fails, so the cached rule takes it now.
-    /// The caller then reloads unless the screen closed, which brings in anything newer.
-    func acknowledgeSave(_ action: CommunityAutomodActionSetting?, for id: String) {
-        guard let action else { return }
-        pagination.replaceItems(pagination.items.map { $0.id == id ? $0.withAutomodAction(action) : $0 })
-        if selectedPromptId == id, editedAction == action { editedAction = nil }
     }
 }
