@@ -270,7 +270,7 @@ jobs:
           {
             echo "MISE_DATA_DIR=$RUNNER_TEMP/mise-data"
             echo "MISE_CACHE_DIR=$RUNNER_TEMP/mise-cache"
-            echo 'MISE_DISABLE_TOOLS=actionlint,dotnet,shellcheck,github:boyter/scc,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
+            echo 'MISE_DISABLE_TOOLS=actionlint,dotnet,shellcheck,zizmor,aqua:gitleaks/gitleaks,aqua:lycheeverse/lychee,swiftformat'
           } >> "$GITHUB_ENV"
           mise trust "$PWD/.mise.toml"
       - name: Select Xcode 26.6 for Android host SwiftPM tests
