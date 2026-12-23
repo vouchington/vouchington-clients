@@ -31,13 +31,12 @@ struct CommunityBanManagementControls: View {
                     Task { await viewModel.loadActiveBans(userId: viewModel.activeBansUserId, more: true) }
                 }
             }
-            if !viewModel.activeBans.isEmpty {
+            if viewModel.hasActiveBan(userId: viewModel.activeBansUserId) {
                 Button(
                     UiMessages.string(UiMessageKey.moderationCommunityBansLiftAll, locale: nativeUiLocale),
                     role: .destructive
                 ) {
-                    viewModel.requestLiftAllBans(userId: viewModel.activeBansUserId)
-                    showsLiftAllConfirmation = true
+                    showsLiftAllConfirmation = viewModel.requestLiftAllBans(userId: viewModel.activeBansUserId)
                 }
             }
             if let detail = viewModel.banDetail {
@@ -82,7 +81,8 @@ struct CommunityBanManagementControls: View {
                 } label: {
                     Text(verbatim: UiMessages.string(viewModel.banUserLabel(ban.userId), locale: nativeUiLocale))
                 }
-                if ban.liftedAt == nil {
+                Text(verbatim: UiMessages.string(viewModel.banState(ban).titleKey, locale: nativeUiLocale))
+                if viewModel.banState(ban) == .active {
                     Button(UiMessages.string(.nativeSwiftCommunityActionsLiftBan, locale: nativeUiLocale)) {
                         Task { await viewModel.liftBan(banId: ban.id) }
                     }

@@ -132,6 +132,10 @@ final class CommunityBanManagementRenderedTests: NativeRouteSurfaceViewModelTest
         await model.loadBanDetail(banId: banId)
         XCTAssertEqual(model.banError?.key, .moderationCommunityBansDetailLoadFailed)
         CannedFeedURLProtocol.handlers[base + "/users/" + userId] = (
+            ApiFixtureLoader.data("native.communities.bans.active.default"), 200
+        )
+        await model.loadActiveBans(userId: userId)
+        CannedFeedURLProtocol.handlers[base + "/users/" + userId] = (
             Data(#"{"code":"COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED","message":"limit"}"#.utf8),
             409
         )

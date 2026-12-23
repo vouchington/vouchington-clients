@@ -51,6 +51,7 @@ final class CommunityBanManagementTests: NativeRouteSurfaceViewModelTestCase {
             endCursor: "opaque-next", hasNextPage: true
         ))
         model.summary.rows = model.rowPagination.items.map(\.row)
+        model.listedBans[banId] = makeCommunityBan(id: banId)
         let stale = try XCTUnwrap(model.rowPagination.beginNextPage())
         CannedFeedURLProtocol.handlers[base + "/" + banId] = (
             ApiFixtureLoader.data("native.communities.bans.lift-one.default"), 200
@@ -85,7 +86,11 @@ final class CommunityBanManagementTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testLocalizedForbiddenAndOverflow() async throws {
+        CannedFeedURLProtocol.handlers[base + "/users/" + userId] = (
+            ApiFixtureLoader.data("native.communities.bans.active.default"), 200
+        )
         let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
+        await model.loadActiveBans(userId: userId)
         for (fixture, status, key) in [
             ("native.communities.bans.lift-all.forbidden", 403, UiMessageKey.moderationCommunityBansLiftAllForbidden),
             ("native.communities.bans.lift-all.overflow", 409, UiMessageKey.moderationCommunityBansLiftAllLimit)

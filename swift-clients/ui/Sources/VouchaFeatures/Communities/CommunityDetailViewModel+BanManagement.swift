@@ -74,19 +74,34 @@ extension CommunityDetailViewModel {
         .joined([banUserLabel(userId), .verbatim(userId)])
     }
 
-    func requestLiftAllBans(userId: String) {
-        guard !userId.isEmpty else { return }
+    /// Returns whether there is a lift-all to confirm.
+    @discardableResult
+    func requestLiftAllBans(userId: String) -> Bool {
+        guard hasActiveBan(userId: userId) else {
+            pendingLiftAllUserId = nil
+            rebuildBanStates()
+            return false
+        }
         pendingLiftAllUserId = userId
+        return true
     }
 
     func confirmLiftAllBans() async {
         guard let userId = pendingLiftAllUserId else { return }
         pendingLiftAllUserId = nil
+        // The ban can run out while the confirmation is open.
+        guard hasActiveBan(userId: userId) else {
+            rebuildBanStates()
+            return
+        }
         await liftBans(.liftAllCommunityBans(idOrSlug: slug, userId: userId))
     }
 
     func liftBan(banId: String) async {
-        guard !banId.isEmpty else { return }
+        guard canLift(banId: banId) else {
+            rebuildBanStates()
+            return
+        }
         await liftBans(.liftCommunityBan(idOrSlug: slug, banId: banId))
     }
 
@@ -102,6 +117,7 @@ extension CommunityDetailViewModel {
             let lifted = Set(response.liftedBanIds)
             activeBans.removeAll { lifted.contains($0.id) }
             banHistory.removeAll { lifted.contains($0.id) }
+            listedBans = listedBans.filter { !lifted.contains($0.key) }
             if selectedTab == .bans {
                 communityLoadRevision += 1
                 rowPagination.invalidateRequestsPreservingPage()
