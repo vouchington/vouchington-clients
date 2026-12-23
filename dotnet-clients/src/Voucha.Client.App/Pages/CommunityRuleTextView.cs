@@ -24,8 +24,8 @@ public sealed class CommunityRuleTextView : VerticalStackLayout
     };
   }
 
-  /// <summary>The typed text to send, or null when the person has not changed the rule's text.</summary>
-  public string? SendEdit() => edit.Send();
+  /// <summary>What the person typed over the rule's text, for an update to send.</summary>
+  public CommunityRuleTextEdit Edit => edit;
 
   /// <summary>Follows the loaded rule, keeping an unsaved edit made to the same rule. Null text hides the view.</summary>
   public void ShowRule(string? ruleId, string? text)

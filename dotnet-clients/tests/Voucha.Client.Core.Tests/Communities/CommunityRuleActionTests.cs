@@ -88,7 +88,7 @@ public sealed class CommunityRuleActionTests
     var text = new CommunityRuleTextEdit();
     text.Load("prompt-1", model.AgentPrompts[0].Prompt);
 
-    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", text.Send(), "unpublish", Token));
+    Assert.True(await model.SaveAgentPromptAsync("prompt-1", text, "unpublish", Token));
 
     Assert.Equal("{\"automod_action\":\"unpublish\"}", Assert.Single(requests));
   }
@@ -109,11 +109,39 @@ public sealed class CommunityRuleActionTests
     service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
         new HttpRequestException("offline"));
 
-    Assert.False(await model.UpdateAgentPromptAsync("prompt-1", text.Send(), null, Token));
+    Assert.False(await model.SaveAgentPromptAsync("prompt-1", text, null, Token));
 
     Assert.Equal("Rewritten rule", text.Shown);
     Assert.Null(text.Edited);
     Assert.Equal("{\"prompt\":\"Rewritten rule\"}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public async Task TextRestoredDuringASaveSurvivesARejectedSecondUpdate()
+  {
+    var (service, model, _) = await LoadRulesAsync("record_only", canEditText: true);
+    using var owned = model;
+    var original = model.AgentPrompts[0].Prompt;
+    var text = new CommunityRuleTextEdit();
+    void ShowRule() => text.Load("prompt-1", model.AgentPrompts.FirstOrDefault(rule => rule.Id == "prompt-1")?.Prompt);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRule();
+    };
+    ShowRule();
+    var saved = new TaskCompletionSource<CommunityAgentPrompt>();
+    service.AgentPromptUpdateHandler = _ => saved.Task;
+    service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
+        new HttpRequestException("offline"));
+    text.Type("Rewritten rule");
+    var first = model.SaveAgentPromptAsync("prompt-1", text, null, Token);
+    text.Type(original);
+
+    Assert.False(await model.SaveAgentPromptAsync("prompt-1", text, null, Token));
+    saved.SetResult(CommunityAgentPromptPagingTests.Fixture().CommunityAgentPrompts[0]);
+    await first;
+
+    Assert.Equal(original, text.Edited);
   }
 
   [Fact]

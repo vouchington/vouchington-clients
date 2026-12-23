@@ -9,7 +9,7 @@ public sealed partial class CommunityDetailViewModel
   private long agentPromptWriteSession;
 
   private async Task<bool> MutateAgentPromptAsync(
-      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null)
+      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null, Action? starting = null)
   {
     var session = Volatile.Read(ref agentPromptSessionRevision);
     if (!AcceptsAgentPromptSession(session) || agentPromptDisposed || IsLoading || isCreatingAgentPrompt ||
@@ -23,6 +23,7 @@ public sealed partial class CommunityDetailViewModel
     agentPromptWriteSettled = false;
     agentPromptWriteContext = context;
     agentPromptWriteSession = session;
+    starting?.Invoke();
     BeginMutation();
     bool IsCurrent() => operation == agentPromptWriteOperation && IsCurrentAgentPromptContext(community, context, owner, section, session);
     try

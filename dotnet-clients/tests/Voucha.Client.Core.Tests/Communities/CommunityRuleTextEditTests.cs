@@ -72,7 +72,8 @@ public sealed class CommunityRuleTextEditTests
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("Sent");
-    var sent = edit.Send();
+    var sent = edit.Edited;
+    edit.Sending();
 
     edit.Type(newer);
     edit.Load("prompt-1", sent);
@@ -86,7 +87,7 @@ public sealed class CommunityRuleTextEditTests
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("  Sent  ");
-    edit.Send();
+    edit.Sending();
 
     edit.Load("prompt-1", "Sent");
 

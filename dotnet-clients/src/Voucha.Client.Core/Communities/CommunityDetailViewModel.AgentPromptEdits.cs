@@ -11,7 +11,26 @@ public sealed partial class CommunityDetailViewModel
       string promptId,
       string? prompt = null,
       string? automodAction = null,
+      CancellationToken cancellationToken = default) =>
+      WriteAgentPromptAsync(promptId, prompt, automodAction, null, cancellationToken);
+
+  /// <summary>Updates from the rule's text field, which hears when the write starts.</summary>
+  public Task<bool> SaveAgentPromptAsync(
+      string promptId,
+      CommunityRuleTextEdit text,
+      string? automodAction,
       CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(text);
+    return WriteAgentPromptAsync(promptId, text.Edited, automodAction, text.Sending, cancellationToken);
+  }
+
+  private Task<bool> WriteAgentPromptAsync(
+      string promptId,
+      string? prompt,
+      string? automodAction,
+      Action? starting,
+      CancellationToken cancellationToken)
   {
     var rule = AgentPrompts.FirstOrDefault(item => item.Id == promptId);
     var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } || prompt.Trim() == rule?.Prompt
@@ -29,7 +48,8 @@ public sealed partial class CommunityDetailViewModel
             new CommunityAgentPromptUpdateRequest(text, action),
             cancellationToken),
         cancellationToken,
-        applyWrite: () => ApplySavedRule(promptId, text, action));
+        applyWrite: () => ApplySavedRule(promptId, text, action),
+        starting: starting);
   }
 
   // The write is committed even when the refresh after it fails, so the cached rule takes it now.

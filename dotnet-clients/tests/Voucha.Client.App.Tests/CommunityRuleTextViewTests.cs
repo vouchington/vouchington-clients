@@ -18,15 +18,15 @@ public sealed class CommunityRuleTextViewTests
     view.ShowRule("prompt-1", "Original");
     Assert.True(view.IsVisible);
     Assert.Equal("Original", editor.Text);
-    Assert.Null(view.SendEdit());
+    Assert.Null(view.Edit.Edited);
     view.ShowRule("prompt-1", "Changed elsewhere");
     Assert.Equal("Changed elsewhere", editor.Text);
-    Assert.Null(view.SendEdit());
+    Assert.Null(view.Edit.Edited);
 
     editor.Text = "Mine";
     view.ShowRule("prompt-1", "Changed again");
     Assert.Equal("Mine", editor.Text);
-    Assert.Equal("Mine", view.SendEdit());
+    Assert.Equal("Mine", view.Edit.Edited);
   }
 
   [Fact]
@@ -40,7 +40,7 @@ public sealed class CommunityRuleTextViewTests
     view.ShowRule("prompt-1", null);
 
     Assert.False(view.IsVisible);
-    Assert.Null(view.SendEdit());
+    Assert.Null(view.Edit.Edited);
     view.ShowRule("prompt-1", "Original");
     Assert.Equal("Original", editor.Text);
   }
