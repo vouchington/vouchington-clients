@@ -61,19 +61,6 @@ jobs:
           github-token: ${{ github.token }}
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
-      - name: Restore NuGet packages
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/voucha-dotnet-cache
-            ${{ github.workspace }}/candidate-clients/.nuget/packages
-            ${{ github.workspace }}/candidate-clients/.nuget/http-cache
-            ${{ github.workspace }}/candidate-clients/.nuget/plugins-cache
-          key: ${{ runner.os }}-nuget-maui-${{ hashFiles('candidate-clients/dotnet-clients/**/*.lock.json', 'candidate-clients/dotnet-clients/Directory.Packages.props', 'candidate-clients/global.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-maui-
       - name: Configure isolated MAUI paths
         shell: bash
         run: |
@@ -199,19 +186,6 @@ jobs:
           github-token: ${{ github.token }}
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
-      - name: Restore NuGet packages
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/voucha-dotnet-cache
-            ${{ github.workspace }}/candidate-clients/.nuget/packages
-            ${{ github.workspace }}/candidate-clients/.nuget/http-cache
-            ${{ github.workspace }}/candidate-clients/.nuget/plugins-cache
-          key: ${{ runner.os }}-nuget-maui-${{ hashFiles('candidate-clients/dotnet-clients/**/*.lock.json', 'candidate-clients/dotnet-clients/Directory.Packages.props', 'candidate-clients/global.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-maui-
       - name: Configure isolated MAUI paths
         shell: bash
         run: |
@@ -305,19 +279,6 @@ jobs:
           github-token: ${{ github.token }}
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
-      - name: Restore NuGet packages
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/voucha-dotnet-cache
-            ${{ github.workspace }}/candidate-clients/.nuget/packages
-            ${{ github.workspace }}/candidate-clients/.nuget/http-cache
-            ${{ github.workspace }}/candidate-clients/.nuget/plugins-cache
-          key: ${{ runner.os }}-nuget-maui-${{ hashFiles('candidate-clients/dotnet-clients/**/*.lock.json', 'candidate-clients/dotnet-clients/Directory.Packages.props', 'candidate-clients/global.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-maui-
       - name: Restore Appium Mac2
         id: catalyst-appium-cache
         continue-on-error: true
@@ -603,17 +564,6 @@ jobs:
           github-token: ${{ github.token }}
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
-      - name: Restore NuGet packages
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/voucha-windows-nuget-packages
-            ${{ runner.temp }}/voucha-windows-nuget-http-cache
-          key: ${{ runner.os }}-nuget-windows-maui-${{ hashFiles('candidate-clients/dotnet-clients/src/**/*.lock.json', 'candidate-clients/dotnet-clients/Directory.Packages.props', 'candidate-clients/global.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-windows-maui-
       - name: Set up mise-managed .NET SDK
         uses: ./.github/actions/setup-mise-toolchain
         timeout-minutes: 5

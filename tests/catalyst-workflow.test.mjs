@@ -109,5 +109,6 @@ test('each shard independently verifies its candidate and tools, with no NuGet w
   }
   assert.doesNotMatch(rendered, /actions\/cache\/save@/u)
   assert.doesNotMatch(app, /actions\/cache\/save@/u)
-  assert.match(app, /uses: actions\/cache\/restore@/u)
+  assert.doesNotMatch(rendered, /Restore NuGet packages/u)
+  assert.doesNotMatch(app, /Restore NuGet packages/u)
 })
