@@ -16,6 +16,7 @@ public sealed partial class CommunityDetailViewModel
     OnPropertyChanged(nameof(Invites));
     OnPropertyChanged(nameof(Moderation));
     OnPropertyChanged(nameof(ModmailThreadHeader));
+    OnPropertyChanged(nameof(RuleSimulation));
     NotifyAgentPromptCreation();
     NotifyAgentPromptRefresh();
   }

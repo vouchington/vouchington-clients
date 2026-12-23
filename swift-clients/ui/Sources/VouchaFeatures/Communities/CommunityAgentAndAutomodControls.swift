@@ -144,7 +144,9 @@ extension CommunityAgentAndAutomodControls {
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesSimulationPromptId, locale: nativeUiLocale),
                     text: $simulationPromptId
-                ).textFieldStyle(.roundedBorder)
+                )
+                .textFieldStyle(.roundedBorder)
+                .onChange(of: simulationPromptId) { viewModel.chooseSimulationRule(simulationPromptId) }
                 TextField(
                     UiMessages.string(.nativeSwiftCommunitiesSimulationPrompt, locale: nativeUiLocale),
                     text: $simulationPrompt,
