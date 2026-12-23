@@ -43,10 +43,14 @@ public sealed record CommunityInviteRow(
 {
   public string Recipient => Localization.Resolve(RecipientText);
 
-  // Pending, accepted and revoked have no published label yet, so they stay protocol values.
-  public UiText StatusText => Status == "declined"
-      ? UiText.Localized(UiMessageKey.ExtractedCommunitiesInviteItemDeclinedDce083a2)
-      : UiText.ProtocolValue(Status);
+  public UiText StatusText => Status switch
+  {
+    "pending" => UiText.Localized(UiMessageKey.ExtractedCommunitiesInviteItemPending331551b0),
+    "accepted" => UiText.Localized(UiMessageKey.ExtractedCommunitiesInviteItemAcceptedA00fb0c5),
+    "declined" => UiText.Localized(UiMessageKey.ExtractedCommunitiesInviteItemDeclinedDce083a2),
+    "revoked" => UiText.Localized(UiMessageKey.ExtractedCommunitiesInviteItemRevokedF6f738d0),
+    _ => UiText.ProtocolValue(Status),
+  };
 
   // `users` is the sideload of the page that delivered this invite.
   public static CommunityInviteRow FromInvite(
@@ -119,6 +123,10 @@ public sealed record CommunityBanRow(
     string Id, string UserId, string Status, string? Reason, UiText UserText, IUiLocalization Localization)
 {
   public string UserLabel => Localization.Resolve(UserText);
+
+  public UiText StatusText => Status == "lifted"
+      ? UiText.Localized(UiMessageKey.ModerationCommunityBansLifted)
+      : UiText.ProtocolValue(Status);
 
   // The ban ID tells apart two bans whose accounts read the same.
   public string PickerLabel => $"{UserLabel} · {Id}";

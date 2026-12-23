@@ -32,6 +32,25 @@ public sealed class CommunityInviteRecipientTests
     Assert.Equal(spanish, row.Recipient);
   }
 
+  [Theory]
+  [InlineData("pending", "Pending", "Pendiente")]
+  [InlineData("accepted", "Accepted", "Aceptado")]
+  [InlineData("declined", "Declined", "Rechazado")]
+  [InlineData("revoked", "Revoked", "Revocado")]
+  [InlineData("unrecognized", "unrecognized", "unrecognized")]
+  public void StatusIsTranslatedAndAnUnknownOneKeepsTheProtocolValue(
+      string status, string english, string spanish)
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(controller);
+    var invite = Invite("invite-1", null, "friend@example.test");
+    var row = CommunityInviteRow.FromInvite(invite, Users(), localization) with { Status = status };
+
+    Assert.Equal(english, localization.Resolve(row.StatusText));
+    controller.ApplySavedLocale("es");
+    Assert.Equal(spanish, localization.Resolve(row.StatusText));
+  }
+
   [Fact]
   public async Task DeclinedInviteRowShowsTheTranslatedStatus()
   {

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -80,6 +81,22 @@ public sealed class CommunityBanManagementTests
   }
 
   [Fact]
+  public async Task HistoryShowsTheTranslatedLiftedStatus()
+  {
+    var handler = new BanHandler { LiftedSibling = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var model = new CommunityDetailViewModel(
+        new ApiCommunitiesService(new VouchaApiClient(http)), localization: new UiLocalization(controller));
+
+    await model.LoadBanHistoryAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(["active", "Lifted"], model.Moderation.Select(row => row.Subtitle));
+    controller.ApplySavedLocale("es");
+    Assert.Equal(["active", "Levantado"], model.Moderation.Select(row => row.Subtitle));
+  }
+
+  [Fact]
   public async Task SwitchingScopeRejectsAnOlderInitialActivePage()
   {
     var handler = new BanHandler { PausedActive = new(TaskCreationOptions.RunContinuationsAsynchronously) };
@@ -98,6 +115,7 @@ public sealed class CommunityBanManagementTests
     public List<string> Paths { get; } = [];
     public string? Failure { get; init; }
     public bool Paged { get; init; }
+    public bool LiftedSibling { get; init; }
     public TaskCompletionSource? PausedActive { get; init; }
     public HttpStatusCode Status { get; init; }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -116,6 +134,7 @@ public sealed class CommunityBanManagementTests
         var original = node["community_bans"]!.AsObject().First().Value!.DeepClone();
         var sibling = stale ? "stale-ban" : "sibling-ban";
         original["id"] = sibling;
+        if (LiftedSibling) original["lifted_at"] = "2026-07-02T12:00:00Z";
         node["community_bans"]![sibling] = original;
         node["results"]!.AsArray().Add(new JsonObject { ["id"] = sibling });
         body = node.ToJsonString();
