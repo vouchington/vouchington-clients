@@ -8,7 +8,7 @@ import XCTest
 final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
     func testLoadHydratesSettingsData() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
 
         await viewModel.load()
 
@@ -27,7 +27,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
 
     func testMembershipPlanPresentationsDeriveCurrentPlanAndPricing() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
 
         await viewModel.load()
 
@@ -60,7 +60,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             Data(#"{"membership":null}"#.utf8),
             200
         )
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
 
         await viewModel.load()
 
@@ -104,7 +104,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             """.utf8),
             200
         )
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
 
         await viewModel.load()
 
@@ -135,7 +135,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             """.utf8),
             201
         )
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         viewModel.apiKeyLabel = "Reader"
 
         await viewModel.loadCredentialSettings()
@@ -145,7 +145,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         )
         viewModel.apply(identity: owner.identity)
 
-        await viewModel.createApiKey()
+        await startConfirmed(viewModel) { await viewModel.createApiKey() }.value
 
         XCTAssertEqual(viewModel.latestRawAPIKey, "voucha_rss_raw")
         XCTAssertEqual(viewModel.apiKeys.first?.label, "Reader")
@@ -153,7 +153,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
 
     func testClearProfileImageClearsAvatarState() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await viewModel.load()
         viewModel.username = "unsaved-alice"
         viewModel.displayNameSource = .username
@@ -180,7 +180,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
     func testLoadUnexpectedErrorPreservesDescription() async throws {
         seedSettingsResponses()
         CannedFeedURLProtocol.handlers["/api/v1/my/profile"] = (Data("{".utf8), 200)
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
 
         await viewModel.load()
 
@@ -197,7 +197,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             Data(#"{"profile":{"id":"user-1","markdown":"Loaded bio"}}"#.utf8),
             200
         )
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await viewModel.load()
         viewModel.profileMarkdown = "Edited bio"
         CannedFeedURLProtocol.handlers["/api/v1/my/profile"] = (Data("{".utf8), 200)
@@ -215,7 +215,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
     func testDeleteAccountLogoutInvokesCallback() async throws {
         seedSettingsResponses()
         var didRequestLogout = false
-        let viewModel = try SettingsViewModel(client: makeClient()) {
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient()) {
             didRequestLogout = true
         }
         await viewModel.load()
@@ -234,7 +234,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
     func testDeleteAccountRequiresTypedConfirmation() async throws {
         seedSettingsResponses()
         var didRequestLogout = false
-        let viewModel = try SettingsViewModel(client: makeClient()) {
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient()) {
             didRequestLogout = true
         }
         await viewModel.load()
@@ -250,7 +250,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
 
     func testProfileLinkReorderDeleteAndDataRequestActionsWork() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await viewModel.load()
 
         viewModel.moveProfileLink(id: "link-1", by: 1)
@@ -302,7 +302,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
 
     func testMembershipCheckoutAndPortalStayClosedWhileCancelReloads() async throws {
         seedSettingsResponses()
-        let viewModel = try SettingsViewModel(client: makeClient())
+        let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await viewModel.load()
 
         await viewModel.purchaseMembership(priceId: "price-pro")
@@ -328,7 +328,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         LocalLLMTestURLProtocol.reset(responseData: Data(#"{"output_text":"ready"}"#.utf8))
         let store = await makeLocalLLMSettingsStore()
         let viewModel = try SettingsViewModel(
-            client: makeClient(),
+            client: makeFreshAccountSettingsTestClient(),
             localLLMSettingsStore: store,
             localLLMFeaturePolicy: LocalLLMFeaturePolicy(environment: ["VOUCHA_NATIVE_LOCAL_LLM_ENABLED": "true"]),
             localLLMResponsesClient: OpenAICompatibleResponsesClient(protocolClasses: [LocalLLMTestURLProtocol.self])
@@ -372,7 +372,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
 
     func testLocalLLMSettingsTestSurfacesTypedErrors() async throws {
         let viewModel = try await SettingsViewModel(
-            client: makeClient(),
+            client: makeFreshAccountSettingsTestClient(),
             localLLMSettingsStore: makeLocalLLMSettingsStore(),
             localLLMFeaturePolicy: LocalLLMFeaturePolicy(environment: ["VOUCHA_NATIVE_LOCAL_LLM_ENABLED": "true"]),
             localLLMResponsesClient: OpenAICompatibleResponsesClient(protocolClasses: [LocalLLMTestURLProtocol.self])
@@ -416,7 +416,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         )
         let store = await makeLocalLLMSettingsStore(configuration: configuration)
         let viewModel = try SettingsViewModel(
-            client: makeClient(),
+            client: makeFreshAccountSettingsTestClient(),
             localLLMSettingsStore: store,
             localLLMFeaturePolicy: LocalLLMFeaturePolicy(environment: ["VOUCHA_NATIVE_LOCAL_LLM_ENABLED": "true"])
         )
@@ -456,7 +456,10 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             selectedEndpointID: endpointID,
             selectedProviderID: providerID
         ))
-        let viewModel = try SettingsViewModel(client: makeClient(), localLLMSettingsStore: store)
+        let viewModel = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            localLLMSettingsStore: store
+        )
 
         await viewModel.updateLocalLLMEndpoint(
             id: endpointID,
@@ -481,7 +484,10 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             secretStore: InMemoryLocalLLMSecretStore(),
             configurationWriter: { _, _ in false }
         )
-        let viewModel = try SettingsViewModel(client: makeClient(), localLLMSettingsStore: store)
+        let viewModel = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            localLLMSettingsStore: store
+        )
         viewModel.localLLMEndpoint = "http://localhost:2999/v1"
         viewModel.localLLMModelsText = "gpt-oss"
 

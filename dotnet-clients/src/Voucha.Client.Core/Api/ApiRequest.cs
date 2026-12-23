@@ -24,6 +24,10 @@ public sealed record ApiRequest(HttpMethod Method, string Path)
   [JsonIgnore]
   public Func<string, ApiRequest>? ConfirmationFactory { get; init; }
 
+  /// <summary>Names the change in the confirmation dialog. Null keeps the sign-in method wording.</summary>
+  [JsonIgnore]
+  public Localization.UiMessageKey? ConfirmationDescription { get; init; }
+
   public ApiRequest ConfirmWith(string? proof, Func<string, ApiRequest> factory, bool required = true) =>
       required && string.IsNullOrWhiteSpace(proof) ? this with { ConfirmationFactory = factory } : this;
 }

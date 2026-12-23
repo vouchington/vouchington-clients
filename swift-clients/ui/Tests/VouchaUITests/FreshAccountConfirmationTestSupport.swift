@@ -70,3 +70,25 @@ extension XCTestCase {
         await operationTask.value
     }
 }
+
+extension XCTestCase {
+    /// Starts an API-key action, confirms it with an authenticator code, and returns the running action.
+    @MainActor
+    func startConfirmed(
+        _ model: SettingsViewModel,
+        operation: @escaping @MainActor () async -> Void
+    ) async -> Task<Void, Never> {
+        let task = Task { await operation() }
+        await confirmPendingAccountChange(model)
+        return task
+    }
+
+    @MainActor
+    func confirmPendingAccountChange(_ model: SettingsViewModel) async {
+        guard let confirmation = model.freshConfirmation else { return XCTFail("No confirmation flow") }
+        await waitForAccountConfirmationState { confirmation.isPresented && confirmation.methods != nil }
+        confirmation.usingEmail = false
+        confirmation.code = "123456"
+        await confirmation.verifyCode()
+    }
+}

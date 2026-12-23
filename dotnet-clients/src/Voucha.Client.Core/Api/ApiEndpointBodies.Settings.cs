@@ -42,7 +42,8 @@ public sealed record CreateApiKeyBody(
     [property: JsonPropertyName("permissions")] IReadOnlyList<string> Permissions,
     [property: JsonPropertyName("type")] string Type = "rss",
     // A missing property keeps the server default; a present JSON null requests no expiry.
-    [property: JsonPropertyName("lifetime_days"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? LifetimeDays = null);
+    [property: JsonPropertyName("lifetime_days"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? LifetimeDays = null,
+    [property: JsonPropertyName("re_auth_token"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReAuthToken = null);
 
 public sealed record CreateProfileLinkBody(
     [property: JsonPropertyName("link_type")] string LinkType,

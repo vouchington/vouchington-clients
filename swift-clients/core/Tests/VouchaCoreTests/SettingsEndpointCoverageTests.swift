@@ -145,13 +145,14 @@ final class SettingsEndpointCoverageTests: XCTestCase {
         )
         assertEndpoint(Endpoint.myApiKeys(), path: "/api/v1/my/api-keys")
         assertEndpoint(
-            Endpoint.createMyApiKey(label: "Reader", permissions: ["rss-feeds:read"]),
+            Endpoint.createMyApiKey(label: "Reader", permissions: ["rss-feeds:read"], reAuthToken: "proof"),
             method: .POST,
             path: "/api/v1/my/api-keys",
             body: [
                 "label": "Reader",
                 "type": "rss",
-                "permissions": ["rss-feeds:read"]
+                "permissions": ["rss-feeds:read"],
+                "re_auth_token": "proof"
             ]
         )
         assertEndpoint(
@@ -160,21 +161,32 @@ final class SettingsEndpointCoverageTests: XCTestCase {
             path: "/api/v1/my/api-keys/key%201"
         )
         assertEndpoint(
-            Endpoint.createMyApiKey(label: "Admin", permissions: ["rss:read"], lifetime: .days(30)),
+            Endpoint.createMyApiKey(
+                label: "Admin", permissions: ["rss:read"], lifetime: .days(30), reAuthToken: "proof"
+            ),
             method: .POST,
             path: "/api/v1/my/api-keys",
-            body: ["label": "Admin", "type": "rss", "permissions": ["rss:read"], "lifetime_days": 30]
+            body: [
+                "label": "Admin", "type": "rss", "permissions": ["rss:read"], "lifetime_days": 30,
+                "re_auth_token": "proof"
+            ]
         )
         assertEndpoint(
-            Endpoint.createMyApiKey(label: "Unlimited", permissions: ["rss:read"], lifetime: .unlimited),
+            Endpoint.createMyApiKey(
+                label: "Unlimited", permissions: ["rss:read"], lifetime: .unlimited, reAuthToken: "proof"
+            ),
             method: .POST,
             path: "/api/v1/my/api-keys",
-            body: ["label": "Unlimited", "type": "rss", "permissions": ["rss:read"], "lifetime_days": NSNull()]
+            body: [
+                "label": "Unlimited", "type": "rss", "permissions": ["rss:read"], "lifetime_days": NSNull(),
+                "re_auth_token": "proof"
+            ]
         )
         assertEndpoint(
-            Endpoint.rotateMyApiKey(id: "key 1"),
+            Endpoint.rotateMyApiKey(id: "key 1", reAuthToken: "proof"),
             method: .POST,
-            path: "/api/v1/my/api-keys/key%201/rotate"
+            path: "/api/v1/my/api-keys/key%201/rotate",
+            body: ["re_auth_token": "proof"]
         )
         assertEndpoint(Endpoint.membershipPlans, path: "/api/v1/memberships/plans")
         assertEndpoint(Endpoint.membershipMe, path: "/api/v1/memberships/me")

@@ -24,6 +24,7 @@ public sealed class FreshAccountConfirmationPageTests
     await model.InitializeAsync();
     var entry = Find<Entry>(page, "account-confirmation-code");
     var verify = Find<Button>(page, "account-confirmation-verify");
+    Assert.Equal(model.Description, Find<Label>(page, "account-confirmation-description").Text);
     entry.Text = "abcdefgh23";
     Assert.True(entry.IsVisible);
     Assert.Equal("ABCDEFGH23", model.Code);

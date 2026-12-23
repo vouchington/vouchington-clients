@@ -13,6 +13,8 @@ public final class FreshAccountConfirmationViewModel {
     public internal(set) var isWorking = false
     public internal(set) var methods: ReAuthMethodsResponse?
     public internal(set) var errorMessage: UiMessage?
+    /// Names the change being confirmed.
+    public internal(set) var descriptionKey = FreshAccountConfirmationViewModel.defaultDescriptionKey
     public internal(set) var emailSent = false
     var appleChallenge: ReAuthProviderChallengeResponse?
     var brokerFlowID: String?
@@ -46,7 +48,12 @@ public final class FreshAccountConfirmationViewModel {
         service = FreshAccountConfirmationService(client: client)
     }
 
-    public func authorize() async throws -> String {
+    public nonisolated static let defaultDescriptionKey: UiMessageKey =
+        .extractedMyMfaReauthDialogVerifyYourIdentityToRemoveYourE7d1fbdb
+
+    public func authorize(
+        description: UiMessageKey = FreshAccountConfirmationViewModel.defaultDescriptionKey
+    ) async throws -> String {
         guard continuation == nil, !isPresented, !isAdmitting else { throw AccountConfirmationError.invalidProof }
         // Reserve the slot before suspending so a concurrent call cannot overwrite our continuation.
         isAdmitting = true
@@ -63,6 +70,7 @@ public final class FreshAccountConfirmationViewModel {
         let request = generation
         methods = nil
         errorMessage = nil
+        descriptionKey = description
         emailSent = false
         resend = EmailCodeResendState()
         appleChallenge = nil
@@ -183,5 +191,4 @@ public extension FreshAccountConfirmationViewModel {
         }
         return methods?.hasTotp == true && code.utf8.count == 6 && code.utf8.allSatisfy { (48 ... 57).contains($0) }
     }
-
 }

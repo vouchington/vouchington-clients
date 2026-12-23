@@ -26,7 +26,7 @@ struct ApiKeyRotationOwnerState {
 
 struct ApiKeyRotationContext {
     let ownerId: String
-    let loadGeneration: Int
+    var loadGeneration: Int
     let invalidationGeneration: Int
     let secretOperationGeneration: Int
 }

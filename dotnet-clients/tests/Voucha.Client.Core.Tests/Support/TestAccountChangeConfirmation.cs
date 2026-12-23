@@ -7,7 +7,8 @@ namespace Voucha.Client.Core.Tests.Support;
 internal sealed class TestAccountChangeConfirmation : IAccountChangeConfirmation
 {
   public const string Token = "test-fresh-account-proof";
-  public Task<AccountChangeProof> ConfirmAsync(CancellationToken cancellationToken = default)
+  public Task<AccountChangeProof> ConfirmAsync(
+      Voucha.Client.Core.Localization.UiMessageKey? description = null, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult(new AccountChangeProof(Token, () => true));

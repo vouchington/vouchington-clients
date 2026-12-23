@@ -2,7 +2,8 @@ namespace Voucha.Client.Core.Auth;
 
 public interface IAccountChangeConfirmation
 {
-  Task<AccountChangeProof> ConfirmAsync(CancellationToken cancellationToken = default);
+  Task<AccountChangeProof> ConfirmAsync(
+      Localization.UiMessageKey? description = null, CancellationToken cancellationToken = default);
 }
 
 public sealed class AccountChangeProof(string token, Func<bool> isCurrent)
@@ -19,6 +20,7 @@ public sealed class AccountChangeProof(string token, Func<bool> isCurrent)
 
 internal sealed class UnavailableAccountChangeConfirmation : IAccountChangeConfirmation
 {
-  public Task<AccountChangeProof> ConfirmAsync(CancellationToken cancellationToken = default) =>
+  public Task<AccountChangeProof> ConfirmAsync(
+      Localization.UiMessageKey? description = null, CancellationToken cancellationToken = default) =>
       Task.FromException<AccountChangeProof>(new OperationCanceledException(cancellationToken));
 }

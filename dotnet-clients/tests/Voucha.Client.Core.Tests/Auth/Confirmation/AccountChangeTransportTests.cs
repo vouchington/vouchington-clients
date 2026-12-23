@@ -178,7 +178,8 @@ public sealed class AccountChangeTransportTests
   {
     public int Calls { get; private set; }
     public Func<AccountChangeProof>? Create { get; init; }
-    public Task<AccountChangeProof> ConfirmAsync(CancellationToken cancellationToken = default)
+    public Task<AccountChangeProof> ConfirmAsync(
+        Voucha.Client.Core.Localization.UiMessageKey? description = null, CancellationToken cancellationToken = default)
     { Calls++; return Task.FromResult(Create?.Invoke() ?? new AccountChangeProof($"proof-{Calls}", () => true)); }
   }
 
