@@ -285,3 +285,13 @@ rules:
     options:
       # Allow short orchestration blocks, including jq gates, while flagging longer scripts.
       maxLines: 30
+  - rule: complexity
+    scope: repository
+    include: ['**/*.mjs']
+    # fileMax adds up every function in a file, so a test file's score grows with its number of cases.
+    exclude: ['**/*.test.mjs']
+    options:
+      max: 30
+      fileMax: 75
+      # Scores that were over the limit when the rule was added. Lower or remove them; add none.
+      baselineFile: scripts/complexity-baseline.json
