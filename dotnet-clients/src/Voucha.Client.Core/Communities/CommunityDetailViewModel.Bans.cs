@@ -60,7 +60,7 @@ public sealed partial class CommunityDetailViewModel
   private void ApplyBanPage(CommunityBansResponse response, bool append)
   {
     var rows = response.Results.Where(item => item.Id is not null && response.CommunityBans.ContainsKey(item.Id))
-        .Select(item => CommunityBanRow.FromBan(response.CommunityBans[item.Id!], response.Users, localization));
+        .Select(item => CommunityBanRow.FromBan(response.CommunityBans[item.Id!], response.Users, localization, clock));
     BanRows = append ? AppendUnique(BanRows, rows, row => row.Id) : rows.ToArray();
     Moderation = BanRows.Select(BanSummary).ToArray();
     OnPropertyChanged(nameof(BanRows));
@@ -90,7 +90,7 @@ public sealed partial class CommunityDetailViewModel
 
   public void RequestLiftAllBans(string banId)
   {
-    pendingLiftAll = BanRows.FirstOrDefault(row => row.Id == banId) is { } row
+    pendingLiftAll = BanRows.FirstOrDefault(row => row.Id == banId && row.CanLift) is { } row
         ? (communityIdOrSlug, row.UserId, Volatile.Read(ref communityContextRevision)) : null;
   }
 
@@ -105,7 +105,7 @@ public sealed partial class CommunityDetailViewModel
   }
 
   public Task<bool> LiftBanAsync(string banId, CancellationToken cancellationToken = default) =>
-      BanRows.Any(row => row.Id == banId)
+      BanRows.Any(row => row.Id == banId && row.CanLift)
           ? LiftBansAsync(() => service.LiftBanAsync(communityIdOrSlug, banId, cancellationToken))
           : Task.FromResult(false);
 

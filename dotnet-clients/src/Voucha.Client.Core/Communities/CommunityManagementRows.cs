@@ -120,13 +120,29 @@ public sealed record CommunityRestrictionRow(string Id, string RestrictionType, 
 }
 
 public sealed record CommunityBanRow(
-    string Id, string UserId, string Status, string? Reason, UiText UserText, IUiLocalization Localization)
+    string Id, string UserId, DateTimeOffset? LiftedAt, DateTimeOffset? ExpiresAt, string? Reason,
+    UiText UserText, IUiLocalization Localization, TimeProvider Clock)
 {
+  private const string ActiveStatus = "active";
+  private const string LiftedStatus = "lifted";
+  private const string ExpiredStatus = "expired";
+
+  // Read from the clock each time: a ban can run out while its row is on screen.
+  public string Status =>
+      LiftedAt is not null ? LiftedStatus :
+      ExpiresAt <= Clock.GetUtcNow() ? ExpiredStatus : ActiveStatus;
+
+  // As on the web, only an active ban offers lift and lift-all.
+  public bool CanLift => Status == ActiveStatus;
+
   public string UserLabel => Localization.Resolve(UserText);
 
-  public UiText StatusText => Status == "lifted"
-      ? UiText.Localized(UiMessageKey.ModerationCommunityBansLifted)
-      : UiText.ProtocolValue(Status);
+  public UiText StatusText => UiText.Localized(Status switch
+  {
+    LiftedStatus => UiMessageKey.ModerationCommunityBansLifted,
+    ExpiredStatus => UiMessageKey.ModerationCommunityBansExpired,
+    _ => UiMessageKey.ModerationCommunityBansActive,
+  });
 
   // The ban ID tells apart two bans whose accounts read the same.
   public string PickerLabel => $"{UserLabel} · {Id}";
@@ -138,12 +154,13 @@ public sealed record CommunityBanRow(
   public static CommunityBanRow FromBan(
       CommunityBan ban,
       IReadOnlyDictionary<string, PublicUser> users,
-      IUiLocalization localization)
+      IUiLocalization localization,
+      TimeProvider clock)
   {
     ArgumentNullException.ThrowIfNull(ban);
     ArgumentNullException.ThrowIfNull(users);
     var user = users.GetValueOrDefault(ban.UserId);
-    return new(ban.Id, ban.UserId, ban.LiftedAt is null ? "active" : "lifted", ban.Reason,
-        AccountNames.Label(user?.DisplayAccount?.Name, user?.Username), localization);
+    return new(ban.Id, ban.UserId, ban.LiftedAt, ban.ExpiresAt, ban.Reason,
+        AccountNames.Label(user?.DisplayAccount?.Name, user?.Username), localization, clock);
   }
 }

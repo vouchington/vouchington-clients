@@ -84,7 +84,7 @@ public sealed partial class CommunityDetailViewModel
         var banRows = bans.Results
             .Select(reference => reference.Id)
             .Where(id => id is not null && bans.CommunityBans.ContainsKey(id))
-            .Select(id => CommunityBanRow.FromBan(bans.CommunityBans[id!], bans.Users, localization));
+            .Select(id => CommunityBanRow.FromBan(bans.CommunityBans[id!], bans.Users, localization, clock));
         BanRows = AppendUnique(BanRows, banRows, row => row.Id);
         Moderation = AppendUnique(Moderation, BanRows.Select(BanSummary), row => row.Id);
         communityListEndCursor = bans.PageInfo.EndCursor;

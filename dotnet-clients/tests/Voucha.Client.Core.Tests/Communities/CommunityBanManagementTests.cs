@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Support;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -91,9 +92,32 @@ public sealed class CommunityBanManagementTests
 
     await model.LoadBanHistoryAsync(TestContext.Current.CancellationToken);
 
-    Assert.Equal(["active", "Lifted"], model.Moderation.Select(row => row.Subtitle));
+    Assert.Equal(["Active", "Lifted"], model.Moderation.Select(row => row.Subtitle));
     controller.ApplySavedLocale("es");
-    Assert.Equal(["active", "Levantado"], model.Moderation.Select(row => row.Subtitle));
+    Assert.Equal(["Activo", "Levantado"], model.Moderation.Select(row => row.Subtitle));
+  }
+
+  [Fact]
+  public async Task ABanThatRunsOutOnScreenCanNoLongerBeLifted()
+  {
+    var clock = new ConfirmationClock();
+    var handler = new BanHandler { SiblingExpiresAt = clock.GetUtcNow().AddHours(1) };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new CommunityDetailViewModel(
+        new ApiCommunitiesService(new VouchaApiClient(http)), timeProvider: clock);
+    await model.LoadBanHistoryAsync(TestContext.Current.CancellationToken);
+    model.RequestLiftAllBans("sibling-ban");
+    Assert.True(await model.ConfirmLiftAllBansAsync(true, TestContext.Current.CancellationToken));
+    await model.LoadBanHistoryAsync(TestContext.Current.CancellationToken);
+    var requests = handler.Paths.Count;
+
+    clock.Jump(TimeSpan.FromHours(2));
+
+    Assert.False(await model.LiftBanAsync("sibling-ban", TestContext.Current.CancellationToken));
+    model.RequestLiftAllBans("sibling-ban");
+    Assert.False(await model.ConfirmLiftAllBansAsync(true, TestContext.Current.CancellationToken));
+    Assert.Equal(requests, handler.Paths.Count);
+    Assert.True(await model.LiftBanAsync(model.BanRows[0].Id, TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -116,6 +140,7 @@ public sealed class CommunityBanManagementTests
     public string? Failure { get; init; }
     public bool Paged { get; init; }
     public bool LiftedSibling { get; init; }
+    public DateTimeOffset? SiblingExpiresAt { get; init; }
     public TaskCompletionSource? PausedActive { get; init; }
     public HttpStatusCode Status { get; init; }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -135,6 +160,7 @@ public sealed class CommunityBanManagementTests
         var sibling = stale ? "stale-ban" : "sibling-ban";
         original["id"] = sibling;
         if (LiftedSibling) original["lifted_at"] = "2026-07-02T12:00:00Z";
+        if (SiblingExpiresAt is { } expiresAt) original["expires_at"] = expiresAt;
         node["community_bans"]![sibling] = original;
         node["results"]!.AsArray().Add(new JsonObject { ["id"] = sibling });
         body = node.ToJsonString();
