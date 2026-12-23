@@ -10,26 +10,75 @@ public sealed class CommunityRuleSaveTests
 {
   private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-  [Fact]
-  public async Task SavingAnActionWithABlankTextBoxShowsTheRuleTextAgain()
+  [Theory]
+  [InlineData(" \n ", "unpublish")]
+  [InlineData("", null)]
+  public async Task AClearedBoxSendsNothingAndAsksForTheText(string typed, string? action)
   {
     var rules = await Rules.LoadAsync();
     using var owned = rules.Model;
-    var requests = new List<CommunityAgentPromptUpdateRequest>();
-    rules.Service.AgentPromptUpdateHandler = request =>
-    {
-      requests.Add(request);
-      return Task.FromResult(rules.First);
-    };
-    rules.Text.Type(" \n ");
-    rules.Service.AgentPromptPageHandler = _ => Task.FromException<CommunityAgentPromptsResponse>(
-        new HttpRequestException("offline"));
+    var requests = rules.Record();
+    rules.Text.Type(typed);
+
+    Assert.False(await rules.Model.SaveAgentPromptAsync("prompt-1", rules.Text, action, Token));
+
+    Assert.Empty(requests);
+    Assert.True(rules.Text.IsRequired);
+    Assert.Equal(typed, rules.Text.Shown);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ABoxThatWasNotClearedStillSavesOnlyTheAction(bool canEditText)
+  {
+    var rules = await Rules.LoadAsync(canEditText);
+    using var owned = rules.Model;
+    var requests = rules.Record();
+    if (!canEditText) rules.Text.Type(string.Empty);
 
     await rules.Model.SaveAgentPromptAsync("prompt-1", rules.Text, "unpublish", Token);
 
     Assert.Equal([new CommunityAgentPromptUpdateRequest(null, "unpublish")], requests);
-    Assert.Null(rules.Text.Edited);
-    Assert.Equal(rules.First.Prompt, rules.Text.Shown);
+    Assert.False(rules.Text.IsRequired);
+  }
+
+  [Theory]
+  [InlineData("update succeeds", false)]
+  [InlineData("update fails", false)]
+  [InlineData("delete fails", true)]
+  public async Task ARefusedUpdateLeavesNoEarlierUpdatesMessage(string earlier, bool errorStays)
+  {
+    var rules = await Rules.LoadAsync();
+    using var owned = rules.Model;
+    var requests = rules.Record();
+    var offline = new HttpRequestException("offline");
+    if (earlier == "update fails")
+      rules.Service.AgentPromptUpdateHandler = _ => Task.FromException<CommunityAgentPrompt>(offline);
+    rules.Service.AgentPromptMutationHandler = _ => Task.FromException(offline);
+    if (earlier == "delete fails") await rules.Model.DeleteAgentPromptAsync("prompt-1", Token);
+    else await rules.Model.SaveAgentPromptAsync("prompt-1", rules.Text, "unpublish", Token);
+    Assert.Equal(earlier != "update succeeds", rules.Model.HasError);
+    requests.Clear();
+    rules.Text.Type(string.Empty);
+
+    await rules.Model.SaveAgentPromptAsync("prompt-1", rules.Text, null, Token);
+
+    Assert.Empty(requests);
+    Assert.Equal(errorStays, rules.Model.HasError);
+    Assert.Equal(errorStays ? "offline" : null, rules.Model.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task ABlankTextGivenDirectlyIsRefusedWithItsAction()
+  {
+    var rules = await Rules.LoadAsync();
+    using var owned = rules.Model;
+    var requests = rules.Record();
+
+    Assert.False(await rules.Model.UpdateAgentPromptAsync("prompt-1", " ", "unpublish", Token));
+
+    Assert.Empty(requests);
   }
 
   [Theory]
@@ -94,11 +143,11 @@ public sealed class CommunityRuleSaveTests
     public required CommunityAgentPrompt First { get; init; }
     public CommunityRuleTextEdit Text { get; } = new();
 
-    public static async Task<Rules> LoadAsync()
+    public static async Task<Rules> LoadAsync(bool canEditText = true)
     {
       var service = new ScriptedCommunitiesService();
       SeedLoadResponseSet(service, CreateDetailResponse(true, false, membershipRole: "moderator"));
-      var first = CommunityAgentPromptPagingTests.Fixture().CommunityAgentPrompts[0] with { CanEditText = true };
+      var first = CommunityAgentPromptPagingTests.Fixture().CommunityAgentPrompts[0] with { CanEditText = canEditText };
       var rules = new Rules { Service = service, Model = new CommunityDetailViewModel(service), First = first };
       rules.Model.PropertyChanged += (_, args) =>
       {
@@ -113,7 +162,19 @@ public sealed class CommunityRuleSaveTests
     public void Choose(string id)
     {
       chosen = id;
-      Text.Load(id, Model.AgentPrompts.FirstOrDefault(rule => rule.Id == id)?.Prompt);
+      var shown = Model.AgentPrompts.FirstOrDefault(rule => rule.Id == id);
+      Text.Load(id, shown is { CanEditText: true } ? shown.Prompt : null);
+    }
+
+    public List<CommunityAgentPromptUpdateRequest> Record()
+    {
+      var requests = new List<CommunityAgentPromptUpdateRequest>();
+      Service.AgentPromptUpdateHandler = request =>
+      {
+        requests.Add(request);
+        return Task.FromResult(First);
+      };
+      return requests;
     }
 
     /// <summary>Serves <c>prompt-1</c> with this text, and a second rule.</summary>

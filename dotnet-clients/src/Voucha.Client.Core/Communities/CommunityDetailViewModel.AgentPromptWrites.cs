@@ -9,7 +9,8 @@ public sealed partial class CommunityDetailViewModel
   private long agentPromptWriteSession;
 
   private async Task<bool> MutateAgentPromptAsync(
-      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null, Func<Action<bool>>? writing = null)
+      Func<Task> mutation, CancellationToken cancellationToken, Action? applyWrite = null, Func<Action<bool>>? writing = null,
+      bool isRuleUpdate = false)
   {
     var session = Volatile.Read(ref agentPromptSessionRevision);
     if (!AcceptsAgentPromptSession(session) || agentPromptDisposed || IsLoading || isCreatingAgentPrompt ||
@@ -53,7 +54,11 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
     {
-      if (IsCurrent()) HandleLoadException(ex);
+      if (IsCurrent())
+      {
+        HandleLoadException(ex);
+        errorIsFromRuleUpdate = isRuleUpdate;
+      }
       return false;
     }
     finally

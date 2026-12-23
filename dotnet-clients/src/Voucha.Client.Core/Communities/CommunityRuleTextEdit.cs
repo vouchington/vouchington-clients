@@ -14,6 +14,12 @@ public sealed class CommunityRuleTextEdit
   /// <summary>A save ended and finished the edit, so the field shows the rule's text again.</summary>
   public event EventHandler? Finished;
 
+  /// <summary>An update was refused because the box was cleared, and it is still blank.</summary>
+  public bool IsRequired { get; private set; }
+
+  /// <summary><see cref="IsRequired"/> changed.</summary>
+  public event EventHandler? RequiredChanged;
+
   /// <summary>What the field shows; null while the rule's text cannot be edited.</summary>
   public string? Shown => loaded is null ? null : unsaved ?? loaded;
 
@@ -25,17 +31,28 @@ public sealed class CommunityRuleTextEdit
       (text ?? string.Empty).ReplaceLineEndings("\n");
 
   /// <summary>
-  /// Call when a write of this rule starts, and the returned action when it ends. An edit the person
-  /// has not touched since is finished once the write succeeds, including a blank box whose text was
-  /// left out. While the write carries text, a list load drops no edit of that rule.
+  /// Call before an update. A box the person cleared cannot be saved: this marks the text as
+  /// required and returns true, so that nothing is sent.
   /// </summary>
-  public Action<bool> Writing(bool sendsText)
+  public bool RefuseCleared()
+  {
+    if (!IsCleared) return false;
+    Require(true);
+    return true;
+  }
+
+  /// <summary>
+  /// Call when a write of this rule's text starts, and the returned action when it ends. An edit the
+  /// person has not touched since is finished once the write succeeds. While it runs, a list load
+  /// drops no edit of that rule.
+  /// </summary>
+  public Action<bool> Writing()
   {
     if (ruleId is not { } rule || Edited is not { } typed) return static _ => { };
-    if (sendsText) saving[rule] = saving.GetValueOrDefault(rule) + 1;
+    saving[rule] = saving.GetValueOrDefault(rule) + 1;
     return saved =>
     {
-      if (sendsText && --saving[rule] == 0) saving.Remove(rule);
+      if (--saving[rule] == 0) saving.Remove(rule);
       if (!saved || rule != ruleId || !Same(unsaved, typed)) return;
       unsaved = null;
       Finished?.Invoke(this, EventArgs.Empty);
@@ -56,12 +73,23 @@ public sealed class CommunityRuleTextEdit
     }
     ruleId = id;
     loaded = next;
+    if (!IsCleared) Require(false);
   }
 
   public void Type(string? text)
   {
     var next = Lines(text);
     if (loaded is not null && next != Shown) unsaved = next;
+    if (!IsCleared) Require(false);
+  }
+
+  private bool IsCleared => Edited is { } text && string.IsNullOrWhiteSpace(text);
+
+  private void Require(bool required)
+  {
+    if (IsRequired == required) return;
+    IsRequired = required;
+    RequiredChanged?.Invoke(this, EventArgs.Empty);
   }
 
   private static bool Same(string? first, string? second) =>

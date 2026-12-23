@@ -23,8 +23,9 @@ extension CommunityDetailViewModel {
         )
     }
 
+    /// A cleared box can be submitted too, so that the person is told why it is not saved.
     func canUpdateAgentPrompt(_ id: String) -> Bool {
-        agentPromptEdit(id) != nil
+        agentPromptEdit(id) != nil || agentPromptWorkspace.isPromptCleared(id)
     }
 
     func canDeleteAgentPrompt(_ id: String) -> Bool {

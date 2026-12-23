@@ -108,6 +108,7 @@ public sealed partial class CommunityDetailViewModel :
     private set
     {
       capErrorKey = null;
+      errorIsFromRuleUpdate = false;
       SetPropertyAndNotify(ref errorMessage, value, nameof(HasError));
     }
   }

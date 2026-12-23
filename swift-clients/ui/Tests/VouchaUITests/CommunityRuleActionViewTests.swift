@@ -11,8 +11,10 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
     func testRuleWithoutTextPermissionChangesOnlyItsAction() async throws {
         let parent = try await loadRules(action: "record_only", canEditText: false)
         parent.agentPromptWorkspace.draftPrompt = "Draft for a new rule"
-        parent.agentPromptWorkspace.typePrompt("Rewritten rule", for: "prompt-1")
-        XCTAssertFalse(parent.canUpdateAgentPrompt("prompt-1"))
+        for text in ["Rewritten rule", ""] {
+            parent.agentPromptWorkspace.typePrompt(text, for: "prompt-1")
+            XCTAssertFalse(parent.canUpdateAgentPrompt("prompt-1"))
+        }
         parent.agentPromptWorkspace.editedAction = .unpublish
         CannedFeedURLProtocol.handlers["\(rulesPath)/prompt-1"] = (Data("{}".utf8), 200)
 
@@ -27,6 +29,7 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
             ["automod_action": "unpublish"]
         )
         XCTAssertNil(parent.agentPromptWorkspace.editedAction)
+        XCTAssertFalse(parent.agentPromptWorkspace.showsPromptRequired)
     }
 
     func testActionPickedWhileAnUpdateIsPendingSurvivesIt() async throws {
