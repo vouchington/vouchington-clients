@@ -35,6 +35,7 @@ public interface IHouseholdService
   Task SetFinancialAccessAsync(
       string householdId,
       bool granted,
+      long? expectedSessionEpoch,
       CancellationToken cancellationToken = default);
 
   Task RemoveMembershipAsync(

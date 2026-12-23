@@ -29,6 +29,16 @@ final class HouseholdFinancialAccessTests: XCTestCase {
         XCTAssertNil(context.viewModel.financialAccessNotices["second"])
     }
 
+    func testAChangeRetiresTheNoticeOfEveryHouseholdOfTheSameOwner() async {
+        let context = await makeFinancialAccessContext(granted: false)
+        await context.change(true)
+
+        await context.viewModel.setFinancialAccess(false, membershipId: "member-second", householdId: "second")
+
+        XCTAssertNil(context.viewModel.financialAccessNotices["first"])
+        XCTAssertEqual(context.viewModel.financialAccessNotices["second"], .changed(false))
+    }
+
     func testARefusedChangeKeepsTheStateAndShowsTheReason() async {
         let context = await makeFinancialAccessContext(granted: false)
         context.service.financialAccessHandler = { _, _ in throw VouchaError.forbidden(preconditionCode: nil) }

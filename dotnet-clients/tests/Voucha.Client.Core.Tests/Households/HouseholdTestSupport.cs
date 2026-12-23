@@ -81,12 +81,16 @@ internal sealed class FakeHouseholdService : IHouseholdService
         : Task.FromResult(Members([]));
   }
 
+  internal List<long?> FinancialAccessEpochs { get; } = [];
+
   public Task SetFinancialAccessAsync(
       string householdId,
       bool granted,
+      long? expectedSessionEpoch,
       CancellationToken cancellationToken = default)
   {
     FinancialAccessCalls.Add((householdId, granted));
+    FinancialAccessEpochs.Add(expectedSessionEpoch);
     return FinancialAccessResult?.Invoke() ?? Task.CompletedTask;
   }
 

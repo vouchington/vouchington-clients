@@ -28,13 +28,19 @@ public sealed partial class HouseholdViewModel
     if (!pendingFinancialAccessOwnerIds.Add(ownerId)) return;
     bool IsSameAccount() => sessionStore?.Current.MemberBinding == account;
 
-    foreach (var shared in SharedSections(ownerId)) shared.SetChangingFinancialAccess(true);
-    section.SetFinancialAccessNotice(null);
+    foreach (var shared in SharedSections(ownerId))
+    {
+      shared.SetChangingFinancialAccess(true);
+      shared.SetFinancialAccessNotice(null);
+    }
     try
     {
-      await service.SetFinancialAccessAsync(section.Id, granted, cancellationToken).ConfigureAwait(true);
+      // The epoch stops the write from being sent with another account's session.
+      await service.SetFinancialAccessAsync(section.Id, granted, account?.Epoch, cancellationToken)
+          .ConfigureAwait(true);
       if (!IsSameAccount()) return;
       await ApplyFinancialAccessAsync(ownerId, granted, cancellationToken).ConfigureAwait(true);
+      if (!IsSameAccount()) return;
       section.SetFinancialAccessNotice(ChangedMessage(granted));
     }
     catch (VouchaApiException ex) when (IsRefusal(ex.StatusCode))
@@ -42,11 +48,13 @@ public sealed partial class HouseholdViewModel
       if (IsSameAccount())
         section.SetFinancialAccessNotice(UiMessageKey.SettingsHouseholdFinancialAccessUpdateFailed, ex.ApiMessage);
     }
-    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException
+        or UnauthorizedAccessException)
     {
       if (!IsSameAccount()) return;
       // The server may have applied the change, so only a fresh read can be shown.
       await RereadFinancialAccessAsync(ownerId).ConfigureAwait(true);
+      if (!IsSameAccount()) return;
       var confirmed = section.Members.FirstOrDefault(item => item.Id == member.Id);
       section.SetFinancialAccessNotice(confirmed?.Membership.FinancialAccessGranted == granted
           ? ChangedMessage(granted)

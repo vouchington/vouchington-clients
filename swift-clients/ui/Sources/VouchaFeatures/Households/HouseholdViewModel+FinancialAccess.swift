@@ -32,7 +32,9 @@ extension HouseholdViewModel {
         let ownerId = section.household.ownerId
         guard financialAccessPendingOwnerIds.insert(ownerId).inserted else { return }
         defer { financialAccessPendingOwnerIds.remove(ownerId) }
-        financialAccessNotices[householdId] = nil
+        for index in sharedSectionIndices(ownerId: ownerId) {
+            financialAccessNotices[sections[index].id] = nil
+        }
         do {
             try await service.setFinancialAccess(householdId: householdId, granted: granted)
             await applyFinancialAccess(granted, ownerId: ownerId)

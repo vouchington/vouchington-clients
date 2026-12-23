@@ -62,6 +62,7 @@ public sealed partial class HouseholdViewModel
     var section = Sections.FirstOrDefault(item => item.Id == householdId);
     var request = section?.BeginNextPage();
     if (section is null || request is null) return;
+    var account = sessionStore?.Current.MemberBinding;
     try
     {
       var response = await service.FetchMembershipsPageAsync(
@@ -70,13 +71,23 @@ public sealed partial class HouseholdViewModel
           PageLimit,
           cancellationToken).ConfigureAwait(true);
       if (!Sections.Any(item => ReferenceEquals(item, section))) return;
+      if (sessionStore?.Current.MemberBinding != account)
+      {
+        section.CancelLoad(request);
+        return;
+      }
       section.ApplyMembers(request, response.Results, response.PageInfo, PendingRemovalIds(householdId));
     }
     catch (OperationCanceledException)
     {
       section.CancelLoad(request);
     }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
+    catch (UnauthorizedAccessException) when (sessionStore?.Current.MemberBinding != account)
+    {
+      section.CancelLoad(request);
+    }
+    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException
+        or UnauthorizedAccessException)
     {
       section.FailLoad(request, ex.Message);
     }

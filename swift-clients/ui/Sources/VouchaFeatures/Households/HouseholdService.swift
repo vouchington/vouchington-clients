@@ -43,8 +43,11 @@ final class HouseholdService: HouseholdServicing {
     }
 
     func setFinancialAccess(householdId: String, granted: Bool) async throws {
+        // Read before the first suspension, so the write is never sent with another account's session.
+        let epoch = client.sessionEpoch
         let _: HouseholdEmptyResponse = try await client.send(
-            .householdFinancialAccess(householdId: householdId, granted: granted)
+            .householdFinancialAccess(householdId: householdId, granted: granted),
+            expectedSessionEpoch: epoch
         )
     }
 }
