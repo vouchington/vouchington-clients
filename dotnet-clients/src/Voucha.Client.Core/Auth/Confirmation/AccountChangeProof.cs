@@ -4,6 +4,9 @@ public interface IAccountChangeConfirmation
 {
   Task<AccountChangeProof> ConfirmAsync(
       Localization.UiMessageKey? description = null, CancellationToken cancellationToken = default);
+
+  /// <summary>Captures the signed-in session now. The result stays true while it is still the live one.</summary>
+  Func<bool> PinSession();
 }
 
 public sealed class AccountChangeProof(string token, Func<bool> isCurrent)
@@ -23,4 +26,7 @@ internal sealed class UnavailableAccountChangeConfirmation : IAccountChangeConfi
   public Task<AccountChangeProof> ConfirmAsync(
       Localization.UiMessageKey? description = null, CancellationToken cancellationToken = default) =>
       Task.FromException<AccountChangeProof>(new OperationCanceledException(cancellationToken));
+
+  // Nothing can be confirmed or sent, so there is no session to lose.
+  public Func<bool> PinSession() => static () => true;
 }

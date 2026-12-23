@@ -24,18 +24,21 @@ public extension SettingsViewModel {
         let permissions = apiKeyScopeSelection.permissions
         let lifetime: ApiKeyLifetimeChoice = apiKeyLifetimeDays.map { .days($0) } ?? .unlimited
         statusMessage = nil
+        // Set while this attempt is the one that put the screen into its loading state.
+        var ownedLoading: Int?
         do {
             let response = try await sendWithFreshApiKeyProof(
                 client: client,
                 isCurrent: { isCurrentApiKeyOperation(invalidationGeneration, secretOperationGeneration) },
                 endpoint: { proof in
+                    ownedLoading = isLoading ? nil : settingsLoadGeneration
                     state = .loading
                     return .createMyApiKey(
                         label: label, type: type, permissions: permissions, lifetime: lifetime, reAuthToken: proof
                     )
                 },
                 onRefused: {
-                    if activeMainSettingsLoadGeneration != settingsLoadGeneration { state = .loaded }
+                    if ownedLoading == settingsLoadGeneration { state = .loaded }
                 }
             )
             guard let response else { return }
@@ -126,9 +129,6 @@ private extension SettingsViewModel {
         }
     }
 
-    /// Sends a key-issuing request with a new one-use proof, and asks the member again when the
-    /// server refuses the proof. Returns nil when nothing was issued: the member cancelled, or the
-    /// account changed.
     func sendWithFreshApiKeyProof(
         client: APIClient,
         isCurrent: () -> Bool,
@@ -136,22 +136,12 @@ private extension SettingsViewModel {
         onRefused: () -> Void = {}
     ) async throws -> SettingsApiKeyResponse? {
         guard let freshConfirmation else { throw AccountConfirmationError.unavailableMethod }
-        while isCurrent() {
-            let proof: String
-            do {
-                proof = try await freshConfirmation.authorize(description: .settingsApiKeysReauthDescription)
-            } catch is CancellationError {
-                return nil
-            } catch AccountConfirmationError.contextChanged {
-                return nil
-            }
-            guard isCurrent() else { return nil }
-            do {
-                return try await client.send(endpoint(proof))
-            } catch let error as VouchaError where error.isMfaReauthRequired {
-                onRefused()
-            }
-        }
-        return nil
+        return try await freshConfirmation.sendConfirmed(
+            client: client,
+            description: .settingsApiKeysReauthDescription,
+            isCurrent: isCurrent,
+            onRefused: onRefused,
+            endpoint: endpoint
+        )
     }
 }

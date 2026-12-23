@@ -89,6 +89,8 @@ public sealed class SettingsViewModelProfileLinksTests
 
   private sealed class RecordingSettingsService : ISettingsService
   {
+    public Func<bool> PinAccountSession() => () => true;
+
     public CreateProfileLinkBody? LastCreateProfileLinkBody { get; private set; }
 
     public UpdateProfileLinkBody? LastUpdateProfileLinkBody { get; private set; }

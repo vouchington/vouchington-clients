@@ -98,7 +98,9 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         model.apply(identity: owner.identity)
         XCTAssertTrue(model.canCreateApiKey)
         await startConfirmed(model) { await model.createApiKey() }.value
-        XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.contains { $0.method == "POST" })
+        XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.contains {
+            $0.method == "POST" && $0.url.path == "/api/v1/my/api-keys"
+        })
         CannedFeedURLProtocol.handlers["/api/v1/my/oauth-grants"] = (SettingsCredentialsTestData.grants(["two"]), 200)
         await model.loadCredentialSettings()
         guard case .loaded = model.oauthGrantState else { return XCTFail("Grant retry must recover") }

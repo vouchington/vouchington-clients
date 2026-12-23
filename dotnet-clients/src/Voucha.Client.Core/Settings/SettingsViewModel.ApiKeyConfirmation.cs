@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 
 namespace Voucha.Client.Core.Settings;
 
@@ -8,29 +9,36 @@ public sealed partial class SettingsViewModel
   private int apiKeyListVersion;
 
   /// <summary>
-  /// Sends a key-issuing request, which asks the member to confirm, and asks again when the server
-  /// refuses the proof. Returns null when nothing was issued: the member cancelled, or the account changed.
+  /// Sends a key-issuing request, which asks the member to confirm. Returns null when nothing was
+  /// issued: the member cancelled, or the account changed.
   /// </summary>
-  private async Task<ApiKeyCreationResponse?> IssueApiKeyAsync(
-      Func<Task<ApiKeyCreationResponse>> send, string ownerId, int ownerInvalidationGeneration, long operation)
+  private Task<ApiKeyCreationResponse?> IssueApiKeyAsync(
+      Func<Task<ApiKeyCreationResponse>> send, string ownerId, int ownerInvalidationGeneration, long operation) =>
+      ConfirmedAccountChange.SendAsync(settingsService.PinAccountSession(),
+          () => IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) && IsCurrentApiKeySecretOperation(operation),
+          send);
+
+  /// <summary>Whether a failure leaves open that the server issued the key.</summary>
+  private static bool IsApiKeyResultUnknown(Exception error) =>
+      error is OperationCanceledException or (HttpRequestException and not VouchaApiException);
+
+  /// <summary>The answer never arrived, so the server may have issued a key: read the list again.</summary>
+  private async Task RefreshApiKeysAfterUnknownResultAsync(string ownerId, int ownerInvalidationGeneration, long operation)
   {
-    while (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) && IsCurrentApiKeySecretOperation(operation))
+    if (!IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) || !IsCurrentApiKeySecretOperation(operation)) return;
+    apiKeyListVersion++;
+    var listGeneration = Volatile.Read(ref settingsLoadGeneration);
+    try
     {
-      try
-      {
-        return await send().ConfigureAwait(true);
-      }
-      catch (VouchaApiException ex) when (ex.IsMfaReauthRequired)
-      {
-        // The proof was refused. The next attempt asks for a new one.
-      }
-      // HttpClient reports a network timeout as a cancellation too; that one stays an error.
-      catch (OperationCanceledException ex) when (ex.InnerException is not TimeoutException)
-      {
-        return null;
-      }
+      // The caller's token may be the one that was cancelled.
+      var page = await settingsService.FetchApiKeysAsync(CancellationToken.None).ConfigureAwait(true);
+      if (IsCurrentSettingsLoad(listGeneration) && IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
+          IsCurrentApiKeySecretOperation(operation)) ReplaceApiKeyPage(page);
     }
-    return null;
+    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or OperationCanceledException)
+    {
+      // The first failure is already shown.
+    }
   }
 
   private void RetainApiKeyScopeChoice()

@@ -124,6 +124,43 @@ public sealed partial class SettingsViewModelActionsTests
     Assert.Equal("timed out", harness.Model.ErrorMessage);
   }
 
+  [Theory]
+  [InlineData(false, false)]
+  [InlineData(true, false)]
+  [InlineData(false, true)]
+  [InlineData(true, true)]
+  public async Task LosingTheAnswerToAnApiKeyRequestShowsAnErrorAndReadsTheListAgain(bool rotate, bool connectionLost)
+  {
+    using var harness = await ApiKeyConfirmationHarness.CreateAsync();
+    harness.Handler.LostResponse = connectionLost ? new HttpRequestException("lost") : new TaskCanceledException();
+    var listReads = harness.Service.FetchApiKeysCount;
+
+    await harness.IssueAsync(rotate);
+
+    Assert.Single(harness.Handler.Proofs);
+    Assert.NotNull(harness.Model.ErrorMessage);
+    Assert.Equal(listReads + 1, harness.Service.FetchApiKeysCount);
+    Assert.Null(harness.Model.ApiKeySecret);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task SessionChangeAfterARefusedProofAsksAndSendsNothingMore(bool rotate)
+  {
+    using var harness = await ApiKeyConfirmationHarness.CreateAsync();
+    harness.Handler.Refusals = 1;
+    // The session changes while the first request is out; Settings does not reload.
+    harness.Handler.OnRequest = () => harness.Confirmation.Session = "account-b";
+
+    await harness.IssueAsync(rotate);
+
+    Assert.Single(harness.Confirmation.Descriptions);
+    Assert.Single(harness.Handler.Proofs);
+    Assert.Null(harness.Model.ErrorMessage);
+    Assert.Null(harness.Model.ApiKeySecret);
+  }
+
   private sealed class ApiKeyConfirmationHarness : IDisposable
   {
     private readonly HttpClient http;
@@ -132,14 +169,16 @@ public sealed partial class SettingsViewModelActionsTests
     {
       http = new HttpClient(Handler) { BaseAddress = new Uri("https://api.test") };
       var api = new ApiSettingsService(new VouchaApiClient(http, Confirmation));
-      var service = new RecordingSettingsService();
+      var service = Service;
       service.CreateApiKeyOverride = () => api.CreateApiKeyAsync(service.LastCreatedApiKeyLabel!,
           service.LastCreatedApiKeyType!, service.LastCreatedApiKeyPermissions!,
           service.LastCreatedApiKeyLifetimeDays);
       service.RotateApiKeyOverride = id => api.RotateApiKeyAsync(id);
+      service.PinAccountSessionOverride = api.PinAccountSession;
       Model = new SettingsViewModel(service);
     }
 
+    public RecordingSettingsService Service { get; } = new();
     public ApiKeyIssueHandler Handler { get; } = new();
     public ApiKeyIssueConfirmation Confirmation { get; } = new();
     public SettingsViewModel Model { get; }
@@ -173,6 +212,9 @@ public sealed partial class SettingsViewModelActionsTests
     public List<UiMessageKey?> Descriptions { get; } = [];
     public Func<Task>? OnConfirm { get; set; }
     public bool IsCurrent { get; set; } = true;
+    public string Session { get; set; } = "account-a";
+
+    public Func<bool> PinSession() => QueuedAccountChangeConfirmation.PinSession(() => Session);
 
     public async Task<AccountChangeProof> ConfirmAsync(
         UiMessageKey? description = null, CancellationToken cancellationToken = default)
@@ -187,6 +229,8 @@ public sealed partial class SettingsViewModelActionsTests
   private sealed class ApiKeyIssueHandler : HttpMessageHandler
   {
     public int Refusals { get; set; }
+    public Exception? LostResponse { get; set; }
+    public Action? OnRequest { get; set; }
     public List<string> Proofs { get; } = [];
     public List<string> Choices { get; } = [];
 
@@ -198,6 +242,9 @@ public sealed partial class SettingsViewModelActionsTests
       var proof = json.RootElement.GetProperty("re_auth_token").GetString()!;
       Proofs.Add(proof);
       Choices.Add(request.RequestUri!.AbsolutePath + body.Replace(proof, string.Empty, StringComparison.Ordinal));
+      // The server has the request; only its answer is lost.
+      OnRequest?.Invoke();
+      if (LostResponse is { } lost) throw lost;
       var refused = Refusals-- > 0;
       var issued = new ApiKeyCreationResponse(
           new ApiKey("issued", "user-1", "voucha_mcp", "mcp", "Reader", ["mcp.user:write"],
