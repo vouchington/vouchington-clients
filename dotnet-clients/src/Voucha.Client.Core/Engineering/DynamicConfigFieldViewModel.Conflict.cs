@@ -24,11 +24,23 @@ public sealed partial class DynamicConfigFieldViewModel
   /// </summary>
   internal DynamicConfigValue Expected => conflict?.Current ?? (IsBoolean ? Field.Value : loadedValue);
 
-  internal void SetConflict(DynamicConfigValue requested, DynamicConfigValue current)
+  /// <summary>The stored value of this setting, then each other setting as <c>name: value</c>.</summary>
+  internal UiText? StoredValuesText => conflict is { } refused
+      ? UiText.Joined(", ", [
+          Shown(refused.Current),
+          .. refused.Related.Select(setting =>
+              UiText.Joined(": ", [UiText.ProtocolValue(setting.Key), Shown(setting.Value)])),
+      ])
+      : null;
+
+  internal void SetConflict(
+      DynamicConfigValue requested,
+      DynamicConfigValue current,
+      IReadOnlyList<KeyValuePair<string, DynamicConfigValue>> related)
   {
     // A refused draft stays until it is resolved, even when it matches the loaded value.
     if (!IsBoolean) isDraftDirty = true;
-    Show(new FieldConflict(requested, current));
+    Show(new FieldConflict(requested, current, related));
   }
 
   internal void ClearConflict() => Show(null);
@@ -38,7 +50,8 @@ public sealed partial class DynamicConfigFieldViewModel
   {
     if (previous.conflict is not { } refused) return;
     if (!IsBoolean) Draft = previous.Draft;
-    SetConflict(refused.Requested, Field.Value);
+    // The other settings are dropped with the message that listed them.
+    SetConflict(refused.Requested, Field.Value, []);
   }
 
   private void Show(FieldConflict? next)
@@ -49,11 +62,14 @@ public sealed partial class DynamicConfigFieldViewModel
     OnPropertyChanged(nameof(BooleanValue));
   }
 
-  internal UiText Shown(DynamicConfigValue value) => value is DynamicConfigBooleanValue boolean
+  private UiText Shown(DynamicConfigValue value) => value is DynamicConfigBooleanValue boolean
       ? UiText.Localized(boolean.Value
           ? UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsEnabled
           : UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsDisabled)
       : UiText.ExternalContent(Format(value, Culture));
 
-  private sealed record FieldConflict(DynamicConfigValue Requested, DynamicConfigValue Current);
+  private sealed record FieldConflict(
+      DynamicConfigValue Requested,
+      DynamicConfigValue Current,
+      IReadOnlyList<KeyValuePair<string, DynamicConfigValue>> Related);
 }
