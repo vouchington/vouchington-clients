@@ -67,7 +67,7 @@ public sealed partial class SettingsViewModelTests
   public async Task DeleteAccountAsyncReturnsLogoutAndUpdatesSummary()
   {
     var service = new FakeSettingsService { DeleteUserResponse = new DeleteUserResponse(true) };
-    var viewModel = new SettingsViewModel(service);
+    var viewModel = new SettingsViewModel(service, sessionStore: SignedIn("user-1"));
     await viewModel.LoadAsync(TestContext.Current.CancellationToken);
     viewModel.DeleteConfirmation = "delete my account";
 

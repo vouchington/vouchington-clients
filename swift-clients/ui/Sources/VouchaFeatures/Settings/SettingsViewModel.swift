@@ -94,6 +94,7 @@ public final class SettingsViewModel {
     }
 
     public var deleteConfirmation = ""
+    public internal(set) var accountDeletionInFlight = false
     public var localLLMEnabled = false
     public internal(set) var localLLMConfiguration: LocalLLMConfiguration = .disabled
     public var localLLMDisplayName = ""

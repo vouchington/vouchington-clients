@@ -179,8 +179,12 @@ public sealed partial class VouchaApiClient
   public Task DeletePushSubscriptionAsync(string id, CancellationToken cancellationToken = default) =>
       SendAsync(VouchaApiEndpoints.DeletePushSubscription(id), cancellationToken);
 
+  /// <remarks>For <paramref name="bindConfirmedSession"/> see <see cref="ApiRequest.BindConfirmedSession"/>.</remarks>
   public Task<DeleteUserResponse> DeleteUserAsync(
       string idOrSlug,
+      Func<long?> bindConfirmedSession,
       CancellationToken cancellationToken = default) =>
-      SendAsync<DeleteUserResponse>(VouchaApiEndpoints.DeleteUser(idOrSlug), cancellationToken);
+      SendAsync<DeleteUserResponse>(
+          VouchaApiEndpoints.DeleteUser(idOrSlug) with { BindConfirmedSession = bindConfirmedSession },
+          cancellationToken);
 }

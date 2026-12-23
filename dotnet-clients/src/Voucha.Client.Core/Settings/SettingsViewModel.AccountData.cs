@@ -24,7 +24,11 @@ public sealed partial class SettingsViewModel
     }
   }
 
-  public bool CanDeleteAccount =>
+  private bool accountDeletionInFlight;
+
+  public bool CanDeleteAccount => !accountDeletionInFlight && HasTypedDeletionPhrase;
+
+  private bool HasTypedDeletionPhrase =>
       string.Equals(DeleteConfirmation.Trim(), DeleteAccountConfirmationPhrase, StringComparison.OrdinalIgnoreCase);
 
   public Uri? DataRequestDownloadUrl

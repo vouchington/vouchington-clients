@@ -152,8 +152,8 @@ public extension Endpoint {
         )
     }
 
-    static func deleteUser(idOrSlug: String) -> Endpoint {
-        Endpoint(.DELETE, path: "/api/v1/users/\(pathSegment(idOrSlug))")
+    static func deleteUser(idOrSlug: String, reAuthToken: String) -> Endpoint {
+        Endpoint(.DELETE, path: "/api/v1/users/\(pathSegment(idOrSlug))", body: ["re_auth_token": reAuthToken])
     }
 
     static func userDataRequest(idOrSlug: String) -> Endpoint {

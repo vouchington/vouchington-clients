@@ -78,8 +78,9 @@ public sealed partial class ApiSettingsService : ISettingsService, INotification
 
   public Task<DeleteUserResponse> DeleteUserAsync(
       string idOrSlug,
+      Func<long?> bindConfirmedSession,
       CancellationToken cancellationToken = default) =>
-      client.DeleteUserAsync(idOrSlug, cancellationToken);
+      client.DeleteUserAsync(idOrSlug, bindConfirmedSession, cancellationToken);
 
   public Task<ApiKeyListResponse> FetchApiKeysAsync(CancellationToken cancellationToken = default) =>
       client.FetchApiKeysAsync(cancellationToken);

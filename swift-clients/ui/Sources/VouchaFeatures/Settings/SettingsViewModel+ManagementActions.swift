@@ -26,30 +26,6 @@ public extension SettingsViewModel {
         }
     }
 
-    func deleteAccount() async {
-        guard let client, let userIdOrSlug else { return }
-        let invalidationGeneration = apiKeyRotationOwnerState.invalidationGeneration
-        guard deleteConfirmation.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "delete my account"
-        else {
-            statusMessage = .message(.nativeSwiftSettingsTypeDeleteToConfirm)
-            return
-        }
-
-        await mutate {
-            let response: DeleteAccountResponse = try await client.send(.deleteUser(idOrSlug: userIdOrSlug))
-            guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
-            statusMessage = .message(
-                response.logout
-                    ? .nativeSwiftSettingsAccountDeleted
-                    : .nativeSwiftSettingsAccountDeletionRequested
-            )
-            if response.logout {
-                invalidateApiKeyRotationOwner(ifGenerationMatches: invalidationGeneration)
-                onLogoutRequired()
-            }
-        }
-    }
-
     func purchaseMembership(priceId _: String) async {
         membershipCheckoutURL = nil
         statusMessage = .message(checkoutNotice(createdSession: false))

@@ -159,12 +159,18 @@ extension SettingsViewModel {
         do {
             try await body()
             state = .loaded
-        } catch let error as VouchaError {
+        } catch {
+            presentMutationFailure(error)
+        }
+    }
+
+    func presentMutationFailure(_ failure: Error) {
+        if let error = failure as? VouchaError {
             statusMessage = ImagePlacementErrorPresentation.message(for: error)
                 ?? error.errorDescription.map(UiVerbatimText.verbatim)
             state = .error(error)
-        } catch {
-            let unexpectedError = VouchaError.unexpected(error.localizedDescription)
+        } else {
+            let unexpectedError = VouchaError.unexpected(failure.localizedDescription)
             statusMessage = unexpectedError.errorDescription.map(UiVerbatimText.verbatim)
             state = .error(unexpectedError)
         }

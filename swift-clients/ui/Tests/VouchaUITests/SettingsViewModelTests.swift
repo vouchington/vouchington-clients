@@ -225,7 +225,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
             200
         )
 
-        await viewModel.deleteAccount()
+        await startConfirmed(viewModel) { await viewModel.deleteAccount() }.value
 
         XCTAssertTrue(didRequestLogout)
         XCTAssertEqual(uiEnglish(viewModel.statusMessage), "Account deleted")

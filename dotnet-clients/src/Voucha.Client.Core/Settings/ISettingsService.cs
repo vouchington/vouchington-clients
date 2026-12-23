@@ -42,6 +42,7 @@ public partial interface ISettingsService
 
   Task<DeleteUserResponse> DeleteUserAsync(
       string idOrSlug,
+      Func<long?> bindConfirmedSession,
       CancellationToken cancellationToken = default);
 
   Task<ApiKeyListResponse> FetchApiKeysAsync(CancellationToken cancellationToken = default);

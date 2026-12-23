@@ -154,6 +154,7 @@ public sealed class SettingsViewModelProfileLinksTests
 
     public Task<DeleteUserResponse> DeleteUserAsync(
         string idOrSlug,
+        Func<long?> bindConfirmedSession,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new DeleteUserResponse(false));
 

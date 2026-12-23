@@ -79,8 +79,7 @@ extension SettingsSurface {
                 Task { await viewModel.deleteAccount() }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(viewModel.deleteConfirmation.trimmingCharacters(in: .whitespacesAndNewlines)
-                .lowercased() != "delete my account")
+            .disabled(!viewModel.hasTypedDeletionPhrase || viewModel.accountDeletionInFlight)
         }
     }
 

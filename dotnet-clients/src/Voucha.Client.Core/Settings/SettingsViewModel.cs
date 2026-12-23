@@ -18,6 +18,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
   private readonly IUiLocalization localization;
   private readonly Func<DateTimeOffset> now;
   private readonly IDisposable? localeSubscription;
+  private readonly Auth.ISessionStore? sessionStore;
   private string username = string.Empty;
   private string displayNameSource = "username";
   private string? profileImageId;
@@ -49,8 +50,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
       LocalLLMFeaturePolicy? localLLMFeaturePolicy = null,
       IUiLocaleController? uiLocaleController = null,
       IUiLocalization? localization = null,
-      Func<DateTimeOffset>? now = null)
+      Func<DateTimeOffset>? now = null,
+      Auth.ISessionStore? sessionStore = null)
   {
+    this.sessionStore = sessionStore;
     this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
     this.localLLMConfigurationStore = localLLMConfigurationStore ?? new InMemoryLocalLLMConfigurationStore();
     this.localLLMSecretStore = localLLMSecretStore ?? new InMemoryLocalLLMSecretStore();

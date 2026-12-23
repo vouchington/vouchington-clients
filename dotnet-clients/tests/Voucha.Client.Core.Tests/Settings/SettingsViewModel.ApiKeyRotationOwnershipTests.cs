@@ -149,7 +149,7 @@ public sealed partial class SettingsViewModelActionsTests
   {
     using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
     var service = new RecordingSettingsService();
-    var viewModel = new SettingsViewModel(service);
+    var viewModel = new SettingsViewModel(service, sessionStore: SettingsViewModelTests.SignedIn("user-1"));
     await viewModel.LoadAsync(cancellation.Token);
     var apiKey = viewModel.ApiKeys.Single();
 
@@ -236,7 +236,7 @@ public sealed partial class SettingsViewModelActionsTests
   {
     using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
     var service = new RecordingSettingsService();
-    using var viewModel = new SettingsViewModel(service);
+    using var viewModel = new SettingsViewModel(service, sessionStore: SettingsViewModelTests.SignedIn("user-1"));
     await viewModel.LoadAsync(cancellation.Token);
     var oldKey = viewModel.ApiKeys.Single();
     var newKey = oldKey with { Id = "user-2-key", UserId = "user-2" };

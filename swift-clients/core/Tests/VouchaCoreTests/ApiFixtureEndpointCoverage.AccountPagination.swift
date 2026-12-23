@@ -2,7 +2,7 @@
 
 extension ApiFixtureEndpointCoverageTests {
     static let accountPaginationFixtureEndpointRegistry: [String: Endpoint] = [
-        "native.users.delete.default": Endpoint.deleteUser(idOrSlug: "user-abc"),
+        "native.users.delete.default": Endpoint.deleteUser(idOrSlug: "user-abc", reAuthToken: "fresh-auth-fixture"),
         "native.users.data-request.default": Endpoint.userDataRequest(idOrSlug: "user-abc"),
         "native.users.data-request.create.default": Endpoint.createUserDataRequest(idOrSlug: "user-abc"),
         "native.auth.sessions.default": Endpoint.authSessions(

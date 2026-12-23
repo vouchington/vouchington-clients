@@ -218,7 +218,7 @@ final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTes
             200
         )
         viewModel.deleteConfirmation = "delete my account"
-        await viewModel.deleteAccount()
+        await startConfirmed(viewModel) { await viewModel.deleteAccount() }.value
 
         XCTAssertFalse(didRequestLogout)
         XCTAssertEqual(uiEnglish(viewModel.statusMessage), "Account deletion requested")

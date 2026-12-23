@@ -41,7 +41,7 @@ extension EndpointManifestCoverage {
             )
         },
         ManifestRegisteredEndpoint(id: "native.users.delete.default") {
-            Endpoint.deleteUser(idOrSlug: "user-abc")
+            Endpoint.deleteUser(idOrSlug: "user-abc", reAuthToken: "fresh-auth-fixture")
         },
         ManifestRegisteredEndpoint(id: "native.users.data-request.default") {
             Endpoint.userDataRequest(idOrSlug: "user-abc")

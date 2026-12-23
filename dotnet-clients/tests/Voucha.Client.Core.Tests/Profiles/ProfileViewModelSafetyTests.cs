@@ -420,7 +420,7 @@ public sealed partial class ProfileViewModelSafetyTests
     public Task<UserResponse> UpdateUserAsync(string idOrSlug, UpdateUserPrivacyBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<UserDataRequestResponse?> FetchUserDataRequestAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<UserDataRequestCreationResponse> CreateUserDataRequestAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<DeleteUserResponse> DeleteUserAsync(string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<DeleteUserResponse> DeleteUserAsync(string idOrSlug, Func<long?> bindConfirmedSession, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ApiKeyListResponse> FetchApiKeysAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ApiKeyCreationResponse> CreateApiKeyAsync(string label, string type, IReadOnlyList<string> permissions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ScopeCatalogResponse> FetchScopeCatalogAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();

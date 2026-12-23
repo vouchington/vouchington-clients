@@ -19,6 +19,16 @@ public extension APIClient {
               !device.isEmpty, !session.isEmpty else { return nil }
         return AccountConfirmationContext(device: device, session: session)
     }
+
+    /// Sends only while the signed-in account is still the one `expectedSessionEpoch` was read for.
+    /// Otherwise it throws `CancellationError` without sending.
+    func send<T: Decodable>(_ endpoint: Endpoint, expectedSessionEpoch: UInt64) async throws -> T {
+        try await ensureSessionBootstrap()
+        let (data, response) = try await mutationData(
+            for: buildRequest(endpoint), endpoint: endpoint, expectedEpoch: expectedSessionEpoch
+        )
+        return try decodeResponse(data, response: response)
+    }
 }
 
 public enum AccountConfirmationError: Error, Sendable {

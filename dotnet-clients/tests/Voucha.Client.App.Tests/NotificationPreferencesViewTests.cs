@@ -437,7 +437,7 @@ public sealed partial class NotificationPreferencesViewTests
         string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<DeleteUserResponse> DeleteUserAsync(
-        string idOrSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        string idOrSlug, Func<long?> bindConfirmedSession, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<ApiKeyListResponse> FetchApiKeysAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new ApiKeyListResponse([], new PageInfo(null, false, null)));

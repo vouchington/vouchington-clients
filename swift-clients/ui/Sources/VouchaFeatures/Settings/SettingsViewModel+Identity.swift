@@ -10,6 +10,8 @@ extension SettingsViewModel {
         if self.identity?.roles.contains("administrator") != identity.roles.contains("administrator") {
             apiKeyLifetimeDays = identity.roles.contains("administrator") ? 30 : 90
         }
+        // The phrase was typed for the account shown; it must not delete the next one.
+        if let previousId = self.identity?.id, previousId != identity.id { deleteConfirmation = "" }
         self.identity = identity
         confirmApiKeyRotationOwner(identity.id)
         username = identity.username ?? ""
