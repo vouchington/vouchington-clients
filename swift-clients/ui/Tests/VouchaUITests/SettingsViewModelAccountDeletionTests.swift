@@ -82,7 +82,7 @@ final class SettingsViewModelAccountDeletionTests: NativeRouteSurfaceViewModelTe
             await waitForAccountConfirmationState { confirmation.isPresented && confirmation.methods != nil }
             if identityChanges {
                 CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
-                    PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "staff"), 200
+                    PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "carol"), 200
                 )
             } else {
                 client.fenceSessionRequests()
@@ -130,6 +130,29 @@ final class SettingsViewModelAccountDeletionTests: NativeRouteSurfaceViewModelTe
         XCTAssertEqual(logout.count, 0)
     }
 
+    func testSuccessfulDeletionSignsOutOnceWhenAReloadFindsTheSessionGone() async throws {
+        let (model, logout) = try await makeReadyModel()
+        try await deleteWhileReloading(model) {
+            CannedFeedURLProtocol.requestHandlers["GET /api/v1/my/identity"] = (Data("{}".utf8), 401)
+        }
+
+        XCTAssertNil(model.identity)
+        XCTAssertEqual(logout.count, 1)
+        XCTAssertEqual(uiEnglish(model.statusMessage), "Account deleted")
+    }
+
+    func testSuccessfulDeletionDoesNotSignOutAnotherSignedInAccount() async throws {
+        let (model, logout) = try await makeReadyModel()
+        try await deleteWhileReloading(model) {
+            CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+                PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "bob"), 200
+            )
+        }
+
+        XCTAssertEqual(model.identity?.id, "user-2")
+        XCTAssertEqual(logout.count, 0)
+    }
+
     func testCredentialChangeDuringConfirmationSendsNothing() async throws {
         let (model, logout) = try await makeReadyModel()
         let client = try XCTUnwrap(model.client)
@@ -149,11 +172,11 @@ final class SettingsViewModelAccountDeletionTests: NativeRouteSurfaceViewModelTe
         assertNothingWasDeleted(model, logout)
     }
 
-    /// The page still shows the old account, but another one is signed in: it could be a staff account.
+    /// The page still shows the old account, but another one is signed in.
     func testAnotherSignedInAccountIsNeverAskedToDeleteTheOneShown() async throws {
         let (model, logout) = try await makeReadyModel()
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
-            PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "staff"), 200
+            PrivateUserTestFixture.identityEnvelope(id: "user-2", username: "carol"), 200
         )
         try await runConfirmed(model) {}
         assertNothingWasDeleted(model, logout)
@@ -187,6 +210,19 @@ final class SettingsViewModelAccountDeletionTests: NativeRouteSurfaceViewModelTe
         XCTAssertNotNil(model.statusMessage)
         XCTAssertEqual(model.deleteConfirmation, "delete my account")
         XCTAssertEqual(logout.count, 0)
+    }
+
+    /// Holds the `DELETE`, reloads the page after `change`, then lets the deletion succeed.
+    private func deleteWhileReloading(_ model: SettingsViewModel, after change: () -> Void) async throws {
+        CannedFeedURLProtocol.suspendResponse(path: deletionPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: deletionPath) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: deletionPath, method: "DELETE")
+        let running = await startConfirmed(model) { await model.deleteAccount() }
+        _ = try await barrier.wait()
+        change()
+        await model.load()
+        CannedFeedURLProtocol.releaseResponse(path: deletionPath)
+        await running.value
     }
 
     private func runConfirmed(_ model: SettingsViewModel, during change: () async throws -> Void) async throws {

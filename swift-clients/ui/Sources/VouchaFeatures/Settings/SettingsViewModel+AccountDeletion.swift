@@ -31,7 +31,7 @@ public extension SettingsViewModel {
                 state = .loaded
                 return
             }
-            completeAccountDeletion(response, invalidationGeneration: attempt.invalidationGeneration)
+            completeAccountDeletion(response, ownerId: attempt.ownerId)
         } catch is CancellationError where !attempt.mayHaveBeenSent {
             state = .loaded
         } catch AccountConfirmationError.contextChanged {
@@ -67,8 +67,8 @@ private extension SettingsViewModel {
             let proof = try await freshConfirmation.authorize(description: .settingsDeleteAccountReauthDescription)
             guard isStillSameAccount(attempt) else { return nil }
             state = .loading
-            // The page can still show an account that is no longer signed in. A staff member may
-            // delete other accounts without a proof, so check who would be asking, every time.
+            // The page can still show an account that is no longer signed in, so check who would be
+            // asking, every time.
             let signedIn: SettingsIdentityResponse = try await attempt.client.send(
                 .myIdentity, expectedSessionEpoch: attempt.sessionEpoch
             )
@@ -86,8 +86,10 @@ private extension SettingsViewModel {
         return nil
     }
 
-    func completeAccountDeletion(_ response: DeleteAccountResponse, invalidationGeneration: Int) {
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
+    func completeAccountDeletion(_ response: DeleteAccountResponse, ownerId: String) {
+        // A reload can find the deleted session already gone and clear the identity. Only another
+        // account being signed in makes this answer stale.
+        guard identity == nil || identity?.id == ownerId else { return }
         state = .loaded
         statusMessage = .message(
             response.logout
@@ -95,7 +97,7 @@ private extension SettingsViewModel {
                 : .nativeSwiftSettingsAccountDeletionRequested
         )
         if response.logout {
-            invalidateApiKeyRotationOwner(ifGenerationMatches: invalidationGeneration)
+            invalidateApiKeyRotationOwner()
             onLogoutRequired()
         }
     }
