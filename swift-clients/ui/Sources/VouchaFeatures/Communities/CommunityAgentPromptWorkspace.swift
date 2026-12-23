@@ -22,7 +22,12 @@ final class CommunityAgentPromptWorkspace {
     /// The action chosen for the selected rule; `nil` until the person picks one, so it is never echoed back.
     var editedAction: CommunityAutomodActionSetting?
     /// What the person typed over the selected rule's text; `nil` until they type.
-    var editedPrompt: String?
+    var editedPrompt: String? {
+        didSet { if !isBlankEdit { showsPromptRequired = false } }
+    }
+
+    /// An update was refused because the box was cleared, and it is still blank.
+    var showsPromptRequired = false
     /// Text saves still running, counted per rule. Only a save's own end lowers its count.
     var runningTextSaves: [String: Int] = [:]
     var pagination = CursorPaginationState<CommunityAgentPrompt>()
@@ -49,15 +54,6 @@ final class CommunityAgentPromptWorkspace {
         revision += 1
         pagination.invalidateRequestsPreservingPage()
         isRefreshing = false
-    }
-
-    func acknowledgeDeletion(_ id: String, ifCurrent revision: Int) {
-        guard revision == self.revision else { return }
-        pagination.remove { $0.id == id }
-        if selectedPromptId == id {
-            selectedPromptId = nil
-            dropEdits()
-        }
     }
 
     func reload() async {
@@ -179,6 +175,15 @@ extension CommunityAgentPromptWorkspace {
 
     var isLoading: Bool {
         isRefreshing || pagination.isLoading
+    }
+
+    func acknowledgeDeletion(_ id: String, ifCurrent revision: Int) {
+        guard revision == self.revision else { return }
+        pagination.remove { $0.id == id }
+        if selectedPromptId == id {
+            selectedPromptId = nil
+            dropEdits()
+        }
     }
 
     func reload(ifCurrent revision: Int) async {

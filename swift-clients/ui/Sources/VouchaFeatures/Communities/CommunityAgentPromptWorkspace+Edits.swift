@@ -13,9 +13,25 @@ extension CommunityAgentPromptWorkspace {
         editedPrompt = text
     }
 
+    var isBlankEdit: Bool {
+        editedPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true
+    }
+
+    /// The person cleared the box of this rule, whose text they may edit. An update may not save that.
+    func isPromptCleared(_ id: String) -> Bool {
+        id == selectedPromptId && selectedPrompt?.canEditText == true && isBlankEdit
+    }
+
+    /// Asks for the text of a cleared box; `true` means the update must send nothing.
+    func refuseClearedPrompt(_ id: String) -> Bool {
+        guard isPromptCleared(id) else { return false }
+        showsPromptRequired = true
+        return true
+    }
+
     func beginSave(_ edit: CommunityAgentPromptEdit, for id: String) -> CommunityRuleSave {
         if edit.prompt != nil { runningTextSaves[id, default: 0] += 1 }
-        return CommunityRuleSave(ruleId: id, edit: edit, typed: editedPrompt, closings: closings)
+        return CommunityRuleSave(ruleId: id, edit: edit, closings: closings)
     }
 
     func endSave(_ save: CommunityRuleSave, saved: Bool) {
@@ -47,8 +63,8 @@ extension CommunityAgentPromptWorkspace {
     }
 
     /// The write is committed even when the refresh after it fails, so the cached rule takes it now,
-    /// unless the rows were read after the screen closed and may be newer. An edit the person has not
-    /// touched since the save started is finished, including a blank box whose text was left out.
+    /// unless the rows were read after the screen closed and may be newer. An edit that matches what
+    /// was sent is finished.
     private func acknowledge(_ save: CommunityRuleSave) {
         let edit = save.edit
         if rowsClosings <= save.closings {
@@ -57,7 +73,9 @@ extension CommunityAgentPromptWorkspace {
         guard selectedPromptId == save.ruleId else { return }
         if editedAction == edit.automodAction { editedAction = nil }
         let comparable = CommunityAgentPrompt.comparableText
-        if editedPrompt.map(comparable) == save.typed.map(comparable) { editedPrompt = nil }
+        if editedPrompt.map(comparable) == edit.prompt.map(comparable) {
+            editedPrompt = nil
+        }
     }
 }
 
@@ -65,7 +83,5 @@ extension CommunityAgentPromptWorkspace {
 struct CommunityRuleSave {
     let ruleId: String
     let edit: CommunityAgentPromptEdit
-    /// What the text box held when the save started.
-    let typed: String?
     let closings: Int
 }

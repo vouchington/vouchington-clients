@@ -14,7 +14,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class CommunityRuleSimulationPageTests
+public sealed partial class CommunityRuleSimulationPageTests
 {
   private const string NoMatches = "No projected matches.";
 
@@ -212,9 +212,15 @@ public sealed class CommunityRuleSimulationPageTests
     public bool Fails { get; set; }
     public Task Gate { get; set; } = Task.CompletedTask;
     public List<string> Bodies { get; } = [];
+    public List<string> Updates { get; } = [];
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+      if (request.Method == HttpMethod.Patch)
+      {
+        Updates.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+        return Json("{}");
+      }
       if (request.Method != HttpMethod.Post)
       {
         return Json(File.ReadAllText(ContractPaths.ApiFixture("responses/web.communities.agent-prompts.default.json")));

@@ -59,7 +59,8 @@ extension CommunityDetailViewModel {
     func updateCommunityAgentPrompt(promptId: String) async {
         let promptId = promptId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !promptId.isEmpty else { return }
-        guard canMutateCommunityAgentPrompt, let edit = agentPromptEdit(promptId) else { return }
+        guard canMutateCommunityAgentPrompt, !agentPromptWorkspace.refuseClearedPrompt(promptId),
+              let edit = agentPromptEdit(promptId) else { return }
         let save = agentPromptWorkspace.beginSave(edit, for: promptId)
         let saved = await perform(
             .updateCommunityAgentPrompt(idOrSlug: slug, promptId: promptId, edit: edit),

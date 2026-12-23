@@ -122,6 +122,10 @@ extension CommunityDetailActionTests {
         await viewModel.simulateCommunityAutomod(promptId: "prompt-1")
         XCTAssertNotNil(viewModel.automodSimulation)
         viewModel.agentPromptWorkspace.selectPrompt("prompt-1")
+        viewModel.agentPromptWorkspace.typePrompt("", for: "prompt-1")
+        await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1")
+        // A refused update commits nothing, so the result stays.
+        XCTAssertNotNil(viewModel.automodSimulation)
         viewModel.agentPromptWorkspace.typePrompt("Updated", for: "prompt-1")
         await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1")
         XCTAssertNil(viewModel.automodSimulation)

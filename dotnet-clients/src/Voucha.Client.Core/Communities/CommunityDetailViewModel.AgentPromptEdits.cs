@@ -5,7 +5,8 @@ namespace Voucha.Client.Core.Communities;
 public sealed partial class CommunityDetailViewModel
 {
   /// <summary>
-  /// Sends only what changes. The text is left out when the rule says this viewer cannot edit it.
+  /// Sends only what changes. The text is left out when the rule says this viewer cannot edit it,
+  /// and a null text leaves it alone. A blank text is refused, with the action too.
   /// </summary>
   public Task<bool> UpdateAgentPromptAsync(
       string promptId,
@@ -14,7 +15,10 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken = default) =>
       WriteAgentPromptAsync(promptId, prompt, automodAction, null, cancellationToken);
 
-  /// <summary>Updates from the rule's text field, which hears when the write starts and ends.</summary>
+  /// <summary>
+  /// Updates from the rule's text field, which hears when a write of its text starts and ends. A box
+  /// the person cleared sends nothing.
+  /// </summary>
   public Task<bool> SaveAgentPromptAsync(
       string promptId,
       CommunityRuleTextEdit text,
@@ -22,6 +26,7 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(text);
+    if (text.RefuseCleared()) return Task.FromResult(false);
     return WriteAgentPromptAsync(promptId, text.Edited, automodAction, text.Writing, cancellationToken);
   }
 
@@ -29,12 +34,14 @@ public sealed partial class CommunityDetailViewModel
       string promptId,
       string? prompt,
       string? automodAction,
-      Func<bool, Action<bool>>? writing,
+      Func<Action<bool>>? writing,
       CancellationToken cancellationToken)
   {
     var rule = AgentPrompts.FirstOrDefault(item => item.Id == promptId);
+    if (prompt is not null && string.IsNullOrWhiteSpace(prompt) && rule is not { CanEditText: false })
+      return Task.FromResult(false);
     var saved = rule is null ? null : CommunityRuleTextEdit.Lines(rule.Prompt).Trim();
-    var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } ||
+    var text = prompt is null || rule is { CanEditText: false } ||
         CommunityRuleTextEdit.Lines(prompt).Trim() == saved
         ? null
         : prompt.Trim();
@@ -51,7 +58,7 @@ public sealed partial class CommunityDetailViewModel
             cancellationToken)),
         cancellationToken,
         applyWrite: () => ApplySavedRule(promptId, text, action),
-        writing: writing is null ? null : () => writing(text is not null));
+        writing: text is null ? null : writing);
   }
 
   // A committed write ends the rule's result, even when the moderator has moved on before it answered.

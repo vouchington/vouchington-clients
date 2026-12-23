@@ -46,16 +46,18 @@ public sealed class CommunityRuleTextViewTests
   }
 
   [Fact]
-  public void ShowsTheRuleTextAgainAfterSavingWithABlankBox()
+  public void ShowsTheSavedTextOnceItsSaveSucceeds()
   {
     var view = CreateView();
     var editor = Assert.Single(view.Children.OfType<Editor>());
     view.ShowRule("prompt-1", "Original");
-    editor.Text = string.Empty;
+    editor.Text = "  Mine  ";
+    var finish = view.Edit.Writing();
+    view.ShowRule("prompt-1", "Mine");
 
-    view.Edit.Writing(sendsText: false)(true);
+    finish(true);
 
-    Assert.Equal("Original", editor.Text);
+    Assert.Equal("Mine", editor.Text);
     Assert.Null(view.Edit.Edited);
   }
 

@@ -65,6 +65,32 @@ public sealed class CommunityRuleTextEditTests
   }
 
   [Theory]
+  [InlineData("type")]
+  [InlineData("choose another rule")]
+  [InlineData("lose permission to edit")]
+  public void TheRequiredTextMessageClears(string change)
+  {
+    var edit = new CommunityRuleTextEdit();
+    var changes = 0;
+    edit.RequiredChanged += (_, _) => changes++;
+    edit.Load("prompt-1", "Original");
+    Assert.False(edit.RefuseCleared());
+    edit.Type(string.Empty);
+    Assert.False(edit.IsRequired);
+    Assert.True(edit.RefuseCleared());
+    edit.Type("  ");
+    edit.Load("prompt-1", "Changed elsewhere");
+    Assert.True(edit.IsRequired);
+
+    if (change == "type") edit.Type("Mine");
+    else if (change == "choose another rule") edit.Load("prompt-2", "Another rule");
+    else edit.Load("prompt-1", null);
+
+    Assert.False(edit.IsRequired);
+    Assert.Equal(2, changes);
+  }
+
+  [Theory]
   [InlineData("Newer text")]
   [InlineData("Original")]
   public void TextTypedWhileASaveIsPendingSurvivesIt(string newer)
@@ -73,7 +99,7 @@ public sealed class CommunityRuleTextEditTests
     edit.Load("prompt-1", "Original");
     edit.Type("Sent");
     var sent = edit.Edited;
-    edit.Writing(sendsText: true);
+    edit.Writing();
 
     edit.Type(newer);
     edit.Load("prompt-1", sent);
@@ -89,7 +115,7 @@ public sealed class CommunityRuleTextEditTests
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("  Sent  ");
-    var finish = edit.Writing(sendsText: true);
+    var finish = edit.Writing();
     edit.Load("prompt-1", "Sent");
 
     finish(saved);
@@ -103,9 +129,9 @@ public sealed class CommunityRuleTextEditTests
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("First");
-    var finishFirst = edit.Writing(sendsText: true);
+    var finishFirst = edit.Writing();
     edit.Type("Second");
-    edit.Writing(sendsText: true);
+    edit.Writing();
 
     finishFirst(false);
     edit.Type("Original");
