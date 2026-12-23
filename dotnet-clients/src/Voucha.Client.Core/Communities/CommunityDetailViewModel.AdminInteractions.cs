@@ -94,18 +94,6 @@ public sealed partial class CommunityDetailViewModel
   public Task<bool> DisableAiAgentAsync(string agentSlug, CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(() => service.DisableAiAgentAsync(communityIdOrSlug, agentSlug, cancellationToken), cancellationToken);
 
-  public Task<bool> UpdateAgentPromptAsync(
-      string promptId,
-      string? prompt = null,
-      CancellationToken cancellationToken = default) =>
-      MutateAgentPromptAsync(
-          () => service.UpdateAgentPromptAsync(
-              communityIdOrSlug,
-              promptId,
-              new CommunityAgentPromptUpdateRequest(prompt),
-              cancellationToken),
-          cancellationToken);
-
   public Task<bool> CreateSavedReplyAsync(
       string title,
       string body,

@@ -10,9 +10,6 @@ import VouchaModels
 final class CommunityAutomodWorkspaceViewModel {
     var pagination = CursorPaginationState<CommunityModerationQueueEntry>()
     var canModerate: Bool
-    var selectedAction: CommunityAutomodActionSetting?
-    var committedAction: CommunityAutomodActionSetting?
-    var isSavingAction = false
     var dismissingPostIds: Set<String> = []
     var notice: UiMessage?
     var mutationError: UiMessage?
@@ -20,12 +17,10 @@ final class CommunityAutomodWorkspaceViewModel {
     let client: APIClient?
     let slug: String
 
-    init(client: APIClient?, slug: String, action: CommunityAutomodActionSetting?, canModerate: Bool) {
+    init(client: APIClient?, slug: String, canModerate: Bool) {
         self.client = client
         self.slug = slug
         self.canModerate = canModerate
-        selectedAction = action
-        committedAction = action
     }
 
     func loadNextPage() async {

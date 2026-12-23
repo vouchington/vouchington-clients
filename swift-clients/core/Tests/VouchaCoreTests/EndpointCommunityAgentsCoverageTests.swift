@@ -46,11 +46,11 @@ final class EndpointCommunityAgentsCoverageTests: XCTestCase {
             Endpoint.updateCommunityAgentPrompt(
                 idOrSlug: "test community",
                 promptId: "prompt-1",
-                prompt: "Be helpful"
+                edit: CommunityAgentPromptEdit(prompt: "Be helpful", automodAction: .reviewQueue)
             ),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/agent-prompts/prompt-1",
-            body: ["prompt": "Be helpful"]
+            body: ["prompt": "Be helpful", "automod_action": "review_queue"]
         )
         assertEndpoint(
             Endpoint.deleteCommunityAgentPrompt(idOrSlug: "test community", promptId: "prompt-1"),

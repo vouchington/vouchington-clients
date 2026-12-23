@@ -87,7 +87,8 @@ public sealed partial class CommunityDetailViewModel
         UiText.Localized(prompt.IsSlotAllocated
             ? UiMessageKey.NativeDotnetCsharpCommunitiesAllocated
             : UiMessageKey.NativeDotnetCsharpCommunitiesUnallocated),
-        Verbatim(prompt.ModelName))).ToArray();
+        Verbatim(prompt.ModelName)) with
+    { RuleActionText = CommunityRuleActions.Label(prompt.AutomodAction) }).ToArray();
   }
 
   private bool IsCurrentAgentPromptContext(string community, long revision, string? owner, CommunityDetailSurfaceSection section, long sessionRevision) =>

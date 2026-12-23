@@ -187,7 +187,6 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
                     "list_type": null,
                     "member_invites_allowed_at": "2026-07-01T00:00:00Z",
                     "post_approval_required_at": "2026-07-01T00:00:00Z",
-                    "automod_action": "record_only",
                     "should_allow_review_posts": true,
                     "should_allow_experience_posts": true,
                     "trusted_at": null,
@@ -396,7 +395,8 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
                       "categories": ["spam"],
                       "model_output": {},
                       "current_state": "unpublished",
-                      "feedback_label": null
+                      "feedback_label": null,
+                      "automod_action": null
                     }
                   ],
                   "stats": {

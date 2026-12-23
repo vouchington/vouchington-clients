@@ -148,7 +148,6 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                     "list_type": "follow",
                     "member_invites_allowed_at": "2026-07-01T00:00:00Z",
                     "post_approval_required_at": null,
-                    "automod_action": "record_only",
                     "should_allow_review_posts": true,
                     "should_allow_experience_posts": true,
                     "trusted_at": null,

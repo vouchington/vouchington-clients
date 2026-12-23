@@ -46,7 +46,8 @@ public sealed partial class CommunityDetailViewModel
               UiText.Verbatim(action.CurrentState),
               Verbatim(action.PostType),
               titleDeclaredLanguage: authoredTitle is null ? null : action.DeclaredLanguage,
-              titleDetectedLanguage: authoredTitle is null ? null : action.LinguaRsDetectedLanguage);
+              titleDetectedLanguage: authoredTitle is null ? null : action.LinguaRsDetectedLanguage) with
+          { RuleActionText = CommunityRuleActions.Label(action.AutomodAction) };
         })
         .ToArray();
     OnPropertyChanged(nameof(Moderation));

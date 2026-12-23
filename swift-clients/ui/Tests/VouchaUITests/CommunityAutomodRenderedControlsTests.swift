@@ -71,57 +71,9 @@ final class CommunityAutomodRenderedControlsTests: NativeRouteSurfaceViewModelTe
         }
     }
 
-    func testRenderedPickerCommitsTheServerActionAndShowsPendingState() async throws {
-        let path = "/api/v1/communities/test-community/automod-settings"
-        CannedFeedURLProtocol.handlers[path] = (
-            ApiFixtureLoader.data("web.communities.automod-settings.update.default"), 200
-        )
-        CannedFeedURLProtocol.suspendResponse(path: path)
-        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
-        let model = try makeModel()
-        let form = CommunityAutomodActionForm(viewModel: model)
-        try await ViewHosting.host(form) {
-            try form.inspect().find(ViewType.Picker.self)
-                .select(value: Optional(CommunityAutomodActionSetting.unpublish))
-            XCTAssertEqual(model.selectedAction, .unpublish)
-            XCTAssertEqual(model.committedAction, .reviewQueue)
-            let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "PATCH")
-            try form.inspect().find(button: "Save automod action").tap()
-            let request = try await barrier.wait()
-            XCTAssertTrue(try form.inspect().find(ViewType.Picker.self).isDisabled())
-            XCTAssertTrue(try form.inspect().find(button: "Saving...").isDisabled())
-            XCTAssertEqual(model.committedAction, .reviewQueue)
-            let body = try XCTUnwrap(request.body?.data(using: .utf8))
-            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
-            XCTAssertEqual(json, ["automod_action": "unpublish"])
-            CannedFeedURLProtocol.releaseResponse(path: path)
-            await waitForCommit { !model.isSavingAction && model.notice != nil }
-            XCTAssertEqual(model.committedAction, .reviewQueue)
-            XCTAssertEqual(model.selectedAction, .reviewQueue)
-            XCTAssertFalse(try form.inspect().find(ViewType.Picker.self).isDisabled())
-        }
-    }
-
-    func testSettingsFailurePreservesCommittedActionAndRendersError() async throws {
-        let path = "/api/v1/communities/test-community/automod-settings"
-        CannedFeedURLProtocol.handlers[path] = (Data(#"{"error":"unavailable"}"#.utf8), 500)
-        let model = try makeModel()
-        model.selectedAction = .unpublish
-        let settings = CommunityAutomodSettingsView(viewModel: model)
-        try await ViewHosting.host(settings) {
-            try settings.inspect().find(button: "Save automod action").tap()
-            await waitForCommit { !model.isSavingAction && model.mutationError != nil }
-            XCTAssertEqual(model.committedAction, .reviewQueue)
-            XCTAssertEqual(model.selectedAction, .unpublish)
-            XCTAssertNil(model.notice)
-            XCTAssertNoThrow(try settings.inspect().find(text: "Could not save the automod action."))
-            XCTAssertFalse(try settings.inspect().find(ViewType.Picker.self).isDisabled())
-        }
-    }
-
     private func makeModel() throws -> CommunityAutomodWorkspaceViewModel {
         try CommunityAutomodWorkspaceViewModel(
-            client: makeClient(), slug: "test-community", action: .reviewQueue, canModerate: true
+            client: makeClient(), slug: "test-community", canModerate: true
         )
     }
 

@@ -140,51 +140,6 @@ public sealed class CommunityAutomodFlagLifecycleTests
     model.Dispose();
   }
 
-  [Fact]
-  public async Task SettingsActionChangesOnlyAfterCommittedResponse()
-  {
-    var (model, service) = await ModeratorAsync();
-    var oldAction = model.Community!.AutomodAction;
-    var response = new TaskCompletionSource<CommunityResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
-    service.UpdateAutomodActionHandler = (_, _) => response.Task;
-
-    var save = model.UpdateAutomodActionAsync("unpublish", TestContext.Current.CancellationToken);
-    Assert.Equal(oldAction, model.Community.AutomodAction);
-    response.SetResult(CreateDetailResponse(true, false, membershipRole: "moderator") with
-    {
-      Community = model.Community with { AutomodAction = "unpublish" },
-    });
-    Assert.True(await save);
-    Assert.Equal("unpublish", model.Community.AutomodAction);
-    Assert.Equal("unpublish", service.SavedAutomodAction);
-  }
-
-  [Fact]
-  public async Task PartialAutomodResponseRetainsCachedCreationFacts()
-  {
-    var service = new ScriptedCommunitiesService();
-    var detail = CreateDetailResponse(true, false, membershipRole: "moderator");
-    var publicFacts = new PublicContentProvenance("mcp", null);
-    var staffFacts = new StaffContentProvenance("mcp");
-    SeedLoadResponseSet(service, detail with
-    {
-      Community = detail.Community with { Provenance = publicFacts, StaffProvenance = staffFacts },
-    });
-    var model = new CommunityDetailViewModel(service, new TestSessionStore(SessionSnapshotForTests.Authenticated));
-    await model.LoadAsync("community-1", TestContext.Current.CancellationToken);
-    await model.SelectSectionAsync(CommunityDetailSurfaceSection.Moderation, TestContext.Current.CancellationToken);
-    service.UpdateAutomodActionHandler = (_, _) => Task.FromResult(detail with
-    {
-      Community = detail.Community with { AutomodAction = "unpublish" },
-    });
-
-    Assert.True(await model.UpdateAutomodActionAsync("unpublish", TestContext.Current.CancellationToken));
-
-    Assert.Equal("unpublish", model.Community?.AutomodAction);
-    Assert.Equal(publicFacts, model.Community?.Provenance);
-    Assert.Equal(staffFacts, model.Community?.StaffProvenance);
-  }
-
   private static async Task<(CommunityDetailViewModel Model, ScriptedCommunitiesService Service)> ModeratorAsync(
       IUiLocalization? localization = null, IUiLocaleController? localeController = null)
   {
@@ -215,9 +170,7 @@ internal sealed partial class ScriptedCommunitiesService
   public Queue<CommunityModerationQueueResponse> AutomodFlagResponses { get; } = [];
   public List<string?> AutomodFlagCursors { get; } = [];
   public Func<string, CancellationToken, Task>? DismissAutomodFlagHandler { get; set; }
-  public Func<string, CancellationToken, Task<CommunityResponse>>? UpdateAutomodActionHandler { get; set; }
   public int AutomodDismissCalls { get; private set; }
-  public string? SavedAutomodAction { get; private set; }
 
   public Task<CommunityModerationQueueResponse> FetchAutomodFlagPageAsync(
       string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default)
@@ -232,13 +185,5 @@ internal sealed partial class ScriptedCommunitiesService
   {
     AutomodDismissCalls++;
     return DismissAutomodFlagHandler?.Invoke(postId, cancellationToken) ?? Task.CompletedTask;
-  }
-
-  public Task<CommunityResponse> UpdateAutomodActionAsync(
-      string idOrSlug, UpdateCommunityAutomodSettingsRequest request, CancellationToken cancellationToken = default)
-  {
-    SavedAutomodAction = request.AutomodAction;
-    return UpdateAutomodActionHandler?.Invoke(request.AutomodAction, cancellationToken)
-        ?? throw new InvalidOperationException("Automod settings test handler was not configured.");
   }
 }

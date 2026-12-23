@@ -43,10 +43,12 @@ public sealed record CommunityPinnedPostsUpdateRequest(
 public sealed record CommunityAgentPromptUpsertRequest(
     [property: JsonPropertyName("prompt")] string Prompt,
     [property: JsonPropertyName("model_name")] string? ModelName = null,
-    [property: JsonPropertyName("model_provider")] string? ModelProvider = null);
+    [property: JsonPropertyName("model_provider")] string? ModelProvider = null,
+    [property: JsonPropertyName("automod_action")] string? AutomodAction = null);
 
 public sealed record CommunityAgentPromptUpdateRequest(
-    [property: JsonPropertyName("prompt")] string? Prompt = null);
+    [property: JsonPropertyName("prompt")] string? Prompt = null,
+    [property: JsonPropertyName("automod_action")] string? AutomodAction = null);
 
 public sealed record CommunityAgentPromptTestRunRequest(
     [property: JsonPropertyName("text")] string Text,

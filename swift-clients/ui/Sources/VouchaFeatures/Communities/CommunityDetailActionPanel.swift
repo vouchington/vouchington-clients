@@ -45,27 +45,15 @@ struct CommunityDetailActionPanel: View {
                 )
             }
 
-            if isSignedIn, viewModel.canModerateCommunity, viewModel.selectedTab == .settings {
-                CommunityAutomodSettingsView(
-                    viewModel: CommunityAutomodWorkspaceViewModel(
-                        client: viewModel.client, slug: viewModel.slug,
-                        action: viewModel.communityDetail?.community.automodAction,
-                        canModerate: true
-                    )
-                )
-                .id(automodWorkspaceIdentity)
-            }
-
             if isSignedIn, viewModel.canModerateCommunity, viewModel.selectedTab == .moderation {
                 CommunityAutomodWorkspaceView(
                     viewModel: CommunityAutomodWorkspaceViewModel(
                         client: viewModel.client, slug: viewModel.slug,
-                        action: viewModel.communityDetail?.community.automodAction,
                         canModerate: true
                     ),
                     onNavigate: onNavigate
                 )
-                .id(automodWorkspaceIdentity)
+                .id(viewModel.slug)
             }
 
             if viewModel.selectedTab != .modmail,
@@ -89,9 +77,5 @@ struct CommunityDetailActionPanel: View {
                 CommunityVacationControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
             }
         }
-    }
-
-    private var automodWorkspaceIdentity: String {
-        "\(viewModel.slug)|\(viewModel.communityDetail?.community.automodAction.rawValue ?? "")"
     }
 }

@@ -47,12 +47,13 @@ extension CommunityDetailViewModel {
         NativeRouteDestinationRow(
             icon: action.isFlagged ? "exclamationmark.triangle" : "checkmark.shield",
             title: .verbatim(action.authoredTitle ?? action.title),
-            detail: .joined([
+            detail: .joined(([
+                action.automodAction?.nativeTitle,
                 .message(action.currentState.titleKey),
                 action.confidenceScore.map {
                     .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": $0])
                 }
-            ].compactMap { $0 }),
+            ] as [UiVerbatimText?]).compactMap { $0 }),
             declaredLanguage: action.declaredLanguage,
             detectedLanguage: action.linguaRsDetectedLanguage
         )

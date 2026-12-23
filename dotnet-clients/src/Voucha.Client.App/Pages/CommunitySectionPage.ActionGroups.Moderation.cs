@@ -35,6 +35,16 @@ public abstract partial class CommunitySectionPage
     retry.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.RetryAgentPromptRefreshAsync(ct)).ConfigureAwait(true);
     var modelName = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesModelName);
     var modelProvider = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesModelProvider);
+    var newRuleAction = new CommunityRuleActionView("community-agent-prompt-new-action");
+    newRuleAction.Show(CommunityRuleActions.RecordOnly);
+    var ruleAction = new CommunityRuleActionView("community-agent-prompt-action");
+    void ShowRuleAction() => ruleAction.ShowRule(
+        promptId.Text, viewModel.AgentPrompts.FirstOrDefault(rule => rule.Id == promptId.Text)?.AutomodAction);
+    promptId.TextChanged += (_, _) => ShowRuleAction();
+    viewModel.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(CommunityDetailViewModel.AgentPrompts)) ShowRuleAction();
+    };
     return new VerticalStackLayout
     {
       Spacing = 8,
@@ -44,13 +54,15 @@ public abstract partial class CommunitySectionPage
         refreshError,
         retry,
         new HorizontalStackLayout { Spacing = 8, Children = { promptId, prompt, modelName, modelProvider } },
+        newRuleAction,
+        ruleAction,
         new HorizontalStackLayout
         {
           Spacing = 8,
           Children =
           {
-            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesCreate).Also(button => { button.AutomationId = "community-agent-prompt-create"; button.Clicked += async (_, _) => await SubmitAgentPromptAsync(prompt, modelName, modelProvider).ConfigureAwait(true); }),
-            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.UpdateAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text, ct)).ConfigureAwait(true)),
+            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesCreate).Also(button => { button.AutomationId = "community-agent-prompt-create"; button.Clicked += async (_, _) => await SubmitAgentPromptAsync(prompt, modelName, modelProvider, newRuleAction).ConfigureAwait(true); }),
+            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.UpdateAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text, ruleAction.PickedAction, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpDelete).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.DeleteAgentPromptAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesAllocate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.AllocateAgentPromptSlotAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesDeallocate).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.DeallocateAgentPromptSlotAsync(promptId.Text ?? string.Empty, ct)).ConfigureAwait(true)),
@@ -61,12 +73,14 @@ public abstract partial class CommunitySectionPage
     };
   }
 
-  private Task SubmitAgentPromptAsync(Entry prompt, Entry modelName, Entry modelProvider) =>
+  private Task SubmitAgentPromptAsync(Entry prompt, Entry modelName, Entry modelProvider, CommunityRuleActionView action) =>
       InvokeAndRenderAsync(async ct =>
       {
         var submitted = prompt.Text ?? string.Empty;
-        var committed = await viewModel.CreateAgentPromptAsync(submitted, OptionalText(modelName), OptionalText(modelProvider), ct).ConfigureAwait(true);
+        var chosen = action.SelectedAction;
+        var committed = await viewModel.CreateAgentPromptAsync(submitted, OptionalText(modelName), OptionalText(modelProvider), chosen, ct).ConfigureAwait(true);
         if (committed && prompt.Text == submitted) prompt.Text = string.Empty;
+        if (committed && action.SelectedAction == chosen) action.Show(CommunityRuleActions.RecordOnly);
       });
 
   private View BuildModmailActions()

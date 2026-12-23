@@ -453,8 +453,8 @@ public sealed class CommunityDetailViewModelCoverageTests
     Assert.True(await viewModel.UpdateModmailThreadAsync("thread-1", "moderator-1", true, TestContext.Current.CancellationToken));
     Assert.True(await viewModel.EnableAiAgentAsync("spam-filter", TestContext.Current.CancellationToken));
     Assert.True(await viewModel.DisableAiAgentAsync("spam-filter", TestContext.Current.CancellationToken));
-    Assert.True(await viewModel.CreateAgentPromptAsync("Prompt body", "gpt-5.4-nano", "openai", TestContext.Current.CancellationToken));
-    Assert.True(await viewModel.UpdateAgentPromptAsync("prompt-2", "Updated prompt", TestContext.Current.CancellationToken));
+    Assert.True(await viewModel.CreateAgentPromptAsync("Prompt body", "gpt-5.4-nano", "openai", cancellationToken: TestContext.Current.CancellationToken));
+    Assert.True(await viewModel.UpdateAgentPromptAsync("prompt-2", "Updated prompt", cancellationToken: TestContext.Current.CancellationToken));
     Assert.True(await viewModel.CreateSavedReplyAsync("Greeting", "Thanks for writing in.", TestContext.Current.CancellationToken));
     Assert.True(await viewModel.DeleteSavedReplyAsync("saved-reply-1", TestContext.Current.CancellationToken));
     Assert.True(await viewModel.DeleteAgentPromptAsync("prompt-2", TestContext.Current.CancellationToken));
