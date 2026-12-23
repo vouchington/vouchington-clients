@@ -39,18 +39,46 @@ extension SettingsViewModel {
         }
     }
 
-    func recoverApiKeysAfterRotationFailure(_ error: Error, context: ApiKeyRotationContext) async {
+    func recoverApiKeysAfterCreationFailure(
+        _ error: Error, resultUnknown: Bool, context: ApiKeyRotationContext, client: APIClient
+    ) async {
+        guard context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return }
+        if isUnauthorized(error) {
+            failCurrentApiKeyCredentialAsUnauthorized(ifGenerationMatches: context.invalidationGeneration)
+            return
+        }
+        guard context.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
+              context.ownerId == identity?.id else { return }
+        let apiError = (error as? VouchaError) ?? .unexpected(error.localizedDescription)
+        statusMessage = resultUnknown
+            ? .message(.nativeApiKeysResultUnknown)
+            : apiError.errorDescription.map(UiVerbatimText.verbatim)
+        state = .error(apiError)
+        if resultUnknown { await refreshApiKeysAfterFailure(context, resultUnknown: true, client: client) }
+    }
+
+    func recoverApiKeysAfterRotationFailure(
+        _ error: Error, resultUnknown: Bool, context: ApiKeyRotationContext
+    ) async {
         if isUnauthorized(error) {
             guard context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration
             else { return }
             failCurrentApiKeyCredentialAsUnauthorized(ifGenerationMatches: context.invalidationGeneration)
             return
         }
-        guard context.loadGeneration == settingsLoadGeneration,
+        // A newer load does not make an unknown result known, so it is still said.
+        guard resultUnknown || context.loadGeneration == settingsLoadGeneration,
               context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration,
               context.ownerId == identity?.id,
               let client else { return }
-        statusMessage = apiKeyRotationFailureMessage(error)
+        statusMessage = resultUnknown ? .message(.nativeApiKeysResultUnknown) : apiKeyRotationFailureMessage(error)
+        await refreshApiKeysAfterFailure(context, resultUnknown: resultUnknown, client: client)
+    }
+
+    /// Reads the list again and leaves the failure message as it is.
+    func refreshApiKeysAfterFailure(
+        _ context: ApiKeyRotationContext, resultUnknown: Bool, client: APIClient
+    ) async {
         apiKeyRotationOwnerState.listVersion += 1
         let loadGeneration = settingsLoadGeneration
         do {
@@ -64,6 +92,8 @@ extension SettingsViewModel {
                 guard context.secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration
                 else { return }
                 failCurrentApiKeyCredentialAsUnauthorized(ifGenerationMatches: context.invalidationGeneration)
+                // Signing in again must not hide that a key may exist.
+                if resultUnknown { statusMessage = .message(.nativeApiKeysResultUnknown) }
             }
         }
     }

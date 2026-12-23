@@ -34,6 +34,11 @@ public sealed partial class SettingsViewModel
     OnPropertyChanged(nameof(ApiKeyLifetimeOptions));
     OnPropertyChanged(nameof(SelectedApiKeyLifetimeOption));
     OnPropertyChanged(nameof(ApiKeyRotationNotice));
+    if (errorMessageKey is { } messageKey)
+    {
+      errorMessage = localization.Localize(messageKey);
+      OnPropertyChanged(nameof(ErrorMessage));
+    }
     NotifyScopeSelection();
     OnPropertyChanged(nameof(LocalizedOAuthGrants));
     OnPropertyChanged(nameof(CredentialNotice));

@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class SettingsViewModelApiKeyConfirmationTests: NativeRouteSurfaceViewModelTestCase,
     CompleteSettingsResponseSeeding {
-    private enum Action: CaseIterable {
+    enum Action: CaseIterable {
         case create, rotate
 
         var path: String {
@@ -213,11 +213,11 @@ final class SettingsViewModelApiKeyConfirmationTests: NativeRouteSurfaceViewMode
         await reload.value
     }
 
-    private func isListRead(_ request: CannedFeedURLProtocol.CapturedRequest) -> Bool {
+    func isListRead(_ request: CannedFeedURLProtocol.CapturedRequest) -> Bool {
         request.method == "GET" && request.url.path == "/api/v1/my/api-keys"
     }
 
-    private func makeReadyModel() async throws -> SettingsViewModel {
+    func makeReadyModel() async throws -> SettingsViewModel {
         CannedFeedURLProtocol.reset()
         seedSettingsResponses()
         // Building a test client also registers the confirmation responses that reset() removed.
@@ -232,7 +232,7 @@ final class SettingsViewModelApiKeyConfirmationTests: NativeRouteSurfaceViewMode
     }
 
     /// The list and create routes share a path, so the issue response is stubbed by method.
-    private func stubIssue(_ action: Action) {
+    func stubIssue(_ action: Action) {
         CannedFeedURLProtocol.requestHandlers["POST \(action.path)"] = (ApiFixtureLoader.data(action.fixture), 201)
     }
 

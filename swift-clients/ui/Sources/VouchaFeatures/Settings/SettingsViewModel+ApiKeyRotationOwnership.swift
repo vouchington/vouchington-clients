@@ -179,22 +179,4 @@ extension SettingsViewModel {
         state = .loaded
         if activeMainSettingsLoadGeneration == settingsLoadGeneration { state = .loading }
     }
-
-    func handleApiKeyCreationFailure(
-        _ error: Error,
-        ownerId: String,
-        invalidationGeneration: Int,
-        secretOperationGeneration: Int
-    ) {
-        guard secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return }
-        if let apiError = error as? VouchaError, case .unauthorized = apiError {
-            failCurrentApiKeyCredentialAsUnauthorized(ifGenerationMatches: invalidationGeneration)
-            return
-        }
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
-              identity?.id == ownerId else { return }
-        let apiError = (error as? VouchaError) ?? .unexpected(error.localizedDescription)
-        statusMessage = apiError.errorDescription.map(UiVerbatimText.verbatim)
-        state = .error(apiError)
-    }
 }

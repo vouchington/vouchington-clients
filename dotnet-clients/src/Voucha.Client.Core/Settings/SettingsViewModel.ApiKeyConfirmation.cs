@@ -18,29 +18,6 @@ public sealed partial class SettingsViewModel
           () => IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) && IsCurrentApiKeySecretOperation(operation),
           send);
 
-  /// <summary>Whether a failure leaves open that the server issued the key.</summary>
-  private static bool IsApiKeyResultUnknown(Exception error) =>
-      error is OperationCanceledException or (HttpRequestException and not VouchaApiException);
-
-  /// <summary>The answer never arrived, so the server may have issued a key: read the list again.</summary>
-  private async Task RefreshApiKeysAfterUnknownResultAsync(string ownerId, int ownerInvalidationGeneration, long operation)
-  {
-    if (!IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) || !IsCurrentApiKeySecretOperation(operation)) return;
-    apiKeyListVersion++;
-    var listGeneration = Volatile.Read(ref settingsLoadGeneration);
-    try
-    {
-      // The caller's token may be the one that was cancelled.
-      var page = await settingsService.FetchApiKeysAsync(CancellationToken.None).ConfigureAwait(true);
-      if (IsCurrentSettingsLoad(listGeneration) && IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
-          IsCurrentApiKeySecretOperation(operation)) ReplaceApiKeyPage(page);
-    }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or OperationCanceledException)
-    {
-      // The first failure is already shown.
-    }
-  }
-
   private void RetainApiKeyScopeChoice()
   {
     if (currentUserIdOrSlug is { } ownerId && SelectedApiKeyScopes is { Count: > 0 } selected)
