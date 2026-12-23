@@ -5,6 +5,7 @@ namespace Voucha.Client.Core.Settings;
 public sealed partial class SettingsViewModel
 {
   private (string OwnerId, string Type, IReadOnlyList<string> Scopes)? retainedApiKeyScopeChoice;
+  private int apiKeyListVersion;
 
   /// <summary>
   /// Sends a key-issuing request, which asks the member to confirm, and asks again when the server
@@ -47,8 +48,10 @@ public sealed partial class SettingsViewModel
       SetApiKeyScopeSelected(scope, true);
   }
 
-  private void ClearApiKeyScopeChoice()
+  /// <summary>After a key is created, the next one starts from the defaults.</summary>
+  private void ClearApiKeyChoices()
   {
+    apiKeyLifetimeDefaultedFor = null;
     retainedApiKeyScopeChoice = null;
     RebuildScopeSelection();
   }

@@ -27,7 +27,7 @@ public sealed partial class SettingsViewModel
       if (response is null || !IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) ||
           !IsCurrentApiKeySecretOperation(secretOperation)) return;
       ApiKeyLabel = string.Empty;
-      ClearApiKeyScopeChoice();
+      ClearApiKeyChoices();
       await LoadAsync(cancellationToken).ConfigureAwait(true);
       PublishOrHoldCreatedApiKeySecret(ownerId, response.RawKey, ownerInvalidationGeneration, secretOperation);
     }
@@ -84,6 +84,8 @@ public sealed partial class SettingsViewModel
               ownerInvalidationGeneration, secretOperation)) return;
       apiKeyRotationNoticeKey = Localization.UiMessageKey.NativeApiKeysRotated;
       OnPropertyChanged(nameof(ApiKeyRotationNotice));
+      // A reload already in flight may hold the list from before the rotation, so it must not apply it.
+      apiKeyListVersion++;
       // A reload that starts after this read holds a newer list than the one it returns.
       var listGeneration = Volatile.Read(ref settingsLoadGeneration);
       try
@@ -113,6 +115,8 @@ public sealed partial class SettingsViewModel
           ? Localization.UiMessageKey.NativeApiKeysRotationNotFound
           : Localization.UiMessageKey.NativeApiKeysRotationConflict;
       OnPropertyChanged(nameof(ApiKeyRotationNotice));
+      // A reload already in flight may hold the list from before the rotation, so it must not apply it.
+      apiKeyListVersion++;
       // A reload that starts after this read holds a newer list than the one it returns.
       var listGeneration = Volatile.Read(ref settingsLoadGeneration);
       try

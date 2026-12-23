@@ -13,6 +13,7 @@ public sealed partial class SettingsViewModel
     {
       var profileTask = settingsService.FetchMyProfileAsync(cancellationToken);
       var profileLinksTask = settingsService.FetchProfileLinksAsync(cancellationToken);
+      var listVersion = apiKeyListVersion;
       var apiKeysTask = settingsService.FetchApiKeysAsync(cancellationToken);
       var sessionsTask = settingsService.FetchAuthSessionsAsync(cancellationToken);
       var membershipPlansTask = settingsService.FetchMembershipPlansAsync(cancellationToken);
@@ -42,7 +43,7 @@ public sealed partial class SettingsViewModel
       ProfileLinks = (await profileLinksTask.ConfigureAwait(true)).Results;
       var apiKeysResponse = await apiKeysTask.ConfigureAwait(true);
       var sessionsResponse = await sessionsTask.ConfigureAwait(true);
-      ReplaceApiKeyPage(apiKeysResponse);
+      if (listVersion == apiKeyListVersion) ReplaceApiKeyPage(apiKeysResponse);
       ReplaceSessionPage(sessionsResponse);
 
       var plansResponse = await membershipPlansTask.ConfigureAwait(true);

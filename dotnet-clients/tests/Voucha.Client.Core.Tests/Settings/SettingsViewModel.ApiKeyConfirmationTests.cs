@@ -23,6 +23,35 @@ public sealed partial class SettingsViewModelActionsTests
     Assert.Equal([UiMessageKey.SettingsApiKeysReauthDescription], harness.Confirmation.Descriptions);
     Assert.Equal("issued-raw", harness.Model.ApiKeySecret);
     Assert.Null(harness.Model.ErrorMessage);
+    // A created key puts the form back to its defaults; a rotation leaves the form alone.
+    Assert.Equal(rotate ? "365" : "90", harness.Model.SelectedApiKeyLifetimeOption.ProtocolValue);
+    Assert.Equal(rotate, harness.Model.SelectedApiKeyScopes.Contains("mcp.user:write"));
+  }
+
+  [Fact]
+  public async Task ReloadStartedBeforeARotationCannotRestoreTheOldList()
+  {
+    var heldList = new TaskCompletionSource<ApiKeyListResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var heldPost = new TaskCompletionSource<ApiKeyCreationResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new RecordingSettingsService();
+    using var model = new SettingsViewModel(service);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var original = Assert.Single(model.ApiKeys);
+    var replacement = original with { Id = "replacement" };
+    service.FetchApiKeysOverride = count => count == 2
+        ? heldList.Task
+        : Task.FromResult(new ApiKeyListResponse([replacement], new PageInfo(null, false, null)));
+    service.RotateApiKeyOverride = _ => heldPost.Task;
+
+    var rotation = model.RotateApiKeyAsync(original, TestContext.Current.CancellationToken);
+    var reload = model.LoadAsync(TestContext.Current.CancellationToken);
+    heldPost.SetResult(new ApiKeyCreationResponse(replacement, "replacement-raw"));
+    await rotation;
+    heldList.SetResult(new ApiKeyListResponse([original], new PageInfo(null, false, null)));
+    await reload;
+
+    Assert.Equal("replacement", Assert.Single(model.ApiKeys).Id);
+    Assert.Equal("replacement-raw", model.ApiKeySecret);
   }
 
   [Theory]
