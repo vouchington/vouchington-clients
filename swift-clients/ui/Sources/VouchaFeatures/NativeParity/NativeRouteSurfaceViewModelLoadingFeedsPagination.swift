@@ -1,6 +1,7 @@
 import Foundation
 import VouchaAPI
 import VouchaLocalization
+import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
     func loadPostPage(client: APIClient, after: String?) async throws -> NativeForwardPage {
@@ -21,15 +22,9 @@ extension NativeRouteSurfaceViewModel {
         }
         let rows = response.results.compactMap { result -> NativeForwardRow? in
             guard let post = response.posts[result.entityId ?? result.id] else { return nil }
-            let subtitle: UiVerbatimText = if let userId = result.sharedByUserId {
-                appText(.nativeSwiftRouteSurfaceSharedByUser, parameters: ["user": userId])
-            } else if let userId = post.createdById {
-                appText(.nativeSwiftRouteSurfaceByUser, parameters: ["user": userId])
-            } else if let deliveryType = result.deliveryType {
-                postTypeText(deliveryType)
-            } else {
-                postTypeText(post.postType)
-            }
+            let subtitle = postFeedSubtitle(
+                post: post, sharer: result.sharedById.flatMap { response.users?[$0] }
+            )
             let title = NormalizedAuthoredText(
                 text: post.title,
                 declaredLanguage: post.declaredLanguage,
@@ -47,6 +42,18 @@ extension NativeRouteSurfaceViewModel {
             )
         }
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)
+    }
+
+    /// Names the sharer, else the author, else no one, as the web's feed card does.
+    private func postFeedSubtitle(post: NativePostSummary, sharer: PublicUser?) -> UiVerbatimText {
+        if let name = AccountNamePresentation.name(sharer?.username) {
+            return appText(.nativeSwiftRouteSurfaceSharedByUser, textParameters: ["user": name])
+        }
+        let author = post.createdBy
+        if let name = AccountNamePresentation.name(author?.username, author?.displayAccount?.name) {
+            return appText(.nativeSwiftRouteSurfaceByUser, textParameters: ["user": name])
+        }
+        return postTypeText(post.postType)
     }
 
     func loadRssFeedItemPage(client: APIClient, after: String?) async throws -> NativeForwardPage {

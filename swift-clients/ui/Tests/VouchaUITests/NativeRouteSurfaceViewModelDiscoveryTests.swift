@@ -328,7 +328,7 @@ final class NativeRouteSurfaceViewModelDiscoveryTests: NativeRouteSurfaceViewMod
         await viewModel.load()
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.path, "/api/v1/feeds/referral_links/follow_users")
-        XCTAssertEqual(viewModel.rows.first, verbatimRow(icon: "link", title: "Native card", detail: "user-1"))
+        XCTAssertEqual(viewModel.rows.first, verbatimRow(icon: "link", title: "Native card", detail: "alice"))
     }
 
     func testReferralLinksFeedLoadsMutualFollowsEndpoint() async throws {

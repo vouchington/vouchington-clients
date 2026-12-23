@@ -234,7 +234,10 @@ final class NativeRouteSurfaceViewModelLibraryTests: NativeRouteSurfaceViewModel
         await viewModel.load()
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.path, "/api/v1/referral-links")
-        XCTAssertEqual(viewModel.rows.first, verbatimRow(icon: "link", title: "Native referral", detail: "user-1"))
+        XCTAssertEqual(
+            viewModel.rows.first,
+            verbatimRow(icon: "link", title: "Native referral", detail: "Referral link")
+        )
     }
 
     func testAdvancedSettingsLoadApiKeysPreferencesConsentsAndContributionStatus() async throws {

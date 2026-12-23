@@ -63,7 +63,7 @@ final class PostAuthorAvatarRenderingTests: XCTestCase {
         }
     }
 
-    func testRootBylineFallsBackToCreatedByIdWhenUsernameIsMissing() throws {
+    func testRootBylineShowsNoAccountIdWhenTheAuthorHasNoName() throws {
         let author = try fixtureDecoder().decode(
             PublicUser.self,
             from: Data(
@@ -95,7 +95,8 @@ final class PostAuthorAvatarRenderingTests: XCTestCase {
             .environment(\.locale, Locale(identifier: "en"))
             .inspect()
 
-        XCTAssertNoThrow(try rendered.find(text: "author-id"))
+        XCTAssertNoThrow(try rendered.find(text: "Deleted user"))
+        XCTAssertThrowsError(try rendered.find(text: "author-id"))
         XCTAssertEqual(
             try rendered.find(ViewType.View<AsyncImageView>.self).actualView().resolvedURLString,
             expectedURL

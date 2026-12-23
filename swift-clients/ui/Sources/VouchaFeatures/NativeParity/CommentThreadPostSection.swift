@@ -139,9 +139,7 @@ private extension CommentThreadPostSection {
     }
 
     var authorName: UiVerbatimText {
-        post.createdBy?.username.map(UiVerbatimText.verbatim)
-            ?? post.createdById.map(UiVerbatimText.verbatim)
-            ?? .message(.nativeSwiftPresentationValuesDeleted)
+        AccountNamePresentation.author(of: post, viewerId: currentUserId)
     }
 
     var postTitle: some View {
