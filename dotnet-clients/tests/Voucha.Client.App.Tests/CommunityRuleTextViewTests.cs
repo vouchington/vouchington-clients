@@ -45,6 +45,20 @@ public sealed class CommunityRuleTextViewTests
     Assert.Equal("Original", editor.Text);
   }
 
+  [Fact]
+  public void ShowsTheRuleTextAgainAfterSavingWithABlankBox()
+  {
+    var view = CreateView();
+    var editor = Assert.Single(view.Children.OfType<Editor>());
+    view.ShowRule("prompt-1", "Original");
+    editor.Text = string.Empty;
+
+    view.Edit.Writing(sendsText: false)(true);
+
+    Assert.Equal("Original", editor.Text);
+    Assert.Null(view.Edit.Edited);
+  }
+
   private static CommunityRuleTextView CreateView()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

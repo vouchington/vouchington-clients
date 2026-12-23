@@ -22,6 +22,7 @@ public sealed class CommunityRuleTextView : VerticalStackLayout
     {
       if (!filling) edit.Type(args.NewTextValue);
     };
+    edit.Finished += (_, _) => Fill();
   }
 
   /// <summary>What the person typed over the rule's text, for an update to send.</summary>
@@ -32,6 +33,11 @@ public sealed class CommunityRuleTextView : VerticalStackLayout
   {
     edit.Load(ruleId, text);
     IsVisible = edit.Shown is not null;
+    Fill();
+  }
+
+  private void Fill()
+  {
     if (CommunityRuleTextEdit.Lines(editor.Text) == (edit.Shown ?? string.Empty)) return;
     filling = true;
     editor.Text = edit.Shown ?? string.Empty;

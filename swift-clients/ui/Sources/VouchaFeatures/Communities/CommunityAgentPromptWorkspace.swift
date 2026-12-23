@@ -23,9 +23,8 @@ final class CommunityAgentPromptWorkspace {
     var editedAction: CommunityAutomodActionSetting?
     /// What the person typed over the selected rule's text; `nil` until they type.
     var editedPrompt: String?
-    /// The rule text being written, so a reload that returns it is not taken for someone else's change.
-    var sendingPrompt: String?
-    var textWrites = 0
+    /// Text saves still running, counted per rule. Only a save's own end lowers its count.
+    var runningTextSaves: [String: Int] = [:]
     var pagination = CursorPaginationState<CommunityAgentPrompt>()
     private(set) var slotInfo: CommunityAgentPromptSlotInfo?
     private(set) var isCreating = false
@@ -37,6 +36,9 @@ final class CommunityAgentPromptWorkspace {
     private let slug: String
     private(set) var revision = 0
     private(set) var closings = 0
+    /// `closings` when the shown rows were read, and whether the screen has closed since it was last read.
+    private(set) var rowsClosings = 0
+    private(set) var isClosed = false
 
     init(client: APIClient?, slug: String) {
         self.client = client
@@ -60,6 +62,7 @@ final class CommunityAgentPromptWorkspace {
 
     func reload() async {
         guard let client else { return }
+        isClosed = false
         invalidate()
         let revision = revision
         isRefreshing = true
@@ -79,6 +82,7 @@ final class CommunityAgentPromptWorkspace {
                 hasMore: response.pageInfo.hasNextPage
             )
             slotInfo = response.slotInfo
+            rowsClosings = closings
             if selectedPrompt == nil { selectedPromptId = nil }
             reconcileEdits(after: shown)
         } catch {
@@ -185,6 +189,7 @@ extension CommunityAgentPromptWorkspace {
     /// The rules screen closed, so a write that finishes later does not start a list read.
     func close() {
         closings += 1
+        isClosed = true
         invalidate()
     }
 }
