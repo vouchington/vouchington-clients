@@ -4,6 +4,12 @@ import VouchaCore
 import VouchaModels
 
 public extension SessionManager {
+    /// Whether the signed-in account holds a site staff role this session cannot use until it
+    /// signs in with a second factor. Bound to the account that reported it.
+    var staffMfaRequired: Bool {
+        currentUserId.map { $0 == staffMfaRequiredUserId } ?? false
+    }
+
     internal func applySessionInvalidation(epoch: UInt64, revision: UInt64) {
         let publishedAfterClear = publishedSession.map {
             $0.epoch > epoch || ($0.epoch == epoch && $0.revision >= revision)
@@ -76,6 +82,7 @@ public extension SessionManager {
             roles: user.roles,
             accountType: user.accountType
         )
+        staffMfaRequiredUserId = user.staffMfaRequired == true ? user.id : nil
         publishedSession = (client.sessionEpoch, client.sessionRevision)
         uiLocale = user.uiLocale
     }

@@ -24,6 +24,7 @@ public final class SessionManager {
     public internal(set) var uiLocale: String?
     public internal(set) var lastSignOutErrorMessage: String?
     public internal(set) var lastRefreshErrorMessage: String?
+    var staffMfaRequiredUserId: String?
 
     let client: APIClient
     let beforeClearSessionCookies: (@Sendable () async throws -> Void)?
@@ -146,6 +147,7 @@ public final class SessionManager {
                 roles: identity.roles,
                 accountType: identity.accountType
             )
+            staffMfaRequiredUserId = identity.staffMfaRequired == true ? identity.id : nil
             publishedSession = (client.sessionEpoch, client.sessionRevision)
             uiLocale = identity.uiLocale
             logger.info("Session restored: \(identity.username ?? "")")

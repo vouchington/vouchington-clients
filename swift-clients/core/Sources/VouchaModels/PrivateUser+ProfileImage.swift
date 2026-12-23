@@ -6,6 +6,7 @@ public extension PrivateUser {
             username: username,
             useDisplayNameFrom: useDisplayNameFrom,
             roles: roles,
+            staffMfaRequired: staffMfaRequired,
             accountType: accountType,
             profileImageId: profileImageId,
             profileImagePlacement: profileImageId == self.profileImageId ? profileImagePlacement : nil,
