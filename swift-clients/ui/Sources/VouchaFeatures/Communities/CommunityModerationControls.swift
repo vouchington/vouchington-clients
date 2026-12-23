@@ -47,22 +47,7 @@ extension CommunityModerationAdminControls {
                     Text(verbatim: UiMessages.string(error, locale: nativeUiLocale))
                         .foregroundStyle(.red)
                 }
-                TextField(
-                    UiMessages.string(.nativeSwiftCommunitiesRejectReason, locale: nativeUiLocale),
-                    text: $moderationReason
-                ).textFieldStyle(.roundedBorder)
                 HStack {
-                    moderationButton(.nativeSwiftCommonApprove, systemImage: "checkmark.circle") {
-                        Task { await viewModel.approvePendingPost(postId: viewModel.moderationQueryPostId) }
-                    }
-                    moderationButton(.nativeSwiftCommunitiesReject, systemImage: "xmark.circle") {
-                        Task {
-                            await viewModel.rejectPendingPost(
-                                postId: viewModel.moderationQueryPostId,
-                                reason: moderationReason
-                            )
-                        }
-                    }
                     moderationButton(.nativeSwiftCommunityActionsUnpublish, systemImage: "eye.slash") {
                         Task { await viewModel.unpublishPendingPost(postId: viewModel.moderationQueryPostId) }
                     }

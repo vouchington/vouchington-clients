@@ -22,10 +22,28 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
             body: ["status": "rejected", "reason": "Needs sources"]
         )
         assertEndpoint(
+            Endpoint.approveCommunityPostReview(idOrSlug: "builders", postId: "post-1", reasonCode: "staff_approved"),
+            method: .PATCH,
+            path: "/api/v1/communities/builders/posts/post-1",
+            body: ["status": "approved", "reason_code": "staff_approved"]
+        )
+        assertEndpoint(
+            Endpoint.rejectCommunityPostReview(
+                idOrSlug: "builders",
+                postId: "post-1",
+                rejectionReason: "Spam",
+                reasonCode: "staff_rejected",
+                privateNote: "Spam"
+            ),
+            method: .PATCH,
+            path: "/api/v1/communities/builders/posts/post-1",
+            body: ["status": "rejected", "reason": "Spam", "reason_code": "staff_rejected", "private_note": "Spam"]
+        )
+        assertEndpoint(
             Endpoint.unpublishCommunityPostReview(idOrSlug: "test community", postId: "post 1"),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/posts/post%201",
-            body: ["status": "unpublished"]
+            body: ["status": "unpublished", "reason_code": "staff_unpublished"]
         )
         assertEndpoint(
             Endpoint.banCommunityMember(idOrSlug: "test community", userId: "user 1", reason: "spam"),

@@ -9,11 +9,6 @@ private struct CommunityOwnershipTransferBody: Encodable {
     let userId: String
 }
 
-private struct CommunityModerationStatusBody: Encodable {
-    let status: String
-    let reason: String?
-}
-
 private struct CommunityBanBody: Encodable {
     let userId: String
     let reason: String?
@@ -109,30 +104,6 @@ public extension Endpoint {
         return Endpoint(
             .DELETE,
             path: "\(path)/list-items/\(itemType.routeSegment)/\(pathSegment(itemId))"
-        )
-    }
-
-    static func approveCommunityPostReview(idOrSlug: String, postId: String) -> Endpoint {
-        Endpoint(
-            .PATCH,
-            path: "/api/v1/communities/\(pathSegment(idOrSlug))/posts/\(pathSegment(postId))",
-            body: CommunityModerationStatusBody(status: "approved", reason: nil)
-        )
-    }
-
-    static func rejectCommunityPostReview(idOrSlug: String, postId: String, rejectionReason: String) -> Endpoint {
-        Endpoint(
-            .PATCH,
-            path: "/api/v1/communities/\(pathSegment(idOrSlug))/posts/\(pathSegment(postId))",
-            body: CommunityModerationStatusBody(status: "rejected", reason: rejectionReason)
-        )
-    }
-
-    static func unpublishCommunityPostReview(idOrSlug: String, postId: String) -> Endpoint {
-        Endpoint(
-            .PATCH,
-            path: "/api/v1/communities/\(pathSegment(idOrSlug))/posts/\(pathSegment(postId))",
-            body: CommunityModerationStatusBody(status: "unpublished", reason: nil)
         )
     }
 

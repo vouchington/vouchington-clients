@@ -49,12 +49,13 @@ struct CommunityDetailActionPanel: View {
                 CommunityApprovalQueueView(
                     viewModel: CommunityApprovalQueueViewModel(
                         client: viewModel.client, slug: viewModel.slug,
-                        canModerate: true
+                        canModerate: true,
+                        isStaff: viewModel.isAdministrator || viewModel.isSiteModerator
                     ),
-                    reviewRevision: viewModel.postReviewRevision,
+                    onReviewed: { status in Task { await viewModel.pendingPostReviewed(status) } },
                     onNavigate: onNavigate
                 )
-                .id(viewModel.slug)
+                .id("\(viewModel.slug)|\(viewModel.currentUserId ?? "")")
             }
 
             if viewModel.selectedTab != .modmail,
