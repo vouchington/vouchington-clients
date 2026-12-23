@@ -158,7 +158,7 @@ function main() {
     { name: 'Gradle build cache', path: process.env.GRADLE_BUILD_CACHE_DIR },
     { name: 'Job-scoped Skip home', path: process.env.VOUCHA_SKIP_SWIFT_HOME },
     { name: 'Job-scoped mise data', path: process.env.MISE_DATA_DIR },
-    { name: 'Job-scoped Android SDK', path: process.env.ANDROID_HOME },
+    { name: 'Android SDK', path: process.env.ANDROID_HOME },
   ]
   process.stdout.write(renderReport({
     html: readFileSync(profilePath, 'utf8'),
