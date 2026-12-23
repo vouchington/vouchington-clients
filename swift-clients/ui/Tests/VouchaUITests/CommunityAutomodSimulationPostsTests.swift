@@ -1,6 +1,7 @@
 import Foundation
 import ViewInspector
 @testable import VouchaFeatures
+import VouchaLocalization
 import XCTest
 
 private let noMatches = "No projected matches."
@@ -124,8 +125,9 @@ extension CommunityDetailActionTests {
         viewModel.agentPromptWorkspace.selectPrompt("prompt-1")
         viewModel.agentPromptWorkspace.typePrompt("", for: "prompt-1")
         await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1")
-        // A refused update commits nothing, so the result stays.
+        // A refused update commits nothing, so the result and its message stay.
         XCTAssertNotNil(viewModel.automodSimulation)
+        XCTAssertEqual(viewModel.statusMessage, UiMessage(.nativeSwiftCommunityStatusSimulatedAutomod))
         viewModel.agentPromptWorkspace.typePrompt("Updated", for: "prompt-1")
         await viewModel.updateCommunityAgentPrompt(promptId: "prompt-1")
         XCTAssertNil(viewModel.automodSimulation)

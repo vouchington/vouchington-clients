@@ -4,6 +4,9 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
+  // Whatever sets the screen's error next clears this.
+  private bool errorIsFromRuleUpdate;
+
   /// <summary>
   /// Sends only what changes. The text is left out when the rule says this viewer cannot edit it,
   /// and a null text leaves it alone. A blank text is refused, with the action too.
@@ -26,7 +29,11 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(text);
-    if (text.RefuseCleared()) return Task.FromResult(false);
+    if (text.RefuseCleared())
+    {
+      DropRuleUpdateError();
+      return Task.FromResult(false);
+    }
     return WriteAgentPromptAsync(promptId, text.Edited, automodAction, text.Writing, cancellationToken);
   }
 
@@ -58,7 +65,16 @@ public sealed partial class CommunityDetailViewModel
             cancellationToken)),
         cancellationToken,
         applyWrite: () => ApplySavedRule(promptId, text, action),
-        writing: text is null ? null : writing);
+        writing: text is null ? null : writing,
+        isRuleUpdate: true);
+  }
+
+  // An earlier update's error would read as the refused one's.
+  private void DropRuleUpdateError()
+  {
+    if (!errorIsFromRuleUpdate) return;
+    ErrorMessage = null;
+    CompleteLoad();
   }
 
   // A committed write ends the rule's result, even when the moderator has moved on before it answered.

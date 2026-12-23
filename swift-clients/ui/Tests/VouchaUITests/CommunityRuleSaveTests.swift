@@ -1,6 +1,7 @@
 import Foundation
 import ViewInspector
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
@@ -48,6 +49,20 @@ final class CommunityRuleSaveTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(workspace.showsPromptRequired)
         workspace.selectPrompt("prompt-2")
         XCTAssertFalse(workspace.showsPromptRequired)
+    }
+
+    func testARefusedUpdateDropsTheEarlierSuccessMessage() async throws {
+        let parent = try await loadRules()
+        CannedFeedURLProtocol.handlers[rulePath] = (Data("{}".utf8), 200)
+        parent.agentPromptWorkspace.editedAction = .unpublish
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+        XCTAssertEqual(parent.statusMessage, UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt))
+        parent.agentPromptWorkspace.typePrompt("", for: "prompt-1")
+
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+
+        XCTAssertTrue(parent.agentPromptWorkspace.showsPromptRequired)
+        XCTAssertNil(parent.statusMessage)
     }
 
     func testAnUntouchedBoxStillSavesOnlyTheAction() async throws {
