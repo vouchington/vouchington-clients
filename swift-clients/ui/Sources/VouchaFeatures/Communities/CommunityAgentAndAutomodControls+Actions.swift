@@ -20,14 +20,24 @@ extension CommunityAgentAndAutomodControls {
         let prompts = viewModel.agentPromptWorkspace
         return LabeledContent(UiMessages.string(.nativeSwiftCommunitiesPromptText, locale: nativeUiLocale)) {
             if let rule = prompts.selectedPrompt, rule.canEditText {
-                TextField(
-                    UiMessages.string(.nativeSwiftCommunitiesPromptText, locale: nativeUiLocale),
-                    text: Binding(get: { prompts.shownPrompt }, set: { prompts.typePrompt($0, for: rule.id) }),
-                    axis: .vertical
-                )
-                .textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("community-agent-prompt-text")
-                .id(rule.id)
+                VStack(alignment: .leading) {
+                    TextField(
+                        UiMessages.string(.nativeSwiftCommunitiesPromptText, locale: nativeUiLocale),
+                        text: Binding(get: { prompts.shownPrompt }, set: { prompts.typePrompt($0, for: rule.id) }),
+                        axis: .vertical
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("community-agent-prompt-text")
+                    .id(rule.id)
+                    if prompts.showsPromptRequired {
+                        Text(verbatim: UiMessages.string(
+                            .extractedCommunitiesCommunityAgentPromptFormPromptIsRequiredF7f8a443,
+                            locale: nativeUiLocale
+                        ))
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("community-agent-prompt-text-required")
+                    }
+                }
             } else {
                 Text(verbatim: UiMessages.string(
                     prompts.selectedPrompt.map { .verbatim($0.prompt) } ?? .message(.nativeSwiftCommunityRowsNone),

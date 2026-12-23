@@ -1,5 +1,7 @@
 import Foundation
+import ViewInspector
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
@@ -11,13 +13,62 @@ final class CommunityRuleSaveTests: NativeRouteSurfaceViewModelTestCase {
         "\(rulesPath)/prompt-1"
     }
 
-    func testSavingAnActionWithABlankTextBoxShowsTheRuleTextAgain() async throws {
+    func testAClearedBoxSendsNothingAndKeepsTheBoxAndThePickedAction() async throws {
+        for action in [CommunityAutomodActionSetting.unpublish, nil] {
+            let parent = try await loadRules()
+            let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})
+            parent.agentPromptWorkspace.typePrompt(" \n ", for: "prompt-1")
+            parent.agentPromptWorkspace.editedAction = action
+            XCTAssertThrowsError(try controls.inspect().find(text: "Prompt is required"))
+            XCTAssertFalse(try controls.inspect().find(button: "Update").isDisabled())
+
+            await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+
+            XCTAssertFalse(CannedFeedURLProtocol.capturedRequests.contains { $0.method == "PATCH" })
+            XCTAssertEqual(parent.agentPromptWorkspace.editedPrompt, " \n ")
+            XCTAssertEqual(parent.agentPromptWorkspace.editedAction, action)
+            XCTAssertNoThrow(try controls.inspect().find(text: "Prompt is required"))
+        }
+    }
+
+    func testTheRequiredTextMessageClearsOnTypingAndOnChoosingAnotherRule() async throws {
         let parent = try await loadRules()
-        let stored = parent.agentPromptWorkspace.shownPrompt
-        parent.agentPromptWorkspace.typePrompt(" \n ", for: "prompt-1")
+        let workspace = parent.agentPromptWorkspace
+        workspace.typePrompt("", for: "prompt-1")
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+        workspace.typePrompt("  ", for: "prompt-1")
+        await workspace.reload()
+        XCTAssertTrue(workspace.showsPromptRequired)
+
+        workspace.typePrompt("Mine", for: "prompt-1")
+        XCTAssertFalse(workspace.showsPromptRequired)
+        workspace.typePrompt("", for: "prompt-1")
+        XCTAssertFalse(workspace.showsPromptRequired)
+
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+        XCTAssertTrue(workspace.showsPromptRequired)
+        workspace.selectPrompt("prompt-2")
+        XCTAssertFalse(workspace.showsPromptRequired)
+    }
+
+    func testARefusedUpdateDropsTheEarlierSuccessMessage() async throws {
+        let parent = try await loadRules()
+        CannedFeedURLProtocol.handlers[rulePath] = (Data("{}".utf8), 200)
+        parent.agentPromptWorkspace.editedAction = .unpublish
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+        XCTAssertEqual(parent.statusMessage, UiMessage(.nativeSwiftCommunityStatusUpdatedAgentPrompt))
+        parent.agentPromptWorkspace.typePrompt("", for: "prompt-1")
+
+        await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
+
+        XCTAssertTrue(parent.agentPromptWorkspace.showsPromptRequired)
+        XCTAssertNil(parent.statusMessage)
+    }
+
+    func testAnUntouchedBoxStillSavesOnlyTheAction() async throws {
+        let parent = try await loadRules()
         parent.agentPromptWorkspace.editedAction = .unpublish
         CannedFeedURLProtocol.handlers[rulePath] = (Data("{}".utf8), 200)
-        CannedFeedURLProtocol.handlers[rulesPath] = (Data("{}".utf8), 500)
 
         await parent.updateCommunityAgentPrompt(promptId: "prompt-1")
 
@@ -26,8 +77,7 @@ final class CommunityRuleSaveTests: NativeRouteSurfaceViewModelTestCase {
             try JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: String],
             ["automod_action": "unpublish"]
         )
-        XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
-        XCTAssertEqual(parent.agentPromptWorkspace.shownPrompt, stored)
+        XCTAssertFalse(parent.agentPromptWorkspace.showsPromptRequired)
     }
 
     func testTextRestoredDuringASaveOutlastsSomeoneElsesChange() async throws {
