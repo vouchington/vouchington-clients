@@ -57,7 +57,7 @@ final class CommunityModeratorStatsAvatarTests: NativeRouteSurfaceViewModelTestC
         XCTAssertTrue(rows.contains { $0.title == "Pending reports" })
     }
 
-    func testMissingModeratorUserUsesShortActorFallbackWithoutAvatar() async throws {
+    func testMissingModeratorUserReadsDeletedWithoutAvatar() async throws {
         try registerModerationResponses(stats: moderatorStatsFixtureWithoutUser())
         let viewModel = try CommunityDetailViewModel(
             client: makeClient(),
@@ -68,7 +68,7 @@ final class CommunityModeratorStatsAvatarTests: NativeRouteSurfaceViewModelTestC
         let rows = try await viewModel.loadRows(client: makeClient())
 
         let stat = try XCTUnwrap(rows.first { $0.id == "00000000-0000-7000-8000-000000000499" })
-        XCTAssertEqual(stat.title, "00000000")
+        XCTAssertEqual(stat.title, "Deleted user")
         XCTAssertNil(stat.avatarURL)
         XCTAssertTrue(rows.contains { $0.title == "Pending posts" })
         XCTAssertTrue(rows.contains { $0.title == "Pending reports" })
@@ -83,16 +83,22 @@ final class CommunityModeratorStatsAvatarTests: NativeRouteSurfaceViewModelTestC
         ) { users in
             users["user-1"]?["profile_image_id"] = legacyImageId
         }
-        try await assertHiddenModeratorStat(title: "user-1") { users in
+        try await assertHiddenModeratorStat(title: "Deleted user") { users in
             users.removeValue(forKey: "user-1")
         }
         try await assertHiddenModeratorStat(
-            title: "user-1",
+            title: "Deleted user",
             retainedLegacyImageId: legacyImageId
         ) { users in
             users["user-1"]?["name"] = NSNull()
             users["user-1"]?["username"] = NSNull()
             users["user-1"]?["profile_image_id"] = legacyImageId
+        }
+    }
+
+    func testModeratorStatsPreferTheVerifiedDisplayName() async throws {
+        try await assertHiddenModeratorStat(title: "Test Person") { users in
+            users["user-1"]?["verified_display_name"] = "Test Person"
         }
     }
 
