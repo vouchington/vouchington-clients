@@ -33,6 +33,7 @@ runs:
         echo "bin=$data/bin" >> "$GITHUB_OUTPUT"
     - name: Restore the mise binary
       id: mise-bin
+      continue-on-error: true
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         # The binary, its version record, and the signed checksums mise-action verifies it against offline.
@@ -93,6 +94,7 @@ runs:
     - name: Restore mise-managed .NET SDK
       id: dotnet-sdk
       if: inputs.tool == 'dotnet'
+      continue-on-error: true
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/mise-data/dotnet-root

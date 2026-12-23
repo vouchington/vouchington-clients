@@ -38,9 +38,21 @@ must not run persistent-workspace cleanup, restore a trusted base only to wipe t
 Jobs may restore hash-keyed GitHub Actions caches for package stores and checksum-verified download
 archives. Frozen install commands remain the authority (`--frozen-lockfile`, `--locked-mode`,
 `--force-resolved-versions`). Extracted toolchains, SDKs, and NDK trees stay in `$RUNNER_TEMP` and
-are not cached. Shared pnpm stores restore on every run. A missing primary key is saved only after
-the frozen install on a `push` to `refs/heads/main`. Pull requests and merge-queue runs restore and
-install, and they do not save. Another job may reserve that key first; the lost save does not fail the run.
+are not cached. Every cache restores on every run, with `continue-on-error`, so a failed restore is
+a miss, and workflow restore steps set `timeout-minutes` so a hung restore cannot hold the job. A
+missing primary key is saved only from `refs/heads/main` (a push, or a manual run on main), with
+`actions/cache/save`; no job uses the combined `actions/cache` step, which also saves on pull-request
+refs. An entry saved from a pull request is scoped to that ref, nobody else reuses it, and it still
+counts against the repository's shared 10 GB budget, where it can evict main's entries. Pull
+requests and merge-queue runs restore and install, and they do not save. Another job may reserve
+that key first; the lost save does not fail the run. `tests/ci-cache-policy.test.mjs` checks these
+rules for every workflow and composite action.
+
+The pnpm stores set no `restore-keys`: a fallback store carries older lockfiles' packages into each
+save, so the store only grows. Callers of `resolve-swift-packages` for one platform pass the same
+`clones-dir`, because `actions/cache` versions an entry by its path. Keep each entry at or under
+1 GB and the total under about half the budget; read current entries and sizes with
+`gh cache list --repo vouchington/vouchington-clients --sort size_in_bytes`.
 
 The Windows image decoder NuGet cache keeps the main-only save policy, after the job's tests succeed.
 Its exact key, package paths, and workload-specific restore prefix stay the same. A PR with new
