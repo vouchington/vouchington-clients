@@ -103,8 +103,8 @@ public sealed partial class CommunityDetailViewModel
         : typed;
   }
 
-  // Also makes a run that is still waiting arrive too late.
-  private void ForgetRuleSimulation()
+  /// <summary>Drops the result and makes a run still waiting arrive too late.</summary>
+  public void ForgetRuleSimulation()
   {
     simulationRevision++;
     if (RuleSimulation is null) return;

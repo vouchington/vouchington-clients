@@ -69,6 +69,36 @@ extension CommunityDetailActionTests {
         }
     }
 
+    func testEditingTheTextHoursOrLimitDropsTheResultAndALateAnswer() async throws {
+        let answer = try simulationData(results: "[]")
+        let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
+        let controls = CommunityAgentAndAutomodControls(viewModel: viewModel, isSignedIn: true, showSignIn: {})
+
+        for field in ["text", "hours", "limit"] {
+            let edit = {
+                try controls.inspect()
+                    .find(viewWithAccessibilityIdentifier: "community-automod-simulation-\(field)")
+                    .callOnChange(oldValue: "1", newValue: "2")
+            }
+            CannedFeedURLProtocol.handlers[simulatePath] = (answer, 200)
+            await viewModel.simulateCommunityAutomod(promptId: "prompt-1")
+            XCTAssertNotNil(viewModel.automodSimulation)
+            try edit()
+            XCTAssertNil(viewModel.automodSimulation)
+
+            CannedFeedURLProtocol.queuedHandlers[simulatePath] = [(answer, 200, 0.05)]
+            let run = Task { await viewModel.simulateCommunityAutomod(promptId: "prompt-1") }
+            while viewModel.state != .loading {
+                await Task.yield()
+            }
+            try edit()
+            await run.value
+
+            XCTAssertNil(viewModel.automodSimulation)
+            XCTAssertEqual(viewModel.state, .loaded)
+        }
+    }
+
     private func simulationData(results: String) throws -> Data {
         let fixture = try ApiFixtureLoader.data("web.communities.automod-simulate.default")
         var body = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])

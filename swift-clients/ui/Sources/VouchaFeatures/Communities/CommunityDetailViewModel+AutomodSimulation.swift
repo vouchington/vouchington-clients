@@ -8,6 +8,11 @@ extension CommunityDetailViewModel {
         let promptId = promptId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard promptId != simulationRuleId else { return }
         simulationRuleId = promptId
+        discardAutomodSimulation()
+    }
+
+    /// Drops the shown result and ignores a run still waiting, which described the old choices.
+    func discardAutomodSimulation() {
         simulationGeneration += 1
         automodSimulation = nil
     }

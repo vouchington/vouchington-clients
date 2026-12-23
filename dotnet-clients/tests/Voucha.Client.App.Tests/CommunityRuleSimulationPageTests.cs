@@ -97,6 +97,42 @@ public sealed class CommunityRuleSimulationPageTests
     Assert.DoesNotContain(NoMatches, Texts(page));
   }
 
+  [Theory]
+  [InlineData("text")]
+  [InlineData("hours")]
+  [InlineData("limit")]
+  public async Task EditingAnOptionDropsTheResultAndALateAnswer(string option)
+  {
+    var (handler, model, page) = await MountAsync();
+    using var owned = model;
+    Find<Entry>(page, "community-agent-prompt-id").Text = "prompt-1";
+    var run = Find<Button>(page, "community-rule-simulation-run");
+    void Edit()
+    {
+      if (option == "text") Find<Editor>(page, "community-rule-simulation-text").Text += "x";
+      else if (option == "hours") Find<Picker>(page, "community-rule-simulation-hours").SelectedIndex ^= 1;
+      else Find<Entry>(page, "community-rule-simulation-limit").Text += "0";
+    }
+    Find<Entry>(page, "community-rule-simulation-limit").Text = "2";
+
+    run.SendClicked();
+    await WaitAsync(() => Texts(page).Contains(NoMatches));
+    Edit();
+    Assert.DoesNotContain(NoMatches, Texts(page));
+
+    var answer = new TaskCompletionSource();
+    handler.Gate = answer.Task;
+    run.SendClicked();
+    await WaitAsync(() => model.IsSimulatingRule);
+    Edit();
+    answer.SetResult();
+    await WaitAsync(() => !model.IsSimulatingRule);
+
+    Assert.Equal(2, handler.Bodies.Count);
+    Assert.Null(model.RuleSimulation);
+    Assert.DoesNotContain(NoMatches, Texts(page));
+  }
+
   [Fact]
   public async Task TypedTextStaysForItsAccountAndCommunityOnly()
   {
@@ -174,6 +210,7 @@ public sealed class CommunityRuleSimulationPageTests
   {
     public string Results { get; set; } = "[]";
     public bool Fails { get; set; }
+    public Task Gate { get; set; } = Task.CompletedTask;
     public List<string> Bodies { get; } = [];
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -183,6 +220,7 @@ public sealed class CommunityRuleSimulationPageTests
         return Json(File.ReadAllText(ContractPaths.ApiFixture("responses/web.communities.agent-prompts.default.json")));
       }
       Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+      await Gate;
       if (Fails) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("{}") };
       var body = JsonNode.Parse(File.ReadAllText(ContractPaths.ApiFixture("responses/web.communities.automod-simulate.default.json")))!;
       body["results"] = JsonNode.Parse(Results);

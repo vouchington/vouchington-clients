@@ -58,8 +58,9 @@ public sealed class CommunityRuleSimulationView : VerticalStackLayout
       },
     });
     Children.Add(results);
-    text.TextChanged += (_, _) => Enable();
-    limit.TextChanged += (_, _) => Enable();
+    text.TextChanged += (_, _) => Edited();
+    hours.SelectedIndexChanged += (_, _) => Edited();
+    limit.TextChanged += (_, _) => Edited();
     run.Clicked += async (_, _) => await invoke(ct => viewModel.SimulateRuleAsync(
         text.Text, CommunityDetailViewModel.SimulationWindowHours[hours.SelectedIndex], Limit, ct)).ConfigureAwait(true);
     viewModel.PropertyChanged += (_, args) =>
@@ -92,6 +93,13 @@ public sealed class CommunityRuleSimulationView : VerticalStackLayout
     if (viewModel.SimulationScope == scope) return;
     scope = viewModel.SimulationScope;
     text.Text = string.Empty;
+  }
+
+  // A shown or waiting result described the old choices.
+  private void Edited()
+  {
+    viewModel.ForgetRuleSimulation();
+    Enable();
   }
 
   private void Enable() => run.IsEnabled = viewModel.CanSimulateRule(text.Text, Limit);
