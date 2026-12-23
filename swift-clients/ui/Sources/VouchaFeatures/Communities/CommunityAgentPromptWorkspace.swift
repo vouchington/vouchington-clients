@@ -25,6 +25,7 @@ final class CommunityAgentPromptWorkspace {
     var editedPrompt: String?
     /// The rule text being written, so a reload that returns it is not taken for someone else's change.
     var sendingPrompt: String?
+    var textWrites = 0
     var pagination = CursorPaginationState<CommunityAgentPrompt>()
     private(set) var slotInfo: CommunityAgentPromptSlotInfo?
     private(set) var isCreating = false

@@ -73,7 +73,7 @@ public sealed class CommunityRuleTextEditTests
     edit.Load("prompt-1", "Original");
     edit.Type("Sent");
     var sent = edit.Edited;
-    edit.Writing(true);
+    edit.Writing();
 
     edit.Type(newer);
     edit.Load("prompt-1", sent);
@@ -87,10 +87,27 @@ public sealed class CommunityRuleTextEditTests
     var edit = new CommunityRuleTextEdit();
     edit.Load("prompt-1", "Original");
     edit.Type("  Sent  ");
-    edit.Writing(true);
+    edit.Writing();
 
     edit.Load("prompt-1", "Sent");
 
     Assert.Null(edit.Edited);
+  }
+
+  [Fact]
+  public void AnEarlierWriteFinishingLeavesALaterWritesTextMarked()
+  {
+    var edit = new CommunityRuleTextEdit();
+    edit.Load("prompt-1", "Original");
+    edit.Type("First");
+    var finishFirst = edit.Writing();
+    edit.Type("Second");
+    edit.Writing();
+
+    finishFirst();
+    edit.Type("Original");
+    edit.Load("prompt-1", "Second");
+
+    Assert.Equal("Original", edit.Edited);
   }
 }

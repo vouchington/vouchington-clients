@@ -47,6 +47,15 @@ final class CommunityRuleActionTests: XCTestCase {
         XCTAssertEqual(acted.automodAction, .unpublish)
     }
 
+    func testRestoringAnUntidyRuleTextIsNotAChange() throws {
+        let rule = try rule(action: "record_only", canEditText: true)
+            .applying(CommunityAgentPromptEdit(prompt: "  First\r\nSecond  "))
+
+        XCTAssertNil(rule.edit(text: rule.prompt, action: nil))
+        XCTAssertNil(rule.edit(text: "First\nSecond", action: nil))
+        XCTAssertNil(rule.edit(text: rule.prompt, action: .unpublish)?.prompt)
+    }
+
     func testRecentActionWithNullActionDecodes() throws {
         let response = try makeVouchaDecoder().decode(
             CommunityAutomodRecentActionsResponse.self,

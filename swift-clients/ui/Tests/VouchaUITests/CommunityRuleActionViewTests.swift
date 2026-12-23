@@ -136,6 +136,22 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
     }
 
+    func testRestoringAnUntidyRuleTextSendsOnlyTheAction() async throws {
+        let parent = try await loadRules(action: "record_only", canEditText: true)
+        try serveRules(action: "record_only", canEditText: true, prompt: "  First\r\nSecond  ")
+        await parent.agentPromptWorkspace.reload()
+        let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})
+        let shown = parent.agentPromptWorkspace.shownPrompt
+        parent.agentPromptWorkspace.typePrompt("Something else", for: "prompt-1")
+        parent.agentPromptWorkspace.typePrompt(shown, for: "prompt-1")
+        XCTAssertTrue(try controls.inspect().find(button: "Update").isDisabled())
+        parent.agentPromptWorkspace.editedAction = .unpublish
+
+        let body = try await updateBody(parent)
+
+        XCTAssertEqual(body, ["automod_action": "unpublish"])
+    }
+
     func testRuleWithoutTextPermissionHasNoTextField() async throws {
         let parent = try await loadRules(action: "record_only", canEditText: false)
         let controls = CommunityAgentAndAutomodControls(viewModel: parent, isSignedIn: true, showSignIn: {})

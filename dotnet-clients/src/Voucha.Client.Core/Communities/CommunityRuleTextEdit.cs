@@ -9,6 +9,7 @@ public sealed class CommunityRuleTextEdit
   private string? loaded;
   private string? unsaved;
   private string? sent;
+  private long writes;
 
   /// <summary>What the field shows; null while the rule's text cannot be edited.</summary>
   public string? Shown => loaded is null ? null : unsaved ?? loaded;
@@ -20,8 +21,20 @@ public sealed class CommunityRuleTextEdit
   public static string Lines(string? text) =>
       (text ?? string.Empty).ReplaceLineEndings("\n");
 
-  /// <summary>While a write of the edit runs, loading its text back is not another person's change.</summary>
-  public void Writing(bool active) => sent = active ? Edited : null;
+  /// <summary>
+  /// While a write of the edit runs, loading its text back is not another person's change.
+  /// The returned action ends that for this write only, never for a newer one.
+  /// </summary>
+  public Action Writing()
+  {
+    if (Edited is null) return static () => { };
+    var write = ++writes;
+    sent = Edited;
+    return () =>
+    {
+      if (write == writes) sent = null;
+    };
+  }
 
   public void Load(string? id, string? text)
   {

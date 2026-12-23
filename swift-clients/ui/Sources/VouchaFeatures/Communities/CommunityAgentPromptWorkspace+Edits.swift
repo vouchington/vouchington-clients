@@ -13,6 +13,18 @@ extension CommunityAgentPromptWorkspace {
         editedPrompt = text
     }
 
+    /// Marks the rule text a write carries; the result ends the mark for that write only.
+    func beginSending(_ text: String?) -> Int? {
+        guard let text else { return nil }
+        textWrites += 1
+        sendingPrompt = text
+        return textWrites
+    }
+
+    func endSending(_ write: Int?) {
+        if write == textWrites { sendingPrompt = nil }
+    }
+
     func dropEdits() {
         editedAction = nil
         editedPrompt = nil
@@ -27,10 +39,12 @@ extension CommunityAgentPromptWorkspace {
             editedPrompt = nil
             return
         }
-        guard let edited = editedPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let shown, shown.prompt != rule.prompt else { return }
-        let wasUndone = edited == shown.prompt && rule.prompt != sendingPrompt
-        if edited == rule.prompt || wasUndone { editedPrompt = nil }
+        guard let editedPrompt, let shown, shown.prompt != rule.prompt else { return }
+        let comparable = CommunityAgentPrompt.comparableText
+        let edited = comparable(editedPrompt)
+        let isBeingWritten = comparable(rule.prompt) == sendingPrompt.map(comparable)
+        let wasUndone = edited == comparable(shown.prompt) && !isBeingWritten
+        if edited == comparable(rule.prompt) || wasUndone { self.editedPrompt = nil }
     }
 
     /// The write is committed even when the refresh after it fails, so the cached rule takes it now.
@@ -39,6 +53,9 @@ extension CommunityAgentPromptWorkspace {
         pagination.replaceItems(pagination.items.map { $0.id == id ? $0.applying(edit) : $0 })
         guard selectedPromptId == id else { return }
         if editedAction == edit.automodAction { editedAction = nil }
-        if editedPrompt?.trimmingCharacters(in: .whitespacesAndNewlines) == edit.prompt { editedPrompt = nil }
+        let comparable = CommunityAgentPrompt.comparableText
+        if editedPrompt.map(comparable) == edit.prompt.map(comparable) {
+            editedPrompt = nil
+        }
     }
 }

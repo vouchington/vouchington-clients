@@ -29,11 +29,13 @@ public sealed partial class CommunityDetailViewModel
       string promptId,
       string? prompt,
       string? automodAction,
-      Action<bool>? writing,
+      Func<Action>? writing,
       CancellationToken cancellationToken)
   {
     var rule = AgentPrompts.FirstOrDefault(item => item.Id == promptId);
-    var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } || prompt.Trim() == rule?.Prompt
+    var saved = rule is null ? null : CommunityRuleTextEdit.Lines(rule.Prompt).Trim();
+    var text = string.IsNullOrWhiteSpace(prompt) || rule is { CanEditText: false } ||
+        CommunityRuleTextEdit.Lines(prompt).Trim() == saved
         ? null
         : prompt.Trim();
     var action = CommunityRuleActions.IsSelectable(automodAction) && automodAction != rule?.AutomodAction

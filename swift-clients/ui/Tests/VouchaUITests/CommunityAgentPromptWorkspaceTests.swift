@@ -88,6 +88,19 @@ final class CommunityAgentPromptWorkspaceTests: NativeRouteSurfaceViewModelTestC
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 2)
     }
 
+    func testAnEarlierWriteFinishingLeavesALaterWritesTextMarked() {
+        let workspace = CommunityAgentPromptWorkspace(client: nil, slug: "builders")
+        let first = workspace.beginSending("First")
+        let second = workspace.beginSending("Second")
+
+        workspace.endSending(first)
+        XCTAssertNil(workspace.beginSending(nil))
+        XCTAssertEqual(workspace.sendingPrompt, "Second")
+
+        workspace.endSending(second)
+        XCTAssertNil(workspace.sendingPrompt)
+    }
+
     func testDisappearanceFencesDelayedPageAndAccountRouteIdentityChanges() async throws {
         CannedFeedURLProtocol.handlers[path] = try (page(ids: ["late"], more: false, cursor: nil), 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
