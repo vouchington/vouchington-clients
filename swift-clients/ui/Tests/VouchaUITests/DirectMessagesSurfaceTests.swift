@@ -2,6 +2,7 @@ import Foundation
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
@@ -296,6 +297,28 @@ final class DirectMessagesSurfaceTests: NativeRouteSurfaceViewModelTestCase {
 
         XCTAssertNoThrow(try sut.participantSection.inspect().find(button: "Add @Unknown recipient"))
         XCTAssertThrowsError(try sut.participantSection.inspect().find(button: "Add @opaque-user-id"))
+    }
+
+    func testRecipientsWithoutUsernamesAreToldApartByDisplayName() throws {
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/messages/conversation-1"))
+        let viewModel = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
+        viewModel.participantAddPolicy = .allMembers
+        viewModel.participantUserResults = try [
+            DirectMessagesTestJSON.decode(#"{"id":"user-2","username":null,"display_account":{"name":"Ana Lima"}}"#),
+            DirectMessagesTestJSON.decode(#"{"id":"user-3","username":null,"display_account":{"name":"Bo Chen"}}"#),
+            publicUser(id: "user-4", username: "cam")
+        ]
+        let sut = DirectMessagesSurface(viewModel: viewModel, routeMatch: route.match)
+
+        XCTAssertNoThrow(try sut.participantSection.inspect().find(button: "Ana Lima"))
+        XCTAssertNoThrow(try sut.participantSection.inspect().find(button: "Bo Chen"))
+        XCTAssertNoThrow(try sut.participantSection.inspect().find(button: "Add @cam"))
+        XCTAssertEqual(
+            viewModel.participantUserResults.map {
+                UiMessages.string(directMessageHandle($0), locale: Locale(identifier: "en_US"))
+            },
+            ["Ana Lima", "Bo Chen", "@cam"]
+        )
     }
 
     func testConversationRouteRendersThreadBranch() throws {

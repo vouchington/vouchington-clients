@@ -8,19 +8,18 @@ enum AccountNamePresentation {
         first(names) ?? CommunityModmailPresentation.name(.deleted)
     }
 
-    /// A roster entry: an account without a name is still a member; one missing from `users` is deleted.
+    /// A roster entry: an account without a name, or missing from `users`, is unknown.
     static func member(_ user: PublicUser?) -> UiVerbatimText {
-        guard let user else { return label() }
-        return first([user.username, user.displayAccount?.name, user.name])
-            ?? CommunityModmailPresentation.name(.member(profilePath: NativeUserProfileNavigationTarget.user(user)))
+        first([user?.username, user?.displayAccount?.name, user?.name]) ?? unknownMember
     }
 
     /// The same rule for route previews, which decode `users` as generic entities.
     static func member(_ user: NativeGenericEntity?) -> UiVerbatimText {
-        guard let user else { return label() }
-        return first([user.username, user.name]) ?? CommunityModmailPresentation.name(
-            .member(profilePath: "/user/\(user.username?.ifNotEmpty ?? user.id)")
-        )
+        first([user?.username, user?.name]) ?? unknownMember
+    }
+
+    private static var unknownMember: UiVerbatimText {
+        .message(.extractedCommunitiesCommunityMemberRowUnknownUser0bca6947)
     }
 
     private static func first(_ names: [String?]) -> UiVerbatimText? {

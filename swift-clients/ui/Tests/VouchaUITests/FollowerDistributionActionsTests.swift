@@ -234,6 +234,27 @@ final class FollowerDistributionActionsTests: XCTestCase {
         }
     }
 
+    func testRenderedRecipientRowsShowUsernamesBesideSharedDisplayNames() async throws {
+        let followersPath = "/api/v1/users/viewer-1/users/followers"
+        let users = ["ana-one", "ana-two"].enumerated().map { index, username in
+            #"{"id":"\#(recipientId(index + 1))","username":"\#(username)","display_account":{"name":"Ana"}}"#
+        }.joined(separator: ",")
+        CannedFeedURLProtocol.handlers[followersPath] = (
+            Data(#"{"results":[\#(users)],"page_info":{"has_next_page":false,"end_cursor":null}}"#.utf8), 200
+        )
+        let viewModel = makeViewModel()
+        viewModel.sendsToAllFollowers = false
+        let sut = sendSheet(viewModel)
+
+        try await ViewHosting.host(sut) {
+            try sut.inspect().find(ViewType.TextField.self).setInput("ana")
+            await waitUntil { viewModel.recipients.count == 2 }
+
+            XCTAssertNoThrow(try sut.inspect().find(text: "@ana-one"))
+            XCTAssertNoThrow(try sut.inspect().find(text: "@ana-two"))
+        }
+    }
+
     private func actions(target: FollowerDistributionTarget) -> some View {
         FollowerDistributionActions(client: makeClient(), currentUserId: "viewer-1", target: target)
             .environment(\.locale, Locale(identifier: "en_US"))

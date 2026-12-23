@@ -27,7 +27,14 @@ extension FollowerDistributionSendSheet {
             HStack(spacing: Spacing.sm) {
                 Avatar(imageURL: imageURL, username: displayName, size: 36)
                     .accessibilityHidden(true)
-                Text(verbatim: displayName)
+                VStack(alignment: .leading) {
+                    Text(verbatim: displayName)
+                    if let username = recipient.username?.trimmedOrNil {
+                        Text(verbatim: UiMessages.string(.userContent("@\(username)"), locale: nativeUiLocale))
+                            .font(Typography.caption)
+                            .foregroundStyle(Colors.secondaryLabel)
+                    }
+                }
             }
         }
     }

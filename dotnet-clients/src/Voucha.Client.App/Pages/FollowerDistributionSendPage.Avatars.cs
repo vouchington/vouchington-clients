@@ -46,7 +46,9 @@ internal sealed partial class FollowerDistributionSendPage
   private RecipientRow CreateRow(User user, bool isSelected)
   {
     var avatar = CreateAvatar(user);
-    var label = new Label { Text = Name(user), VerticalOptions = LayoutOptions.Center };
+    var label = new Label { Text = Name(user) };
+    var handle = new Label { FontSize = 12, AutomationId = "follower-recipient-handle" };
+    var names = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Children = { label, handle } };
     var layout = new HorizontalStackLayout { Spacing = 8 };
     CheckBox? checkbox = null;
     if (isSelected)
@@ -54,13 +56,13 @@ internal sealed partial class FollowerDistributionSendPage
       var remove = new Button { Text = T(UiMessageKey.NativeSwiftCommonRemove) };
       remove.Clicked += (_, _) => { state.ToggleSelection(user.Id); Refresh(); };
       layout.Children.Add(avatar.View);
-      layout.Children.Add(label);
+      layout.Children.Add(names);
       layout.Children.Add(remove);
     }
     else
     {
       checkbox = new CheckBox { AutomationId = $"follower-recipient-checkbox-{user.Id}" };
-      var row = new RecipientRow(user, layout, label, avatar, checkbox);
+      var row = new RecipientRow(user, layout, label, handle, avatar, checkbox);
       checkbox.CheckedChanged += (_, _) =>
       {
         if (row.IsUpdating) return;
@@ -70,16 +72,18 @@ internal sealed partial class FollowerDistributionSendPage
       };
       layout.Children.Add(checkbox);
       layout.Children.Add(avatar.View);
-      layout.Children.Add(label);
+      layout.Children.Add(names);
       return row;
     }
-    return new RecipientRow(user, layout, label, avatar, checkbox);
+    return new RecipientRow(user, layout, label, handle, avatar, checkbox);
   }
 
   private void UpdateRow(RecipientRow row, User user)
   {
     row.User = user;
     row.NameLabel.Text = Name(user);
+    row.HandleLabel.Text = UiUserHandle.FromUsername(user.Username).Value;
+    row.HandleLabel.IsVisible = row.HandleLabel.Text.Length > 0;
     UpdateAvatar(row.Avatar, user);
     if (row.CheckBox is null) return;
     row.IsUpdating = true;
@@ -144,12 +148,14 @@ internal sealed partial class FollowerDistributionSendPage
       User user,
       HorizontalStackLayout layout,
       Label nameLabel,
+      Label handleLabel,
       AvatarParts avatar,
       CheckBox? checkBox)
   {
     public User User { get; set; } = user;
     public HorizontalStackLayout Layout { get; } = layout;
     public Label NameLabel { get; } = nameLabel;
+    public Label HandleLabel { get; } = handleLabel;
     public AvatarParts Avatar { get; } = avatar;
     public CheckBox? CheckBox { get; } = checkBox;
     public bool IsUpdating { get; set; }
