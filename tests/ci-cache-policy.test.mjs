@@ -18,7 +18,7 @@ const files = [...yamlFiles('.github/workflows'), ...yamlFiles('.github/actions'
 function steps(file) {
   const lines = readFileSync(join(root, file), 'utf8')
     .split('\n')
-    .filter(line => !/^\s*#/u.test(line))
+    .map(line => (/^\s*#/u.test(line) ? '' : line))
   const found = []
   lines.forEach((line, index) => {
     const start = /^(\s*)- /u.exec(line)
@@ -40,6 +40,8 @@ const usesAction = (step, action) =>
   new RegExp(`\\buses:\\s*["']?actions/${action}@`, 'u').test(step.text)
 const where = step => `${step.file}:${step.line}`
 const condition = step => /\n\s*if:\s*(.*)/u.exec(step.text)?.[1] ?? ''
+// An || could let a non-main event through, so it never counts as main-only.
+const mainOnly = text => text.includes("github.ref == 'refs/heads/main'") && !text.includes('||')
 
 test('no workflow uses the combined cache step, which also saves on pull-request refs', () => {
   assert.deepEqual(allSteps.filter(step => usesAction(step, 'cache')).map(where), [])
@@ -53,7 +55,6 @@ test('every cache restore is a miss on failure, never a job failure', () => {
 })
 
 test('every cache save runs only from main', () => {
-  const mainOnly = text => text.includes("github.ref == 'refs/heads/main'")
   const offenders = allSteps
     .filter(step => usesAction(step, 'cache/save'))
     .filter(step => {
@@ -78,11 +79,18 @@ test('every cache save runs only from main', () => {
     const value = /\n\s*save-cache:\s*(.*)/u.exec(step.text)?.[1]
     return inputGated.includes(action) && value !== undefined ? [{ step, value }] : []
   })
-  const unsafe = callers.filter(({ value }) => !/^'?false'?$/u.test(value) && !mainOnly(value))
+  const safeValue = value => /^'?false'?$/u.test(value) || mainOnly(value)
+  const unsafe = callers.filter(({ value }) => !safeValue(value))
   assert.deepEqual(
     unsafe.map(({ step }) => where(step)),
     [],
   )
+  // A caller that omits save-cache gets the composite's default.
+  for (const action of new Set(inputGated)) {
+    const definition = readFileSync(join(root, '.github/actions', action, 'action.yml'), 'utf8')
+    const fallback = /\n {2}save-cache:\n(?: {4}.*\n)*? {4}default:\s*(.*)/u.exec(definition)?.[1]
+    assert.ok(fallback !== undefined && safeValue(fallback), `${action} save-cache default is safe`)
+  }
 })
 
 test('callers of one platform share a Swift package clones path, so they share one cache entry', () => {
@@ -94,6 +102,7 @@ test('callers of one platform share a Swift package clones path, so they share o
     assert.ok(platform && clones, `${where(step)} passes platform and clones-dir`)
     byPlatform.set(platform, [...(byPlatform.get(platform) ?? []), clones])
   }
+  assert.ok(byPlatform.size > 0, 'found no resolve-swift-packages callers')
   for (const [platform, paths] of byPlatform) {
     assert.equal(
       new Set(paths).size,
@@ -101,4 +110,13 @@ test('callers of one platform share a Swift package clones path, so they share o
       `${platform} callers use ${[...new Set(paths)].join(', ')}`,
     )
   }
+})
+
+test('every workflow cache restore has a step timeout, so a hung restore cannot hold the job', () => {
+  // Composite actions cannot set timeout-minutes on a step; their callers are tracked in #1019.
+  const offenders = allSteps
+    .filter(step => step.file.startsWith('.github/workflows/'))
+    .filter(step => usesAction(step, 'cache/restore'))
+    .filter(step => !/\n\s*timeout-minutes:\s*\d+/u.test(step.text))
+  assert.deepEqual(offenders.map(where), [])
 })
