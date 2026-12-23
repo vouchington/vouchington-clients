@@ -68,7 +68,10 @@ extension ModerationAppealCard {
     }
 
     private func actorLabel(_ actor: ModerationActorSummary) -> String {
-        actor.verifiedDisplayName ?? actor.username ?? actor.id
+        UiMessages.string(
+            AccountNamePresentation.label(actor.verifiedDisplayName, actor.username),
+            locale: nativeUiLocale
+        )
     }
 
     @ViewBuilder

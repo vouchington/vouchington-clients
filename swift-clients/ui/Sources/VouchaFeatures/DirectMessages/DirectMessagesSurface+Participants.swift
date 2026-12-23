@@ -14,7 +14,8 @@ extension DirectMessagesSurface {
                             baseURL: viewModel.client.baseURL,
                             imageBaseURL: viewModel.client.imageBaseURL
                         ).imageURL(for: participant.profileImagePlacement, width: 96),
-                        username: participant.username ?? participant.id
+                        username: participant.username
+                            ?? UiMessages.string(.nativeSwiftDirectMessagesMember, locale: nativeUiLocale)
                     )
                     .accessibilityHidden(true)
                     .accessibilityIdentifier("direct-message-participant-avatar")
@@ -114,6 +115,6 @@ func directMessageParticipantRoleLabel(_ role: String, locale: Locale) -> String
     UiMessages.string(communityMemberRoleText(role), locale: locale)
 }
 
-func directMessageHandle(_ user: PublicUser) -> String {
-    user.username.map { "@\($0)" } ?? user.id
+func directMessageHandle(_ user: PublicUser) -> UiVerbatimText {
+    user.username.map { UiVerbatimText.userContent("@\($0)") } ?? .message(.nativeSwiftCommunitiesUnknownRecipient)
 }

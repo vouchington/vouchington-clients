@@ -91,7 +91,7 @@ public sealed class CommunityApiModelCoverageTests
     var memberRow = CommunityMemberRow.FromMember(member, null);
     var postRow = CommunityPostRow.FromPost(post, null);
 
-    Assert.Equal("user-1", memberRow.DisplayName);
+    Assert.Equal("Deleted user", memberRow.DisplayName);
     Assert.Equal("member", memberRow.ProtocolRole);
     Assert.Equal(UiMessageKey.NativeSwiftPresentationValuesMember, memberRow.RoleText.Key);
     Assert.Equal("Member", memberRow.Role);

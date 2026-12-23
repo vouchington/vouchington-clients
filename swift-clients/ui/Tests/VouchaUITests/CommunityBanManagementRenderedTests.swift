@@ -59,7 +59,10 @@ final class CommunityBanManagementRenderedTests: NativeRouteSurfaceViewModelTest
         try await ViewHosting.host(view) {
             try tap(view, title(.nativeSwiftCommunitiesBans))
             await wait("history loads") { !model.banHistory.isEmpty && !model.isLoadingBans }
-            XCTAssertNoThrow(try view.inspect().find(text: userId))
+            XCTAssertNoThrow(try view.inspect().find(text: "testuser"))
+            XCTAssertThrowsError(try view.inspect().find(text: userId))
+            try tap(view, "testuser")
+            XCTAssertEqual(model.banLookupUserId, userId)
             try tap(view, title(.nativeSwiftCommonLoadMore))
             await wait("next page loaded") {
                 self.afterCursorRequests(path: self.base) == 1 && !model.isLoadingBans
@@ -73,7 +76,7 @@ final class CommunityBanManagementRenderedTests: NativeRouteSurfaceViewModelTest
             try tap(view, title(.nativeSwiftCommunityActionsLiftBan))
             await wait("ban lifted") { model.banHistory.isEmpty && model.banDetail == nil }
             XCTAssertThrowsError(try view.inspect().find(text: "Repeated spam"))
-            XCTAssertThrowsError(try view.inspect().find(text: userId))
+            XCTAssertThrowsError(try view.inspect().find(text: "testuser"))
         }
     }
 
@@ -86,7 +89,7 @@ final class CommunityBanManagementRenderedTests: NativeRouteSurfaceViewModelTest
             XCTAssertNoThrow(try view.inspect().find(ViewType.TextField.self))
             await model.loadActiveBans(userId: userId)
             await wait("active bans load") { !model.activeBans.isEmpty }
-            XCTAssertNoThrow(try view.inspect().find(text: userId))
+            XCTAssertNoThrow(try view.inspect().find(text: "testuser"))
             try tap(view, title(.nativeSwiftCommonLoadMore))
             await wait("next active page requested") {
                 self.afterCursorRequests(path: self.base + "/users/" + self.userId) == 1 && !model.isLoadingBans
@@ -102,6 +105,16 @@ final class CommunityBanManagementRenderedTests: NativeRouteSurfaceViewModelTest
                 $0.url.path == self.base + "/users/" + self.userId && $0.method != "GET"
             })
         }
+    }
+
+    func testLiftAllConfirmationTellsApartAccountsWithTheSameName() throws {
+        let other = "00000000-0000-7000-8000-000000000905"
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
+        let labels = [userId, other].map {
+            UiMessages.string(model.liftAllAccountLabel($0), locale: locale)
+        }
+        let name = UiMessages.string(model.banUserLabel(userId), locale: locale)
+        XCTAssertEqual(labels, ["\(name) · \(userId)", "\(name) · \(other)"])
     }
 
     func testFailuresRenderLocalizedErrors() async throws {

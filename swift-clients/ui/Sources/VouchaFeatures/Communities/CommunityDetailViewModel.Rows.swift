@@ -114,7 +114,7 @@ extension CommunityDetailViewModel {
                         for: response.users[member.userId]?.profileImagePlacement,
                         width: 96
                     ),
-                    title: .verbatim(response.users[member.userId]?.username ?? member.userId),
+                    title: AccountNamePresentation.member(response.users[member.userId]),
                     detail: .message(member.role.titleKey)
                 )
             )

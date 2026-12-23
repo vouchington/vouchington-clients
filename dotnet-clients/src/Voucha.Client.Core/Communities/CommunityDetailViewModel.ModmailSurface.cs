@@ -110,21 +110,7 @@ public sealed partial class CommunityDetailViewModel
           Moderation = response.Results
               .Select(reference => reference.Id)
               .Where(id => id is not null && response.ModeratorActions.ContainsKey(id))
-              .Select(id =>
-              {
-                var action = response.ModeratorActions[id!];
-                var actor = action.ActorUserId is not null && response.Users is not null && response.Users.TryGetValue(action.ActorUserId, out var user)
-                    ? UiText.Verbatim(user.Username ?? user.Name ?? action.ActorUserId)
-                    : action.ActorUserId is { } actorId
-                        ? UiText.Verbatim(actorId)
-                        : UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModeratorAction);
-                var target = action.TargetUserId ?? action.PostId ?? action.ReportId ?? action.CommunityApplicationId ?? action.Id;
-                return Summary(
-                    action.Id,
-                    UiText.Verbatim(action.ActionType),
-                    actor,
-                    UiText.Verbatim(target));
-              })
+              .Select(id => ModlogSummary(response.ModeratorActions[id!], response.Users))
               .ToArray();
           return true;
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import VouchaLocalization
 import VouchaModels
 
 /// A single-row representation of a public user: avatar, username, and bio snippet.
@@ -6,8 +7,12 @@ public struct UserRow: View {
     public let user: PublicUser
     public let avatarURL: String?
 
+    @Environment(\.locale)
+    private var nativeUiLocale
+
     private var displayName: String {
-        user.displayAccount?.name ?? user.verifiedDisplayName ?? user.username ?? user.id
+        user.displayAccount?.name ?? user.verifiedDisplayName ?? user.username
+            ?? UiMessages.string(.sharedUserDeletedUser, locale: nativeUiLocale)
     }
 
     public init(user: PublicUser, avatarURL: String?) {

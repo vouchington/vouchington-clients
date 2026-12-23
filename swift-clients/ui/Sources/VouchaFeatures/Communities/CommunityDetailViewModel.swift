@@ -69,6 +69,8 @@ final class CommunityDetailViewModel {
     var automodSimulation: CommunityAutomodSimulation?
     var banHistory: [CommunityBan] = []
     var activeBans: [CommunityBan] = []
+    var banUsers: [String: PublicUser] = [:]
+    var banLookupUserId = ""
     var banHistoryCursor: String?
     var activeBansCursor: String?
     var banDetail: CommunityBan?

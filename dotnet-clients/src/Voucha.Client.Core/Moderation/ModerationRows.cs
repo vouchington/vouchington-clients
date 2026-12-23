@@ -7,9 +7,13 @@ public sealed record ModerationRow(
     UiText TitleText,
     UiText DetailText,
     IUiLocalization Localization,
-    string Icon = "shield-alert")
+    string Icon = "shield-alert",
+    UiText? DetailLead = null)
 {
   public string Title => Localization.Resolve(TitleText);
 
-  public string Detail => Localization.Resolve(DetailText);
+  // Each part is resolved on read, so both follow the current locale.
+  public string Detail => DetailLead is { } lead
+      ? $"{Localization.Resolve(lead)} · {Localization.Resolve(DetailText)}"
+      : Localization.Resolve(DetailText);
 }

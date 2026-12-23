@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Profiles;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Api;
@@ -332,6 +333,30 @@ public sealed partial class ProfileViewModelSafetyTests
         TestContext.Current.CancellationToken);
 
     Assert.Equal("00000000-0000-7000-8000-000000000301", Assert.Single(viewModel.FriendItems).ProfileImagePlacement?.PlacementId);
+  }
+
+  [Fact]
+  public async Task NamelessFriendsAreNamedInTheProfileLocale()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("es"));
+    var service = new RecordingProfileCollectionsService { FriendOverride = new User("friend-1", null) };
+    var viewModel = NewViewModel(
+        new User("user-2", "bob", "Hello"),
+        localization: new UiLocalization(controller),
+        localeController: controller);
+    viewModel.ConfigureProfileCollectionsService(service);
+
+    await viewModel.LoadPublicScopeAsync(
+        "bob",
+        new NativeUserProfileScope(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing),
+        TestContext.Current.CancellationToken);
+    var shown = viewModel.FriendItems;
+    Assert.Equal("Usuario eliminado", Assert.Single(shown).PrimaryLabel);
+
+    controller.ApplySavedLocale("fr");
+
+    Assert.Equal("Utilisateur supprimé", Assert.Single(viewModel.FriendItems).PrimaryLabel);
+    Assert.NotSame(shown, viewModel.FriendItems);
   }
 
   [Fact]

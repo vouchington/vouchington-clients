@@ -81,7 +81,7 @@ final class DirectMessagesParticipantAvatarTests: NativeRouteSurfaceViewModelTes
             [owner, deleted],
             currentUserId: ownerId,
             handle: "Member",
-            initials: "00",
+            initials: "ME",
             role: "Member",
             showsRemove: true
         )
@@ -91,7 +91,7 @@ final class DirectMessagesParticipantAvatarTests: NativeRouteSurfaceViewModelTes
             [owner, anonymous],
             currentUserId: ownerId,
             handle: "Member",
-            initials: "00",
+            initials: "ME",
             role: "Member",
             showsRemove: false
         )

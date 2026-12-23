@@ -32,7 +32,7 @@ public abstract partial class CommunitySectionPage
       {
         CommunityDetailSurfaceSection.Members => viewModel.Members.Select(member => Row(
             member.Id,
-            UiText.UserContent(member.DisplayName),
+            member.NameText,
             UiText.ProtocolValue(member.Role),
             Date(member.CreatedAt),
             profileImagePlacement: member.ProfileImagePlacement)).ToArray(),

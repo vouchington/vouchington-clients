@@ -60,7 +60,7 @@ public sealed partial class CommunityDetailViewModel
   private void ApplyBanPage(CommunityBansResponse response, bool append)
   {
     var rows = response.Results.Where(item => item.Id is not null && response.CommunityBans.ContainsKey(item.Id))
-        .Select(item => CommunityBanRow.FromBan(response.CommunityBans[item.Id!]));
+        .Select(item => CommunityBanRow.FromBan(response.CommunityBans[item.Id!], response.Users, localization));
     BanRows = append ? AppendUnique(BanRows, rows, row => row.Id) : rows.ToArray();
     Moderation = BanRows.Select(BanSummary).ToArray();
     OnPropertyChanged(nameof(BanRows));
