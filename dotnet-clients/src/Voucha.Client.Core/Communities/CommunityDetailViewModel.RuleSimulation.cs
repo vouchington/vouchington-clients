@@ -23,6 +23,9 @@ public sealed partial class CommunityDetailViewModel
 
   public bool IsSimulatingRule => simulationRun is not null;
 
+  /// <summary>The community and account that typed options belong to.</summary>
+  public string SimulationScope => $"{communityIdOrSlug}\n{sessionStore?.Current.Identity?.Id}";
+
   public void ChooseSimulationRule(string? ruleId)
   {
     var chosen = ruleId?.Trim() ?? string.Empty;

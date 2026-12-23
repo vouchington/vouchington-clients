@@ -27,6 +27,7 @@ public sealed class CommunityRuleSimulationView : VerticalStackLayout
       UiMessageKey.NativeSwiftCommunityActionsSimulate);
   private readonly VerticalStackLayout results = new() { Spacing = 3 };
   private string? ruleId;
+  private string scope;
 
   public CommunityRuleSimulationView(
       CommunityDetailViewModel viewModel,
@@ -35,6 +36,7 @@ public sealed class CommunityRuleSimulationView : VerticalStackLayout
     ArgumentNullException.ThrowIfNull(viewModel);
     ArgumentNullException.ThrowIfNull(invoke);
     this.viewModel = viewModel;
+    scope = viewModel.SimulationScope;
     Spacing = 6;
     foreach (var window in CommunityDetailViewModel.SimulationWindowHours)
     {
@@ -62,6 +64,7 @@ public sealed class CommunityRuleSimulationView : VerticalStackLayout
         text.Text, CommunityDetailViewModel.SimulationWindowHours[hours.SelectedIndex], Limit, ct)).ConfigureAwait(true);
     viewModel.PropertyChanged += (_, args) =>
     {
+      FollowScope();
       if (args.PropertyName == nameof(CommunityDetailViewModel.RuleSimulation)) ShowResult();
       if (args.PropertyName == nameof(CommunityDetailViewModel.IsSimulatingRule)) Enable();
     };
@@ -81,6 +84,14 @@ public sealed class CommunityRuleSimulationView : VerticalStackLayout
     text.Text = string.Empty;
     viewModel.ChooseSimulationRule(id);
     Enable();
+  }
+
+  // The page is reused, so text typed in one community or account is not offered to the next.
+  private void FollowScope()
+  {
+    if (viewModel.SimulationScope == scope) return;
+    scope = viewModel.SimulationScope;
+    text.Text = string.Empty;
   }
 
   private void Enable() => run.IsEnabled = viewModel.CanSimulateRule(text.Text, Limit);

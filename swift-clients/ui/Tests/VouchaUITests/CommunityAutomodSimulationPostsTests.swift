@@ -51,13 +51,16 @@ extension CommunityDetailActionTests {
         viewModel.chooseSimulationRule("prompt-2")
         XCTAssertNil(viewModel.automodSimulation)
 
-        for status in [200, 500] {
+        for (status, choosesAgain) in [(200, false), (500, false), (200, true), (500, true)] {
             CannedFeedURLProtocol.queuedHandlers[simulatePath] = [(answer, status, 0.05)]
             let run = Task { await viewModel.simulateCommunityAutomod(promptId: "prompt-1") }
             while viewModel.state != .loading {
                 await Task.yield()
             }
             viewModel.chooseSimulationRule("prompt-2")
+            if choosesAgain {
+                viewModel.chooseSimulationRule("prompt-1")
+            }
             await run.value
 
             XCTAssertNil(viewModel.automodSimulation)

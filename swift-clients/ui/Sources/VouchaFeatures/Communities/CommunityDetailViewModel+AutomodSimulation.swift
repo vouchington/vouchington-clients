@@ -8,6 +8,7 @@ extension CommunityDetailViewModel {
         let promptId = promptId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard promptId != simulationRuleId else { return }
         simulationRuleId = promptId
+        simulationGeneration += 1
         automodSimulation = nil
     }
 
@@ -20,6 +21,9 @@ extension CommunityDetailViewModel {
         let promptId = promptId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !promptId.isEmpty, let client, canMutateCommunityAgentPrompt else { return }
         simulationRuleId = promptId
+        simulationGeneration += 1
+        // Choosing another rule and then this one again must not revive this run.
+        let generation = simulationGeneration
         automodSimulation = nil
         statusMessage = nil
         state = .loading
@@ -35,13 +39,13 @@ extension CommunityDetailViewModel {
                     )
                 )
             )
-            if simulationRuleId == promptId {
+            if generation == simulationGeneration {
                 automodSimulation = result
                 statusMessage = UiMessage(.nativeSwiftCommunityStatusSimulatedAutomod)
             }
             state = .loaded
         } catch {
-            state = simulationRuleId == promptId
+            state = generation == simulationGeneration
                 ? .error(UiMessage(.nativeSwiftCommunityStatusActionFailed))
                 : .loaded
         }

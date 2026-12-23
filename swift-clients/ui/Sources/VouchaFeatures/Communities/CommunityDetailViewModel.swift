@@ -70,6 +70,8 @@ final class CommunityDetailViewModel {
     /// The rule a simulation belongs to; a result for any other rule is dropped.
     @ObservationIgnored
     var simulationRuleId = ""
+    @ObservationIgnored
+    var simulationGeneration = 0
     var banHistory: [CommunityBan] = []
     var activeBans: [CommunityBan] = []
     var banUsers: [String: PublicUser] = [:]

@@ -97,7 +97,30 @@ public sealed class CommunityRuleSimulationPageTests
     Assert.DoesNotContain(NoMatches, Texts(page));
   }
 
-  private static async Task<(SimulationHandler, CommunityDetailViewModel, CommunityAgentPromptsPage)> MountAsync()
+  [Fact]
+  public async Task TypedTextStaysForItsAccountAndCommunityOnly()
+  {
+    var session = new Session();
+    var (_, model, page) = await MountAsync(session);
+    using var owned = model;
+    Find<Entry>(page, "community-agent-prompt-id").Text = "prompt-1";
+    var text = Find<Editor>(page, "community-rule-simulation-text");
+
+    text.Text = "Draft";
+    session.SignIn("moderator-1");
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, TestContext.Current.CancellationToken);
+    Assert.Equal("Draft", text.Text);
+
+    session.SignIn("moderator-2");
+    Assert.Equal(string.Empty, text.Text);
+
+    text.Text = "Second draft";
+    await model.LoadSurfaceAsync("community-2", CommunityDetailSurfaceSection.AgentPrompts, TestContext.Current.CancellationToken);
+    Assert.Equal(string.Empty, text.Text);
+  }
+
+  private static async Task<(SimulationHandler, CommunityDetailViewModel, CommunityAgentPromptsPage)> MountAsync(
+      Session? signedIn = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateTimerDispatcherProvider(ImmediateTimerStart.StopAfterTick));
     UiCopy.UseLocalization(UiLocalization.English);
@@ -108,7 +131,7 @@ public sealed class CommunityRuleSimulationPageTests
     var service = DispatchProxy.Create<ICommunitiesService, SimulationProxy>();
     ((SimulationProxy)service).Api = new ApiCommunitiesService(
         new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }));
-    var session = new Session();
+    var session = signedIn ?? new Session();
     var model = new CommunityDetailViewModel(service, session);
     var page = new CommunityAgentPromptsPage(model, session);
     await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, TestContext.Current.CancellationToken);
@@ -171,8 +194,13 @@ public sealed class CommunityRuleSimulationPageTests
 
   private sealed class Session : ISessionStore
   {
-    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
-    public SessionSnapshot Current { get; } = new(new User("moderator-1", "moderator", Roles: ["moderator"]));
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+    public SessionSnapshot Current { get; private set; } = new(new User("moderator-1", "moderator", Roles: ["moderator"]));
+    public void SignIn(string id)
+    {
+      Current = new(new User(id, "moderator", Roles: ["moderator"]));
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
+    }
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
