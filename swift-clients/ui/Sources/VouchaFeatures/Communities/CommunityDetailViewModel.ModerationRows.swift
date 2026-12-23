@@ -21,6 +21,11 @@ extension CommunityDetailViewModel {
         let reports = try await pendingReports
         let stats = try await moderatorStats
         guard isCurrentCommunityLoad(revision, tab: tab) else { throw CancellationError() }
+        pendingReportPagination.reset(items: reports.reports)
+        pendingReportPagination.restoreContinuation(
+            endCursor: reports.pageInfo.endCursor,
+            hasMore: reports.pageInfo.hasNextPage
+        )
         return moderatorStatRows(stats, client: client) + [
             pendingPostsRow(count: posts.results.count),
             .init(
