@@ -36,6 +36,34 @@ extension PodcastPlaybackControllerTests {
         XCTAssertTrue(playbackWrites(path: path).isEmpty)
     }
 
+    func testAPositionChosenAfterACancelledStartWinsOverTheSavedOne() async throws {
+        let sessionManager = try await makeSignedInSessionManager()
+        let path = "/api/v1/podcast-episodes/item-1/playback-position"
+        CannedFeedURLProtocol.handlers[path] = (
+            Data(#"{"playback_position":{"position_seconds":42.5,"completed_at":null}}"#.utf8),
+            200
+        )
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let lookup = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
+        let controller = PodcastPlaybackController(client: makeClient(), sessionManager: sessionManager)
+        let item = makeAudioItem()
+        let start = Task { @MainActor in await controller.togglePlayback(for: item) }
+        addTeardownBlock { @MainActor in
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await start.value
+        }
+        _ = try await lookup.wait()
+
+        controller.pauseForEmbeddedPlayback()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await start.value
+        controller.seek(to: 120)
+        await controller.togglePlayback(for: item)
+
+        XCTAssertTrue(controller.isPlaying)
+        XCTAssertEqual(controller.currentTimeSeconds, 120, accuracy: 0.01)
+    }
+
     func testEmbeddedPlaybackCancelsAStartStillSavingThePreviousEpisode() async throws {
         let sessionManager = try await makeSignedInSessionManager()
         let controller = PodcastPlaybackController(client: makeClient(), sessionManager: sessionManager)
@@ -50,8 +78,13 @@ extension PodcastPlaybackControllerTests {
             await start.value
         }
         _ = try await write.wait()
+        let chapters = CannedFeedURLProtocol.requestBarrier(
+            path: "/api/v1/podcast-episodes/item-1/chapters",
+            method: "GET"
+        )
 
         controller.pauseForEmbeddedPlayback()
+        _ = try await chapters.wait()
         CannedFeedURLProtocol.releaseResponse(path: path)
         await start.value
 

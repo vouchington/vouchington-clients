@@ -63,6 +63,8 @@ public final class PodcastPlaybackController {
     var currentItemStartedPlayback = false
     /// Set when a hand-off cancels a start before the saved position was applied.
     var currentItemNeedsStart = false
+    /// A position chosen while the start was still cancelled; it wins over the saved one.
+    var positionChosenBeforeStart: Double?
 
     public let availablePlaybackRates: [Double] = [0.75, 1, 1.25, 1.5, 2]
 
@@ -162,6 +164,9 @@ public final class PodcastPlaybackController {
             currentItemNeedsStart = true
         } else if isPlaying {
             pause()
+        } else if let currentItem, chapters.isEmpty, chapterLoadTask == nil {
+            // A cancelled switch already dropped the chapters of the episode that stays.
+            startChapterLoad(for: currentItem)
         }
     }
 
@@ -170,6 +175,9 @@ public final class PodcastPlaybackController {
         let clamped = max(0, seconds)
         currentTimeSeconds = clamped
         player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
+        if currentItemNeedsStart {
+            positionChosenBeforeStart = clamped
+        }
         guard currentItemStartedPlayback else { return }
         persistProgressInOperation(for: item, completed: false, positionSeconds: clamped)
     }

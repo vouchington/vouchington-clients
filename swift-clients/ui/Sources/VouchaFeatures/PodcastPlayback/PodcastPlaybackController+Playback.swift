@@ -5,7 +5,7 @@ import VouchaModels
 
 @MainActor
 extension PodcastPlaybackController {
-    func start(_ item: RssFeedItem) async {
+    func start(_ item: RssFeedItem, at chosenSeconds: Double? = nil) async {
         let startToken = advancePlaybackStartToken()
         guard let url = directPlayableURL(for: item) else { return }
         cancelChapterLoad()
@@ -33,12 +33,17 @@ extension PodcastPlaybackController {
         isPlaying = false
         currentItemStartedPlayback = false
         currentItemNeedsStart = false
+        positionChosenBeforeStart = nil
         cancelProgressTask()
 
         player.pause()
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
 
-        let resumeSeconds = await resumeSecondsIfNeeded(for: item)
+        let resumeSeconds = if let chosenSeconds {
+            chosenSeconds
+        } else {
+            await resumeSecondsIfNeeded(for: item)
+        }
         guard startToken == playbackStartToken else { return }
         guard currentItem?.id == item.id else { return }
         if resumeSeconds > 0 {
@@ -60,7 +65,7 @@ extension PodcastPlaybackController {
         guard let item = currentItem else { return }
         guard !isLoading else { return }
         if currentItemNeedsStart {
-            await start(item)
+            await start(item, at: positionChosenBeforeStart)
             return
         }
         if durationSeconds > 0, currentTimeSeconds >= durationSeconds {
