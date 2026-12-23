@@ -79,11 +79,17 @@ extension CommunityDetailViewModel {
     }
 
     @discardableResult
-    func perform(_ endpoint: Endpoint, success: UiMessage, limit: CommunityLimit? = nil) async -> Bool {
+    func perform(
+        _ endpoint: Endpoint,
+        success: UiMessage,
+        limit: CommunityLimit? = nil,
+        onCommit: () -> Void = {}
+    ) async -> Bool {
         guard let client else { return false }
         state = .loading
         do {
             let _: EmptyResponse = try await client.send(endpoint)
+            onCommit()
             statusMessage = success
             await load()
             return true

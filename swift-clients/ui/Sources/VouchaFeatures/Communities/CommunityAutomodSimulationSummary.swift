@@ -34,6 +34,7 @@ struct CommunityAutomodSimulationSummary: View {
                     locale: locale
                 ))
             }
+            CommunityAutomodSimulationPosts(posts: result.results.filter(\.flagged))
         }
         .font(Typography.caption)
     }

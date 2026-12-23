@@ -40,8 +40,10 @@ public abstract partial class CommunitySectionPage
     newRuleAction.Show(CommunityRuleActions.RecordOnly);
     var ruleAction = new CommunityRuleActionView("community-agent-prompt-action");
     var ruleText = new CommunityRuleTextView("community-agent-prompt-text");
+    var simulation = new CommunityRuleSimulationView(viewModel, InvokeAndRenderAsync);
     void ShowRule()
     {
+      simulation.ShowRule(promptId.Text);
       var rule = viewModel.AgentPrompts.FirstOrDefault(item => item.Id == promptId.Text);
       ruleAction.ShowRule(promptId.Text, rule?.AutomodAction);
       ruleText.ShowRule(promptId.Text, rule is { CanEditText: true } ? rule.Prompt : null);
@@ -76,6 +78,7 @@ public abstract partial class CommunitySectionPage
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesTest).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(async ct => { await viewModel.TestAgentPromptAsync(promptId.Text ?? string.Empty, prompt.Text ?? string.Empty, cancellationToken: ct).ConfigureAwait(true); }).ConfigureAwait(true)),
           },
         },
+        simulation,
       },
     };
   }

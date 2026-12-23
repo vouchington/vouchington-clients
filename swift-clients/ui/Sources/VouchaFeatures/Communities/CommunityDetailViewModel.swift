@@ -20,6 +20,8 @@ final class CommunityDetailViewModel {
             moderationTransparencyContinuationToken += 1
             moderationTransparencyIsLoadingOlder = false
             discardModerationResults()
+            // The simulation controls are rebuilt with empty fields, so their result goes too.
+            discardAutomodSimulation()
             modmailThreadPagination.reset(items: modmailThreadPagination.items)
             isLoadingMoreModmail = false
             modmailPaginationError = nil
@@ -67,6 +69,11 @@ final class CommunityDetailViewModel {
     }
 
     var automodSimulation: CommunityAutomodSimulation?
+    /// The rule a simulation belongs to; a result for any other rule is dropped.
+    @ObservationIgnored
+    var simulationRuleId = ""
+    @ObservationIgnored
+    var simulationGeneration = 0
     var banHistory: [CommunityBan] = []
     var activeBans: [CommunityBan] = []
     var banUsers: [String: PublicUser] = [:]
