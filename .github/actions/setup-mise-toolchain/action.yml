@@ -274,8 +274,7 @@ runs:
         [[ "$pin" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
         (
           cd "$RUNNER_TEMP"
-          MISE_TOOL="$MISE_TOOL@$pin"
-          mise install "$MISE_TOOL"
+          bash "$GITHUB_ACTION_PATH/install-pinned-tool.sh" "$MISE_TOOL" "$pin"
         )
         unset GITHUB_TOKEN
         cd "$client_root"
