@@ -25,6 +25,8 @@ public struct HouseholdMembership: Codable, Identifiable, Hashable, Sendable {
     public let individual: HouseholdIndividual
     public let relationship: String?
     public let updatedAt: Date
+    /// `nil` when financial access does not apply to the membership.
+    public let financialAccessGranted: Bool?
 
     public init(
         id: String,
@@ -38,6 +40,7 @@ public struct HouseholdMembership: Codable, Identifiable, Hashable, Sendable {
         self.individual = individual
         self.relationship = relationship
         self.updatedAt = updatedAt
+        financialAccessGranted = nil
     }
 }
 

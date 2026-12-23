@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Auth;
@@ -36,7 +37,11 @@ public partial class App : Application
         Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(config, 96);
         Resources["PostPlacementImageSource960"] = new PlacementImageSourceConverter(config, 960);
         RefreshLocalizedResources();
+        PageAppearing += (_, page) => StaffMfaBannerHost.Attach(page, sessionStore, OpenNativePathAsync);
     }
+
+    private static Task OpenNativePathAsync(string targetPath) =>
+        Shell.Current is AppShell appShell ? appShell.OpenNativePathAsync(targetPath) : Task.CompletedTask;
 
     protected override Window CreateWindow(IActivationState? activationState)
     {

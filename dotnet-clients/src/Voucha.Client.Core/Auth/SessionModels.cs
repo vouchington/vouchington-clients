@@ -6,6 +6,8 @@ namespace Voucha.Client.Core.Auth;
 public sealed record SessionSnapshot(User? Identity)
 {
   public bool IsAuthenticated => Identity is not null;
+  /// <summary>The account holds a site staff role this session cannot use without a second factor.</summary>
+  public bool IsStaffMfaRequired => Identity?.StaffMfaRequired == true;
   internal long NativeSessionEpoch { get; init; }
   internal (string? AccountId, long Epoch) MemberBinding => (Identity?.Id, NativeSessionEpoch);
 

@@ -26,7 +26,8 @@ public sealed record HouseholdMembership(
     [property: JsonPropertyName("household_id")] string HouseholdId,
     [property: JsonPropertyName("individual")] HouseholdIndividual Individual,
     [property: JsonPropertyName("relationship")] string? Relationship,
-    [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt);
+    [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt,
+    [property: JsonPropertyName("financial_access_granted")] bool? FinancialAccessGranted = null);
 
 public sealed record HouseholdsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<Household> Results,

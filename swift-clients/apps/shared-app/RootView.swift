@@ -89,7 +89,7 @@ public struct RootView: View {
     #endif
 
     public var body: some View {
-        appBody
+        shell
             .mutationChallengeSheet(
                 broker: viewModelFactory.mutationChallengeBroker,
                 siteKey: viewModelFactory.config.requiredTurnstileSiteKey,
@@ -138,6 +138,14 @@ public struct RootView: View {
                 }
             }
         #endif
+    }
+
+    /// Every screen of the shell sits below the staff two-factor banner.
+    private var shell: some View {
+        VStack(spacing: 0) {
+            StaffMfaBanner(sessionManager: viewModelFactory.sessionManager) { routeNativeTargetPath($0) }
+            appBody
+        }
     }
 
     /// Embedded videos play in their own player, so the podcast pauses (and saves its
