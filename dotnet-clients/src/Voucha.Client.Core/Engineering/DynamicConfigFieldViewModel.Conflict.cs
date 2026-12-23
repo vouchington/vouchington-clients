@@ -9,8 +9,12 @@ public sealed partial class DynamicConfigFieldViewModel
 
   public bool HasConflict => conflict is not null;
 
-  /// <summary>The stored value shown beside a refused draft.</summary>
-  public string? ConflictValueText => conflict is { } refused ? Shown(refused.Current) : null;
+  /// <summary>The line naming the stored value beside a refused draft.</summary>
+  public string? ConflictValueText => conflict is { } refused
+      ? localization.Resolve(UiText.Localized(
+          UiMessageKey.ExtractedDynamicConfigFieldRowStoredValue,
+          ("value", Shown(refused.Current))))
+      : null;
 
   internal DynamicConfigValue? RequestedValue => conflict?.Requested;
 
@@ -45,11 +49,11 @@ public sealed partial class DynamicConfigFieldViewModel
     OnPropertyChanged(nameof(BooleanValue));
   }
 
-  private string Shown(DynamicConfigValue value) => value is DynamicConfigBooleanValue boolean
-      ? localization.Resolve(UiText.Localized(boolean.Value
+  internal UiText Shown(DynamicConfigValue value) => value is DynamicConfigBooleanValue boolean
+      ? UiText.Localized(boolean.Value
           ? UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsEnabled
-          : UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsDisabled))
-      : Format(value, Culture);
+          : UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsDisabled)
+      : UiText.ExternalContent(Format(value, Culture));
 
   private sealed record FieldConflict(DynamicConfigValue Requested, DynamicConfigValue Current);
 }

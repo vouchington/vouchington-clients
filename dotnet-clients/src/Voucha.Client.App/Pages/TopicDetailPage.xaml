@@ -66,8 +66,30 @@
                 LoadNextPageRequested="OnLoadMoreSourceCrawlsClicked"
                 PaginationId="source-crawls" />
             <VerticalStackLayout AutomationId="topic-followers" IsVisible="{Binding Followers.IsVisible}" Spacing="8">
-                <HorizontalStackLayout Spacing="8">
-                    <Label Text="{DynamicResource extracted.topics.topicFollowContext.fromPeopleYouFollow_b18bce42}" Style="{StaticResource Eyebrow}" />
+                <Label Text="{DynamicResource extracted.topics.topicFollowContext.fromPeopleYouFollow_b18bce42}" Style="{StaticResource Eyebrow}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Followers.VoteGroups}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="topics:TopicFollowVoteGroup">
+                            <VerticalStackLayout AutomationId="topic-vote-group" Spacing="8">
+                                <HorizontalStackLayout Spacing="8">
+                                    <Label Text="{Binding Title}" />
+                                    <Label Text="{Binding CountLabel}" Style="{StaticResource Metadata}" />
+                                </HorizontalStackLayout>
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Users}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="topics:TopicFollowerRow">
+                                            <Button Text="{Binding DisplayName}" CommandParameter="{Binding TargetPath}" Clicked="OnTopicFollowerClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                                <Label Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" Style="{StaticResource Metadata}" />
+                                <Label Text="{Binding OverflowLabel}" IsVisible="{Binding HasOverflow}" Style="{StaticResource Metadata}" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <HorizontalStackLayout IsVisible="{Binding Followers.HasPage}" Spacing="8">
+                    <Label AutomationId="topic-followers-heading" Text="{DynamicResource extracted.topics.topicFollowContext.followThisTopic_5b12931d}" />
                     <Label AutomationId="topic-followers-count" Text="{Binding Followers.CountLabel}" IsVisible="{Binding Followers.HasCount}" Style="{StaticResource Metadata}" />
                 </HorizontalStackLayout>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Followers.Users}">
@@ -78,6 +100,8 @@
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
                 <Label AutomationId="topic-followers-no-matches" Text="{DynamicResource extracted.topics.topicFollowerSection.noMatchesYet}" IsVisible="{Binding Followers.HasNoMatchesYet}" Style="{StaticResource Metadata}" />
+                <Label AutomationId="topic-followers-none" Text="{DynamicResource extracted.topics.topicFollowContext.noFollowedUsersFollowThisTopic_25a8aed7}" IsVisible="{Binding Followers.HasNoFollowers}" Style="{StaticResource Metadata}" />
+                <Label AutomationId="topic-followers-overflow" Text="{Binding Followers.FollowerOverflowLabel}" IsVisible="{Binding Followers.HasFollowerOverflow}" Style="{StaticResource Metadata}" />
                 <Label AutomationId="topic-followers-error" Text="{DynamicResource extracted.topics.topicFollowerSection.loadFailed}" IsVisible="{Binding Followers.HasFailed}" TextColor="#991B1B" Style="{StaticResource Metadata}" />
                 <Button AutomationId="topic-followers-action" Text="{Binding Followers.ActionLabel}" IsVisible="{Binding Followers.HasAction}" IsEnabled="{Binding Followers.CanRunAction}" Clicked="OnContinueTopicFollowersClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
             </VerticalStackLayout>

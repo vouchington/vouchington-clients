@@ -126,7 +126,7 @@ public sealed partial class CommunityDetailViewModel
       Summary(row.Id, row.ApplicantText, UiText.Verbatim(row.Status), Verbatim(row.Message));
 
   private CommunitySummaryRow InviteSummary(CommunityInviteRow row) =>
-      Summary(row.Id, row.RecipientText, UiText.Verbatim(row.Status), null) with { TitleLinkPath = row.ProfilePath };
+      Summary(row.Id, row.RecipientText, row.StatusText, null) with { TitleLinkPath = row.ProfilePath };
 
   private CommunitySummaryRow BanSummary(CommunityBanRow row) =>
       Summary(row.Id, row.UserText, UiText.Verbatim(row.Status), Verbatim(row.Reason));

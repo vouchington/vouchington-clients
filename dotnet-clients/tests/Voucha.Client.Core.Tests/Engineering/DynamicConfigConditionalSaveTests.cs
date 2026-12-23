@@ -12,6 +12,7 @@ namespace Voucha.Client.Core.Tests.Engineering;
 public sealed class DynamicConfigConditionalSaveTests
 {
   private const string UpdateFailed = "Failed to update dynamic config: ";
+  private const string HistoryMissing = "The setting changed, but its history entry is missing.";
 
   [Fact]
   public async Task ConflictKeepsTheDraftAndRetriesOnlyWhenAskedAgainstTheShownValue()
@@ -26,8 +27,8 @@ public sealed class DynamicConfigConditionalSaveTests
     AssertPatch("""{"config":{"fediverse":false},"expected":{"fediverse":true}}""", Assert.Single(harness.Server.Patches));
     Assert.False(field.BooleanValue);
     Assert.True(field.HasConflict);
-    Assert.Equal("Disabled", field.ConflictValueText);
-    Assert.Equal(UpdateFailed + "Dynamic config changed during editing", harness.ViewModel.ErrorMessage);
+    Assert.Equal("Stored value: Disabled", field.ConflictValueText);
+    Assert.Equal(Conflict("Disabled"), harness.ViewModel.ErrorMessage);
 
     harness.Server.Reply(HttpStatusCode.OK, Fixture("no-op"));
     await harness.ViewModel.RetryAsync(field, token);
@@ -49,7 +50,7 @@ public sealed class DynamicConfigConditionalSaveTests
 
     var refreshed = await harness.SelectFlagsAsync(enabled: true);
 
-    Assert.Equal("Enabled", refreshed.ConflictValueText);
+    Assert.Equal("Stored value: Enabled", refreshed.ConflictValueText);
     Assert.False(refreshed.BooleanValue);
     harness.Server.Reply(HttpStatusCode.OK, Fixture("no-op"));
     harness.Server.Reply(HttpStatusCode.OK, History);
@@ -68,12 +69,13 @@ public sealed class DynamicConfigConditionalSaveTests
     await harness.ViewModel.SaveDraftAsync(field, token);
 
     Assert.Equal("observe", field.Draft);
-    Assert.Equal("enforce", field.ConflictValueText);
+    Assert.Equal("Stored value: enforce", field.ConflictValueText);
+    Assert.Equal(Conflict("enforce"), harness.ViewModel.ErrorMessage);
 
     var refreshed = (await harness.SelectAsync(TextNamespace("log", "a")))[0];
 
     Assert.Equal("observe", refreshed.Draft);
-    Assert.Equal("log", refreshed.ConflictValueText);
+    Assert.Equal("Stored value: log", refreshed.ConflictValueText);
     harness.Server.Reply(HttpStatusCode.Conflict, TextConflict("log"));
     await harness.ViewModel.RetryAsync(refreshed, token);
     AssertPatch("""{"config":{"mode":"observe"},"expected":{"mode":"log"}}""", harness.Server.Patches[1]);
@@ -124,9 +126,11 @@ public sealed class DynamicConfigConditionalSaveTests
   }
 
   [Theory]
-  [InlineData(HttpStatusCode.OK)]
-  [InlineData(HttpStatusCode.ServiceUnavailable)]
-  public async Task SavedWithoutHistoryShowsTheSavedValueAndReloadsWithoutSavingAgain(HttpStatusCode reload)
+  [InlineData(HttpStatusCode.OK, HttpStatusCode.OK)]
+  [InlineData(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable)]
+  [InlineData(HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)]
+  public async Task SavedWithoutHistoryShowsTheSavedValueAndReloadsWithoutSavingAgain(
+      HttpStatusCode reload, HttpStatusCode historyReload)
   {
     var token = TestContext.Current.CancellationToken;
     using var harness = new Harness();
@@ -134,7 +138,7 @@ public sealed class DynamicConfigConditionalSaveTests
     var requests = harness.Server.Requests.Count;
     harness.Server.Reply(HttpStatusCode.InternalServerError, Fixture("saved-without-history"));
     harness.Server.Reply(reload, Fixture("changed"));
-    if (reload == HttpStatusCode.OK) harness.Server.Reply(HttpStatusCode.OK, History);
+    if (reload == HttpStatusCode.OK) harness.Server.Reply(historyReload, History);
 
     await harness.ViewModel.SaveBooleanAsync(field, true, token);
 
@@ -143,9 +147,7 @@ public sealed class DynamicConfigConditionalSaveTests
     Assert.Equal("/api/v1/dynamic-config/namespaces/feature-flags", harness.Server.Requests[requests + 1].Path);
     Assert.True(harness.ViewModel.Fields.Single(item => item.Name == "fediverse").BooleanValue);
     Assert.True(harness.Flags.EffectiveFlags["fediverse"]);
-    Assert.Equal(
-        "Dynamic config updated, but history could not be refreshed: Setting saved without a history entry",
-        harness.ViewModel.ErrorMessage);
+    Assert.Equal(HistoryMissing, harness.ViewModel.ErrorMessage);
   }
 
   [Fact]
@@ -185,6 +187,9 @@ public sealed class DynamicConfigConditionalSaveTests
   }
 
   private const string History = """{"history":[]}""";
+
+  private static string Conflict(string value) =>
+      $"Another admin changed this setting or a related setting. The current value is {value}. Review it before saving again.";
 
   private static string Fixture(string outcome) =>
       ApiFixtureLoader.LoadResponse($"native.dynamic-config.update.{outcome}");

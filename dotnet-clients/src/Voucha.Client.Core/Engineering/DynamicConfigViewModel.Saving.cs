@@ -31,22 +31,26 @@ public sealed partial class DynamicConfigViewModel
     }
     catch (VouchaApiException ex) when (DynamicConfigSaveFailures.IsSavedWithoutHistory(ex))
     {
-      await ReloadAppliedAsync(WithValue(loaded, field.Name, value), field, target, ex, cancellationToken).ConfigureAwait(true);
+      await ReloadAppliedAsync(WithValue(loaded, field.Name, value), field, target, cancellationToken).ConfigureAwait(true);
       return true;
     }
     catch (Exception ex) when (IsExpected(ex))
     {
       if (IsCurrent(target))
       {
-        var reason = ex.Message;
         if (DynamicConfigSaveFailures.ConflictValue(ex, field.Name) is { } current)
         {
           field.SetConflict(value, current);
-          reason = ((VouchaApiException)ex).ApiMessage ?? reason;
+          SetLocalizedError(UiText.Localized(
+              UiMessageKey.ExtractedDynamicConfigFieldRowConflict,
+              ("value", field.Shown(current))));
         }
-        SetLocalizedError(UiText.Localized(
-            UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdateFailedReason,
-            ("error", UiText.ExternalContent(reason))));
+        else
+        {
+          SetLocalizedError(UiText.Localized(
+              UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdateFailedReason,
+              ("error", UiText.ExternalContent(ex.Message))));
+        }
       }
       return false;
     }
@@ -58,7 +62,6 @@ public sealed partial class DynamicConfigViewModel
       DynamicConfigNamespace applied,
       DynamicConfigFieldViewModel field,
       MutationTarget target,
-      VouchaApiException failure,
       CancellationToken cancellationToken)
   {
     await ApplyFeatureFlagsAsync(applied, field.Name).ConfigureAwait(true);
@@ -66,7 +69,7 @@ public sealed partial class DynamicConfigViewModel
     {
       field.ClearConflict();
       ApplyNamespaceAfterSave(applied, field);
-      SetHistoryWarning(failure.ApiMessage ?? failure.Message);
+      SetLocalizedError(UiText.Localized(UiMessageKey.ExtractedDynamicConfigFieldRowHistoryMissing));
     }
     try
     {
@@ -79,10 +82,12 @@ public sealed partial class DynamicConfigViewModel
     {
       return;
     }
-    await ReloadHistoryAsync(target, cancellationToken).ConfigureAwait(true);
+    // The missing entry is the thing to report, so a failed history reload does not replace it.
+    await ReloadHistoryAsync(target, cancellationToken, reportsFailure: false).ConfigureAwait(true);
   }
 
-  private async Task ReloadHistoryAsync(MutationTarget target, CancellationToken cancellationToken)
+  private async Task ReloadHistoryAsync(
+      MutationTarget target, CancellationToken cancellationToken, bool reportsFailure = true)
   {
     try
     {
@@ -91,7 +96,7 @@ public sealed partial class DynamicConfigViewModel
     }
     catch (Exception ex) when (IsExpected(ex))
     {
-      if (IsCurrent(target)) SetHistoryWarning(ex.Message);
+      if (reportsFailure && IsCurrent(target)) SetHistoryWarning(ex.Message);
     }
   }
 

@@ -48,6 +48,49 @@ final class TopicFollowerPreviewStateTests: XCTestCase {
         XCTAssertEqual(overlapping.total, 1)
     }
 
+    func testVotesWithoutFollowersShowTheSectionWithBothGroups() throws {
+        let state = try loaded(page(total: 0, isExact: true, users: [], cursor: nil, positive: (1, ["river"])))
+
+        XCTAssertTrue(state.isVisible)
+        XCTAssertEqual(state.positive?.users.map(\.username), ["river"])
+        XCTAssertEqual(state.positive?.overflow, 0)
+        XCTAssertEqual(state.negative?.total, 0)
+        XCTAssertEqual(state.negative?.users.count, 0)
+
+        let negativeOnly = try loaded(page(total: 0, isExact: true, users: [], cursor: nil, negative: (1, ["sam"])))
+        XCTAssertTrue(negativeOnly.isVisible)
+    }
+
+    func testOnlyAnExactTotalSaysHowManyMore() throws {
+        let exact = try loaded(page(
+            total: 7, isExact: true, users: ["a"], cursor: nil,
+            positive: (3, ["b"]), negative: (2, ["c", "d"])
+        ))
+        XCTAssertEqual(exact.followerOverflow, 6)
+        XCTAssertEqual(exact.positive?.overflow, 2)
+        XCTAssertEqual(exact.negative?.overflow, 0)
+
+        let lowerBound = try loaded(page(total: 7, isExact: false, users: ["a"], cursor: "one"))
+        XCTAssertEqual(lowerBound.followerOverflow, 0)
+        XCTAssertTrue(lowerBound.canKeepLooking)
+    }
+
+    func testVoteGroupsFromTheFirstPageStayAfterAContinuation() throws {
+        var state = try loaded(page(
+            total: 1, isExact: false, users: ["ada"], cursor: "fixture-topic-follower-cursor",
+            positive: (1, ["river"]), negative: (1, ["sam"])
+        ))
+        let next = try XCTUnwrap(state.beginRequest())
+        try state.finish(next, with: fixture("native.topics.follow-context.continuation-page"))
+
+        XCTAssertEqual(state.users.map(\.username), ["ada", "grace", "linus"])
+        XCTAssertEqual(state.positive?.users.map(\.username), ["river"])
+        XCTAssertEqual(state.negative?.users.map(\.username), ["sam"])
+        state.activate(nil)
+        XCTAssertNil(state.positive)
+        XCTAssertNil(state.negative)
+    }
+
     func testEmptyPageWithCursorKeepsLooking() throws {
         var state = try loaded(page(total: 0, isExact: false, users: [], cursor: "opaque+/="))
 
@@ -137,15 +180,28 @@ final class TopicFollowerPreviewStateTests: XCTestCase {
         try makeVouchaDecoder().decode(TopicFollowContextResponse.self, from: ApiFixtureLoader.data(id))
     }
 
-    private func page(total: Int, isExact: Bool, users: [String], cursor: String?) throws
-        -> TopicFollowContextResponse {
+    private func page(
+        total: Int,
+        isExact: Bool,
+        users: [String],
+        cursor: String?,
+        positive: (total: Int, users: [String]) = (0, []),
+        negative: (total: Int, users: [String]) = (0, [])
+    ) throws -> TopicFollowContextResponse {
         let data = try replacingFollowers(in: ApiFixtureLoader.data("native.topics.follow-context.lower-bound-page")) {
             $0["total"] = total
             $0["total_is_exact"] = isExact
             $0["users"] = users.map { ["id": $0, "username": $0] }
             $0["next_cursor"] = cursor ?? NSNull()
         }
-        return try makeVouchaDecoder().decode(TopicFollowContextResponse.self, from: data)
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for (key, group) in [("positive_by_following", positive), ("negative_by_following", negative)] {
+            body[key] = ["total": group.total, "users": group.users.map { ["id": $0, "username": $0] }]
+        }
+        return try makeVouchaDecoder().decode(
+            TopicFollowContextResponse.self,
+            from: JSONSerialization.data(withJSONObject: body)
+        )
     }
 
     private func replacingFollowers(in data: Data, _ change: (inout [String: Any]) -> Void) throws -> Data {

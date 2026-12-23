@@ -10,9 +10,13 @@ enum CommunityInvitePresentation {
             title = .verbatim(email)
         case let .person(person):
             profilePath = person.profilePath
-            if case let .username(username, _) = person {
+            switch person {
+            case let .username(username, _):
                 title = .userContent("@\(username)")
-            } else {
+            case .member:
+                // Modmail calls this account "Member"; an invite calls it "Unknown user".
+                title = .message(.extractedCommunitiesCommunityMemberRowUnknownUser0bca6947)
+            case .anonymous, .deleted:
                 title = CommunityModmailPresentation.name(person)
             }
         }
@@ -28,8 +32,7 @@ enum CommunityInvitePresentation {
         switch status {
         case .pending: .nativeSwiftModerationReportsPending
         case .accepted: .nativeSwiftCommunitiesAccepted
-        // "Declined" is not published to native clients; "Rejected" is the closest existing label.
-        case .declined: .nativeModerationSummaryDispositionReject
+        case .declined: .extractedCommunitiesInviteItemDeclinedDce083a2
         case .revoked: .nativeSwiftIntegrityRevoked
         }
     }

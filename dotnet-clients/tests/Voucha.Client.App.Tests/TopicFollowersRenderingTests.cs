@@ -38,6 +38,11 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var count = Assert.Single(VisualTreeElements.Descendants<Label>(page),
         label => label.AutomationId == "topic-followers-count");
     Assert.Equal("1+", count.Text);
+    var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToList();
+    Assert.Contains("Positive signals for this topic", labels);
+    Assert.Contains("Negative signals for this topic", labels);
+    Assert.Contains("No followed users left a positive signal for this topic yet.", labels);
+    Assert.Contains("No followed users left a negative signal for this topic yet.", labels);
     var buttons = VisualTreeElements.Descendants<Button>(page).ToList();
     Assert.Contains(buttons, button => button.Text == "ada");
     var action = Assert.Single(buttons, button => button.AutomationId == "topic-followers-action");

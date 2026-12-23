@@ -134,6 +134,72 @@ public sealed class TopicFollowersViewModelTests
   }
 
   [Fact]
+  public async Task VotesWithNoFollowersShowBothGroupsAndTheEmptyFollowersLine()
+  {
+    var (model, _) = Model(WithVotes(Page(0, isExact: true, [], cursor: null), Group(1, "river"), Group(0)));
+
+    await LoadAsync(model);
+
+    Assert.True(model.IsVisible);
+    Assert.Equal(["Positive signals for this topic", "Negative signals for this topic"],
+        model.VoteGroups.Select(group => group.Title));
+    var (positive, negative) = (model.VoteGroups[0], model.VoteGroups[1]);
+    Assert.Equal("1", positive.CountLabel);
+    Assert.Equal("/user/river", Assert.Single(positive.Users).TargetPath);
+    Assert.False(positive.IsEmpty);
+    Assert.False(positive.HasOverflow);
+    Assert.Equal("0", negative.CountLabel);
+    Assert.True(negative.IsEmpty);
+    Assert.Equal("No followed users left a negative signal for this topic yet.", negative.EmptyText);
+    Assert.Equal("No followed users left a positive signal for this topic yet.", positive.EmptyText);
+    Assert.True(model.HasNoFollowers);
+    Assert.False(model.HasNoMatchesYet);
+    Assert.True(model.HasCount);
+    Assert.Equal("0", model.CountLabel);
+  }
+
+  [Fact]
+  public async Task ExactTotalsLargerThanTheListsSayHowManyMore()
+  {
+    var (model, _) = Model(WithVotes(Page(7, isExact: true, ["a"], cursor: null), Group(3, "b"), Group(2, "c", "d")));
+
+    await LoadAsync(model);
+
+    Assert.Equal("and 6 more", model.FollowerOverflowLabel);
+    Assert.True(model.HasFollowerOverflow);
+    Assert.Equal("and 2 more", model.VoteGroups[0].OverflowLabel);
+    Assert.False(model.VoteGroups[1].HasOverflow);
+  }
+
+  [Fact]
+  public async Task LowerBoundTotalKeepsLookingInsteadOfSayingHowManyMore()
+  {
+    var (model, _) = Model(Page(7, isExact: false, ["a"], "one"));
+
+    await LoadAsync(model);
+
+    Assert.False(model.HasFollowerOverflow);
+    Assert.False(model.HasNoFollowers);
+    Assert.Equal("7+", model.CountLabel);
+    Assert.True(model.CanKeepLooking);
+  }
+
+  [Fact]
+  public async Task VoteGroupsFromTheFirstPageStayAfterAContinuationAndClearOnReset()
+  {
+    var first = WithVotes(Fixture(LowerBound), Group(1, "river"), Group(1, "sam"));
+    var (model, _) = Model(first, Fixture(Continuation));
+
+    await LoadAsync(model);
+    await model.ContinueAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(["ada", "grace", "linus"], model.Users.Select(user => user.DisplayName));
+    Assert.Equal(["river", "sam"], model.VoteGroups.SelectMany(group => group.Users).Select(user => user.DisplayName));
+    model.Reset();
+    Assert.Empty(model.VoteGroups);
+  }
+
+  [Fact]
   public async Task SignedOutViewerSendsNothingAndCancellationIsNotAFailure()
   {
     var service = new FollowContextService(Task.FromCanceled<TopicFollowContextResponse>(new CancellationToken(true)));
@@ -185,6 +251,34 @@ public sealed class TopicFollowersViewModelTests
     Assert.NotSame(shown, model.Users);
   }
 
+  [Fact]
+  public async Task VoteGroupsFollowALanguageChange()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var unnamed = new TopicFollowVoteUsers(1, [new PublicUser("account-1", null)]);
+    var service = new FollowContextService(
+        Task.FromResult(WithVotes(Page(0, isExact: true, [], cursor: null), unnamed, Group(0))));
+    var model = new TopicFollowersViewModel(service, new UiLocalization(controller));
+    await LoadAsync(model);
+    var shown = model.VoteGroups;
+    Assert.Equal("Deleted user", Assert.Single(shown[0].Users).DisplayName);
+
+    var notified = new List<string?>();
+    model.PropertyChanged += (_, change) => notified.Add(change.PropertyName);
+
+    controller.ApplySavedLocale("es");
+    model.OnUiLocaleChanged();
+
+    // An empty name tells the page to read every binding again, VoteGroups included.
+    Assert.Contains(string.Empty, notified);
+    var translated = model.VoteGroups;
+    // A new list makes the bound groups and their buttons read their text again.
+    Assert.NotSame(shown, translated);
+    Assert.Equal("Usuario eliminado", Assert.Single(translated[0].Users).DisplayName);
+    Assert.NotEqual(shown[0].Title, translated[0].Title);
+    Assert.NotEqual(shown[1].EmptyText, translated[1].EmptyText);
+  }
+
   private static Task LoadAsync(TopicFollowersViewModel model) =>
       model.LoadAsync("topic-1", "viewer-1", TestContext.Current.CancellationToken);
 
@@ -201,6 +295,13 @@ public sealed class TopicFollowersViewModelTests
 
   private static TopicFollowContextResponse Decode(string json) =>
       JsonSerializer.Deserialize<TopicFollowContextResponse>(json, VouchaApiJson.Options)!;
+
+  private static TopicFollowContextResponse WithVotes(
+      TopicFollowContextResponse page, TopicFollowVoteUsers positive, TopicFollowVoteUsers negative) =>
+      page with { PositiveByFollowing = positive, NegativeByFollowing = negative };
+
+  private static TopicFollowVoteUsers Group(int total, params string[] users) =>
+      new(total, [.. users.Select(id => new PublicUser(id, id))]);
 
   private static TopicFollowContextResponse Page(int total, bool isExact, string[] users, string? cursor)
   {
