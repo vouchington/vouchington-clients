@@ -72,7 +72,7 @@ public sealed record CommunityInviteRow(
 public sealed record CommunityModerationRow(
     string Id, string Target, string Status, string? Reason, AuthoredContentText? TargetContent = null,
     string? PostId = null, string? UserId = null, string? ReportId = null, bool HasBanEvasion = false,
-    CommunityAutomodHold? AutomodHold = null)
+    CommunityAutomodHold? AutomodHold = null, string? ReviewVersion = null, string? LinkDestination = null)
 {
   public string Title => Target;
   public string Subtitle => Status;
@@ -92,7 +92,8 @@ public sealed record CommunityModerationRow(
     return new(entry.Id, entry.TargetLabel ?? string.Empty, entry.Status, entry.Reason ?? entry.FlaggedReason, entry.TargetContent,
         entry.PostId ?? (entry.EntityType == "post" ? entry.EntityId : null),
         entry.TargetUserId, entry.QueueSource == "report" ? entry.Id : null,
-        entry.CommunityBanEvasion is not null, entry.AutomodHold);
+        entry.CommunityBanEvasion is not null, entry.AutomodHold,
+        string.IsNullOrEmpty(entry.ReviewVersion) ? null : entry.ReviewVersion);
   }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import VouchaAPI
+import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -11,7 +12,15 @@ extension CommunityModerationQueueEntry {
     }
 }
 
+/// Why a review of a post that has left the list was refused, with any reason the moderator typed.
+struct CommunityApprovalReviewNotice: Equatable {
+    let message: UiMessage
+    let unsentReason: String?
+}
+
 extension CommunityApprovalQueueViewModel {
+    private static let contentChangedCode = "COMMUNITY_POST_CONTENT_CHANGED"
+
     /// The server rejects a longer reason. It counts UTF-16 units.
     static let rejectionReasonUTF16Limit = 1_000
 
@@ -30,12 +39,15 @@ extension CommunityApprovalQueueViewModel {
     }
 
     /// Returns `true` when the server accepted the review and the answer still applies.
-    func approve(postId: String) async -> Bool {
-        await review(
+    /// `reviewVersion` belongs to the row the moderator read. Without it nothing is sent.
+    func approve(postId: String, reviewVersion: String?) async -> Bool {
+        guard let reviewVersion, !reviewVersion.isEmpty else { return false }
+        return await review(
             postId: postId,
             endpoint: .approveCommunityPostReview(
                 idOrSlug: slug,
                 postId: postId,
+                reviewVersion: reviewVersion,
                 reasonCode: isStaff ? "staff_approved" : nil
             )
         )
@@ -60,12 +72,17 @@ extension CommunityApprovalQueueViewModel {
         let generation = reviewGeneration
         reviewingPostIds.insert(postId)
         reviewErrors[postId] = nil
+        reviewNotice = nil
         do {
             let _: EmptyResponse = try await client.send(endpoint)
         } catch {
             guard generation == reviewGeneration else { return false }
-            reviewingPostIds.remove(postId)
-            reviewErrors[postId] = UiMessage(.nativeSwiftCommunityStatusActionFailed)
+            if let error = error as? VouchaError, error.apiStatusCode == 409 {
+                await showConflict(error, postId: postId, generation: generation)
+            } else {
+                reviewingPostIds.remove(postId)
+                reviewErrors[postId] = UiMessage(.nativeSwiftCommunityStatusActionFailed)
+            }
             return false
         }
         guard generation == reviewGeneration else { return false }
@@ -75,5 +92,25 @@ extension CommunityApprovalQueueViewModel {
         reviewingPostIds.remove(postId)
         // The reread can find that access is gone.
         return generation == reviewGeneration
+    }
+
+    /// The post changed or was already decided: read the list again, then say so where it will be seen.
+    private func showConflict(_ error: VouchaError, postId: String, generation: Int) async {
+        await refresh()
+        guard generation == reviewGeneration else { return }
+        reviewingPostIds.remove(postId)
+        let message = UiMessage(
+            error.apiCode == Self.contentChangedCode
+                ? .extractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
+                : .nativeSwiftCommunityStatusActionFailed
+        )
+        if pagination.items.contains(where: { $0.reviewablePostId == postId }) {
+            reviewErrors[postId] = message
+        } else {
+            reviewNotice = CommunityApprovalReviewNotice(
+                message: message,
+                unsentReason: rejectionDrafts[postId]?.trimmedOrNil
+            )
+        }
     }
 }

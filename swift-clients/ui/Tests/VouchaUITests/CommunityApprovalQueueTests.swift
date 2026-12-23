@@ -14,7 +14,7 @@ final class CommunityApprovalQueueTests: NativeRouteSurfaceViewModelTestCase {
 
         await model.loadNextPage()
 
-        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last { $0.path == queuePath })
         let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(query.first { $0.name == "source" }?.value, "community_review")
         XCTAssertEqual(model.pagination.items.map(\.targetLabel), ["Held post"])
@@ -68,7 +68,7 @@ final class CommunityApprovalQueueTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[queuePath] = (heldQueue(), 200)
         await model.loadNextPage()
         XCTAssertEqual(model.pagination.items.map(\.targetLabel), ["Held post"])
-        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last { $0.path == queuePath })
         let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(query.first { $0.name == "after" }?.value, "next")
     }
@@ -82,7 +82,10 @@ final class CommunityApprovalQueueTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func makeModel() throws -> CommunityApprovalQueueViewModel {
-        try CommunityApprovalQueueViewModel(client: makeClient(), slug: "test-community", canModerate: true)
+        CannedFeedURLProtocol.handlers["/api/v1/communities/test-community/posts/pending"] = (
+            CommunityApprovalTestSupport.pendingPage([]), 200
+        )
+        return try CommunityApprovalQueueViewModel(client: makeClient(), slug: "test-community", canModerate: true)
     }
 
     private func queueView(

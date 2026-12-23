@@ -65,8 +65,11 @@ public sealed partial class CommunityDetailViewModel
   public Task<bool> ReleaseModerationReportAsync(string reportId, CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(() => service.ReleaseModerationReportAsync(communityIdOrSlug, reportId, cancellationToken), cancellationToken);
 
-  public Task<bool> ApprovePostAsync(string postId, CancellationToken cancellationToken = default) =>
-      ReviewPostAsync(postId, ReviewCommunityPostRequest.Approve(), cancellationToken);
+  /// <summary>Sends the version on the row the moderator read. Without one nothing is sent.</summary>
+  public Task<bool> ApprovePostAsync(string postId, string? reviewVersion, CancellationToken cancellationToken = default) =>
+      string.IsNullOrEmpty(reviewVersion)
+          ? Task.FromResult(false)
+          : ReviewPostAsync(postId, ReviewCommunityPostRequest.Approve(reviewVersion), cancellationToken);
 
   /// <summary>The server's limit on a warning reason and a community moderator's rejection reason, in UTF-16 units after trimming.</summary>
   public const int ModerationReasonMaximumLength = 1000;
@@ -76,11 +79,6 @@ public sealed partial class CommunityDetailViewModel
 
   public Task<bool> RejectPostAsync(string postId, string? reason = null, CancellationToken cancellationToken = default) =>
       ReviewPostAsync(postId, ReviewCommunityPostRequest.Reject(reason), cancellationToken);
-
-  private Task<bool> ReviewPostAsync(string postId, ReviewCommunityPostRequest request, CancellationToken cancellationToken) =>
-      MutateAndReloadSectionAsync(
-          () => service.ReviewPostAsync(communityIdOrSlug, postId, request, cancellationToken),
-          cancellationToken);
 
   private async Task<bool> MutateAndReloadSectionAsync(
       Func<Task> mutation,
