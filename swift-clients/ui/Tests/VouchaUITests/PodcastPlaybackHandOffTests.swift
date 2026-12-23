@@ -66,8 +66,14 @@ extension PodcastPlaybackControllerTests {
 
     func testEmbeddedPlaybackCancelsAStartStillSavingThePreviousEpisode() async throws {
         let sessionManager = try await makeSignedInSessionManager()
+        let chaptersPath = "/api/v1/podcast-episodes/item-1/chapters"
+        CannedFeedURLProtocol.handlers[chaptersPath] = (
+            Data(#"{"chapters":[{"start_seconds":0,"end_seconds":30,"title":"Intro","is_visible":true}]}"#.utf8),
+            200
+        )
         let controller = PodcastPlaybackController(client: makeClient(), sessionManager: sessionManager)
-        await controller.start(makeAudioItem(id: "item-1"))
+        let previous = makeAudioItem(id: "item-1")
+        await controller.start(previous)
         let path = "/api/v1/podcast-episodes/item-1/playback-position"
         CannedFeedURLProtocol.suspendResponse(path: path)
         let write = CannedFeedURLProtocol.requestBarrier(path: path, method: "PUT")
@@ -78,18 +84,19 @@ extension PodcastPlaybackControllerTests {
             await start.value
         }
         _ = try await write.wait()
-        let chapters = CannedFeedURLProtocol.requestBarrier(
-            path: "/api/v1/podcast-episodes/item-1/chapters",
-            method: "GET"
-        )
 
         controller.pauseForEmbeddedPlayback()
-        _ = try await chapters.wait()
         CannedFeedURLProtocol.releaseResponse(path: path)
         await start.value
 
         XCTAssertEqual(controller.currentItem?.id, "item-1")
         XCTAssertFalse(controller.isPlaying)
         XCTAssertEqual(controller.player.rate, 0)
+
+        await controller.togglePlayback(for: previous)
+        await controller.chapterLoadTask?.value
+
+        XCTAssertTrue(controller.isPlaying)
+        XCTAssertEqual(controller.chapters.map(\.title), ["Intro"])
     }
 }
