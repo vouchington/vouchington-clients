@@ -22,11 +22,11 @@ public sealed partial class HouseholdViewModel
     ArgumentNullException.ThrowIfNull(member);
     if (section.IsOwned || !Sections.Any(item => ReferenceEquals(item, section))) return;
     if (!section.Members.Any(item => item.Id == member.Id && item.ShowsFinancialAccess)) return;
-    var account = sessionStore?.Current.MemberBinding;
-    if (account is { } signedIn && signedIn.AccountId != currentUserId) return;
+    var account = CurrentBinding;
+    if (!IsSignedInAs(account)) return;
     var ownerId = section.Household.OwnerId;
     if (!pendingFinancialAccessOwnerIds.Add(ownerId)) return;
-    bool IsSameAccount() => sessionStore?.Current.MemberBinding == account;
+    bool IsSameAccount() => IsSignedInAs(account);
 
     foreach (var shared in SharedSections(ownerId))
     {
@@ -39,7 +39,7 @@ public sealed partial class HouseholdViewModel
       await service.SetFinancialAccessAsync(section.Id, granted, account?.Epoch, cancellationToken)
           .ConfigureAwait(true);
       if (!IsSameAccount()) return;
-      await ApplyFinancialAccessAsync(ownerId, granted, cancellationToken).ConfigureAwait(true);
+      await ApplyFinancialAccessAsync(ownerId, granted, account, cancellationToken).ConfigureAwait(true);
       if (!IsSameAccount()) return;
       section.SetFinancialAccessNotice(ChangedMessage(granted));
     }
@@ -53,7 +53,7 @@ public sealed partial class HouseholdViewModel
     {
       if (!IsSameAccount()) return;
       // The server may have applied the change, so only a fresh read can be shown.
-      await RereadFinancialAccessAsync(ownerId).ConfigureAwait(true);
+      await RereadFinancialAccessAsync(ownerId, account).ConfigureAwait(true);
       if (!IsSameAccount()) return;
       var confirmed = section.Members.FirstOrDefault(item => item.Id == member.Id);
       section.SetFinancialAccessNotice(confirmed?.Membership.FinancialAccessGranted == granted
@@ -67,7 +67,11 @@ public sealed partial class HouseholdViewModel
     }
   }
 
-  private async Task ApplyFinancialAccessAsync(string ownerId, bool granted, CancellationToken cancellationToken)
+  private async Task ApplyFinancialAccessAsync(
+      string ownerId,
+      bool granted,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
     var unread = new List<HouseholdSection>();
     foreach (var shared in SharedSections(ownerId))
@@ -75,17 +79,20 @@ public sealed partial class HouseholdViewModel
       if (shared.HasLoadedMembers) shared.ApplyFinancialAccess(granted);
       else unread.Add(shared);
     }
-    await ReadMembersAgainAsync(unread, cancellationToken).ConfigureAwait(true);
+    await ReadMembersAgainAsync(unread, account, cancellationToken).ConfigureAwait(true);
   }
 
   // Not the caller's token: a cancelled change still has an unknown result to read.
-  private Task RereadFinancialAccessAsync(string ownerId) =>
-      ReadMembersAgainAsync(SharedSections(ownerId), CancellationToken.None);
+  private Task RereadFinancialAccessAsync(string ownerId, (string? AccountId, long Epoch)? account) =>
+      ReadMembersAgainAsync(SharedSections(ownerId), account, CancellationToken.None);
 
-  private Task ReadMembersAgainAsync(IReadOnlyList<HouseholdSection> stale, CancellationToken cancellationToken)
+  private Task ReadMembersAgainAsync(
+      IReadOnlyList<HouseholdSection> stale,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
     foreach (var section in stale) section.ForgetMembers();
-    return Task.WhenAll(stale.Select(section => LoadMembershipsAsync(section.Id, cancellationToken)));
+    return Task.WhenAll(stale.Select(section => LoadMembershipsAsync(section.Id, account, cancellationToken)));
   }
 
   private HouseholdSection[] SharedSections(string ownerId) =>

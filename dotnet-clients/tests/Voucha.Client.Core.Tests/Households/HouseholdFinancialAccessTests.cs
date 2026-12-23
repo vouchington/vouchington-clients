@@ -247,6 +247,98 @@ public sealed class HouseholdFinancialAccessTests
   }
 
   [Fact]
+  public async Task ASectionReadThatWouldStartAfterAnAccountSwitchIsNotApplied()
+  {
+    var context = await CreateContextAsync(false);
+    context.Service.FinancialAccessResult = () =>
+    {
+      context.SetServerState(true);
+      context.Service.MembershipResults["first"] = new([
+        () =>
+        {
+          context.Session.Change("next", 2);
+          return Task.FromResult(FakeHouseholdService.Members(Membership("first", true)));
+        },
+      ]);
+      return Task.FromException(new HttpRequestException("connection lost"));
+    };
+    var reads = context.Service.MembershipCalls.Count;
+
+    await context.ChangeAsync(true);
+
+    Assert.Empty(context.Section.Members);
+    Assert.Empty(context.SectionFor("second").Members);
+    Assert.Equal(reads + 1, context.Service.MembershipCalls.Count);
+  }
+
+  [Fact]
+  public async Task TheInitialLoadStopsReadingMembersAfterAnAccountSwitch()
+  {
+    var service = new FakeHouseholdService();
+    service.HouseholdResults.Enqueue(() => Task.FromResult(FakeHouseholdService.Page(
+        FakeHouseholdService.Household("first", "owner"),
+        FakeHouseholdService.Household("second", "owner"))));
+    var session = new DeletionSessionStore();
+    session.Change("me", 1);
+    service.MembershipResults["first"] = new([
+      () =>
+      {
+        session.Change("next", 2);
+        return Task.FromResult(FakeHouseholdService.Members(Membership("first", true)));
+      },
+    ]);
+    service.MembershipResults["second"] = new([
+      () => Task.FromResult(FakeHouseholdService.Members(Membership("second", true))),
+    ]);
+    var viewModel = new HouseholdViewModel(service, "me", sessionStore: session);
+
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.All(viewModel.Sections, section => Assert.Empty(section.Members));
+    Assert.Single(service.MembershipCalls);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task AReadThatFailsAfterAnAccountSwitchShowsNoError(bool refused)
+  {
+    var context = await CreateContextAsync(false);
+    context.Service.FinancialAccessResult = () =>
+    {
+      context.Service.MembershipResults["first"] = new([
+        () =>
+        {
+          context.Session.Change("next", 2);
+          return Task.FromException<HouseholdMembershipsResponse>(refused
+              ? new VouchaApiException(HttpStatusCode.Forbidden, "{}")
+              : new HttpRequestException("offline"));
+        },
+      ]);
+      return Task.FromException(new HttpRequestException("connection lost"));
+    };
+
+    await context.ChangeAsync(true);
+
+    Assert.False(context.Section.HasError);
+    Assert.False(context.Section.HasFinancialAccessFailure);
+  }
+
+  [Fact]
+  public async Task ALaterPageIsNotReadForAnotherAccount()
+  {
+    var context = await CreateContextAsync(false);
+    context.Section.ForgetMembers();
+    context.Session.Change("next", 2);
+    var reads = context.Service.MembershipCalls.Count;
+
+    await context.ViewModel.LoadMembershipsAsync("first", TestContext.Current.CancellationToken);
+
+    Assert.Empty(context.Section.Members);
+    Assert.Equal(reads, context.Service.MembershipCalls.Count);
+  }
+
+  [Fact]
   public async Task SectionsReplacedDuringAChangeStayDisabled()
   {
     var context = await CreateContextAsync(false);

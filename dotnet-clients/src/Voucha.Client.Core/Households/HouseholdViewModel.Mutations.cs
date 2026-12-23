@@ -10,6 +10,7 @@ public sealed partial class HouseholdViewModel
     if (!CanCreate) return;
     IsCreating = true;
     MutationErrorMessage = null;
+    var account = CurrentBinding;
     try
     {
       var household = await service.CreateHouseholdAsync(cancellationToken).ConfigureAwait(true);
@@ -30,7 +31,7 @@ public sealed partial class HouseholdViewModel
         }
       }
       PublishNotifications(notifications);
-      await LoadMembershipsAsync(household.Id, cancellationToken).ConfigureAwait(true);
+      await LoadMembershipsAsync(household.Id, account, cancellationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {

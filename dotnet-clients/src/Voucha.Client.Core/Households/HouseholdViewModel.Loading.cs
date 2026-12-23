@@ -25,9 +25,10 @@ public sealed partial class HouseholdViewModel
       notifications.State = true;
       notifications.ErrorMessage = true;
     }
+    var account = CurrentBinding;
     PublishNotifications(notifications);
-    var owned = LoadOwnedProbeAsync(request, cancellationToken);
-    var members = LoadMoreMemberHouseholdsAsync(request, cancellationToken);
+    var owned = LoadOwnedProbeAsync(request, account, cancellationToken);
+    var members = LoadMoreMemberHouseholdsAsync(request, account, cancellationToken);
     await Task.WhenAll(owned, members).ConfigureAwait(true);
     notifications = new HouseholdNotificationPlan();
     lock (householdStateGate)
@@ -47,7 +48,7 @@ public sealed partial class HouseholdViewModel
   {
     int request;
     lock (householdStateGate) request = listRequest;
-    return LoadMoreMemberHouseholdsAsync(request, cancellationToken);
+    return LoadMoreMemberHouseholdsAsync(request, CurrentBinding, cancellationToken);
   }
 
   public Task RetryMembershipsAsync(string householdId, CancellationToken cancellationToken = default)
@@ -57,12 +58,19 @@ public sealed partial class HouseholdViewModel
     return LoadMembershipsAsync(householdId, cancellationToken);
   }
 
-  public async Task LoadMembershipsAsync(string householdId, CancellationToken cancellationToken = default)
+  public Task LoadMembershipsAsync(string householdId, CancellationToken cancellationToken = default) =>
+      LoadMembershipsAsync(householdId, CurrentBinding, cancellationToken);
+
+  /// <summary>Reads members for the account that started the operation, and for no other.</summary>
+  private async Task LoadMembershipsAsync(
+      string householdId,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
+    if (!IsSignedInAs(account)) return;
     var section = Sections.FirstOrDefault(item => item.Id == householdId);
     var request = section?.BeginNextPage();
     if (section is null || request is null) return;
-    var account = sessionStore?.Current.MemberBinding;
     try
     {
       var response = await service.FetchMembershipsPageAsync(
@@ -71,7 +79,7 @@ public sealed partial class HouseholdViewModel
           PageLimit,
           cancellationToken).ConfigureAwait(true);
       if (!Sections.Any(item => ReferenceEquals(item, section))) return;
-      if (sessionStore?.Current.MemberBinding != account)
+      if (!IsSignedInAs(account))
       {
         section.CancelLoad(request);
         return;
@@ -82,18 +90,23 @@ public sealed partial class HouseholdViewModel
     {
       section.CancelLoad(request);
     }
-    catch (UnauthorizedAccessException) when (sessionStore?.Current.MemberBinding != account)
-    {
-      section.CancelLoad(request);
-    }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException
         or UnauthorizedAccessException)
     {
-      section.FailLoad(request, ex.Message);
+      if (IsSignedInAs(account)) section.FailLoad(request, ex.Message);
+      else section.CancelLoad(request);
     }
   }
 
-  private async Task LoadOwnedProbeAsync(int request, CancellationToken cancellationToken)
+  private (string? AccountId, long Epoch)? CurrentBinding => sessionStore?.Current.MemberBinding;
+
+  private bool IsSignedInAs((string? AccountId, long Epoch)? account) =>
+      CurrentBinding == account && (account is null || account.Value.AccountId == currentUserId);
+
+  private async Task LoadOwnedProbeAsync(
+      int request,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
     try
     {
@@ -114,7 +127,7 @@ public sealed partial class HouseholdViewModel
       }
       PublishNotifications(notifications);
       if (ownedHouseholdId is not null)
-        await LoadMembershipsAsync(ownedHouseholdId, cancellationToken).ConfigureAwait(true);
+        await LoadMembershipsAsync(ownedHouseholdId, account, cancellationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException) { }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
@@ -130,7 +143,10 @@ public sealed partial class HouseholdViewModel
     }
   }
 
-  private async Task LoadMoreMemberHouseholdsAsync(int request, CancellationToken cancellationToken)
+  private async Task LoadMoreMemberHouseholdsAsync(
+      int request,
+      (string? AccountId, long Epoch)? account,
+      CancellationToken cancellationToken)
   {
     CursorPageRequest? pageRequest;
     var notifications = new HouseholdNotificationPlan();
@@ -168,7 +184,7 @@ public sealed partial class HouseholdViewModel
         notifications.MemberPagination = true;
       }
       PublishNotifications(notifications);
-      await Task.WhenAll(newSectionIds.Select(id => LoadMembershipsAsync(id, cancellationToken))).ConfigureAwait(true);
+      await Task.WhenAll(newSectionIds.Select(id => LoadMembershipsAsync(id, account, cancellationToken))).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {
