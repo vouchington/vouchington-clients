@@ -394,17 +394,18 @@ describe('native contract workflow boundary', () => {
       readAction('prepare-native-contract'),
       readAllNativeWorkflows(),
     ])
-    const cachePin = /actions\/cache@[a-f0-9]{40}(?=\s|$)/u
-    assert.match(workflow, cachePin)
+    // Restore everywhere and save only from main: a combined actions/cache step saves on every
+    // pull request ref, and those entries evict main's from the shared budget.
+    assert.doesNotMatch(workflow, /uses: actions\/cache@/u)
     assert.match(action, /actions\/cache\/restore@[a-f0-9]{40}(?=\s|$)/u)
     assert.match(action, /actions\/cache\/save@[a-f0-9]{40}(?=\s|$)/u)
     assert.doesNotMatch(action, /uses: actions\/cache@[a-f0-9]{40}(?=\s|$)/u)
     assert.match(
       jobBlock(workflow, 'produce'),
-      /key: \$\{\{ runner\.os \}\}-pnpm-vouchington-\$\{\{ hashFiles\('vouchington\/pnpm-lock\.yaml'\) \}\}/u,
+      /key: \$\{\{ runner\.os \}\}-pnpm-vouchington-v2-\$\{\{ hashFiles\('vouchington\/pnpm-lock\.yaml'\) \}\}/u,
     )
     assert.match(action, /hashFiles\('candidate-clients\/pnpm-lock\.yaml'\)/u)
-    assert.match(action, /key: \$\{\{ runner\.os \}\}-pnpm-clients-/u)
+    assert.match(action, /key: \$\{\{ runner\.os \}\}-pnpm-clients-v2-/u)
     assert.match(action, /pnpm_config_store_dir: \$\{\{ runner\.temp \}\}\/pnpm-store/u)
     assert.doesNotMatch(workflow, /path:.*skip-swift-home/u)
     assert.doesNotMatch(action, /path:.*skip-swift-home/u)
@@ -418,13 +419,16 @@ describe('native contract workflow boundary', () => {
     const portable = jobBlock(workflow, 'dotnet-portable')
     const mauiTests = jobBlock(workflow, 'dotnet-maui-tests')
     const maui = jobBlock(workflow, 'dotnet-maui')
-    const cachePin = /actions\/cache@[a-f0-9]{40}(?=\s|$)/u
     const nugetKey =
       /key: \$\{\{ runner\.os \}\}-nuget-\$\{\{ hashFiles\('candidate-clients\/dotnet-clients\/\*\*\/\*\.lock\.json', 'candidate-clients\/dotnet-clients\/Directory\.Packages\.props', 'candidate-clients\/global\.json'\) \}\}/u
 
     assert.match(action, /VOUCHA_DOTNET_CACHE_ROOT=\$RUNNER_TEMP\/voucha-dotnet-cache/u)
     assert.match(action, /VOUCHA_DOTNET_TEMP_ROOT=\$RUNNER_TEMP\/voucha-dotnet-temp/u)
-    assert.match(portable, cachePin)
+    assert.match(portable, /actions\/cache\/restore@[a-f0-9]{40}(?=\s|$)/u)
+    assert.match(
+      portable,
+      /name: Save NuGet packages from main\n\s+if: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.portable-nuget\.outputs\.cache-hit != 'true' \}\}\n\s+continue-on-error: true\n\s+uses: actions\/cache\/save@[a-f0-9]{40}/u,
+    )
     assert.match(mauiTests, /actions\/cache\/restore@[a-f0-9]{40}(?=\s|$)/u)
     assert.match(maui, /actions\/cache\/restore@[a-f0-9]{40}(?=\s|$)/u)
     assert.match(portable, /path: \$\{\{ runner\.temp \}\}\/voucha-dotnet-cache/u)

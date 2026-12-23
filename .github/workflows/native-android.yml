@@ -115,12 +115,16 @@ jobs:
           ! grep -E 'Downloading binary artifact' "$resolve_log"
       - name: Restore Gradle user home
         id: android-gradle-cache
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/voucha/gradle
           key: ${{ runner.os }}-gradle-${{ hashFiles('candidate-clients/swift-clients/apps/android/Package.resolved', 'candidate-clients/swift-clients/apps/android/Android/**/*.gradle.kts', 'candidate-clients/swift-clients/apps/android/Android/gradle/wrapper/gradle-wrapper.properties', 'candidate-clients/swift-clients/apps/android/tooling/materialize-skip-sdk.sh', 'candidate-clients/swift-clients/apps/android/Sources/VouchaAndroid/Skip/skip.yml') }}
       - name: Restore Gradle task-output cache
         id: android-task-cache
+        continue-on-error: true
+        timeout-minutes: 5
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.android-task-cache-path.outputs.path }}
@@ -206,6 +210,8 @@ jobs:
           producer-run-id: ${{ github.run_id }}
           skip-candidate-install: true
       - name: Restore checksummed Swift Android archives
+        timeout-minutes: 5
+        continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/voucha/swift-android/downloads
@@ -493,7 +499,10 @@ jobs:
           producer-run-attempt: ${{ inputs.contract-run-attempt }}
           producer-run-id: ${{ github.run_id }}
       - name: Restore checksummed Swift Android archives
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: android-core-archives
+        timeout-minutes: 5
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/voucha/swift-android/downloads
           key: ${{ runner.os }}-swift-android-archives-${{ hashFiles('candidate-clients/swift-clients/tooling/build-android-core.sh') }}
@@ -502,6 +511,14 @@ jobs:
         run: |
           export VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR="$HOME/.cache/voucha/swift-android/downloads"
           bash swift-clients/tooling/build-android-core.sh --fetch
+      # Only main saves: a pull-request entry cannot be reused and still uses the shared budget.
+      - name: Save checksummed Swift Android archives from main
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.android-core-archives.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/voucha/swift-android/downloads
+          key: ${{ steps.android-core-archives.outputs.cache-primary-key }}
       - name: Build Android core package
         working-directory: candidate-clients
         run: >-
