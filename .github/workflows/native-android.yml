@@ -77,15 +77,20 @@ jobs:
           "$java_home/bin/java" -version
           echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
           echo "$java_home/bin" >> "$GITHUB_PATH"
-      # The macOS image preinstalls the Android SDK and sets ANDROID_HOME to it. setup-android still
-      # fetches its command-line tools and the package index, but only missing SDK packages (#983).
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: >-
-            platform-tools
-            platforms;android-36
-            build-tools;36.0.0
+      # The macOS image preinstalls these packages under ANDROID_HOME. `--list_installed` reads only
+      # local files, so the job does not contact Google's SDK repository (#983).
+      - name: Verify preinstalled Android SDK
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          installed="$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed |
+            awk -F'|' '{ gsub(/[[:space:]]/, "", $1); print $1 }')"
+          for package in platform-tools 'platforms;android-36' 'build-tools;36.0.0'; do
+            grep -Fxq -- "$package" <<<"$installed" ||
+              { echo "::error::The runner image lacks the Android SDK package $package." >&2; exit 1; }
+          done
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Set up mise-managed Swift compiler
         uses: ./.github/actions/setup-mise-toolchain
         # The uncached 1.6 GB Swift download has taken 276 s, and a corrupt one downloads twice (#1006).
