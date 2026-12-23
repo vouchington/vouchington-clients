@@ -20,6 +20,7 @@ public sealed class MemberMcpToolBridge
   public const int MaximumEnvelopeBytes = 1_100_000;
   private readonly Dictionary<string, JsonElement> schemas = new(StringComparer.Ordinal);
   private readonly Dictionary<string, MemberMcpOutputContract> outputs = new(StringComparer.Ordinal);
+  private readonly Dictionary<string, MemberMcpOptionEnvelope> envelopes = new(StringComparer.Ordinal);
   public IReadOnlyList<MemberMcpFunctionTool> Tools { get; }
 
   public MemberMcpToolBridge(JsonElement catalog)
@@ -49,10 +50,12 @@ public sealed class MemberMcpToolBridge
       MemberMcpInputSchema.Inspect(schema);
       var copy = schema.Clone();
       schemas.Add(name, copy);
+      var envelope = MemberMcpOptionEnvelope.Read(copy);
+      if (envelope is not null) envelopes.Add(name, envelope);
       var hasOutput = tool.TryGetProperty("outputSchema", out _);
       var hasMapping = tool.TryGetProperty("_meta", out var meta) && meta.ValueKind == JsonValueKind.Object &&
           meta.TryGetProperty("voucha/optionOutputPointers", out _);
-      if (hasMapping && !hasOutput || MemberMcpOutputContract.OptionNames(schema) is not null && (!hasOutput || !hasMapping))
+      if (hasMapping && !hasOutput || envelope is not null && (!hasOutput || !hasMapping))
         throw new InvalidDataException("Missing MCP selected output contract.");
       if (hasOutput) outputs.Add(name, new MemberMcpOutputContract(tool));
       projected.Add(new MemberMcpFunctionTool(name, description, copy));
@@ -133,7 +136,8 @@ public sealed class MemberMcpToolBridge
       throw new InvalidDataException("MCP tool arguments too large.");
     using var parsed = JsonDocument.Parse(rawArguments, new JsonDocumentOptions { MaxDepth = 32 });
     if (parsed.RootElement.ValueKind != JsonValueKind.Object ||
-        !MemberMcpInputSchema.Accepts(parsed.RootElement, schema))
+        !MemberMcpInputSchema.Accepts(parsed.RootElement, schema) ||
+        envelopes.TryGetValue(name, out var envelope) && !envelope.Accepts(parsed.RootElement))
       throw new InvalidDataException("Invalid MCP tool arguments.");
     return parsed.RootElement.Clone();
   }

@@ -9,9 +9,9 @@ namespace Voucha.Client.Core.Tests.Agent;
 public sealed class MemberMcpOutputContractTests
 {
   internal const string MappedTool = """
-      {"name":"edit_profile","inputSchema":{"type":"object","oneOf":[
-        {"type":"object","properties":{"option":{"enum":["bio"]},"arguments":{"type":"object"}},"required":["option","arguments"],"additionalProperties":false},
-        {"type":"object","properties":{"option":{"enum":["links"]},"arguments":{"type":"object"}},"required":["option","arguments"],"additionalProperties":false}]},
+      {"name":"edit_profile","inputSchema":{"type":"object",
+        "properties":{"option":{"type":"string","enum":["bio","links"]},"arguments":{"type":"object"}},
+        "required":["option","arguments"],"additionalProperties":false},
        "outputSchema":{"type":"object","anyOf":[
         {"type":"object","properties":{"bio":{"type":"string"}},"required":["bio"],"additionalProperties":false},
         {"type":"object","properties":{"links":{"type":"array"}},"required":["links"],"additionalProperties":false}]},
@@ -158,10 +158,10 @@ public sealed class MemberMcpOutputContractTests
   }
 
   [Fact]
-  public void DuplicateOptionLiteralsCannotShareOneOutputMapping()
+  public void DuplicateOptionNamesCannotShareOneOutputMapping()
   {
     var tool = JsonNode.Parse(MappedTool)!;
-    tool["inputSchema"]!["oneOf"]![1]!["properties"]!["option"]!["enum"]![0] = "bio";
+    tool["inputSchema"]!["properties"]!["option"]!["enum"]![1] = "bio";
     tool["_meta"]!["voucha/optionOutputPointers"]!.AsObject().Remove("links");
     using var catalog = JsonDocument.Parse(new JsonObject { ["tools"] = new JsonArray(tool) }.ToJsonString());
     Assert.Throws<InvalidDataException>(() => new MemberMcpToolBridge(catalog.RootElement));

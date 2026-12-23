@@ -35,9 +35,9 @@ final class NativeChatMCPOutputBoundaryTests: XCTestCase {
 
     func testRootMappedOutputIsTraversedOnceWithinExistingBudget() throws {
         let tool = try decode(##"""
-        {"inputSchema":{"oneOf":[{"type":"object","properties":{
-        "option":{"const":"list"},"arguments":{"type":"object"}},
-        "required":["option","arguments"],"additionalProperties":false}]},
+        {"inputSchema":{"type":"object","properties":{
+        "option":{"type":"string","enum":["list"]},"arguments":{"type":"object"}},
+        "required":["option","arguments"],"additionalProperties":false},
         "outputSchema":{"type":"array","items":{"type":"null"}},
         "_meta":{"voucha/optionOutputPointers":{"list":"#"}}}
         """##)

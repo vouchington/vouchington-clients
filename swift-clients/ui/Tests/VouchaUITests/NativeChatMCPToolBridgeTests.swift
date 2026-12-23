@@ -220,7 +220,7 @@ final class NativeChatMCPToolBridgeTests: XCTestCase {
         XCTAssertEqual(bridge.tools.count, tools.count)
         let merged = try XCTUnwrap(bridge.tools.first { tool in
             tools.contains { $0["name"] as? String == tool.name &&
-                (($0["inputSchema"] as? [String: Any])?["oneOf"] != nil)
+                (($0["_meta"] as? [String: Any])?["voucha/optionOutputPointers"] != nil)
             }
         })
         let published = try XCTUnwrap(tools.first { $0["name"] as? String == merged.name })
@@ -458,21 +458,18 @@ final class BridgeMCPService: NativeChatMCPServicing {
         "name": .string("read_community"), "description": .string("Read community"),
         "inputSchema": .object([
             "type": .string("object"), "$defs": .object(["Id": .object(["type": .string("string")])]),
-            "oneOf": .array([.object([
-                "type": .string("object"),
-                "properties": .object([
-                    "option": .object(["enum": .array([.string("details")])]),
-                    "arguments": .object([
-                        "type": .string("object"),
-                        "properties": .object(["id": .object([
-                            "$ref": .string("#/$defs/Id"), "maxLength": .number(3)
-                        ])]),
-                        "required": .array([.string("id")]), "additionalProperties": .bool(false)
-                    ])
-                ]),
-                "required": .array([.string("option"), .string("arguments")]),
-                "additionalProperties": .bool(false)
-            ])])
+            "properties": .object([
+                "option": .object(["type": .string("string"), "enum": .array([.string("details")])]),
+                "arguments": .object([
+                    "type": .string("object"),
+                    "properties": .object(["id": .object([
+                        "$ref": .string("#/$defs/Id"), "maxLength": .number(3)
+                    ])]),
+                    "required": .array([.string("id")]), "additionalProperties": .bool(false)
+                ])
+            ]),
+            "required": .array([.string("option"), .string("arguments")]),
+            "additionalProperties": .bool(false)
         ]),
         "outputSchema": .object([
             "type": .string("object"),
