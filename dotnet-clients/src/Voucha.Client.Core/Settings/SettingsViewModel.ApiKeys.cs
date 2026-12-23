@@ -17,14 +17,17 @@ public sealed partial class SettingsViewModel
     var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
     if (ownerId is null || Volatile.Read(ref settingsIdentityLoadGeneration) != Volatile.Read(ref settingsLoadGeneration)) return;
     if (!TryBeginApiKeySecretOperation(out var secretOperation)) return;
+    // Read the member's choices before the confirmation so a retry sends what they asked for.
+    var (label, type, scopes, lifetimeDays) = (ApiKeyLabel, ApiKeyType, SelectedApiKeyScopes, ApiKeyLifetimeDays);
     try
     {
-      var response = await settingsService.CreateApiKeyAsync(
-          ApiKeyLabel, ApiKeyType, SelectedApiKeyScopes, ApiKeyLifetimeDays, cancellationToken)
-          .ConfigureAwait(true);
-      if (!IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) ||
+      var response = await IssueApiKeyAsync(
+          () => settingsService.CreateApiKeyAsync(label, type, scopes, lifetimeDays, cancellationToken),
+          ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
+      if (response is null || !IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) ||
           !IsCurrentApiKeySecretOperation(secretOperation)) return;
       ApiKeyLabel = string.Empty;
+      ClearApiKeyChoices();
       await LoadAsync(cancellationToken).ConfigureAwait(true);
       PublishOrHoldCreatedApiKeySecret(ownerId, response.RawKey, ownerInvalidationGeneration, secretOperation);
     }
@@ -74,15 +77,21 @@ public sealed partial class SettingsViewModel
     OnPropertyChanged(nameof(ApiKeyRotationNotice));
     try
     {
-      var response = await settingsService.RotateApiKeyAsync(apiKey.Id, cancellationToken).ConfigureAwait(true);
-      if (!PublishOrHoldRotatedApiKeySecret(ownerId, response.RawKey,
+      var response = await IssueApiKeyAsync(
+          () => settingsService.RotateApiKeyAsync(apiKey.Id, cancellationToken),
+          ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
+      if (response is null || !PublishOrHoldRotatedApiKeySecret(ownerId, response.RawKey,
               ownerInvalidationGeneration, secretOperation)) return;
       apiKeyRotationNoticeKey = Localization.UiMessageKey.NativeApiKeysRotated;
       OnPropertyChanged(nameof(ApiKeyRotationNotice));
+      // A reload already in flight may hold the list from before the rotation, so it must not apply it.
+      apiKeyListVersion++;
+      // A reload that starts after this read holds a newer list than the one it returns.
+      var listGeneration = Volatile.Read(ref settingsLoadGeneration);
       try
       {
         var page = await settingsService.FetchApiKeysAsync(cancellationToken).ConfigureAwait(true);
-        if (IsCurrentSettingsLoad(generation) && ownerId == currentUserIdOrSlug &&
+        if (IsCurrentSettingsLoad(listGeneration) && IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
             IsCurrentApiKeySecretOperation(secretOperation)) ReplaceApiKeyPage(page);
       }
       catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -93,23 +102,27 @@ public sealed partial class SettingsViewModel
             InvalidateApiKeyOwnerIdentityIfCurrent(ownerInvalidationGeneration);
           return;
         }
-        if (IsCurrentSettingsLoad(generation) && ownerId == currentUserIdOrSlug &&
+        if (IsCurrentSettingsLoad(listGeneration) && IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
             IsCurrentApiKeySecretOperation(secretOperation))
           ApiKeys = [response.ApiKey, .. ApiKeys.Where(key => key.Id != apiKey.Id && key.Id != response.ApiKey.Id)];
       }
     }
     catch (VouchaApiException ex) when (ex.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict)
     {
-      if (!IsCurrentSettingsLoad(generation) || ownerId != currentUserIdOrSlug ||
+      if (!IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) ||
           !IsCurrentApiKeySecretOperation(secretOperation)) return;
       apiKeyRotationNoticeKey = ex.StatusCode == System.Net.HttpStatusCode.NotFound
           ? Localization.UiMessageKey.NativeApiKeysRotationNotFound
           : Localization.UiMessageKey.NativeApiKeysRotationConflict;
       OnPropertyChanged(nameof(ApiKeyRotationNotice));
+      // A reload already in flight may hold the list from before the rotation, so it must not apply it.
+      apiKeyListVersion++;
+      // A reload that starts after this read holds a newer list than the one it returns.
+      var listGeneration = Volatile.Read(ref settingsLoadGeneration);
       try
       {
         var page = await settingsService.FetchApiKeysAsync(cancellationToken).ConfigureAwait(true);
-        if (IsCurrentSettingsLoad(generation) && ownerId == currentUserIdOrSlug &&
+        if (IsCurrentSettingsLoad(listGeneration) && IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
             IsCurrentApiKeySecretOperation(secretOperation)) ReplaceApiKeyPage(page);
       }
       catch (Exception fetchException) when (!cancellationToken.IsCancellationRequested)
@@ -128,7 +141,7 @@ public sealed partial class SettingsViewModel
         if (IsCurrentApiKeySecretOperation(secretOperation))
           InvalidateApiKeyOwnerIdentityIfCurrent(ownerInvalidationGeneration);
       }
-      if (IsCurrentSettingsLoad(generation) && ownerId == currentUserIdOrSlug &&
+      if (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
           IsCurrentApiKeySecretOperation(secretOperation)) ErrorMessage = ex.Message;
     }
     finally

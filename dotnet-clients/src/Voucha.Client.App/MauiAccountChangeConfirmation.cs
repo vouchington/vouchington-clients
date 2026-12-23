@@ -11,7 +11,8 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
 {
   private readonly SemaphoreSlim gate = new(1, 1);
 
-  public async Task<AccountChangeProof> ConfirmAsync(CancellationToken cancellationToken = default)
+  public async Task<AccountChangeProof> ConfirmAsync(
+      UiMessageKey? description = null, CancellationToken cancellationToken = default)
   {
     await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
     FreshAccountConfirmationViewModel? model = null;
@@ -24,7 +25,8 @@ public sealed class MauiAccountChangeConfirmation(IServiceProvider services) : I
         var session = services.GetRequiredService<ISessionStore>();
         model = new FreshAccountConfirmationViewModel(services.GetRequiredService<IFreshAccountProofService>(),
             CaptureBinding, session, services.GetRequiredService<IUiLocalization>(),
-            services.GetRequiredService<IUiLocaleController>(), cancellationToken: cancellationToken);
+            services.GetRequiredService<IUiLocaleController>(), description: description,
+            cancellationToken: cancellationToken);
         modal = new NavigationPage(new FreshAccountConfirmationPage(model));
         navigation = Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation
             ?? throw new OperationCanceledException();

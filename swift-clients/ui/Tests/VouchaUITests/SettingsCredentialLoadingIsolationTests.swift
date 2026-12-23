@@ -10,7 +10,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
     CompleteSettingsResponseSeeding {
     func testRevokedKeyStaysRemovedWhileUnrelatedMainSettingsFinishLoading() async throws {
         seedSettingsResponses()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.load()
         XCTAssertEqual(model.apiKeys.map(\.id), ["key-1"])
         XCTAssertEqual(model.profileMarkdown, "Native bio")
@@ -64,7 +64,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         CannedFeedURLProtocol.suspendResponse(path: apiKeysPath)
         let linksRequest = CannedFeedURLProtocol.requestBarrier(path: linksPath, method: "GET")
         let apiKeysRequest = CannedFeedURLProtocol.requestBarrier(path: apiKeysPath, method: "GET")
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Agent"
         let load = Task { await model.load() }
@@ -89,7 +89,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         XCTAssertEqual(try? surface.apiKeysSection.inspect().find(button: "Create API Key").isDisabled(), false)
 
         CannedFeedURLProtocol.handlers[apiKeysPath] = (ApiFixtureLoader.data("native.my.api-keys.create"), 201)
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
         XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.contains {
             $0.url.path == "/api/v1/my/api-keys" && $0.method == "POST"
         })
@@ -108,7 +108,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         let grantsPath = "/api/v1/my/oauth-grants"
         CannedFeedURLProtocol.suspendResponse(path: grantsPath)
         let grantsRequest = CannedFeedURLProtocol.requestBarrier(path: grantsPath, method: "GET")
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Agent"
         let load = Task { await model.load() }
@@ -128,7 +128,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys"] = (
             ApiFixtureLoader.data("native.my.api-keys.create"), 201
         )
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
 
         if case .loaded = model.state {} else { XCTFail("Held grants must not reopen main loading") }
         if case .loading = model.oauthGrantState {} else { XCTFail("Grants should remain held") }
@@ -144,7 +144,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         ] {
             seedSettingsResponses()
             CannedFeedURLProtocol.handlers[failingPath] = (Data("{".utf8), 200)
-            let model = try SettingsViewModel(client: makeClient())
+            let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
             model.apiKeyType = .mcp
             model.apiKeyLabel = "Agent"
 
@@ -167,7 +167,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
             PrivateUserTestFixture.identityEnvelope(roles: ["administrator"]), 200
         )
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Admin agent"
         await model.load()
@@ -199,7 +199,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         let scopeRequest = CannedFeedURLProtocol.requestBarrier(path: scopePath, method: "GET")
         let grantsRequest = CannedFeedURLProtocol.requestBarrier(path: grantsPath, method: "GET")
         let profileRequest = CannedFeedURLProtocol.requestBarrier(path: profilePath, method: "GET")
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         let load = Task { await model.load() }
 
         let scopeRequestStarted = await (try? scopeRequest.wait(timeout: .seconds(1))) != nil
@@ -243,7 +243,7 @@ final class SettingsCredentialLoadingIsolationTests: NativeRouteSurfaceViewModel
         CannedFeedURLProtocol.handlers["/api/v1/my/profile"] = (Data("{".utf8), 200)
         let scopeRequest = CannedFeedURLProtocol.requestBarrier(path: scopePath, method: "GET")
         let grantsRequest = CannedFeedURLProtocol.requestBarrier(path: grantsPath, method: "GET")
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         let load = Task { await model.load() }
 
         let scopeRequestStarted = await (try? scopeRequest.wait(timeout: .seconds(1))) != nil

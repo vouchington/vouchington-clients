@@ -11,7 +11,10 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys"] = (
             ApiFixtureLoader.data("native.my.api-keys.create"), 201
         )
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Coding agent"
         await model.loadCredentialSettings()
@@ -25,7 +28,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         )
         model.apply(identity: owner.identity)
         XCTAssertTrue(model.canCreateApiKey)
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
 
         let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last { $0.method == "POST" })
         let body = try XCTUnwrap(request.body).data(using: .utf8)
@@ -41,7 +44,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testInvalidCreationDoesNotSendAndFailureRetainsSelectionAndDraft() async throws {
         seedCredentials()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Keep draft"
         await model.loadCredentialSettings()
@@ -53,7 +56,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         )
         model.apply(identity: owner.identity)
         CannedFeedURLProtocol.handlers["/api/v1/my/api-keys"] = (Data(#"{"error":"denied"}"#.utf8), 403)
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
         XCTAssertEqual(model.apiKeyLabel, "Keep draft")
         XCTAssertEqual(model.apiKeyScopeSelection.permissions, ["data:read", "data:write"])
         XCTAssertNil(model.latestRawAPIKey)
@@ -64,7 +67,10 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testCatalogueAndAuthorizationFailuresRetainTruthfulGrantState() async throws {
         seedCredentials()
-        let model = try SettingsViewModel(client: makeClient(), now: { SettingsCredentialsTestData.apiKeyNow })
+        let model = try SettingsViewModel(
+            client: makeFreshAccountSettingsTestClient(),
+            now: { SettingsCredentialsTestData.apiKeyNow }
+        )
         await model.loadCredentialSettings()
         XCTAssertEqual(model.oauthGrants.map(\.id), ["one"])
         CannedFeedURLProtocol.handlers["/api/v1/scopes"] = (Data("{".utf8), 200)
@@ -91,7 +97,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         )
         model.apply(identity: owner.identity)
         XCTAssertTrue(model.canCreateApiKey)
-        await model.createApiKey()
+        await startConfirmed(model) { await model.createApiKey() }.value
         XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.contains { $0.method == "POST" })
         CannedFeedURLProtocol.handlers["/api/v1/my/oauth-grants"] = (SettingsCredentialsTestData.grants(["two"]), 200)
         await model.loadCredentialSettings()
@@ -106,7 +112,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         CannedFeedURLProtocol.suspendResponse(path: scopePath) {
             scopeResponseSuspended.fulfill()
         }
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         let load = Task { await model.loadCredentialSettings() }
         defer { CannedFeedURLProtocol.releaseResponse(path: scopePath) }
 
@@ -132,7 +138,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
         CannedFeedURLProtocol.suspendResponse(path: grantsPath) {
             grantsResponseSuspended.fulfill()
         }
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         let load = Task { await model.loadCredentialSettings() }
         defer { CannedFeedURLProtocol.releaseResponse(path: grantsPath) }
@@ -154,7 +160,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testGrantPaginationRetriesOpaqueCursorAndDeduplicatesPages() async throws {
         seedCredentials(hasMore: true)
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.loadCredentialSettings()
         CannedFeedURLProtocol.handlers["/api/v1/my/oauth-grants"] = (Data(#"{"error":"denied"}"#.utf8), 403)
         await model.loadMoreOAuthGrants()
@@ -182,7 +188,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
             SettingsCredentialsTestData.grants(["one", "two"]),
             200
         )
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.loadCredentialSettings()
         await model.revokeOAuthGrant(id: "not-visible")
         XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("DELETE"))
@@ -200,7 +206,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testMissingGrantReconcilesButAuthorizationFailureRetainsTheRow() async throws {
         seedCredentials()
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.loadCredentialSettings()
         CannedFeedURLProtocol.handlers["/api/v1/my/oauth-grants/one"] = (Data(), 403)
         await model.revokeOAuthGrant(id: "one")
@@ -214,7 +220,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testRevokingLastVisibleGrantDoesNotClaimEmptyWhileAnotherPageExists() async throws {
         seedCredentials(hasMore: true)
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.loadCredentialSettings()
         CannedFeedURLProtocol.handlers["/api/v1/my/oauth-grants/one"] = (Data(), 204)
 
@@ -227,7 +233,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testRevocationInvalidatesPendingGrantPage() async throws {
         seedCredentials(hasMore: true)
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.loadCredentialSettings()
         let path = "/api/v1/my/oauth-grants"
         CannedFeedURLProtocol.handlers[path] = (SettingsCredentialsTestData.grants(["one", "two"]), 200)
@@ -246,7 +252,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
     func testRevocationDoesNotDiscardPendingScopeCatalogRetry() async throws {
         seedCredentials()
         CannedFeedURLProtocol.handlers["/api/v1/scopes"] = (Data("{".utf8), 200)
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Agent"
         await model.loadCredentialSettings()
@@ -295,7 +301,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
 
     func testCancellationEndsCredentialLoadAndGrantPaginationWithoutPretendingSuccess() async throws {
         seedCredentials(hasMore: true)
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         await model.loadCredentialSettings()
         let path = "/api/v1/my/oauth-grants"
         CannedFeedURLProtocol.suspendResponse(path: path)
@@ -330,7 +336,7 @@ final class SettingsCredentialViewModelTests: NativeRouteSurfaceViewModelTestCas
             """),
             200
         )
-        let model = try SettingsViewModel(client: makeClient())
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
         model.apiKeyType = .mcp
         model.apiKeyLabel = "Agent"
         await model.loadCredentialSettings()
