@@ -13,7 +13,7 @@ final class HouseholdFinancialAccessSurfaceTests: XCTestCase {
             "The household owner cannot see or change your financial profile. If you allow access, "
                 + "they can do both, and add approved cards and rewards statuses to it."))
         try sut.inspect().find(button: "Allow access").tap()
-        for _ in 0 ..< 1_000 where context.granted("first") != true {
+        for _ in 0 ..< 1_000 where context.viewModel.financialAccessNotices["first"] == nil {
             await Task.yield()
         }
 
