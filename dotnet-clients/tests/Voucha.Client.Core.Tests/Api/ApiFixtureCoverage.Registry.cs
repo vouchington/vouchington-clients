@@ -413,6 +413,12 @@ internal static partial class ApiFixtureCoverage
   public static readonly IReadOnlyDictionary<string, string[]> IgnoredPaths =
       new Dictionary<string, string[]>(StringComparer.Ordinal)
       {
+        // The API has no item-level text outside `data`; this fixture predates `data`.
+        ["swift.rss-feed-items.feed.default"] =
+            [.. new[] { "item-1", "item-peer" }.SelectMany(id => new[] { $"rss_feed_items.{id}.content", $"rss_feed_items.{id}.description" })],
+        // `markdown` is not decoded: the body is shown from the server-rendered content_html.
+        ["native.stories.get.default"] = ["rss_feed_items.01950000-0000-7000-8000-000000000009.data.markdown"],
+        ["native.stories.get.after"] = ["rss_feed_items.01950000-0000-7000-8000-000000000008.data.markdown"],
         ["web.topics.show.default"] =
         [
           "html",

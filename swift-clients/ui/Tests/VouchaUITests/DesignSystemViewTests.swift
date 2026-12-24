@@ -204,12 +204,22 @@ final class DesignSystemViewTests: XCTestCase {
             id: "item-1",
             rssFeedId: "feed-1",
             title: "Item title",
-            description: "Item description",
-            content: nil,
             link: nil,
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Author",
             categories: [],
+            data: .init(
+                title: nil,
+                link: nil,
+                mediaType: nil,
+                enclosureURL: nil,
+                enclosureType: nil,
+                durationSeconds: nil,
+                thumbnailURL: nil,
+                videoID: nil,
+                videoPlatform: nil,
+                description: "Item description"
+            ),
             mediaContent: nil,
             election: election
         )

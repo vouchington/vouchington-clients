@@ -58,7 +58,7 @@ public sealed class ApiModelsContentTests
     var data = new RssFeedItemData(
         "Episode 1",
         new Uri("https://example.com/episode"),
-        "Summary",
+        Description: "Summary",
         Creator: "Host");
     var feed = new RssFeedItemFeed("feed-1", "Show", "podcast");
     var mediaContent = new RssFeedMediaContent(
@@ -81,7 +81,7 @@ public sealed class ApiModelsContentTests
 
     Assert.Equal("Episode 1", data.Title);
     Assert.Equal(new Uri("https://example.com/episode"), data.Link);
-    Assert.Equal("Summary", data.ContentSnippet);
+    Assert.Equal("Summary", data.Description);
     Assert.Equal("Host", data.Creator);
     Assert.Null(data.EnclosureType);
     Assert.Null(data.EnclosureLength);
@@ -111,9 +111,7 @@ public sealed class ApiModelsContentTests
     Assert.Same(mediaContent, item.MediaContent);
     Assert.Equal("feed-1", item.RssFeedId);
     Assert.Null(item.Categories);
-    Assert.Null(item.Content);
     Assert.Null(item.Creator);
-    Assert.Null(item.Description);
   }
 
   [Fact]

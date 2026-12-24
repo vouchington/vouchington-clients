@@ -31,7 +31,6 @@ public struct RssFeedItemMediaContent: Codable, Sendable {
 }
 
 public struct RssFeedItemDataModel: Codable, Sendable {
-    public let content: String?
     public let title: String?
     public let link: String?
     public let mediaType: String?
@@ -41,7 +40,8 @@ public struct RssFeedItemDataModel: Codable, Sendable {
     public let thumbnailURL: String?
     public let videoID: String?
     public let videoPlatform: String?
-    public let contentSnippet: String?
+    /// Plain text. The body is rendered by the server into `content_html`.
+    public let description: String?
     public let guid: String?
 
     public init(
@@ -53,7 +53,8 @@ public struct RssFeedItemDataModel: Codable, Sendable {
         durationSeconds: Int?,
         thumbnailURL: String?,
         videoID: String?,
-        videoPlatform: String?
+        videoPlatform: String?,
+        description: String? = nil
     ) {
         self.title = title
         self.link = link
@@ -64,13 +65,11 @@ public struct RssFeedItemDataModel: Codable, Sendable {
         self.thumbnailURL = thumbnailURL
         self.videoID = videoID
         self.videoPlatform = videoPlatform
-        contentSnippet = nil
-        content = nil
+        self.description = description
         guid = nil
     }
 
     private enum CodingKeys: String, CodingKey {
-        case content
         case title
         case link
         case mediaType
@@ -80,14 +79,13 @@ public struct RssFeedItemDataModel: Codable, Sendable {
         case thumbnailURL = "thumbnailUrl"
         case videoID = "videoId"
         case videoPlatform
-        case contentSnippet
+        case description
         case guid
     }
 
     public func encode(to encoder: any Encoder) throws {
         var object: [String: DecodedJSONValue] = [:]
         object["title"] = title.map(DecodedJSONValue.string)
-        object["content"] = content.map(DecodedJSONValue.string)
         object["link"] = link.map(DecodedJSONValue.string)
         object["media_type"] = mediaType.map(DecodedJSONValue.string)
         object["enclosure_url"] = enclosureURL.map(DecodedJSONValue.string)
@@ -96,7 +94,7 @@ public struct RssFeedItemDataModel: Codable, Sendable {
         object["thumbnail_url"] = thumbnailURL.map(DecodedJSONValue.string)
         object["videoId"] = videoID.map(DecodedJSONValue.string)
         object["video_platform"] = videoPlatform.map(DecodedJSONValue.string)
-        object["contentSnippet"] = contentSnippet.map(DecodedJSONValue.string)
+        object["description"] = description.map(DecodedJSONValue.string)
         object["guid"] = guid.map(DecodedJSONValue.string)
         var container = encoder.singleValueContainer()
         try container.encode(object)

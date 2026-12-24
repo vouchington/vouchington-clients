@@ -65,7 +65,7 @@ struct NativeFocusedRssFeedItemSurface: View {
 
             NativeHtmlContent(
                 html: viewModel.focusedRssFeedItemContentHtml,
-                fallback: item.description
+                fallback: item.displayDescription
             )
 
             if viewModel.focusedRssFeedItemBookmarks["save"] == true {

@@ -157,8 +157,6 @@ final class RssFeedItemDecodingTests: XCTestCase {
               "id": "item-1",
               "rss_feed_id": "feed-1",
               "title": "Test Article",
-              "description": "A short snippet",
-              "content": null,
               "link": "https://example.com/article",
               "published_at": "2026-01-01T00:00:00Z",
               "creator": null,
