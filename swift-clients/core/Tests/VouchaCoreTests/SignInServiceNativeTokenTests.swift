@@ -5,6 +5,7 @@ import Foundation
 @testable import VouchaAPI
 @testable import VouchaAuth
 import VouchaCore
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -204,9 +205,7 @@ final class SignInServiceNativeTokenTests: XCTestCase {
             request.url?.path == "/api/v1/auth/native/email-address/login" ? nil : .init(status: 500, body: Data())
         }
         let login = Task { try await service.verifyEmailOTP(email: "a@example.test", code: "ABCDEFGH23") }
-        while transport.captured.isEmpty {
-            await Task.yield()
-        }
+        try await waitForEvent("the login request to reach the transport") { !transport.captured.isEmpty }
         client.fenceSessionRequests()
         transport.release(.init(status: 200, body: loginBody(dt: stale, st: Self.jwt("stale-session"))))
 

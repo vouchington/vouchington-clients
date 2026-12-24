@@ -2,6 +2,7 @@ import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -130,7 +131,7 @@ final class ImportExportViewModelTests: XCTestCase {
         viewModel.cancelOperations()
     }
 
-    func testSourceImportPollsSequentiallyToPartialCompletion() async {
+    func testSourceImportPollsSequentiallyToPartialCompletion() async throws {
         let recorder = ImportExportRecorder(statuses: [.retrying, .partial])
         let viewModel = ImportExportViewModel(
             route: .sources(initialExportFilter: .article),
@@ -140,7 +141,7 @@ final class ImportExportViewModelTests: XCTestCase {
         viewModel.inputText = "https://example.test/feed.xml\nhttps://invalid.example.test/feed.xml"
 
         await viewModel.importText()
-        await waitUntil { !viewModel.isMonitoring }
+        try await waitForEvent("source import monitoring to stop") { !viewModel.isMonitoring }
 
         let statusCount = await recorder.statusCount
         XCTAssertEqual(statusCount, 2)
@@ -179,7 +180,7 @@ final class ImportExportViewModelTests: XCTestCase {
         XCTAssertNotNil(viewModel.errorMessage)
     }
 
-    func testStopAndResumePollsSameBatchWithoutResubmitting() async {
+    func testStopAndResumePollsSameBatchWithoutResubmitting() async throws {
         let recorder = ImportExportRecorder(statuses: [.retrying, .partial])
         let viewModel = ImportExportViewModel(
             route: .sources(initialExportFilter: nil),
@@ -188,19 +189,19 @@ final class ImportExportViewModelTests: XCTestCase {
         )
         viewModel.inputText = "https://example.test/feed.xml"
         await viewModel.importText()
-        await waitUntil { viewModel.sourceSummary?.pendingRows == 2 }
+        try await waitForEvent("the first pending source status") { viewModel.sourceSummary?.pendingRows == 2 }
 
         viewModel.stopMonitoring()
         XCTAssertTrue(viewModel.canResumeMonitoring)
         viewModel.resumeMonitoring()
-        await waitUntil { !viewModel.isMonitoring }
+        try await waitForEvent("source import monitoring to stop") { !viewModel.isMonitoring }
 
         let sourceSubmitCount = await recorder.sourceSubmitCount
         XCTAssertEqual(sourceSubmitCount, 1)
         XCTAssertEqual(viewModel.batchId, ImportExportRecorder.batchId)
     }
 
-    func testStatusRetryDoesNotResubmitAfterFailure() async {
+    func testStatusRetryDoesNotResubmitAfterFailure() async throws {
         let recorder = ImportExportRecorder(statuses: [.failure, .partial])
         let viewModel = ImportExportViewModel(
             route: .sources(initialExportFilter: nil),
@@ -209,17 +210,17 @@ final class ImportExportViewModelTests: XCTestCase {
         )
         viewModel.inputText = "https://example.test/feed.xml"
         await viewModel.importText()
-        await waitUntil { !viewModel.isMonitoring }
+        try await waitForEvent("source import monitoring to stop") { !viewModel.isMonitoring }
         XCTAssertNotNil(viewModel.errorMessage)
 
         viewModel.resumeMonitoring()
-        await waitUntil { !viewModel.isMonitoring }
+        try await waitForEvent("source import monitoring to stop") { !viewModel.isMonitoring }
         let sourceSubmitCount = await recorder.sourceSubmitCount
         XCTAssertEqual(sourceSubmitCount, 1)
         XCTAssertEqual(viewModel.sourceSummary?.pendingRows, 0)
     }
 
-    func testSupersededAndRegressingSnapshotsAreIgnored() async {
+    func testSupersededAndRegressingSnapshotsAreIgnored() async throws {
         let recorder = ImportExportRecorder(statuses: [.progressed, .staleTerminal, .partial])
         let viewModel = ImportExportViewModel(
             route: .sources(initialExportFilter: nil),
@@ -228,13 +229,13 @@ final class ImportExportViewModelTests: XCTestCase {
         )
         viewModel.inputText = "https://example.test/feed.xml"
         await viewModel.importText()
-        await waitUntil { !viewModel.isMonitoring }
+        try await waitForEvent("source import monitoring to stop") { !viewModel.isMonitoring }
 
         XCTAssertEqual(viewModel.sourceSummary?.completedRows, 1)
         XCTAssertEqual(viewModel.sourceSummary?.failedRows, 1)
     }
 
-    func testMismatchedBatchTerminalSnapshotIsIgnored() async {
+    func testMismatchedBatchTerminalSnapshotIsIgnored() async throws {
         let recorder = ImportExportRecorder(statuses: [.mismatchedTerminal, .partial])
         let viewModel = ImportExportViewModel(
             route: .sources(initialExportFilter: nil),
@@ -244,7 +245,7 @@ final class ImportExportViewModelTests: XCTestCase {
         viewModel.inputText = "https://example.test/feed.xml"
 
         await viewModel.importText()
-        await waitUntil { !viewModel.isMonitoring }
+        try await waitForEvent("source import monitoring to stop") { !viewModel.isMonitoring }
 
         let statusCount = await recorder.statusCount
         XCTAssertEqual(statusCount, 2)
@@ -348,12 +349,5 @@ private actor ImportExportRecorder {
             completedAt: pending == 0 ? Date() : nil,
             createdAt: Date(timeIntervalSince1970: 0)
         )
-    }
-}
-
-@MainActor
-private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
-    for _ in 0 ..< 100 where !condition() {
-        await Task.yield()
     }
 }
