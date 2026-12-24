@@ -30,14 +30,22 @@ export async function main(argv, api) {
   const options = parseCli(rest)
   const input = options.input ? await readJsonInput(options.input) : null
   let result
-  if (mode === 'pull-request' && rest.length >= 7 && !options.input) {
+  if (
+    (mode === 'pull-request' || mode === 'core-pull-request') &&
+    rest.length >= 7 &&
+    !options.input
+  ) {
+    const validate =
+      mode === 'pull-request'
+        ? api.validateSwiftAndroidRepairPullRequest
+        : api.validateSwiftCoreRepairPullRequest
     const [pullRequestPath, rawDiffPath, defaultBranch, repository, headRef, baseSha, headSha] =
       rest
     const [pullRequest, rawDiff] = await Promise.all([
       readFile(pullRequestPath, 'utf8'),
       readFile(rawDiffPath),
     ])
-    result = api.validateSwiftAndroidRepairPullRequest(
+    result = validate(
       JSON.parse(pullRequest),
       rawDiff,
       defaultBranch,

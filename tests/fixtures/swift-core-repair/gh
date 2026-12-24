@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// Fake `gh` for the core repair tests. It answers the upstream reads from FAKE_GH_STATE and
+// applies createCommitOnBranch to the repository in the working directory.
+const { execFileSync } = require('node:child_process')
+const { readFileSync, appendFileSync } = require('node:fs')
+
+const state = JSON.parse(readFileSync(process.env.FAKE_GH_STATE, 'utf8'))
+const [, path] = process.argv.slice(2)
+const git = (args, input, env) =>
+  execFileSync('git', args, { encoding: 'utf8', input, env: { ...process.env, ...env } }).trim()
+const fail = message => {
+  process.stderr.write(`gh: ${message}\n`)
+  process.exit(1)
+}
+const print = value => process.stdout.write(value)
+
+const commits = /^repos\/(.+)\/commits\/(.+)$/.exec(path)
+const trees = /^repos\/.+\/git\/trees\/([a-f0-9]{40})\?recursive=1$/.exec(path)
+if (commits) print(`${state.tags[`${commits[1]}@${commits[2]}`] ?? fail('No commit found')}\n`)
+else if (trees) print(JSON.stringify(state.trees[trees[1]] ?? fail('Not Found')))
+else if (path === 'graphql') {
+  const request = readFileSync(0, 'utf8')
+  appendFileSync(state.requests, request)
+  const { branch, expectedHeadOid, message, fileChanges } = JSON.parse(request).variables.input
+  const ref = `refs/heads/${branch.branchName}`
+  if (git(['rev-parse', ref]) !== expectedHeadOid)
+    fail(`Expected branch to point to "${expectedHeadOid}" but it did not`)
+  const env = { GIT_INDEX_FILE: `${state.requests}.index` }
+  git(['read-tree', expectedHeadOid], undefined, env)
+  for (const { path: file, contents } of fileChanges.additions) {
+    const blob = git(['hash-object', '-w', '--stdin'], Buffer.from(contents, 'base64'))
+    const [mode] = git(['ls-files', '--stage', '--', file], undefined, env).split(' ')
+    git(['update-index', '--cacheinfo', `${mode},${blob},${file}`], undefined, env)
+  }
+  const tree = git(['write-tree'], undefined, env)
+  const oid = git(['commit-tree', tree, '-p', expectedHeadOid, '-m', message.headline])
+  git(['update-ref', ref, oid])
+  const commit = {
+    oid,
+    tree: { oid: state.publishedTree ?? tree },
+    signature: { isValid: state.signed, state: state.signed ? 'VALID' : 'UNSIGNED' },
+  }
+  print(JSON.stringify({ data: { createCommitOnBranch: { commit } } }))
+} else fail(`unexpected request ${path}`)
