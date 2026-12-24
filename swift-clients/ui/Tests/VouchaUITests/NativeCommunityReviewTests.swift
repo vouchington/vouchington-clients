@@ -69,7 +69,7 @@ final class NativeCommunityReviewTests: XCTestCase {
         let viewModel = try await loadedUnpublishedViewModel()
         await viewModel.edit(postId: "root-1", markdown: "Edited")
 
-        XCTAssertEqual(viewModel.communityReviewState, .pendingApproval)
+        XCTAssertEqual(viewModel.communityReviewState, CommunityReviewState(rawValue: "pending_approval"))
         XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(postPath), 3)
     }
@@ -124,7 +124,7 @@ final class NativeCommunityReviewTests: XCTestCase {
         await viewModel.edit(postId: "root-1", markdown: "Edited")
 
         XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
-        XCTAssertEqual(viewModel.communityReviewState, .pendingApproval)
+        XCTAssertEqual(viewModel.communityReviewState, CommunityReviewState(rawValue: "pending_approval"))
         XCTAssertTrue(isLoaded(viewModel.threadState))
         XCTAssertTrue(isLoaded(viewModel.mutationState))
     }

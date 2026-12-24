@@ -68,7 +68,7 @@ final class PostThreadDecodingTests: XCTestCase {
 
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let expected: [String: CommunityReviewState] = [
-            "pending_approval": .pendingApproval,
+            "pending_approval": CommunityReviewState(rawValue: "pending_approval"),
             "automod_held": .automodHeld,
             "a_later_state": CommunityReviewState(rawValue: "a_later_state")
         ]
