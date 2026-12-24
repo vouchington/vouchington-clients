@@ -9,7 +9,7 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=swift-clients/tooling/cached-archive.sh
 source "$SCRIPT_DIR/../../../tooling/cached-archive.sh"
 
-# Match the full Android materializer's Skip pin. A regression checks all four
+# Match the full Android materializer's Skip pin. A regression checks these
 # values so host-only changes do not invalidate unrelated native archive keys.
 SKIP_VERSION="1.9.26"
 SKIP_MACOS_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
