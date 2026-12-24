@@ -19,7 +19,7 @@ function skipDependencyMatches(source) {
   // Keep this deliberately narrow: a commented-out or second Skip dependency must not be
   // mistaken for the active dependency that Dependabot is updating.
   const expression =
-    /^\s*\.package\s*\(\s*url\s*:\s*"(https:\/\/source\.skip\.tools\/skip\.git)"\s*,\s*exact\s*:\s*"([^"]+)"\s*\)\s*,?\s*$/gmu
+    /^\s*\.package\s*\(\s*url\s*:\s*"(https:\/\/github\.com\/skiptools\/skip\.git)"\s*,\s*exact\s*:\s*"([^"]+)"\s*\)\s*,?\s*$/gmu
   return [...source.matchAll(expression)].filter(match => !/^[ \t]*\/\//u.test(match[0]))
 }
 

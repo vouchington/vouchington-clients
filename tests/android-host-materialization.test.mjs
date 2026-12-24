@@ -10,7 +10,7 @@ import { stepBlock } from './workflow-job-block.mjs'
 
 const repository = new URL('../', import.meta.url)
 
-test('host-only materialization verifies and seeds both Skip URLs without native provisioning', async t => {
+test('host-only materialization verifies and seeds the Skip URL without native provisioning', async t => {
   const root = await mkdtemp(join(tmpdir(), 'voucha-host-materialize-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const tooling = join(root, 'swift-clients/apps/android/tooling')
@@ -53,9 +53,8 @@ test('host-only materialization verifies and seeds both Skip URLs without native
   assert.equal(result.status, 0, result.stderr)
   const artifacts = join(home, 'Library/Caches/org.swift.swiftpm/artifacts')
   const files = await readdir(artifacts)
-  assert.equal(files.length, 2)
-  assert.ok(files.some(name => name.startsWith('https___source_skip_tools_')))
-  assert.ok(files.some(name => name.startsWith('https___github_com_skiptools_')))
+  assert.equal(files.length, 1)
+  assert.ok(files[0].startsWith('https___github_com_skiptools_'))
   for (const file of files) assert.equal(await readFile(join(artifacts, file), 'utf8'), payload)
   assert.deepEqual(await readdir(downloads), [archiveName])
   assert.deepEqual(await readdir(join(root, 'skip-home')), [])
@@ -155,12 +154,7 @@ test('host materializer pins match the full Android materializer', async () => {
     readFile(new URL(`swift-clients/apps/android/tooling/${name}`, repository), 'utf8')
   const full = await load('materialize-skip-sdk.sh')
   const host = await load('materialize-skip-host.sh')
-  for (const key of [
-    'SKIP_VERSION',
-    'SKIP_MACOS_ZIP_URL',
-    'SKIP_MACOS_GITHUB_ZIP_URL',
-    'SKIP_MACOS_ZIP_SHA256',
-  ]) {
+  for (const key of ['SKIP_VERSION', 'SKIP_MACOS_ZIP_URL', 'SKIP_MACOS_ZIP_SHA256']) {
     const assignment = new RegExp(`^${key}="([^"\\n]+)"$`, 'mu')
     assert.equal(host.match(assignment)?.[1], full.match(assignment)?.[1], key)
     assert.ok(host.match(assignment), `${key} must remain explicit`)

@@ -62,10 +62,8 @@ is the only root Gradle subproject, compiles the generated Android app and instr
 with Gradle `:app:assembleDebug :app:assembleDebugAndroidTest`, then builds Skip test libraries
 without ADB device discovery. Qualifying the tasks builds only the app's `:skipstone:` dependency
 tree.
-CI prefetches every pinned `skip-macos.zip` (source.skip.tools and the GitHub releases alias,
-same checksum) into SwiftPM's artifact cache so the build does not live-fetch the archive. Seeding
-both aliases also protects Android Studio and other direct Gradle callers from whichever canonical
-artifact URL their SwiftPM resolution uses.
+CI prefetches the pinned `skip-macos.zip` from its GitHub release into SwiftPM's artifact cache so
+the build does not live-fetch the archive.
 It covers Swift, Kotlin bridge, manifest, and Gradle changes without requiring an attached device.
 CI installs the pinned Swift 6.4.2 toolchain with mise into `RUNNER_TEMP`; the wrapper exposes that
 verified toolchain to Skip's Xcode-style discovery path and keeps SwiftPM SDK state job-scoped.
