@@ -19,17 +19,22 @@ ANDROID_PACKAGE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 ANDROID_PROJECT_DIR="$ANDROID_PACKAGE_DIR/Android"
 TEST_LIBRARIES_DIR="$ANDROID_PACKAGE_DIR/.build/pre-push-test-libs"
 SKIPSTONE_OUTPUTS_DIR="$ANDROID_PACKAGE_DIR/.build/plugins/outputs"
+# `skip android build|test` runs the skipstone plugin in its own scratch directory.
+SKIP_ANDROID_OUTPUTS_DIR="$ANDROID_PACKAGE_DIR/.build/swiftui-imports/plugins/outputs"
 
 if [[ ( "$phase" == app-consumer || "$phase" == app-kotlin-libraries ) && "${VOUCHA_ANDROID_STATE_VERIFIED:-}" != 1 ]]; then
   echo 'Android consumer requires a verified exact-run generated-state handoff.' >&2
   exit 1
 fi
 
-if [[ "$phase" != app-consumer && -d "$SKIPSTONE_OUTPUTS_DIR" ]]; then
+if [[ "$phase" != app-consumer ]]; then
   if [[ ( "$phase" != app-native-producer && "$phase" != app-kotlin-libraries ) || "${VOUCHA_ANDROID_STATE_VERIFIED:-}" != 1 ]]; then
-    while IFS= read -r -d '' source_hash; do
-      rm -f -- "$source_hash"
-    done < <(find "$SKIPSTONE_OUTPUTS_DIR" -type f -name '.*.sourcehash' -print0)
+    for outputs_dir in "$SKIPSTONE_OUTPUTS_DIR" "$SKIP_ANDROID_OUTPUTS_DIR"; do
+      [[ -d "$outputs_dir" ]] || continue
+      while IFS= read -r -d '' source_hash; do
+        rm -f -- "$source_hash"
+      done < <(find "$outputs_dir" -type f -name '.*.sourcehash' -print0)
+    done
   fi
 fi
 

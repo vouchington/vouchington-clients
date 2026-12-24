@@ -63,7 +63,7 @@ test('uses the materialized Swift SDK NDK for the Gradle and Skip test builds', 
 
 test('links only a verified Swift 6.4 Android test runner for Skip', async () => {
   const packageDir = await mkdtemp(join(tmpdir(), 'voucha-android-runner-'))
-  const productsDir = join(packageDir, '.build/out/Products/Debug-android-aarch64')
+  const productsDir = join(packageDir, '.build/swiftui-imports/out/Products/Debug-android-aarch64')
   const runner = join(productsDir, 'VouchaAndroidTests-test-runner')
   const legacyBundle = join(productsDir, 'voucha-androidPackageTests.xctest')
 

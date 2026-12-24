@@ -13,7 +13,7 @@ let package = Package(
         .package(path: "../../core"),
         .package(path: "../../ui"),
         .package(path: "../../test-support"),
-        .package(url: "https://github.com/skiptools/skip.git", exact: "1.9.26"),
+        .package(url: "https://github.com/skiptools/skip.git", exact: "1.9.27"),
         .package(url: "https://github.com/skiptools/skip-fuse-ui.git", from: "1.0.0"),
         // Skip 1.9.13's generated async bridges use BridgedJob from SkipBridge 0.18.0.
         .package(url: "https://github.com/skiptools/skip-bridge.git", from: "0.18.0"),
