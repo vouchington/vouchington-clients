@@ -286,9 +286,12 @@ extension CommunityViewModelTests {
                 "id": entry.id, "action_type": entry.action, "post_id": postId,
                 "metadata": [String: String](), "created_at": "2026-01-01T00:00:00Z"
             ] as [String: Any]
+            // The server sends every post field, with null for the ones that do not apply.
             posts[postId] = [
                 "id": postId, "post_type": "discussion", "title_state": "shown", "title": "A post",
-                "can_open": true
+                "can_open": true, "declared_language": NSNull(), "lingua_rs_detected_language": NSNull(),
+                "slug": NSNull(), "root_post_id": NSNull(), "root_post_type": NSNull(),
+                "root_slug": NSNull(), "reinstate_source_key": NSNull()
             ].merging(entry.post) { _, new in new }
             if let rule = entry.rule { rules[entry.id] = ["rule_text": rule] }
         }
