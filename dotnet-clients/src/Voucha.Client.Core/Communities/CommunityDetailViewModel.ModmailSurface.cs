@@ -107,11 +107,7 @@ public sealed partial class CommunityDetailViewModel
         {
           var response = await service.FetchModlogAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
           SetCommunityContinuation(response.PageInfo.EndCursor);
-          Moderation = response.Results
-              .Select(reference => reference.Id)
-              .Where(id => id is not null && response.ModeratorActions.ContainsKey(id))
-              .Select(id => ModlogSummary(response.ModeratorActions[id!], response.Users))
-              .ToArray();
+          Moderation = ModlogRows(response).ToArray();
           return true;
         }
       case CommunityDetailSurfaceSection.ModerationAnalytics:

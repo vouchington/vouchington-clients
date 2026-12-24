@@ -111,6 +111,7 @@ private extension CommunityDetailViewModel {
         modmailThreadHeader = nil
         modmailThreadPagination.reset()
         rowPagination.reset()
+        modlogReinstate = .init()
         automodPagination.reset()
         pendingReportPagination.reset()
         moderationTransparencyContinuationToken += 1

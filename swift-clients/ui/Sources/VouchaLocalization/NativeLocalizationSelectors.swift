@@ -5,6 +5,7 @@ public enum NativeLocalizationSelectors {
         "engineering.classifierRange.*",
         "engineering.requestRange.*",
         "moderation.communityBans.*",
+        "moderation.modlog.*",
         "nav.*",
         "settings.*",
         "shared.*",

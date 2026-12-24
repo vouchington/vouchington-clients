@@ -24,7 +24,8 @@ public sealed record CommunitySummaryRow(
     string? HeldAutomodSourceKey = null,
     string? ApprovedAutomodSourceKey = null,
     string? RecentActionRuleText = null,
-    string? LinkDestination = null)
+    string? LinkDestination = null,
+    CommunityModlogDetails? Modlog = null)
 {
   public CommunitySummaryRow(string id, string title, string subtitle, string? detail = null)
       : this(

@@ -1,0 +1,243 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Communities;
+
+public sealed class CommunityModlogPostTests
+{
+  private const string ModlogPath = "/api/v1/communities/community-1/modlog";
+  private const string FeedbackPath = "/api/v1/communities/community-1/automod/recent-actions/source-1/feedback";
+
+  [Fact]
+  public async Task RowsNameEachPostStateAndLinkOnlyTheOnesThatOpen()
+  {
+    var (model, _) = await LoadAsync(Page(
+    [
+      new("open", Post: """{"title":"Open post","slug":"open-post","declared_language":"ar"}"""),
+      new("closed", Post: """{"title":"Closed post","can_open":false}"""),
+      new("gone", Post: """{"title_state":"deleted","title":null}"""),
+      new("hidden", Post: """{"title_state":"unavailable","title":null}"""),
+      new("untitled", Post: """{"title":null}"""),
+      new("comment", Post: """{"post_type":"comment","title":null,"root_post_id":"root-1","root_post_type":"discussion","root_slug":"root-post"}"""),
+      new("gone-comment", Post: """{"post_type":"comment","title_state":"deleted","title":null}"""),
+      new("hidden-comment", Post: """{"post_type":"comment","title_state":"unavailable","title":null}"""),
+    ]));
+
+    CommunityModlogDetails Details(string id) => model.Moderation.Single(row => row.Id == id).Modlog!;
+    Assert.Equal("Open post", Text(Details("open").TitleText));
+    Assert.Equal("/discussion/open-post", Details("open").LinkPath);
+    Assert.Equal("RightToLeft", Details("open").TitleFlowDirection);
+    Assert.Equal("Closed post", Text(Details("closed").TitleText));
+    Assert.Null(Details("closed").LinkPath);
+    Assert.Equal("This post was deleted.", Text(Details("gone").TitleText));
+    Assert.Equal("This post is unavailable.", Text(Details("hidden").TitleText));
+    Assert.Null(Details("hidden").LinkPath);
+    Assert.Equal("Untitled post", Text(Details("untitled").TitleText));
+    Assert.Equal("Comment", Text(Details("comment").TitleText));
+    Assert.Equal("/discussion/root-post/comment/post-comment", Details("comment").LinkPath);
+    Assert.Equal("This comment was deleted.", Text(Details("gone-comment").TitleText));
+    Assert.Equal("This comment is unavailable.", Text(Details("hidden-comment").TitleText));
+  }
+
+  [Fact]
+  public async Task RowsShowTheRuleAndOfferReinstateOnlyForRemovals()
+  {
+    var (model, _) = await LoadAsync(Page(
+    [
+      // The usual rule removal: the viewer cannot open the post, and can still reinstate it.
+      new("ruled", Post: """{"can_open":false,"reinstate_source_key":"source-1"}""",
+          Rule: """{"rule_text":"No referral links"}"""),
+      new("rejected", "reject", """{"reinstate_source_key":"source-2"}""", """{"rule_text":null}"""),
+      new("approved", "approve", """{"reinstate_source_key":"source-3"}"""),
+      new("unrecoverable"),
+    ]));
+
+    var rows = model.Moderation.ToDictionary(row => row.Id, row => row.Modlog!);
+    Assert.Null(rows["ruled"].LinkPath);
+    Assert.Equal("Rule: No referral links", Text(rows["ruled"].RuleText));
+    Assert.Equal("Automod acted. The rule's wording at that time is not available.", Text(rows["rejected"].RuleText));
+    Assert.Null(rows["approved"].RuleText);
+    Assert.Equal(
+        ["source-1", "source-2", null, null],
+        new[] { "ruled", "rejected", "approved", "unrecoverable" }.Select(id => rows[id].ReinstateSourceKey));
+  }
+
+  [Theory]
+  [InlineData(true, "Post reinstated")]
+  [InlineData(false, "Label saved. The post was not reinstated.")]
+  public async Task ReinstateSendsFeedbackThenReadsTheLoadedRowsAgain(bool applied, string message)
+  {
+    var offered = Page([new("row", Post: """{"can_open":false,"reinstate_source_key":"community_prompt:post-1"}""")]);
+    var after = Page([new("new", "approve"), new("row")]);
+    var (model, handler) = await LoadAsync(offered, Feedback(applied), new(after));
+
+    Assert.Equal(applied, await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
+
+    var sent = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    // The key is opaque and sent as one escaped path segment.
+    Assert.Equal(FeedbackPath.Replace("source-1", "community_prompt%3Apost-1", StringComparison.Ordinal), sent.PathAndQuery);
+    var body = JsonNode.Parse(sent.Body!)!.AsObject().Where(pair => pair.Value is not null);
+    Assert.Equal(
+        ["action=reinstate", "outcome=false_positive"],
+        body.Select(pair => $"{pair.Key}={pair.Value}").Order(StringComparer.Ordinal));
+    Assert.Equal(["new", "row"], model.Moderation.Select(row => row.Id));
+    Assert.Null(model.Moderation[1].Modlog!.ReinstateSourceKey);
+    Assert.Equal("row", model.ModlogReinstate.ResultRowId);
+    Assert.Null(model.ModlogReinstate.SendingRowId);
+    Assert.Equal(message, Text(model.ModlogReinstate.Result));
+  }
+
+  [Fact]
+  public async Task ReinstateReadsEveryLoadedPageAgain()
+  {
+    var first = Page([new("one")], "cursor-1");
+    var second = Page([new("two", Post: """{"reinstate_source_key":"source-1"}""")]);
+    var (model, handler) = await LoadAsync(first, new(second), Feedback(true), new(first), new(second));
+    await model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+
+    await model.ReinstateModlogPostAsync("two", TestContext.Current.CancellationToken);
+
+    Assert.Equal(["one", "two"], model.Moderation.Select(row => row.Id));
+    Assert.False(model.HasMoreCommunityList);
+    Assert.Equal(
+        [ModlogPath, $"{ModlogPath}?after=cursor-1", ModlogPath, $"{ModlogPath}?after=cursor-1"],
+        handler.Requests.Where(request => request.PathAndQuery!.StartsWith(ModlogPath, StringComparison.Ordinal))
+            .Select(request => request.PathAndQuery));
+  }
+
+  [Fact]
+  public async Task FailedReinstateKeepsTheRowAndOffersItAgain()
+  {
+    var (model, _) = await LoadAsync(
+        Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")]),
+        new RecordedResponse("{}", System.Net.HttpStatusCode.InternalServerError));
+
+    Assert.False(await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
+
+    Assert.Equal("Failed to save automod review", Text(model.ModlogReinstate.Result));
+    Assert.Null(model.ModlogReinstate.SendingRowId);
+    Assert.Equal("source-1", Assert.Single(model.Moderation).Modlog!.ReinstateSourceKey);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ReinstateSendsOnceAndDropsALateAnswer(bool accountChanged)
+  {
+    var page = Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")]);
+    var gate = new TaskCompletionSource();
+    var session = new AccountStore();
+    // A reload reads the whole surface again before the held answer arrives.
+    RecordedResponse[] reload = accountChanged ? [] : [.. Bootstrap(), new(page)];
+    var (model, handler) = await LoadAsync(session, gate.Task, page, [Feedback(true), .. reload]);
+
+    var send = model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken);
+    Assert.False(await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
+    if (accountChanged)
+    {
+      session.Current = SessionSnapshot.Anonymous;
+    }
+    else
+    {
+      await model.LoadSurfaceAsync(
+          "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    }
+    gate.SetResult();
+
+    Assert.False(await send);
+    Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    Assert.Null(model.ModlogReinstate.Result);
+  }
+
+  private static string? Text(UiText? text) => text is { } value ? UiLocalization.English.Resolve(value) : null;
+
+  private static RecordedResponse Feedback(bool applied) =>
+      new(applied ? """{"applied_action":true}""" : """{"applied_action":false}""");
+
+  private static RecordedResponse[] Bootstrap() =>
+  [
+    new(ApiFixtureLoader.LoadResponse("web.communities.show.default")),
+    new(ApiFixtureLoader.LoadResponse("web.communities.members.default")),
+    new(ApiFixtureLoader.LoadResponse("web.communities.posts.default")),
+    new(ApiFixtureLoader.LoadResponse("web.communities.list-items.counts.default")),
+  ];
+
+  private static Task<(CommunityDetailViewModel Model, RecordingHandler Handler)> LoadAsync(
+      string page, params RecordedResponse[] responses) =>
+      LoadAsync(new AccountStore(), Task.CompletedTask, page, responses);
+
+  private static async Task<(CommunityDetailViewModel Model, RecordingHandler Handler)> LoadAsync(
+      AccountStore session, Task feedbackGate, string page, RecordedResponse[] responses)
+  {
+    var handler = new RecordingHandler([.. Bootstrap(), new(page), .. responses]);
+    var http = new HttpClient(new HeldPostHandler(handler, feedbackGate))
+    {
+      BaseAddress = new Uri("https://api.test"),
+    };
+    var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
+    await model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    return (model, handler);
+  }
+
+  private sealed record Entry(string Id, string Action = "remove", string Post = "{}", string? Rule = null);
+
+  private static string Page(IReadOnlyList<Entry> entries, string? next = null)
+  {
+    var actions = new JsonObject();
+    var posts = new JsonObject();
+    var rules = new JsonObject();
+    foreach (var entry in entries)
+    {
+      var postId = $"post-{entry.Id}";
+      actions[entry.Id] = JsonNode.Parse(JsonSerializer.Serialize(new
+      {
+        id = entry.Id,
+        action_type = entry.Action,
+        post_id = postId,
+        metadata = new { },
+        created_at = "2026-01-01T00:00:00Z",
+      }));
+      var post = JsonNode.Parse(
+          $$"""{"id":"{{postId}}","post_type":"discussion","title_state":"shown","title":"A post","can_open":true}""")!;
+      foreach (var (key, value) in JsonNode.Parse(entry.Post)!.AsObject()) post[key] = value?.DeepClone();
+      posts[postId] = post;
+      if (entry.Rule is not null) rules[entry.Id] = JsonNode.Parse(entry.Rule);
+    }
+
+    return new JsonObject
+    {
+      ["results"] = new JsonArray([.. entries.Select(entry => new JsonObject { ["id"] = entry.Id })]),
+      ["page_info"] = new JsonObject { ["has_next_page"] = next is not null, ["end_cursor"] = next },
+      ["moderator_actions"] = actions,
+      ["users"] = new JsonObject(),
+      ["posts"] = posts,
+      ["automod_rules"] = rules,
+    }.ToJsonString();
+  }
+
+  private sealed class AccountStore : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public SessionSnapshot Current { get; set; } = SessionSnapshotForTests.Authenticated;
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+
+  private sealed class HeldPostHandler(HttpMessageHandler inner, Task gate) : DelegatingHandler(inner)
+  {
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+      if (request.Method == HttpMethod.Post) await gate.ConfigureAwait(false);
+      return response;
+    }
+  }
+}

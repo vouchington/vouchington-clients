@@ -1,0 +1,249 @@
+import Foundation
+import ViewInspector
+@testable import VouchaFeatures
+import VouchaLocalization
+import XCTest
+
+extension CommunityViewModelTests {
+    func testModlogRowsNameEachPostStateAndLinkOnlyTheOnesThatOpen() async throws {
+        let viewModel = try await loadModlog([Self.modlogPage(entries: [
+            .init("open", post: ["title": "Open post", "slug": "open-post", "declared_language": "fr"]),
+            .init("closed", post: ["title": "Closed post", "can_open": false]),
+            .init("gone", post: ["title_state": "deleted", "title": NSNull()]),
+            .init("hidden", post: ["title_state": "unavailable", "title": NSNull()]),
+            .init("untitled", post: ["title": NSNull()]),
+            .init("comment", post: [
+                "post_type": "comment", "title": NSNull(), "root_post_id": "root-1",
+                "root_post_type": "discussion", "root_slug": "root-post"
+            ]),
+            .init("gone-comment", post: [
+                "post_type": "comment", "title_state": "deleted", "title": NSNull()
+            ]),
+            .init("hidden-comment", post: [
+                "post_type": "comment", "title_state": "unavailable", "title": NSNull()
+            ])
+        ])])
+
+        let details = { viewModel.modlogDetails(rowId: $0) }
+        XCTAssertEqual(details("open")?.title, .userContent("Open post"))
+        XCTAssertEqual(details("open")?.targetPath, "/discussion/open-post")
+        XCTAssertEqual(details("open")?.declaredLanguage, "fr")
+        XCTAssertEqual(details("closed")?.title, .userContent("Closed post"))
+        XCTAssertNil(details("closed")?.targetPath)
+        XCTAssertEqual(details("gone")?.title, .message(.moderationModlogPostDeleted))
+        XCTAssertEqual(details("hidden")?.title, .message(.moderationModlogPostUnavailable))
+        XCTAssertNil(details("hidden")?.targetPath)
+        XCTAssertEqual(
+            details("untitled")?.title,
+            .message(.extractedCommunitiesCommunityAutomodReviewActionUntitledPost45419482)
+        )
+        XCTAssertEqual(details("comment")?.title, .message(.moderationModlogComment))
+        XCTAssertEqual(details("comment")?.targetPath, "/discussion/root-post/comment/post-comment")
+        XCTAssertEqual(details("gone-comment")?.title, .message(.moderationModlogCommentDeleted))
+        XCTAssertEqual(details("hidden-comment")?.title, .message(.moderationModlogCommentUnavailable))
+    }
+
+    func testModlogRowsShowTheRuleAndOfferReinstateOnlyForRemovals() async throws {
+        let viewModel = try await loadModlog([Self.modlogPage(entries: [
+            // The usual rule removal: the viewer cannot open the post, and can still reinstate it.
+            .init(
+                "ruled",
+                post: ["can_open": false, "reinstate_source_key": "community_prompt:post-1"],
+                rule: "No referral links"
+            ),
+            .init("rejected", action: "reject", post: ["reinstate_source_key": "source-2"], rule: NSNull()),
+            .init("approved", action: "approve", post: ["reinstate_source_key": "source-3"]),
+            .init("unrecoverable", post: [:])
+        ])])
+
+        XCTAssertEqual(
+            viewModel.modlogDetails(rowId: "ruled")?.rule,
+            .message(
+                .extractedCommunitiesModQueuePostsAutomodRule2a7d4b18,
+                parameters: ["rule": "No referral links"]
+            )
+        )
+        XCTAssertEqual(viewModel.modlogDetails(rowId: "rejected")?.rule, .message(.moderationModlogAutomodActed))
+        XCTAssertNil(viewModel.modlogDetails(rowId: "approved")?.rule)
+        XCTAssertNil(viewModel.modlogDetails(rowId: "ruled")?.targetPath)
+        XCTAssertEqual(viewModel.modlogDetails(rowId: "ruled")?.reinstateSourceKey, "community_prompt:post-1")
+        XCTAssertEqual(viewModel.modlogDetails(rowId: "rejected")?.reinstateSourceKey, "source-2")
+        XCTAssertNil(viewModel.modlogDetails(rowId: "approved")?.reinstateSourceKey)
+        XCTAssertNil(viewModel.modlogDetails(rowId: "unrecoverable")?.reinstateSourceKey)
+    }
+
+    func testReinstateSendsFeedbackThenReadsTheLoadedRowsAgain() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let applied = Self.modlogPage(entries: [
+            .init("new", action: "approve", post: [:]), .init("row", post: [:])
+        ])
+        let viewModel = try await loadModlog([offered, applied])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data(#"{"applied_action":true}"#.utf8), 200)
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first { $0.method == "POST" })
+        XCTAssertEqual(request.url.path, Self.feedbackPath)
+        XCTAssertEqual(
+            try JSONSerialization.jsonObject(with: XCTUnwrap(request.body?.data(using: .utf8))) as? [String: String],
+            ["outcome": "false_positive", "action": "reinstate"]
+        )
+        XCTAssertEqual(viewModel.summary.rows.map(\.id), ["new", "row"])
+        XCTAssertNil(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey)
+        XCTAssertNil(viewModel.modlogReinstate.sendingRowId)
+        XCTAssertEqual(viewModel.modlogReinstate.resultRowId, "row")
+        XCTAssertEqual(
+            viewModel.modlogReinstate.result,
+            UiMessage(.extractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f)
+        )
+    }
+
+    func testReinstateThatAppliedNothingIsNotReportedAsSuccess() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([offered, offered])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data(#"{"applied_action":false}"#.utf8), 200)
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        XCTAssertEqual(
+            viewModel.modlogReinstate.result,
+            UiMessage(.extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631)
+        )
+        XCTAssertEqual(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey, "source-1")
+    }
+
+    func testReinstateReadsEveryLoadedPageAgain() async throws {
+        let first = Self.modlogPage(entries: [.init("one", post: [:])], next: "cursor-1")
+        let second = Self.modlogPage(entries: [.init("two", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([first, second, first, second])
+        await viewModel.loadMoreRows()
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data(#"{"applied_action":true}"#.utf8), 200)
+
+        await viewModel.reinstateModlogPost(rowId: "two")
+
+        XCTAssertEqual(viewModel.summary.rows.map(\.id), ["one", "two"])
+        XCTAssertFalse(viewModel.rowPagination.hasMore)
+        XCTAssertEqual(
+            CannedFeedURLProtocol.capturedURLs.filter { $0.path == Self.modlogPath }.map(\.query),
+            [nil, "after=cursor-1", nil, "after=cursor-1"]
+        )
+    }
+
+    func testReinstateSendsOnceAndDropsAnAnswerThatArrivesAfterAReload() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([offered, offered])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data(#"{"applied_action":true}"#.utf8), 200)
+        CannedFeedURLProtocol.suspendResponse(path: Self.feedbackPath)
+
+        let send = Task { await viewModel.reinstateModlogPost(rowId: "row") }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: Self.feedbackPath)
+        XCTAssertTrue(suspended)
+        await viewModel.reinstateModlogPost(rowId: "row")
+        await viewModel.load()
+        CannedFeedURLProtocol.releaseResponse(path: Self.feedbackPath)
+        await send.value
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(Self.feedbackPath), 1)
+        XCTAssertNil(viewModel.modlogReinstate.result)
+        XCTAssertNil(viewModel.modlogReinstate.sendingRowId)
+    }
+
+    func testFailedReinstateKeepsTheRowAndOffersItAgain() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([offered])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data("{}".utf8), 500)
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        XCTAssertEqual(
+            viewModel.modlogReinstate.result,
+            UiMessage(.extractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5)
+        )
+        XCTAssertNil(viewModel.modlogReinstate.sendingRowId)
+        XCTAssertEqual(viewModel.summary.rows.map(\.id), ["row"])
+        XCTAssertEqual(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey, "source-1")
+    }
+
+    func testModlogRowRendersTheTitleLinkRuleAndReinstate() async throws {
+        let viewModel = try await loadModlog([Self.modlogPage(entries: [
+            .init(
+                "row",
+                post: ["title": "**Bold** title", "slug": "open-post", "reinstate_source_key": "source-1"],
+                rule: "No links"
+            )
+        ])])
+        var opened: [String] = []
+        let view = try CommunityModlogRowView(
+            viewModel: viewModel,
+            row: XCTUnwrap(viewModel.summary.rows.first),
+            details: XCTUnwrap(viewModel.modlogDetails(rowId: "row")),
+            onNavigate: { opened.append($0) },
+            keepFocus: {}
+        )
+
+        let title = try view.inspect().find(viewWithAccessibilityIdentifier: "community-modlog-post-row")
+        XCTAssertEqual(try title.button().labelView().text().string(), "**Bold** title")
+        try title.button().tap()
+        XCTAssertEqual(opened, ["/discussion/open-post"])
+        XCTAssertNoThrow(try view.inspect().find(text: "Rule: No links"))
+        XCTAssertNoThrow(try view.inspect().find(button: "Reinstate"))
+    }
+
+    private static let modlogPath = "/api/v1/communities/builders/modlog"
+    private static let feedbackPath = "/api/v1/communities/builders/automod/recent-actions/source-1/feedback"
+
+    private func loadModlog(_ pages: [Data]) async throws -> CommunityDetailViewModel {
+        registerDetailFixtures(membershipRole: "moderator")
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/moderator-vacation"] = (
+            Data(#"{"vacation":null,"should_suppress_community_digests_while_on_vacation":false}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.queuedHandlers[Self.modlogPath] = pages.map { ($0, 200, 0) }
+        let viewModel = try CommunityDetailViewModel(
+            client: makeClient(), slug: "builders", initialTab: .modlog, currentUserId: "user-1"
+        )
+        await viewModel.load()
+        return viewModel
+    }
+
+    private struct ModlogEntry {
+        let id: String
+        let action: String
+        let post: [String: Any]
+        let rule: Any?
+
+        init(_ id: String, action: String = "remove", post: [String: Any], rule: Any? = nil) {
+            self.id = id
+            self.action = action
+            self.post = post
+            self.rule = rule
+        }
+    }
+
+    private static func modlogPage(entries: [ModlogEntry], next: String? = nil) -> Data {
+        var actions: [String: Any] = [:]
+        var posts: [String: Any] = [:]
+        var rules: [String: Any] = [:]
+        for entry in entries {
+            let postId = "post-\(entry.id)"
+            actions[entry.id] = [
+                "id": entry.id, "action_type": entry.action, "post_id": postId,
+                "metadata": [String: String](), "created_at": "2026-01-01T00:00:00Z"
+            ] as [String: Any]
+            posts[postId] = [
+                "id": postId, "post_type": "discussion", "title_state": "shown", "title": "A post",
+                "can_open": true
+            ].merging(entry.post) { _, new in new }
+            if let rule = entry.rule { rules[entry.id] = ["rule_text": rule] }
+        }
+        let body: [String: Any] = [
+            "results": entries.map { ["id": $0.id] },
+            "page_info": [
+                "has_next_page": next != nil, "start_cursor": NSNull(), "end_cursor": next ?? NSNull()
+            ] as [String: Any],
+            "moderator_actions": actions, "users": [String: String](),
+            "posts": posts, "automod_rules": rules
+        ]
+        // Every value above is a JSON type, so encoding cannot fail.
+        return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+    }
+}

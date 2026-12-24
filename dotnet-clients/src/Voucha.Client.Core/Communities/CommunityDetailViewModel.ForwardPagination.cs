@@ -100,11 +100,7 @@ public sealed partial class CommunityDetailViewModel
       case CommunityDetailSurfaceSection.Modlog:
         var modlog = await service.FetchModlogPageAsync(community, after, cancellationToken).ConfigureAwait(true);
         if (!IsCurrentCommunityPage(revision, pageRequest, community, section, threadId)) return true;
-        var modlogRows = modlog.Results
-            .Select(reference => reference.Id)
-            .Where(id => id is not null && modlog.ModeratorActions.ContainsKey(id))
-            .Select(id => ModlogSummary(modlog.ModeratorActions[id!], modlog.Users));
-        Moderation = AppendUnique(Moderation, modlogRows, row => row.Id);
+        Moderation = AppendUnique(Moderation, ModlogRows(modlog), row => row.Id);
         communityListEndCursor = modlog.PageInfo.EndCursor;
         return true;
       case CommunityDetailSurfaceSection.Moderation:

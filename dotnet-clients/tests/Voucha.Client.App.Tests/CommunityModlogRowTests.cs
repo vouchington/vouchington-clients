@@ -1,0 +1,70 @@
+using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+[Collection(MauiPageTestCollection.Name)]
+public sealed class CommunityModlogRowTests
+{
+  [Fact]
+  public void ShowsTheLinkedTitleRuleAndReinstateButton()
+  {
+    var view = Render(new CommunityModlogDetails(
+        UiText.UserContent("**Bold** title"), "ar", null, "/discussion/open-post",
+        UiText.Verbatim("No links"), "source-1"));
+
+    var title = Find<Button>(view, "community-modlog-post");
+    Assert.Equal("**Bold** title", title.Text);
+    Assert.Equal(FlowDirection.RightToLeft, title.FlowDirection);
+    Assert.Equal("No links", Find<Label>(view, "community-modlog-rule").Text);
+    var reinstate = Find<Button>(view, "community-modlog-reinstate");
+    Assert.Equal("Reinstate", reinstate.Text);
+    Assert.True(reinstate.IsEnabled);
+  }
+
+  [Fact]
+  public void ShowsAnUnlinkedTitleWithoutAButtonOrRule()
+  {
+    var view = Render(new CommunityModlogDetails(
+        UiText.Localized(UiMessageKey.ModerationModlogPostDeleted), null, null, null, null, null));
+
+    Assert.Equal("This post was deleted.", Find<Label>(view, "community-modlog-post").Text);
+    Assert.Empty(VisualTreeElements.Descendants<Button>(view));
+    Assert.DoesNotContain(
+        VisualTreeElements.Descendants<Label>(view), label => label.AutomationId == "community-modlog-rule");
+  }
+
+  private static View Render(CommunityModlogDetails details)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    UiCopy.UseLocalization(UiLocalization.English);
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var session = new SessionStore();
+    var model = new CommunityDetailViewModel(DispatchProxy.Create<ICommunitiesService, CommunityServiceProxy>(), session);
+    var page = new CommunityModlogPage(model, session);
+    var view = (View)typeof(CommunitySectionPage).GetMethod("ModlogRowTemplate",
+        BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
+    view.BindingContext = new CommunitySummaryRow("entry-1", "remove", "Moderator", "") { Modlog = details };
+    return view;
+  }
+
+  private static T Find<T>(Element root, string id) where T : Element =>
+      Assert.Single(VisualTreeElements.Descendants<T>(root), element => element.AutomationId == id);
+
+  private sealed class SessionStore : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public SessionSnapshot Current { get; } = SessionSnapshot.Anonymous;
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+}

@@ -1,0 +1,111 @@
+using System.Text.Json;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+
+namespace Voucha.Client.Core.Communities;
+
+/// <summary>One reinstate at a time, and the answer shown on the row it was pressed on.</summary>
+public sealed record CommunityModlogReinstateState(
+    string? SendingRowId = null,
+    string? ResultRowId = null,
+    UiText? Result = null);
+
+public sealed partial class CommunityDetailViewModel
+{
+  private CommunityModlogReinstateState modlogReinstate = new();
+
+  public CommunityModlogReinstateState ModlogReinstate
+  {
+    get => modlogReinstate;
+    private set => SetProperty(ref modlogReinstate, value);
+  }
+
+  public async Task<bool> ReinstateModlogPostAsync(string rowId, CancellationToken cancellationToken = default)
+  {
+    var sourceKey = Moderation.FirstOrDefault(row => string.Equals(row.Id, rowId, StringComparison.Ordinal))
+        ?.Modlog?.ReinstateSourceKey;
+    if (SelectedSection != CommunityDetailSurfaceSection.Modlog || sourceKey is null ||
+        ModlogReinstate.SendingRowId is not null)
+    {
+      return false;
+    }
+
+    var revision = Volatile.Read(ref communityListRevision);
+    var community = communityIdOrSlug;
+    var viewer = sessionStore?.Current.Identity?.Id;
+    bool IsCurrent() =>
+        revision == Volatile.Read(ref communityListRevision) &&
+        string.Equals(community, communityIdOrSlug, StringComparison.Ordinal) &&
+        string.Equals(viewer, sessionStore?.Current.Identity?.Id, StringComparison.Ordinal) &&
+        SelectedSection == CommunityDetailSurfaceSection.Modlog;
+
+    ModlogReinstate = new(SendingRowId: rowId);
+    try
+    {
+      var response = await service.RecordAutomodFeedbackAsync(
+          community,
+          sourceKey,
+          new CommunityAutomodFeedbackRequest("false_positive", "reinstate"),
+          cancellationToken).ConfigureAwait(true);
+      if (!IsCurrent()) return false;
+      // The label is saved either way, but the post can stay removed.
+      ModlogReinstate = new(rowId, rowId, UiText.Localized(response.AppliedAction
+          ? UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f
+          : UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631));
+      await RefreshModlogRowsAsync(community, IsCurrent, cancellationToken).ConfigureAwait(true);
+      return response.AppliedAction;
+    }
+    catch (Exception ex) when (IsReinstateFailure(ex))
+    {
+      if (IsCurrent())
+      {
+        ModlogReinstate = new(rowId, rowId, UiText.Localized(
+            UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5));
+      }
+      return false;
+    }
+    finally
+    {
+      if (IsCurrent()) ModlogReinstate = ModlogReinstate with { SendingRowId = null };
+    }
+  }
+
+  private static bool IsReinstateFailure(Exception ex) =>
+      ex is HttpRequestException or JsonException or NotSupportedException or OperationCanceledException;
+
+  /// <summary>
+  /// Reads the loaded history again, far enough to keep every row already on screen. The rows stay as they are when a
+  /// page fails.
+  /// </summary>
+  private async Task RefreshModlogRowsAsync(
+      string community,
+      Func<bool> isCurrent,
+      CancellationToken cancellationToken)
+  {
+    var rows = new List<CommunitySummaryRow>();
+    string? cursor = null;
+    bool hasMore;
+    try
+    {
+      do
+      {
+        var page = await service.FetchModlogPageAsync(community, cursor, cancellationToken).ConfigureAwait(true);
+        if (!isCurrent()) return;
+        rows.AddRange(ModlogRows(page));
+        hasMore = page.PageInfo.HasMorePages && page.PageInfo.EndCursor is not null;
+        cursor = page.PageInfo.EndCursor;
+      }
+      while (hasMore && Moderation is [.., var last] && !rows.Any(row => row.Id == last.Id));
+    }
+    catch (Exception ex) when (IsReinstateFailure(ex))
+    {
+      return;
+    }
+
+    // A page requested before this reload would continue from the old list.
+    Interlocked.Increment(ref communityListPageRequestId);
+    isLoadingMoreCommunityList = false;
+    Moderation = rows.DistinctBy(row => row.Id).ToArray();
+    SetCommunityContinuation(hasMore ? cursor : null);
+  }
+}

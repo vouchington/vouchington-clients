@@ -4,11 +4,13 @@ namespace Voucha.Client.Core.Bookmarks;
 
 internal static partial class BookmarkCollectionRowFactory
 {
-  public static string DestinationForPost(Post post) =>
-      $"/{PostSegment(post.PostType)}/{Uri.EscapeDataString(
-          string.Equals(post.PostType, "topic_recommendation", StringComparison.Ordinal)
-              ? post.Id
-              : post.Slug ?? post.Id)}";
+  public static string DestinationForPost(Post post) => DestinationForPost(post.PostType, post.Id, post.Slug);
+
+  public static string DestinationForPost(string? postType, string id, string? slug) =>
+      $"/{PostSegment(postType)}/{Uri.EscapeDataString(
+          string.Equals(postType, "topic_recommendation", StringComparison.Ordinal)
+              ? id
+              : slug ?? id)}";
 
   private static string PostSegment(string? postType) => postType switch
   {

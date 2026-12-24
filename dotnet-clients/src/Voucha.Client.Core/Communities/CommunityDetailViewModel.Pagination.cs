@@ -183,6 +183,7 @@ public sealed partial class CommunityDetailViewModel
     isLoadingMoreCommunityList = false;
     CommunityListPaginationErrorMessage = null;
     ModmailThreadHeader = null;
+    ModlogReinstate = new();
     OnPropertyChanged(nameof(CanLoadMoreCommunityList));
   }
 
