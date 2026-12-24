@@ -8,7 +8,6 @@ engineStrict: true
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@vouchington/utils'
-  - coverage-check
   - no-mistakes
   - no-mistakes-darwin-arm64
   - no-mistakes-linux-arm64-gnu

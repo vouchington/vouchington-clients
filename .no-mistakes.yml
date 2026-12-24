@@ -116,8 +116,6 @@ rules:
       permanentPackages:
         - name: '@vouchington/utils'
           reason: First-party Fetch-safe loopback listeners for paired contract tests.
-        - name: coverage-check
-          reason: First-party native patch-coverage utility.
         - name: no-mistakes
           reason: First-party structural analysis and native test-planning tool.
         - name: no-mistakes-darwin-arm64
@@ -218,7 +216,6 @@ rules:
       # First-party packages are also listed in the pnpm release-age policy above.
       allowedCooldownExcludes:
         - '@vouchington/utils'
-        - coverage-check
         - no-mistakes
         - no-mistakes-darwin-arm64
         - no-mistakes-linux-arm64-gnu
@@ -239,7 +236,7 @@ rules:
     scope: repository
     options:
       presets:
-        [oxlintrc, knip, dependabot, sgconfig, coverage-rules, pnpm-workspace-filters, no-mistakes]
+        [oxlintrc, knip, dependabot, sgconfig, pnpm-workspace-filters, no-mistakes]
   - rule: workspace-package-cycles
     scope: repository
   - rule: no-git-identity-mutation
