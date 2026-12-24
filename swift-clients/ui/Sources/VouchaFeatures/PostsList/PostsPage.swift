@@ -4,6 +4,7 @@ struct PostsPage: Decodable {
     struct ResultItem: Decodable {
         let id: String?
         let entityId: String?
+        let sharedById: String?
     }
 
     struct PageInfo: Decodable {
@@ -14,6 +15,7 @@ struct PostsPage: Decodable {
     let results: [ResultItem]
     let pageInfo: PageInfo
     let posts: [String: Post]
+    let users: [String: PublicUser]?
     let postsMetrics: [String: PostMetrics]
     let postElections: [String: PostElection]
     let markdownToHtml: [String: String]?

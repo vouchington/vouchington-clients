@@ -8,7 +8,7 @@ public static partial class NativeRouteCatalog
         "Feed posts",
         NativeRouteDestinationId.FeedPosts,
         "/feed/posts",
-        ["/feed", "/feed/posts", "/feed/posts/friends", "/feed/posts/topics"]),
+        ["/feed", "/feed/posts", "/feed/posts/friends", "/feed/posts/communities", "/feed/posts/topics"]),
     Included(
         "Feed news",
         NativeRouteDestinationId.FeedNews,

@@ -34,6 +34,8 @@ public partial class PostsPage : ContentPage
     BindingContext = new PostsPageBinding(viewModel, sessionStore, LoadCurrentAsync);
     PaginationControl.LoadNextPageRequested += OnLoadNextPageRequested;
     viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    SyncFeedPicker();
+    UpdateFeedHeader(mode == "feed");
   }
 
   [SuppressMessage(
@@ -60,18 +62,23 @@ public partial class PostsPage : ContentPage
     base.OnDisappearing();
   }
 
-  private void OnRemainingItemsThresholdReached(object? sender, EventArgs e) =>
-      PaginationControl.TryLoadAutomatically();
+  private void OnRemainingItemsThresholdReached(object? sender, EventArgs e)
+  {
+    if (viewModel.CanAutomaticallyLoadMore) PaginationControl.TryLoadAutomatically();
+  }
 
   private async void OnLoadNextPageRequested(object? sender, EventArgs e) =>
       await viewModel.LoadMoreAsync().ConfigureAwait(true);
 
   private Task LoadCurrentAsync()
   {
-    TimeRangePicker.IsVisible = mode == "browse" || !sessionStore.Current.IsAuthenticated;
-    return mode == "browse" || !sessionStore.Current.IsAuthenticated
+    var browses = mode == "browse" || !sessionStore.Current.IsAuthenticated;
+    viewModel.UseAccount(sessionStore.Current.Identity?.Id);
+    TimeRangePicker.IsVisible = browses;
+    UpdateFeedHeader(!browses);
+    return browses
           ? viewModel.LoadBrowseAsync(postTypes, viewModel.TimeRange.RequestValue, hasHackerNewsReferences: hasHackerNewsReferences, scope: browseScope)
-          : viewModel.LoadFeedAsync("any", postTypes, PostTimeRanges.LastWeek);
+          : viewModel.LoadFeedAsync(feed.FeedType, postTypes, PostTimeRanges.LastWeek);
   }
 
   private async void OnHackerNewsClicked(object? sender, EventArgs e)

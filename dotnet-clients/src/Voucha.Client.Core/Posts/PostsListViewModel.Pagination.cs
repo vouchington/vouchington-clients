@@ -33,17 +33,13 @@ public sealed partial class PostsListViewModel
   {
     if (IsLoading || !HasMore || endCursor is not { } after) return;
     var currentRequest = BeginLoad(NextRequestId());
-    await ClientLoadAttempt.RunAsync(
-        async () =>
-        {
-          var response = browsing
-              ? await postsService.FetchPostsAsync(
-                  activeBrowseRequest with { After = after }, cancellationToken).ConfigureAwait(true)
-              : await postsService.FetchFeedAsync(
-                  new FetchPostsFeedRequest(activeFeedType, after, PostTypes: activePostTypes, TimeRange: activeTimeRange), cancellationToken).ConfigureAwait(true);
-          CompleteLoad(currentRequest, response, append: true);
-        },
-        () => CompleteCanceled(currentRequest),
-        message => CompleteError(currentRequest, message)).ConfigureAwait(true);
+    await RunPagesAsync(
+        currentRequest,
+        cursor => browsing
+            ? postsService.FetchPostsAsync(activeBrowseRequest with { After = cursor }, cancellationToken)
+            : postsService.FetchFeedAsync(
+                new FetchPostsFeedRequest(activeFeedType, cursor, PostTypes: activePostTypes, TimeRange: activeTimeRange),
+                cancellationToken),
+        after).ConfigureAwait(true);
   }
 }

@@ -53,6 +53,7 @@ public sealed partial class PostsListViewModel : ObservableObject, IDisposable, 
   public void OnUiLocaleChanged()
   {
     TimeRange.RefreshLabels();
+    OnPropertyChanged(nameof(FeedLabels));
     Items = Items.ToArray();
     OnPropertyChanged(nameof(HackerNewsFilterLabel));
   }
@@ -95,35 +96,6 @@ public sealed partial class PostsListViewModel : ObservableObject, IDisposable, 
     private set => SetPropertyAndNotify(ref errorMessage, value, nameof(HasError));
   }
 
-  public async Task LoadFeedAsync(
-      string feedType = "any",
-      string? postTypes = null,
-      string? timeRange = PostTimeRanges.LastWeek,
-      CancellationToken cancellationToken = default)
-  {
-    timeRange ??= PostTimeRanges.LastWeek;
-    activeFeedType = feedType;
-    activePostTypes = postTypes;
-    activeTimeRange = timeRange;
-    HackerNewsFilter = null;
-    SetProperty(ref browsing, false, nameof(IsHackerNewsFilterVisible));
-    endCursor = null;
-    HasMore = true;
-    var currentRequest = BeginLoad(NextRequestId());
-    await ClientLoadAttempt.RunAsync(
-        async () =>
-        {
-          var response = await postsService
-              .FetchFeedAsync(
-                  new FetchPostsFeedRequest(Feed: feedType, PostTypes: postTypes, TimeRange: timeRange),
-                  cancellationToken)
-              .ConfigureAwait(true);
-          CompleteLoad(currentRequest, response, append: false);
-        },
-        () => CompleteCanceled(currentRequest),
-        message => CompleteError(currentRequest, message)).ConfigureAwait(true);
-  }
-
   public async Task LoadBrowseAsync(
       string? postTypes = null,
       string? timeRange = null,
@@ -131,6 +103,7 @@ public sealed partial class PostsListViewModel : ObservableObject, IDisposable, 
       FetchPostsRequest? scope = null,
       CancellationToken cancellationToken = default)
   {
+    if (!browsing) ClearList();
     timeRange = ConfigureBrowseTimeRange(timeRange, hasHackerNewsReferences);
     activePostTypes = postTypes;
     activeTimeRange = timeRange;
@@ -149,16 +122,10 @@ public sealed partial class PostsListViewModel : ObservableObject, IDisposable, 
     endCursor = null;
     HasMore = true;
     BeginLoad(currentRequest);
-    await ClientLoadAttempt.RunAsync(
-        async () =>
-        {
-          var response = await postsService
-              .FetchPostsAsync(request, cancellationToken)
-              .ConfigureAwait(true);
-          CompleteLoad(currentRequest, response, append: false);
-        },
-        () => CompleteCanceled(currentRequest),
-        message => CompleteError(currentRequest, message)).ConfigureAwait(true);
+    await RunPagesAsync(
+        currentRequest,
+        after => postsService.FetchPostsAsync(request with { After = after }, cancellationToken),
+        after: null).ConfigureAwait(true);
   }
 
   private int NextRequestId() => Interlocked.Increment(ref requestId);
@@ -168,19 +135,6 @@ public sealed partial class PostsListViewModel : ObservableObject, IDisposable, 
     State = LoadState.Loading;
     ErrorMessage = null;
     return currentRequest;
-  }
-
-  private void CompleteLoad(int currentRequest, PostsFeedResponse response, bool append)
-  {
-    if (currentRequest != Volatile.Read(ref requestId)) return;
-    var rows = RowsFrom(response);
-    Items = append
-        ? Items.Concat(rows).DistinctBy(row => row.Id, StringComparer.Ordinal).ToArray()
-        : rows;
-    endCursor = response.PageInfo.EndCursor;
-    // Continue only with has_next_page and an opaque cursor; a short page is terminal.
-    HasMore = response.PageInfo.HasNextPage && !string.IsNullOrEmpty(response.PageInfo.EndCursor);
-    State = LoadState.Loaded;
   }
 
   private void CompleteError(int currentRequest, string message)

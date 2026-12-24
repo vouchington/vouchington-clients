@@ -20,11 +20,14 @@ final class HackerNewsPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
         model.hackerNewsReferencesVisible = true
         await model.load()
         await model.loadNextPage()
+        let earlierRequests = CannedFeedURLProtocol.capturedURLs.count
         model.hasHackerNewsReferences = true
         await model.filterReloadTask?.value
         XCTAssertEqual(model.selectedTimeRange, .lastYear)
         XCTAssertEqual(query("time_range"), "1y")
-        XCTAssertNil(query("after"))
+        // The reload starts over, then follows its empty first page on its own.
+        let reloaded = CannedFeedURLProtocol.capturedURLs.dropFirst(earlierRequests)
+        XCTAssertEqual(reloaded.first?.query?.contains("after="), false)
         XCTAssertEqual(query("has_hacker_news_references"), "true")
         let picker = try PostsListView(viewModel: model).inspect().find(PostTimeRangePicker.self)
         XCTAssertThrowsError(try picker.find(text: "All time"))
