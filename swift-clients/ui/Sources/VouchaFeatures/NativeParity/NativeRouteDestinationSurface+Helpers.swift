@@ -84,7 +84,30 @@ extension NativeRouteDestinationSurface {
             && IntegrityRouteKind(path: routeMatch?.path) != nil
     }
 
+    var isPostFeedRoute: Bool {
+        entry.destinationIdentifier == .feedPosts
+    }
+
+    /// Rebuilt for another link, account or dispatch, so no earlier feed is carried over.
+    func postFeedContent(client: APIClient) -> some View {
+        PostFeedRouteSurface(
+            client: client,
+            routePath: routeMatch?.path,
+            isSignedIn: isSignedIn,
+            canVote: canCastPublicVotes,
+            currentUserId: currentUserId,
+            hideDownCount: hideDownCount,
+            isStaffViewer: isAdministrator || isSiteModerator,
+            showSignIn: showSignIn,
+            onNavigate: onNavigateToTargetPath
+        )
+        .id("\(routeMatch?.path ?? "")|\(currentUserId ?? "")|\(notificationActivationToken)")
+    }
+
     var shouldLoadRouteSurfaceContent: Bool {
+        if isPostFeedRoute, viewModel.client != nil {
+            return false
+        }
         if isDedicatedMemberAppealsRoute || isDedicatedStaffAppealsRoute
             || isDedicatedStaffDisputesRoute || isDedicatedIntegrityRoute {
             return false

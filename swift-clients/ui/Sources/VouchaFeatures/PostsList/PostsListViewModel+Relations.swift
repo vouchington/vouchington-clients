@@ -58,6 +58,7 @@ public extension PostsListViewModel {
         inFlightBookmarkKeys.insert(key)
         defer { inFlightBookmarkKeys.remove(key) }
 
+        let generation = listGeneration
         let wasActive = isActive(postId)
         if wasActive {
             deactivate(postId)
@@ -70,6 +71,7 @@ public extension PostsListViewModel {
                 : Endpoint.bookmark(entityType: "post", entityId: postId, predicate: predicate)
             let _: EmptyResponse = try await client.send(endpoint)
         } catch {
+            guard generation == listGeneration else { return }
             if wasActive {
                 activate(postId)
             } else {

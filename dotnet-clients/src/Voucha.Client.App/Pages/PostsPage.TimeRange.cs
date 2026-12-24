@@ -12,6 +12,7 @@ public partial class PostsPage
   private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
   {
     if (e.PropertyName == nameof(PostsListViewModel.HackerNewsFilter)) hasHackerNewsReferences = viewModel.HackerNewsFilter;
+    if (e.PropertyName == nameof(PostsListViewModel.FeedLabels)) SyncFeedPicker();
   }
 
   public void ConfigureBrowseScope(FetchPostsRequest scope, bool topicScope = false)
@@ -30,17 +31,6 @@ public partial class PostsPage
   public Task ApplyBrowseScopeAsync(FetchPostsRequest scope)
   {
     ConfigureBrowseScope(scope);
-    return LoadCurrentAsync();
-  }
-
-  /// <summary>Switches this already-open page back to the personal feed and clears browse filters.</summary>
-  public Task ApplyFeedModeAsync()
-  {
-    browseScope = null;
-    mode = "feed";
-    postTypes = null;
-    hasHackerNewsReferences = null;
-    FeedButton.IsVisible = AllButton.IsVisible = ReviewsButton.IsVisible = DiscussionsButton.IsVisible = true;
     return LoadCurrentAsync();
   }
 

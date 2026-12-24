@@ -25,6 +25,8 @@ public sealed class PostsPageBinding : LoadablePageBinding<PostRow>
       NotifyLoadStateChanged();
       OnPropertyChanged(nameof(HasMore));
       OnPropertyChanged(nameof(PaginationIsLoading));
+      OnPropertyChanged(nameof(ShowsNoPosts));
+      OnPropertyChanged(nameof(ShowsNoCommunityPosts));
       OnPropertyChanged(nameof(HackerNewsFilterLabel));
       OnPropertyChanged(nameof(IsHackerNewsFilterSelected));
       OnPropertyChanged(nameof(IsHackerNewsFilterVisible));
@@ -63,6 +65,10 @@ public sealed class PostsPageBinding : LoadablePageBinding<PostRow>
   public bool HasMore => viewModel.HasMore;
 
   public bool PaginationIsLoading => viewModel.IsLoading;
+
+  public bool ShowsNoPosts => viewModel.ShowsEmptyState && !viewModel.IsCommunitiesFeed;
+
+  public bool ShowsNoCommunityPosts => viewModel.ShowsEmptyState && viewModel.IsCommunitiesFeed;
 
   protected override bool IsLoading => viewModel.IsLoading;
 

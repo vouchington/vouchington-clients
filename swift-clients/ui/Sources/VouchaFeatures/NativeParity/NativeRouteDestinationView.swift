@@ -88,6 +88,8 @@ struct NativeRouteDestinationSurface: View {
                 .id(reviewDisputesSurfaceIdentity)
             } else if isDedicatedIntegrityRoute {
                 integrityRouteContent
+            } else if isPostFeedRoute, let client = viewModel.client {
+                postFeedContent(client: client)
             } else {
                 scrollContent
             }
