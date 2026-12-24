@@ -115,6 +115,45 @@ extension CommunityViewModelTests {
         XCTAssertEqual(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey, "source-1")
     }
 
+    func testProducerHistoryShowsEveryPostStateAndACommentReinstateThatAppliedNothing() async throws {
+        let page = ApiFixtureLoader.data("native.communities.modlog.posts")
+        let viewModel = try await loadModlog([page, page])
+        func id(_ suffix: Int) -> String {
+            "70000000-0000-7000-8000-00000000\(suffix)"
+        }
+        func details(_ suffix: Int) -> CommunityModlogDetails? {
+            viewModel.modlogDetails(rowId: id(suffix))
+        }
+
+        XCTAssertEqual(details(9_870)?.title, .userContent("Un titre en français"))
+        XCTAssertEqual(details(9_870)?.targetPath, "/discussion/un-titre-en-francais")
+        XCTAssertEqual(details(9_870)?.declaredLanguage, "fr")
+        XCTAssertNil(details(9_871)?.targetPath)
+        XCTAssertEqual(details(9_871)?.reinstateSourceKey?.hasPrefix("community_prompt:"), true)
+        XCTAssertEqual(details(9_872)?.rule, .message(.moderationModlogAutomodActed))
+        XCTAssertNil(details(9_872)?.reinstateSourceKey)
+        XCTAssertEqual(details(9_873)?.title, .message(.moderationModlogPostDeleted))
+        XCTAssertEqual(details(9_874)?.title, .message(.moderationModlogPostUnavailable))
+        XCTAssertEqual(details(9_875)?.title, .message(.moderationModlogComment))
+        XCTAssertEqual(
+            details(9_875)?.targetPath,
+            "/discussion/discussion-with-a-removed-comment/comment/\(id(9_855))"
+        )
+        XCTAssertNil(details(9_875)?.rule)
+
+        // The producer's key for this comment, sent as one path segment.
+        let path = "/api/v1/communities/builders/automod/recent-actions/agent_moderation:\(id(9_845))/feedback"
+        CannedFeedURLProtocol.handlers[path] = (
+            ApiFixtureLoader.data("native.communities.automod-feedback.create.not-applied"), 201
+        )
+        await viewModel.reinstateModlogPost(rowId: id(9_875))
+
+        XCTAssertEqual(
+            viewModel.modlogReinstate.result,
+            UiMessage(.extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631)
+        )
+    }
+
     func testReinstateReadsEveryLoadedPageAgain() async throws {
         let first = Self.modlogPage(entries: [.init("one", post: [:])], next: "cursor-1")
         let second = Self.modlogPage(entries: [.init("two", post: ["reinstate_source_key": "source-1"])])

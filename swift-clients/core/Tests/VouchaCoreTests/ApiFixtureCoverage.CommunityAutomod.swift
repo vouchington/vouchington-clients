@@ -1,6 +1,22 @@
 import VouchaAPI
 import VouchaModels
 
+/// Audit columns of each moderator action and profile fields of each actor, which history does not show.
+private let unreadModlogPostPaths: [String] = (9_870 ... 9_875).flatMap { suffix in
+    [
+        "admin_import_batch_id", "agent_moderation_id", "backfill_key", "community_application_id",
+        "hostname_crawler_configuration_id", "moderation_appeal_id", "moderation_transparency_community_id",
+        "oauth_client_id", "operation_request_action_id", "queue_name", "reason", "report_abuse_penalty_id",
+        "report_id", "report_integrity_flag_id", "review_dispute_id", "rss_category_text", "scheduled_job_key",
+        "target_user_id", "topic_claim_id", "topic_id", "user_moderator_note_id"
+    ].map { "moderator_actions.70000000-0000-7000-8000-00000000\(suffix).\($0)" }
+} + (9_842 ... 9_843).flatMap { suffix in
+    [
+        "display_account", "lingua_rs_detected_language", "profile_image_id", "profile_image_placement",
+        "public_verified_name_display", "verification_status", "verified_display_name"
+    ].map { "users.70000000-0000-7000-8000-00000000\(suffix).\($0)" }
+}
+
 let communityAutomodFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.communities.moderation-queue.held.default") {
         try assertFixtureCoversDTO(
@@ -8,11 +24,24 @@ let communityAutomodFixtureCoverage: [RegisteredFixture] = [
             as: CommunityModerationQueueResponse.self,
             ignoring: ["entries.resolver_display_name", "entries.resolver_username"]
         )
+    },
+    RegisteredFixture(id: "native.communities.modlog.posts") {
+        try assertFixtureCoversDTO($0, as: CommunityModlogResponse.self, ignoring: Set(unreadModlogPostPaths))
+    },
+    RegisteredFixture(id: "native.communities.automod-feedback.create.not-applied") {
+        try assertFixtureCoversDTO($0, as: CommunityAutomodFeedbackResponse.self)
     }
 ]
 
 let communityAutomodFixtureEndpoints: [String: Endpoint] = [
     "native.communities.moderation-queue.held.default": .communityModerationQueue(
         idOrSlug: "test-community", limit: 1, source: .communityReview
+    ),
+    "native.communities.modlog.posts": .communityModlog(idOrSlug: "test-community"),
+    "native.communities.automod-feedback.create.not-applied": .recordCommunityAutomodFeedback(
+        idOrSlug: "test-community",
+        sourceKey: "agent_moderation:70000000-0000-7000-8000-000000009845",
+        outcome: .falsePositive,
+        action: .reinstate
     )
 ]

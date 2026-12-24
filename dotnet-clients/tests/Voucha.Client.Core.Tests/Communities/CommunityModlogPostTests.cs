@@ -97,6 +97,39 @@ public sealed class CommunityModlogPostTests
   }
 
   [Fact]
+  public async Task ProducerHistoryShowsEveryPostStateAndACommentReinstateThatAppliedNothing()
+  {
+    var page = ApiFixtureLoader.LoadResponse("native.communities.modlog.posts");
+    var (model, handler) = await LoadAsync(
+        page,
+        new RecordedResponse(ApiFixtureLoader.LoadResponse("native.communities.automod-feedback.create.not-applied")),
+        new(page));
+
+    static string Id(int suffix) => $"70000000-0000-7000-8000-00000000{suffix}";
+    CommunityModlogDetails Details(int suffix) => model.Moderation.Single(row => row.Id == Id(suffix)).Modlog!;
+    Assert.Equal("Un titre en français", Text(Details(9870).TitleText));
+    Assert.Equal("/discussion/un-titre-en-francais", Details(9870).LinkPath);
+    Assert.Equal("fr", Details(9870).DeclaredLanguage);
+    Assert.Equal("Rule: No adverts.", Text(Details(9870).RuleText));
+    Assert.Null(Details(9871).LinkPath);
+    Assert.StartsWith("community_prompt:", Details(9871).ReinstateSourceKey, StringComparison.Ordinal);
+    Assert.Equal("Automod acted. The rule's wording at that time is not available.", Text(Details(9872).RuleText));
+    Assert.Null(Details(9872).ReinstateSourceKey);
+    Assert.Equal("This post was deleted.", Text(Details(9873).TitleText));
+    Assert.Equal("This post is unavailable.", Text(Details(9874).TitleText));
+    Assert.Equal("Comment", Text(Details(9875).TitleText));
+    Assert.Equal($"/discussion/discussion-with-a-removed-comment/comment/{Id(9855)}", Details(9875).LinkPath);
+    Assert.Null(Details(9875).RuleText);
+
+    Assert.False(await model.ReinstateModlogPostAsync(Id(9875), TestContext.Current.CancellationToken));
+
+    var sent = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    Assert.EndsWith($"/agent_moderation%3A{Id(9845)}/feedback", sent.PathAndQuery, StringComparison.Ordinal);
+    Assert.Equal("Label saved. The post was not reinstated.", Text(model.ModlogReinstate.Result));
+    Assert.Equal(Id(9875), model.ModlogReinstate.ResultRowId);
+  }
+
+  [Fact]
   public async Task ReinstateReadsEveryLoadedPageAgain()
   {
     var first = Page([new("one")], "cursor-1");
