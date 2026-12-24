@@ -18,8 +18,8 @@ public sealed class ExperienceSeriesViewTests
 
     view.Rows =
     [
-      new("post-1", "/experiences/post-1", UiText.UserContent("Current"), null, true, UiLocalization.English),
-      new("post-2", "/experiences/post-2", UiText.UserContent("Later"), null, false, UiLocalization.English),
+      new("post-1", "/experience/post-1", UiText.UserContent("Current"), null, true, UiLocalization.English),
+      new("post-2", "/experience/post-2", UiText.UserContent("Later"), null, false, UiLocalization.English),
     ];
 
     Assert.True(view.IsVisible);

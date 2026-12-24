@@ -11,7 +11,7 @@ public sealed record ExperienceSeriesMember(
     [property: JsonPropertyName("lingua_rs_detected_language")] string? LinguaRsDetectedLanguage = null)
 {
   [JsonIgnore]
-  public string Path => $"/experiences/{Slug ?? Id}";
+  public string Path => $"/experience/{Slug ?? Id}";
 }
 
 public sealed record ExperienceSeriesNeighbors(

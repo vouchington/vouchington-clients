@@ -74,7 +74,8 @@ public sealed class ExperienceSeriesViewModel : ObservableObject, IDisposable, I
           VouchaApiEndpoints.EntityBookmarks(EntityType, post.Id), cancellationToken).ConfigureAwait(true);
       isFollowing = response.Bookmarks.Follow == true;
     }
-    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
+    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException ||
+        (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
     {
       // As on the web, an unknown state reads as not followed and can still be set.
     }

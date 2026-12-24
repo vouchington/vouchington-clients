@@ -2,6 +2,7 @@ using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.ExperienceSeries;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -64,6 +65,30 @@ public sealed class ExperienceSeriesViewModelTests
 
     Assert.True(model.IsFollowing);
     Assert.True(model.HasError);
+  }
+
+  [Fact]
+  public async Task ATimedOutFollowStateStillLetsTheMemberFollow()
+  {
+    var model = new ExperienceSeriesViewModel(
+        Client(new TimeoutHandler()), Experience() with { CanFollowExperienceSeries = true }, "user-1");
+
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.True(model.IsFollowEnabled);
+    Assert.False(model.IsFollowing);
+  }
+
+  [Fact]
+  public async Task ATimedOutFirstSeriesPageOffersRetry()
+  {
+    var model = new ExperienceSeriesRelationshipsViewModel(Client(new TimeoutHandler()), new AccountStore("user-1"));
+
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.True(model.IsVisible);
+    Assert.True(model.HasError);
+    Assert.True(model.NeedsRetryOrMore);
   }
 
   [Fact]
@@ -135,7 +160,10 @@ public sealed class ExperienceSeriesViewModelTests
 
     Assert.Equal(["Current", "Untitled experience"], row.SeriesLatest.Select(link => link.Title));
     Assert.Equal([false, true], row.SeriesLatest.Select(link => link.IsLink));
-    Assert.Equal("/experiences/later", row.SeriesLatest[1].Path);
+    Assert.Equal("/experience/later", row.SeriesLatest[1].Path);
+    Assert.All(row.SeriesLatest, link => Assert.Equal(
+        NativeRouteDestinationId.PostDetail,
+        NativeRouteCatalog.MatchingRoute(link.Path)?.Entry.DestinationId));
     Assert.False(alone.HasSeriesLatest);
     Assert.False(PostRows.From(post, null, null, null).HasSeriesLatest);
   }
@@ -152,6 +180,14 @@ public sealed class ExperienceSeriesViewModelTests
 
   private static VouchaApiClient Client(HttpMessageHandler handler) =>
       new(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
+
+  // What HttpClient throws when its own timeout elapses, with the caller's token still live.
+  private sealed class TimeoutHandler : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken) =>
+        throw new TaskCanceledException("timed out", new TimeoutException());
+  }
 
   private sealed class GateHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
   {

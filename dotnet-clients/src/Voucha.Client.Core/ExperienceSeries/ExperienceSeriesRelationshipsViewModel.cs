@@ -70,11 +70,12 @@ public sealed class ExperienceSeriesRelationshipsViewModel : ObservableObject, I
           VouchaApiEndpoints.MyExperienceSeries(request.Cursor), cancellationToken).ConfigureAwait(true);
       pages.Complete(request, response.Results, response.PageInfo.EndCursor, response.PageInfo.HasMorePages);
     }
-    catch (OperationCanceledException)
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
       pages.Cancel(request);
     }
-    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
+    // HttpClient reports its own timeout as a cancellation too, which is a failure to retry.
+    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or OperationCanceledException)
     {
       pages.Fail(request, ex.Message);
     }

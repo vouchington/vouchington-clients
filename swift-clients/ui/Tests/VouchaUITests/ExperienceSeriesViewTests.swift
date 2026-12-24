@@ -25,9 +25,11 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         try panel.inspect().find(button: text(.sharedExperienceSeriesAddFollowUp)).tap()
         XCTAssertEqual(path, "/experiences/create?follow_up_to=post-1")
         try panel.inspect().find(button: "Earlier").tap()
-        XCTAssertEqual(path, "/experiences/earlier")
+        XCTAssertEqual(path, "/experience/earlier")
+        XCTAssertEqual(destination(path), .postDetail)
         try panel.inspect().find(button: text(.sharedExperienceSeriesUntitled)).tap()
-        XCTAssertEqual(path, "/experiences/post-2")
+        XCTAssertEqual(path, "/experience/post-2")
+        XCTAssertEqual(destination(path), .postDetail)
         XCTAssertNoThrow(try panel.inspect().find(text: text(.sharedExperienceSeriesPrevious)))
         XCTAssertNoThrow(try panel.inspect().find(text: text(.sharedExperienceSeriesNext)))
         XCTAssertNoThrow(try panel.inspect().find(ViewType.View<ExperienceSeriesFollowButton>.self))
@@ -51,7 +53,8 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try links.inspect().find(button: "This one"))
         try links.inspect().find(button: "Newer").tap()
 
-        XCTAssertEqual(path, "/experiences/post-2")
+        XCTAssertEqual(path, "/experience/post-2")
+        XCTAssertEqual(destination(path), .postDetail)
         XCTAssertNoThrow(try links.inspect().find(text: text(.sharedExperienceSeriesLatest)))
     }
 
@@ -103,7 +106,10 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try section.inspect().find(button: text(.sharedExperienceSeriesUnfollow)))
 
         try section.inspect().find(button: text(.sharedExperienceSeriesUnsubscribe)).tap()
-        await waitUntil { CannedFeedURLProtocol.capturedPathCount("/api/v1/my/experience-series/r1/subscribe") > 0 }
+        await waitUntil {
+            (try? section.inspect().find(text: text(.nativeCommonSomethingWentWrong))) != nil
+        }
+        XCTAssertNoThrow(try section.inspect().find(text: text(.nativeCommonSomethingWentWrong)))
         XCTAssertNoThrow(try section.inspect().find(button: text(.sharedExperienceSeriesUnsubscribe)))
     }
 
@@ -162,6 +168,10 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         try JSONDecoder.vouchaFixtureDecoder.decode(
             PostEnvelope.self, from: experienceEnvelope(offered: offered, extra: extra)
         ).post
+    }
+
+    private func destination(_ path: String?) -> NativeRouteDestinationIdentifier? {
+        path.flatMap { NativeRouteCatalog.matchingRoute(for: $0)?.entry.destinationIdentifier }
     }
 
     private func text(_ key: UiMessageKey) -> String {

@@ -9,7 +9,7 @@ public struct ExperienceSeriesMember: Codable, Sendable, Identifiable, Equatable
     public let linguaRsDetectedLanguage: String?
 
     public var path: String {
-        "/experiences/\(slug ?? id)"
+        "/experience/\(slug ?? id)"
     }
 }
 
