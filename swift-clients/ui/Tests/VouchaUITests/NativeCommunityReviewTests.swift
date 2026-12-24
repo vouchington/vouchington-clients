@@ -241,6 +241,12 @@ final class NativeCommunityReviewTests: XCTestCase {
         return true
     }
 
+    /// Keys every post carries, as `null` while nothing has happened to it.
+    private let unsetFields = [
+        "deleted_at", "deleted_by_id", "locked_at", "locked_by_id", "archived_at", "archived_by_id",
+        "clearance_reason", "clearance_updated_at", "updated_by_id"
+    ].map { "\"\($0)\": null" }.joined(separator: ", ")
+
     private func post(markdown: String) -> String {
         """
         {
@@ -248,7 +254,7 @@ final class NativeCommunityReviewTests: XCTestCase {
           "markdown": "\(markdown)", "html": "<p>\(markdown)</p>", "created_by_id": "user-1",
           "created_at": "2026-01-01T00:00:00Z", "broadcast": "everyone", "privacy": "public",
           "is_anonymous": false, "community_id": "community-1",
-          "can_edit_content": true, "can_delete": true
+          "can_edit_content": true, "can_delete": true, "root_post_id": null, \(unsetFields)
         }
         """
     }
@@ -271,7 +277,7 @@ final class NativeCommunityReviewTests: XCTestCase {
             "comment-a": {
               "id": "comment-a", "post_type": "comment", "markdown": "Reply", "parent_post_id": "root-1",
               "root_post_id": "root-1", "created_by_id": "user-2", "created_at": "2026-01-01T00:01:00Z",
-              "privacy": "public", "is_anonymous": false
+              "privacy": "public", "is_anonymous": false, "community_id": "community-1", \(unsetFields)
             }
           }
         }
