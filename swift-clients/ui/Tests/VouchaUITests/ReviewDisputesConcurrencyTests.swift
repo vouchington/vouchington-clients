@@ -93,9 +93,7 @@ final class ReviewDisputesConcurrencyTests: NativeRouteSurfaceViewModelTestCase 
         try inspection.vStack().callOnDisappear()
         XCTAssertTrue(viewModel.rerunTasks.isEmpty)
         CannedFeedURLProtocol.releaseResponse(path: "/api/v1/disputes/dispute-1")
-        for _ in 0 ..< 200 where viewModel.isMutating {
-            await Task.yield()
-        }
+        try await waitForEvent("the released dispute response to be handled") { !viewModel.isMutating }
 
         XCTAssertNotNil(viewModel.pendingRerun(for: dispute.id))
         XCTAssertFalse(viewModel.isMutating)

@@ -2,6 +2,7 @@ import Foundation
 @testable import VouchaAPI
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -81,7 +82,9 @@ final class FriendRecommendationsViewModelTests: NativeRouteSurfaceViewModelTest
         CannedFeedURLProtocol.suspendResponse(path: followPath)
 
         let follow = Task { await viewModel.follow(first) }
-        await waitUntil { CannedFeedURLProtocol.hasSuspendedResponse(path: followPath) }
+        try await waitForEvent("the suspended follow response") {
+            CannedFeedURLProtocol.hasSuspendedResponse(path: followPath)
+        }
         XCTAssertEqual(viewModel.recommendations.map(\.id), ["user-2"])
         XCTAssertTrue(viewModel.isMutating(userId: "user-1"))
 
@@ -96,7 +99,9 @@ final class FriendRecommendationsViewModelTests: NativeRouteSurfaceViewModelTest
         CannedFeedURLProtocol.handlers[dismissPath] = (Data("{}".utf8), 200)
         CannedFeedURLProtocol.suspendResponse(path: dismissPath)
         let dismiss = Task { await viewModel.dismiss(second) }
-        await waitUntil { CannedFeedURLProtocol.hasSuspendedResponse(path: dismissPath) }
+        try await waitForEvent("the suspended dismiss response") {
+            CannedFeedURLProtocol.hasSuspendedResponse(path: dismissPath)
+        }
 
         XCTAssertTrue(viewModel.recommendations.isEmpty)
         XCTAssertTrue(viewModel.isMutating(userId: "user-2"))
@@ -114,7 +119,9 @@ final class FriendRecommendationsViewModelTests: NativeRouteSurfaceViewModelTest
         CannedFeedURLProtocol.handlers[failingPath] = (Data(#"{"message":"offline"}"#.utf8), 503)
         CannedFeedURLProtocol.suspendResponse(path: failingPath)
         let failingMutation = Task { await viewModel.follow(second) }
-        await waitUntil { CannedFeedURLProtocol.hasSuspendedResponse(path: failingPath) }
+        try await waitForEvent("the suspended failing follow response") {
+            CannedFeedURLProtocol.hasSuspendedResponse(path: failingPath)
+        }
         XCTAssertEqual(viewModel.recommendations.map(\.id), ["user-1", "user-3"])
 
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/user/user-1/follow"] = (Data("{}".utf8), 200)
@@ -226,11 +233,5 @@ final class FriendRecommendationsViewModelTests: NativeRouteSurfaceViewModelTest
                 "start_cursor": NSNull()
             ]
         ])
-    }
-
-    private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
-        for _ in 0 ..< 200 where !condition() {
-            await Task.yield()
-        }
     }
 }

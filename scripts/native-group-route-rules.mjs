@@ -55,8 +55,8 @@ export const routeRules = Object.freeze([
   {
     groups: ['swift-ui'],
     paths: [
-      '.coverage-rules.yml',
-      'scripts/swift-coverage.mjs',
+      'scripts/coverage-patch-config.mjs',
+      'scripts/coverage-patch.mjs',
       'scripts/swift-ui-test-artifact.py',
     ],
   },
