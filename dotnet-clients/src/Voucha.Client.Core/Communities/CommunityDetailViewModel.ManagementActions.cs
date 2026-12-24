@@ -77,8 +77,8 @@ public sealed partial class CommunityDetailViewModel
   public static bool FitsModerationReason(string? reason) =>
       (reason?.Trim().Length ?? 0) <= ModerationReasonMaximumLength;
 
-  public Task<bool> RejectPostAsync(string postId, string? reason = null, CancellationToken cancellationToken = default) =>
-      ReviewPostAsync(postId, ReviewCommunityPostRequest.Reject(reason), cancellationToken);
+  public Task<bool> RejectPostAsync(string postId, CommunityPostRejection rejection, CancellationToken cancellationToken = default) =>
+      ReviewPostAsync(postId, ReviewCommunityPostRequest.Reject(rejection), cancellationToken);
 
   private async Task<bool> MutateAndReloadSectionAsync(
       Func<Task> mutation,

@@ -77,7 +77,7 @@ public sealed class CommunityPostReviewVersionTests
   }
 
   private static Task<bool> ReviewAsync(CommunityDetailViewModel model, bool reject) => reject
-      ? model.RejectPostAsync(PostId, "Needs sources", Token)
+      ? model.RejectPostAsync(PostId, CommunityPostRejection.ModeratorReason("Needs sources"), Token)
       : model.ApprovePostAsync(PostId, "first", Token);
 
   [Fact]
