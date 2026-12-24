@@ -85,6 +85,33 @@ public sealed class CommunityModerationLabelActionsTests
   }
 
   [Fact]
+  public async Task AReportRowWithNoUserOffersTheWarningAndSendsOnlyTheReport()
+  {
+    var handler = new FixtureHandler { OmitTargetUsers = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+        element => element.AutomationId == "community-moderation-target");
+    var reason = Assert.Single(VisualTreeElements.Descendants<Entry>(page),
+        element => element.AutomationId == "community-moderation-reason");
+    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element =>
+        element.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesWarn));
+    var row = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.ReportId is not null);
+    Assert.Null(row.UserId);
+
+    picker.SelectedItem = row;
+    reason.Text = "Be civil";
+    Assert.True(button.IsEnabled);
+    button.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
+
+    var body = JsonDocument.Parse(handler.MutatedBody!).RootElement;
+    Assert.Equal(["reason", "reportId"], body.EnumerateObject().Select(property => property.Name).Order());
+    Assert.Equal(row.ReportId, body.GetProperty("reportId").GetString());
+  }
+
+  [Fact]
   public async Task ApprovingIsNotHeldBackByAReasonItDoesNotSend()
   {
     var handler = new FixtureHandler();
@@ -185,6 +212,7 @@ public sealed class CommunityModerationLabelActionsTests
     public string? MutatedPath { get; private set; }
     public string? MutatedBody { get; private set; }
     public HttpStatusCode MutationStatus { get; init; } = HttpStatusCode.NoContent;
+    public bool OmitTargetUsers { get; init; }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
@@ -214,6 +242,8 @@ public sealed class CommunityModerationLabelActionsTests
         _ => throw new InvalidOperationException($"Unexpected request {path}"),
       };
       var body = Fixture(fixture);
+      if (OmitTargetUsers)
+        body = body.Replace("\"target_user_id\"", "\"omitted_target_user_id\"", StringComparison.Ordinal);
       return Ok(path.EndsWith("/moderation-queue", StringComparison.Ordinal)
           ? body.Replace("\"queue_source\"", "\"review_version\": \"first\", \"queue_source\"", StringComparison.Ordinal)
           : body, request);

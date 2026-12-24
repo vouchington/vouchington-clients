@@ -86,15 +86,14 @@ final class ModerationReportContractsTests: XCTestCase {
         )
         try assertEndpoint(
             Endpoint.issueAdminWarning(
-                userId: "user-2",
+                target: .report("report-1"),
                 reason: "Repeated harassment",
                 publicMessage: "Stop contacting this user.",
-                reportId: "report-1"
+                resolveReport: true
             ),
             method: .POST,
             path: "/api/v1/admin/warnings",
             body: [
-                "userId": "user-2",
                 "reason": "Repeated harassment",
                 "publicMessage": "Stop contacting this user.",
                 "reportId": "report-1",
@@ -102,28 +101,24 @@ final class ModerationReportContractsTests: XCTestCase {
             ]
         )
         XCTAssertThrowsError(try Endpoint.issueAdminWarning(
-            userId: "user-2",
-            reason: String(repeating: "x", count: 1_001),
-            reportId: "report-1"
+            target: .report("report-1"),
+            reason: String(repeating: "x", count: 1_001)
         ))
         XCTAssertNoThrow(try Endpoint.issueAdminWarning(
-            userId: "user-2",
+            target: .report("report-1"),
             reason: String(repeating: "😀", count: 500),
-            publicMessage: String(repeating: "😀", count: 1_000),
-            reportId: "report-1"
+            publicMessage: String(repeating: "😀", count: 1_000)
         ))
         XCTAssertThrowsError(try Endpoint.issueAdminWarning(
-            userId: "user-2",
-            reason: String(repeating: "😀", count: 501),
-            reportId: "report-1"
+            target: .report("report-1"),
+            reason: String(repeating: "😀", count: 501)
         )) { error in
             XCTAssertEqual(error as? AdminWarningValidationError, .reasonTooLong)
         }
         XCTAssertThrowsError(try Endpoint.issueAdminWarning(
-            userId: "user-2",
+            target: .report("report-1"),
             reason: "Reason",
-            publicMessage: String(repeating: "😀", count: 1_001),
-            reportId: "report-1"
+            publicMessage: String(repeating: "😀", count: 1_001)
         )) { error in
             XCTAssertEqual(error as? AdminWarningValidationError, .publicMessageTooLong)
         }

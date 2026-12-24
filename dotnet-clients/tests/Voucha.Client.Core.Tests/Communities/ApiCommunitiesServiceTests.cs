@@ -108,7 +108,7 @@ public sealed class ApiCommunitiesServiceTests
     var moderationResults = await service.FetchModerationResultsAsync("test-community", "post-1", cancellationToken: TestContext.Current.CancellationToken);
     var warning = await service.IssueWarningAsync(
         "test-community",
-        new IssueCommunityWarningRequest("user-1", "Spam in community", "Please read the community rules.", ResolveReport: false),
+        new IssueCommunityWarningRequest(WarningTarget.User("user-1"), "Spam in community", "Please read the community rules.", ResolveReport: false),
         TestContext.Current.CancellationToken);
     var postTypeSettings = await service.UpdatePostTypeSettingsAsync(
         "test-community",

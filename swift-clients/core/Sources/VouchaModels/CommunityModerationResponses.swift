@@ -132,13 +132,20 @@ public struct CommunityModerationResultsResponse: Codable, Sendable {
 
 public struct CommunityWarning: Codable, Identifiable, Sendable {
     public let id: String
-    public let communityId: String
-    public let issuedById: String?
+    @RequiredNullable
+    public var caseId: String?
+    @RequiredNullable
+    public var communityId: String?
+    @RequiredNullable
+    public var issuedById: String?
     public let issuedByUsername: String?
-    public let reason: String?
-    public let publicMessage: String?
-    public let reportId: String?
-    public let userId: String?
+    public let reason: String
+    @RequiredNullable
+    public var publicMessage: String?
+    @RequiredNullable
+    public var reportId: String?
+    @RequiredNullable
+    public var userId: String?
     public let communitySlug: String?
     public let createdAt: Date
     @RequiredNullable

@@ -95,10 +95,10 @@ extension ApiFixtureEndpointCoverageTests {
 
     private static func adminWarningFixtureEndpoint() -> Endpoint {
         try! Endpoint.issueAdminWarning(
-            userId: "user-2",
+            target: .report(moderationFlatReportId),
             reason: "Repeated harassment",
             publicMessage: "Stop contacting this user.",
-            reportId: moderationFlatReportId
+            resolveReport: true
         )
     }
 

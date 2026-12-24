@@ -111,16 +111,15 @@ public sealed partial class CommunityDetailViewModel
           cancellationToken);
 
   public Task<bool> IssueWarningAsync(
-      string userId,
+      WarningTarget target,
       string reason,
       string? publicMessage = null,
-      string? reportId = null,
       bool? resolveReport = null,
       CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(
           () => service.IssueWarningAsync(
               communityIdOrSlug,
-              new IssueCommunityWarningRequest(userId, reason, publicMessage, reportId, resolveReport),
+              new IssueCommunityWarningRequest(target, reason, publicMessage, resolveReport),
               cancellationToken),
           cancellationToken);
 

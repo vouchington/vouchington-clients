@@ -85,6 +85,11 @@ public sealed record CommunityModerationRow(
           TargetContent.LinguaRsDetectedLanguage).Direction?.ToString();
   public bool HasAuthoredContent => !string.IsNullOrWhiteSpace(AuthoredContent);
 
+  /// <summary>Who this row's warn action is for, or null when the row offers none.</summary>
+  public WarningTarget? WarningTarget => ReportId is { } reportId
+      ? Status == "pending" && !HasBanEvasion ? WarningTarget.Report(reportId) : null
+      : UserId is { } userId ? WarningTarget.User(userId) : null;
+
   public static CommunityModerationRow FromQueueEntry(CommunityModerationQueueEntry entry)
   {
     ArgumentNullException.ThrowIfNull(entry);

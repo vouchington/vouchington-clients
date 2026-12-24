@@ -83,15 +83,23 @@ public struct ModerationReportResolutionResponse: Codable, Sendable {
 
 public struct AdminUserWarning: Codable, Identifiable, Sendable {
     public let id: String
-    public let caseId: String
-    public let userId: String
-    public let communityId: String?
-    public let issuedById: String?
+    @RequiredNullable
+    public var caseId: String?
+    @RequiredNullable
+    public var userId: String?
+    @RequiredNullable
+    public var communityId: String?
+    @RequiredNullable
+    public var issuedById: String?
     public let reason: String
-    public let publicMessage: String?
-    public let reportId: String?
-    public let revokedAt: Date?
-    public let revokedById: String?
+    @RequiredNullable
+    public var publicMessage: String?
+    @RequiredNullable
+    public var reportId: String?
+    @RequiredNullable
+    public var revokedAt: Date?
+    @RequiredNullable
+    public var revokedById: String?
     public let createdAt: Date
 }
 

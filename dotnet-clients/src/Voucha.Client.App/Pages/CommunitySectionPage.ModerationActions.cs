@@ -60,9 +60,9 @@ public abstract partial class CommunitySectionPage
     }
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesModerationResults, row => row.PostId is not null,
         async (row, ct) => { await viewModel.LoadModerationResultsAsync(row.PostId!, ct).ConfigureAwait(true); });
-    Add(UiMessageKey.NativeDotnetCsharpCommunitiesWarn, row => row.UserId is not null,
-        async (row, ct) => { await viewModel.IssueWarningAsync(row.UserId!, reason.Text ?? string.Empty,
-            reportId: row.ReportId, cancellationToken: ct).ConfigureAwait(true); },
+    Add(UiMessageKey.NativeDotnetCsharpCommunitiesWarn, row => row.WarningTarget is not null,
+        async (row, ct) => { await viewModel.IssueWarningAsync(row.WarningTarget!, reason.Text ?? string.Empty,
+            cancellationToken: ct).ConfigureAwait(true); },
         () => true);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost,
         row => row.PostId is not null && (postStatus.SelectedIndex == 1 || row.ReviewVersion is not null),

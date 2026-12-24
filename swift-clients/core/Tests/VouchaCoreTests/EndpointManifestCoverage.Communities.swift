@@ -176,7 +176,7 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "web.communities.warning.create.default") {
             Endpoint.createCommunityWarning(
                 idOrSlug: "test-community",
-                userId: "user-1",
+                target: .user("user-1"),
                 reason: "Spam in community",
                 publicMessage: "Please read the community rules.",
                 resolveReport: false

@@ -61,11 +61,17 @@ public sealed record CreateCommunitySavedReplyRequest(
     [property: JsonPropertyName("body")] string Body);
 
 public sealed record IssueCommunityWarningRequest(
-    [property: JsonPropertyName("userId")] string UserId,
+    [property: JsonIgnore] WarningTarget Target,
     [property: JsonPropertyName("reason")] string Reason,
     [property: JsonPropertyName("publicMessage")] string? PublicMessage = null,
-    [property: JsonPropertyName("reportId")] string? ReportId = null,
-    [property: JsonPropertyName("resolveReport")] bool? ResolveReport = null);
+    [property: JsonPropertyName("resolveReport")] bool? ResolveReport = null)
+{
+  [JsonPropertyName("userId")]
+  public string? UserId => Target.UserId;
+
+  [JsonPropertyName("reportId")]
+  public string? ReportId => Target.ReportId;
+}
 
 public sealed record CommunityPlatformModeration(
     [property: JsonPropertyName("status")] AdminReviewQueueClearanceStatus Status);

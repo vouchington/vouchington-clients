@@ -41,8 +41,14 @@ extension ModerationReportsViewModel {
         defer { inFlightReportIds.remove(reportId) }
         do {
             try await execute(action, for: report, client: client)
+            if case .warn = action {
+                failedWarningDrafts[reportId] = nil
+            }
             await refreshGroupedQueueIfNeeded(after: action)
         } catch {
+            if case let .warn(reason, publicMessage) = action {
+                failedWarningDrafts[reportId] = .init(reason: reason, publicMessage: publicMessage ?? "")
+            }
             actionErrors[reportId] = message(for: error)
         }
     }
@@ -98,7 +104,7 @@ extension ModerationReportsViewModel {
         case .rerunJudgement:
             true
         case let .warn(reason, _):
-            report.targetUserId != nil && !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            report.canTargetWarning && !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 && !report.isSystemGenerated
         case .confirmBanEvasion, .dismissBanEvasion:
             report.communityBanEvasion != nil && report.isSystemGenerated
@@ -125,14 +131,11 @@ extension ModerationReportsViewModel {
         publicMessage: String?,
         client: APIClient
     ) async throws {
-        guard let targetUserId = report.targetUserId else {
-            throw ModerationReportLocalError.missingTarget
-        }
         let endpoint = try Endpoint.issueAdminWarning(
-            userId: targetUserId,
+            target: .report(report.id),
             reason: reason,
             publicMessage: publicMessage?.nilIfBlank,
-            reportId: report.id
+            resolveReport: true
         )
         let _: AdminUserWarningResponse = try await client.send(endpoint)
         evict([report.id])
@@ -173,7 +176,14 @@ extension ModerationReportsViewModel {
 }
 
 private enum ModerationReportLocalError: Error {
-    case missingTarget, missingBanEvasionContext
+    case missingBanEvasionContext
+}
+
+private extension StaffModerationReport {
+    /// A report on a user, post or comment has someone to warn, even when it does not name them.
+    var canTargetWarning: Bool {
+        entityType == "user" || entityType == "post" || entityType == "comment"
+    }
 }
 
 private extension String {

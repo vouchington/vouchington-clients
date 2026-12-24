@@ -6,11 +6,11 @@ private struct ReportResolutionBody: Encodable {
 }
 
 private struct AdminWarningBody: Encodable {
-    let userId: String
+    let userId: String?
     let reason: String
     let publicMessage: String?
-    let reportId: String
-    let resolveReport = true
+    let reportId: String?
+    let resolveReport: Bool?
 }
 
 public enum AdminWarningValidationError: Error, Equatable {
@@ -88,10 +88,10 @@ public extension Endpoint {
     }
 
     static func issueAdminWarning(
-        userId: String,
+        target: WarningTarget,
         reason: String,
         publicMessage: String? = nil,
-        reportId: String
+        resolveReport: Bool? = nil
     ) throws -> Endpoint {
         guard reason.utf16.count <= AdminWarningLimits.reasonUTF16 else {
             throw AdminWarningValidationError.reasonTooLong
@@ -103,10 +103,11 @@ public extension Endpoint {
             .POST,
             path: "/api/v1/admin/warnings",
             body: AdminWarningBody(
-                userId: userId,
+                userId: target.userId,
                 reason: reason,
                 publicMessage: publicMessage,
-                reportId: reportId
+                reportId: target.reportId,
+                resolveReport: resolveReport
             ),
             bodyKeyEncodingStrategy: .useDefaultKeys
         )

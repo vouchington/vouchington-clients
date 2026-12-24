@@ -4,6 +4,8 @@ namespace Voucha.Client.Core.Moderation;
 
 public sealed partial class ModerationReportsViewModel
 {
+  private readonly Dictionary<string, (string Reason, string? PublicMessage)> failedWarnings = [];
+
   public Task<bool> ReviewAsync(string reportId, CancellationToken cancellationToken = default) =>
       ResolveAsync(reportId, ModerationReportResolution.Reviewed, cancellationToken);
 
@@ -33,16 +35,24 @@ public sealed partial class ModerationReportsViewModel
       CancellationToken cancellationToken = default)
   {
     var report = FindStaffReport(reportId);
-    if (!CanIssueWarning(report) || report?.TargetUserId is not { } targetUserId) return false;
-    var request = new IssueAdminWarningRequest(targetUserId, reason, publicMessage, report.Id);
-    return await RunActionAsync(
+    if (!CanIssueWarning(report)) return false;
+    var request = new IssueAdminWarningRequest(
+        WarningTarget.Report(report!.Id), reason, publicMessage, ResolveReport: true);
+    var issued = await RunActionAsync(
         reportId,
         async () =>
         {
           await service.IssueWarningAsync(request, cancellationToken).ConfigureAwait(true);
           await ApplySuccessfulMutationAsync([reportId], cancellationToken).ConfigureAwait(true);
         }).ConfigureAwait(true);
+    if (issued) failedWarnings.Remove(reportId);
+    else failedWarnings[reportId] = (reason, publicMessage);
+    return issued;
   }
+
+  /// <summary>What was typed for a warning that failed, to offer again in the prompts.</summary>
+  public (string Reason, string? PublicMessage)? FailedWarning(string reportId) =>
+      failedWarnings.TryGetValue(reportId, out var draft) ? draft : null;
 
   public Task<bool> ConfirmBanEvasionAsync(string reportId, CancellationToken cancellationToken = default) =>
       RunBanEvasionAsync(reportId, confirm: true, cancellationToken);
@@ -78,7 +88,8 @@ public sealed partial class ModerationReportsViewModel
       {
         Status: ModerationReportStatus.Pending,
         IsSystemGenerated: false,
-        TargetUserId: not null,
+        // A report on one of these has someone to warn, even when it does not name them.
+        EntityType: "user" or "post" or "comment",
       } && !successfulReportIds.Contains(report.Id);
 
   public bool CanHandleBanEvasion(StaffModerationReport? report) =>

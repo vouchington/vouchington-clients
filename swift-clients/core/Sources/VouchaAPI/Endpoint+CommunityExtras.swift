@@ -1,7 +1,7 @@
 import Foundation
 
 private struct CreateCommunityWarningBody: Encodable {
-    let userId: String
+    let userId: String?
     let reason: String
     let publicMessage: String?
     let reportId: String?
@@ -29,17 +29,16 @@ public extension Endpoint {
 
     static func createCommunityWarning(
         idOrSlug: String,
-        userId: String,
+        target: WarningTarget,
         reason: String,
         publicMessage: String? = nil,
-        reportId: String? = nil,
         resolveReport: Bool? = nil
     ) -> Endpoint {
         let body = CreateCommunityWarningBody(
-            userId: userId,
+            userId: target.userId,
             reason: reason,
             publicMessage: publicMessage,
-            reportId: reportId,
+            reportId: target.reportId,
             resolveReport: resolveReport
         )
         return Endpoint(
