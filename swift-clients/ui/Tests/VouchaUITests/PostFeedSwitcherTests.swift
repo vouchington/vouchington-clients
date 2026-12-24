@@ -38,9 +38,9 @@ final class PostFeedSwitcherTests: XCTestCase {
     }
 
     func testOptionsAndLinkPathsFollowTheWeb() {
-        XCTAssertEqual(PostFeedScope.allCases, [.following, .people, .communities, .topics])
+        XCTAssertEqual(PostFeedScope.allCases, [.following, .people, .topics, .communities])
         XCTAssertEqual(PostFeedScope.allCases.map(\.rawValue), [
-            "any", "follow_users", "follow_communities", "follow_topics"
+            "any", "follow_users", "follow_topics", "follow_communities"
         ])
         for (path, scope) in [
             ("/feed", PostFeedScope.following),
@@ -86,7 +86,7 @@ final class PostFeedSwitcherTests: XCTestCase {
 
         XCTAssertEqual(try picker.accessibilityLabel().string(), "Feed filters")
         XCTAssertEqual(try picker.selectedValue(PostFeedScope.self), .following)
-        for title in ["Following", "People", "Communities", "Topics"] {
+        for title in ["Following", "People", "Topics", "Communities"] {
             XCTAssertNoThrow(try picker.find(text: title), title)
         }
 

@@ -10,9 +10,9 @@ public sealed partial class PostsListViewModelFeedTests
   [Fact]
   public void SwitcherListsTheFeedsInOrder()
   {
-    Assert.Equal(["any", "follow_users", "follow_communities", "follow_topics"], PostFeed.All.Select(feed => feed.FeedType));
+    Assert.Equal(["any", "follow_users", "follow_topics", "follow_communities"], PostFeed.All.Select(feed => feed.FeedType));
     using var model = new PostsListViewModel(new ScriptedFeedService());
-    Assert.Equal(["Following", "People", "Communities", "Topics"], model.FeedLabels);
+    Assert.Equal(["Following", "People", "Topics", "Communities"], model.FeedLabels);
   }
 
   [Theory]

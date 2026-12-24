@@ -4,8 +4,8 @@ import VouchaLocalization
 public enum PostFeedScope: String, CaseIterable, Identifiable, Sendable {
     case following = "any"
     case people = "follow_users"
-    case communities = "follow_communities"
     case topics = "follow_topics"
+    case communities = "follow_communities"
 
     public var id: String {
         rawValue

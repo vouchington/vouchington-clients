@@ -19,12 +19,12 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var picker = harness.Find<Picker>("post-feed-picker");
 
     Assert.True(picker.IsVisible);
-    Assert.Equal(["Following", "People", "Communities", "Topics"], picker.ItemsSource.Cast<string>());
+    Assert.Equal(["Following", "People", "Topics", "Communities"], picker.ItemsSource.Cast<string>());
     Assert.Equal("People", picker.SelectedItem);
     Assert.Equal(harness.Text(UiMessageKey.ExtractedFeedFeedSubFilterTabsFeedFilters57702fa5),
         SemanticProperties.GetDescription(picker));
 
-    await harness.ActAsync(() => picker.SelectedIndex = 3);
+    await harness.ActAsync(() => picker.SelectedIndex = 2);
 
     Assert.StartsWith("/api/v1/feeds/posts/follow_topics?", harness.Handler.Paths[^1], StringComparison.Ordinal);
     Assert.False(harness.Find<VisualElement>("post-feed-communities-header").IsVisible);
