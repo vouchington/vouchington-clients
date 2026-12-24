@@ -14,13 +14,27 @@ extension NativeCommentThreadViewModel {
         }
     }
 
+    /// A load that started during the save, or is still running, may hold the post from before it,
+    /// so the thread is loaded again. Otherwise only the post is read.
+    func refreshAfterEdit(client: APIClient, edit: Int, loads: Int) async {
+        guard edit == editSequence else { return }
+        if case .loading = threadState {
+            await reloadCurrentThread()
+        } else if loads != loadSequence {
+            await reloadCurrentThread()
+        } else {
+            await rereadAfterEdit(client: client, edit: edit)
+        }
+    }
+
     /// An edit can leave a community post waiting, publish it, or remove it.
-    func rereadAfterEdit(client: APIClient, edit: Int) async {
+    private func rereadAfterEdit(client: APIClient, edit: Int) async {
+        let loads = loadSequence
         guard let postId = rootPost?.id else { return }
         let wasUnpublished = communityReviewState != nil
         do {
             let detail: PostEnvelope = try await client.send(.post(idOrSlug: postId))
-            guard edit == editSequence else { return }
+            guard edit == editSequence, loads == loadSequence else { return }
             if detail.communityReviewState != nil {
                 showUnpublished(detail)
             } else if wasUnpublished {
@@ -30,7 +44,7 @@ extension NativeCommentThreadViewModel {
                 rootPost = detail.post.withRenderedHtml(detail.html)
             }
         } catch VouchaError.notFound {
-            guard edit == editSequence else { return }
+            guard edit == editSequence, loads == loadSequence else { return }
             removeRootPost()
         } catch {
             // The edit is saved and already on screen, so a failed read changes nothing.

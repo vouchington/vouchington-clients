@@ -13,11 +13,11 @@ public sealed partial class CommentThreadViewModel
 
     try
     {
-      var rootTask = postsService.FetchPostAsync(rootPostId, cancellationToken);
-      var descendantsTask = postsService.FetchPostDescendantsPageAsync(rootPostId, null, 100, cancellationToken);
+      var rootTask = Observed(postsService.FetchPostAsync(rootPostId, cancellationToken));
+      var descendantsTask = Observed(postsService.FetchPostDescendantsPageAsync(rootPostId, null, 100, cancellationToken));
       Task<PostThreadResponse>? ancestorsTask = normalizedFocusedCommentId is null
           ? null
-          : postsService.FetchPostAncestorsPageAsync(normalizedFocusedCommentId, null, 5, cancellationToken);
+          : Observed(postsService.FetchPostAncestorsPageAsync(normalizedFocusedCommentId, null, 5, cancellationToken));
 
       var root = await rootTask.ConfigureAwait(true);
       if (generation != loadGeneration) return;
@@ -76,6 +76,14 @@ public sealed partial class CommentThreadViewModel
         IsLoadingDescendants = false;
       }
     }
+  }
+
+  // A load can return before it awaits every request. An unobserved failure would be reported as a crash.
+  private static Task<T> Observed<T>(Task<T> request)
+  {
+    _ = request.ContinueWith(static failed => _ = failed.Exception, CancellationToken.None,
+        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    return request;
   }
 
   private void ResetForLoad(string? focusedCommentId)

@@ -77,6 +77,8 @@ public final class NativeCommentThreadViewModel {
     var sessionIsActive = true
     /// Advances on every edit and delete, so an older read after an edit is dropped.
     var editSequence = 0
+    /// Advances on every load, which replaces what a read after an edit would have changed.
+    var loadSequence = 0
     let collapseDefaults: UserDefaults
     let client: APIClient?
     var descendantPosts: [Post] = []

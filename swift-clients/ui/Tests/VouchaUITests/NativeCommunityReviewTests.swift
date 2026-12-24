@@ -160,6 +160,59 @@ final class NativeCommunityReviewTests: XCTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(postPath), 2)
     }
 
+    func testALoadStartedDuringTheSecondReadWins() async throws {
+        queueEdit(reread: (detail(state: nil), 200, 0))
+        CannedFeedURLProtocol.queuedHandlers[postPath]?.append(
+            (detail(state: "automod_held", markdown: "Newer"), 200, 0)
+        )
+        let viewModel = try await loadedUnpublishedViewModel()
+
+        CannedFeedURLProtocol.suspendResponse(path: postPath)
+        let edit = Task { await viewModel.edit(postId: "root-1", markdown: "Edited") }
+        let saving = await CannedFeedURLProtocol.waitForSuspendedResponse(path: postPath)
+        XCTAssertTrue(saving)
+        CannedFeedURLProtocol.releaseResponse(path: postPath)
+        CannedFeedURLProtocol.suspendResponse(path: postPath)
+        let rereading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: postPath)
+        XCTAssertTrue(rereading)
+        let load = Task { await viewModel.loadThread() }
+        let loading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: postPath, minimumCount: 2)
+        XCTAssertTrue(loading)
+        CannedFeedURLProtocol.releaseNewestResponse(path: postPath)
+        await load.value
+        CannedFeedURLProtocol.releaseOldestResponse(path: postPath)
+        await edit.value
+
+        XCTAssertEqual(viewModel.communityReviewState, .automodHeld)
+        XCTAssertEqual(viewModel.rootPost?.markdown, "Newer")
+    }
+
+    func testALoadThatReadThePostBeforeTheSaveIsReplaced() async throws {
+        queueEdit(reread: (detail(state: "pending_approval"), 200, 0))
+        CannedFeedURLProtocol.queuedHandlers[postPath]?.append(
+            (detail(state: "pending_approval", markdown: "Edited"), 200, 0)
+        )
+        let viewModel = try await loadedUnpublishedViewModel()
+
+        CannedFeedURLProtocol.suspendResponse(path: postPath)
+        let edit = Task { await viewModel.edit(postId: "root-1", markdown: "Edited") }
+        let saving = await CannedFeedURLProtocol.waitForSuspendedResponse(path: postPath)
+        XCTAssertTrue(saving)
+        let load = Task { await viewModel.loadThread() }
+        let loading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: postPath, minimumCount: 2)
+        XCTAssertTrue(loading)
+        CannedFeedURLProtocol.releaseOldestResponse(path: postPath)
+        let reloading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: postPath, minimumCount: 2)
+        XCTAssertTrue(reloading)
+        CannedFeedURLProtocol.releaseOldestResponse(path: postPath)
+        await load.value
+        CannedFeedURLProtocol.releaseOldestResponse(path: postPath)
+        await edit.value
+
+        XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
+        XCTAssertTrue(isLoaded(viewModel.threadState))
+    }
+
     func testOnlyEditAndDeleteRemainOnAnUnpublishedPost() async throws {
         for (name, title) in ["pending-approval": "Waiting for approval", "automod-held": "Held by automod"] {
             CannedFeedURLProtocol.handlers[postPath] = (

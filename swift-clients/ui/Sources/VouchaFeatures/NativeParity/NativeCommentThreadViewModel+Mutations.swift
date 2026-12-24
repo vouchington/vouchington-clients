@@ -43,6 +43,7 @@ public extension NativeCommentThreadViewModel {
         var saved = false
         editSequence += 1
         let edit = editSequence
+        let loads = loadSequence
         await mutate(operation: {
             let response: CommentThreadPostMutationResponse = try await client.send(.updatePost(
                 postId: postId,
@@ -53,7 +54,7 @@ public extension NativeCommentThreadViewModel {
             apply(mutationPost: post)
         })
         if saved, postId == rootPost?.id, rootPost?.communityId != nil {
-            await rereadAfterEdit(client: client, edit: edit)
+            await refreshAfterEdit(client: client, edit: edit, loads: loads)
         }
     }
 

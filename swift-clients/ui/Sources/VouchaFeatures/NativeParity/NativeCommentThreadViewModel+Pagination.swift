@@ -67,6 +67,7 @@ extension NativeCommentThreadViewModel {
     }
 
     func resetThreadMetadata() {
+        loadSequence += 1
         resetCollapseRequests()
         usersById = [:]
         postMetricsById = [:]
