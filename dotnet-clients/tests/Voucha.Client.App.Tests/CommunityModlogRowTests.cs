@@ -41,7 +41,19 @@ public sealed class CommunityModlogRowTests
         VisualTreeElements.Descendants<Label>(view), label => label.AutomationId == "community-modlog-rule");
   }
 
-  private static View Render(CommunityModlogDetails details)
+  [Fact]
+  public void ALinkedTitleAsksTheAppForItsShellWhenClicked()
+  {
+    var services = new RecordingServices();
+    var view = Render(new CommunityModlogDetails(
+        UiText.UserContent("Title"), null, null, "/discussion/open-post", null, null), services);
+
+    Find<Button>(view, "community-modlog-post").SendClicked();
+
+    Assert.Equal([typeof(AppShell)], services.Requested);
+  }
+
+  private static View Render(CommunityModlogDetails details, IServiceProvider? services = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
@@ -50,7 +62,7 @@ public sealed class CommunityModlogRowTests
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var session = new SessionStore();
     var model = new CommunityDetailViewModel(DispatchProxy.Create<ICommunitiesService, CommunityServiceProxy>(), session);
-    var page = new CommunityModlogPage(model, session);
+    var page = new CommunityModlogPage(model, session, serviceProvider: services);
     var view = (View)typeof(CommunitySectionPage).GetMethod("ModlogRowTemplate",
         BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
     view.BindingContext = new CommunitySummaryRow("entry-1", "remove", "Moderator", "") { Modlog = details };
@@ -59,6 +71,17 @@ public sealed class CommunityModlogRowTests
 
   private static T Find<T>(Element root, string id) where T : Element =>
       Assert.Single(VisualTreeElements.Descendants<T>(root), element => element.AutomationId == id);
+
+  private sealed class RecordingServices : IServiceProvider
+  {
+    public List<Type> Requested { get; } = [];
+
+    public object? GetService(Type serviceType)
+    {
+      Requested.Add(serviceType);
+      return null;
+    }
+  }
 
   private sealed class SessionStore : ISessionStore
   {
