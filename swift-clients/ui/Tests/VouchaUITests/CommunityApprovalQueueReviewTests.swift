@@ -198,6 +198,17 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         ]])
     }
 
+    func testTheRejectionFieldTellsPlatformStaffThatTheirTextIsPrivate() async throws {
+        for (isStaff, label) in [(true, "Private note (the author does not see it)"), (false, "Reject reason")] {
+            let model = try await loadedModel(isStaff: isStaff)
+            model.startRejection(postId: firstId)
+            let field = try CommunityApprovalQueueView(viewModel: model).inspect()
+                .find(viewWithAccessibilityIdentifier: "community-approval-reason-\(firstId)").textField()
+
+            XCTAssertEqual(try field.labelView().text().string(), label, "\(isStaff)")
+        }
+    }
+
     func testPostIdIsTheEntityOfAPostEntry() async throws {
         let model = try await loadedModel(queue([firstId]))
         XCTAssertEqual(model.pagination.items.first?.reviewablePostId, firstId)
