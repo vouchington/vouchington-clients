@@ -7,7 +7,10 @@ final class WaitForEventTests: XCTestCase {
             try await waitForEvent("a reply nobody sends", within: .milliseconds(50)) { false }
             XCTFail("The wait must not return without its event")
         } catch {
-            XCTAssertEqual("\(error)", "Timed out after 0.05 seconds waiting for a reply nobody sends")
+            let message = "Timed out after 0.05 seconds waiting for a reply nobody sends"
+            XCTAssertEqual("\(error)", message)
+            // XCTest on Apple platforms reports a thrown error by its localized description.
+            XCTAssertEqual(error.localizedDescription, message)
         }
     }
 
