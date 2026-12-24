@@ -35,7 +35,9 @@ public sealed record PostResponse(
     [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, IReadOnlyDictionary<string, bool>>? Bookmarks = null,
     [property: JsonPropertyName("author_aside")] PostDetailAuthorAside? AuthorAside = null,
     [property: JsonPropertyName("link_embed")] UrlEmbed? LinkEmbed = null,
-    [property: JsonPropertyName("post_hacker_news_references")] IReadOnlyDictionary<string, HackerNewsReferences>? PostHackerNewsReferences = null);
+    [property: JsonPropertyName("post_hacker_news_references")] IReadOnlyDictionary<string, HackerNewsReferences>? PostHackerNewsReferences = null,
+    // Only the author gets it, while their community post is unpublished. A string, so an unknown value still loads.
+    [property: JsonPropertyName("community_review_state")] string? CommunityReviewState = null);
 
 public sealed record PostMutationResponse(
     [property: JsonPropertyName("post")] Post Post,

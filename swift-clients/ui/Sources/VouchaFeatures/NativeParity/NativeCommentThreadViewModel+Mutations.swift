@@ -40,20 +40,34 @@ public extension NativeCommentThreadViewModel {
 
     func edit(postId: String, markdown: String) async {
         guard let client else { return }
+        var saved = false
+        editSequence += 1
+        let edit = editSequence
+        let loads = loadSequence
         await mutate(operation: {
             let response: CommentThreadPostMutationResponse = try await client.send(.updatePost(
                 postId: postId,
                 body: UpdatePostBody(markdown: markdown)
             ))
+            saved = true
             let post = await renderedMutationPost(response.post, client: client)
             apply(mutationPost: post)
         })
+        if saved, postId == rootPost?.id, rootPost?.communityId != nil {
+            await refreshAfterEdit(client: client, edit: edit, loads: loads)
+        }
     }
 
     func delete(postId: String) async {
         guard let client else { return }
-        await mutate(reload: true, operation: {
+        // Deleting an unpublished post leaves nothing to reload: the server no longer returns it.
+        let removesUnpublishedRoot = postId == rootPost?.id && communityReviewState != nil
+        editSequence += 1
+        await mutate(reload: !removesUnpublishedRoot, operation: {
             let _: EmptyResponse = try await client.send(.deletePost(postId: postId))
+            if removesUnpublishedRoot {
+                removeRootPost()
+            }
         })
     }
 
@@ -97,7 +111,7 @@ public extension NativeCommentThreadViewModel {
         })
     }
 
-    private func reloadCurrentThread() async {
+    func reloadCurrentThread() async {
         if let focusedCommentId {
             await loadPermalink(targetCommentId: focusedCommentId)
         } else {

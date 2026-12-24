@@ -108,6 +108,7 @@ struct NativeTagRelationList: View {
                     relation: relation,
                     existingVote: viewModel.electionVotes[relation.id]?.choice,
                     canCreateVote: canCreateVote,
+                    showsVoting: !viewModel.subjectIsUnpublished,
                     onVote: { choice in
                         Task { await viewModel.vote(relationId: relation.id, choice: choice) }
                     },
@@ -122,6 +123,7 @@ private struct NativeTagRelationRow: View {
     let relation: EntityRelation
     let existingVote: ElectionVoteChoice?
     let canCreateVote: Bool
+    let showsVoting: Bool
     let onVote: (ElectionVoteChoice?) -> Void
     let isDisabled: Bool
 
@@ -139,26 +141,28 @@ private struct NativeTagRelationRow: View {
                 }
             }
             Spacer(minLength: 0)
-            Menu {
-                if canCreateVote {
-                    Button(UiMessages.string(.extractedVotesSemanticVoteConfirm, locale: Locale.current)) {
-                        onVote(.confirm)
-                    }
-                    Button(UiMessages.string(.extractedVotesSemanticVoteDispute, locale: Locale.current)) {
-                        onVote(.dispute)
-                    }
-                }
-                if existingVote != nil {
+            if showsVoting {
+                Menu {
                     if canCreateVote {
-                        Divider()
+                        Button(UiMessages.string(.extractedVotesSemanticVoteConfirm, locale: Locale.current)) {
+                            onVote(.confirm)
+                        }
+                        Button(UiMessages.string(.extractedVotesSemanticVoteDispute, locale: Locale.current)) {
+                            onVote(.dispute)
+                        }
                     }
-                    Button(
-                        UiMessages.string(.extractedVotesSemanticVoteClear, locale: Locale.current),
-                        role: .destructive
-                    ) { onVote(nil) }
-                }
-            } label: { Image(systemName: "hand.thumbsup").frame(minWidth: 44, minHeight: 44) }
-                .disabled(isDisabled || (!canCreateVote && existingVote == nil))
+                    if existingVote != nil {
+                        if canCreateVote {
+                            Divider()
+                        }
+                        Button(
+                            UiMessages.string(.extractedVotesSemanticVoteClear, locale: Locale.current),
+                            role: .destructive
+                        ) { onVote(nil) }
+                    }
+                } label: { Image(systemName: "hand.thumbsup").frame(minWidth: 44, minHeight: 44) }
+                    .disabled(isDisabled || (!canCreateVote && existingVote == nil))
+            }
         }
         .padding(.vertical, Spacing.xs)
     }
