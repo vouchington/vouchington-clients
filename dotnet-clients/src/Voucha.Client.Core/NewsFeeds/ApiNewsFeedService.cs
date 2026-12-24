@@ -91,7 +91,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
     var kind = scope.GetKind() == NewsFeedKind.News ? NewsFeedItemKind.Article : NewsFeedItemKind.Media;
     return IsAllItemsScope(scope)
         ? await FetchAllNewsPageAsync(mediaType, kind, after, limit, hasHackerNewsReferences, cancellationToken).ConfigureAwait(false)
-        : await FetchFeedPageAsync("any", mediaType, kind, after, limit, hasHackerNewsReferences, cancellationToken).ConfigureAwait(false);
+        : await FetchFeedPageAsync(scope.GetItemFeed()!.FeedType, mediaType, kind, after, limit, hasHackerNewsReferences, cancellationToken).ConfigureAwait(false);
   }
 
   public Task SetSourceFollowAsync(

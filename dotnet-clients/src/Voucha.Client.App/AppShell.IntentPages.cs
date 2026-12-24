@@ -40,7 +40,7 @@ public sealed partial class AppShell
 
     return intent.Id switch
     {
-      NavigationCatalog.NewsIntentId => serviceProvider.GetRequiredService<NewsFeedsPage>(),
+      NavigationCatalog.NewsIntentId => CreateNewsPage(match),
       "podcasts" => CreatePodcastsPage(match),
       "videos" => CreateVideosPage(match),
       "web-search" => new OmnisearchPage(
@@ -66,6 +66,13 @@ public sealed partial class AppShell
     };
   }
 
+  private NewsFeedsPage CreateNewsPage(NativeRouteMatch? match)
+  {
+    var page = serviceProvider.GetRequiredService<NewsFeedsPage>();
+    if (NewsFeedRoute.ScopeFromPath(NewsFeedKind.News, match?.Path) is { } scope) page.ConfigureFeed(scope);
+    return page;
+  }
+
   private PodcastsPage CreatePodcastsPage(NativeRouteMatch? match) =>
       new(
           serviceProvider.GetRequiredService<INewsFeedService>(),
@@ -76,7 +83,7 @@ public sealed partial class AppShell
           serviceProvider.GetRequiredService<IUiLocalization>(),
           serviceProvider.GetRequiredService<IUiLocaleController>(),
           serviceProvider.GetRequiredService<HackerNewsReferenceGate>(),
-          GetInitialMediaScope(NewsFeedKind.Podcasts, match));
+          NewsFeedRoute.ScopeFromPath(NewsFeedKind.Podcasts, match?.Path));
 
   private VideosPage CreateVideosPage(NativeRouteMatch? match) =>
       new(
@@ -88,7 +95,7 @@ public sealed partial class AppShell
           serviceProvider.GetRequiredService<IUiLocalization>(),
           serviceProvider.GetRequiredService<IUiLocaleController>(),
           serviceProvider.GetRequiredService<HackerNewsReferenceGate>(),
-          GetInitialMediaScope(NewsFeedKind.Videos, match));
+          NewsFeedRoute.ScopeFromPath(NewsFeedKind.Videos, match?.Path));
 
   private NativeRouteMatch? ConsumePendingIntentRouteMatch(string intentId)
   {
@@ -102,33 +109,6 @@ public sealed partial class AppShell
       pendingIntentRouteMatches.Remove(intentId);
       return match;
     }
-  }
-
-  private static NewsFeedScope? GetInitialMediaScope(NewsFeedKind kind, NativeRouteMatch? match)
-  {
-    if (match is null)
-    {
-      return null;
-    }
-
-    return (kind, match.Path) switch
-    {
-      (NewsFeedKind.Podcasts, "/feed/podcasts") => NewsFeedScope.YourPodcasts,
-      (NewsFeedKind.Podcasts, "/feed/podcasts/friends") => NewsFeedScope.YourPodcasts,
-      (NewsFeedKind.Podcasts, "/feed/podcasts/sources") => NewsFeedScope.YourPodcastSources,
-      (NewsFeedKind.Podcasts, "/feed/podcasts/topics") => NewsFeedScope.YourPodcasts,
-      (NewsFeedKind.Podcasts, "/podcast-episodes") => NewsFeedScope.AllPodcasts,
-      (NewsFeedKind.Podcasts, "/podcasts") => NewsFeedScope.AllPodcastSources,
-      (NewsFeedKind.Podcasts, "/my/podcasts") => NewsFeedScope.YourPodcastSources,
-      (NewsFeedKind.Videos, "/feed/videos") => NewsFeedScope.YourVideos,
-      (NewsFeedKind.Videos, "/feed/videos/friends") => NewsFeedScope.YourVideos,
-      (NewsFeedKind.Videos, "/feed/videos/sources") => NewsFeedScope.YourVideoSources,
-      (NewsFeedKind.Videos, "/feed/videos/topics") => NewsFeedScope.YourVideos,
-      (NewsFeedKind.Videos, "/videos") => NewsFeedScope.AllVideos,
-      (NewsFeedKind.Videos, "/channels") => NewsFeedScope.AllVideoSources,
-      (NewsFeedKind.Videos, "/my/channels") => NewsFeedScope.YourVideoSources,
-      _ => null,
-    };
   }
 
   private async Task<bool> ShouldStoreIntentRouteMatchAsync(string intentId, NativeRouteMatch? match)
@@ -170,6 +150,7 @@ public sealed partial class AppShell
 
     var kind = intentId switch
     {
+      NavigationCatalog.NewsIntentId => NewsFeedKind.News,
       "podcasts" => NewsFeedKind.Podcasts,
       "videos" => NewsFeedKind.Videos,
       _ => (NewsFeedKind?)null,
@@ -179,7 +160,7 @@ public sealed partial class AppShell
       return intentId != "chat" || !await TryApplyChatRouteMatchAsync(match);
     }
 
-    if (GetInitialMediaScope(kind.Value, match) is not { } scope)
+    if (NewsFeedRoute.ScopeFromPath(kind.Value, match.Path) is not { } scope)
     {
       return false;
     }

@@ -75,17 +75,21 @@ public sealed partial class NewsFeedsViewModel : ObservableObject, IDisposable, 
     {
       if (selectedScope == value) return;
       selectedScope = value;
+      // Another feed never shows the rows, cursor or error of the one before it.
+      ClearRows();
       OnPropertyChanged();
       OnPropertyChanged(nameof(IsYourFeedSelected));
       OnPropertyChanged(nameof(IsAllNewsSelected));
       OnPropertyChanged(nameof(IsYourSourcesSelected));
       OnPropertyChanged(nameof(IsAllSourcesSelected));
       OnPropertyChanged(nameof(IsSourceScopeSelected));
+      OnPropertyChanged(nameof(IsItemFeedPickerVisible));
+      OnPropertyChanged(nameof(SelectedItemFeedIndex));
       OnPropertyChanged(nameof(IsHackerNewsFilterVisible));
     }
   }
 
-  public bool IsYourFeedSelected => SelectedScope == feedKind.GetAuthenticatedScope();
+  public bool IsYourFeedSelected => SelectedScope.GetItemFeed() is not null;
 
   public bool IsAllNewsSelected => SelectedScope == feedKind.GetAnonymousScope();
 
@@ -143,7 +147,7 @@ public sealed partial class NewsFeedsViewModel : ObservableObject, IDisposable, 
       NewsFeedScope scope,
       CancellationToken cancellationToken = default)
   {
-    SelectedScope = scope;
+    RequestScope(scope);
     await LoadAsync(cancellationToken).ConfigureAwait(true);
   }
   [SuppressMessage(
@@ -165,6 +169,7 @@ public sealed partial class NewsFeedsViewModel : ObservableObject, IDisposable, 
   public void OnUiLocaleChanged()
   {
     OnPropertyChanged(nameof(HackerNewsFilterLabel));
+    OnPropertyChanged(nameof(ItemFeedLabels));
     foreach (var related in Items.Select(item => item.StoryArticles).OfType<StoryRelatedArticles>()) related.Notify();
     SetItems(Items.Select(Localized).ToArray(), synchronizeFeedPages: feedPages.HasLoadedPage || !feedPages.IsLoading);
   }

@@ -2,6 +2,7 @@ import Foundation
 import ViewInspector
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -76,7 +77,9 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         )]
         CannedFeedURLProtocol.suspendResponse(path: path)
         let first = Task { await viewModel.loadMoreUserProfileRows() }
-        await waitUntil { CannedFeedURLProtocol.hasSuspendedResponse(path: path) }
+        try await waitForEvent("the suspended response at \(path)") {
+            CannedFeedURLProtocol.hasSuspendedResponse(path: path)
+        }
         let duplicate = Task { await viewModel.loadMoreUserProfileRows() }
         await Task.yield()
 
@@ -96,7 +99,9 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         )]
         CannedFeedURLProtocol.suspendResponse(path: path)
         let stale = Task { await viewModel.loadMoreUserProfileRows() }
-        await waitUntil { CannedFeedURLProtocol.hasSuspendedResponse(path: path) }
+        try await waitForEvent("the suspended response at \(path)") {
+            CannedFeedURLProtocol.hasSuspendedResponse(path: path)
+        }
 
         viewModel.userProfile.pagination.reset()
         viewModel.userProfile.collection = .none
@@ -129,7 +134,7 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         )
 
         try surface.inspect().find(button: "Try Again").tap()
-        await waitUntil {
+        try await waitForEvent("the retried profile page") {
             viewModel.userProfile.appendError == nil
                 && viewModel.userProfile.collection.count == 2
         }
@@ -454,12 +459,6 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
             "start_cursor": NSNull()
         ]
         return try JSONSerialization.data(withJSONObject: object)
-    }
-
-    private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
-        while !condition() {
-            await Task.yield()
-        }
     }
 
     private func firstNavigationTarget(_ collection: NativeUserProfileCollection) -> String? {

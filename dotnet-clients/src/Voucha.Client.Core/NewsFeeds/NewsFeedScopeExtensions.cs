@@ -7,9 +7,12 @@ public static class NewsFeedScopeExtensions
   public static NewsFeedKind GetKind(this NewsFeedScope scope) =>
       scope switch
       {
-        NewsFeedScope.YourFeed or NewsFeedScope.AllNews or NewsFeedScope.YourSources or NewsFeedScope.AllSources => NewsFeedKind.News,
-        NewsFeedScope.YourPodcasts or NewsFeedScope.AllPodcasts or NewsFeedScope.YourPodcastSources or NewsFeedScope.AllPodcastSources => NewsFeedKind.Podcasts,
-        NewsFeedScope.YourVideos or NewsFeedScope.AllVideos or NewsFeedScope.YourVideoSources or NewsFeedScope.AllVideoSources => NewsFeedKind.Videos,
+        NewsFeedScope.YourFeed or NewsFeedScope.AllNews or NewsFeedScope.YourSources or NewsFeedScope.AllSources
+            or NewsFeedScope.PeopleFeed or NewsFeedScope.TopicsFeed => NewsFeedKind.News,
+        NewsFeedScope.YourPodcasts or NewsFeedScope.AllPodcasts or NewsFeedScope.YourPodcastSources or NewsFeedScope.AllPodcastSources
+            or NewsFeedScope.PeoplePodcasts or NewsFeedScope.TopicsPodcasts => NewsFeedKind.Podcasts,
+        NewsFeedScope.YourVideos or NewsFeedScope.AllVideos or NewsFeedScope.YourVideoSources or NewsFeedScope.AllVideoSources
+            or NewsFeedScope.PeopleVideos or NewsFeedScope.TopicsVideos => NewsFeedKind.Videos,
         _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown news feed scope."),
       };
 

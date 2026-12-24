@@ -14,4 +14,10 @@ public enum NewsFeedScope
   AllVideos,
   YourVideoSources,
   AllVideoSources,
+  PeopleFeed,
+  TopicsFeed,
+  PeoplePodcasts,
+  TopicsPodcasts,
+  PeopleVideos,
+  TopicsVideos,
 }
