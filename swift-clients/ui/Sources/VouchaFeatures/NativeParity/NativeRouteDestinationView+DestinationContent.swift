@@ -10,6 +10,8 @@ extension NativeRouteDestinationSurface {
                 playbackController: playbackController,
                 currentUserId: currentUserId
             )
+        } else if let topic = viewModel.topicExperiencesTopic {
+            topicExperiencesContent(topic: topic)
         } else if viewModel.topicPostCollection != nil {
             NativeListSurface(viewModel: viewModel, onNavigateToTargetPath: onNavigateToTargetPath)
         } else {
@@ -116,6 +118,21 @@ extension NativeRouteDestinationSurface {
                     message: .message(.nativeSwiftEmptyStateNoNativeDestinationMessage)
                 )
             }
+        }
+    }
+
+    @ViewBuilder
+    private func topicExperiencesContent(topic: String) -> some View {
+        if let client = viewModel.client {
+            NativeTopicExperiencesSurface(
+                viewModel: NativeTopicExperiencesViewModel(
+                    client: client,
+                    timeRange: nativeRouteQueryItems(fromEncodedQuery: routeQuery)["time_range"]
+                        .flatMap(PostTimeRange.init(rawValue:)) ?? .allTime
+                ),
+                topic: topic,
+                onNavigateToTargetPath: onNavigateToTargetPath
+            )
         }
     }
 }

@@ -1,0 +1,128 @@
+import Foundation
+import Observation
+import VouchaAPI
+import VouchaCore
+import VouchaModels
+
+/// A topic's Experience summary and paged list. The two load and fail on their own, as on the web.
+@Observable
+@MainActor
+final class NativeTopicExperiencesViewModel {
+    private(set) var summary: [TopicExperienceSummary.Count] = []
+    private(set) var summaryState: LoadState = .idle
+    private(set) var pagination = CursorPaginationState<TopicExperienceRow>()
+    private(set) var timeRange: PostTimeRange
+
+    private let client: APIClient
+    private var topic = ""
+    private var topicId: String?
+    private var summaryGeneration = 0
+    private var requestedCursors: Set<String> = []
+
+    /// The web applies no age filter until one is chosen.
+    init(client: APIClient, timeRange: PostTimeRange = .allTime) {
+        self.client = client
+        self.timeRange = timeRange
+    }
+
+    /// Loads what is not loaded yet. Another topic drops everything held for the last one.
+    func show(topic: String) async {
+        if topic != self.topic {
+            self.topic = topic
+            topicId = nil
+            summary = []
+            summaryState = .idle
+            summaryGeneration += 1
+            resetList()
+        }
+        let firstPage = pagination.beginInitialPageIfNeeded()
+        async let summaryLoad: Void = loadSummaryIfNeeded()
+        async let listLoad: Void = load(firstPage)
+        _ = await (summaryLoad, listLoad)
+    }
+
+    func select(timeRange: PostTimeRange) async {
+        guard timeRange != self.timeRange else { return }
+        self.timeRange = timeRange
+        resetList()
+        await loadMore()
+    }
+
+    /// The next page, the first page again after it failed, or a failed page once more.
+    func loadMore() async {
+        await load(pagination.beginNextPage())
+    }
+
+    func reloadSummary() async {
+        summaryGeneration += 1
+        let generation = summaryGeneration
+        summaryState = .loading
+        do {
+            let response: TopicExperienceSummaryResponse = try await client.send(
+                .topicExperienceSummary(idOrSlug: topic)
+            )
+            guard generation == summaryGeneration else { return }
+            summary = response.experienceSummary.orderedCounts
+            summaryState = .loaded
+        } catch {
+            guard generation == summaryGeneration else { return }
+            summaryState = Task.isCancelled ? .idle : .error(Self.failure(error))
+        }
+    }
+
+    private func loadSummaryIfNeeded() async {
+        guard case .idle = summaryState else { return }
+        await reloadSummary()
+    }
+
+    private func resetList() {
+        pagination.reset()
+        requestedCursors = []
+    }
+
+    private func load(_ first: CursorPageRequest?) async {
+        var next = first
+        while let request = next {
+            await loadPage(request)
+            next = pagination.continueThroughEmptyPage()
+        }
+    }
+
+    private func loadPage(_ request: CursorPageRequest) async {
+        do {
+            let id = try await resolvedTopicId()
+            guard pagination.isCurrent(request) else { return }
+            let query = NativePostBrowseQuery(
+                sort: "new", timeRange: timeRange.rawValue, topic: .experienceTopic(id),
+                hasHackerNewsReferences: false, postTypes: "experience", limit: 25
+            )
+            let page: TopicExperiencePage = try await client.nativeBrowsePosts(query, after: request.cursor)
+            guard pagination.isCurrent(request) else { return }
+            if let cursor = request.cursor { requestedCursors.insert(cursor) }
+            let cursor = page.pageInfo.endCursor
+            // A missing or already requested cursor cannot advance, so the list ends there.
+            let advances = cursor.map { !$0.isEmpty && !requestedCursors.contains($0) } ?? false
+            pagination.complete(
+                request, items: page.rows, endCursor: cursor, hasNextPage: page.pageInfo.hasNextPage && advances
+            )
+        } catch {
+            if Task.isCancelled {
+                pagination.cancel(request)
+            } else {
+                pagination.fail(request, error: Self.failure(error))
+            }
+        }
+    }
+
+    private func resolvedTopicId() async throws -> String {
+        if let topicId { return topicId }
+        let requested = topic
+        let response: NativeTopicDetailResponse = try await client.send(.topic(id: requested))
+        if requested == topic { topicId = response.topic.id }
+        return response.topic.id
+    }
+
+    private static func failure(_ error: any Error) -> VouchaError {
+        error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil)
+    }
+}

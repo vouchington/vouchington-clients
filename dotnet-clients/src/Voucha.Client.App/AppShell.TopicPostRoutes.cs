@@ -1,4 +1,6 @@
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Posts;
@@ -38,6 +40,11 @@ public sealed partial class AppShell
 
   private async Task OpenTopicPostsAsync(TopicPostsRoute route)
   {
+    if (route.Section == "experiences")
+    {
+      await Navigation.PushAsync(CreateTopicExperiencesPage(route.TopicIdOrSlug)).ConfigureAwait(true);
+      return;
+    }
     var scope = await route.ResolveRequestAsync(
         serviceProvider.GetRequiredService<ITopicsService>(),
         serviceProvider.GetRequiredService<ISessionStore>().Current.IsAuthenticated).ConfigureAwait(true);
@@ -45,4 +52,14 @@ public sealed partial class AppShell
     page.ConfigureBrowseScope(scope, topicScope: true);
     await Navigation.PushAsync(page).ConfigureAwait(true);
   }
+
+  private TopicExperiencesPage CreateTopicExperiencesPage(string topicIdOrSlug) =>
+      new(
+          new TopicExperiencesViewModel(
+              serviceProvider.GetRequiredService<VouchaApiClient>(),
+              serviceProvider.GetRequiredService<IUiLocalization>(),
+              serviceProvider.GetRequiredService<IUiLocaleController>()),
+          serviceProvider.GetRequiredService<ISessionStore>(),
+          topicIdOrSlug,
+          path => OpenNativePathAsync(path));
 }
