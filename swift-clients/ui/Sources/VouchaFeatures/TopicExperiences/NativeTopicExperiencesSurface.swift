@@ -6,8 +6,6 @@ import VouchaModels
 
 /// The Experiences section of a topic: summary, time range, timeline and list, in the web's order.
 struct NativeTopicExperiencesSurface: View {
-    @Environment(\.locale)
-    private var locale
     @State
     var viewModel: NativeTopicExperiencesViewModel
     let topic: String
