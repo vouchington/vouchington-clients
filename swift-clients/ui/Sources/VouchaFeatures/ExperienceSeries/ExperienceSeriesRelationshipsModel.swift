@@ -1,6 +1,5 @@
 import Observation
 import VouchaAPI
-import VouchaAuth
 import VouchaCore
 import VouchaLocalization
 import VouchaModels
