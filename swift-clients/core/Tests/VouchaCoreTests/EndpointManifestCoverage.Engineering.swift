@@ -116,7 +116,7 @@ extension EndpointManifestCoverage {
                 value: .number(1_296_000_000), expected: .number(2_592_000_000)
             )
         },
-        ManifestRegisteredEndpoint(id: "native.dynamic-config.update.saved-without-history") {
+        ManifestRegisteredEndpoint(id: "native.dynamic-config.update.saved-not-applied") {
             Endpoint.updateDynamicConfigNamespace(
                 "feature-flags", field: "fediverse", value: .boolean(true), expected: .boolean(false)
             )

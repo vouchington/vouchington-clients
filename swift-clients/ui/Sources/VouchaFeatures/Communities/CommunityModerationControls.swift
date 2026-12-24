@@ -1,4 +1,5 @@
 import SwiftUI
+import VouchaAPI
 import VouchaDesignSystem
 import VouchaLocalization
 
@@ -25,6 +26,10 @@ struct CommunityModerationAdminControls: View {
 }
 
 extension CommunityModerationAdminControls {
+    private var warningTarget: WarningTarget? {
+        WarningTarget(userId: warningUserId, reportId: reportId)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(UiMessages.string(.nativeSwiftCommunitiesModeration, locale: nativeUiLocale)).font(Typography.headline)
@@ -82,16 +87,17 @@ extension CommunityModerationAdminControls {
                 ).textFieldStyle(.roundedBorder)
                 HStack {
                     moderationButton(.nativeSwiftCommunityActionsWarn, systemImage: "exclamationmark.triangle") {
+                        guard let warningTarget else { return }
                         Task {
                             await viewModel.issueCommunityWarning(
-                                userId: warningUserId,
+                                target: warningTarget,
                                 reason: moderationReason,
                                 publicMessage: warningPublicMessage,
-                                reportId: reportId,
                                 resolveReport: true
                             )
                         }
                     }
+                    .disabled(isSignedIn && warningTarget == nil)
                     moderationButton(.nativeSwiftCommunityActionsClaim, systemImage: "hand.raised") {
                         Task { await viewModel.claimModerationReport(reportId: reportId) }
                     }

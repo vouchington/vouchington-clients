@@ -117,51 +117,47 @@ public struct CommunityModerationQueueJudgement: Codable, Sendable {
 
 public struct CommunityModerationQueueEntry: Codable, Identifiable, Sendable {
     public let id: String
-    public let communityId: String?
     public let entityType: String
     public let entityId: String
-    public let postId: String?
     public let status: String
     public let queueSource: String
     @RequiredNullable
     public var reason: String?
     public let note: String?
     public let reportCount: Int
-    public let actionAt: Date?
-    public let cursorCreatedAt: Date?
     public let createdAt: Date
-    public let cursorReportCount: Int?
-    public let cursorSeverityRank: Int?
     public let targetAvailable: Bool
     public let targetLabel: String
     public let targetPath: String?
     @RequiredNullable
     public var targetContent: AuthoredContentText?
-    public let targetIsAnonymous: Bool?
-    public let targetIsRestricted: Bool?
     @RequiredNullable
     public var targetUserId: String?
     public let reporterUserId: String?
     public let reporterUsername: String?
+    public let reporterDisplayName: String?
     @RequiredNullable
     public var resolvedById: String?
+    public let resolverUsername: String?
+    public let resolverDisplayName: String?
     @RequiredNullable
     public var judgement: CommunityModerationQueueJudgement?
-    public let flaggedReason: String?
     @RequiredNullable
     public var adminActionPath: String?
     @RequiredNullable
     public var communityBanEvasion: CommunityBanEvasionContext?
     @RequiredNullable
     public var postModerationContext: DecodedJSONValue?
-    public let isSystemGenerated: Bool?
-    public let caseId: String?
     @RequiredNullable
     public var reviewedAt: Date?
     @RequiredNullable
     public var automodHold: CommunityAutomodHold?
     /// The version of a waiting post, sent back to approve it. Opaque: never parse or log it.
-    public let reviewVersion: String?
+    @RequiredNullable
+    public var reviewVersion: String?
+    /// Where a waiting link post points, read with `reviewVersion`.
+    @RequiredNullable
+    public var linkUrl: String?
 }
 
 public enum CommunityModerationQueueViewerTier: String, Codable, Sendable {

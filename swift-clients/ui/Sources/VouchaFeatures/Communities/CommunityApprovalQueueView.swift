@@ -58,7 +58,7 @@ struct CommunityApprovalQueueView: View {
 
     @ViewBuilder
     private func destinationLink(_ entry: CommunityModerationQueueEntry) -> some View {
-        if let destination = viewModel.destination(for: entry) {
+        if let destination = entry.linkDestination {
             let text = UiMessages.string(.userContent(destination.text), locale: locale)
             if let url = destination.url {
                 Link(destination: url) { Text(verbatim: text) }

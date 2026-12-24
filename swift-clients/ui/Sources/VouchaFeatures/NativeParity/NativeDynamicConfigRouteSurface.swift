@@ -8,7 +8,7 @@ struct NativeDynamicConfigRouteSurface: View {
     var body: some View {
         NativeDynamicConfigSurface(
             client: client,
-            onNamespaceUpdated: featureFlags.applyGlobalNamespace(_:savedField:)
+            onNamespaceUpdated: featureFlags.applyGlobalNamespace(_:)
         )
     }
 }

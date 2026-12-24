@@ -60,6 +60,7 @@ public final class ModerationReportsViewModel {
     }
 
     var pendingConfirmation: ModerationReportsConfirmation?
+    var failedWarningDrafts: [String: ModerationReportWarningDraft] = [:]
 
     let client: APIClient?
     public let viewerTier: ModerationReportsViewerTier

@@ -128,10 +128,9 @@ final class APIClientSigningTests: XCTestCase {
         let _: EmptyResponse = try await client.send(
             Endpoint.createCommunityWarning(
                 idOrSlug: "builders",
-                userId: "user-1",
+                target: .report("report-1"),
                 reason: "Spam",
                 publicMessage: "Please follow the rules.",
-                reportId: "report-1",
                 resolveReport: false
             )
         )
@@ -142,7 +141,7 @@ final class APIClientSigningTests: XCTestCase {
         XCTAssertEqual(snakeBody["should_allow_experience_posts"] as? Bool, false)
 
         let defaultKeyBody = try jsonBody(BodyCapturingURLProtocol.capturedBodies[1])
-        XCTAssertEqual(defaultKeyBody["userId"] as? String, "user-1")
+        XCTAssertNil(defaultKeyBody["userId"])
         XCTAssertEqual(defaultKeyBody["reason"] as? String, "Spam")
         XCTAssertEqual(defaultKeyBody["publicMessage"] as? String, "Please follow the rules.")
         XCTAssertEqual(defaultKeyBody["reportId"] as? String, "report-1")

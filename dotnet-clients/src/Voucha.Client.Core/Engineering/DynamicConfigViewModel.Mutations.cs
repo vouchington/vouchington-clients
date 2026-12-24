@@ -59,16 +59,10 @@ public sealed partial class DynamicConfigViewModel
     }).ToArray();
   }
 
-  // Pass savedField when only that field is known to be current.
-  private Task ApplyRemoteFeatureFlagsAsync(DynamicConfigNamespace value, string? savedField)
-  {
-    var flags = value.Config
-        .Where(pair => pair.Value is DynamicConfigBooleanValue)
-        .ToDictionary(pair => pair.Key, pair => ((DynamicConfigBooleanValue)pair.Value).Value, StringComparer.Ordinal);
-    return savedField is null
-        ? featureFlags.ApplyAuthoritativeRemoteAsync(flags)
-        : featureFlags.ApplySavedFlagAsync(savedField, flags);
-  }
+  private Task ApplyRemoteFeatureFlagsAsync(DynamicConfigNamespace value) =>
+      featureFlags.ApplyAuthoritativeRemoteAsync(value.Config
+          .Where(pair => pair.Value is DynamicConfigBooleanValue)
+          .ToDictionary(pair => pair.Key, pair => ((DynamicConfigBooleanValue)pair.Value).Value, StringComparer.Ordinal));
 
   private void ApplySearch()
   {

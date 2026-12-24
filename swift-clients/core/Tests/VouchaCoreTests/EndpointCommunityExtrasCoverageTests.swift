@@ -55,16 +55,14 @@ final class EndpointCommunityExtrasCoverageTests: XCTestCase {
         assertEndpoint(
             Endpoint.createCommunityWarning(
                 idOrSlug: "test community",
-                userId: "user 1",
+                target: .report("report 1"),
                 reason: "Spam in community",
                 publicMessage: "Please read the community rules.",
-                reportId: "report 1",
                 resolveReport: false
             ),
             method: .POST,
             path: "/api/v1/communities/test%20community/warnings",
             body: [
-                "userId": "user 1",
                 "reason": "Spam in community",
                 "publicMessage": "Please read the community rules.",
                 "reportId": "report 1",

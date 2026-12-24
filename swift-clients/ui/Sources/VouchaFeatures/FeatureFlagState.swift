@@ -62,19 +62,14 @@ public final class FeatureFlagState {
         setRemote(flags)
     }
 
-    /// Pass `savedField` when only that field is known to be current, so other flags keep their shared values.
-    public func applyGlobalNamespace(_ namespace: DynamicConfigNamespace, savedField: String? = nil) {
+    public func applyGlobalNamespace(_ namespace: DynamicConfigNamespace) {
         guard namespace.namespace == "feature-flags" else { return }
         let flags = namespace.config.reduce(into: [String: Bool]()) { result, pair in
             guard case let .boolean(value) = pair.value else { return }
             result[pair.key] = value
         }
         advanceAuthoritativeGeneration()
-        guard let savedField, hasLoadedRemote else {
-            setRemote(flags)
-            return
-        }
-        setRemote(remote.merging(flags.filter { $0.key == savedField }) { _, saved in saved })
+        setRemote(flags)
     }
 
     public func setLocalOverride(_ value: Bool, for key: String) throws {

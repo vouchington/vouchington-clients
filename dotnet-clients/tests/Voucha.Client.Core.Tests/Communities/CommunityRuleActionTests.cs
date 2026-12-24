@@ -316,7 +316,8 @@ public sealed class CommunityRuleActionTests
   {
     Assert.Equal(["record_only", "approve", "hold", "unpublish"], CommunityRuleActions.Selectable);
     Assert.Equal("Approve", UiLocalization.English.Resolve(CommunityRuleActions.Label("approve")!.Value));
-    Assert.Equal("Approve a post that is waiting for approval. It has no effect on a published post.",
+    Assert.Equal("Approve a post that is waiting for approval. It has no effect on a published post. " +
+        "Write the rule as a description of the posts to approve.",
         UiLocalization.English.Localize(CommunityRuleActions.DescriptionKey("approve")!.Value));
   }
 

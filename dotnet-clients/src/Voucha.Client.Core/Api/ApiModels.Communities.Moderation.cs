@@ -7,36 +7,25 @@ namespace Voucha.Client.Core.Api;
 
 public sealed record CommunityModerationQueueEntry(
     [property: JsonPropertyName("id")] string Id,
-    [property: JsonPropertyName("community_id")] string CommunityId,
     [property: JsonPropertyName("entity_type")] string EntityType,
     [property: JsonPropertyName("entity_id")] string EntityId,
-    [property: JsonPropertyName("post_id")] string? PostId,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("queue_source")] string QueueSource,
     [property: JsonPropertyName("reason")] string? Reason,
     [property: JsonPropertyName("note")] string? Note,
     [property: JsonPropertyName("report_count")] int ReportCount,
-    [property: JsonPropertyName("action_at")] DateTimeOffset ActionAt,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("target_label"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string TargetLabel,
     [property: JsonPropertyName("target_path")] string? TargetPath,
     [property: JsonPropertyName("target_available")] bool TargetAvailable,
-    [property: JsonPropertyName("target_is_anonymous")] bool TargetIsAnonymous,
-    [property: JsonPropertyName("target_is_restricted")] bool TargetIsRestricted,
     [property: JsonPropertyName("target_user_id")] string? TargetUserId,
     [property: JsonPropertyName("reporter_user_id")] string? ReporterUserId,
     [property: JsonPropertyName("reporter_username")] string? ReporterUsername,
     [property: JsonPropertyName("resolved_by_id")] string? ResolvedById,
     [property: JsonPropertyName("judgement")] JsonElement? Judgement,
-    [property: JsonPropertyName("flagged_reason")] string? FlaggedReason,
     [property: JsonPropertyName("admin_action_path")] string? AdminActionPath,
     [property: JsonPropertyName("community_ban_evasion")] JsonElement? CommunityBanEvasion,
     [property: JsonPropertyName("post_moderation_context")] JsonElement? PostModerationContext,
-    [property: JsonPropertyName("is_system_generated")] bool IsSystemGenerated,
-    [property: JsonPropertyName("cursor_created_at")] DateTimeOffset? CursorCreatedAt,
-    [property: JsonPropertyName("cursor_report_count")] int? CursorReportCount,
-    [property: JsonPropertyName("cursor_severity_rank")] int? CursorSeverityRank,
-    [property: JsonPropertyName("case_id")] string? CaseId = null,
     [property: JsonPropertyName("reviewed_at")] DateTimeOffset? ReviewedAt = null,
     [property: JsonPropertyName("target_content")] AuthoredContentText? TargetContent = null,
     [property: JsonPropertyName("reporter_display_name")] string? ReporterDisplayName = null,
@@ -44,7 +33,9 @@ public sealed record CommunityModerationQueueEntry(
     [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
     [property: JsonPropertyName("automod_hold"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] CommunityAutomodHold? AutomodHold = null,
     // The version of a waiting post, sent back to approve it. Opaque: never parse or log it.
-    [property: JsonPropertyName("review_version")] string? ReviewVersion = null);
+    [property: JsonPropertyName("review_version"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? ReviewVersion = null,
+    // Where a waiting link post points, read with ReviewVersion.
+    [property: JsonPropertyName("link_url"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? LinkUrl = null);
 
 public sealed record CommunityModerationQueueResponse(
     [property: JsonPropertyName("entries")] IReadOnlyList<CommunityModerationQueueEntry> Entries,

@@ -46,13 +46,9 @@ public sealed partial class CommunityDetailViewModel
     var community = communityIdOrSlug;
     var revision = Volatile.Read(ref communityContextRevision);
     var response = await service.FetchModerationQueuePageAsync(community, null, 20, cancellationToken).ConfigureAwait(true);
-    var rows = await WithLinkDestinationsAsync(
-        community,
-        response.Entries.Select(CommunityModerationRow.FromQueueEntry).ToArray(),
-        cancellationToken).ConfigureAwait(true);
     if (!string.Equals(communityIdOrSlug, community, StringComparison.Ordinal) ||
         revision != Volatile.Read(ref communityContextRevision)) return;
-    ModerationRows = rows;
+    ModerationRows = response.Entries.Select(CommunityModerationRow.FromQueueEntry).ToArray();
     OnPropertyChanged(nameof(ModerationRows));
     OnPropertyChanged(nameof(ModerationActionRows));
     SetCommunityContinuation(response.PageInfo.EndCursor);

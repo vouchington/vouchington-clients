@@ -8,6 +8,7 @@ import XCTest
 @MainActor
 final class DynamicConfigConditionalSaveTests: XCTestCase {
     private static let flagsPath = "/api/v1/dynamic-config/namespaces/feature-flags"
+    private static let notApplied = "The setting was saved but is not in effect yet. Reload this page to apply it."
 
     override func setUp() {
         super.setUp()
@@ -61,27 +62,27 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         try assertLastPatch(value: false, expected: true)
     }
 
-    func testSavedWithoutHistoryReloadsTheSavedValueWithoutSavingAgain() async throws {
-        queueFlags([("no-op", 200), ("saved-without-history", 500), ("changed", 200)])
-        try await assertSavedWithoutHistory()
+    func testSavedNotAppliedReadsAgainAndShowsAValueThatIsNowInEffect() async throws {
+        queueFlags([("no-op", 200), ("saved-not-applied", 500), ("changed", 200)])
+        try await assertSavedNotApplied(shown: true, published: true, error: nil)
     }
 
-    func testSavedWithoutHistoryShowsTheSavedValueWhenTheReloadFails() async throws {
-        queueFlags([("no-op", 200), ("saved-without-history", 500), ("saved-without-history", 503)])
-        try await assertSavedWithoutHistory()
+    func testSavedNotAppliedKeepsTheMessageAndPublishesNothingWhenTheReadFails() async throws {
+        queueFlags([("no-op", 200), ("saved-not-applied", 500), ("saved-not-applied", 503)])
+        try await assertSavedNotApplied(shown: true, published: false, error: Self.notApplied)
     }
 
-    func testSavedWithoutHistoryKeepsReportingTheMissingEntryWhenTheHistoryReloadFails() async throws {
-        queueFlags([("no-op", 200), ("saved-without-history", 500), ("changed", 200)])
+    func testSavedNotAppliedKeepsTheMessageWhenTheReadShowsTheOldValueInEffect() async throws {
+        queueFlags([("no-op", 200), ("saved-not-applied", 500), ("no-op", 200)])
         CannedFeedURLProtocol.queuedHandlers[Self.flagsPath + "/history"] = [
             (Data(#"{"history":[]}"#.utf8), 200, 0),
             (Data("{}".utf8), 503, 0)
         ]
-        try await assertSavedWithoutHistory()
+        try await assertSavedNotApplied(shown: false, published: false, error: Self.notApplied)
     }
 
-    func testSavedWithoutHistoryKeepsNewerValuesOfOtherSharedFlagsWhenTheReloadFails() async throws {
-        queueFlags([("no-op", 200), ("saved-without-history", 500), ("saved-without-history", 503)])
+    func testSavedNotAppliedKeepsOtherSharedFlagsWhenTheReadFails() async throws {
+        queueFlags([("no-op", 200), ("saved-not-applied", 500), ("saved-not-applied", 503)])
         let featureFlags = makeFeatureFlags()
         let viewModel = makeViewModel(featureFlags: featureFlags)
         await viewModel.select("feature-flags")
@@ -89,21 +90,22 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
 
         try await viewModel.saveBoolean(field: fediverse(viewModel), value: true)
 
-        XCTAssertEqual(featureFlags.remote, ["fediverse": true, "memberships": true])
+        XCTAssertEqual(featureFlags.remote, ["fediverse": false, "memberships": true])
     }
 
-    private func assertSavedWithoutHistory() async throws {
+    private func assertSavedNotApplied(shown: Bool, published: Bool, error: String?) async throws {
         let featureFlags = makeFeatureFlags()
         let viewModel = makeViewModel(featureFlags: featureFlags)
         await viewModel.select("feature-flags")
+        featureFlags.applyRemote(["fediverse": false])
 
         try await viewModel.saveBoolean(field: fediverse(viewModel), value: true)
 
         XCTAssertEqual(patchCount, 1)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == Self.flagsPath }.count, 3)
-        XCTAssertEqual(try fediverse(viewModel).value, .boolean(true))
-        XCTAssertEqual(featureFlags.effective["fediverse"], true)
-        XCTAssertEqual(viewModel.errorMessage, "The setting changed, but its history entry is missing.")
+        XCTAssertEqual(try fediverse(viewModel).value, .boolean(shown))
+        XCTAssertEqual(featureFlags.effective["fediverse"], published)
+        XCTAssertEqual(viewModel.errorMessage, error)
     }
 
     private var patchCount: Int {
@@ -141,7 +143,7 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
                 protocolClasses: [CannedFeedURLProtocol.self],
                 bootstrapSession: false
             ),
-            onNamespaceUpdated: { featureFlags?.applyGlobalNamespace($0, savedField: $1) }
+            onNamespaceUpdated: { featureFlags?.applyGlobalNamespace($0) }
         )
     }
 }

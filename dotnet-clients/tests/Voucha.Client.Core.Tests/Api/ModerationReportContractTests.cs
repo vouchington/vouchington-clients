@@ -53,7 +53,7 @@ public sealed class ModerationReportContractTests
     var judgement = await client.RerunModerationReportJudgementAsync("report-1", token);
     var warning = await client.IssueAdminWarningAsync(
         new IssueAdminWarningRequest(
-            "user-2", "Repeated harassment", "Stop contacting this user.", "report-1"), token);
+            WarningTarget.Report("report-1"), "Repeated harassment", "Stop contacting this user.", ResolveReport: true), token);
     await client.ConfirmReportBanEvasionAsync("community-1", "user-2", token);
     await client.DismissReportBanEvasionAsync("community-1", "user-2", token);
 
@@ -65,7 +65,7 @@ public sealed class ModerationReportContractTests
     Assert.Equal(HttpMethod.Post, handler.Requests[1].Method);
     Assert.Equal("/api/v1/admin/warnings", handler.Requests[2].PathAndQuery);
     Assert.Equal(
-        """{"userId":"user-2","reason":"Repeated harassment","publicMessage":"Stop contacting this user.","reportId":"report-1","resolveReport":true}""",
+        """{"reason":"Repeated harassment","publicMessage":"Stop contacting this user.","resolveReport":true,"reportId":"report-1"}""",
         handler.Requests[2].Body);
     Assert.Equal(HttpMethod.Post, handler.Requests[3].Method);
     Assert.Equal(HttpMethod.Delete, handler.Requests[4].Method);
@@ -75,11 +75,11 @@ public sealed class ModerationReportContractTests
   public void AdminWarningValidationEnforcesApiLimits()
   {
     Assert.Throws<ArgumentOutOfRangeException>(() => VouchaApiEndpoints.IssueAdminWarning(
-        new IssueAdminWarningRequest("user-2", new string('r', 1_001), null, "report-1")));
+        new IssueAdminWarningRequest(WarningTarget.Report("report-1"), new string('r', 1_001))));
     Assert.Throws<ArgumentOutOfRangeException>(() => VouchaApiEndpoints.IssueAdminWarning(
-        new IssueAdminWarningRequest("user-2", "reason", new string('p', 2_001), "report-1")));
+        new IssueAdminWarningRequest(WarningTarget.Report("report-1"), "reason", new string('p', 2_001))));
     var request = VouchaApiEndpoints.IssueAdminWarning(
-        new IssueAdminWarningRequest("user-2", new string('r', 1_000), new string('p', 2_000), "report-1"));
+        new IssueAdminWarningRequest(WarningTarget.Report("report-1"), new string('r', 1_000), new string('p', 2_000)));
     Assert.Equal("/api/v1/admin/warnings", request.Path);
   }
 
