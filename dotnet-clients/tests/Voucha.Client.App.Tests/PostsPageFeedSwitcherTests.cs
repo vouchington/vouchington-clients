@@ -75,13 +75,14 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     harness.Session.Account = "second";
     var binding = Assert.IsType<PostsPageBinding>(harness.Page.BindingContext);
     harness.Handler.Hold = new TaskCompletionSource();
+    var earlierRequests = harness.Handler.Paths.Count;
     var refresh = binding.RefreshAfterSessionChangedAsync();
 
     Assert.Empty(model.Items);
     Assert.False(model.HasError);
     harness.Handler.Hold.SetResult();
     await refresh;
-    Assert.DoesNotContain("after=", harness.Handler.Paths[^1], StringComparison.Ordinal);
+    Assert.DoesNotContain("after=", harness.Handler.Paths[earlierRequests], StringComparison.Ordinal);
   }
 
   private sealed class FeedHarness : IDisposable
@@ -137,9 +138,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       // Complete off the caller's stack so the page observes a real load, as it does on a device.
       await Task.Yield();
       if (Hold is { } hold) await hold.Task;
-      // Every page repeats one cursor, so a list with more pages stops at the repeat.
-      var page = HasNextPage && !request.RequestUri.Query.Contains("after=", StringComparison.Ordinal)
-          ? """{"has_next_page":true,"end_cursor":"next"}"""
+      // A new cursor each time, so the list follows empty pages up to its cap and keeps more to load.
+      var page = HasNextPage
+          ? $$"""{"has_next_page":true,"end_cursor":"cursor-{{Paths.Count}}"}"""
           : """{"has_next_page":false}""";
       return new HttpResponseMessage(HttpStatusCode.OK)
       {

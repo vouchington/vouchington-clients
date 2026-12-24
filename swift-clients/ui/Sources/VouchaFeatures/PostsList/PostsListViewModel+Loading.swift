@@ -61,15 +61,7 @@ extension PostsListViewModel {
                 endCursor: endCursor,
                 hasNextPage: page.pageInfo.hasNextPage && advances
             ) else { return false }
-            if let cursor = request.cursor { requestedCursors.insert(cursor) }
-            sharerNamesByPostId.merge(sharers) { current, _ in current }
-            if request.cursor == nil {
-                postEmbedsByPostId = page.postLinkEmbeds ?? [:]
-                hackerNewsReferencesByPostId = page.postHackerNewsReferences ?? [:]
-            } else {
-                postEmbedsByPostId.merge(page.postLinkEmbeds ?? [:]) { _, new in new }
-                hackerNewsReferencesByPostId.merge(page.postHackerNewsReferences ?? [:]) { _, new in new }
-            }
+            recordSidecars(of: page, cursor: request.cursor, sharers: sharers)
             return true
         } catch {
             if Task.isCancelled {
@@ -80,6 +72,18 @@ extension PostsListViewModel {
             }
             return false
         }
+    }
+
+    private func recordSidecars(of page: PostsPage, cursor: String?, sharers: [String: String]) {
+        sharerNamesByPostId.merge(sharers) { current, _ in current }
+        guard let cursor else {
+            postEmbedsByPostId = page.postLinkEmbeds ?? [:]
+            hackerNewsReferencesByPostId = page.postHackerNewsReferences ?? [:]
+            return
+        }
+        requestedCursors.insert(cursor)
+        postEmbedsByPostId.merge(page.postLinkEmbeds ?? [:]) { _, new in new }
+        hackerNewsReferencesByPostId.merge(page.postHackerNewsReferences ?? [:]) { _, new in new }
     }
 
     func feedEndpoint(after cursor: String?) -> Endpoint {

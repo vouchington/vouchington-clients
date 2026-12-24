@@ -53,8 +53,8 @@ extension PostsListView {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .accessibilityLabel(label)
         .accessibilityIdentifier("post-feed-scope-picker")
+        .accessibilityLabel(label)
     }
 
     @ViewBuilder

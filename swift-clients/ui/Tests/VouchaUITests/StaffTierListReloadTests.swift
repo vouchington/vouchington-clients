@@ -80,12 +80,18 @@ final class StaffTierListReloadTests: XCTestCase {
         ]
         let model = PostsListViewModel(client: makeClient())
         let publicView = PostsListView(viewModel: model)
-        try await publicView.inspect().group().callTask(id: PostsListView.ReloadIdentity(accountId: nil, isStaffViewer: false))
+        try await publicView.inspect().group().callTask(id: PostsListView.ReloadIdentity(
+            accountId: nil,
+            isStaffViewer: false
+        ))
         XCTAssertFalse(model.items.isEmpty, "initial state=\(model.state)")
         XCTAssertNil(model.items.first(where: { $0.id == "profile-mcp-1" })?.staffProvenance)
 
         let promotedView = PostsListView(viewModel: model, isStaffViewer: true)
-        try await promotedView.inspect().group().callTask(id: PostsListView.ReloadIdentity(accountId: nil, isStaffViewer: true))
+        try await promotedView.inspect().group().callTask(id: PostsListView.ReloadIdentity(
+            accountId: nil,
+            isStaffViewer: true
+        ))
         XCTAssertNotNil(
             model.items.first(where: { $0.id == "profile-mcp-1" })?.staffProvenance,
             "items=\(model.items.map { "\($0.id):\($0.staffProvenance?.createdVia ?? "none")" }), requests=\(CannedFeedURLProtocol.capturedURLs.map(\.path))"

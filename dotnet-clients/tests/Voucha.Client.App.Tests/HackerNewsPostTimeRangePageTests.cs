@@ -64,7 +64,8 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       Paths.Add(request.RequestUri!.PathAndQuery);
       return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
       {
-        Content = new StringContent("""{"results":[],"posts":{},"users":{},"communities":{},"page_info":{"has_next_page":true,"end_cursor":"range-cursor"}}"""),
+        // One row, so the list does not follow this page through as an empty one.
+        Content = new StringContent("""{"results":[{"entity_type":"post","entity_id":"a"}],"posts":{"a":{"id":"a","post_type":"review","title":"a","markdown":"Body","created_by_id":"user-1"}},"users":{},"communities":{},"page_info":{"has_next_page":true,"end_cursor":"range-cursor"}}"""),
       });
     }
   }
