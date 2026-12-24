@@ -197,6 +197,7 @@ extension CommunityViewModelTests {
         XCTAssertTrue(suspended)
         await viewModel.reinstateModlogPost(rowId: "row")
         await viewModel.load()
+        await viewModel.reinstateModlogPost(rowId: "row")
         CannedFeedURLProtocol.releaseResponse(path: Self.feedbackPath)
         await send.value
 

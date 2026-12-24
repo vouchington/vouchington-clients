@@ -4,7 +4,7 @@ using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Communities;
 
-/// <summary>One reinstate at a time, and the answer shown on the row it was pressed on.</summary>
+/// <summary>One reinstate at a time, even across reloads, and the answer shown on its row.</summary>
 public sealed record CommunityModlogReinstateState(
     string? SendingRowId = null,
     string? ResultRowId = null,
@@ -66,7 +66,8 @@ public sealed partial class CommunityDetailViewModel
     }
     finally
     {
-      if (IsCurrent()) ModlogReinstate = ModlogReinstate with { SendingRowId = null };
+      // Only this request can hold the slot, so it releases it even when its answer is stale.
+      ModlogReinstate = ModlogReinstate with { SendingRowId = null };
     }
   }
 
@@ -107,6 +108,7 @@ public sealed partial class CommunityDetailViewModel
     // A page requested before this reload would continue from the old list.
     Interlocked.Increment(ref communityListPageRequestId);
     isLoadingMoreCommunityList = false;
+    CommunityListPaginationErrorMessage = null;
     Moderation = rows.DistinctBy(row => row.Id).ToArray();
     SetCommunityContinuation(hasMore ? cursor : null);
   }

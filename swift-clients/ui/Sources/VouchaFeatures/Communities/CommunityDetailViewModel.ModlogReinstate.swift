@@ -2,7 +2,7 @@ import VouchaAPI
 import VouchaLocalization
 import VouchaModels
 
-/// One reinstate at a time, and the answer shown on the row it was pressed on.
+/// One reinstate at a time, even across reloads, and the answer shown on its row.
 struct CommunityModlogReinstateState: Equatable {
     var sendingRowId: String?
     var resultRowId: String?
@@ -20,6 +20,8 @@ extension CommunityDetailViewModel {
         else { return }
         let revision = communityLoadRevision
         modlogReinstate = .init(sendingRowId: rowId)
+        // Only this request can hold the slot, so it releases it even when its answer is stale.
+        defer { modlogReinstate.sendingRowId = nil }
         do {
             let response: CommunityAutomodFeedbackResponse = try await client.send(
                 .recordCommunityAutomodFeedback(
@@ -45,8 +47,6 @@ extension CommunityDetailViewModel {
                 .extractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5
             )
         }
-        guard isCurrentCommunityLoad(revision, tab: .modlog) else { return }
-        modlogReinstate.sendingRowId = nil
     }
 
     /// Reads the loaded history again, far enough to keep every row already on screen.

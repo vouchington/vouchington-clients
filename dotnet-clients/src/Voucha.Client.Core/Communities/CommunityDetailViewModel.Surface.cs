@@ -109,6 +109,8 @@ public sealed partial class CommunityDetailViewModel
     if (!string.Equals(communityIdOrSlug, idOrSlug, StringComparison.Ordinal))
       ResetRestrictions(CommunityRestrictionStatus.Active);
     SelectedSection = section;
+    // History rows carry titles for one viewer, so a reload never keeps them.
+    if (section == CommunityDetailSurfaceSection.Modlog) Moderation = [];
     await LoadAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
     await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
   }

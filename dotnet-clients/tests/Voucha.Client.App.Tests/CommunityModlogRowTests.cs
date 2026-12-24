@@ -3,9 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -53,6 +56,31 @@ public sealed class CommunityModlogRowTests
     Assert.Equal([typeof(AppShell)], services.Requested);
   }
 
+  [Fact]
+  public async Task AnotherAccountReadsTheHistoryAgain()
+  {
+    Render(new CommunityModlogDetails(null, null, null, null, null, null));
+    var session = new SessionStore();
+    var model = new CommunityDetailViewModel(DispatchProxy.Create<ICommunitiesService, CommunityServiceProxy>(), session);
+    var page = new CommunityModlogPage(model, session) { Slug = "community-1" };
+    var loads = 0;
+    model.PropertyChanged += (_, changed) =>
+    {
+      if (changed.PropertyName == nameof(model.State) && model.State == LoadState.Loading) loads++;
+    };
+
+    await RefreshAfterSessionChangedAsync(page);
+    Assert.Equal(0, loads);
+
+    session.Current = new(new User("user-2", "other", Roles: ["user"]));
+    await RefreshAfterSessionChangedAsync(page);
+    Assert.Equal(1, loads);
+  }
+
+  private static Task RefreshAfterSessionChangedAsync(CommunitySectionPage page) =>
+      (Task)typeof(CommunitySectionPage).GetMethod("RefreshAfterSessionChangedAsync",
+          BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
+
   private static View Render(CommunityModlogDetails details, IServiceProvider? services = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -86,7 +114,7 @@ public sealed class CommunityModlogRowTests
   private sealed class SessionStore : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
-    public SessionSnapshot Current { get; } = SessionSnapshot.Anonymous;
+    public SessionSnapshot Current { get; set; } = SessionSnapshot.Anonymous;
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }

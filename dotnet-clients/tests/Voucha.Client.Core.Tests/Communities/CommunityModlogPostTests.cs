@@ -200,12 +200,41 @@ public sealed class CommunityModlogPostTests
     {
       await model.LoadSurfaceAsync(
           "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+      Assert.False(await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
     }
     gate.SetResult();
 
     Assert.False(await send);
     Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
     Assert.Null(model.ModlogReinstate.Result);
+    Assert.Null(model.ModlogReinstate.SendingRowId);
+  }
+
+  [Fact]
+  public async Task ReinstateClearsAFailedLoadMoreError()
+  {
+    var first = Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")], "cursor-1");
+    var (model, _) = await LoadAsync(
+        first, new("{}", System.Net.HttpStatusCode.InternalServerError), Feedback(true), new(Page([new("row")])));
+    await model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+    Assert.NotNull(model.CommunityListPaginationErrorMessage);
+
+    await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken);
+
+    Assert.Null(model.CommunityListPaginationErrorMessage);
+    Assert.False(model.HasMoreCommunityList);
+  }
+
+  [Fact]
+  public async Task AFailedReloadKeepsNoEarlierHistory()
+  {
+    var (model, _) = await LoadAsync(
+        Page([new("row")]), [.. Bootstrap(), new("{}", System.Net.HttpStatusCode.Forbidden)]);
+
+    await model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+
+    Assert.Empty(model.Moderation);
   }
 
   private static string? Text(UiText? text) => text is { } value ? UiLocalization.English.Resolve(value) : null;
