@@ -54,6 +54,10 @@ final class ReviewDisputeContextFallbackTests: XCTestCase {
             dispute["edited_at"] = "2026-06-01T12:10:00.000Z"
             dispute["edited_by_id"] = "staff-1"
             dispute["drafted_at"] = "2026-06-01T12:05:00.000Z"
+            dispute["approved_at"] = "2026-06-01T12:15:00.000Z"
+            dispute["approved_by_id"] = "staff-2"
+            dispute["resolved_at"] = "2026-06-01T12:20:00.000Z"
+            dispute["resolved_by_id"] = "staff-3"
         }
         let inspection = try card(value).inspect()
         XCTAssertNoThrow(try inspection.find(text: UiMessages.string(.nativeSwiftReviewDisputesEdited, locale: locale)))
@@ -61,8 +65,18 @@ final class ReviewDisputeContextFallbackTests: XCTestCase {
             .nativeSwiftReviewDisputesDrafted,
             locale: locale
         )))
+        XCTAssertNoThrow(try inspection.find(text: UiMessages.string(
+            .nativeSwiftReviewDisputesApproved,
+            locale: locale
+        )))
+        XCTAssertNoThrow(try inspection.find(text: UiMessages.string(
+            .nativeSwiftReviewDisputesResolved,
+            locale: locale
+        )))
         let actorLines = try inspection.findAll(ViewType.Text.self).map { try $0.string() }
-            .filter { $0.hasPrefix("by ") || $0.contains("staff-1") }
+            .filter { line in
+                line.hasPrefix("by ") || ["staff-1", "staff-2", "staff-3"].contains { line.contains($0) }
+            }
         XCTAssertEqual(actorLines, [])
     }
 }
