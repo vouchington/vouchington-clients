@@ -80,7 +80,7 @@ final class StaffTierListReloadTests: XCTestCase {
         ]
         let model = PostsListViewModel(client: makeClient())
         let publicView = PostsListView(viewModel: model)
-        try await publicView.inspect().group().callTask(id: PostsListView.ReloadIdentity(
+        try await publicView.inspect().group().callTask(id: PostsListView.reloadIdentity(
             accountId: nil,
             isStaffViewer: false
         ))
@@ -88,7 +88,7 @@ final class StaffTierListReloadTests: XCTestCase {
         XCTAssertNil(model.items.first(where: { $0.id == "profile-mcp-1" })?.staffProvenance)
 
         let promotedView = PostsListView(viewModel: model, isStaffViewer: true)
-        try await promotedView.inspect().group().callTask(id: PostsListView.ReloadIdentity(
+        try await promotedView.inspect().group().callTask(id: PostsListView.reloadIdentity(
             accountId: nil,
             isStaffViewer: true
         ))

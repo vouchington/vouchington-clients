@@ -61,7 +61,7 @@ public struct PostsListView: View {
         }
         .navigationTitle(UiMessages.string(titleKey, locale: nativeUiLocale))
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
-        .task(id: ReloadIdentity(accountId: currentUserId, isStaffViewer: isStaffViewer)) {
+        .task(id: Self.reloadIdentity(accountId: currentUserId, isStaffViewer: isStaffViewer)) {
             await viewModel.reload(accountId: currentUserId)
         }
         .refreshable { await viewModel.refresh() }

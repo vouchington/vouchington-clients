@@ -3,9 +3,9 @@ import VouchaDesignSystem
 import VouchaLocalization
 
 extension PostsListView {
-    struct ReloadIdentity: Hashable {
-        let accountId: String?
-        let isStaffViewer: Bool
+    /// The list reloads when the account or its staff access changes.
+    static func reloadIdentity(accountId: String?, isStaffViewer: Bool) -> [String?] {
+        [accountId, isStaffViewer ? "staff" : nil]
     }
 
     var titleKey: UiMessageKey {
