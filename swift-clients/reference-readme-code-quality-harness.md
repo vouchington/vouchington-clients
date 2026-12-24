@@ -118,10 +118,10 @@ not a supported UI compiler.
 
 PRs and merge groups use uncapped CI plans for core on Linux and macOS and UI on macOS.
 Empty or uncertain plans run the full suite. Pushes to `main` run every suite in full.
-The Core and UI LCOV reports are checked with `pnpm run coverage:swift`; its
-`.coverage-rules.yml` keeps app shells, package manifests, opt-in integration tests, and the
-Apple Intelligence descriptor measurement exempt while requiring 90% patch coverage for all other
-Swift sources.
+The Core and UI LCOV reports are checked with `pnpm run coverage:swift`;
+`scripts/coverage-patch-config.mjs` keeps app shells, package manifests, opt-in integration tests, the
+Apple Intelligence descriptor measurement, and files no coverage run compiles exempt while requiring
+90% patch coverage for all other Swift sources.
 
 `build/ui`, `periphery`, and `test/ui` are macOS-only until the UI package is Linux-portable.
 `build/core`, `test/core`, and `test/test-support` run on Linux. `build-android` is Linux-only and

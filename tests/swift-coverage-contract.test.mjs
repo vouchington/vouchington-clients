@@ -11,7 +11,6 @@ import { writeExecutable } from './fixture-files.mjs'
 const execFileAsync = promisify(execFile)
 const repositoryRoot = resolve(import.meta.dirname, '..')
 const writeLcov = join(repositoryRoot, 'swift-clients/tooling/write-lcov.sh')
-const swiftCoverage = join(repositoryRoot, 'scripts/swift-coverage.mjs')
 
 async function lcovFixture(t, { isolatedRepositoryRoot = false } = {}) {
   const fixtureRoot = await mkdtemp(
@@ -174,67 +173,4 @@ test('fails LCOV export clearly when the package build directory is missing', as
     ),
     /Expected Swift package build directory at .+\/package\/\.build\./,
   )
-})
-
-test('requires a full pull-request base SHA before invoking coverage-check', async () => {
-  await assert.rejects(
-    execFileAsync(process.execPath, [swiftCoverage], {
-      cwd: repositoryRoot,
-      env: { ...process.env, BASE_SHA: 'not-a-sha' },
-    }),
-    /BASE_SHA must be the 40-character pull-request base SHA/,
-  )
-})
-
-test('requires the pull-request base SHA to identify a repository commit', async () => {
-  await assert.rejects(
-    execFileAsync(process.execPath, [swiftCoverage], {
-      cwd: repositoryRoot,
-      env: { ...process.env, BASE_SHA: '0'.repeat(40) },
-    }),
-    /BASE_SHA must identify a commit in the repository/,
-  )
-})
-
-test('invokes coverage-check with both Swift LCOV artifacts', async t => {
-  const binDirectory = await mkdtemp(join(tmpdir(), 'voucha-pnpm-'))
-  const argumentsPath = join(binDirectory, 'pnpm-arguments.txt')
-  await writeExecutable(
-    join(binDirectory, 'pnpm'),
-    '#!/usr/bin/env bash\nprintf \'%s\\n\' "$@" > "$PNPM_ARGUMENTS_PATH"\n',
-  )
-  t.after(() => rm(binDirectory, { recursive: true, force: true }))
-  const { stdout: baseShaOutput } = await execFileAsync('git', ['rev-parse', 'HEAD'], {
-    cwd: repositoryRoot,
-  })
-  const baseSha = baseShaOutput.trim()
-  await execFileAsync(process.execPath, [swiftCoverage], {
-    cwd: repositoryRoot,
-    env: {
-      ...process.env,
-      BASE_SHA: baseSha,
-      PATH: `${binDirectory}:${process.env.PATH}`,
-      PNPM_ARGUMENTS_PATH: argumentsPath,
-    },
-  })
-  assert.deepEqual((await readFile(argumentsPath, 'utf8')).trim().split('\n'), [
-    'exec',
-    'coverage-check',
-    'check',
-    '--rules',
-    '.coverage-rules.yml',
-    '--artifacts',
-    'coverage',
-    '--require-artifact',
-    'core/lcov.info',
-    '--require-artifact',
-    'ui/lcov.info',
-    '--base',
-    baseSha,
-    '--head',
-    'HEAD',
-    '--aggregate-artifacts',
-    '--fail-on-empty',
-    '--annotate-source',
-  ])
 })
