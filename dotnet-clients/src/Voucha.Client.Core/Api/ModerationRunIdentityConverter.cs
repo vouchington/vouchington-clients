@@ -10,6 +10,9 @@ internal abstract class ModerationRunIdentityConverter<T> : JsonConverter<T> whe
 
   protected abstract IReadOnlySet<string> ProtectedFields { get; }
 
+  /// <summary>Fields a staff projection must carry, even when null.</summary>
+  protected virtual IReadOnlyList<string> RequiredStaffFields => [];
+
   /// <summary>Whether a staff projection may carry a null requested run (no admitted run yet).</summary>
   protected virtual bool AllowsNullRequestedRun => false;
 
@@ -86,6 +89,10 @@ internal abstract class ModerationRunIdentityConverter<T> : JsonConverter<T> whe
 
   private void ValidateStaffIdentities(JsonElement value)
   {
+    if (RequiredStaffFields.Any(field => !value.TryGetProperty(field, out _)))
+    {
+      throw new JsonException("The staff projection is missing a required field.");
+    }
     if (!value.TryGetProperty(RequestedRun, out var requested) ||
         !(requested.ValueKind == JsonValueKind.String ||
           (AllowsNullRequestedRun && requested.ValueKind == JsonValueKind.Null)))

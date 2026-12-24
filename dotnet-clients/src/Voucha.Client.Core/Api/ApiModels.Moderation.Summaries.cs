@@ -7,5 +7,6 @@ public sealed record StaffModerationDisputeListResponse(
     [property: JsonPropertyName("page_info")] PageInfo PageInfo);
 
 public sealed record StaffModerationAppealListResponse(
-    [property: JsonPropertyName("appeals")] IReadOnlyList<ModerationAppealSummary> Appeals,
+    [property: JsonPropertyName("appeals"), JsonConverter(typeof(StaffAppealSummariesConverter))]
+    IReadOnlyList<ModerationAppealSummary> Appeals,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo);

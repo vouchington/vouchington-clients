@@ -31,11 +31,12 @@ enum ModerationAppealsTestSupport {
         lifecycleChangeId: String? = "change-1",
         completedRunId: String? = "previous-run",
         requestedRunId: String = "00000000-0000-7000-8000-000000000202",
-        requestedRunStatus: String? = nil
+        requestedRunStatus: String? = nil,
+        appellantUserId: String? = "user-1"
     ) -> String {
         """
         {
-          "id":"\(id)","case_id":"case-\(id)","appellant_user_id":"user-1",
+          "id":"\(id)","case_id":"case-\(id)","appellant_user_id":\(json(appellantUserId)),
           "user_warning_id":\(suspensionId == nil && postId == nil ? quote("warning-1") : "null"),
           "user_suspension_id":\(json(suspensionId)),"community_ban_id":null,"post_id":\(json(postId)),
           "community_id":null,"post_removal_kind":\(json(postRemovalKind)),"appeal_reason":"Please reconsider.",
@@ -93,10 +94,10 @@ enum ModerationAppealsTestSupport {
             summary["has_ai_draft"] = object["ai_drafted_at"] is String
             summary["public_response"] = object["sent_at"] is String
                 ? object["public_response"] ?? NSNull() : NSNull()
-            summary["appellant"] = [
+            summary["appellant"] = object["appellant_user_id"] is NSNull ? NSNull() as Any : [
                 "id": object["appellant_user_id"] ?? "user-1", "username": "test-member",
                 "verified_display_name": NSNull(), "profile_image_id": NSNull()
-            ]
+            ] as Any
             guard let encoded = try? JSONSerialization.data(withJSONObject: summary),
                   let text = String(data: encoded, encoding: .utf8)
             else { preconditionFailure("Invalid test summary") }

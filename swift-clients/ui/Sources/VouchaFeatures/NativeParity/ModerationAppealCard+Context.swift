@@ -38,7 +38,8 @@ extension ModerationAppealCard {
             contextValue(
                 .nativeSwiftModerationAppealsAppellantId,
                 parameter: "id",
-                value: actorLabel(staff.appellant)
+                value: staff.appellant.map { actorLabel($0) }
+                    ?? UiMessages.string(.nativeSwiftModerationReportsReviewQueueAnonymous, locale: nativeUiLocale)
             )
             contextValue(
                 .nativeSwiftModerationAppealsOriginalDecisionReason,

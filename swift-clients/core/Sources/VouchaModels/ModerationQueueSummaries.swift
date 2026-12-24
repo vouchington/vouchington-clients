@@ -2,8 +2,11 @@ import Foundation
 
 public struct ModerationAppealSummary: Codable, Identifiable, Sendable {
     public let id: String
-    public let appellantUserId: String
-    public let appellant: ReviewDisputeActorSummary
+    /// Null with `appellant` when the appeal is about an anonymous post.
+    @RequiredNullable
+    public var appellantUserId: String?
+    @RequiredNullable
+    public var appellant: ReviewDisputeActorSummary?
     public let hasDraft: Bool
     public let hasAiDraft: Bool
     @RequiredNullable

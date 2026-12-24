@@ -7,7 +7,7 @@ final class ModerationQueueSummaryContractTests: XCTestCase {
         let data = ApiFixtureLoader.data("native.moderation.appeals.default")
         let response = try makeVouchaDecoder().decode(ModerationAppealListResponse.self, from: data)
         let summary = try XCTUnwrap(response.appeals.first)
-        XCTAssertEqual(summary.appellant.username, "appealing-reviewer")
+        XCTAssertEqual(summary.appellant?.username, "appealing-reviewer")
         XCTAssertTrue(summary.hasAiDraft)
         XCTAssertFalse(summary.hasDraft)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])

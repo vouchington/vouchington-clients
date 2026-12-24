@@ -56,7 +56,8 @@ public sealed record ModerationAppealOriginalDecisionContext(
     [property: JsonPropertyName("internal_reason")] string? InternalReason);
 
 public sealed record ModerationAppealStaffContext(
-    [property: JsonPropertyName("appellant")] ModerationActorSummary Appellant,
+    // Null when the appeal is about an anonymous post.
+    [property: JsonPropertyName("appellant"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] ModerationActorSummary? Appellant,
     [property: JsonPropertyName("original_decision")] ModerationAppealOriginalDecisionContext OriginalDecision);
 
 public enum ModerationDisputeResolutionAction

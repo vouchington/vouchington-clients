@@ -57,7 +57,7 @@ internal sealed class ModerationSummaryRow : VerticalStackLayout
     }
     else if (BindingContext is ModerationAppealSummary appeal && appeals is { } appealModel)
     {
-      Children.Add(new Label { Text = Actor(appeal.Appellant), FontAttributes = FontAttributes.Bold });
+      Children.Add(new Label { Text = Appellant(appeal.Appellant), FontAttributes = FontAttributes.Bold });
       if (appeal.TargetContext is ModerationAppealPostRemovalContext removal)
         Children.Add(UserLabel(removal.Title));
       AddTargetContext(appeal.TargetContext);
@@ -146,6 +146,9 @@ internal sealed class ModerationSummaryRow : VerticalStackLayout
     if (hasAiDraft) Children.Add(UiCopy.Bind(new Label(), Label.TextProperty,
         UiMessageKey.NativeSwiftModerationAppealsAiDrafted));
   }
+
+  private static string Appellant(ModerationActorSummary? appellant) =>
+      appellant is null ? ModerationAppealCardPresentation.AppellantLabel(null) : Actor(appellant);
 
   private static string Actor(ModerationActorSummary? actor) =>
       !string.IsNullOrWhiteSpace(actor?.VerifiedDisplayName) ? actor.VerifiedDisplayName :

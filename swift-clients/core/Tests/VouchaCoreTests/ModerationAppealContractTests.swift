@@ -17,7 +17,7 @@ final class ModerationAppealContractTests: XCTestCase {
         XCTAssertEqual(context["type"] as? String, "post_removal")
         XCTAssertEqual(context["id"] as? String, "post-1")
         XCTAssertEqual(context["title"] as? String, "A removed review")
-        XCTAssertEqual(appeal.staffContext?.appellant.username, "appealing-reviewer")
+        XCTAssertEqual(appeal.staffContext?.appellant?.username, "appealing-reviewer")
         XCTAssertEqual(
             appeal.staffContext?.originalDecision.internalReason,
             "The post did not meet the content policy."

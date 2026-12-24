@@ -78,7 +78,7 @@ public sealed class MemberAppealContractTests
 
   private const string AppealJson = """
       {
-        "id":"appeal-1","case_id":"case-1","appellant_id":"user-1",
+        "id":"appeal-1","case_id":"case-1","appellant_user_id":"user-1",
         "user_warning_id":"warning-1","user_suspension_id":null,
         "community_ban_id":null,"post_id":null,"community_id":null,
         "post_removal_kind":null,"appeal_reason":"reason","status":"pending",

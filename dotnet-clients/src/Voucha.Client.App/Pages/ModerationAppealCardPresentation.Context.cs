@@ -47,6 +47,12 @@ internal static partial class ModerationAppealCardPresentation
     lines.Add(UiCopy.Format(key, (parameter, UiText.UserContent(value))));
   }
 
+  /// <summary>The server sends no appellant for an appeal about an anonymous post.</summary>
+  public static string AppellantLabel(ModerationActorSummary? appellant) =>
+      appellant is null
+          ? UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsReviewQueueAnonymous)
+          : ActorLabel(appellant);
+
   private static string ActorLabel(ModerationActorSummary actor) =>
       UiCopy.Resolve(AccountNames.Label(actor.VerifiedDisplayName, actor.Username));
 }
