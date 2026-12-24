@@ -8,6 +8,14 @@ private struct CommunityModerationStatusBody: Encodable {
     var reviewVersion: String?
 }
 
+/// The text of a rejection, named for the box it was typed in. A rejection carries one of the two.
+public enum CommunityPostRejection: Equatable, Sendable {
+    /// Platform staff, whose review overrides the community's. The author does not see the note.
+    case staff(privateNote: String?)
+    /// A community moderator. The author sees the reason.
+    case moderator(reason: String)
+}
+
 public extension Endpoint {
     /// `reasonCode` is required from platform staff, whose review overrides the community's.
     /// `reviewVersion` is the one that came with the post the moderator read.
@@ -29,23 +37,25 @@ public extension Endpoint {
         )
     }
 
-    /// A platform override keeps only `privateNote`, so staff send the reason there too.
+    /// The server reads `private_note` from platform staff, along with the reason code it requires of
+    /// them, and `reason` from a community moderator.
     static func rejectCommunityPostReview(
         idOrSlug: String,
         postId: String,
-        rejectionReason: String,
-        reasonCode: String? = nil,
-        privateNote: String? = nil
+        rejection: CommunityPostRejection
     ) -> Endpoint {
-        Endpoint(
+        let body = switch rejection {
+        case let .staff(privateNote):
+            CommunityModerationStatusBody(
+                status: "rejected", reason: nil, reasonCode: "staff_rejected", privateNote: privateNote
+            )
+        case let .moderator(reason):
+            CommunityModerationStatusBody(status: "rejected", reason: reason)
+        }
+        return Endpoint(
             .PATCH,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/posts/\(pathSegment(postId))",
-            body: CommunityModerationStatusBody(
-                status: "rejected",
-                reason: rejectionReason,
-                reasonCode: reasonCode,
-                privateNote: privateNote
-            )
+            body: body
         )
     }
 

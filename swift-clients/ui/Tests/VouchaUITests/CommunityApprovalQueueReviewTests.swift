@@ -194,8 +194,19 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
             "status": "approved", "reason_code": "staff_approved", "review_version": version(firstId)
         ]])
         XCTAssertEqual(reviewBodies(secondId), [[
-            "status": "rejected", "reason": "Spam", "reason_code": "staff_rejected", "private_note": "Spam"
+            "status": "rejected", "reason_code": "staff_rejected", "private_note": "Spam"
         ]])
+    }
+
+    func testPlatformStaffRejectingWithNoNoteSendOnlyTheReasonCode() async throws {
+        let model = try await loadedModel(isStaff: true)
+        handle(firstId)
+        model.startRejection(postId: firstId)
+        model.setRejectionReason("  ", postId: firstId)
+
+        _ = await model.reject(postId: firstId)
+
+        XCTAssertEqual(reviewBodies(firstId), [["status": "rejected", "reason_code": "staff_rejected"]])
     }
 
     func testTheRejectionFieldTellsPlatformStaffThatTheirTextIsPrivate() async throws {

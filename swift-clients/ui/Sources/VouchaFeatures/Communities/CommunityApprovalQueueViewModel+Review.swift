@@ -53,15 +53,13 @@ extension CommunityApprovalQueueViewModel {
     }
 
     func reject(postId: String) async -> Bool {
-        let reason = rejectionDrafts[postId]?.trimmed ?? ""
+        let text = rejectionDrafts[postId]?.trimmed ?? ""
         return await review(
             postId: postId,
             endpoint: .rejectCommunityPostReview(
                 idOrSlug: slug,
                 postId: postId,
-                rejectionReason: reason,
-                reasonCode: isStaff ? "staff_rejected" : nil,
-                privateNote: isStaff ? reason.trimmedOrNil : nil
+                rejection: isStaff ? .staff(privateNote: text.trimmedOrNil) : .moderator(reason: text)
             )
         )
     }

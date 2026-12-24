@@ -67,7 +67,8 @@ struct ModerationAppealCard: View {
             if let id = appeal.caseId {
                 Text(localized(.nativeSwiftModerationAppealsCaseId, parameters: ["id": id]))
             }
-            if let id = appeal.appellantUserId {
+            // The staff context names the appellant, or says they are anonymous.
+            if appeal.staffContext == nil, let id = appeal.appellantUserId {
                 Text(localized(.nativeSwiftModerationAppealsAppellantId, parameters: ["id": id]))
             }
             if let id = appeal.targetId {
