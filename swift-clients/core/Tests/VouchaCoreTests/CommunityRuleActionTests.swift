@@ -72,7 +72,7 @@ final class CommunityRuleActionTests: XCTestCase {
         XCTAssertEqual(rule.automodAction.rawValue, "quarantine")
         XCTAssertFalse(rule.automodAction.isSelectable)
         XCTAssertNil(rule.edit(text: "New text", action: rule.automodAction)?.automodAction)
-        XCTAssertNil(rule.edit(text: rule.prompt, action: CommunityAutomodActionSetting(rawValue: "approve")))
+        XCTAssertNil(rule.edit(text: rule.prompt, action: CommunityAutomodActionSetting(rawValue: "escalate")))
         let create = Endpoint.createCommunityAgentPrompt(
             idOrSlug: "builders", prompt: "Be kind", automodAction: rule.automodAction
         )
@@ -87,6 +87,58 @@ final class CommunityRuleActionTests: XCTestCase {
 
         XCTAssertEqual(try json(endpoint), ["automod_action": "hold"])
         XCTAssertTrue(CommunityAutomodActionSetting.selectable.contains(.hold))
+    }
+
+    func testRuleChangesToAndFromApprove() throws {
+        for (from, to) in [("record_only", "approve"), ("approve", "hold")] {
+            let rule = try rule(action: from, canEditText: false)
+
+            let edit = try XCTUnwrap(rule.edit(text: rule.prompt, action: .init(rawValue: to)))
+            let endpoint = Endpoint.updateCommunityAgentPrompt(idOrSlug: "builders", promptId: rule.id, edit: edit)
+
+            XCTAssertEqual(try json(endpoint), ["automod_action": to])
+        }
+    }
+
+    func testNewRuleCanApprove() throws {
+        let create = Endpoint.createCommunityAgentPrompt(
+            idOrSlug: "builders", prompt: "Be kind", automodAction: .approve
+        )
+
+        XCTAssertEqual(try json(create), ["prompt": "Be kind", "automod_action": "approve"])
+        XCTAssertEqual(CommunityAutomodActionSetting.selectable, [.recordOnly, .approve, .hold, .unpublish])
+    }
+
+    func testApprovedRecentActionDecodesItsStateActionAndRule() throws {
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("web.communities.automod-recent-actions.default")
+        ) as? [String: Any])
+        var actions = try XCTUnwrap(page["automod_actions"] as? [[String: Any]])
+        actions[0]["current_state"] = "approved"
+        actions[0]["automod_action"] = "approve"
+        actions[0]["rule_text"] = "Questions about budgeting are welcome"
+        page["automod_actions"] = actions
+
+        let response = try makeVouchaDecoder().decode(
+            CommunityAutomodRecentActionsResponse.self,
+            from: JSONSerialization.data(withJSONObject: page)
+        )
+
+        let action = try XCTUnwrap(response.automodActions.first)
+        XCTAssertEqual(action.currentState, .approved)
+        XCTAssertEqual(action.automodAction, .approve)
+        XCTAssertEqual(action.ruleText, "Questions about budgeting are welcome")
+    }
+
+    func testOnlyHeldAndApprovedActionsTakeALabelOnly() {
+        XCTAssertTrue(CommunityAutomodActionCurrentState.held.takesLabelOnly)
+        XCTAssertTrue(CommunityAutomodActionCurrentState.approved.takesLabelOnly)
+        let others: [CommunityAutomodActionCurrentState] = [
+            .rejected, .inReview, .unpublished, .init(rawValue: "quarantined")
+        ]
+        for state in others {
+            XCTAssertFalse(state.takesLabelOnly)
+        }
     }
 
     func testRecentActionStateKeepsAnUnknownRawValue() throws {

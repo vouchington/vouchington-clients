@@ -137,7 +137,7 @@ extension CommunityAgentAndAutomodControls {
                             }
                         }
                     }
-                    .disabled(viewModel.awaitsHoldLabel(
+                    .disabled(viewModel.takesLabelOnly(
                         sourceKey: feedbackSourceKey.trimmingCharacters(in: .whitespacesAndNewlines)
                     ))
                 }

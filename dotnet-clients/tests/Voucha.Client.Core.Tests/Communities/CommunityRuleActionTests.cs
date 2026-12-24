@@ -274,7 +274,7 @@ public sealed class CommunityRuleActionTests
   [Theory]
   [InlineData(null)]
   [InlineData("unpublish")]
-  [InlineData("approve")]
+  [InlineData("quarantine")]
   public async Task RecentActionShowsItsRuleActionWhenPresent(string? action)
   {
     var body = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.communities.automod-recent-actions.default"))!;
@@ -296,6 +296,28 @@ public sealed class CommunityRuleActionTests
     var actual = Assert.Single(model.Moderation).RuleActionText;
     Assert.Equal(expected?.Key, actual?.Key);
     Assert.Equal(expected?.VerbatimValue, actual?.VerbatimValue);
+  }
+
+  [Theory]
+  [InlineData("record_only", "approve")]
+  [InlineData("approve", "hold")]
+  public async Task RuleChangesToAndFromApprove(string from, string to)
+  {
+    var (_, model, requests) = await LoadRulesAsync(from, canEditText: false);
+    using var owned = model;
+
+    Assert.True(await model.UpdateAgentPromptAsync("prompt-1", null, to, Token));
+
+    Assert.Equal($"{{\"automod_action\":\"{to}\"}}", Assert.Single(requests));
+  }
+
+  [Fact]
+  public void ApproveIsOfferedSecondAndNamedAndDescribed()
+  {
+    Assert.Equal(["record_only", "approve", "hold", "unpublish"], CommunityRuleActions.Selectable);
+    Assert.Equal("Approve", UiLocalization.English.Resolve(CommunityRuleActions.Label("approve")!.Value));
+    Assert.Equal("Approve a post that is waiting for approval. It has no effect on a published post.",
+        UiLocalization.English.Localize(CommunityRuleActions.DescriptionKey("approve")!.Value));
   }
 
   private static async Task<(ScriptedCommunitiesService, CommunityDetailViewModel, List<string>)> LoadRulesAsync(
