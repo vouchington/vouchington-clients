@@ -50,9 +50,10 @@ extension CommunityDetailViewModel {
     }
 
     /// Reads the loaded history again, far enough to keep every row already on screen.
-    /// The rows stay as they are when a page fails.
+    /// The rows stay as they are when a page fails or repeats a cursor.
     private func refreshModlogRows(client: APIClient, revision: Int) async {
         var rows: [CommunityForwardRow] = []
+        var cursors = Set<String>()
         var cursor: String?
         var hasMore = true
         while hasMore, !rows.contains(where: { $0.id == rowPagination.items.last?.id }) {
@@ -62,6 +63,7 @@ extension CommunityDetailViewModel {
             rows += page.items
             hasMore = page.hasMore && page.endCursor != nil
             cursor = page.endCursor
+            if hasMore, let cursor, !cursors.insert(cursor).inserted { return }
         }
         rowPagination.reset()
         guard let request = rowPagination.beginNextPage(),

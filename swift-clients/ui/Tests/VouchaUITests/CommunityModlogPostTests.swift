@@ -12,6 +12,7 @@ extension CommunityViewModelTests {
             .init("gone", post: ["title_state": "deleted", "title": NSNull()]),
             .init("hidden", post: ["title_state": "unavailable", "title": NSNull()]),
             .init("untitled", post: ["title": NSNull()]),
+            .init("newer", post: ["title_state": "archived", "title": "Hidden"]),
             .init("comment", post: [
                 "post_type": "comment", "title": NSNull(), "root_post_id": "root-1",
                 "root_post_type": "discussion", "root_slug": "root-post"
@@ -37,6 +38,8 @@ extension CommunityViewModelTests {
             details("untitled")?.title,
             .message(.extractedCommunitiesCommunityAutomodReviewActionUntitledPost45419482)
         )
+        XCTAssertEqual(details("newer")?.title, .message(.moderationModlogPostUnavailable))
+        XCTAssertNil(details("newer")?.targetPath)
         XCTAssertEqual(details("comment")?.title, .message(.moderationModlogComment))
         XCTAssertEqual(details("comment")?.targetPath, "/discussion/root-post/comment/post-comment")
         XCTAssertEqual(details("gone-comment")?.title, .message(.moderationModlogCommentDeleted))
@@ -127,6 +130,21 @@ extension CommunityViewModelTests {
             CannedFeedURLProtocol.capturedURLs.filter { $0.path == Self.modlogPath }.map(\.query),
             [nil, "after=cursor-1", nil, "after=cursor-1"]
         )
+    }
+
+    func testReinstateKeepsTheRowsWhenTheServerRepeatsACursor() async throws {
+        let first = Self.modlogPage(entries: [.init("one", post: [:])], next: "cursor-1")
+        let second = Self.modlogPage(entries: [.init("two", post: ["reinstate_source_key": "source-1"])])
+        // Neither later page holds the last row again, and both end at the same cursor.
+        let viewModel = try await loadModlog([first, second, first, first])
+        await viewModel.loadMoreRows()
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data(#"{"applied_action":true}"#.utf8), 200)
+
+        await viewModel.reinstateModlogPost(rowId: "two")
+
+        XCTAssertEqual(viewModel.summary.rows.map(\.id), ["one", "two"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(Self.modlogPath), 4)
+        XCTAssertNil(viewModel.modlogReinstate.sendingRowId)
     }
 
     func testReinstateSendsOnceAndDropsAnAnswerThatArrivesAfterAReload() async throws {

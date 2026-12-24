@@ -1,5 +1,4 @@
 using Voucha.Client.Core.Communities;
-using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.App.Pages;
@@ -49,13 +48,8 @@ public abstract partial class CommunitySectionPage
         ? LinkButton(text, path)
         : new Label { Text = text };
     view.AutomationId = "community-modlog-post";
-    var direction = AuthoredContentLanguage.Resolve(details.DeclaredLanguage, details.DetectedLanguage).Direction;
-    if (direction is not null)
-    {
-      view.FlowDirection = direction == AuthoredTextDirection.RightToLeft
-          ? FlowDirection.RightToLeft
-          : FlowDirection.LeftToRight;
-    }
+    if (details.TitleFlowDirection is { } direction)
+      view.FlowDirection = direction == "RightToLeft" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
     return view;
   }
 

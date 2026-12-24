@@ -24,6 +24,7 @@ public sealed class CommunityModlogPostTests
       new("gone", Post: """{"title_state":"deleted","title":null}"""),
       new("hidden", Post: """{"title_state":"unavailable","title":null}"""),
       new("untitled", Post: """{"title":null}"""),
+      new("newer", Post: """{"title_state":"archived","title":"Hidden"}"""),
       new("comment", Post: """{"post_type":"comment","title":null,"root_post_id":"root-1","root_post_type":"discussion","root_slug":"root-post"}"""),
       new("gone-comment", Post: """{"post_type":"comment","title_state":"deleted","title":null}"""),
       new("hidden-comment", Post: """{"post_type":"comment","title_state":"unavailable","title":null}"""),
@@ -39,6 +40,8 @@ public sealed class CommunityModlogPostTests
     Assert.Equal("This post is unavailable.", Text(Details("hidden").TitleText));
     Assert.Null(Details("hidden").LinkPath);
     Assert.Equal("Untitled post", Text(Details("untitled").TitleText));
+    Assert.Equal("This post is unavailable.", Text(Details("newer").TitleText));
+    Assert.Null(Details("newer").LinkPath);
     Assert.Equal("Comment", Text(Details("comment").TitleText));
     Assert.Equal("/discussion/root-post/comment/post-comment", Details("comment").LinkPath);
     Assert.Equal("This comment was deleted.", Text(Details("gone-comment").TitleText));
@@ -109,6 +112,23 @@ public sealed class CommunityModlogPostTests
         [ModlogPath, $"{ModlogPath}?after=cursor-1", ModlogPath, $"{ModlogPath}?after=cursor-1"],
         handler.Requests.Where(request => request.PathAndQuery!.StartsWith(ModlogPath, StringComparison.Ordinal))
             .Select(request => request.PathAndQuery));
+  }
+
+  [Fact]
+  public async Task ReinstateKeepsTheRowsWhenTheServerRepeatsACursor()
+  {
+    var first = Page([new("one")], "cursor-1");
+    var second = Page([new("two", Post: """{"reinstate_source_key":"source-1"}""")]);
+    // Neither page holds the last row again, and both end at the same cursor. A third read has no answer.
+    var (model, handler) = await LoadAsync(first, new(second), Feedback(true), new(first), new(first));
+    await model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+
+    Assert.True(await model.ReinstateModlogPostAsync("two", TestContext.Current.CancellationToken));
+
+    Assert.Equal(["one", "two"], model.Moderation.Select(row => row.Id));
+    Assert.Equal(4, handler.Requests.Count(request =>
+        request.PathAndQuery!.StartsWith(ModlogPath, StringComparison.Ordinal)));
+    Assert.Null(model.ModlogReinstate.SendingRowId);
   }
 
   [Fact]

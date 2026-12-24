@@ -75,7 +75,7 @@ public sealed partial class CommunityDetailViewModel
 
   /// <summary>
   /// Reads the loaded history again, far enough to keep every row already on screen. The rows stay as they are when a
-  /// page fails.
+  /// page fails or repeats a cursor.
   /// </summary>
   private async Task RefreshModlogRowsAsync(
       string community,
@@ -83,6 +83,7 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken)
   {
     var rows = new List<CommunitySummaryRow>();
+    var cursors = new HashSet<string>(StringComparer.Ordinal);
     string? cursor = null;
     bool hasMore;
     try
@@ -94,6 +95,7 @@ public sealed partial class CommunityDetailViewModel
         rows.AddRange(ModlogRows(page));
         hasMore = page.PageInfo.HasMorePages && page.PageInfo.EndCursor is not null;
         cursor = page.PageInfo.EndCursor;
+        if (hasMore && !cursors.Add(cursor!)) return;
       }
       while (hasMore && Moderation is [.., var last] && !rows.Any(row => row.Id == last.Id));
     }

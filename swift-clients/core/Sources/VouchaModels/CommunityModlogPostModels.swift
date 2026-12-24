@@ -1,6 +1,12 @@
 /// Whether a history entry has a title to show. It says nothing about whether the post is published.
 public enum CommunityModlogTitleState: String, Codable, Sendable {
     case shown, deleted, unavailable
+
+    /// A state this build does not know has no title it can safely show.
+    public init(from decoder: any Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unavailable
+    }
 }
 
 public struct CommunityModlogPost: Codable, Identifiable, Sendable {
