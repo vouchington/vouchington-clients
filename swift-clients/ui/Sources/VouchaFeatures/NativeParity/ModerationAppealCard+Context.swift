@@ -81,16 +81,16 @@ extension ModerationAppealCard {
             lifecycleRow(label: .nativeSwiftModerationAppealsDrafted, date: draftedAt)
         }
         if let editedAt = appeal.editedAt {
-            lifecycleRow(label: .nativeSwiftModerationAppealsEdited, date: editedAt, actorId: appeal.editedById)
+            lifecycleRow(label: .nativeSwiftModerationAppealsEdited, date: editedAt)
         }
         if let approvedAt = appeal.approvedAt {
-            lifecycleRow(label: .nativeSwiftModerationAppealsApproved, date: approvedAt, actorId: appeal.approvedById)
+            lifecycleRow(label: .nativeSwiftModerationAppealsApproved, date: approvedAt)
         }
         if let sentAt = appeal.sentAt {
             lifecycleRow(label: .nativeSwiftModerationAppealsSent, date: sentAt)
         }
         if let resolvedAt = appeal.resolvedAt {
-            lifecycleRow(label: .nativeSwiftModerationAppealsResolved, date: resolvedAt, actorId: appeal.resolvedById)
+            lifecycleRow(label: .nativeSwiftModerationAppealsResolved, date: resolvedAt)
         }
         if let action = appeal.resolutionAction {
             Text(UiMessages.string(
@@ -102,7 +102,7 @@ extension ModerationAppealCard {
         }
     }
 
-    func lifecycleRow(label: UiMessageKey, date: Date, actorId: String? = nil) -> some View {
+    func lifecycleRow(label: UiMessageKey, date: Date) -> some View {
         HStack(spacing: Spacing.xs) {
             Text(UiMessages.string(label, locale: nativeUiLocale)).font(Typography.subheadline)
             Text(UiMessages.abbreviatedDateTime(
@@ -111,15 +111,6 @@ extension ModerationAppealCard {
             ))
             .font(Typography.caption)
             .foregroundStyle(Colors.secondaryLabel)
-            if let actorId {
-                Text(UiMessages.string(
-                    .nativeSwiftModerationAppealsByActor,
-                    parameters: ["actor": actorId],
-                    locale: nativeUiLocale
-                ))
-                .font(Typography.caption.monospaced())
-                .foregroundStyle(Colors.secondaryLabel)
-            }
         }
     }
 
