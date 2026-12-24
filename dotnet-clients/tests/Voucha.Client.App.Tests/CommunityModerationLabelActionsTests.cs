@@ -77,7 +77,28 @@ public sealed class CommunityModerationLabelActionsTests
     button.SendClicked();
     await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
     var body = JsonDocument.Parse(handler.MutatedBody!).RootElement;
-    Assert.Equal(box.Text, body.GetProperty("reason").GetString());
+    Assert.Equal(box.Text, body.GetProperty(action == "Warn" ? "reason" : "private_note").GetString());
+  }
+
+  [Theory]
+  [InlineData("Spam", """{"status":"rejected","reason_code":"staff_rejected","private_note":"Spam"}""")]
+  [InlineData("  ", """{"status":"rejected","reason_code":"staff_rejected"}""")]
+  public async Task StaffRejectingAPostSendOnlyWhatThePrivateNoteHolds(string typed, string expected)
+  {
+    var handler = new FixtureHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Target(page);
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.PostId is not null);
+    PostStatus(page).SelectedIndex = 1;
+    Box(page, "community-moderation-reason").Text = "Typed for a warning";
+    Box(page, "community-moderation-private-note").Text = typed;
+
+    Action(page, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
+
+    Assert.Equal(expected, handler.MutatedBody);
   }
 
   [Fact]
@@ -126,7 +147,7 @@ public sealed class CommunityModerationLabelActionsTests
     reason.Text = "Needs sources";
     Action(page, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost).SendClicked();
     await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
-    Assert.Equal("Needs sources", JsonDocument.Parse(handler.MutatedBody!).RootElement.GetProperty("reason").GetString());
+    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","reason":"Needs sources"}""", handler.MutatedBody);
   }
 
   [Fact]

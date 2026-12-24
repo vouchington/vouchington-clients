@@ -15,7 +15,7 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
             Endpoint.rejectCommunityPostReview(
                 idOrSlug: "test community",
                 postId: "post 1",
-                rejectionReason: "Needs sources"
+                rejection: .moderator(reason: "Needs sources")
             ),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/posts/post%201",
@@ -33,13 +33,27 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
             Endpoint.rejectCommunityPostReview(
                 idOrSlug: "builders",
                 postId: "post-1",
-                rejectionReason: "Spam",
-                reasonCode: "staff_rejected",
-                privateNote: "Spam"
+                rejection: .staff(privateNote: "Spam")
             ),
             method: .PATCH,
             path: "/api/v1/communities/builders/posts/post-1",
-            body: ["status": "rejected", "reason": "Spam", "reason_code": "staff_rejected", "private_note": "Spam"]
+            body: ["status": "rejected", "reason_code": "staff_rejected", "private_note": "Spam"]
+        )
+        assertEndpoint(
+            Endpoint.rejectCommunityPostReview(
+                idOrSlug: "builders", postId: "post-1", rejection: .staff(privateNote: nil)
+            ),
+            method: .PATCH,
+            path: "/api/v1/communities/builders/posts/post-1",
+            body: ["status": "rejected", "reason_code": "staff_rejected"]
+        )
+        assertEndpoint(
+            Endpoint.rejectCommunityPostReview(
+                idOrSlug: "builders", postId: "post-1", rejection: .moderator(reason: "")
+            ),
+            method: .PATCH,
+            path: "/api/v1/communities/builders/posts/post-1",
+            body: ["status": "rejected", "reason": ""]
         )
         assertEndpoint(
             Endpoint.unpublishCommunityPostReview(idOrSlug: "test community", postId: "post 1"),
