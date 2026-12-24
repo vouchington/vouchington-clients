@@ -53,8 +53,7 @@ public struct RssFeedItemDataModel: Codable, Sendable {
         durationSeconds: Int?,
         thumbnailURL: String?,
         videoID: String?,
-        videoPlatform: String?,
-        description: String? = nil
+        videoPlatform: String?
     ) {
         self.title = title
         self.link = link
@@ -65,7 +64,7 @@ public struct RssFeedItemDataModel: Codable, Sendable {
         self.thumbnailURL = thumbnailURL
         self.videoID = videoID
         self.videoPlatform = videoPlatform
-        self.description = description
+        description = nil
         guid = nil
     }
 

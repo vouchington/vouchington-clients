@@ -61,7 +61,6 @@ final class DesignSystemViewTests: XCTestCase {
         )
 
         XCTAssertEqual(try sut.inspect().find(text: "Item title").string(), "Item title")
-        XCTAssertEqual(try sut.inspect().find(text: "Item description").string(), "Item description")
         XCTAssertEqual(try sut.inspect().find(text: "2").string(), "2")
 
         XCTAssertTrue(choices.isEmpty)
@@ -208,18 +207,6 @@ final class DesignSystemViewTests: XCTestCase {
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Author",
             categories: [],
-            data: .init(
-                title: nil,
-                link: nil,
-                mediaType: nil,
-                enclosureURL: nil,
-                enclosureType: nil,
-                durationSeconds: nil,
-                thumbnailURL: nil,
-                videoID: nil,
-                videoPlatform: nil,
-                description: "Item description"
-            ),
             mediaContent: nil,
             election: election
         )
