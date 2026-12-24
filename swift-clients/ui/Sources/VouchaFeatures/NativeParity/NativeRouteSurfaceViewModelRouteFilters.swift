@@ -2,14 +2,7 @@ import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
     var postFeedType: String {
-        switch routeMatch?.path {
-        case "/feed/posts/friends":
-            "follow_users"
-        case "/feed/posts/topics":
-            "follow_topics"
-        default:
-            "any"
-        }
+        PostFeedScope(routePath: routeMatch?.path).rawValue
     }
 
     var rssFeedItemFeedType: String {

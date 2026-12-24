@@ -20,7 +20,13 @@ public extension NativeCommentThreadViewModel {
             async let descendants: PostThreadEnvelope = client.send(
                 .postDescendants(postId: rootPostId, after: request.cursor)
             )
-            let (detailResponse, descendantsResponse) = try await (detail, descendants)
+            let detailResponse = try await detail
+            guard descendantPagination.isCurrent(request) else { return }
+            if detailResponse.communityReviewState != nil, !Task.isCancelled {
+                showUnpublished(detailResponse)
+                return
+            }
+            let descendantsResponse = try await descendants
             guard descendantPagination.isCurrent(request) else { return }
             guard !Task.isCancelled else {
                 finishInitialLoadError(CancellationError(), request: request, includePermalinkStates: false)
@@ -60,36 +66,40 @@ public extension NativeCommentThreadViewModel {
             async let ancestors: PostThreadEnvelope = client.send(
                 .postAncestors(postId: target, after: ancestorRequest.cursor, limit: 5)
             )
-            let responses = try await (detail, descendants, ancestors)
-            guard descendantPagination.isCurrent(request), ancestorPagination.isCurrent(ancestorRequest) else { return }
-            guard !Task.isCancelled else {
-                finishInitialLoadError(
-                    CancellationError(),
-                    request: request,
-                    includePermalinkStates: true,
-                    ancestorRequest: ancestorRequest
-                )
+            let detailResponse = try await detail
+            guard descendantPagination.isCurrent(request) else { return }
+            if detailResponse.communityReviewState != nil, !Task.isCancelled {
+                showUnpublished(detailResponse)
                 return
             }
-            apply(detailResponse: responses.0)
-            apply(descendantsResponse: responses.1, request: request)
-            apply(ancestorsResponse: responses.2, request: ancestorRequest)
-            rebuildCommentTree()
-            ancestorState = .loaded
-            focusedState = .loaded
-            threadState = .loaded
+            let responses = try await (descendants, ancestors)
+            guard descendantPagination.isCurrent(request), ancestorPagination.isCurrent(ancestorRequest) else { return }
+            guard !Task.isCancelled else {
+                failPermalinkLoad(CancellationError(), request: request, ancestorRequest: ancestorRequest)
+                return
+            }
+            apply(detailResponse: detailResponse)
+            apply(descendantsResponse: responses.0, request: request)
+            apply(ancestorsResponse: responses.1, request: ancestorRequest)
+            markPermalinkLoaded()
         } catch {
-            finishInitialLoadError(
-                error,
-                request: request,
-                includePermalinkStates: true,
-                ancestorRequest: ancestorRequest
-            )
+            failPermalinkLoad(error, request: request, ancestorRequest: ancestorRequest)
         }
     }
 }
 
 private extension NativeCommentThreadViewModel {
+    func markPermalinkLoaded() {
+        rebuildCommentTree()
+        ancestorState = .loaded
+        focusedState = .loaded
+        threadState = .loaded
+    }
+
+    func failPermalinkLoad(_ error: Error, request: CursorPageRequest, ancestorRequest: CursorPageRequest) {
+        finishInitialLoadError(error, request: request, includePermalinkStates: true, ancestorRequest: ancestorRequest)
+    }
+
     func resetPaginationForPermalink() {
         descendantPagination.reset()
         ancestorPagination.reset()

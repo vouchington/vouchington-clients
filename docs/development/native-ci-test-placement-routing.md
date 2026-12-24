@@ -24,7 +24,7 @@ empty, oversized, warned or ambiguous plans run the full suite. Configured full-
 include `contracts/**`, Swift manifests and .NET project inputs. Simulator launches, macOS smoke, Catalyst GUI and builds, Android,
 Windows and Periphery keep path routing. A unit-test class filter cannot select their work.
 
-Coverage-check still consumes the selected run's LCOV with the same patch thresholds and artifact
+The `coverage-patch` gate still consumes the selected run's LCOV with the same patch thresholds and artifact
 requirements. A selection that misses coverage can fail CI. Add the missing tests or widen selection
 before merging. The planner never authorizes a job skip. The separate validate workflow retains
 its tooling, build and lint gates.
@@ -41,7 +41,7 @@ exercise `pnpm install` and `contracts:pull`. Each of the five platform callers 
 `scripts/native-group-routing.mjs` (same diff ranges, events, and fetch rules as the Windows routes
 above). `swift-patch-coverage` runs only with `swift-ui`, because it needs the UI LCOV; Swift paths
 outside `swift-clients/{core,ui,test-support,tooling}` and the app files the UI tests read have no
-coverage obligation (`swift-clients/apps/**` is `patch_coverage_min: 0` in `.coverage-rules.yml`).
+coverage obligation (`swift-clients/apps/**` is excluded in `scripts/coverage-patch-config.mjs`).
 
 The first matching row owns a path; a changed path selects the union of its groups.
 
@@ -55,7 +55,7 @@ The first matching row owns a path; a changed path selects the union of its grou
 | `swift-clients/apps/android/**`                                                                                                                                                                                                                        | `android`                                                            |
 | `swift-clients/apps/shared-app/**`, `macOS/**` (the UI tests read app sources, `project.yml`, `Info.plist` and `InfoPlist.strings`; the Periphery production scan reads them too)                                                                      | `swift-ui` (source tests read them), `swift-periphery`, `apple-apps` |
 | `swift-clients/apps/shared-app-tests/**`, `shared-tests/**`, `iOS/**` (the UI tests read the same files)                                                                                                                                               | `swift-ui`, `apple-apps`                                             |
-| `.coverage-rules.yml`, `scripts/swift-coverage.mjs`, `scripts/swift-ui-test-artifact.py`                                                                                                                                                               | `swift-ui`                                                           |
+| `scripts/coverage-patch.mjs`, `scripts/coverage-patch-config.mjs`, `scripts/swift-ui-test-artifact.py`                                                                                                                                                 | `swift-ui`                                                           |
 | `scripts/verify-ios-test-tar.py`, `ios-launch-spawn-gate.py`                                                                                                                                                                                           | `apple-apps`                                                         |
 | `scripts/resolve-swift-packages.sh` (the Periphery job resolves packages with it too)                                                                                                                                                                  | `swift-periphery`, `apple-apps`                                      |
 | `scripts/native-test-plan.mjs`                                                                                                                                                                                                                         | `swift-ui`, `dotnet-apps`                                            |
@@ -79,5 +79,5 @@ Fail-safe rules:
 - Package manifests and lockfiles do not select a group: every job still runs `pnpm install
   --frozen-lockfile` through `prepare-native-contract`, no group job runs a pnpm script, and the
   entry jobs run `coverage:dotnet-core` and `coverage:swift`. `swift-patch-coverage` is the one pnpm
-  script that skips with `swift-ui`, so a `coverage-check` bump is exercised by `coverage:dotnet-core`
-  only.
+  script that skips with `swift-ui`, so a `no-mistakes` bump reaches the coverage gate through
+  `coverage:dotnet-core` only.

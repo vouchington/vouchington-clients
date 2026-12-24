@@ -174,9 +174,9 @@ for a reference pattern using `EmptyStateView`.
 See the [swift-test-authoring skill](../.agents/skills/swift-test-authoring/SKILL.md) for the
 required thresholds and exemptions.
 
-CI enforces the 90% patch-coverage threshold with the published `coverage-check` policy engine
-against `.coverage-rules.yml` (`pnpm run coverage:swift`, which requires `BASE_SHA` and the CI
-LCOV artifacts). To get the same signal locally before pushing, export per-package LCOV and run
+CI enforces the 90% patch-coverage threshold with the no-mistakes `coverage-patch` rule, configured
+in `scripts/coverage-patch-config.mjs` (`pnpm run coverage:swift`, which requires `BASE_SHA` and
+both CI LCOV artifacts). To get the same signal locally before pushing, export per-package LCOV and run
 the advisory variant from the repository root:
 
 ```sh
@@ -186,7 +186,8 @@ bash swift-clients/tooling/write-lcov.sh swift-clients/ui VouchaUIPackageTests c
 pnpm run coverage:swift:local
 ```
 
-`coverage:swift:local` uses the same rules but passes `--advisory` and skips cleanly if
-`coverage/{core,ui}/lcov.info` are absent — early insight only, not the gate. Use
+`coverage:swift:local` uses the same rules but only advises, reads whichever of
+`coverage/{core,ui}/lcov.info` exist, and skips cleanly if both are absent. It is early insight, not
+the gate. Use
 `pnpm run test:plan:swift --base origin/main --head HEAD` first to get the affected test commands
 to run.

@@ -23,43 +23,14 @@ struct NativeCommentThreadActionRow: View {
     let onEdit: (() -> Void)?
     let onDelete: (() -> Void)?
     let onLock: (() -> Void)?
+    /// An unpublished post takes no votes, replies, quotes or saves.
+    var isUnpublished = false
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
-            VoteControls(
-                election: election,
-                myVote: voteChoice,
-                policy: post.postType == .topicRecommendation ? .recommendation : .sentiment,
-                canCreateVote: canCreateVote,
-                onVote: onVote,
-                onSignedOutTap: isSignedIn ? nil : showSignIn,
-                hideDownCount: hideDownCount
-            )
-
-            Button(action: onReply) { Label(
-                UiMessages.string(.nativeSwiftCommentThreadActionRowReply, locale: nativeUiLocale),
-                systemImage: "arrowshape.turn.up.left"
-            ) }
-            .buttonStyle(.plain)
-            if canQuote {
-                Button(action: onQuote) { Label(
-                    UiMessages.string(.nativeSwiftCommentThreadActionRowQuote, locale: nativeUiLocale),
-                    systemImage: "quote.opening"
-                ) }
-                .buttonStyle(.plain)
+            if !isUnpublished {
+                interactionControls
             }
-
-            Button(action: onSave) {
-                Label(
-                    UiMessages.string(
-                        isSaved ? .nativeSwiftCommonSaved : .nativeSwiftCommonSave,
-                        locale: nativeUiLocale
-                    ),
-                    systemImage: "bookmark"
-                )
-            }
-            .buttonStyle(.plain)
-            .disabled(!isSignedIn)
 
             if let onReport {
                 Button(action: onReport) { Label(
@@ -100,5 +71,42 @@ struct NativeCommentThreadActionRow: View {
         .font(Typography.caption)
         .foregroundStyle(Colors.secondaryLabel)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var interactionControls: some View {
+        VoteControls(
+            election: election,
+            myVote: voteChoice,
+            policy: post.postType == .topicRecommendation ? .recommendation : .sentiment,
+            canCreateVote: canCreateVote,
+            onVote: onVote,
+            onSignedOutTap: isSignedIn ? nil : showSignIn,
+            hideDownCount: hideDownCount
+        )
+
+        Button(action: onReply) { Label(
+            UiMessages.string(.nativeSwiftCommentThreadActionRowReply, locale: nativeUiLocale),
+            systemImage: "arrowshape.turn.up.left"
+        ) }
+        .buttonStyle(.plain)
+        if canQuote {
+            Button(action: onQuote) { Label(
+                UiMessages.string(.nativeSwiftCommentThreadActionRowQuote, locale: nativeUiLocale),
+                systemImage: "quote.opening"
+            ) }
+            .buttonStyle(.plain)
+        }
+
+        Button(action: onSave) {
+            Label(
+                UiMessages.string(
+                    isSaved ? .nativeSwiftCommonSaved : .nativeSwiftCommonSave,
+                    locale: nativeUiLocale
+                ),
+                systemImage: "bookmark"
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isSignedIn)
     }
 }

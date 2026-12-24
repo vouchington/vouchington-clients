@@ -137,7 +137,12 @@ public sealed class HackerNewsStaleCursorTests
       if (path.StartsWith("/api/v1/posts", StringComparison.Ordinal))
       {
         PostPaths.Add(path);
-        body = $$"""{"results":[],"posts":{},"users":{},"communities":{},"page_info":{{page}}}""";
+        // As below: a continuing page carries one row.
+        var result = cursor is null ? "" : $$"""{"entity_type":"post","entity_id":"{{cursor}}"}""";
+        var post = cursor is null ? "" : $$"""
+            "{{cursor}}":{"id":"{{cursor}}","post_type":"discussion","title":"{{cursor}}","markdown":"Body","created_by_id":"user-1"}
+            """;
+        body = $$"""{"results":[{{result}}],"posts":{{{post}}},"users":{},"communities":{},"page_info":{{page}}}""";
       }
       else
       {

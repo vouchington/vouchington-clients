@@ -106,7 +106,7 @@ extension NativeRouteDestinationIdentifier {
 
     private func postsFeedSubsection(for path: String?) -> VerticalSubsection {
         switch path {
-        case "/feed/posts/friends", "/feed/posts/topics":
+        case "/feed/posts/friends", "/feed/posts/communities", "/feed/posts/topics":
             .feed(.your)
         default:
             .feed(.all)

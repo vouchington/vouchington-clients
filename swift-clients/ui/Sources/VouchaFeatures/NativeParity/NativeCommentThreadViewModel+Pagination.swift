@@ -57,6 +57,7 @@ extension NativeCommentThreadViewModel {
         hackerNewsReferencesByPostId = detailResponse.postHackerNewsReferences ?? [:]
         authorAside = detailResponse.post.isAnonymous ? nil : detailResponse.authorAside
         rootPost = detailResponse.post.withRenderedHtml(detailResponse.html)
+        communityReviewState = detailResponse.communityReviewState
         postMetricsById = [rootPostId: detailResponse.postMetrics].compactMapValues { $0 }
         postElectionsById = [rootPostId: detailResponse.postElection].compactMapValues { $0 }
         electionVotesById = [rootPostId: detailResponse.electionVote].compactMapValues { $0 }
@@ -66,6 +67,7 @@ extension NativeCommentThreadViewModel {
     }
 
     func resetThreadMetadata() {
+        loadSequence += 1
         resetCollapseRequests()
         usersById = [:]
         postMetricsById = [:]
