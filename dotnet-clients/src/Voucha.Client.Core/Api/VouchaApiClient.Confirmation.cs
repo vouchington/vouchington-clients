@@ -33,5 +33,10 @@ public sealed partial class VouchaApiClient
     {
       throw new AccountChangeNotSentException(ex.Message, ex);
     }
+    catch (Exception ex)
+    {
+      UnsentRequest.Mark(ex);
+      throw;
+    }
   }
 }

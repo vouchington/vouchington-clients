@@ -97,6 +97,7 @@ public struct UiMessage: Equatable, Sendable {
 public indirect enum UiVerbatimText: Equatable, Sendable {
     case app(UiMessage)
     case composition([UiVerbatimText], separator: String)
+    case calendarDate(UiCalendarDate)
     case verbatim(String)
 
     public static func message(

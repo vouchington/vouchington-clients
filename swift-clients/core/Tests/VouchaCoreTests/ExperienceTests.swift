@@ -40,13 +40,17 @@ final class ExperienceTests: XCTestCase {
             row["structured_data"] = ["result": "pending"]
             let post = try decode(row)
             XCTAssertEqual(post.postType, .experience)
-            XCTAssertEqual(post.experienceSummary, key.replacingOccurrences(of: "_", with: " ") + " · pending")
+            XCTAssertEqual(post.experienceTemplateKey, key)
+            XCTAssertEqual(post.structuredData?.result, "pending")
         }
         row["experience_template_key"] = NSNull()
         row["structured_data"] = [
             "outcome_text": "Worked well", "application_date": "2026-02-01", "occurred_precision": "month"
         ]
-        XCTAssertEqual(try decode(row).experienceSummary, "Worked well · 2026-02")
+        let details = try XCTUnwrap(decode(row).structuredData)
+        XCTAssertEqual(details.outcomeText, "Worked well")
+        XCTAssertEqual(details.applicationDate, "2026-02-01")
+        XCTAssertEqual(details.occurredPrecision, "month")
     }
 
     func testReviewWithLinkedExperienceSeriesPreview() throws {

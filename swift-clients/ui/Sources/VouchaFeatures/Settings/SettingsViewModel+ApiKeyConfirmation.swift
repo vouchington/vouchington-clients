@@ -26,35 +26,33 @@ public extension SettingsViewModel {
         statusMessage = nil
         // Set while this attempt is the one that put the screen into its loading state.
         var ownedLoading: Int?
+        // A failure before the request is sent changes nothing on the server.
+        var sent = false
+        let context = ApiKeyRotationContext(
+            ownerId: ownerId, loadGeneration: settingsLoadGeneration,
+            invalidationGeneration: invalidationGeneration, secretOperationGeneration: secretOperationGeneration
+        )
         do {
             let response = try await sendWithFreshApiKeyProof(
                 client: client,
                 isCurrent: { isCurrentApiKeyOperation(invalidationGeneration, secretOperationGeneration) },
                 endpoint: { proof in
                     ownedLoading = isLoading ? nil : settingsLoadGeneration
+                    sent = true
                     state = .loading
                     return .createMyApiKey(
                         label: label, type: type, permissions: permissions, lifetime: lifetime, reAuthToken: proof
                     )
                 },
                 onRefused: {
+                    sent = false
                     if ownedLoading == settingsLoadGeneration { state = .loaded }
                 }
             )
             guard let response else { return }
-            handleApiKeyCreationSuccess(
-                response,
-                ownerId: ownerId,
-                invalidationGeneration: invalidationGeneration,
-                secretOperationGeneration: secretOperationGeneration
-            )
+            handleApiKeyCreationSuccess(response, context: context)
         } catch {
-            handleApiKeyCreationFailure(
-                error,
-                ownerId: ownerId,
-                invalidationGeneration: invalidationGeneration,
-                secretOperationGeneration: secretOperationGeneration
-            )
+            await recoverApiKeysAfterCreationFailure(error, sent: sent, context: context, client: client)
         }
     }
 
@@ -85,21 +83,20 @@ public extension SettingsViewModel {
             invalidationGeneration: invalidationGeneration,
             secretOperationGeneration: secretOperationGeneration
         )
+        var sent = false
         do {
             let response = try await sendWithFreshApiKeyProof(
                 client: client,
                 isCurrent: { isCurrentApiKeyOperation(invalidationGeneration, secretOperationGeneration) },
                 endpoint: { proof in
                     context.loadGeneration = settingsLoadGeneration
+                    sent = true
                     return .rotateMyApiKey(id: id, reAuthToken: proof)
-                }
+                },
+                onRefused: { sent = false }
             )
-            guard let response, publishOrHoldApiKeyRotationSecret(
-                response.rawKey,
-                ownerId: context.ownerId,
-                invalidationGeneration: context.invalidationGeneration,
-                secretOperationGeneration: context.secretOperationGeneration
-            ) else { return }
+            guard let response, publishOrHoldApiKeyRotationSecret(response.rawKey, context: context)
+            else { return }
             statusMessage = .message(.nativeApiKeysRotated)
             await refreshApiKeysAfterRotation(
                 response,
@@ -108,7 +105,7 @@ public extension SettingsViewModel {
                 client: client
             )
         } catch {
-            await recoverApiKeysAfterRotationFailure(error, context: context)
+            await recoverApiKeysAfterRotationFailure(error, sent: sent, context: context)
         }
     }
 }

@@ -78,13 +78,10 @@ extension SettingsViewModel {
         apiKeySecretOperationInFlight = true
     }
 
-    func publishOrHoldApiKeyRotationSecret(
-        _ rawKey: String,
-        ownerId: String,
-        invalidationGeneration: Int,
-        secretOperationGeneration: Int
-    ) -> Bool {
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
+    func publishOrHoldApiKeyRotationSecret(_ rawKey: String, context: ApiKeyRotationContext) -> Bool {
+        let ownerId = context.ownerId
+        let secretOperationGeneration = context.secretOperationGeneration
+        guard context.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
               secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return false }
         guard let currentOwnerId = identity?.id else {
             apiKeyRotationOwnerState.pendingSecret = PendingApiKeySecret(
@@ -156,13 +153,10 @@ extension SettingsViewModel {
         statusMessage = .message(.nativeSwiftSettingsApiKeyCreated)
     }
 
-    func handleApiKeyCreationSuccess(
-        _ response: SettingsApiKeyResponse,
-        ownerId: String,
-        invalidationGeneration: Int,
-        secretOperationGeneration: Int
-    ) {
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
+    func handleApiKeyCreationSuccess(_ response: SettingsApiKeyResponse, context: ApiKeyRotationContext) {
+        let ownerId = context.ownerId
+        let secretOperationGeneration = context.secretOperationGeneration
+        guard context.invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
               secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return }
         guard identity?.id == ownerId else {
             if identity == nil, apiKeyRotationOwnerState.lastConfirmedOwnerId == ownerId {
@@ -178,23 +172,5 @@ extension SettingsViewModel {
         )
         state = .loaded
         if activeMainSettingsLoadGeneration == settingsLoadGeneration { state = .loading }
-    }
-
-    func handleApiKeyCreationFailure(
-        _ error: Error,
-        ownerId: String,
-        invalidationGeneration: Int,
-        secretOperationGeneration: Int
-    ) {
-        guard secretOperationGeneration == apiKeyRotationOwnerState.secretOperationGeneration else { return }
-        if let apiError = error as? VouchaError, case .unauthorized = apiError {
-            failCurrentApiKeyCredentialAsUnauthorized(ifGenerationMatches: invalidationGeneration)
-            return
-        }
-        guard invalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration,
-              identity?.id == ownerId else { return }
-        let apiError = (error as? VouchaError) ?? .unexpected(error.localizedDescription)
-        statusMessage = apiError.errorDescription.map(UiVerbatimText.verbatim)
-        state = .error(apiError)
     }
 }

@@ -135,7 +135,7 @@ public sealed partial class HouseholdSection : ObservableObject
         pageInfo.HasNextPage)) return false;
     Members = pagination.Items
         .Where(membership => excludedMembershipIds?.Contains(membership.Id) != true)
-        .Select(membership => HouseholdMemberRow.FromMembership(membership, IsOwned, localization))
+        .Select(ToRow)
         .ToArray();
     MembershipRevision = unchecked(MembershipRevision + 1);
     memberOrder.Clear();
@@ -187,6 +187,7 @@ public sealed partial class HouseholdSection : ObservableObject
   {
     OnPropertyChanged(nameof(LocalizedTitle));
     OnPropertyChanged(nameof(Members));
+    PublishFinancialAccessNotice();
   }
 
 }

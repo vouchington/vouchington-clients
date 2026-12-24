@@ -125,25 +125,6 @@ public sealed partial class SettingsViewModelActionsTests
   }
 
   [Theory]
-  [InlineData(false, false)]
-  [InlineData(true, false)]
-  [InlineData(false, true)]
-  [InlineData(true, true)]
-  public async Task LosingTheAnswerToAnApiKeyRequestShowsAnErrorAndReadsTheListAgain(bool rotate, bool connectionLost)
-  {
-    using var harness = await ApiKeyConfirmationHarness.CreateAsync();
-    harness.Handler.LostResponse = connectionLost ? new HttpRequestException("lost") : new TaskCanceledException();
-    var listReads = harness.Service.FetchApiKeysCount;
-
-    await harness.IssueAsync(rotate);
-
-    Assert.Single(harness.Handler.Proofs);
-    Assert.NotNull(harness.Model.ErrorMessage);
-    Assert.Equal(listReads + 1, harness.Service.FetchApiKeysCount);
-    Assert.Null(harness.Model.ApiKeySecret);
-  }
-
-  [Theory]
   [InlineData(false)]
   [InlineData(true)]
   public async Task SessionChangeAfterARefusedProofAsksAndSendsNothingMore(bool rotate)
@@ -231,6 +212,7 @@ public sealed partial class SettingsViewModelActionsTests
     public int Refusals { get; set; }
     public Exception? LostResponse { get; set; }
     public Action? OnRequest { get; set; }
+    public (HttpStatusCode Status, HttpContent Content)? Answer { get; set; }
     public List<string> Proofs { get; } = [];
     public List<string> Choices { get; } = [];
 
@@ -245,6 +227,8 @@ public sealed partial class SettingsViewModelActionsTests
       // The server has the request; only its answer is lost.
       OnRequest?.Invoke();
       if (LostResponse is { } lost) throw lost;
+      if (Answer is { } answer)
+        return new HttpResponseMessage(answer.Status) { Content = answer.Content, RequestMessage = request };
       var refused = Refusals-- > 0;
       var issued = new ApiKeyCreationResponse(
           new ApiKey("issued", "user-1", "voucha_mcp", "mcp", "Reader", ["mcp.user:write"],

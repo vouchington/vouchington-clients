@@ -33,12 +33,17 @@ public sealed partial class SettingsViewModel
     }
     catch (Exception ex)
     {
+      var unknown = IsApiKeyResultUnknown(ex);
       if (ex is VouchaApiException { StatusCode: System.Net.HttpStatusCode.Unauthorized } &&
           IsCurrentApiKeySecretOperation(secretOperation))
         InvalidateApiKeyOwnerIdentityIfCurrent(ownerInvalidationGeneration);
       else if (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
-               IsCurrentApiKeySecretOperation(secretOperation)) ErrorMessage = ex.Message;
-      if (IsApiKeyResultUnknown(ex))
+               IsCurrentApiKeySecretOperation(secretOperation))
+      {
+        if (unknown) ShowApiKeyResultUnknown();
+        else ErrorMessage = ex.Message;
+      }
+      if (unknown)
         await RefreshApiKeysAfterUnknownResultAsync(ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
     }
     finally
@@ -77,11 +82,13 @@ public sealed partial class SettingsViewModel
     var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
     apiKeyRotationNoticeKey = null;
     OnPropertyChanged(nameof(ApiKeyRotationNotice));
+    var issued = false;
     try
     {
       var response = await IssueApiKeyAsync(
           () => settingsService.RotateApiKeyAsync(apiKey.Id, cancellationToken),
           ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
+      issued = response is not null;
       if (response is null || !PublishOrHoldRotatedApiKeySecret(ownerId, response.RawKey,
               ownerInvalidationGeneration, secretOperation)) return;
       apiKeyRotationNoticeKey = Localization.UiMessageKey.NativeApiKeysRotated;
@@ -143,9 +150,15 @@ public sealed partial class SettingsViewModel
         if (IsCurrentApiKeySecretOperation(secretOperation))
           InvalidateApiKeyOwnerIdentityIfCurrent(ownerInvalidationGeneration);
       }
+      var unknown = IsApiKeyResultUnknown(ex);
       if (IsCurrentApiKeyOwner(ownerId, ownerInvalidationGeneration) &&
-          IsCurrentApiKeySecretOperation(secretOperation)) ErrorMessage = ex.Message;
-      if (IsApiKeyResultUnknown(ex))
+          IsCurrentApiKeySecretOperation(secretOperation))
+      {
+        // Once the key arrived, a later failure does not leave the result in doubt.
+        if (unknown && !issued) ShowApiKeyResultUnknown();
+        else ErrorMessage = ex.Message;
+      }
+      if (unknown)
         await RefreshApiKeysAfterUnknownResultAsync(ownerId, ownerInvalidationGeneration, secretOperation).ConfigureAwait(true);
     }
     finally
