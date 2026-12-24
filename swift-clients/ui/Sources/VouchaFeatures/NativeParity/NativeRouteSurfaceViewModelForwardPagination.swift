@@ -50,7 +50,7 @@ extension NativeRouteSurfaceViewModel {
         guard focusedRssFeedItemId == nil else { return false }
         if topicPostCollection != nil { return true }
         return switch destination {
-        case .feedPosts, .postsBrowse, .storiesBrowse,
+        case .postsBrowse, .storiesBrowse,
              .feedNews, .feedPodcasts, .feedVideos,
              .notifications, .feedReferralLinks, .lists, .referrals,
              .usersBrowse:
@@ -74,7 +74,7 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadForwardPage(client: APIClient, after: String?) async throws -> NativeForwardPage {
         switch destination {
-        case .feedPosts, .postsBrowse, .storiesBrowse, .topicDetail, .sourceDetail:
+        case .postsBrowse, .storiesBrowse, .topicDetail, .sourceDetail:
             try await loadPostPage(client: client, after: after)
         case .feedNews, .feedPodcasts, .feedVideos:
             try await loadRssFeedItemPage(client: client, after: after)

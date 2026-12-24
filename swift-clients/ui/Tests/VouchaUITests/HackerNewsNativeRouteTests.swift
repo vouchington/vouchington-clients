@@ -118,8 +118,6 @@ final class HackerNewsNativeRouteTests: NativeRouteSurfaceViewModelTestCase {
         let generic = try decoder.decode(NativeGenericListResponse.self, from: data)
         let result = try XCTUnwrap(generic.results.first)
         XCTAssertEqual(generic.hydratedEntity(for: result).url, "https://example.test/source")
-        let feed = try NativeRouteSurfaceViewModel(entry: entry(for: .feedPosts), client: nil)
-        XCTAssertFalse(feed.supportsHackerNewsFilter)
     }
 
 }

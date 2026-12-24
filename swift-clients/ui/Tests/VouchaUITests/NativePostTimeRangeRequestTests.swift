@@ -4,22 +4,6 @@ import XCTest
 
 @MainActor
 final class NativePostTimeRangeRequestTests: NativeRouteSurfaceViewModelTestCase {
-    func testFeedUsesExplicitWeekOnEveryPage() async throws {
-        let path = "/api/v1/feeds/posts/any"
-        registerEmptyPage(path: path)
-        let client = try makeClient()
-        let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .feedPosts), client: client)
-
-        _ = try await viewModel.loadPostPage(client: client, after: nil)
-        _ = try await viewModel.loadPostPage(client: client, after: "older==")
-
-        let urls = CannedFeedURLProtocol.capturedURLs.filter { $0.path == path }
-        XCTAssertEqual(urls.count, 2)
-        XCTAssertEqual(urls.map { query("time_range", url: $0) }, ["1w", "1w"])
-        XCTAssertTrue(urls.allSatisfy { query("has_hacker_news_references", url: $0) == nil })
-        XCTAssertEqual(query("after", url: urls.last), "older==")
-    }
-
     func testOrdinaryBrowseSendsExplicitMonthlyDefaultWithCursor() async throws {
         let path = "/api/v1/posts"
         registerEmptyPage(path: path)

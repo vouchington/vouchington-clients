@@ -33,14 +33,11 @@ struct NativePostFeedResponse: Decodable {
     let pageInfo: Page<FixtureReference>.PageInfo?
     let postHackerNewsReferences: [String: HackerNewsReferences]?
     let posts: [String: NativePostSummary]
-    /// Only the accounts that shared a result. Authors are on each post.
-    let users: [String: PublicUser]?
 }
 
 struct NativePostFeedResult: Decodable {
     let id: String
     let entityId: String?
-    let sharedById: String?
 }
 
 struct NativePostSummary: Decodable, Identifiable {
