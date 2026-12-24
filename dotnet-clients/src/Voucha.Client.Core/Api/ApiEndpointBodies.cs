@@ -90,7 +90,9 @@ public sealed record CreatePostBody(
     [property: JsonPropertyName("recaptcha_token")] string? RecaptchaToken = null,
     [property: JsonPropertyName("hp_website")] string? HpWebsite = null,
     [property: JsonPropertyName("hp_phone")] string? HpPhone = null,
-    [property: JsonPropertyName("categories")] IReadOnlyList<PostCategoryInput>? Categories = null);
+    [property: JsonPropertyName("categories")] IReadOnlyList<PostCategoryInput>? Categories = null,
+    [property: JsonPropertyName("follow_up_to_post_id")] string? FollowUpToPostId = null,
+    [property: JsonPropertyName("subject_individual_id")] string? SubjectIndividualId = null);
 
 public sealed record CreatePostImageInput(
     [property: JsonPropertyName("image_id")] string ImageId,

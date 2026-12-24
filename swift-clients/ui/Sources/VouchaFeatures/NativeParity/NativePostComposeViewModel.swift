@@ -18,17 +18,6 @@ public enum NativePostComposeState: Sendable {
     case error(VouchaError)
 }
 
-public struct NativePostComposeReviewTopicRatingDraft: Identifiable, Sendable {
-    public let id = UUID()
-    public var topicId = ""
-    public var rating = 0
-
-    public init(topicId: String = "", rating: Int = 0) {
-        self.topicId = topicId
-        self.rating = rating
-    }
-}
-
 @Observable
 @MainActor
 public final class NativePostComposeViewModel {
@@ -61,6 +50,8 @@ public final class NativePostComposeViewModel {
     let client: APIClient?
     let imageUploadService: ImageUploadService?
     let communityIdOrSlug: String?
+    /// Set for a follow-up: the form stays an experience and every request carries the series link.
+    let followUp: ExperienceFollowUp?
     let isAdministrator: Bool
     let appAttestationService: AppAttestationService?
     let contributionIdentity = ContributionRequestIdentity()
@@ -72,7 +63,8 @@ public final class NativePostComposeViewModel {
         initialPostType: PostType = .discussion,
         isAdministrator: Bool = false,
         imageUploadProtocolClasses: [AnyClass]? = nil,
-        appAttestationService: AppAttestationService? = nil
+        appAttestationService: AppAttestationService? = nil,
+        followUp: ExperienceFollowUp? = nil
     ) {
         self.client = client
         imageUploadService = client.map {
@@ -85,6 +77,11 @@ public final class NativePostComposeViewModel {
             communityIdOrSlug: communityIdOrSlug,
             isAdministrator: isAdministrator
         )
+        self.followUp = followUp
+        if let followUp {
+            postType = .experience
+            experienceTemplateKey = followUp.templateKey
+        }
         self.appAttestationService = appAttestationService ?? AppAttestationService.makeDefault(client: client)
     }
 

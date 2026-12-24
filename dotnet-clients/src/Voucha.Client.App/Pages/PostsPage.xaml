@@ -119,6 +119,7 @@
                                     <Label Text="{Binding VisibleEmbedPreview.Description}" Style="{StaticResource Body}" />
                                 </VerticalStackLayout>
                                 <Label Text="{Binding Subtitle}" Style="{StaticResource Metadata}" />
+                                <controls:ExperienceSeriesLinksView Rows="{Binding SeriesLatest}" />
                                 <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
                                 <Label Text="{Binding AuthorAccountTypeLabel}" Style="{StaticResource Metadata}" />
                                 <HorizontalStackLayout Spacing="10">

@@ -86,11 +86,13 @@ extension NativePostComposeViewModel {
                 postType: postType,
                 title: title,
                 markdown: bodyText,
+                isAnonymous: followUp?.isAnonymous ?? false,
                 categories: postCategoryInputs,
                 images: imageInputs.isEmpty ? nil : imageInputs,
                 experienceTemplateKey: experienceTemplateKey,
                 structuredData: parseStructuredData(),
                 turnstileToken: turnstileToken,
+                followUp: followUp,
                 idempotencyKey: idempotencyKey
             )
         default:
@@ -147,7 +149,7 @@ extension NativePostComposeViewModel {
         turnstileToken = nil
         reviewTopicRatings = [.init()]
         categoryDrafts = []
-        experienceTemplateKey = nil
+        experienceTemplateKey = followUp?.templateKey
         experienceStructuredDataJSON = ""
         resetImageFields()
     }
