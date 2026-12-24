@@ -23,7 +23,7 @@ extension NativeDynamicConfigViewModel {
                     expected: draftState.expected(for: loadedField)
                 )
             )
-            onNamespaceUpdated(response.namespace, nil)
+            onNamespaceUpdated(response.namespace)
             guard isCurrent(namespace, generation) else { return }
             apply(response.namespace, savedField: field.name)
             guard response.changed else {
@@ -35,8 +35,8 @@ extension NativeDynamicConfigViewModel {
         } catch let conflict as DynamicConfigConflictFailure {
             guard isCurrent(namespace, generation) else { return }
             show(conflict, field: field.name, requested: value)
-        } catch let error where DynamicConfigSaveFailure.isSavedWithoutHistory(error) {
-            await reloadApplied(client, namespace.replacingValue(value, of: field.name), field.name, generation)
+        } catch let error where DynamicConfigSaveFailure.isSavedNotApplied(error) {
+            await reloadSaved(client, namespace.replacingValue(value, of: field.name), field.name, value, generation)
         } catch {
             if isCurrent(namespace, generation) {
                 errorMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdateFailed)
@@ -61,26 +61,32 @@ extension NativeDynamicConfigViewModel {
         )
     }
 
-    /// The write was applied: show it, then read the stored values back without sending it again.
-    private func reloadApplied(
+    /// The value is stored but not in effect yet. Reading the namespace makes the server try again, so the
+    /// save is not sent twice. Only the values that read returns are published to the rest of the app.
+    private func reloadSaved(
         _ client: APIClient,
-        _ applied: DynamicConfigNamespace,
+        _ saved: DynamicConfigNamespace,
         _ savedField: String,
+        _ value: DynamicConfigValue,
         _ generation: UUID
     ) async {
-        onNamespaceUpdated(applied, savedField)
-        if isCurrent(applied, generation) {
-            apply(applied, savedField: savedField)
-            errorMessage = .message(.extractedDynamicConfigFieldRowHistoryMissing)
+        if isCurrent(saved, generation) {
+            apply(saved, savedField: savedField)
+            errorMessage = .message(.extractedDynamicConfigFieldRowNotApplied)
         }
         let response: DynamicConfigNamespaceResponse? = try? await client
-            .send(.dynamicConfigNamespace(applied.namespace))
+            .send(.dynamicConfigNamespace(saved.namespace))
         guard let fresh = response?.namespace else { return }
-        onNamespaceUpdated(fresh, nil)
-        guard isCurrent(applied, generation) else { return }
+        onNamespaceUpdated(fresh)
+        guard isCurrent(saved, generation) else { return }
         apply(fresh, savedField: savedField)
-        // The missing entry is the thing to report, so a failed history reload does not replace it.
-        await reloadHistory(client, applied, generation, reportsFailure: false)
+        let inEffect = fresh.config[savedField] == value
+        if inEffect {
+            errorMessage = nil
+            feedbackMessage = .message(.nativeSwiftDynamicConfigFeatureFlagsUpdated)
+        }
+        // While the value is not in effect, that is the thing to report, not a failed history reload.
+        await reloadHistory(client, saved, generation, reportsFailure: inEffect)
     }
 
     private func reloadHistory(

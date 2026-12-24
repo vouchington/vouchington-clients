@@ -41,7 +41,7 @@ internal static partial class ApiFixtureCoverage
         ["native.dynamic-config.update.no-op"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(false)),
         ["native.dynamic-config.update.conflict"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(true)),
         ["native.dynamic-config.update.conflict-related-settings"] = VouchaApiEndpoints.UpdateDynamicConfigField("vote-weight-config", "threshold_30_days_ms", DynamicConfigValues.From(1296000000d), DynamicConfigValues.From(2592000000d)),
-        ["native.dynamic-config.update.saved-without-history"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
+        ["native.dynamic-config.update.saved-not-applied"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
         ["native.dynamic-config.history.default"] = VouchaApiEndpoints.DynamicConfigHistory("feature-flags"),
         ["web.communities.search.default"] = VouchaApiEndpoints.SearchCommunities("test"),
         ["web.communities.show.default"] = VouchaApiEndpoints.ShowCommunity("test-community"),

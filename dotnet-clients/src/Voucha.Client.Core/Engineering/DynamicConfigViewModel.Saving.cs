@@ -29,9 +29,9 @@ public sealed partial class DynamicConfigViewModel
       if (response.Changed) await ReloadHistoryAsync(target, cancellationToken).ConfigureAwait(true);
       return true;
     }
-    catch (VouchaApiException ex) when (DynamicConfigSaveFailures.IsSavedWithoutHistory(ex))
+    catch (VouchaApiException ex) when (DynamicConfigSaveFailures.IsSavedNotApplied(ex))
     {
-      await ReloadAppliedAsync(WithValue(loaded, field.Name, value), field, target, cancellationToken).ConfigureAwait(true);
+      await ReloadSavedAsync(WithValue(loaded, field.Name, value), field, value, target, cancellationToken).ConfigureAwait(true);
       return true;
     }
     catch (Exception ex) when (IsExpected(ex))
@@ -57,33 +57,41 @@ public sealed partial class DynamicConfigViewModel
     finally { IsSaving = false; }
   }
 
-  // The write was applied: show it, then read the stored values back without sending it again.
-  private async Task ReloadAppliedAsync(
-      DynamicConfigNamespace applied,
+  // The value is stored but not in effect yet. Reading the namespace makes the server try again, so the
+  // save is not sent twice. Only the values that read returns are published to the rest of the app.
+  private async Task ReloadSavedAsync(
+      DynamicConfigNamespace saved,
       DynamicConfigFieldViewModel field,
+      DynamicConfigValue value,
       MutationTarget target,
       CancellationToken cancellationToken)
   {
-    await ApplyFeatureFlagsAsync(applied, field.Name).ConfigureAwait(true);
     if (IsCurrent(target))
     {
       field.ClearConflict();
-      ApplyNamespaceAfterSave(applied, field);
-      SetLocalizedError(UiText.Localized(UiMessageKey.ExtractedDynamicConfigFieldRowHistoryMissing));
+      ApplyNamespaceAfterSave(saved, field);
+      SetLocalizedError(UiText.Localized(UiMessageKey.ExtractedDynamicConfigFieldRowNotApplied));
     }
+    bool inEffect;
     try
     {
       var fresh = (await service.FetchNamespaceAsync(target.Namespace, cancellationToken).ConfigureAwait(true)).Namespace;
       await ApplyFeatureFlagsAsync(fresh).ConfigureAwait(true);
       if (!IsCurrent(target)) return;
       ApplyNamespaceAfterSave(fresh, field);
+      inEffect = fresh.Config.TryGetValue(field.Name, out var live) && live == value;
     }
     catch (Exception ex) when (IsExpected(ex))
     {
       return;
     }
-    // The missing entry is the thing to report, so a failed history reload does not replace it.
-    await ReloadHistoryAsync(target, cancellationToken, reportsFailure: false).ConfigureAwait(true);
+    if (inEffect)
+    {
+      ErrorMessage = null;
+      SetLocalizedFeedback(UiText.Localized(UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdated));
+    }
+    // While the value is not in effect, that is the thing to report, not a failed history reload.
+    await ReloadHistoryAsync(target, cancellationToken, reportsFailure: inEffect).ConfigureAwait(true);
   }
 
   private async Task ReloadHistoryAsync(
@@ -105,8 +113,8 @@ public sealed partial class DynamicConfigViewModel
           UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsUpdatedHistoryFailedReason,
           ("error", UiText.ExternalContent(reason))));
 
-  private Task ApplyFeatureFlagsAsync(DynamicConfigNamespace value, string? savedField = null) =>
-      value.Namespace == FeatureFlagsNamespace ? ApplyRemoteFeatureFlagsAsync(value, savedField) : Task.CompletedTask;
+  private Task ApplyFeatureFlagsAsync(DynamicConfigNamespace value) =>
+      value.Namespace == FeatureFlagsNamespace ? ApplyRemoteFeatureFlagsAsync(value) : Task.CompletedTask;
 
   private static DynamicConfigNamespace WithValue(DynamicConfigNamespace source, string name, DynamicConfigValue value) =>
       source with

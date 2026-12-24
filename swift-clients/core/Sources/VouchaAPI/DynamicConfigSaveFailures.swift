@@ -58,9 +58,9 @@ public struct DynamicConfigConflictFailure: Error, Sendable, Equatable {
 }
 
 public enum DynamicConfigSaveFailure {
-    /// The write was applied, so it must not be sent again.
-    public static func isSavedWithoutHistory(_ error: any Error) -> Bool {
+    /// The write was stored but is not in effect yet, so it must not be sent again.
+    public static func isSavedNotApplied(_ error: any Error) -> Bool {
         guard case let VouchaError.api(statusCode, code) = error else { return false }
-        return statusCode == 500 && code == "DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY"
+        return statusCode == 500 && code == "DYNAMIC_CONFIG_SAVED_NOT_APPLIED"
     }
 }

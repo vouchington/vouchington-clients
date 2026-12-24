@@ -126,19 +126,19 @@ final class DynamicConfigDraftStateTests: XCTestCase {
 
     func testOnlyTheExactStatusAndCodeMapToTheNewOutcomes() async throws {
         let conflict = "DYNAMIC_CONFIG_CONFLICT"
-        let saved = "DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY"
+        let saved = "DYNAMIC_CONFIG_SAVED_NOT_APPLIED"
         let refused = try await failure(status: 409, code: conflict)
         XCTAssertEqual(
             refused as? DynamicConfigConflictFailure,
             DynamicConfigConflictFailure(current: [.init(name: "apiAccess", value: .boolean(true))])
         )
         let applied = try await failure(status: 500, code: saved)
-        XCTAssertTrue(DynamicConfigSaveFailure.isSavedWithoutHistory(applied))
+        XCTAssertTrue(DynamicConfigSaveFailure.isSavedNotApplied(applied))
 
         for (status, code) in [(409, "SOMETHING_ELSE"), (500, conflict), (409, saved), (503, saved)] {
             let other = try await failure(status: status, code: code)
             XCTAssertNil(other as? DynamicConfigConflictFailure, "\(status) \(code)")
-            XCTAssertFalse(DynamicConfigSaveFailure.isSavedWithoutHistory(other), "\(status) \(code)")
+            XCTAssertFalse(DynamicConfigSaveFailure.isSavedNotApplied(other), "\(status) \(code)")
         }
     }
 

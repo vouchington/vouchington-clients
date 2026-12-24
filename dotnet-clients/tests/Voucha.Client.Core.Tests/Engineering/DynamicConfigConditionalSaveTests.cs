@@ -13,7 +13,7 @@ namespace Voucha.Client.Core.Tests.Engineering;
 public sealed class DynamicConfigConditionalSaveTests
 {
   private const string UpdateFailed = "Failed to update dynamic config: ";
-  private const string HistoryMissing = "The setting changed, but its history entry is missing.";
+  private const string NotApplied = "The setting was saved but is not in effect yet. Reload this page to apply it.";
 
   [Fact]
   public async Task ConflictKeepsTheDraftAndRetriesOnlyWhenAskedAgainstTheShownValue()
@@ -127,44 +127,46 @@ public sealed class DynamicConfigConditionalSaveTests
   }
 
   [Theory]
-  [InlineData(HttpStatusCode.OK, HttpStatusCode.OK)]
-  [InlineData(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable)]
-  [InlineData(HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)]
-  public async Task SavedWithoutHistoryShowsTheSavedValueAndReloadsWithoutSavingAgain(
-      HttpStatusCode reload, HttpStatusCode historyReload)
+  [InlineData("changed", HttpStatusCode.OK, true, true, false)]
+  [InlineData("changed", HttpStatusCode.ServiceUnavailable, true, false, true)]
+  [InlineData("no-op", HttpStatusCode.OK, false, false, true)]
+  public async Task SavedNotAppliedReadsAgainWithoutSavingAndPublishesOnlyWhatThatReadReturns(
+      string read, HttpStatusCode reload, bool shown, bool published, bool keepsMessage)
   {
     var token = TestContext.Current.CancellationToken;
     using var harness = new Harness();
     var field = await harness.SelectFlagsAsync(enabled: false);
+    await harness.Flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool> { ["fediverse"] = false }, token);
     var requests = harness.Server.Requests.Count;
-    harness.Server.Reply(HttpStatusCode.InternalServerError, Fixture("saved-without-history"));
-    harness.Server.Reply(reload, Fixture("changed"));
-    if (reload == HttpStatusCode.OK) harness.Server.Reply(historyReload, History);
+    harness.Server.Reply(HttpStatusCode.InternalServerError, Fixture("saved-not-applied"));
+    harness.Server.Reply(reload, Fixture(read));
+    // The history read fails, which must not replace the message while the value is not in effect.
+    if (reload == HttpStatusCode.OK) harness.Server.Reply(keepsMessage ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK, History);
 
     await harness.ViewModel.SaveBooleanAsync(field, true, token);
 
     Assert.Single(harness.Server.Patches);
     Assert.Equal(HttpMethod.Get, harness.Server.Requests[requests + 1].Method);
     Assert.Equal("/api/v1/dynamic-config/namespaces/feature-flags", harness.Server.Requests[requests + 1].Path);
-    Assert.True(harness.ViewModel.Fields.Single(item => item.Name == "fediverse").BooleanValue);
-    Assert.True(harness.Flags.EffectiveFlags["fediverse"]);
-    Assert.Equal(HistoryMissing, harness.ViewModel.ErrorMessage);
+    Assert.Equal(shown, harness.ViewModel.Fields.Single(item => item.Name == "fediverse").BooleanValue);
+    Assert.Equal(published, harness.Flags.EffectiveFlags["fediverse"]);
+    Assert.Equal(keepsMessage ? NotApplied : null, harness.ViewModel.ErrorMessage);
   }
 
   [Fact]
-  public async Task SavedWithoutHistoryKeepsNewerValuesOfOtherSharedFlagsWhenTheReloadFails()
+  public async Task SavedNotAppliedKeepsOtherSharedFlagsWhenTheReadFails()
   {
     var token = TestContext.Current.CancellationToken;
     using var harness = new Harness();
     var field = await harness.SelectFlagsAsync(enabled: false);
     await harness.Flags.ApplyAuthoritativeRemoteAsync(
         new Dictionary<string, bool> { ["fediverse"] = false, ["memberships"] = true }, token);
-    harness.Server.Reply(HttpStatusCode.InternalServerError, Fixture("saved-without-history"));
+    harness.Server.Reply(HttpStatusCode.InternalServerError, Fixture("saved-not-applied"));
     harness.Server.Reply(HttpStatusCode.ServiceUnavailable, "{}");
 
     await harness.ViewModel.SaveBooleanAsync(field, true, token);
 
-    Assert.True(harness.Flags.RemoteFlags["fediverse"]);
+    Assert.False(harness.Flags.RemoteFlags["fediverse"]);
     Assert.True(harness.Flags.RemoteFlags["memberships"]);
   }
 

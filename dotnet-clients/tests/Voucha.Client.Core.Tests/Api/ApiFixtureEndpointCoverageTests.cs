@@ -40,7 +40,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["native.dynamic-config.update.changed"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
         ["native.dynamic-config.update.no-op"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(false)),
         ["native.dynamic-config.update.conflict"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(true)),
-        ["native.dynamic-config.update.saved-without-history"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
+        ["native.dynamic-config.update.saved-not-applied"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
         ["native.dynamic-config.history.default"] = VouchaApiEndpoints.DynamicConfigHistory("feature-flags"),
         ["web.topics.search.default"] = VouchaApiEndpoints.SearchTopics("tech"),
         ["web.topics.show.default"] = VouchaApiEndpoints.Topic("test-topic"),
