@@ -15,20 +15,22 @@ extension NativeCommentThreadViewModel {
     }
 
     /// An edit can leave a community post waiting, publish it, or remove it.
-    func rereadAfterEdit(client: APIClient) async {
+    func rereadAfterEdit(client: APIClient, edit: Int) async {
         guard let postId = rootPost?.id else { return }
         let wasUnpublished = communityReviewState != nil
         do {
             let detail: PostEnvelope = try await client.send(.post(idOrSlug: postId))
+            guard edit == editSequence else { return }
             if detail.communityReviewState != nil {
                 showUnpublished(detail)
             } else if wasUnpublished {
-                communityReviewState = nil
-                await reloadCurrentThread()
+                apply(detailResponse: detail)
+                await loadPublishedDiscussion()
             } else {
                 rootPost = detail.post.withRenderedHtml(detail.html)
             }
         } catch VouchaError.notFound {
+            guard edit == editSequence else { return }
             removeRootPost()
         } catch {
             // The edit is saved and already on screen, so a failed read changes nothing.
@@ -40,6 +42,16 @@ extension NativeCommentThreadViewModel {
         communityReviewState = nil
         clearDiscussion()
         threadState = .error(.notFound)
+    }
+
+    /// Loaded as further pages, so a failure keeps the post and offers a retry.
+    private func loadPublishedDiscussion() async {
+        descendantPagination.reset()
+        ancestorPagination.reset()
+        await loadMoreDescendants()
+        if focusedCommentId != nil {
+            await loadMoreAncestors()
+        }
     }
 
     private func clearDiscussion() {

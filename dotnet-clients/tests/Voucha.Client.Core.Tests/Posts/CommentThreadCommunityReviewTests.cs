@@ -81,6 +81,28 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.Equal("comment-1", Assert.Single(viewModel.Comments).Id);
   }
 
+  [Theory]
+  [InlineData(HttpStatusCode.NotFound)]
+  [InlineData(HttpStatusCode.InternalServerError)]
+  public async Task AFailedDiscussionLoadKeepsThePublishedPostAndOffersARetry(HttpStatusCode status)
+  {
+    var (viewModel, _) = Thread(
+        Ok(Detail("pending_approval")), Missing(), Ok(Saved), Ok(Detail(null, "Edited")),
+        new RecordedResponse("{}", status), Ok(Descendants));
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    await viewModel.EditAsync("root-1", "Edited", TestContext.Current.CancellationToken);
+
+    Assert.Equal("Edited", viewModel.RootPost?.Markdown);
+    Assert.Equal(LoadState.Loaded, viewModel.State);
+    Assert.True(viewModel.HasMoreDescendants);
+    Assert.True(viewModel.HasDescendantPaginationError);
+
+    await viewModel.LoadMoreDescendantsAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal("comment-1", Assert.Single(viewModel.Comments).Id);
+  }
+
   [Fact]
   public async Task AnEditThatHoldsAPublishedPostHidesItsDiscussion()
   {

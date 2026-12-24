@@ -76,7 +76,6 @@ final class NativeCommunityReviewTests: XCTestCase {
 
     func testAnEditThatPublishesThePostBringsItsDiscussionBack() async throws {
         queueEdit(reread: (detail(state: nil, markdown: "Edited"), 200, 0))
-        CannedFeedURLProtocol.queuedHandlers[postPath]?.append((detail(state: nil, markdown: "Edited"), 200, 0))
 
         let viewModel = try await loadedUnpublishedViewModel()
         CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
@@ -84,6 +83,22 @@ final class NativeCommunityReviewTests: XCTestCase {
 
         XCTAssertNil(viewModel.communityReviewState)
         XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
+        XCTAssertEqual(viewModel.commentTree.map(\.post.id), ["comment-a"])
+    }
+
+    func testAFailedDiscussionLoadKeepsThePublishedPostAndOffersARetry() async throws {
+        queueEdit(reread: (detail(state: nil, markdown: "Edited"), 200, 0))
+
+        let viewModel = try await loadedUnpublishedViewModel()
+        CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 500)
+        await viewModel.edit(postId: "root-1", markdown: "Edited")
+
+        XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
+        XCTAssertNotNil(viewModel.descendantPagination.lastError)
+
+        CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
+        await viewModel.loadMoreDescendants()
+
         XCTAssertEqual(viewModel.commentTree.map(\.post.id), ["comment-a"])
     }
 

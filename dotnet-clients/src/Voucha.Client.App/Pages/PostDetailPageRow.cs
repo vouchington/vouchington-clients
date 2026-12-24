@@ -41,7 +41,7 @@ public sealed record PostDetailPageRow(
   public bool CanInteractWithVotes => CanCreateVote || CanClearVote;
 
   public bool IsEligibleForFollowerDistribution =>
-      Depth == 0 && FollowerDistributionEligibility.IsPublicTopLevelPost(Post.PostType, Post.ParentId, Post.Privacy, Post.Broadcast);
+      CanSharePermalink && Depth == 0 && FollowerDistributionEligibility.IsPublicTopLevelPost(Post.PostType, Post.ParentId, Post.Privacy, Post.Broadcast);
 
   public string Id => Post.Id;
 

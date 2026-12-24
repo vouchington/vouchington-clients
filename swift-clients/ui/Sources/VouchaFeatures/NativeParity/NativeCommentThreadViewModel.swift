@@ -75,6 +75,8 @@ public final class NativeCommentThreadViewModel {
     var collapseOverrides: [String: Bool] = [:]
     var collapseGeneration = 0
     var sessionIsActive = true
+    /// Advances on every edit and delete, so an older read after an edit is dropped.
+    var editSequence = 0
     let collapseDefaults: UserDefaults
     let client: APIClient?
     var descendantPosts: [Post] = []

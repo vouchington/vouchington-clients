@@ -9,6 +9,7 @@ public sealed partial class TagManagementViewModel
 {
   private async Task LoadEntityContextAsync(TagManagementRouteContext route, CancellationToken cancellationToken)
   {
+    ShowVoting = true;
     switch (route.EntityType)
     {
       case "post":

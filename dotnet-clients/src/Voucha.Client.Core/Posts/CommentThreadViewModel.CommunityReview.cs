@@ -33,12 +33,14 @@ public sealed partial class CommentThreadViewModel
     FocusedComment = null;
   }
 
+  private int editSequence;
+
   // An edit can leave a community post waiting, publish it, or remove it. The saved text is shown first,
   // so a failed second read never looks like a lost edit.
-  private async Task RereadRootAfterEditAsync(Post saved, CancellationToken cancellationToken)
+  private async Task RereadRootAfterEditAsync(Post saved, int generation, int edit, CancellationToken cancellationToken)
   {
-    if (rootPostResponse is not { } before) return;
-    var generation = loadGeneration;
+    bool Superseded() => generation != loadGeneration || edit != editSequence;
+    if (Superseded() || rootPostResponse is not { } before) return;
     var wasUnpublished = IsRootUnpublished;
     rootPostResponse = before with
     {
@@ -54,23 +56,18 @@ public sealed partial class CommentThreadViewModel
     try
     {
       var root = await postsService.FetchPostAsync(saved.Id, cancellationToken).ConfigureAwait(true);
-      if (generation != loadGeneration) return;
+      if (Superseded()) return;
       if (root.CommunityReviewState is not null)
       {
         ShowUnpublished(root);
         return;
       }
       rootPostResponse = root;
-      if (!wasUnpublished) return;
-      var descendants = await postsService.FetchPostDescendantsPageAsync(saved.Id, null, 100, cancellationToken).ConfigureAwait(true);
-      if (generation != loadGeneration) return;
-      ReplaceDescendantsEnvelope(descendants);
-      ApplyServerCollapse(CommentBookmarks);
-      RebuildComments();
+      if (wasUnpublished) await LoadPublishedDiscussionAsync(cancellationToken).ConfigureAwait(true);
     }
     catch (VouchaApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
     {
-      if (generation != loadGeneration) return;
+      if (Superseded()) return;
       rootPostResponse = null;
       ClearDiscussion();
       State = LoadState.Error;
@@ -81,5 +78,15 @@ public sealed partial class CommentThreadViewModel
     {
       // The edit is saved and already on screen, so a failed read changes nothing.
     }
+  }
+
+  // Loaded as further pages, so a failure keeps the post and offers a retry.
+  private async Task LoadPublishedDiscussionAsync(CancellationToken cancellationToken)
+  {
+    descendantPages.RestoreContinuation(null, hasMore: true);
+    await LoadMoreDescendantsAsync(cancellationToken).ConfigureAwait(true);
+    if (FocusedCommentId is null) return;
+    ancestorPages.RestoreContinuation(null, hasMore: true);
+    await LoadMoreAncestorsAsync(cancellationToken).ConfigureAwait(true);
   }
 }

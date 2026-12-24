@@ -41,6 +41,8 @@ public extension NativeCommentThreadViewModel {
     func edit(postId: String, markdown: String) async {
         guard let client else { return }
         var saved = false
+        editSequence += 1
+        let edit = editSequence
         await mutate(operation: {
             let response: CommentThreadPostMutationResponse = try await client.send(.updatePost(
                 postId: postId,
@@ -51,7 +53,7 @@ public extension NativeCommentThreadViewModel {
             apply(mutationPost: post)
         })
         if saved, postId == rootPost?.id, rootPost?.communityId != nil {
-            await rereadAfterEdit(client: client)
+            await rereadAfterEdit(client: client, edit: edit)
         }
     }
 
@@ -59,6 +61,7 @@ public extension NativeCommentThreadViewModel {
         guard let client else { return }
         // Deleting an unpublished post leaves nothing to reload: the server no longer returns it.
         let removesUnpublishedRoot = postId == rootPost?.id && communityReviewState != nil
+        editSequence += 1
         await mutate(reload: !removesUnpublishedRoot, operation: {
             let _: EmptyResponse = try await client.send(.deletePost(postId: postId))
             if removesUnpublishedRoot {

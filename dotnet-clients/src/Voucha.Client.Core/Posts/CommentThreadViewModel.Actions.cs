@@ -107,10 +107,12 @@ public sealed partial class CommentThreadViewModel
   public async Task EditAsync(string postId, string markdown, CancellationToken cancellationToken = default)
   {
     var posts = mutationPostsService ?? throw new InvalidOperationException("Editing requires a post mutation service.");
+    var generation = loadGeneration;
+    var edit = ++editSequence;
     var updated = await posts.UpdatePostAsync(postId, new UpdatePostBody(Markdown: markdown), cancellationToken).ConfigureAwait(true);
-    if (RootPost is { CommunityId: not null } root && root.Id == postId)
+    if (generation == loadGeneration && RootPost is { CommunityId: not null } root && root.Id == postId)
     {
-      await RereadRootAfterEditAsync(updated.Post, cancellationToken).ConfigureAwait(true);
+      await RereadRootAfterEditAsync(updated.Post, generation, edit, cancellationToken).ConfigureAwait(true);
       return;
     }
     await ReloadAsync(cancellationToken).ConfigureAwait(true);
