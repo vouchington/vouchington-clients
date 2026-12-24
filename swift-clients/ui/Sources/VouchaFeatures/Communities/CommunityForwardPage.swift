@@ -3,8 +3,9 @@ import VouchaModels
 struct CommunityForwardRow: Identifiable {
     let id: String
     let row: NativeRouteDestinationRow
-    /// A held post's recent action that still takes a label.
-    var awaitsHoldLabel = false
+    /// The state of a recent action whose feedback is a label only, such as a held or approved post.
+    var labelOnlyState: CommunityAutomodActionCurrentState?
+    var isLabelled = false
 }
 
 struct CommunityForwardPage {

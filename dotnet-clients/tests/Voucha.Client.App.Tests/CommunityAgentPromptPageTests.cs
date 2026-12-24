@@ -137,7 +137,7 @@ public sealed class CommunityAgentPromptPageTests
     var text = Find<Editor>(page, "community-agent-prompt-text-editor");
     Assert.Equal(loaded, text.Text);
     var action = Find<CommunityRuleActionView>(page, "community-agent-prompt-action");
-    Assert.Single(action.Children.OfType<Picker>()).SelectedIndex = 2;
+    Assert.Single(action.Children.OfType<Picker>()).SelectedIndex = 3;
 
     Find<Button>(page, "community-agent-prompt-update").SendClicked();
     await WaitAsync(() => proxy.Updates.Count == 1 && !model.IsLoading);

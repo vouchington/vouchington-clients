@@ -14,11 +14,13 @@ public struct CommunityAutomodActionSetting: RawRepresentable, Codable, Hashable
     }
 
     public static let recordOnly = Self(rawValue: "record_only")
+    /// Approves a post that waits for approval. It has no effect on a published post.
+    public static let approve = Self(rawValue: "approve")
     public static let hold = Self(rawValue: "hold")
     public static let unpublish = Self(rawValue: "unpublish")
 
     /// The actions a person can choose. Nothing else is ever sent back to the server.
-    public static let selectable: [Self] = [.recordOnly, .hold, .unpublish]
+    public static let selectable: [Self] = [.recordOnly, .approve, .hold, .unpublish]
 
     public var isSelectable: Bool {
         Self.selectable.contains(self)
