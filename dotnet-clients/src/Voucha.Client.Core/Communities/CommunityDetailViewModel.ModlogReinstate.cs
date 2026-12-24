@@ -30,14 +30,8 @@ public sealed partial class CommunityDetailViewModel
       return false;
     }
 
-    var revision = Volatile.Read(ref communityListRevision);
     var community = communityIdOrSlug;
-    var viewer = sessionStore?.Current.Identity?.Id;
-    bool IsCurrent() =>
-        revision == Volatile.Read(ref communityListRevision) &&
-        string.Equals(community, communityIdOrSlug, StringComparison.Ordinal) &&
-        string.Equals(viewer, sessionStore?.Current.Identity?.Id, StringComparison.Ordinal) &&
-        SelectedSection == CommunityDetailSurfaceSection.Modlog;
+    var isCurrent = CaptureModlogContext();
 
     ModlogReinstate = new(SendingRowId: rowId);
     try
@@ -47,17 +41,17 @@ public sealed partial class CommunityDetailViewModel
           sourceKey,
           new CommunityAutomodFeedbackRequest("false_positive", "reinstate"),
           cancellationToken).ConfigureAwait(true);
-      if (!IsCurrent()) return false;
+      if (!isCurrent()) return false;
       // The label is saved either way, but the post can stay removed.
       ModlogReinstate = new(rowId, rowId, UiText.Localized(response.AppliedAction
           ? UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f
           : UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631));
-      await RefreshModlogRowsAsync(community, IsCurrent, cancellationToken).ConfigureAwait(true);
+      await RefreshModlogRowsAsync(community, isCurrent, cancellationToken).ConfigureAwait(true);
       return response.AppliedAction;
     }
-    catch (Exception ex) when (IsReinstateFailure(ex))
+    catch (Exception ex) when (IsModlogRequestFailure(ex))
     {
-      if (IsCurrent())
+      if (isCurrent())
       {
         ModlogReinstate = new(rowId, rowId, UiText.Localized(
             UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5));
@@ -71,7 +65,23 @@ public sealed partial class CommunityDetailViewModel
     }
   }
 
-  private static bool IsReinstateFailure(Exception ex) =>
+  /// <summary>
+  /// Captured before a history request. False once a newer load, another community, another account or another section
+  /// has replaced what the request was for.
+  /// </summary>
+  private Func<bool> CaptureModlogContext()
+  {
+    var revision = Volatile.Read(ref communityListRevision);
+    var community = communityIdOrSlug;
+    var viewer = sessionStore?.Current.Identity?.Id;
+    return () =>
+        revision == Volatile.Read(ref communityListRevision) &&
+        string.Equals(community, communityIdOrSlug, StringComparison.Ordinal) &&
+        string.Equals(viewer, sessionStore?.Current.Identity?.Id, StringComparison.Ordinal) &&
+        SelectedSection == CommunityDetailSurfaceSection.Modlog;
+  }
+
+  private static bool IsModlogRequestFailure(Exception ex) =>
       ex is HttpRequestException or JsonException or NotSupportedException or OperationCanceledException;
 
   /// <summary>
@@ -100,7 +110,7 @@ public sealed partial class CommunityDetailViewModel
       }
       while (hasMore && Moderation is [.., var last] && !rows.Any(row => row.Id == last.Id));
     }
-    catch (Exception ex) when (IsReinstateFailure(ex))
+    catch (Exception ex) when (IsModlogRequestFailure(ex))
     {
       return;
     }

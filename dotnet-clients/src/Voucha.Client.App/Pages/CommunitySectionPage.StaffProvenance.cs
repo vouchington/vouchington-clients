@@ -18,9 +18,10 @@ public abstract partial class CommunitySectionPage
     Render();
     if (!string.IsNullOrWhiteSpace(Slug))
     {
+      // Recorded before the load, so a change while it runs still reads as a change.
       lastLoadedViewerId = ViewerId;
-      await LoadAsync(Slug).ConfigureAwait(true);
       lastLoadedAsStaff = IsStaffViewer();
+      await LoadAsync(Slug).ConfigureAwait(true);
     }
   }
 
@@ -29,10 +30,9 @@ public abstract partial class CommunitySectionPage
     Render();
     var viewerChanged = section == CommunityDetailSurfaceSection.Modlog && lastLoadedViewerId != ViewerId;
     if ((lastLoadedAsStaff == IsStaffViewer() && !viewerChanged) || string.IsNullOrWhiteSpace(Slug)) return;
-    var requestedAsStaff = IsStaffViewer();
     lastLoadedViewerId = ViewerId;
+    lastLoadedAsStaff = IsStaffViewer();
     await LoadAsync(Slug).ConfigureAwait(true);
-    lastLoadedAsStaff = requestedAsStaff;
   }
 
   private string? ViewerId => sessionStore.Current.Identity?.Id;

@@ -4,6 +4,7 @@ using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -210,6 +211,73 @@ public sealed class CommunityModlogPostTests
     Assert.Null(model.ModlogReinstate.SendingRowId);
   }
 
+  [Theory]
+  [InlineData("/modlog", false)]
+  [InlineData("/modlog", true)]
+  [InlineData("/communities/community-1", false)]
+  [InlineData("/communities/community-1", true)]
+  public async Task AnEarlierAccountsLateLoadLeavesTheNewerHistory(string heldPath, bool fails)
+  {
+    var earlier = new RecordedResponse(
+        fails ? "{}" : Page([new("earlier")], "earlier-cursor"),
+        fails ? System.Net.HttpStatusCode.InternalServerError : System.Net.HttpStatusCode.OK);
+    var newer = new RecordedResponse(Page([new("newer")], "newer-cursor"));
+    // A held community read never goes on to the lists or the history.
+    var holdsDetail = heldPath != "/modlog";
+    RecordedResponse[] responses = holdsDetail
+        ? [fails ? earlier : Bootstrap()[0], .. Bootstrap(), newer, new(Page([]))]
+        : [.. Bootstrap(), earlier, .. Bootstrap(), newer, new(Page([]))];
+    var gate = new TaskCompletionSource();
+    var session = new AccountStore();
+    var (model, handler) = Model(session, gate.Task, request =>
+        request.RequestUri!.AbsolutePath.EndsWith(heldPath, StringComparison.Ordinal), responses);
+
+    var first = model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    session.Current = SessionSnapshot.Anonymous;
+    await model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    var sent = handler.Requests.Count;
+    gate.SetResult();
+    await first;
+
+    Assert.Equal(sent, handler.Requests.Count);
+    Assert.Equal("newer", Assert.Single(model.Moderation).Id);
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.Null(model.ErrorMessage);
+    await model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+    Assert.Contains("newer-cursor", handler.Requests[^1].PathAndQuery, StringComparison.Ordinal);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ALateAnswerForAnotherAccountAddsNothing(bool nextPage)
+  {
+    var gate = new TaskCompletionSource();
+    var session = new AccountStore();
+    RecordedResponse[] responses = nextPage
+        ? [.. Bootstrap(), new(Page([new("row")], "cursor-1")), new(Page([new("earlier")]))]
+        : [.. Bootstrap(), new(Page([new("earlier")], "cursor-1"))];
+    var (model, _) = Model(session, gate.Task, request => nextPage
+        ? request.RequestUri!.Query.Contains("cursor-1", StringComparison.Ordinal)
+        : request.RequestUri!.AbsolutePath.EndsWith("/modlog", StringComparison.Ordinal), responses);
+    var load = model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    if (nextPage)
+    {
+      await load;
+      load = model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+    }
+
+    session.Current = SessionSnapshot.Anonymous;
+    gate.SetResult();
+    await load;
+
+    Assert.DoesNotContain(model.Moderation, row => row.Id == "earlier");
+    Assert.Equal(nextPage, model.HasMoreCommunityList);
+  }
+
   [Fact]
   public async Task ReinstateClearsAFailedLoadMoreError()
   {
@@ -258,7 +326,7 @@ public sealed class CommunityModlogPostTests
       AccountStore session, Task feedbackGate, string page, RecordedResponse[] responses)
   {
     var handler = new RecordingHandler([.. Bootstrap(), new(page), .. responses]);
-    var http = new HttpClient(new HeldPostHandler(handler, feedbackGate))
+    var http = new HttpClient(new HeldRequestHandler(handler, feedbackGate, request => request.Method == HttpMethod.Post))
     {
       BaseAddress = new Uri("https://api.test"),
     };
@@ -266,6 +334,17 @@ public sealed class CommunityModlogPostTests
     await model.LoadSurfaceAsync(
         "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
     return (model, handler);
+  }
+
+  private static (CommunityDetailViewModel Model, RecordingHandler Handler) Model(
+      AccountStore session, Task gate, Func<HttpRequestMessage, bool> holds, RecordedResponse[] responses)
+  {
+    var handler = new RecordingHandler(responses);
+    var http = new HttpClient(new HeldRequestHandler(handler, gate, holds))
+    {
+      BaseAddress = new Uri("https://api.test"),
+    };
+    return (new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session), handler);
   }
 
   private sealed record Entry(string Id, string Action = "remove", string Post = "{}", string? Rule = null);
@@ -312,13 +391,19 @@ public sealed class CommunityModlogPostTests
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
 
-  private sealed class HeldPostHandler(HttpMessageHandler inner, Task gate) : DelegatingHandler(inner)
+  /// <summary>Holds the answer to the first matching request until the gate opens.</summary>
+  private sealed class HeldRequestHandler(HttpMessageHandler inner, Task gate, Func<HttpRequestMessage, bool> holds)
+      : DelegatingHandler(inner)
   {
+    private bool held;
+
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
+      var hold = !held && holds(request);
+      held |= hold;
       var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-      if (request.Method == HttpMethod.Post) await gate.ConfigureAwait(false);
+      if (hold) await gate.ConfigureAwait(false);
       return response;
     }
   }

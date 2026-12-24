@@ -105,9 +105,18 @@ public sealed partial class CommunityDetailViewModel
     {
       case CommunityDetailSurfaceSection.Modlog:
         {
-          var response = await service.FetchModlogAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
-          SetCommunityContinuation(response.PageInfo.EndCursor);
-          Moderation = ModlogRows(response).ToArray();
+          var isCurrent = CaptureModlogContext();
+          try
+          {
+            var response = await service.FetchModlogAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+            if (!isCurrent()) return true;
+            SetCommunityContinuation(response.PageInfo.EndCursor);
+            Moderation = ModlogRows(response).ToArray();
+          }
+          // A replaced request's failure belongs to nobody on screen.
+          catch (Exception ex) when (!isCurrent() && (IsModlogRequestFailure(ex) || ex is InvalidOperationException))
+          {
+          }
           return true;
         }
       case CommunityDetailSurfaceSection.ModerationAnalytics:
