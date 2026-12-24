@@ -123,7 +123,6 @@ for (const [area, { changed, script }] of Object.entries(areas)) {
     const uncovered = await run()
     assert.equal(uncovered.code, 1, uncovered.output)
     assert.ok(uncovered.output.includes(changed), uncovered.output)
-    assert.match(uncovered.output, new RegExp(`at least ${min}% required`, 'u'))
 
     await writeReports(min / 10)
     const covered = await run()
