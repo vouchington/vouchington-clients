@@ -79,6 +79,7 @@ public struct PostsListView: View {
                 sharerLine(postId: post.id)
                 PostCard(
                     post: post,
+                    authorName: AccountNamePresentation.cardAuthor(of: post),
                     imageConfig: AppConfig(
                         baseURL: viewModel.client.baseURL,
                         imageBaseURL: viewModel.client.imageBaseURL
