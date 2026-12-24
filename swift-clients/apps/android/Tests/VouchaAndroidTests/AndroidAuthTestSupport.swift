@@ -132,19 +132,26 @@ final class AndroidAuthURLProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
+/// Each `AndroidSessionCookieStorage` writes on its own queue, so a second storage built on the
+/// same secrets can read while the first one is still writing.
 final class MemorySecrets: AndroidEndpointSecretStoring {
-    var values: [String: String] = [:]
+    private let lock = NSLock()
+    private var storedValues: [String: String] = [:]
+
+    var values: [String: String] {
+        lock.withLock { storedValues }
+    }
 
     func string(forKey key: String) throws -> String? {
-        values[key]
+        lock.withLock { storedValues[key] }
     }
 
     func set(_ value: String, forKey key: String) throws {
-        values[key] = value
+        lock.withLock { storedValues[key] = value }
     }
 
     func removeValue(forKey key: String) throws {
-        values.removeValue(forKey: key)
+        lock.withLock { _ = storedValues.removeValue(forKey: key) }
     }
 }
 
