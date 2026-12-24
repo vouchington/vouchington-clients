@@ -528,15 +528,9 @@ jobs:
           [[ -n "$java_home" && -x "$java_home/bin/java" ]]
           echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
           echo "$java_home/bin" >> "$GITHUB_PATH"
-          echo "ANDROID_HOME=$RUNNER_TEMP/android-sdk" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$RUNNER_TEMP/android-sdk" >> "$GITHUB_ENV"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: >-
-            platform-tools
-            platforms;android-36
-            build-tools;36.0.0
+      - name: Verify preinstalled Android SDK
+        uses: ./.github/actions/verify-android-sdk
+        timeout-minutes: 1
       - name: Install the pinned Android host Swift compiler
         run: mise install swift@6.3.3
       - name: Create isolated Skip compiler home
