@@ -44,9 +44,19 @@ if (reports.length === 0) {
     execFileSync(
       'no-mistakes',
       [
-        ...['check', '--root', '.', '--config', config],
-        ...['--only', 'coverage-patch', '--timeout', '300', '--lock-timeout', '300'],
-        ...['--format', process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'human'],
+        'check',
+        '--root',
+        '.',
+        '--config',
+        config,
+        '--only',
+        'coverage-patch',
+        '--timeout',
+        '300',
+        '--lock-timeout',
+        '300',
+        '--format',
+        process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'human',
       ],
       { stdio: 'inherit' },
     )
