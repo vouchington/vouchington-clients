@@ -244,7 +244,6 @@ public sealed class PostsListViewModelBoundedWindowTests
   [InlineData("posts", "topics", null)]
   [InlineData("discussions", "topics", null)]
   [InlineData("reviews", "review_topic", "review")]
-  [InlineData("experiences", "experience_topic", "experience")]
   public async Task TopicScopeSurvivesRangeResetAndOpaqueCursorPagination(string section, string filter, string? type)
   {
     var service = new ScriptedPostsService(
@@ -261,7 +260,7 @@ public sealed class PostsListViewModelBoundedWindowTests
     Assert.All(service.BrowseRequests, request =>
     {
       Assert.Equal(type, request.PostTypes);
-      Assert.Equal(section == "experiences" ? "new" : "following_new", request.Sort);
+      Assert.Equal("following_new", request.Sort);
       var endpoint = VouchaApiEndpoints.AllPosts(request);
       Assert.Equal("canonical-topic", endpoint.Query[filter]);
       Assert.False(endpoint.Query.ContainsKey("experience_template_key"));
@@ -309,8 +308,8 @@ public sealed class PostsListViewModelBoundedWindowTests
     var service = new ScriptedPostsService(Page(["year"], "old"), Page(["month"], "month-cursor"),
         Page(["more"], null), Page(["ordinary"], null), Page(["feed"], null));
     using var model = new PostsListViewModel(service, hackerNewsReferences: VisibleHackerNewsGate());
-    var scope = new TopicPostsRoute("travel", "experiences").RequestForTopic("canonical-topic");
-    await model.LoadBrowseAsync("experience", hasHackerNewsReferences: true,
+    var scope = new TopicPostsRoute("travel", "reviews").RequestForTopic("canonical-topic");
+    await model.LoadBrowseAsync("review", hasHackerNewsReferences: true,
         cancellationToken: TestContext.Current.CancellationToken, scope: scope);
     await model.SelectBrowseTimeRangeAsync("1m", TestContext.Current.CancellationToken);
     await model.LoadMoreAsync(TestContext.Current.CancellationToken);
@@ -318,13 +317,13 @@ public sealed class PostsListViewModelBoundedWindowTests
     Assert.All(service.BrowseRequests, request =>
     {
       Assert.True(request.HasHackerNewsReferences);
-      Assert.Equal("canonical-topic", request.ExperienceTopic);
-      Assert.Equal("experience", request.PostTypes);
+      Assert.Equal("canonical-topic", request.ReviewTopic);
+      Assert.Equal("review", request.PostTypes);
       Assert.Equal("new", request.Sort);
     });
     Assert.Equal(new[] { "1y", "1m", "1m" }, service.BrowseRequests.Select(request => request.TimeRange));
     Assert.Equal(new string?[] { null, null, "month-cursor" }, service.BrowseRequests.Select(request => request.After));
-    await model.LoadBrowseAsync("experience", model.TimeRange.RequestValue,
+    await model.LoadBrowseAsync("review", model.TimeRange.RequestValue,
         cancellationToken: TestContext.Current.CancellationToken, scope: scope);
     Assert.Null(service.BrowseRequests.Last().HasHackerNewsReferences);
     Assert.Equal("1m", service.BrowseRequests.Last().TimeRange);

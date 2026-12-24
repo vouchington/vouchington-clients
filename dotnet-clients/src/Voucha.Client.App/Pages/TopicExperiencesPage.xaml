@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Voucha.Client.App.Pages.TopicExperiencesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:app="clr-namespace:Voucha.Client.App"
+    xmlns:controls="clr-namespace:Voucha.Client.App.Controls"
+    xmlns:topics="clr-namespace:Voucha.Client.Core.Topics;assembly=Voucha.Client.Core"
+    x:DataType="topics:TopicExperiencesViewModel"
+    Title="{DynamicResource extracted.intents.productPosts.dataPoints_1da65e3a}">
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <DataTemplate x:Key="ExperienceRow" x:DataType="topics:TopicExperienceRow">
+                <VerticalStackLayout Spacing="2">
+                    <HorizontalStackLayout Spacing="8">
+                        <BoxView Color="{Binding Color}" WidthRequest="8" HeightRequest="8" CornerRadius="4" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                        <Button Text="{Binding Title}" FlowDirection="{Binding TitleFlowDirection}" CommandParameter="{Binding TargetPath}" Clicked="OnExperienceClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
+                    </HorizontalStackLayout>
+                    <Label AutomationId="topic-experience-outcome" Text="{Binding Outcome}" Style="{StaticResource Body}" />
+                    <Label AutomationId="topic-experience-date" Text="{Binding Date}" Style="{StaticResource Metadata}" />
+                </VerticalStackLayout>
+            </DataTemplate>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+            <VerticalStackLayout AutomationId="topic-experience-summary" IsVisible="{Binding HasSummary}" Spacing="6">
+                <Label Text="{DynamicResource shared.topicExperiences.summary}" Style="{StaticResource Headline}" SemanticProperties.HeadingLevel="Level2" />
+                <FlexLayout BindableLayout.ItemsSource="{Binding Counts}" Wrap="Wrap">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="topics:TopicExperienceCount">
+                            <HorizontalStackLayout Spacing="6" Margin="0,0,16,4">
+                                <BoxView Color="{Binding Color}" WidthRequest="8" HeightRequest="8" CornerRadius="4" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                                <Label Text="{Binding Label}" Style="{StaticResource Body}" />
+                                <Label Text="{Binding Count}" Style="{StaticResource Body}" FontAttributes="Bold" />
+                            </HorizontalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+            <Label Text="{app:UiLocalizedValue Path=SummaryErrorMessage, Format=message:native.dotnet.profile.collectionError}" IsVisible="{Binding HasSummaryError}" TextColor="#991B1B" Style="{StaticResource Metadata}" />
+            <Button AutomationId="topic-experience-summary-retry" Text="{DynamicResource native.common.retry}" IsVisible="{Binding HasSummaryError}" Clicked="OnRetrySummaryClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
+
+            <controls:PostTimeRangePicker x:Name="TimeRangePicker" Selection="{Binding TimeRange}" RangeSelected="OnTimeRangeSelected" />
+            <ActivityIndicator IsRunning="{Binding IsLoadingFirstPage}" IsVisible="{Binding IsLoadingFirstPage}" />
+            <Label AutomationId="topic-experiences-empty" Text="{DynamicResource shared.topicExperiences.empty}" IsVisible="{Binding ShowsEmptyState}" Style="{StaticResource Body}" />
+
+            <VerticalStackLayout AutomationId="topic-experience-timeline" IsVisible="{Binding HasRows}" Spacing="8">
+                <Label Text="{DynamicResource shared.topicExperiences.timeline}" Style="{StaticResource Headline}" SemanticProperties.HeadingLevel="Level2" />
+                <ScrollView IsVisible="{Binding HasDots}" MaximumHeightRequest="224">
+                    <AbsoluteLayout x:Name="TimelinePlot" AutomationId="topic-experience-plot" HeightRequest="{Binding TimelineHeight}" />
+                </ScrollView>
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasDots}">
+                    <Label AutomationId="topic-experience-earliest" Text="{Binding EarliestDate}" Style="{StaticResource Metadata}" />
+                    <Label AutomationId="topic-experience-latest" Grid.Column="1" Text="{Binding LatestDate}" Style="{StaticResource Metadata}" />
+                </Grid>
+                <VerticalStackLayout AutomationId="topic-experience-undated" IsVisible="{Binding HasUndated}" Spacing="4">
+                    <Label Text="{DynamicResource shared.topicExperiences.noDate}" Style="{StaticResource Metadata}" SemanticProperties.HeadingLevel="Level3" />
+                    <FlexLayout BindableLayout.ItemsSource="{Binding Undated}" Wrap="Wrap">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="topics:TopicExperienceRow">
+                                <Button Text="{Binding Title}" TextColor="{Binding Color}" BackgroundColor="Transparent" FlowDirection="{Binding TitleFlowDirection}" SemanticProperties.Description="{Binding Name}" CommandParameter="{Binding TargetPath}" Clicked="OnExperienceClicked" MinimumHeightRequest="44" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+                <FlexLayout AutomationId="topic-experience-legend" BindableLayout.ItemsSource="{Binding Legend}" Wrap="Wrap">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="topics:TopicExperienceLegendEntry">
+                            <HorizontalStackLayout Spacing="6" Margin="0,0,16,4">
+                                <BoxView Color="{Binding Color}" WidthRequest="8" HeightRequest="8" CornerRadius="4" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                                <Label Text="{Binding Label}" Style="{StaticResource Metadata}" />
+                            </HorizontalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout AutomationId="topic-experience-rows" BindableLayout.ItemsSource="{Binding Rows}" BindableLayout.ItemTemplate="{StaticResource ExperienceRow}" Spacing="12" />
+            <Label Text="{app:UiLocalizedValue Path=ErrorMessage, Format=message:native.dotnet.profile.collectionError}" IsVisible="{Binding HasError}" TextColor="#991B1B" Style="{StaticResource Metadata}" />
+            <controls:HybridPaginationControl
+                HasMore="{Binding CanContinue}"
+                IsLoading="{Binding IsLoading}"
+                HasError="{Binding HasError}"
+                LoadNextPageRequested="OnLoadMoreClicked"
+                PaginationId="topic-experiences" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

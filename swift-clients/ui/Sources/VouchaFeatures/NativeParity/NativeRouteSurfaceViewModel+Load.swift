@@ -11,7 +11,7 @@ public extension NativeRouteSurfaceViewModel {
         case .loading, .loaded:
             return
         }
-        guard destination.supportsRemoteNativeSurface else { return }
+        guard destination.supportsRemoteNativeSurface, topicExperiencesTopic == nil else { return }
 
         prepareForLoad(preservingProfileHeader: destination == .userProfile && userProfile.header != nil)
         let moderationTransparencyLoadRevision: Int?

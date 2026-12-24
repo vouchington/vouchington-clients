@@ -40,6 +40,10 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Equal(posts, labels["topic-posts-count"].Text);
     Assert.Equal(reviews, labels["topic-reviews-count"].Text);
     Assert.Equal(data, labels["topic-experiences-count"].Text);
+    // With no count the label stays; a capped count offers the section, as the web's tab does.
+    var open = VisualTreeElements.Descendants<Button>(page).Single(button => button.AutomationId == "topic-experiences-open");
+    Assert.Equal(!discussions, open.IsVisible);
+    Assert.Equal(discussions, labels["topic-experiences-count"].IsVisible);
     locale.ApplySavedLocale("es");
     Assert.NotEqual(posts, labels["topic-posts-count"].Text);
     Assert.Equal(model.PostsCountLabel, labels["topic-posts-count"].Text);
