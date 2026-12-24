@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "vouchington/vouchington",
-  "commit": "7b8327b85d920ba2e5c68ecfc40559f9806c6344",
+  "commit": "377ca35cde487aabcae821ab355de1e9665584e0",
   "paths": [
     "api-fixtures/v1",
     "api-contracts/v1",

@@ -40,7 +40,7 @@ final class ModerationSummaryPrivacyContractTests: XCTestCase {
             ModerationAppealListResponse.self,
             from: ApiFixtureLoader.data("native.moderation.appeals.default")
         ).appeals.first)
-        XCTAssertEqual(summary.appellant.username, "appealing-reviewer")
+        XCTAssertEqual(summary.appellant?.username, "appealing-reviewer")
         XCTAssertTrue(summary.hasAiDraft)
         XCTAssertFalse(summary.hasDraft)
         guard case let .postRemoval(target) = summary.targetContext else {
@@ -53,7 +53,7 @@ final class ModerationSummaryPrivacyContractTests: XCTestCase {
         ).appeal
         XCTAssertEqual(summary.id, detail.id)
         XCTAssertNotNil(detail.appealReason)
-        XCTAssertEqual(detail.staffContext?.appellant.username, "appealing-reviewer")
+        XCTAssertEqual(detail.staffContext?.appellant?.username, "appealing-reviewer")
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(summary)) as? [String: Any])

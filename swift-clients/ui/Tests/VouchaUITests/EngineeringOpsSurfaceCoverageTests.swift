@@ -393,7 +393,7 @@ final class EngineeringOpsSurfaceCoverageTests: NativeRouteSurfaceViewModelTestC
         let dialog = try flushConfirmationDialog(pendingConcern: box, viewModel: viewModel)
 
         XCTAssertEqual(try dialog.title().string(), "Flush Sessions?")
-        try dialog.find(button: "Force Logout Everyone").tap()
+        try dialog.find(button: "Flush Sessions").tap()
         try await Task.sleep(nanoseconds: 50_000_000)
 
         XCTAssertNil(box.value)
@@ -452,7 +452,7 @@ final class EngineeringOpsSurfaceCoverageTests: NativeRouteSurfaceViewModelTestC
 
             XCTAssertEqual(try dialog.title().string(), expectedTitle)
             XCTAssertEqual(try dialog.message().text().string(), expectedMessage)
-            let confirmTitle = concern == .sessions ? "Force Logout Everyone" : "Flush"
+            let confirmTitle = concern == .sessions ? "Flush Sessions" : "Flush"
             XCTAssertEqual(try dialog.find(button: confirmTitle).role(), .destructive)
         }
     }

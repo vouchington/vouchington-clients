@@ -66,7 +66,7 @@ final class ModerationSummaryReconciliationTests: XCTestCase {
         XCTAssertTrue(updated.hasDraft)
         XCTAssertTrue(updated.hasAiDraft)
         XCTAssertNil(updated.publicResponse)
-        XCTAssertEqual(updated.appellant.username, summary.appellant.username)
+        XCTAssertEqual(updated.appellant?.username, summary.appellant?.username)
         XCTAssertEqual(updated.postId, summary.postId)
         XCTAssertEqual(updated.targetContext != nil, summary.targetContext != nil)
         object["sent_at"] = "2026-07-01T12:00:00Z"

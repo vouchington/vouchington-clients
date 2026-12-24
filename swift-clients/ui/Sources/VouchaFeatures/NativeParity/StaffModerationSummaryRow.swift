@@ -6,7 +6,7 @@ import VouchaModels
 struct StaffModerationSummaryRow: View {
     @Environment(\.locale)
     private var locale
-    private let actor: ReviewDisputeActorSummary
+    private let actor: ReviewDisputeActorSummary?
     private let status: UiMessageKey
     private let reason: UiVerbatimText?
     private let context: String?
@@ -99,8 +99,12 @@ struct StaffModerationSummaryRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The server sends no appellant for an appeal about an anonymous post.
     private var actorLabel: String {
-        [actor.verifiedDisplayName, actor.username].compactMap { $0?.trimmedOrNil }.first
+        guard let actor else {
+            return UiMessages.string(.nativeSwiftModerationReportsReviewQueueAnonymous, locale: locale)
+        }
+        return [actor.verifiedDisplayName, actor.username].compactMap { $0?.trimmedOrNil }.first
             ?? UiMessages.string(.nativeSwiftDynamicConfigFeatureFlagsDeletedUser, locale: locale)
     }
 

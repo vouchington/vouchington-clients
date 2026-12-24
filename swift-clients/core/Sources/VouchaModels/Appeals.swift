@@ -115,10 +115,6 @@ public struct ModerationAppeal: Codable, Identifiable, Sendable {
     public let staffContext: ModerationAppealStaffContext?
 }
 
-public struct ModerationAppealEnvelope: Codable, Sendable {
-    public let appeal: ModerationAppeal
-}
-
 public struct ModerationAppealListResponse: Codable, Sendable {
     public let appeals: [ModerationAppealSummary]
     public let pageInfo: Page<ModerationAppealSummary>.PageInfo

@@ -112,6 +112,8 @@ public struct ModerationAppealOriginalDecisionContext: Codable, Sendable {
 }
 
 public struct ModerationAppealStaffContext: Codable, Sendable {
-    public let appellant: ModerationActorSummary
+    /// Null when the appeal is about an anonymous post.
+    @RequiredNullable
+    public var appellant: ModerationActorSummary?
     public let originalDecision: ModerationAppealOriginalDecisionContext
 }

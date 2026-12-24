@@ -269,7 +269,7 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
         {
           "results": [{ "id": "result-1", "entity_id": "post-1", "post_type": "\(
               postType
-          )", "delivery_type": null, "shared_by_user_id": null }],
+          )", "delivery_type": null, "shared_by_id": null }],
           "posts": {
             "post-1": {
               "id": "post-1",
@@ -296,7 +296,7 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
     private func rssFeedItems() -> Data {
         Data("""
         {
-          "results": [{ "id": "item-1", "entity_id": "item-1", "delivery_type": null, "shared_by_user_id": null, "published_at": "2026-01-01T00:00:00Z" }],
+          "results": [{ "id": "item-1", "entity_id": "item-1", "delivery_type": null, "shared_by_id": null, "published_at": "2026-01-01T00:00:00Z" }],
           "rss_feed_items": {
             "item-1": {
               "id": "item-1",

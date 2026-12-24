@@ -14,6 +14,8 @@ internal sealed class ModerationAppealRunIdentityConverter : ModerationRunIdenti
 
   protected override bool AllowsNullRequestedRun => true;
 
+  protected override IReadOnlyList<string> RequiredStaffFields => ["appellant_user_id"];
+
   protected override ModerationAppeal MarkStaff(ModerationAppeal value) => value with { IsStaffDetail = true };
 
   protected override bool IsStaff(ModerationAppeal value) => value.IsStaffDetail;

@@ -34,7 +34,7 @@ internal static partial class ModerationAppealCardPresentation
   {
     var target = Target(appeal);
     var appellant = appeal.StaffContext is { } staff
-        ? UiText.UserContent(ActorLabel(staff.Appellant))
+        ? UiText.UserContent(AppellantLabel(staff.Appellant))
         : appeal.AppellantUserId is { } appellantId
             ? UiText.ProtocolValue(appellantId)
             : UiText.Localized(UiMessageKey.NativeSwiftModerationAppealsUnknown);
@@ -53,7 +53,7 @@ internal static partial class ModerationAppealCardPresentation
           lines,
           UiMessageKey.NativeSwiftModerationAppealsAppellantId,
           "id",
-          ActorLabel(staffContext.Appellant));
+          AppellantLabel(staffContext.Appellant));
       AddValue(
           lines,
           UiMessageKey.NativeSwiftModerationAppealsOriginalDecisionReason,
