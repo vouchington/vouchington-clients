@@ -1,6 +1,7 @@
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Topics;
 
 namespace Voucha.Client.App;
@@ -11,6 +12,7 @@ public sealed partial class AppShell
   {
     var page = serviceProvider.GetRequiredService<PostsPage>();
     if (PostBrowseRoute.FromMatch(match) is { } scope) page.ConfigureBrowseScope(scope);
+    else if (IsPostFeedRoute(match)) page.ConfigureFeed(PostFeed.FromPath(match?.Path));
     return page;
   }
 
@@ -18,18 +20,21 @@ public sealed partial class AppShell
   private async Task<bool> TryStorePostsRouteMatchAsync(NativeRouteMatch? match)
   {
     var scope = PostBrowseRoute.FromMatch(match);
-    var isFeed = match?.Path.StartsWith("/feed", StringComparison.Ordinal) == true;
+    var isFeed = IsPostFeedRoute(match);
     if (scope is null && !isFeed) return true;
     foreach (var page in EnumerateShellContentPages("posts"))
     {
       if (page is PostsPage postsPage)
       {
-        await (scope is null ? postsPage.ApplyFeedModeAsync() : postsPage.ApplyBrowseScopeAsync(scope)).ConfigureAwait(true);
+        await (scope is null ? postsPage.ApplyFeedModeAsync(PostFeed.FromPath(match?.Path)) : postsPage.ApplyBrowseScopeAsync(scope)).ConfigureAwait(true);
         return false;
       }
     }
     return true;
   }
+
+  private static bool IsPostFeedRoute(NativeRouteMatch? match) =>
+      match?.Path.StartsWith("/feed", StringComparison.Ordinal) == true;
 
   private async Task OpenTopicPostsAsync(TopicPostsRoute route)
   {
