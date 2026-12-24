@@ -38,12 +38,13 @@ public struct NativePostBrowseQuery: Sendable {
     let experienceTemplateKey: String?
     let experienceResult: String?
     let experienceCreditScoreRange: String?
+    let limit: Int
 
     public init(
         sort: String, timeRange: String, topic: NativePostTopicFilter?,
         hasHackerNewsReferences: Bool, postTypes: String?,
         experienceTemplateKey: String? = nil, experienceResult: String? = nil,
-        experienceCreditScoreRange: String? = nil
+        experienceCreditScoreRange: String? = nil, limit: Int = 10
     ) {
         self.sort = sort
         self.timeRange = timeRange
@@ -53,11 +54,12 @@ public struct NativePostBrowseQuery: Sendable {
         self.experienceTemplateKey = experienceTemplateKey
         self.experienceResult = experienceResult
         self.experienceCreditScoreRange = experienceCreditScoreRange
+        self.limit = limit
     }
 
     func queryItems(after: String?) -> [URLQueryItem] {
         var items: [URLQueryItem] = [
-            .init(name: "limit", value: "10"), .init(name: "sort", value: sort),
+            .init(name: "limit", value: "\(limit)"), .init(name: "sort", value: sort),
             .init(name: "time_range", value: timeRange)
         ]
         if let topic { items.append(topic.queryItem) }

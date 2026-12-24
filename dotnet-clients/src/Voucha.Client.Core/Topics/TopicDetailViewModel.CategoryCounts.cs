@@ -13,6 +13,15 @@ public sealed partial class TopicDetailViewModel
   public string ReviewsCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsReviews84cb7871, TopicMetricKeys.Reviews);
   public string ExperiencesCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsDataPoints1da65e3a, TopicMetricKeys.Experiences);
 
+  /// <summary>As on the web, the Experiences section is offered once there is, or may be, one to read.</summary>
+  public bool HasExperiences =>
+      topicMetrics?.Count?.GetValueOrDefault(TopicMetricKeys.Experiences) > 0 ||
+      topicMetrics?.ViewerCount?.GetValueOrDefault(TopicMetricKeys.Experiences) > 0 ||
+      topicMetrics?.CountCapped?.GetValueOrDefault(TopicMetricKeys.Experiences) == true ||
+      topicMetrics?.ViewerCountCapped?.GetValueOrDefault(TopicMetricKeys.Experiences) == true;
+
+  public bool HasNoExperiences => !HasExperiences;
+
   private string CategoryCount(UiMessageKey label, params string[] categories)
   {
     var publicCount = categories.Sum(category => topicMetrics?.Count?.GetValueOrDefault(category) ?? 0);
@@ -29,5 +38,7 @@ public sealed partial class TopicDetailViewModel
     OnPropertyChanged(nameof(PostsCountLabel));
     OnPropertyChanged(nameof(ReviewsCountLabel));
     OnPropertyChanged(nameof(ExperiencesCountLabel));
+    OnPropertyChanged(nameof(HasExperiences));
+    OnPropertyChanged(nameof(HasNoExperiences));
   }
 }

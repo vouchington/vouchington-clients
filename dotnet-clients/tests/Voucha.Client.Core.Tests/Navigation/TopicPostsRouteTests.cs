@@ -12,12 +12,10 @@ public sealed class TopicPostsRouteTests
   [InlineData("/topic/travel/posts", "topics", null)]
   [InlineData("/topic/travel/discussions", "topics", null)]
   [InlineData("/topic/travel/reviews", "review_topic", "review")]
-  [InlineData("/card/travel/experiences", "experience_topic", "experience")]
   [InlineData("/source/travel/reviews", "review_topic", "review")]
   [InlineData("/instance/travel/posts", "topics", null)]
   [InlineData("/bank-account/travel/posts", "topics", null)]
   [InlineData("/referral-program/travel/reviews", "review_topic", "review")]
-  [InlineData("/rewards-program/travel/experiences", "experience_topic", "experience")]
   [InlineData("/rewards-program-status/travel/posts", "topics", null)]
   public async Task RegisteredTopicPostRoutesResolveCanonicalIdAndSerializeExactProducerScope(
       string path, string filter, string? postType)
@@ -35,6 +33,16 @@ public sealed class TopicPostsRouteTests
     Assert.Equal("1m", request.Query["time_range"]);
     Assert.False(request.Query.ContainsKey("experience_template_key"));
     Assert.Single(request.Query.Keys, key => key is "topics" or "review_topic" or "experience_topic");
+  }
+
+  [Theory]
+  [InlineData("/card/travel/experiences")]
+  [InlineData("/source/travel/experiences")]
+  [InlineData("/rewards-program/travel/experiences")]
+  public void ExperiencesRoutesNameTheirTopicForTheirOwnPage(string path)
+  {
+    var resolution = NativeDeepLinkResolver.Resolve(path, new NavigationViewer(true, []));
+    Assert.Equal(new TopicPostsRoute("travel", "experiences"), TopicPostsRoute.FromResolution(resolution));
   }
 
   [Theory]
@@ -57,8 +65,6 @@ public sealed class TopicPostsRouteTests
   [InlineData("discussions", false, "new")]
   [InlineData("reviews", true, "following_new")]
   [InlineData("reviews", false, "new")]
-  [InlineData("experiences", true, "new")]
-  [InlineData("experiences", false, "new")]
   public async Task TopicSectionSortMatchesWebForTheCurrentViewer(string section, bool authenticated, string sort)
   {
     var route = new TopicPostsRoute("travel", section);

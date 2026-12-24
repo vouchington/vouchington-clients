@@ -20,7 +20,8 @@
             <Label Text="{Binding LocalizedTopicType}" Style="{StaticResource Eyebrow}" />
             <Label AutomationId="topic-posts-count" Text="{Binding PostsCountLabel}" />
             <Label AutomationId="topic-reviews-count" Text="{Binding ReviewsCountLabel}" />
-            <Label AutomationId="topic-experiences-count" Text="{Binding ExperiencesCountLabel}" />
+            <Label AutomationId="topic-experiences-count" Text="{Binding ExperiencesCountLabel}" IsVisible="{Binding HasNoExperiences}" />
+            <Button AutomationId="topic-experiences-open" Text="{Binding ExperiencesCountLabel}" IsVisible="{Binding HasExperiences}" Clicked="OnShowExperiencesClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
             <controls:NativeHtmlContentView Html="{Binding Topic.Html}" Fallback="{Binding Topic.Markdown}" />
             <HorizontalStackLayout Spacing="10">
                 <Button Text="{DynamicResource extracted.votes.semanticVote.vote}" Clicked="OnChooseVoteClicked" MinimumHeightRequest="44" />
