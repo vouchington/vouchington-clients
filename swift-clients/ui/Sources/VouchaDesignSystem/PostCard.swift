@@ -8,6 +8,8 @@ public struct PostCard: View {
     @Environment(\.locale)
     var nativeUiLocale
     public let post: Post
+    /// The name to show for the author. The card drops it for an anonymous or deleted post.
+    public let authorName: UiVerbatimText?
     public let imageConfig: AppConfig
     public let variant: CardVariant
     public let myVote: ElectionVoteChoice?
@@ -25,6 +27,7 @@ public struct PostCard: View {
 
     public init(
         post: Post,
+        authorName: UiVerbatimText? = nil,
         imageConfig: AppConfig = .shared,
         variant: CardVariant = .compact,
         myVote: ElectionVoteChoice? = nil,
@@ -41,6 +44,7 @@ public struct PostCard: View {
         onViewAppeals: (() -> Void)? = nil
     ) {
         self.post = post
+        self.authorName = authorName
         self.imageConfig = imageConfig
         self.variant = variant
         self.myVote = myVote
@@ -70,8 +74,7 @@ public struct PostCard: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(alignment: .top, spacing: Spacing.sm) {
                 postTypeBadge
-                AccountTypeBadge(accountType: post.isAnonymous || post.deletedAt != nil ? nil : post.createdBy?
-                    .accountType)
+                authorIdentity
                 Spacer(minLength: 0)
             }
             if let title = authoredTitle {
@@ -96,8 +99,7 @@ public struct PostCard: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 postTypeBadge
-                AccountTypeBadge(accountType: post.isAnonymous || post.deletedAt != nil ? nil : post.createdBy?
-                    .accountType)
+                authorIdentity
                 Spacer()
             }
             if let title = authoredTitle {

@@ -128,13 +128,15 @@ final class ModerationAppealsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
 
         XCTAssertNoThrow(try inspection.find(text: "Drafted"))
         XCTAssertNoThrow(try inspection.find(text: "Edited"))
-        XCTAssertNoThrow(try inspection.find(text: "by editor-1"))
         XCTAssertNoThrow(try inspection.find(text: "Approved"))
-        XCTAssertNoThrow(try inspection.find(text: "by approver-1"))
         XCTAssertNoThrow(try inspection.find(text: "Sent"))
         XCTAssertNoThrow(try inspection.find(text: "Resolved"))
-        XCTAssertNoThrow(try inspection.find(text: "by resolver-1"))
         XCTAssertNoThrow(try inspection.find(text: "Resolution: Reduce"))
+        let actorLines = try inspection.findAll(ViewType.Text.self).map { try $0.string() }
+            .filter { line in
+                line.hasPrefix("by ") || ["editor-1", "approver-1", "resolver-1"].contains { line.contains($0) }
+            }
+        XCTAssertEqual(actorLines, [])
         XCTAssertNoThrow(try inspection.find(text: "Internal AI response"))
         XCTAssertNoThrow(try inspection.find(text: "Internal AI context"))
         XCTAssertNoThrow(try inspection.find(text: "Internal notes"))

@@ -76,16 +76,16 @@ extension ReviewDisputeCard {
             lifecycleRow(.nativeSwiftReviewDisputesDrafted, date: date)
         }
         if let date = dispute.editedAt {
-            lifecycleRow(.nativeSwiftReviewDisputesEdited, date: date, actorId: dispute.editedById)
+            lifecycleRow(.nativeSwiftReviewDisputesEdited, date: date)
         }
         if let date = dispute.approvedAt {
-            lifecycleRow(.nativeSwiftReviewDisputesApproved, date: date, actorId: dispute.approvedById)
+            lifecycleRow(.nativeSwiftReviewDisputesApproved, date: date)
         }
         if let date = dispute.sentAt {
             lifecycleRow(.nativeSwiftReviewDisputesDelivered, date: date)
         }
         if let date = dispute.resolvedAt {
-            lifecycleRow(.nativeSwiftReviewDisputesResolved, date: date, actorId: dispute.resolvedById)
+            lifecycleRow(.nativeSwiftReviewDisputesResolved, date: date)
         }
         if let action = dispute.resolutionAction {
             Text(UiMessages.string(
@@ -119,18 +119,10 @@ extension ReviewDisputeCard {
         )
     }
 
-    private func lifecycleRow(_ key: UiMessageKey, date: Date, actorId: String? = nil) -> some View {
+    private func lifecycleRow(_ key: UiMessageKey, date: Date) -> some View {
         HStack(spacing: Spacing.xs) {
             Text(localized(key)).font(Typography.subheadline)
             Text(localizedDate(date)).font(Typography.caption).foregroundStyle(Colors.secondaryLabel)
-            if actorId != nil {
-                Text(localized(
-                    .nativeSwiftReviewDisputesByActor,
-                    parameters: ["actor": localized(.nativeSwiftRouteSurfaceNotAvailable)]
-                ))
-                .font(Typography.caption.monospaced())
-                .foregroundStyle(Colors.secondaryLabel)
-            }
         }
     }
 

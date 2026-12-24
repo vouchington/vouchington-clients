@@ -65,7 +65,6 @@ public sealed class ModerationAppealsPageSourceTests
     Assert.Contains("UpdatedAt", card, StringComparison.Ordinal);
     Assert.Contains("IsOverdue", card, StringComparison.Ordinal);
     Assert.Contains("ResolvedAt", card, StringComparison.Ordinal);
-    Assert.Contains("ResolvedById", card, StringComparison.Ordinal);
     Assert.Contains("ResolutionAction", card, StringComparison.Ordinal);
     Assert.Contains("UiCopy.FormatDateTime", card, StringComparison.Ordinal);
   }
