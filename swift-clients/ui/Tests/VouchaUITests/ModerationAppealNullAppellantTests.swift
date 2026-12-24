@@ -62,21 +62,24 @@ final class ModerationAppealNullAppellantTests: NativeRouteSurfaceViewModelTestC
         XCTAssertThrowsError(try row.find(text: "Deleted user"))
 
         let staffContext = #"{"appellant":null,"original_decision":{"actor":null,"internal_reason":null}}"#
-        let appeal = try JSONDecoder.vouchaFixtureDecoder.decode(
-            ModerationAppeal.self,
-            from: Data(Support.appeal(appellantUserId: nil).replacingOccurrences(
-                of: #""is_overdue":true"#,
-                with: #""is_overdue":true,"staff_context":\#(staffContext)"#
-            ).utf8)
-        )
         let viewModel = ModerationAppealsViewModel(
             client: nil, isSignedIn: true, isAdministrator: true, isSiteModerator: false
         )
-        let card = try ModerationAppealCard(viewModel: viewModel, appeal: appeal).inspect()
-        XCTAssertNoThrow(try card.find(text: "Appellant Anonymous"))
-        let appellantLines = try card.findAll(ViewType.Text.self).map { try $0.string() }
-            .filter { $0.hasPrefix("Appellant") }
-        XCTAssertEqual(appellantLines, ["Appellant Anonymous"])
+        // An id beside a missing appellant is still never shown.
+        for appellantUserId in [nil, "user-1"] {
+            let appeal = try JSONDecoder.vouchaFixtureDecoder.decode(
+                ModerationAppeal.self,
+                from: Data(Support.appeal(appellantUserId: appellantUserId).replacingOccurrences(
+                    of: #""is_overdue":true"#,
+                    with: #""is_overdue":true,"staff_context":\#(staffContext)"#
+                ).utf8)
+            )
+            let card = try ModerationAppealCard(viewModel: viewModel, appeal: appeal).inspect()
+            XCTAssertNoThrow(try card.find(text: "Appellant Anonymous"))
+            let appellantLines = try card.findAll(ViewType.Text.self).map { try $0.string() }
+                .filter { $0.hasPrefix("Appellant") }
+            XCTAssertEqual(appellantLines, ["Appellant Anonymous"])
+        }
     }
 
     private func reply(

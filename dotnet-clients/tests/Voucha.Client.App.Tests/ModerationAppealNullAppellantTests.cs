@@ -34,12 +34,14 @@ public sealed class ModerationAppealNullAppellantTests
     Assert.DoesNotContain(row.Children.OfType<Label>(), label => label.Text == "Deleted user");
   }
 
-  [Fact]
-  public void DetailNamesAMissingAppellantAnonymous()
+  [Theory]
+  [InlineData(null)]
+  [InlineData("user-1")]
+  public void DetailNamesAMissingAppellantAnonymousAndShowsNoId(string? appellantUserId)
   {
     using var scope = UiCopy.PushLocalization(UiLocalization.English);
     var appeal = new ModerationAppeal(
-        "appeal-1", "case-1", null, "warning-1", null, null, null, null,
+        "appeal-1", "case-1", appellantUserId, "warning-1", null, null, null, null,
         "Please reconsider", ModerationAppealStatus.Pending, null, null, null, null,
         null, null, null, null, null, null, null, null, null, null, null, null, null,
         Instant, Instant, false, null, null,
@@ -50,5 +52,6 @@ public sealed class ModerationAppealNullAppellantTests
     Assert.Contains("Appellant Anonymous | ", rendered);
     Assert.Contains($"{Environment.NewLine}Appellant Anonymous{Environment.NewLine}", rendered);
     Assert.DoesNotContain("Unknown", rendered, StringComparison.Ordinal);
+    Assert.DoesNotContain("user-1", rendered, StringComparison.Ordinal);
   }
 }

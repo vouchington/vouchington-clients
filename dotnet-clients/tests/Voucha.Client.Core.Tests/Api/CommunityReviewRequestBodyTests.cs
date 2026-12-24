@@ -16,25 +16,30 @@ public sealed class CommunityReviewRequestBodyTests
   }
 
   [Fact]
-  public async Task RejectingAPostSendsTheTypedReasonAsReasonAndPrivateNote()
+  public async Task PlatformStaffRejectingSendTheTypedTextOnlyAsThePrivateNote()
   {
-    var body = await SendAsync((service, token) =>
-        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Reject("spam"), token));
+    var body = await RejectAsync(CommunityPostRejection.StaffNote("spam"));
 
-    Assert.Equal(
-        """{"status":"rejected","reason_code":"staff_rejected","reason":"spam","private_note":"spam"}""",
-        body);
+    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","private_note":"spam"}""", body);
+  }
+
+  [Fact]
+  public async Task ACommunityModeratorRejectingSendsTheTypedTextOnlyAsTheReason()
+  {
+    var body = await RejectAsync(CommunityPostRejection.ModeratorReason("spam"));
+
+    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","reason":"spam"}""", body);
   }
 
   [Theory]
   [InlineData(null)]
   [InlineData("   ")]
-  public async Task RejectingAPostWithoutATypedReasonSendsNoText(string? reason)
+  public async Task RejectingAPostWithoutATypedTextSendsNoText(string? text)
   {
-    var body = await SendAsync((service, token) =>
-        service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Reject(reason), token));
+    var expected = """{"status":"rejected","reason_code":"staff_rejected"}""";
 
-    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected"}""", body);
+    Assert.Equal(expected, await RejectAsync(CommunityPostRejection.StaffNote(text)));
+    Assert.Equal(expected, await RejectAsync(CommunityPostRejection.ModeratorReason(text)));
   }
 
   [Fact]
@@ -49,6 +54,10 @@ public sealed class CommunityReviewRequestBodyTests
 
     Assert.Equal("""{"status":"rejected","reason":"spam"}""", body);
   }
+
+  private static Task<string?> RejectAsync(CommunityPostRejection rejection) =>
+      SendAsync((service, token) =>
+          service.ReviewPostAsync("community-1", "post-1", ReviewCommunityPostRequest.Reject(rejection), token));
 
   private static async Task<string?> SendAsync(Func<ApiCommunitiesService, CancellationToken, Task> send)
   {

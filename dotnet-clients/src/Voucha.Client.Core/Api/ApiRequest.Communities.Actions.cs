@@ -12,10 +12,35 @@ public sealed record UpdateCommunityPostReviewRequest(
     [property: JsonPropertyName("reason")] string? Reason = null);
 
 /// <summary>
-/// A community post review. The server requires <c>reason_code</c> from platform staff, and keeps their
-/// <c>private_note</c> instead of <c>reason</c>. It ignores both new fields from a community moderator
-/// who is not staff, so every review sends them. An approval also sends the <c>review_version</c> that
-/// came with the post the moderator read.
+/// The text of a rejection, named for the box it was typed in. It carries a reason or a private note,
+/// never both. Blank text is neither.
+/// </summary>
+public sealed record CommunityPostRejection
+{
+  private CommunityPostRejection(string? reason, string? privateNote)
+  {
+    Reason = reason;
+    PrivateNote = privateNote;
+  }
+
+  public string? Reason { get; }
+
+  public string? PrivateNote { get; }
+
+  /// <summary>A community moderator's reason, which the author sees.</summary>
+  public static CommunityPostRejection ModeratorReason(string? text) => new(Typed(text), null);
+
+  /// <summary>Platform staff's note, which the author does not see.</summary>
+  public static CommunityPostRejection StaffNote(string? text) => new(null, Typed(text));
+
+  private static string? Typed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+}
+
+/// <summary>
+/// A community post review. The server requires <c>reason_code</c> from platform staff and reads their
+/// <c>private_note</c>. It reads <c>reason</c> from a community moderator who is not staff, and ignores
+/// their <c>reason_code</c>, so every review sends one. An approval also sends the
+/// <c>review_version</c> that came with the post the moderator read.
 /// </summary>
 public sealed record ReviewCommunityPostRequest(
     [property: JsonPropertyName("status")] string Status,
@@ -27,10 +52,10 @@ public sealed record ReviewCommunityPostRequest(
   public static ReviewCommunityPostRequest Approve(string reviewVersion) =>
       new("approved", "staff_approved", ReviewVersion: reviewVersion);
 
-  public static ReviewCommunityPostRequest Reject(string? reason)
+  public static ReviewCommunityPostRequest Reject(CommunityPostRejection rejection)
   {
-    var text = string.IsNullOrWhiteSpace(reason) ? null : reason;
-    return new("rejected", "staff_rejected", text, text);
+    ArgumentNullException.ThrowIfNull(rejection);
+    return new("rejected", "staff_rejected", rejection.Reason, rejection.PrivateNote);
   }
 }
 

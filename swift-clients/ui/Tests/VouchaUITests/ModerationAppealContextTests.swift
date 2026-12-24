@@ -41,6 +41,7 @@ final class ModerationAppealContextTests: XCTestCase {
             for value in staffValues + expectedTargetValues {
                 XCTAssertNoThrow(try inspection.find(text: value))
             }
+            XCTAssertThrowsError(try inspection.find(text: "Appellant user-1"))
         }
     }
 
