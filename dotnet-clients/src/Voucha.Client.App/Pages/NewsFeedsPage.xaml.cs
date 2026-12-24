@@ -24,16 +24,15 @@ public partial class NewsFeedsPage : ContentPage
     this.sessionStore = sessionStore;
     this.serviceProvider = serviceProvider;
     this.emailRecovery = emailRecovery;
+    AttachFeedPicker();
     BindingContext = new NewsFeedsPageBinding(viewModel, sessionStore);
   }
-
-  public Task SelectScopeAsync(NewsFeedScope scope) => viewModel.SelectScopeAsync(scope);
 
   protected override async void OnAppearing()
   {
     base.OnAppearing();
     if (BindingContext is NewsFeedsPageBinding binding) binding.AttachSessionChanged();
-    await viewModel.LoadAsync();
+    await LoadCurrentAsync();
   }
 
   protected override void OnDisappearing()

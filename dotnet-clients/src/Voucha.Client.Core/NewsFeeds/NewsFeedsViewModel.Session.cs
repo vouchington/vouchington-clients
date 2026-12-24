@@ -13,22 +13,7 @@ public sealed partial class NewsFeedsViewModel
 
     if (!isAuthenticated)
     {
-      SelectedScope = SelectedScope switch
-      {
-        NewsFeedScope.YourFeed => NewsFeedScope.AllNews,
-        NewsFeedScope.AllNews => NewsFeedScope.AllNews,
-        NewsFeedScope.YourSources => NewsFeedScope.AllSources,
-        NewsFeedScope.AllSources => NewsFeedScope.AllSources,
-        NewsFeedScope.YourPodcasts => NewsFeedScope.AllPodcasts,
-        NewsFeedScope.AllPodcasts => NewsFeedScope.AllPodcasts,
-        NewsFeedScope.YourPodcastSources => NewsFeedScope.AllPodcastSources,
-        NewsFeedScope.AllPodcastSources => NewsFeedScope.AllPodcastSources,
-        NewsFeedScope.YourVideos => NewsFeedScope.AllVideos,
-        NewsFeedScope.AllVideos => NewsFeedScope.AllVideos,
-        NewsFeedScope.YourVideoSources => NewsFeedScope.AllVideoSources,
-        NewsFeedScope.AllVideoSources => NewsFeedScope.AllVideoSources,
-        _ => SelectedScope,
-      };
+      SelectedScope = SelectedScope.GetSignedOutScope();
     }
 
     await LoadAsync(cancellationToken).ConfigureAwait(true);

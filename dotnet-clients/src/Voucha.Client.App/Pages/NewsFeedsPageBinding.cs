@@ -171,6 +171,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
     OnPropertyChanged(nameof(Items));
     try
     {
+      viewModel.UseViewer(sessionStore.Current.Identity?.Id);
       await viewModel.ReloadAfterSessionChangedAsync(sessionStore.Current.IsAuthenticated).ConfigureAwait(true);
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
