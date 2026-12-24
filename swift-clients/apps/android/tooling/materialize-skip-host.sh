@@ -12,8 +12,7 @@ source "$SCRIPT_DIR/../../../tooling/cached-archive.sh"
 # Match the full Android materializer's Skip pin. A regression checks all four
 # values so host-only changes do not invalidate unrelated native archive keys.
 SKIP_VERSION="1.9.26"
-SKIP_MACOS_ZIP_URL="https://source.skip.tools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
-SKIP_MACOS_GITHUB_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
+SKIP_MACOS_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
 SKIP_MACOS_ZIP_SHA256="c83efa4ce60979f2fe4bf5e339c694081c0da5839d6b951fb73fc4132dfebfec"
 
 if [[ -z "${VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR:-}" ]]; then
@@ -27,8 +26,6 @@ SKIP_MACOS_ZIP_PATH="$DOWNLOAD_DIR/skip-macos-${SKIP_VERSION}.zip"
 ensure_cached_archive \
   "$SKIP_MACOS_ZIP_URL" "$SKIP_MACOS_ZIP_PATH" sha256 "$SKIP_MACOS_ZIP_SHA256" \
   "Using cached Skip macOS binary zip at $SKIP_MACOS_ZIP_PATH"
-for url in "$SKIP_MACOS_ZIP_URL" "$SKIP_MACOS_GITHUB_ZIP_URL"; do
-  seed_swiftpm_binary_artifact \
-    "$SKIP_MACOS_ZIP_PATH" "$RUNNER_SWIFTPM_CACHE" "$url" sha256 "$SKIP_MACOS_ZIP_SHA256"
-  require_swiftpm_binary_artifact "$RUNNER_SWIFTPM_CACHE" "$url"
-done
+seed_swiftpm_binary_artifact \
+  "$SKIP_MACOS_ZIP_PATH" "$RUNNER_SWIFTPM_CACHE" "$SKIP_MACOS_ZIP_URL" sha256 "$SKIP_MACOS_ZIP_SHA256"
+require_swiftpm_binary_artifact "$RUNNER_SWIFTPM_CACHE" "$SKIP_MACOS_ZIP_URL"

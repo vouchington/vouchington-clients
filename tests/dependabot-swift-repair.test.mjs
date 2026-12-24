@@ -97,6 +97,66 @@ describe('Swift Android Dependabot repair validation', () => {
     }
   })
 
+  it('classifies a Dependabot Skip bump for Android repair', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'swift-repair-classifier-'))
+    try {
+      const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+      const lock = 'swift-clients/apps/android/Package.resolved'
+      git('init', '--quiet')
+      await mkdir(join(root, 'swift-clients/apps/android'), { recursive: true })
+      await writeFile(join(root, lock), 'trusted\n')
+      git('add', '.')
+      git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'base')
+      const baseSha = git('rev-parse', 'HEAD')
+      await writeFile(join(root, lock), 'updated\n')
+      git('add', '.')
+      git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'update')
+      const headSha = git('rev-parse', 'HEAD')
+      const repository = 'owner/name'
+      const headRef = 'dependabot/swift/skip'
+      const livePath = join(root, 'live.json')
+      await writeFile(
+        livePath,
+        JSON.stringify({
+          user: { login: 'dependabot[bot]' },
+          state: 'open',
+          draft: false,
+          changed_files: 1,
+          base: { ref: 'main', sha: baseSha, repo: { full_name: repository } },
+          head: { ref: headRef, sha: headSha, repo: { full_name: repository } },
+        }),
+      )
+      const diffPath = join(root, 'diff')
+      await writeFile(diffPath, `:100644 100644 ${sha} ${'b'.repeat(40)} M\0${lock}\0`)
+      const outputPath = join(root, 'github-output')
+      const classifier = new URL(
+        '../scripts/classify-dependabot-swift-android-repair.mjs',
+        import.meta.url,
+      )
+
+      execFileSync(process.execPath, [fileURLToPath(classifier), baseSha, headSha, outputPath], {
+        cwd: root,
+        env: {
+          ...process.env,
+          PACKAGE_ECOSYSTEM: 'swift',
+          DIRECTORY: '/swift-clients/apps/android',
+          UPDATED_DEPENDENCIES_JSON: JSON.stringify([
+            { dependencyName: 'github.com/skiptools/skip' },
+          ]),
+          LIVE_PR_PATH: livePath,
+          EXACT_DIFF_PATH: diffPath,
+          DEFAULT_BRANCH: 'main',
+          GITHUB_REPOSITORY: repository,
+          HEAD_REF: headRef,
+        },
+      })
+
+      assert.equal(await readFile(outputPath, 'utf8'), 'repair-kind=swift-android\n')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('parses NUL-delimited raw git records and rejects symlinks, additions, and renames', () => {
     const raw = `:100644 100644 ${sha} ${'b'.repeat(40)} M\0swift-clients/apps/android/Package.swift\0`
     assert.deepEqual(parseRawGitDiff(raw)[0].path, 'swift-clients/apps/android/Package.swift')
