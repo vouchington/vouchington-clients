@@ -13,6 +13,12 @@ enum AccountNamePresentation {
         first(names)
     }
 
+    /// The author a post card names, chosen as the web's card does: the username, else the display
+    /// name, else no one. `PostCard` itself drops the name of an anonymous or deleted post.
+    static func cardAuthor(of post: Post) -> UiVerbatimText? {
+        name(post.createdBy?.username, post.createdBy?.displayAccount?.name)
+    }
+
     /// The byline of a thread post. The server withholds `createdBy` for anonymous posts and
     /// deleted accounts, and from the reply it returns to the person who just wrote it.
     static func author(of post: Post, viewerId: String?) -> UiVerbatimText {
