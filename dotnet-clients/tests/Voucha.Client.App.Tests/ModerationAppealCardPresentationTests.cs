@@ -97,6 +97,32 @@ public sealed class ModerationAppealCardPresentationTests
   }
 
   [Fact]
+  public void LifecycleNamesTheDraftingModelAndNoAccount()
+  {
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var rendered = ModerationAppealCardPresentation.Lifecycle(Appeal(null) with
+    {
+      AiDraftedAt = Instant,
+      Model = "drafting-model",
+      EditedAt = Instant,
+      EditedById = "editor-id",
+      ApprovedAt = Instant,
+      ApprovedById = "approver-id",
+      ResolvedAt = Instant,
+      ResolvedById = "resolver-id",
+    });
+
+    var lines = rendered.Split(Environment.NewLine);
+    Assert.Single(lines, line => line.Contains("by drafting-model", StringComparison.Ordinal));
+    Assert.Single(lines, line => line.Contains(" by ", StringComparison.Ordinal));
+    foreach (var label in new[] { "Edited", "Approved", "Resolved" })
+      Assert.Single(lines, line => line.StartsWith(label, StringComparison.Ordinal));
+    Assert.DoesNotContain("editor-id", rendered, StringComparison.Ordinal);
+    Assert.DoesNotContain("approver-id", rendered, StringComparison.Ordinal);
+    Assert.DoesNotContain("resolver-id", rendered, StringComparison.Ordinal);
+  }
+
+  [Fact]
   public void RawIdsRemainAsLegacyBackendFallback()
   {
     using var scope = UiCopy.PushLocalization(UiLocalization.English);

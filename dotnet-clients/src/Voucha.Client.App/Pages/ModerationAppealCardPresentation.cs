@@ -80,10 +80,10 @@ internal static partial class ModerationAppealCardPresentation
       lines.Add(UiCopy.Localize(UiMessageKey.NativeSwiftModerationAppealsOverdue));
     Add(lines, UiMessageKey.NativeSwiftModerationAppealsAiDrafted, appeal.AiDraftedAt, appeal.Model);
     Add(lines, UiMessageKey.NativeSwiftModerationAppealsDrafted, appeal.DraftedAt);
-    Add(lines, UiMessageKey.NativeSwiftModerationAppealsEdited, appeal.EditedAt, appeal.EditedById);
-    Add(lines, UiMessageKey.NativeSwiftModerationAppealsApproved, appeal.ApprovedAt, appeal.ApprovedById);
+    Add(lines, UiMessageKey.NativeSwiftModerationAppealsEdited, appeal.EditedAt);
+    Add(lines, UiMessageKey.NativeSwiftModerationAppealsApproved, appeal.ApprovedAt);
     Add(lines, UiMessageKey.NativeSwiftModerationAppealsSent, appeal.SentAt);
-    Add(lines, UiMessageKey.NativeSwiftModerationAppealsResolved, appeal.ResolvedAt, appeal.ResolvedById);
+    Add(lines, UiMessageKey.NativeSwiftModerationAppealsResolved, appeal.ResolvedAt);
     if (appeal.ResolutionAction is { } action)
     {
       lines.Add(UiCopy.Format(
