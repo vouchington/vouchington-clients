@@ -58,7 +58,7 @@ final class ExperienceSeriesTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testFollowUpThatTheServerDoesNotOfferReadsAsNotFound() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-1"] = (envelope(offered: false), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-1"] = (experienceEnvelope(offered: false), 200)
         let model = try ExperienceFollowUpModel(client: makeClient(), anchorId: "post-1")
 
         await model.load()
@@ -69,8 +69,8 @@ final class ExperienceSeriesTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testFollowUpComposerStaysAnExperienceAndSendsTheSeriesLinkOnce() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-1"] = (envelope(offered: true), 200)
-        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (envelope(offered: false), 201)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-1"] = (experienceEnvelope(offered: true), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (experienceEnvelope(offered: false), 201)
         let loader = try ExperienceFollowUpModel(client: makeClient(), anchorId: "post-1")
         await loader.load()
         guard case let .ready(followUp) = loader.state else { return XCTFail("Expected a follow-up") }
@@ -97,13 +97,17 @@ final class ExperienceSeriesTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(body.contains(#""subject_individual_id":"individual-1""#))
         XCTAssertEqual(viewModel.experienceTemplateKey, .creditCard)
     }
+}
 
-    private func envelope(offered: Bool) -> Data {
-        Data("""
-        {"post":{"id":"post-1","post_type":"experience","title":"First","markdown":"Body",
-        "created_by_id":"user-1","created_at":"2026-01-01T00:00:00Z","privacy":"public","is_anonymous":false,
-        "experience_template_key":"credit_card","can_add_experience_follow_up":\(offered)},
-        "experience_subject":{"individual_id":"individual-1"}}
-        """.utf8)
-    }
+/// An experience post with every field the decoder requires, plus `extra` post fields.
+func experienceEnvelope(offered: Bool, extra: String = "") -> Data {
+    Data("""
+    {"post":{"id":"post-1","post_type":"experience","title":"First","markdown":"Body",
+    "created_by_id":"user-1","created_at":"2026-01-01T00:00:00Z","privacy":"public","is_anonymous":false,
+    "root_post_id":null,"community_id":null,"deleted_at":null,"deleted_by_id":null,"locked_at":null,
+    "locked_by_id":null,"archived_at":null,"archived_by_id":null,"clearance_reason":null,
+    "clearance_updated_at":null,"updated_by_id":null,"experience_template_key":"credit_card",\(extra)
+    "can_add_experience_follow_up":\(offered)},
+    "experience_subject":{"individual_id":"individual-1"}}
+    """.utf8)
 }

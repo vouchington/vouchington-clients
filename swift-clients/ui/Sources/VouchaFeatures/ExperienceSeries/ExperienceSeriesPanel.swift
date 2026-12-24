@@ -38,7 +38,7 @@ struct ExperienceSeriesPanel: View {
     }
 }
 
-private struct ExperienceSeriesFollowButton: View {
+struct ExperienceSeriesFollowButton: View {
     @Environment(\.locale)
     private var nativeUiLocale
     @State
