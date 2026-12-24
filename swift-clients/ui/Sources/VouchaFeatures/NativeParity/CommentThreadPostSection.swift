@@ -34,6 +34,7 @@ struct CommentThreadPostSection: View {
     var currentUserId: String?
     var isStaffViewer = false
     var onViewAppeals: () -> Void = {}
+    var isUnpublished = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -119,7 +120,8 @@ struct CommentThreadPostSection: View {
                     onReport: onReport,
                     onEdit: onEdit,
                     onDelete: onDelete,
-                    onLock: onLock
+                    onLock: onLock,
+                    isUnpublished: isUnpublished
                 )
             }
         }

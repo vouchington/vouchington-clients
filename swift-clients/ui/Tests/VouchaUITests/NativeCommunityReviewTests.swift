@@ -1,0 +1,298 @@
+import Foundation
+import ViewInspector
+import VouchaAPI
+import VouchaCore
+import VouchaDesignSystem
+@testable import VouchaFeatures
+import VouchaModels
+import XCTest
+
+/// The author's community post while it waits for approval or is held by automod.
+@MainActor
+final class NativeCommunityReviewTests: XCTestCase {
+    private let postPath = "/api/v1/posts/root-1"
+    private let descendantsPath = "/api/v1/posts/root-1/descendants"
+
+    override func setUp() {
+        super.setUp()
+        CannedFeedURLProtocol.reset()
+    }
+
+    override func tearDown() {
+        CannedFeedURLProtocol.reset()
+        super.tearDown()
+    }
+
+    func testAnUnpublishedPostLoadsWithoutItsRefusedDiscussion() async throws {
+        for state in ["pending_approval", "automod_held", "a_later_state"] {
+            serveDetail(state: state)
+            CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
+
+            let viewModel = try makeViewModel()
+            await viewModel.loadThread()
+
+            XCTAssertEqual(viewModel.communityReviewState?.rawValue, state)
+            XCTAssertEqual(viewModel.rootPost?.id, "root-1")
+            XCTAssertTrue(viewModel.commentTree.isEmpty)
+            XCTAssertTrue(isLoaded(viewModel.threadState), state)
+        }
+    }
+
+    func testAPermalinkIntoAnUnpublishedPostShowsThePostAlone() async throws {
+        serveDetail(state: "automod_held")
+        CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/comment-a/ancestors"] = (Data("{}".utf8), 404)
+
+        let viewModel = try makeViewModel()
+        await viewModel.loadPermalink(targetCommentId: "comment-a")
+
+        XCTAssertEqual(viewModel.rootPost?.id, "root-1")
+        XCTAssertTrue(isLoaded(viewModel.threadState))
+        XCTAssertTrue(isLoaded(viewModel.focusedState))
+        XCTAssertTrue(isLoaded(viewModel.ancestorState))
+    }
+
+    func testAPublishedPostWithoutTheFieldKeepsItsDiscussion() async throws {
+        serveDetail(state: nil)
+        CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
+
+        let viewModel = try makeViewModel()
+        await viewModel.loadThread()
+
+        XCTAssertNil(viewModel.communityReviewState)
+        XCTAssertEqual(viewModel.commentTree.map(\.post.id), ["comment-a"])
+    }
+
+    func testAnEditThatLeavesThePostWaitingKeepsItsState() async throws {
+        queueEdit(reread: (detail(state: "pending_approval", markdown: "Edited"), 200, 0))
+
+        let viewModel = try await loadedUnpublishedViewModel()
+        await viewModel.edit(postId: "root-1", markdown: "Edited")
+
+        XCTAssertEqual(viewModel.communityReviewState, .pendingApproval)
+        XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(postPath), 3)
+    }
+
+    func testAnEditThatPublishesThePostBringsItsDiscussionBack() async throws {
+        queueEdit(reread: (detail(state: nil, markdown: "Edited"), 200, 0))
+        CannedFeedURLProtocol.queuedHandlers[postPath]?.append((detail(state: nil, markdown: "Edited"), 200, 0))
+
+        let viewModel = try await loadedUnpublishedViewModel()
+        CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
+        await viewModel.edit(postId: "root-1", markdown: "Edited")
+
+        XCTAssertNil(viewModel.communityReviewState)
+        XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
+        XCTAssertEqual(viewModel.commentTree.map(\.post.id), ["comment-a"])
+    }
+
+    func testAnEditThatHoldsAPublishedPostHidesItsDiscussion() async throws {
+        CannedFeedURLProtocol.queuedHandlers[postPath] = [
+            (detail(state: nil), 200, 0),
+            (patched, 200, 0),
+            (detail(state: "automod_held", markdown: "Edited"), 200, 0)
+        ]
+        CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
+
+        let viewModel = try makeViewModel()
+        await viewModel.loadThread()
+        await viewModel.edit(postId: "root-1", markdown: "Edited")
+
+        XCTAssertEqual(viewModel.communityReviewState, .automodHeld)
+        XCTAssertTrue(viewModel.commentTree.isEmpty)
+    }
+
+    func testAPostRemovedAfterAnEditLeavesTheScreen() async throws {
+        queueEdit(reread: (Data("{}".utf8), 404, 0))
+
+        let viewModel = try await loadedUnpublishedViewModel()
+        await viewModel.edit(postId: "root-1", markdown: "Edited")
+
+        XCTAssertNil(viewModel.rootPost)
+        XCTAssertNil(viewModel.communityReviewState)
+        guard case .error(.notFound) = viewModel.threadState else {
+            return XCTFail("Expected the removed post to report not found")
+        }
+        XCTAssertTrue(isLoaded(viewModel.mutationState))
+    }
+
+    func testAFailedSecondReadKeepsTheSavedEdit() async throws {
+        queueEdit(reread: (Data("{}".utf8), 500, 0))
+
+        let viewModel = try await loadedUnpublishedViewModel()
+        await viewModel.edit(postId: "root-1", markdown: "Edited")
+
+        XCTAssertEqual(viewModel.rootPost?.markdown, "Edited")
+        XCTAssertEqual(viewModel.communityReviewState, .pendingApproval)
+        XCTAssertTrue(isLoaded(viewModel.threadState))
+        XCTAssertTrue(isLoaded(viewModel.mutationState))
+    }
+
+    func testDeletingAnUnpublishedPostRemovesItWithoutReadingItAgain() async throws {
+        CannedFeedURLProtocol.queuedHandlers[postPath] = [
+            (detail(state: "pending_approval"), 200, 0),
+            (Data("{}".utf8), 200, 0)
+        ]
+        CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
+
+        let viewModel = try makeViewModel()
+        await viewModel.loadThread()
+        await viewModel.delete(postId: "root-1")
+
+        XCTAssertNil(viewModel.rootPost)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(postPath), 2)
+    }
+
+    func testOnlyEditAndDeleteRemainOnAnUnpublishedPost() async throws {
+        serveDetail(state: "pending_approval")
+        CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
+        let surface = try makeSurface()
+        await surface.viewModel.loadThread()
+
+        let view = try surface.inspect()
+        XCTAssertNoThrow(try view.find(button: "Edit"))
+        XCTAssertNoThrow(try view.find(button: "Delete"))
+        for hidden in ["Reply", "Quote", "Save"] {
+            XCTAssertThrowsError(try view.find(button: hidden), hidden)
+        }
+        XCTAssertThrowsError(try view.find(text: "Comments"))
+        XCTAssertThrowsError(try view.find(VoteControls.self))
+    }
+
+    func testAPublishedPostStillOffersThoseActions() async throws {
+        serveDetail(state: nil)
+        CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
+        let surface = try makeSurface()
+        await surface.viewModel.loadThread()
+
+        let view = try surface.inspect()
+        for shown in ["Reply", "Quote", "Save"] {
+            XCTAssertNoThrow(try view.find(button: shown), shown)
+        }
+        XCTAssertNoThrow(try view.find(text: "Comments"))
+        XCTAssertNoThrow(try view.find(VoteControls.self))
+    }
+
+    func testAnUnpublishedPostTakesTagsButNoVotesOnThem() async throws {
+        CannedFeedURLProtocol.handlers[postPath] = (detail(state: "automod_held"), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/entity-relations/post/root-1/category/topic"] = (relations, 200)
+
+        let viewModel = try NativeTagManagementViewModel(
+            client: makeClient(),
+            routeMatch: XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/discussion/root-1/tags/topic")).match,
+            subjectKind: .post
+        )
+        await viewModel.load()
+
+        XCTAssertTrue(viewModel.subjectIsUnpublished)
+        let list = NativeTagRelationList(viewModel: viewModel, canCreateVote: true)
+        XCTAssertNoThrow(try list.inspect().find(text: "Swift"))
+        XCTAssertThrowsError(try list.inspect().find(ViewType.Menu.self))
+    }
+
+    private func makeClient() throws -> APIClient {
+        try APIClient(
+            config: AppConfig(
+                baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
+                turnstileSiteKey: "test-site-key"
+            ),
+            cookieStorage: HTTPCookieStorage(),
+            protocolClasses: [CannedFeedURLProtocol.self]
+        )
+    }
+
+    private func makeSurface() throws -> NativeCommentThreadSurface {
+        try NativeCommentThreadSurface(
+            client: makeClient(),
+            routeMatch: NativeRouteCatalog.matchingRoute(for: "/discussion/root-1")?.match,
+            currentUserId: "user-1",
+            isSignedIn: true,
+            showSignIn: {}
+        )
+    }
+
+    private func makeViewModel() throws -> NativeCommentThreadViewModel {
+        try NativeCommentThreadViewModel(client: makeClient(), rootPostId: "root-1", currentUserId: "user-1")
+    }
+
+    private func loadedUnpublishedViewModel() async throws -> NativeCommentThreadViewModel {
+        CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
+        let viewModel = try makeViewModel()
+        await viewModel.loadThread()
+        return viewModel
+    }
+
+    private func serveDetail(state: String?) {
+        CannedFeedURLProtocol.handlers[postPath] = (detail(state: state), 200)
+    }
+
+    /// The first read, the save, then the read that follows it.
+    private func queueEdit(reread: (Data, Int, TimeInterval)) {
+        CannedFeedURLProtocol.queuedHandlers[postPath] = [
+            (detail(state: "pending_approval"), 200, 0),
+            (patched, 200, 0),
+            reread
+        ]
+    }
+
+    private func isLoaded(_ state: LoadState) -> Bool {
+        guard case .loaded = state else { return false }
+        return true
+    }
+
+    private func post(markdown: String) -> String {
+        """
+        {
+          "id": "root-1", "slug": "root", "post_type": "discussion", "title": "Root",
+          "markdown": "\(markdown)", "html": "<p>\(markdown)</p>", "created_by_id": "user-1",
+          "created_at": "2026-01-01T00:00:00Z", "broadcast": "everyone", "privacy": "public",
+          "is_anonymous": false, "community_id": "community-1",
+          "can_edit_content": true, "can_delete": true
+        }
+        """
+    }
+
+    private func detail(state: String?, markdown: String = "Body") -> Data {
+        let field = state.map { ", \"community_review_state\": \"\($0)\"" } ?? ""
+        return Data("{ \"post\": \(post(markdown: markdown))\(field) }".utf8)
+    }
+
+    private var patched: Data {
+        Data("{ \"post\": \(post(markdown: "Edited")) }".utf8)
+    }
+
+    private var descendants: Data {
+        Data("""
+        {
+          "results": [{ "entity_id": "comment-a" }],
+          "page_info": { "has_next_page": false, "start_cursor": null, "end_cursor": null },
+          "posts": {
+            "comment-a": {
+              "id": "comment-a", "post_type": "comment", "markdown": "Reply", "parent_post_id": "root-1",
+              "root_post_id": "root-1", "created_by_id": "user-2", "created_at": "2026-01-01T00:01:00Z",
+              "privacy": "public", "is_anonymous": false
+            }
+          }
+        }
+        """.utf8)
+    }
+
+    private var relations: Data {
+        Data("""
+        {
+          "results": [{ "id": "relation-1" }],
+          "page_info": { "has_next_page": false, "end_cursor": null, "start_cursor": null },
+          "entity_relations": {
+            "relation-1": {
+              "id": "relation-1", "subject_id": "root-1", "object_id": "topic-2",
+              "created_at": "2026-01-01T00:00:00Z", "created_by_id": "user-1",
+              "deleted_at": null, "deleted_by_id": null, "votes_count_up": 1, "votes_count_down": 0,
+              "votes_score_net": 1, "votes_score_sort": 1,
+              "object_data": { "id": "topic-2", "name": "Swift", "slug": "swift", "topic_type": "topic" }
+            }
+          }
+        }
+        """.utf8)
+    }
+}

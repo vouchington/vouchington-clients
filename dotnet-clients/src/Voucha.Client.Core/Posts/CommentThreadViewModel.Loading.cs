@@ -19,17 +19,25 @@ public sealed partial class CommentThreadViewModel
           ? null
           : postsService.FetchPostAncestorsPageAsync(normalizedFocusedCommentId, null, 5, cancellationToken);
 
+      var root = await rootTask.ConfigureAwait(true);
+      if (generation != loadGeneration) return;
+      if (root.CommunityReviewState is not null)
+      {
+        ShowUnpublished(root);
+        return;
+      }
+
       if (ancestorsTask is null)
       {
-        await Task.WhenAll(rootTask, descendantsTask).ConfigureAwait(true);
+        await descendantsTask.ConfigureAwait(true);
       }
       else
       {
-        await Task.WhenAll(rootTask, descendantsTask, ancestorsTask).ConfigureAwait(true);
+        await Task.WhenAll(descendantsTask, ancestorsTask).ConfigureAwait(true);
       }
 
       if (generation != loadGeneration) return;
-      rootPostResponse = await rootTask.ConfigureAwait(true);
+      rootPostResponse = root;
       ReplaceDescendantsEnvelope(await descendantsTask.ConfigureAwait(true));
       if (ancestorsTask is null)
       {

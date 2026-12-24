@@ -41,6 +41,8 @@ public final class NativeCommentThreadViewModel {
     public internal(set) var focusedState: LoadState = .idle
     public internal(set) var authorAside: PostAuthorAside?
     public internal(set) var rootPost: Post?
+    /// Set while the author's community post is unpublished: no voting, saving or discussion.
+    public internal(set) var communityReviewState: CommunityReviewState?
     public internal(set) var ancestorPosts: [Post] = []
     public var focusedCommentId: String?
     public internal(set) var commentTree: [NativeCommentThreadNode] = []

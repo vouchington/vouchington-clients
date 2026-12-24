@@ -47,8 +47,10 @@ public sealed partial class PostDetailPageBinding
     var isThreadLocked = viewModel.RootPost?.LockedAt is not null;
     var isFocused = string.Equals(viewModel.FocusedCommentId, post.Id, StringComparison.Ordinal);
     var canAct = CanCompose && !CommentPlaceholder.IsPlaceholder(post);
-    var canReply = canAct && !isThreadLocked && !IsLocked(post);
-    var canSave = canAct;
+    // An unpublished post takes no votes, saves, replies or public links.
+    var unpublished = viewModel.IsRootUnpublished;
+    var canReply = canAct && !isThreadLocked && !IsLocked(post) && !unpublished;
+    var canSave = canAct && !unpublished;
     var canReport = canAct && post.CreatedById is not null &&
         !string.Equals(post.CreatedById, sessionStore.Current.Identity?.Id, StringComparison.Ordinal);
     var canEdit = canAct && post.CanEditContent == true &&
@@ -71,8 +73,8 @@ public sealed partial class PostDetailPageBinding
         isFocused,
         hasChildren,
         collapsed,
-        CanVote && !CommentPlaceholder.IsPlaceholder(post) && !IsLocked(post),
-        sessionStore.Current.CanClearPublicVote(vote?.Choice) && !CommentPlaceholder.IsPlaceholder(post) && !IsLocked(post),
+        CanVote && !CommentPlaceholder.IsPlaceholder(post) && !IsLocked(post) && !unpublished,
+        sessionStore.Current.CanClearPublicVote(vote?.Choice) && !CommentPlaceholder.IsPlaceholder(post) && !IsLocked(post) && !unpublished,
         canSave,
         saved,
         canReply,
@@ -96,6 +98,7 @@ public sealed partial class PostDetailPageBinding
       CanToggleCollapse = !viewModel.IsCollapseBusy(post.Id),
       HasMoreSubtree = !isRoot && !collapsed && viewModel.HasMoreSubtree(post.Id),
       HasSubtreeError = viewModel.HasSubtreeError(post.Id),
+      CanSharePermalink = !unpublished,
     };
   }
 

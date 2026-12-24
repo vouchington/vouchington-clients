@@ -62,6 +62,26 @@ final class PostThreadDecodingTests: XCTestCase {
         XCTAssertEqual(references.comments?.map(\.hackerNewsItemId), [303, 302])
     }
 
+    func testDecodesTheAuthorsCommunityReviewState() throws {
+        let data = fixture("native.comments.post-detail.default")
+        XCTAssertNil(try decoder.decode(PostEnvelope.self, from: data).communityReviewState)
+
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let expected: [String: CommunityReviewState] = [
+            "pending_approval": .pendingApproval,
+            "automod_held": .automodHeld,
+            "a_later_state": CommunityReviewState(rawValue: "a_later_state")
+        ]
+        for (value, state) in expected {
+            object["community_review_state"] = value
+            let detail = try decoder.decode(
+                PostEnvelope.self,
+                from: JSONSerialization.data(withJSONObject: object)
+            )
+            XCTAssertEqual(detail.communityReviewState, state)
+        }
+    }
+
     private func fixture(_ id: String) -> Data {
         ApiFixtureLoader.data(id)
     }

@@ -14,6 +14,7 @@ public sealed partial class TagManagementViewModel
       case "post":
         var postResponse = await client.FetchPostAsync(route.EntityIdOrSlug, cancellationToken).ConfigureAwait(true);
         EntityLabel = postResponse.Post.Title;
+        ShowVoting = postResponse.CommunityReviewState is null;
         Context = route with { EntityIdOrSlug = postResponse.Post.Id };
         break;
       case "topic":

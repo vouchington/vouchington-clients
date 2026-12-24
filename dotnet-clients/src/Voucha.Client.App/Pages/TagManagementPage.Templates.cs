@@ -55,6 +55,8 @@ public sealed partial class TagManagementPage
         var confirm = VoteButton(ElectionVoteChoice.Confirm);
         var dispute = VoteButton(ElectionVoteChoice.Dispute);
         var clear = ClearVoteButton();
+        var votes = new HorizontalStackLayout { Spacing = 8, Children = { confirm, dispute, clear } };
+        votes.SetBinding(IsVisibleProperty, new Binding(nameof(TagManagementViewModel.ShowVoting), source: viewModel));
         return new Border
         {
           Stroke = Color.FromArgb("#D8DEE9"),
@@ -64,7 +66,7 @@ public sealed partial class TagManagementPage
           Content = new VerticalStackLayout
           {
             Spacing = 8,
-            Children = { title, subtitle, myVote, new HorizontalStackLayout { Spacing = 8, Children = { confirm, dispute, clear } } },
+            Children = { title, subtitle, myVote, votes },
           },
         };
       });

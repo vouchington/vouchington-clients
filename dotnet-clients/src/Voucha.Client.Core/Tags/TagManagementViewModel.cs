@@ -21,6 +21,7 @@ public sealed partial class TagManagementViewModel : ObservableObject, IDisposab
   private string searchQuery = string.Empty;
   private bool isLoading;
   private bool isSearching;
+  private bool showVoting = true;
 
   public TagManagementViewModel(
       VouchaApiClient client,
@@ -44,6 +45,13 @@ public sealed partial class TagManagementViewModel : ObservableObject, IDisposab
   }
 
   public bool HasContext => Context is not null;
+
+  /// <summary>False for the author's unpublished community post: they may tag it but not vote on its tags.</summary>
+  public bool ShowVoting
+  {
+    get => showVoting;
+    private set => SetProperty(ref showVoting, value);
+  }
 
   public string Title
   {
