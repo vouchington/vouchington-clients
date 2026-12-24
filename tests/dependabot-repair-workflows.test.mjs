@@ -43,7 +43,7 @@ describe('Dependabot repair workflow contracts', () => {
     await assert.rejects(
       access(new URL('../.github/workflows/repair-dependabot-native.yml', import.meta.url)),
     )
-    assert.match(swiftAndroidClassifier, /dependencyName === 'source\.skip\.tools\/skip'/u)
+    assert.match(swiftAndroidClassifier, /dependencyName === 'github\.com\/skiptools\/skip'/u)
     assert.doesNotMatch(swiftAndroid, /outputs\.dependency-names/u)
   })
 
