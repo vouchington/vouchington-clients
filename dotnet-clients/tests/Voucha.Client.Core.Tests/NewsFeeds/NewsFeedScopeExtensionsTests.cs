@@ -19,6 +19,12 @@ public sealed class NewsFeedScopeExtensionsTests
     { NewsFeedScope.AllVideos, NewsFeedKind.Videos, false, "video", "video" },
     { NewsFeedScope.YourVideoSources, NewsFeedKind.Videos, true, "video", "video" },
     { NewsFeedScope.AllVideoSources, NewsFeedKind.Videos, true, "video", "video" },
+    { NewsFeedScope.PeopleFeed, NewsFeedKind.News, false, "article", "article" },
+    { NewsFeedScope.TopicsFeed, NewsFeedKind.News, false, "article", "article" },
+    { NewsFeedScope.PeoplePodcasts, NewsFeedKind.Podcasts, false, "podcast", "audio" },
+    { NewsFeedScope.TopicsPodcasts, NewsFeedKind.Podcasts, false, "podcast", "audio" },
+    { NewsFeedScope.PeopleVideos, NewsFeedKind.Videos, false, "video", "video" },
+    { NewsFeedScope.TopicsVideos, NewsFeedKind.Videos, false, "video", "video" },
   };
 
   [Theory]

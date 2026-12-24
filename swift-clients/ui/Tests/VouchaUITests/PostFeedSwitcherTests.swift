@@ -263,8 +263,24 @@ final class PostFeedSwitcherTests: XCTestCase {
         XCTAssertNoThrow(try PostsListView(viewModel: model).inspect().find(text: "Shared by friend"))
     }
 
+    func testAnUnnamedSharerOnALaterPageAddsNoSharerLine() async {
+        CannedFeedURLProtocol.queuedHandlers[people] = [
+            (page(ids: ["p1"], next: "c1", sharedBy: "friend"), 200, 0),
+            (page(ids: ["p2"], next: nil, sharedBy: "ghost", sharerHasUsername: false), 200, 0)
+        ]
+        let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
+
+        await model.load()
+        await model.loadNextPage()
+
+        XCTAssertEqual(model.items.map(\.id), ["p1", "p2"])
+        XCTAssertEqual(model.sharerNamesByPostId, ["p1": "friend"])
+    }
+
     /// A page whose posts are copies of the shared feed fixture's post under new ids.
-    private func page(ids: [String], next: String?, sharedBy: String? = nil) -> Data {
+    private func page(
+        ids: [String], next: String?, sharedBy: String? = nil, sharerHasUsername: Bool = true
+    ) -> Data {
         do {
             let fixture = try XCTUnwrap(JSONSerialization.jsonObject(
                 with: ApiFixtureLoader.data("swift.posts.feed.default")
@@ -285,7 +301,9 @@ final class PostFeedSwitcherTests: XCTestCase {
                 "post_elections": [String: Any](),
                 "page_info": ["has_next_page": next != nil, "end_cursor": next.map { $0 as Any } ?? NSNull()]
             ]
-            page["users"] = sharedBy.map { [$0: ["id": $0, "username": $0]] }
+            page["users"] = sharedBy.map { id in
+                [id: ["id": id as Any, "username": sharerHasUsername ? id as Any : NSNull()]]
+            }
             return try JSONSerialization.data(withJSONObject: page)
         } catch {
             XCTFail("Could not build a feed page: \(error)")

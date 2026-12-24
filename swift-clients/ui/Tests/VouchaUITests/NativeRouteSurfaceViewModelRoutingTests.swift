@@ -11,11 +11,6 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
         try await assertPostBrowse(path: "/links", expectedPostType: "link")
     }
 
-    func testFeedPostsUsesMatchedFeedScope() async throws {
-        try await assertPostFeed(path: "/feed/posts/friends", expectedPath: "/api/v1/feeds/posts/follow_users")
-        try await assertPostFeed(path: "/feed/posts/topics", expectedPath: "/api/v1/feeds/posts/follow_topics")
-    }
-
     func testRssFeedItemsUseMatchedFeedScope() async throws {
         try await assertRssFeedScope(
             path: "/feed/news/sources",
@@ -132,13 +127,6 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
     }
 
     func testRouteFilterHelpersDeriveExpectedScopesAndPostTypes() throws {
-        let postFeed = try NativeRouteSurfaceViewModel(
-            entry: entry(for: .feedPosts),
-            client: nil,
-            routeMatch: NativeRouteCatalog.matchingRoute(for: "/feed/posts/friends")?.match
-        )
-        XCTAssertEqual(postFeed.postFeedType, "follow_users")
-
         let rssFeedItems = try NativeRouteSurfaceViewModel(
             entry: entry(for: .feedNews),
             client: nil,
@@ -189,21 +177,6 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
             URLComponents(url: $0, resolvingAgainstBaseURL: false)
         }
         XCTAssertEqual(components?.queryItems?.first(where: { $0.name == "post_types" })?.value, expectedPostType)
-    }
-
-    private func assertPostFeed(path: String, expectedPath: String) async throws {
-        CannedFeedURLProtocol.handlers = [expectedPath: (postFeed(postType: "discussion"), 200)]
-        CannedFeedURLProtocol.capturedURLs = []
-        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
-        let viewModel = try NativeRouteSurfaceViewModel(
-            entry: entry(for: .feedPosts),
-            client: makeClient(),
-            routeMatch: route.match
-        )
-
-        await viewModel.load()
-
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.path, expectedPath)
     }
 
     private func assertPublicSourceDirectory(path: String, feedType: String) async throws {

@@ -1,10 +1,11 @@
 import Foundation
 @testable import VouchaFeatures
+import VouchaTestSupport
 import XCTest
 
 @MainActor
 final class NativeChatProviderSelectionPersistenceTests: XCTestCase {
-    func testRapidProviderSelectionsPersistOnlyTheLatestSelection() async {
+    func testRapidProviderSelectionsPersistOnlyTheLatestSelection() async throws {
         let recorder = ProviderSelectionRecorder()
         let endpointID = UUID()
         let viewModel = NativeChatViewModel(
@@ -19,7 +20,7 @@ final class NativeChatProviderSelectionPersistenceTests: XCTestCase {
         viewModel.selectTitleProvider(.openAICompatible(endpointID: endpointID))
         await recorder.releaseFirstPersistence()
 
-        let selections = await recorder.waitForPersistedSelectionCount(2)
+        let selections = try await recorder.waitForPersistedSelectionCount(2)
 
         XCTAssertEqual(selections, [.androidAICore, .openAICompatible(endpointID: endpointID)])
     }
@@ -68,7 +69,7 @@ final class NativeChatProviderSelectionPersistenceTests: XCTestCase {
         XCTAssertEqual(viewModel.titleProviderSelection, .appleFoundationModels)
     }
 
-    func testSelectingAndroidAICorePersistsItsPersistedIDThroughTheResolver() async {
+    func testSelectingAndroidAICorePersistsItsPersistedIDThroughTheResolver() async throws {
         let recorder = ProviderSelectionRecorder()
         let viewModel = NativeChatViewModel(
             client: nil,
@@ -80,14 +81,14 @@ final class NativeChatProviderSelectionPersistenceTests: XCTestCase {
         await recorder.waitForFirstPersistenceStart()
         await recorder.releaseFirstPersistence()
 
-        let selections = await recorder.waitForPersistedSelectionCount(1)
+        let selections = try await recorder.waitForPersistedSelectionCount(1)
 
         XCTAssertEqual(selections, [.androidAICore])
         XCTAssertEqual(selections.first?.id, "android_aicore")
         XCTAssertEqual(NativeChatTitleProviderKind(persistedID: "android_aicore"), .androidAICore)
     }
 
-    func testLatestSelectionPersistsAfterViewModelIsReleased() async {
+    func testLatestSelectionPersistsAfterViewModelIsReleased() async throws {
         let recorder = ProviderSelectionRecorder()
         var viewModel: NativeChatViewModel? = NativeChatViewModel(
             client: nil,
@@ -100,7 +101,7 @@ final class NativeChatProviderSelectionPersistenceTests: XCTestCase {
         await recorder.waitForFirstPersistenceStart()
         await recorder.releaseFirstPersistence()
 
-        let selections = await recorder.waitForPersistedSelectionCount(1)
+        let selections = try await recorder.waitForPersistedSelectionCount(1)
         XCTAssertEqual(selections, [.androidAICore])
     }
 }
@@ -169,10 +170,8 @@ private actor ProviderSelectionRecorder {
         firstPersistenceRelease = nil
     }
 
-    func waitForPersistedSelectionCount(_ count: Int) async -> [NativeChatTitleProviderKind] {
-        while persistedSelections.count < count {
-            await Task.yield()
-        }
+    func waitForPersistedSelectionCount(_ count: Int) async throws -> [NativeChatTitleProviderKind] {
+        try await waitForEvent("\(count) persisted provider selections") { persistedSelections.count >= count }
         return persistedSelections
     }
 }

@@ -14,6 +14,7 @@ public static class NativeLocalizationSelectors
       "images.uploadPreviewUnavailable",
       "moderation.communityBans.*",
       "moderation.modlog.*",
+      "moderation.notices.*",
       "moderation.penaltyReviews.*",
       "moderation.restrictions.*",
       "nav.*",

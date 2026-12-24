@@ -41,58 +41,6 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
         )
     }
 
-    func testFeedPostsLoadsNativePostFeed() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (
-            Data("""
-            {
-              "results": [
-                {
-                  "id": "result-1",
-                  "entity_id": "post-1",
-                  "post_type": "discussion",
-                  "delivery_type": "share",
-                  "shared_by_id": "user-2"
-                }
-              ],
-              "posts": {
-                "post-1": {
-                  "id": "post-1",
-                  "slug": "native-post",
-                  "post_type": "discussion",
-                  "title": "Native post",
-                  "markdown": "Body",
-                  "html": null,
-                  "parent_post_id": null,
-                  "root_post_id": null,
-                  "created_by_id": "user-1",
-                  "created_at": "2026-01-01T00:00:00Z",
-                  "broadcast": "everyone",
-                  "privacy": "public",
-                  "is_anonymous": false,
-                  "community_id": null,
-                  "clearance_status": null
-                }
-              },
-              "users": { "user-2": { "id": "user-2", "username": "sharer" } }
-            }
-            """.utf8),
-            200
-        )
-        let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .feedPosts), client: makeClient())
-
-        await viewModel.load()
-
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.path, "/api/v1/feeds/posts/any")
-        let components = CannedFeedURLProtocol.capturedURLs.first.flatMap {
-            URLComponents(url: $0, resolvingAgainstBaseURL: false)
-        }
-        XCTAssertEqual(components?.queryItems?.first(where: { $0.name == "sort" })?.value, "hot")
-        XCTAssertEqual(
-            viewModel.rows.first,
-            verbatimRow(icon: "doc.text", title: "Native post", detail: "Shared by sharer")
-        )
-    }
-
     func testFeedNewsLoadsNativeRssItems() async throws {
         try await assertRssFeedItemLoad(
             destination: .feedNews,

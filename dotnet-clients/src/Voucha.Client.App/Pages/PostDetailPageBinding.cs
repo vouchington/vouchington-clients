@@ -127,6 +127,7 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
     OnPropertyChanged(nameof(CanVote));
     OnPropertyChanged(nameof(CanCompose));
     OnPropertyChanged(nameof(CurrentUserId));
+    NotifyCommunityReview();
   }
 
   public void RefreshViewerState()

@@ -93,6 +93,7 @@ extension NativeTagManagementViewModel {
         let raw = explicitSubjectId ?? routeMatch?.param("id") ?? routeMatch?.path.routeLastSegment ?? ""
         let response: NativePostDetailResponse = try await client.send(.post(idOrSlug: raw))
         subjectId = response.post.id
+        subjectIsUnpublished = response.communityReviewState != nil
         subjectTitle = .verbatim(explicitSubjectTitle ?? response.post.title ?? response.post.slug ?? raw)
         subjectDetail = .message(response.post.postType.titleKey)
     }

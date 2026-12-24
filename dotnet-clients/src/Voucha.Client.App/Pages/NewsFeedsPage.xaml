@@ -92,6 +92,11 @@
                 IsVisible="{Binding CanImportExport}" />
         </HorizontalStackLayout>
 
+        <Picker x:Name="FeedPicker" AutomationId="news-feed-picker" Grid.Row="1" HorizontalOptions="Start" MinimumWidthRequest="220"
+                Title="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
+                SemanticProperties.Description="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
+                SelectedIndexChanged="OnFeedPickerChanged" />
+
         <Border
             Grid.Row="1"
             Padding="2"

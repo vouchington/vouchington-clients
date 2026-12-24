@@ -41,7 +41,7 @@ public sealed record PostDetailPageRow(
   public bool CanInteractWithVotes => CanCreateVote || CanClearVote;
 
   public bool IsEligibleForFollowerDistribution =>
-      Depth == 0 && FollowerDistributionEligibility.IsPublicTopLevelPost(Post.PostType, Post.ParentId, Post.Privacy, Post.Broadcast);
+      CanSharePermalink && Depth == 0 && FollowerDistributionEligibility.IsPublicTopLevelPost(Post.PostType, Post.ParentId, Post.Privacy, Post.Broadcast);
 
   public string Id => Post.Id;
 
@@ -160,6 +160,7 @@ public sealed record PostDetailPageRow(
   public bool CanToggleCollapse { get; init; } = true;
   public bool HasMoreSubtree { get; init; }
   public bool HasSubtreeError { get; init; }
+  public bool CanSharePermalink { get; init; } = true;
   public bool ShowCollapsedReplyCount => IsCollapsed;
   public string CollapsedReplyCountText => Localization.FormatNumber(DirectReplyCount);
   public string SubtreePaginationLabel => Localization.Localize(HasSubtreeError

@@ -5,8 +5,8 @@ import VouchaLocalization
 extension NativeCommentThreadSurface {
     var ancestorPaginationControl: some View {
         Group {
-            if viewModel.ancestorPagination.hasLoadedPage,
-               viewModel.ancestorPagination.hasMore || viewModel.ancestorPagination.lastError != nil {
+            if viewModel.ancestorPagination.lastError != nil
+                || viewModel.ancestorPagination.hasLoadedPage && viewModel.ancestorPagination.hasMore {
                 Button {
                     Task { await viewModel.loadMoreAncestors() }
                 } label: {
@@ -38,7 +38,8 @@ extension NativeCommentThreadSurface {
 
     var descendantPaginationControl: some View {
         HybridPaginationControl(
-            hasMore: viewModel.descendantPagination.hasLoadedPage && viewModel.descendantPagination.hasMore,
+            hasMore: viewModel.descendantPagination.lastError != nil
+                || viewModel.descendantPagination.hasLoadedPage && viewModel.descendantPagination.hasMore,
             isLoading: viewModel.descendantPagination.isLoading,
             hasError: viewModel.descendantPagination.lastError != nil,
             accessibilityIdentifier: "comment-descendants-pagination"

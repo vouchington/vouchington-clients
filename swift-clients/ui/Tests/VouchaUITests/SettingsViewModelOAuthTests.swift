@@ -3,6 +3,7 @@ import ViewInspector
 @testable import VouchaAuth
 @testable import VouchaCore
 @testable import VouchaFeatures
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -307,9 +308,7 @@ final class SettingsViewModelOAuthTests: NativeRouteSurfaceViewModelTestCase {
         let recovery = try surface.oauthAuthorizationRecoveryControls.inspect()
         XCTAssertNoThrow(try recovery.find(button: "Cancel"))
         try recovery.find(button: "Try Again").tap()
-        for _ in 0 ..< 500 where fixture.coordinator.result != nil {
-            await Task.yield()
-        }
+        try await waitForEvent("the retried OAuth result to be consumed") { fixture.coordinator.result == nil }
 
         XCTAssertEqual(fixture.viewModel.account(for: .github)?.name, "New GitHub")
         XCTAssertNil(fixture.coordinator.result)

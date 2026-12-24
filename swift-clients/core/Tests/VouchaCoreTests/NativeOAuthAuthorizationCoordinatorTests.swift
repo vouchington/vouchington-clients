@@ -3,6 +3,7 @@ import Foundation
 @testable import VouchaAuth
 @testable import VouchaCore
 @testable import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -108,7 +109,7 @@ final class NativeOAuthAuthorizationCoordinatorTests: XCTestCase {
         XCTAssertTrue(try fixture.coordinator.handleIncomingURL(XCTUnwrap(URL(
             string: "voucha://auth/oauth/callback?flow_id=flow-mfa&completion_token=token"
         ))))
-        await waitUntil { fixture.coordinator.result != nil }
+        try await waitForEvent("the finalized authorization result") { fixture.coordinator.result != nil }
 
         XCTAssertEqual(
             fixture.coordinator.result,
@@ -422,12 +423,6 @@ final class NativeOAuthAuthorizationCoordinatorTests: XCTestCase {
             identity["identity"] = body
         }
         return try! JSONSerialization.data(withJSONObject: identity)
-    }
-
-    private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
-        for _ in 0 ..< 500 where !condition() {
-            await Task.yield()
-        }
     }
 }
 

@@ -3,6 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "VouchaTestSupport",
+    platforms: [
+        .macOS(.v14),
+        .iOS(.v17)
+    ],
     products: [
         .library(name: "VouchaTestSupport", targets: ["VouchaTestSupport"])
     ],
