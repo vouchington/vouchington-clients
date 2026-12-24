@@ -186,7 +186,7 @@ describe('native contract workflow boundary', () => {
       /write-lcov\.sh swift-clients\/ui VouchaUIPackageTests coverage\/ui\/lcov\.info/u,
     )
     assert.match(workflow, /run: pnpm run coverage:swift/u)
-    assert.match(workflow, /\/sdkmanager" --list_installed/u)
+    assert.match(workflow, /uses: \.\/\.github\/actions\/verify-android-sdk/u)
     assert.match(workflow, /setup-mise-toolchain[\s\S]*?tool: swift/u)
     assert.match(
       workflow,
