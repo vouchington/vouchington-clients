@@ -4,6 +4,7 @@ import VouchaAPI
 import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
@@ -160,19 +161,30 @@ final class NativeCommunityReviewTests: XCTestCase {
     }
 
     func testOnlyEditAndDeleteRemainOnAnUnpublishedPost() async throws {
-        serveDetail(state: "pending_approval")
-        CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
-        let surface = try makeSurface()
-        await surface.viewModel.loadThread()
+        for (name, title) in ["pending-approval": "Waiting for approval", "automod-held": "Held by automod"] {
+            CannedFeedURLProtocol.handlers[postPath] = (
+                ApiFixtureLoader.data("native.posts.author-community-review.\(name)"), 200
+            )
+            CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
+            let surface = try makeSurface()
+            await surface.viewModel.loadThread()
 
-        let view = try surface.inspect()
-        XCTAssertNoThrow(try view.find(button: "Edit"))
-        XCTAssertNoThrow(try view.find(button: "Delete"))
-        for hidden in ["Reply", "Quote", "Save"] {
-            XCTAssertThrowsError(try view.find(button: hidden), hidden)
+            let view = try surface.inspect()
+            XCTAssertNoThrow(try view.find(text: title), name)
+            XCTAssertNoThrow(try view.find(button: "Edit"), name)
+            XCTAssertNoThrow(try view.find(button: "Delete"), name)
+            for hidden in ["Reply", "Quote", "Save"] {
+                XCTAssertThrowsError(try view.find(button: hidden), hidden)
+            }
+            XCTAssertThrowsError(try view.find(text: "Comments"))
+            XCTAssertThrowsError(try view.find(VoteControls.self))
         }
-        XCTAssertThrowsError(try view.find(text: "Comments"))
-        XCTAssertThrowsError(try view.find(VoteControls.self))
+    }
+
+    func testAnUnknownStateReadsAsWaitingForApproval() {
+        let keys = NativeCommunityReviewNotice.textKeys(for: CommunityReviewState(rawValue: "a_later_state"))
+        XCTAssertEqual(keys.title, .moderationNoticesCommunityPendingApprovalTitle)
+        XCTAssertEqual(keys.description, .moderationNoticesCommunityPendingApprovalDescription)
     }
 
     func testAPublishedPostStillOffersThoseActions() async throws {
@@ -187,6 +199,7 @@ final class NativeCommunityReviewTests: XCTestCase {
         }
         XCTAssertNoThrow(try view.find(text: "Comments"))
         XCTAssertNoThrow(try view.find(VoteControls.self))
+        XCTAssertThrowsError(try view.find(NativeCommunityReviewNotice.self))
     }
 
     func testAnUnpublishedPostTakesTagsButNoVotesOnThem() async throws {

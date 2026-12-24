@@ -7,13 +7,18 @@ public sealed record CommunityReviewNoticeKeys(UiMessageKey Title, UiMessageKey 
 /// <summary>Tells the author why their community post is hidden from others.</summary>
 public static class CommunityReviewNotice
 {
-  public const string PendingApproval = "pending_approval";
   public const string AutomodHeld = "automod_held";
 
-  /// <summary>Null until the producer publishes the notice texts to .NET (#1068).</summary>
-  public static CommunityReviewNoticeKeys? KeysFor(string state)
+  /// <summary>An unknown state reads as waiting for approval, as on the web.</summary>
+  public static CommunityReviewNoticeKeys KeysFor(string state)
   {
     ArgumentNullException.ThrowIfNull(state);
-    return null;
+    return state == AutomodHeld
+        ? new(
+            UiMessageKey.ModerationNoticesCommunityAutomodHeldTitle,
+            UiMessageKey.ModerationNoticesCommunityAutomodHeldDescription)
+        : new(
+            UiMessageKey.ModerationNoticesCommunityPendingApprovalTitle,
+            UiMessageKey.ModerationNoticesCommunityPendingApprovalDescription);
   }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tags;
@@ -149,6 +150,29 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.Equal(LoadState.Loaded, viewModel.State);
     Assert.False(viewModel.HasError);
   }
+
+  [Theory]
+  [InlineData("pending-approval", "pending_approval", "Waiting for approval")]
+  [InlineData("automod-held", "automod_held", "Held by automod")]
+  public async Task TheAuthorsPostDetailSaysWhyItIsHidden(string fixture, string state, string title)
+  {
+    var (viewModel, _) = Thread(
+        new RecordedResponse(ApiFixtureLoader.LoadResponse($"native.posts.author-community-review.{fixture}")),
+        Missing());
+
+    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(state, viewModel.CommunityReviewState);
+    Assert.True(viewModel.RootPost?.CanDelete);
+    Assert.Null(viewModel.RootPost?.CanLock);
+    var keys = CommunityReviewNotice.KeysFor(state);
+    Assert.Equal(title, UiLocalization.English.Localize(keys.Title));
+    Assert.NotEmpty(UiLocalization.English.Localize(keys.Description));
+  }
+
+  [Fact]
+  public void AnUnknownStateReadsAsWaitingForApproval() => Assert.Equal(
+      CommunityReviewNotice.KeysFor("pending_approval"), CommunityReviewNotice.KeysFor("a_later_state"));
 
   [Theory]
   [InlineData("automod_held", false)]

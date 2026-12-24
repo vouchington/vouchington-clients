@@ -63,23 +63,24 @@ final class PostThreadDecodingTests: XCTestCase {
     }
 
     func testDecodesTheAuthorsCommunityReviewState() throws {
-        let data = fixture("native.comments.post-detail.default")
-        XCTAssertNil(try decoder.decode(PostEnvelope.self, from: data).communityReviewState)
+        let published = fixture("native.comments.post-detail.default")
+        XCTAssertNil(try decoder.decode(PostEnvelope.self, from: published).communityReviewState)
 
-        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let expected: [String: CommunityReviewState] = [
-            "pending_approval": CommunityReviewState(rawValue: "pending_approval"),
-            "automod_held": .automodHeld,
-            "a_later_state": CommunityReviewState(rawValue: "a_later_state")
-        ]
-        for (value, state) in expected {
-            object["community_review_state"] = value
-            let detail = try decoder.decode(
-                PostEnvelope.self,
-                from: JSONSerialization.data(withJSONObject: object)
-            )
+        for (name, state) in [
+            "pending-approval": CommunityReviewState(rawValue: "pending_approval"),
+            "automod-held": .automodHeld
+        ] {
+            let data = fixture("native.posts.author-community-review.\(name)")
+            let detail = try decoder.decode(PostEnvelope.self, from: data)
             XCTAssertEqual(detail.communityReviewState, state)
+            XCTAssertEqual(detail.post.canDelete, true)
+            XCTAssertNil(detail.post.canLock)
         }
+
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: published) as? [String: Any])
+        object["community_review_state"] = "a_later_state"
+        let later = try decoder.decode(PostEnvelope.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertEqual(later.communityReviewState, CommunityReviewState(rawValue: "a_later_state"))
     }
 
     private func fixture(_ id: String) -> Data {

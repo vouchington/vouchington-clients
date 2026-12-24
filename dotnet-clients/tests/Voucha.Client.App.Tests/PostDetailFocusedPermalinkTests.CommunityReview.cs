@@ -32,7 +32,10 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.True(row.CanEdit);
     Assert.True(row.CanDelete);
     if (!published) Assert.False(row.CanInteractWithVotes);
-    // The notice texts are not published to .NET yet (#1068).
-    Assert.False(binding.HasCommunityReviewNotice);
+    Assert.Equal(!published, binding.HasCommunityReviewNotice);
+    Assert.Equal(
+        state switch { "pending_approval" => "Waiting for approval", "automod_held" => "Held by automod", _ => null },
+        binding.CommunityReviewNoticeTitle);
+    Assert.Equal(published, binding.CommunityReviewNoticeDescription is null);
   }
 }
