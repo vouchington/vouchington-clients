@@ -159,7 +159,7 @@ public enum EngineeringValkeyFlushConcern: String, Codable, CaseIterable, Sendab
         }
     }
 
-    /// Flushing forcibly logs out every user and invalidates in-flight passkey/MFA/OAuth challenges.
+    /// Whether the flush request for this concern sends `force`.
     public var requiresForce: Bool {
         self == .sessions
     }
