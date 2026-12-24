@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Dispatching;
@@ -194,14 +195,6 @@ public sealed class CommunityModerationLabelActionsTests
         MutatedPath = path;
         return new HttpResponseMessage(MutationStatus);
       }
-      if (path.EndsWith("/posts/pending", StringComparison.Ordinal))
-      {
-        return Ok("""
-            {"posts":{"00000000-0000-7000-8000-000000000902":{"review_version":"first"}},
-            "post_link_embeds":{"00000000-0000-7000-8000-000000000902":{"source_url":"https://example.com/story"}},
-            "page_info":{"end_cursor":null,"has_next_page":false,"start_cursor":null}}
-            """, request);
-      }
       var fixture = path.Split('/').Last() switch
       {
         "test-community" => "web.communities.show.default",
@@ -215,8 +208,16 @@ public sealed class CommunityModerationLabelActionsTests
       };
       var body = Fixture(fixture);
       return Ok(path.EndsWith("/moderation-queue", StringComparison.Ordinal)
-          ? body.Replace("\"queue_source\"", "\"review_version\": \"first\", \"queue_source\"", StringComparison.Ordinal)
+          ? WaitingLinkPost(body)
           : body, request);
+    }
+
+    private static string WaitingLinkPost(string body)
+    {
+      var queue = JsonNode.Parse(body)!;
+      queue["entries"]![0]!["review_version"] = "first";
+      queue["entries"]![0]!["link_url"] = "https://example.com/story";
+      return queue.ToJsonString();
     }
 
     private static HttpResponseMessage Ok(string body, HttpRequestMessage request) =>

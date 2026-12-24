@@ -198,9 +198,9 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         ]])
     }
 
-    func testPostIdComesFromPostIdOrAPostEntity() async throws {
-        let model = try await loadedModel(queue([firstId]) { $0["post_id"] = "explicit-post" })
-        XCTAssertEqual(model.pagination.items.first?.reviewablePostId, "explicit-post")
+    func testPostIdIsTheEntityOfAPostEntry() async throws {
+        let model = try await loadedModel(queue([firstId]))
+        XCTAssertEqual(model.pagination.items.first?.reviewablePostId, firstId)
 
         let other = try await loadedModel(queue([firstId]) { $0["entity_type"] = "comment" })
         XCTAssertNil(other.pagination.items.first?.reviewablePostId)
@@ -237,9 +237,6 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
     ) async throws -> CommunityApprovalQueueViewModel {
         CannedFeedURLProtocol.reset()
         CannedFeedURLProtocol.handlers[queuePath] = (data ?? queue([firstId, secondId]), 200)
-        CannedFeedURLProtocol.handlers["/api/v1/communities/test-community/posts/pending"] = (
-            CommunityApprovalTestSupport.pendingPage([.init(id: firstId), .init(id: secondId)]), 200
-        )
         let model = try CommunityApprovalQueueViewModel(
             client: makeClient(), slug: "test-community", canModerate: true, isStaff: isStaff
         )

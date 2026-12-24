@@ -31,9 +31,6 @@ public partial interface ICommunitiesService
   Task<CommunityModerationQueueResponse> FetchModerationQueuePageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default) =>
       FetchModerationQueueAsync(idOrSlug, cancellationToken);
 
-  Task<CommunityPendingPostDestinationsResponse> FetchPendingPostDestinationsAsync(string idOrSlug, string? after, CancellationToken cancellationToken = default) =>
-      Task.FromResult(new CommunityPendingPostDestinationsResponse(new Dictionary<string, CommunityPendingPostVersion>(), new PageInfo(null, false, null)));
-
   Task<CommunityPendingReportsResponse> FetchPendingReportsPageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default) =>
       Task.FromResult(new CommunityPendingReportsResponse([], new PageInfo(null, false, null)));
   Task<CommunityAgentPromptsResponse> FetchAgentPromptsPageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default);
