@@ -2,6 +2,7 @@ import Foundation
 @testable import VouchaAPI
 @testable import VouchaFeatures
 @testable import VouchaPersistence
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -254,8 +255,8 @@ final class DynamicConfigViewModelTests: XCTestCase {
         )
 
         async let staleFetch: Void = overrides.load()
-        while !CannedFeedURLProtocol.hasCapturedRequest(path: "/api/v1/feature-flags") {
-            await Task.yield()
+        try await waitForEvent("the feature flag request") {
+            CannedFeedURLProtocol.hasCapturedRequest(path: "/api/v1/feature-flags")
         }
         await dynamicConfig.saveBoolean(field: field, value: true)
         await staleFetch

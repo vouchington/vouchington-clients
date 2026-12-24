@@ -1,11 +1,12 @@
 import Foundation
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
 final class ImportExportFileSelectionRaceTests: XCTestCase {
-    func testSecondFileSelectionOwnsSubmissionWhenFirstReaderFinishesLate() async {
+    func testSecondFileSelectionOwnsSubmissionWhenFirstReaderFinishesLate() async throws {
         let reader = SupersededFileReader()
         let recorder = SelectedFileSubmissionRecorder()
         let viewModel = ImportExportViewModel(
@@ -16,11 +17,11 @@ final class ImportExportFileSelectionRaceTests: XCTestCase {
         viewModel.fileReader = { url in await reader.read(url) }
 
         viewModel.selectImportFile(URL(fileURLWithPath: "/tmp/first.csv"))
-        await waitForSelectionRace { await reader.firstReadStarted }
+        try await waitForEvent("the first file read to start") { await reader.firstReadStarted }
         viewModel.selectImportFile(URL(fileURLWithPath: "/tmp/second.csv"))
-        await waitForSelectionRace { await recorder.submissionCount == 1 }
+        try await waitForEvent("the second file to be submitted") { await recorder.submissionCount == 1 }
         await reader.finishFirstRead()
-        await waitForSelectionRace { await MainActor.run { !viewModel.isWorking } }
+        try await waitForEvent("the file import to finish") { !viewModel.isWorking }
 
         let inputs = await recorder.inputs
         XCTAssertEqual(inputs, [.csv("second")])
@@ -78,14 +79,5 @@ private actor SelectedFileSubmissionRecorder {
             completedAt: Date(timeIntervalSince1970: 1),
             createdAt: Date(timeIntervalSince1970: 0)
         )
-    }
-}
-
-private func waitForSelectionRace(_ condition: @escaping @Sendable () async -> Bool) async {
-    for _ in 0 ..< 100 {
-        if await condition() {
-            return
-        }
-        await Task.yield()
     }
 }

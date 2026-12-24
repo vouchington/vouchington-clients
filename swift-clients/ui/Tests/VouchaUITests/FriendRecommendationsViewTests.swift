@@ -4,6 +4,7 @@ import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -201,7 +202,9 @@ final class FriendRecommendationsViewTests: NativeRouteSurfaceViewModelTestCase 
         let connectedView = FriendRecommendationsView(viewModel: connected)
         XCTAssertNoThrow(try connectedView.inspect().find(button: "Try Again"))
         try connectedView.inspect().find(button: "Try Again").tap()
-        await waitUntil { CannedFeedURLProtocol.capturedPathCount(self.recommendationsPath) >= 3 }
+        try await waitForEvent("the retried recommendations request") {
+            CannedFeedURLProtocol.capturedPathCount(self.recommendationsPath) >= 3
+        }
     }
 
     func testInitialAndPaginationErrorsExposeRetryState() async throws {
@@ -258,7 +261,7 @@ final class FriendRecommendationsViewTests: NativeRouteSurfaceViewModelTestCase 
         XCTAssertTrue(viewModel.hasMore)
         let view = FriendRecommendationsView(viewModel: viewModel)
         try view.inspect().find(button: "Load more").tap()
-        await waitUntil { viewModel.recommendations.map(\.id) == ["user-2"] }
+        try await waitForEvent("the next recommendations page") { viewModel.recommendations.map(\.id) == ["user-2"] }
 
         XCTAssertEqual(viewModel.recommendations.map(\.id), ["user-2"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(recommendationsPath), 2)
@@ -323,11 +326,5 @@ final class FriendRecommendationsViewTests: NativeRouteSurfaceViewModelTestCase 
                 "start_cursor": NSNull()
             ]
         ])
-    }
-
-    private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
-        for _ in 0 ..< 300 where !condition() {
-            await Task.yield()
-        }
     }
 }
