@@ -6,18 +6,19 @@ namespace Voucha.Client.Core.Api;
 #pragma warning disable CA1054, CA1056, CA1720
 
 public sealed record CommunityWarning(
-    [property: JsonPropertyName("id")] string Id,
-    [property: JsonPropertyName("community_id")] string CommunityId,
-    [property: JsonPropertyName("issued_by_id")] string? IssuedById,
-    [property: JsonPropertyName("issued_by_username")] string? IssuedByUsername,
-    [property: JsonPropertyName("reason")] string? Reason,
-    [property: JsonPropertyName("public_message")] string? PublicMessage,
-    [property: JsonPropertyName("report_id")] string? ReportId,
-    [property: JsonPropertyName("user_id")] string? UserId = null,
-    [property: JsonPropertyName("community_slug")] string? CommunitySlug = null,
-    [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt = default,
-    [property: JsonPropertyName("revoked_at")] DateTimeOffset? RevokedAt = null,
-    [property: JsonPropertyName("revoked_by_id")] string? RevokedById = null);
+    [property: JsonPropertyName("id"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string Id,
+    [property: JsonPropertyName("case_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? CaseId,
+    [property: JsonPropertyName("user_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? UserId,
+    [property: JsonPropertyName("community_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? CommunityId,
+    [property: JsonPropertyName("issued_by_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? IssuedById,
+    [property: JsonPropertyName("reason"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string Reason,
+    [property: JsonPropertyName("public_message"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? PublicMessage,
+    [property: JsonPropertyName("report_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? ReportId,
+    [property: JsonPropertyName("revoked_at"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] DateTimeOffset? RevokedAt,
+    [property: JsonPropertyName("revoked_by_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? RevokedById,
+    [property: JsonPropertyName("created_at"), JsonRequired] DateTimeOffset CreatedAt,
+    [property: JsonPropertyName("issued_by_username")] string? IssuedByUsername = null,
+    [property: JsonPropertyName("community_slug")] string? CommunitySlug = null);
 
 public sealed record CommunityWarningResponse(
     [property: JsonPropertyName("warning")] CommunityWarning Warning);

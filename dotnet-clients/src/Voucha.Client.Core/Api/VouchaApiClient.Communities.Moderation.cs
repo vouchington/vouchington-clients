@@ -19,15 +19,6 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.CommunityModerationQueue(idOrSlug, after, limit, source),
           cancellationToken);
 
-  public Task<CommunityPendingPostDestinationsResponse> FetchCommunityPendingPostDestinationsAsync(
-      string idOrSlug,
-      string? after = null,
-      int? limit = null,
-      CancellationToken cancellationToken = default) =>
-      SendAsync<CommunityPendingPostDestinationsResponse>(
-          VouchaApiEndpoints.CommunityPendingPosts(idOrSlug, after, limit),
-          cancellationToken);
-
   public Task<CommunityPendingReportsResponse> FetchCommunityPendingReportsAsync(
       string idOrSlug,
       string? after = null,

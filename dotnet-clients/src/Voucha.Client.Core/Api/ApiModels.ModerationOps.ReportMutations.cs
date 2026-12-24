@@ -27,17 +27,17 @@ public sealed record ModerationReportJudgementResponse(
     [property: JsonPropertyName("run_id"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string RunId);
 
 public sealed record AdminUserWarning(
-    [property: JsonPropertyName("id")] string Id,
-    [property: JsonPropertyName("case_id")] string CaseId,
-    [property: JsonPropertyName("user_id")] string UserId,
-    [property: JsonPropertyName("community_id")] string? CommunityId,
-    [property: JsonPropertyName("issued_by_id")] string? IssuedById,
-    [property: JsonPropertyName("reason")] string Reason,
-    [property: JsonPropertyName("public_message")] string? PublicMessage,
-    [property: JsonPropertyName("report_id")] string? ReportId,
-    [property: JsonPropertyName("revoked_at")] DateTimeOffset? RevokedAt,
-    [property: JsonPropertyName("revoked_by_id")] string? RevokedById,
-    [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt);
+    [property: JsonPropertyName("id"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string Id,
+    [property: JsonPropertyName("case_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? CaseId,
+    [property: JsonPropertyName("user_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? UserId,
+    [property: JsonPropertyName("community_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? CommunityId,
+    [property: JsonPropertyName("issued_by_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? IssuedById,
+    [property: JsonPropertyName("reason"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string Reason,
+    [property: JsonPropertyName("public_message"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? PublicMessage,
+    [property: JsonPropertyName("report_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? ReportId,
+    [property: JsonPropertyName("revoked_at"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] DateTimeOffset? RevokedAt,
+    [property: JsonPropertyName("revoked_by_id"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? RevokedById,
+    [property: JsonPropertyName("created_at"), JsonRequired] DateTimeOffset CreatedAt);
 
 public sealed record AdminUserWarningResponse(
     [property: JsonPropertyName("warning")] AdminUserWarning Warning);

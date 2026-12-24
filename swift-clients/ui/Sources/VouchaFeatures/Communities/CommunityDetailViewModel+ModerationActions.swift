@@ -41,22 +41,19 @@ extension CommunityDetailViewModel {
     }
 
     func issueCommunityWarning(
-        userId: String,
+        target: WarningTarget,
         reason: String,
         publicMessage: String? = nil,
-        reportId: String? = nil,
         resolveReport: Bool? = nil
     ) async {
-        let userId = userId.trimmingCharacters(in: .whitespacesAndNewlines)
         let reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !userId.isEmpty, !reason.isEmpty else { return }
+        guard !reason.isEmpty else { return }
         await perform(
             .createCommunityWarning(
                 idOrSlug: slug,
-                userId: userId,
+                target: target,
                 reason: reason,
                 publicMessage: publicMessage?.trimmedOrNil,
-                reportId: reportId?.trimmedOrNil,
                 resolveReport: resolveReport
             ),
             success: UiMessage(.nativeSwiftCommunityStatusIssuedWarning)

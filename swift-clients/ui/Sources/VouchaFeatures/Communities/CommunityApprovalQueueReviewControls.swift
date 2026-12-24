@@ -45,7 +45,7 @@ struct CommunityApprovalQueueReviewControls: View {
     private var rejectionForm: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             TextField(
-                text(.nativeSwiftCommunitiesRejectReason),
+                text(reasonLabel),
                 text: Binding(
                     get: { viewModel.rejectionDrafts[postId] ?? "" },
                     set: { viewModel.setRejectionReason($0, postId: postId) }
@@ -69,6 +69,13 @@ struct CommunityApprovalQueueReviewControls: View {
             }
         }
         .disabled(isReviewing)
+    }
+
+    /// Staff text is sent as the private note. A community moderator's reason is shown to the author.
+    private var reasonLabel: UiMessageKey {
+        viewModel.isStaff
+            ? .extractedModerationStaffPrivateNotePrivateNoteTheAuthorDoesNotC5d20bca
+            : .nativeSwiftCommunitiesRejectReason
     }
 
     private var isReviewing: Bool {

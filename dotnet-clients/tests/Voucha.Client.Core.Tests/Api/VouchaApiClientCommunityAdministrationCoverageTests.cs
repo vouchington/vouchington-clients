@@ -126,7 +126,7 @@ public sealed partial class VouchaApiClientTests
     await client.FetchCommunityModerationResultsAsync("test community", "post-1", cancellationToken: token);
     await client.IssueCommunityWarningAsync(
         "test community",
-        new IssueCommunityWarningRequest("user-1", "Spam in community", "Please read the community rules.", ResolveReport: false),
+        new IssueCommunityWarningRequest(WarningTarget.User("user-1"), "Spam in community", "Please read the community rules.", ResolveReport: false),
         token);
     await client.UpdateCommunityPostTypeSettingsAsync("test community", new UpdateCommunityPostTypeSettingsRequest(true, true), token);
 

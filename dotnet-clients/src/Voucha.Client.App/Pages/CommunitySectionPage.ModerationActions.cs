@@ -25,31 +25,38 @@ public abstract partial class CommunitySectionPage
         UiMessageKey.NativeDotnetModerationRejected);
     postStatus.AutomationId = "community-post-review-status";
     postStatus.SelectedIndex = 0;
-    var reasonCount = new Label { AutomationId = "community-moderation-reason-count", IsVisible = false };
-    void CountReason()
+    var reasonCount = CountedReason(reason, "community-moderation-reason-count");
+    // Staff text is kept from the author. It has its own box because the reason box also sends warnings, which the author reads.
+    var privateNote = TextField(UiMessageKey.ExtractedModerationStaffPrivateNotePrivateNoteTheAuthorDoesNotC5d20bca);
+    privateNote.AutomationId = "community-moderation-private-note";
+    var privateNoteCount = CountedReason(privateNote, "community-moderation-private-note-count");
+    bool RejectingAsStaff() => postStatus.SelectedIndex == 1 && IsStaffViewer();
+    Entry RejectionText() => RejectingAsStaff() ? privateNote : reason;
+    void ShowPrivateNote()
     {
-      reasonCount.IsVisible = !CommunityDetailViewModel.FitsModerationReason(reason.Text);
-      if (reasonCount.IsVisible)
-        reasonCount.Text = UiCopy.Format(UiMessageKey.NativeDotnetSettingsCharacterCount,
-            ("count", reason.Text!.Trim().Length));
+      privateNote.IsVisible = RejectingAsStaff() && selection.SelectedItem is CommunityModerationRow { PostId: not null };
+      privateNoteCount.IsVisible = privateNote.IsVisible && !CommunityDetailViewModel.FitsModerationReason(privateNote.Text);
     }
-    reason.TextChanged += (_, _) => CountReason();
+    ShowPrivateNote();
+    selection.SelectedIndexChanged += (_, _) => ShowPrivateNote();
+    postStatus.SelectedIndexChanged += (_, _) => ShowPrivateNote();
     var destination = new Label { AutomationId = "community-moderation-destination", IsVisible = false };
     selection.SelectedIndexChanged += (_, _) =>
     {
       destination.Text = (selection.SelectedItem as CommunityModerationRow)?.LinkDestination;
       destination.IsVisible = destination.Text is not null;
     };
-    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, destination, reason, reasonCount, reportStatus, postStatus } };
+    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, destination, reason, reasonCount, privateNote, privateNoteCount, reportStatus, postStatus } };
     void Add(UiMessageKey key, Func<CommunityModerationRow, bool> enabled,
-        Func<CommunityModerationRow, CancellationToken, Task> action, Func<bool>? sendsReason = null)
+        Func<CommunityModerationRow, CancellationToken, Task> action, Func<Entry?>? sends = null)
     {
       var button = ActionButton(key);
       button.IsEnabled = false;
       void Refresh() => button.IsEnabled = selection.SelectedItem is CommunityModerationRow row && enabled(row) &&
-          (sendsReason?.Invoke() != true || CommunityDetailViewModel.FitsModerationReason(reason.Text));
+          (sends?.Invoke() is not { } box || CommunityDetailViewModel.FitsModerationReason(box.Text));
       selection.SelectedIndexChanged += (_, _) => Refresh();
       reason.TextChanged += (_, _) => Refresh();
+      privateNote.TextChanged += (_, _) => Refresh();
       postStatus.SelectedIndexChanged += (_, _) => Refresh();
       button.Clicked += async (_, _) =>
       {
@@ -60,16 +67,16 @@ public abstract partial class CommunitySectionPage
     }
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesModerationResults, row => row.PostId is not null,
         async (row, ct) => { await viewModel.LoadModerationResultsAsync(row.PostId!, ct).ConfigureAwait(true); });
-    Add(UiMessageKey.NativeDotnetCsharpCommunitiesWarn, row => row.UserId is not null,
-        async (row, ct) => { await viewModel.IssueWarningAsync(row.UserId!, reason.Text ?? string.Empty,
-            reportId: row.ReportId, cancellationToken: ct).ConfigureAwait(true); },
-        () => true);
+    Add(UiMessageKey.NativeDotnetCsharpCommunitiesWarn, row => row.WarningTarget is not null,
+        async (row, ct) => { await viewModel.IssueWarningAsync(row.WarningTarget!, reason.Text ?? string.Empty,
+            cancellationToken: ct).ConfigureAwait(true); },
+        () => reason);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost,
         row => row.PostId is not null && (postStatus.SelectedIndex == 1 || row.ReviewVersion is not null),
         async (row, ct) => { await (postStatus.SelectedIndex == 1
-            ? viewModel.RejectPostAsync(row.PostId!, OptionalText(reason), ct)
+            ? viewModel.RejectPostAsync(row.PostId!, OptionalText(RejectionText()), ct)
             : viewModel.ApprovePostAsync(row.PostId!, row.ReviewVersion, ct)).ConfigureAwait(true); },
-        () => postStatus.SelectedIndex == 1);
+        () => postStatus.SelectedIndex == 1 ? RejectionText() : null);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesResolveReport, row => row.ReportId is not null,
         async (row, ct) => { await viewModel.ResolveModerationReportAsync(row.ReportId!, reportStatus.SelectedIndex == 1 ? "dismissed" : "reviewed", ct).ConfigureAwait(true); });
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesConfirmEvasion, row => row.UserId is not null && row.HasBanEvasion,
@@ -81,5 +88,18 @@ public abstract partial class CommunitySectionPage
         viewModel.LoadAutomodRecentActionsAsync(cancellationToken: ct)).ConfigureAwait(true);
     actions.Children.Add(recent);
     return actions;
+  }
+
+  private static Label CountedReason(Entry entry, string automationId)
+  {
+    var count = new Label { AutomationId = automationId, IsVisible = false };
+    entry.TextChanged += (_, _) =>
+    {
+      count.IsVisible = !CommunityDetailViewModel.FitsModerationReason(entry.Text);
+      if (count.IsVisible)
+        count.Text = UiCopy.Format(UiMessageKey.NativeDotnetSettingsCharacterCount,
+            ("count", entry.Text!.Trim().Length));
+    };
+    return count;
   }
 }

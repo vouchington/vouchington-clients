@@ -193,10 +193,10 @@ extension EndpointManifestCoverage {
 private func fixtureAdminWarningEndpoint() -> Endpoint {
     do {
         return try Endpoint.issueAdminWarning(
-            userId: "user-2",
+            target: .report("019f6559-6b31-7171-b5b1-ccd9d702c45e"),
             reason: "Repeated harassment",
             publicMessage: "Stop contacting this user.",
-            reportId: "019f6559-6b31-7171-b5b1-ccd9d702c45e"
+            resolveReport: true
         )
     } catch {
         fatalError("Static fixture warning input must remain valid: \(error)")

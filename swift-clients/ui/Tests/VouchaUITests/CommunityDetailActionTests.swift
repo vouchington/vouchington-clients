@@ -104,10 +104,9 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
         await viewModel.releaseModerationReport(reportId: "report-1")
         await viewModel.escalateModerationReport(reportId: "report-1")
         await viewModel.issueCommunityWarning(
-            userId: "user-2",
+            target: .report("report-1"),
             reason: "Be civil",
             publicMessage: "Please review the rules.",
-            reportId: "report-1",
             resolveReport: true
         )
 

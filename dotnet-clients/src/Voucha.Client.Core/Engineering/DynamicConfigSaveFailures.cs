@@ -6,10 +6,10 @@ namespace Voucha.Client.Core.Engineering;
 
 internal static class DynamicConfigSaveFailures
 {
-  /// <summary>The write was applied, so it must not be sent again.</summary>
-  public static bool IsSavedWithoutHistory(VouchaApiException error) =>
+  /// <summary>The write was stored but is not in effect yet, so it must not be sent again.</summary>
+  public static bool IsSavedNotApplied(VouchaApiException error) =>
       error.StatusCode == HttpStatusCode.InternalServerError &&
-      string.Equals(error.ErrorCode, "DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY", StringComparison.Ordinal);
+      string.Equals(error.ErrorCode, "DYNAMIC_CONFIG_SAVED_NOT_APPLIED", StringComparison.Ordinal);
 
   /// <summary>
   /// The stored settings, when the server refused the save as stale: the field's value, then every

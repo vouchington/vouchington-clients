@@ -90,6 +90,14 @@ public sealed class EngineeringValkeyViewModelTests
   }
 
   [Fact]
+  public void TheSessionsDescriptionSaysThatNobodyIsSignedOut()
+  {
+    var sessions = FlushConcernOption.All.Single(option => option.Concern == "sessions");
+
+    Assert.Contains("Nobody is signed out", sessions.Description, StringComparison.Ordinal);
+  }
+
+  [Fact]
   public async Task ValkeyViewModelFlushesAConcernWithoutReloadingCacheGroups()
   {
     var cancellationToken = TestContext.Current.CancellationToken;

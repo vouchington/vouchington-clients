@@ -439,7 +439,7 @@ public sealed class CommunityDetailViewModelCoverageTests
 
     Assert.True(await viewModel.UpdatePostTypeSettingsAsync(true, true, TestContext.Current.CancellationToken));
     Assert.True(await viewModel.IssueWarningAsync(
-        "user-1",
+        WarningTarget.User("user-1"),
         "Spam in community",
         "Please read the community rules.",
         resolveReport: false,

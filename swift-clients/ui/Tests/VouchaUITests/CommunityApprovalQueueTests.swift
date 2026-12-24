@@ -82,10 +82,7 @@ final class CommunityApprovalQueueTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func makeModel() throws -> CommunityApprovalQueueViewModel {
-        CannedFeedURLProtocol.handlers["/api/v1/communities/test-community/posts/pending"] = (
-            CommunityApprovalTestSupport.pendingPage([]), 200
-        )
-        return try CommunityApprovalQueueViewModel(client: makeClient(), slug: "test-community", canModerate: true)
+        try CommunityApprovalQueueViewModel(client: makeClient(), slug: "test-community", canModerate: true)
     }
 
     private func queueView(

@@ -221,9 +221,7 @@ public sealed class CommunityAdministrationApiModelCoverageTests
         """);
     var queueEntry = new CommunityModerationQueueEntry(
         "queue-1",
-        "community-1",
         "post",
-        "post-1",
         "post-1",
         "pending",
         "reports",
@@ -231,25 +229,17 @@ public sealed class CommunityAdministrationApiModelCoverageTests
         "needs review",
         3,
         createdAt,
-        createdAt,
         "Post title",
         "/posts/post-1",
-        true,
-        false,
         true,
         "user-1",
         "reporter-1",
         "reporter",
         "moderator-1",
         judgementDocument.RootElement.Clone(),
-        "spam",
         "/admin/reports/report-1",
         banEvasionDocument.RootElement.Clone(),
-        moderationContextDocument.RootElement.Clone(),
-        false,
-        createdAt,
-        3,
-        2);
+        moderationContextDocument.RootElement.Clone());
     var prompt = new CommunityAgentPrompt(
         "prompt-1",
         "community-1",
@@ -315,28 +305,22 @@ public sealed class CommunityAdministrationApiModelCoverageTests
 
     Assert.Equal("moderator", queue.ViewerTier);
     Assert.Equal("queue-1", queue.Entries[0].Id);
-    Assert.Equal("community-1", queue.Entries[0].CommunityId);
     Assert.Equal("post", queue.Entries[0].EntityType);
     Assert.Equal("post-1", queue.Entries[0].EntityId);
-    Assert.Equal("post-1", queue.Entries[0].PostId);
     Assert.Equal("pending", queue.Entries[0].Status);
     Assert.Equal("reports", queue.Entries[0].QueueSource);
     Assert.Equal("spam", queue.Entries[0].Reason);
     Assert.Equal("needs review", queue.Entries[0].Note);
     Assert.Equal(3, queue.Entries[0].ReportCount);
-    Assert.Equal(createdAt, queue.Entries[0].ActionAt);
     Assert.Equal(createdAt, queue.Entries[0].CreatedAt);
     Assert.Equal("Post title", queue.Entries[0].TargetLabel);
     Assert.Equal("/posts/post-1", queue.Entries[0].TargetPath);
     Assert.True(queue.Entries[0].TargetAvailable);
-    Assert.False(queue.Entries[0].TargetIsAnonymous);
-    Assert.True(queue.Entries[0].TargetIsRestricted);
     Assert.Equal("user-1", queue.Entries[0].TargetUserId);
     Assert.Equal("reporter-1", queue.Entries[0].ReporterUserId);
     Assert.Equal("reporter", queue.Entries[0].ReporterUsername);
     Assert.Equal("moderator-1", queue.Entries[0].ResolvedById);
     Assert.Equal("remove", queue.Entries[0].Judgement!.Value.GetString());
-    Assert.Equal("spam", queue.Entries[0].FlaggedReason);
     Assert.Equal("/admin/reports/report-1", queue.Entries[0].AdminActionPath);
     var banEvasion = Assert.NotNull(queue.Entries[0].CommunityBanEvasion);
     var postModerationContext = Assert.NotNull(queue.Entries[0].PostModerationContext);
@@ -345,10 +329,6 @@ public sealed class CommunityAdministrationApiModelCoverageTests
     Assert.Equal(JsonValueKind.Object, postModerationContext.ValueKind);
     Assert.True(
         postModerationContext.GetProperty("openai_moderation").GetProperty("flagged").GetBoolean());
-    Assert.False(queue.Entries[0].IsSystemGenerated);
-    Assert.Equal(createdAt, queue.Entries[0].CursorCreatedAt);
-    Assert.Equal(3, queue.Entries[0].CursorReportCount);
-    Assert.Equal(2, queue.Entries[0].CursorSeverityRank);
     Assert.Equal("prompt-1", prompts.CommunityAgentPrompts[0].Id);
     Assert.Equal("community-1", prompts.CommunityAgentPrompts[0].CommunityId);
     Assert.Equal("moderator-1", prompts.CommunityAgentPrompts[0].CreatedById);

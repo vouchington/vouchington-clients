@@ -256,7 +256,8 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
 
         XCTAssertNoThrow(try list.inspect().find(text: "Approve"))
         XCTAssertNoThrow(try picker.inspect().find(
-            text: "Approve a post that is waiting for approval. It has no effect on a published post."
+            text: "Approve a post that is waiting for approval. It has no effect on a published post. " +
+                "Write the rule as a description of the posts to approve."
         ))
     }
 

@@ -112,15 +112,18 @@ public sealed partial class ModerationReportsPage
 
   private async Task IssueWarningAsync(string reportId)
   {
+    var draft = viewModel.FailedWarning(reportId);
     var reason = await DisplayPromptAsync(
         UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsIssueWarning),
         UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedWarningReasonPrompt),
-        maxLength: 1000).ConfigureAwait(true);
+        maxLength: 1000,
+        initialValue: draft?.Reason ?? string.Empty).ConfigureAwait(true);
     if (string.IsNullOrWhiteSpace(reason)) return;
     var publicMessage = await DisplayPromptAsync(
         UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsPublicMessageOptional),
         UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedOptionalPublicMessagePrompt),
-        maxLength: 2000).ConfigureAwait(true);
+        maxLength: 2000,
+        initialValue: draft?.PublicMessage ?? string.Empty).ConfigureAwait(true);
     await viewModel.IssueWarningAsync(reportId, reason, publicMessage).ConfigureAwait(true);
   }
 

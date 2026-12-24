@@ -109,12 +109,8 @@ public sealed partial class CommunityDetailViewModel
         return true;
       case CommunityDetailSurfaceSection.Moderation:
         var queue = await service.FetchModerationQueuePageAsync(community, after, 20, cancellationToken).ConfigureAwait(true);
-        var queueRows = await WithLinkDestinationsAsync(
-            community,
-            queue.Entries.Select(CommunityModerationRow.FromQueueEntry).ToArray(),
-            cancellationToken).ConfigureAwait(true);
         if (!IsCurrentCommunityPage(revision, pageRequest, community, section, threadId)) return true;
-        ModerationRows = AppendUnique(ModerationRows, queueRows, row => row.Id);
+        ModerationRows = AppendUnique(ModerationRows, queue.Entries.Select(CommunityModerationRow.FromQueueEntry), row => row.Id);
         Moderation = AppendUnique(Moderation, ModerationRows.Select(ModerationSummary), row => row.Id);
         OnPropertyChanged(nameof(ModerationActionRows));
         communityListEndCursor = queue.PageInfo.EndCursor;

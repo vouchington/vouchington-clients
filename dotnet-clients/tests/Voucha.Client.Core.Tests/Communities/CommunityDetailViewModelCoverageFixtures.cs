@@ -362,7 +362,11 @@ internal sealed partial class ScriptedCommunitiesService : ICommunitiesService
             "issued_by_id": "user-1",
             "public_message": "Please read the community rules.",
             "reason": "Spam in community",
-            "report_id": null
+            "report_id": null,
+            "case_id": null,
+            "user_id": null,
+            "revoked_at": null,
+            "revoked_by_id": null
           }
         }
         """, VouchaApiJson.Options)!);

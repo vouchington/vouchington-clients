@@ -41,7 +41,7 @@ internal static partial class ApiFixtureCoverage
         ["native.dynamic-config.update.no-op"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(false)),
         ["native.dynamic-config.update.conflict"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(false), DynamicConfigValues.From(true)),
         ["native.dynamic-config.update.conflict-related-settings"] = VouchaApiEndpoints.UpdateDynamicConfigField("vote-weight-config", "threshold_30_days_ms", DynamicConfigValues.From(1296000000d), DynamicConfigValues.From(2592000000d)),
-        ["native.dynamic-config.update.saved-without-history"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
+        ["native.dynamic-config.update.saved-not-applied"] = VouchaApiEndpoints.UpdateDynamicConfigField("feature-flags", "fediverse", DynamicConfigValues.From(true), DynamicConfigValues.From(false)),
         ["native.dynamic-config.history.default"] = VouchaApiEndpoints.DynamicConfigHistory("feature-flags"),
         ["web.communities.search.default"] = VouchaApiEndpoints.SearchCommunities("test"),
         ["web.communities.show.default"] = VouchaApiEndpoints.ShowCommunity("test-community"),
@@ -119,7 +119,7 @@ internal static partial class ApiFixtureCoverage
         ["web.communities.warning.create.default"] = VouchaApiEndpoints.IssueCommunityWarning(
             "test-community",
             new IssueCommunityWarningRequest(
-                "user-1",
+                WarningTarget.User("user-1"),
                 "Spam in community",
                 "Please read the community rules.",
                 ResolveReport: false)),
@@ -136,7 +136,7 @@ internal static partial class ApiFixtureCoverage
         ["native.moderation.report-judgement-run.pending"] = VouchaApiEndpoints.ModerationReportJudgementRun("019f6559-6b31-7171-b5b1-ccd9d702c45e", "00000000-0000-7000-8000-000000000303"),
         ["native.moderation.report-resolution.reviewed"] = VouchaApiEndpoints.ResolveModerationReport("019f6559-6b31-7171-b5b1-ccd9d702c45e", ModerationReportResolution.Reviewed),
         ["native.moderation.admin-warning.report"] = VouchaApiEndpoints.IssueAdminWarning(
-            new IssueAdminWarningRequest("user-2", "Repeated harassment", "Stop contacting this user.", "019f6559-6b31-7171-b5b1-ccd9d702c45e")),
+            new IssueAdminWarningRequest(WarningTarget.Report("019f6559-6b31-7171-b5b1-ccd9d702c45e"), "Repeated harassment", "Stop contacting this user.", ResolveReport: true)),
         ["native.moderation.ban-evasion.confirm"] = VouchaApiEndpoints.ConfirmReportBanEvasion("community-1", "user-2"),
         ["native.moderation.ban-evasion.dismiss"] = VouchaApiEndpoints.DismissReportBanEvasion("community-1", "user-2"),
         ["native.moderation.appeals.default"] = VouchaApiEndpoints.Appeals(ModerationAppealStatus.Pending),

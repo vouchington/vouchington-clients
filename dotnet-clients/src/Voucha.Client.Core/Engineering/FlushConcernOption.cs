@@ -9,7 +9,7 @@ public sealed record FlushConcernOption(string Concern, string Label, string Des
     new("blooms", "Bloom filters", "Clears bloom-filter dedup state (URL/email blocklists, embeddings, entity cache, API keys).", false),
     new("rate-limiter", "Rate limiter", "Resets all rate-limiter throttling state.", false),
     new("dynamic-config", "Dynamic config", "Clears cached dynamic-config values; the next read re-fetches from Postgres.", false),
-    new("sessions", "Sessions", "Force-logs out every user and invalidates in-flight passkey, MFA, and OAuth challenges.", true),
+    new("sessions", "Sessions", "Clears cached records of sign-outs and role changes. Nobody is signed out, and ended sessions stay ended. Recent role changes can take longer to apply. This cannot be undone.", true),
     new("queues", "Queues", "Obliterates every registered queue.", false),
   ];
 }

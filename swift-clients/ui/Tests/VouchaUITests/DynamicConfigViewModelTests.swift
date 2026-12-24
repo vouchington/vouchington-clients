@@ -351,7 +351,7 @@ final class DynamicConfigViewModelTests: XCTestCase {
     private func makeViewModel(featureFlags: FeatureFlagState? = nil) -> NativeDynamicConfigViewModel {
         NativeDynamicConfigViewModel(
             client: makeClient(),
-            onNamespaceUpdated: { featureFlags?.applyGlobalNamespace($0, savedField: $1) }
+            onNamespaceUpdated: { featureFlags?.applyGlobalNamespace($0) }
         )
     }
 
