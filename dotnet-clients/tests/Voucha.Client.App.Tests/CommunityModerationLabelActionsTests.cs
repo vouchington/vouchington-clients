@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Dispatching;
@@ -46,42 +47,86 @@ public sealed class CommunityModerationLabelActionsTests
   }
 
   [Theory]
-  [InlineData("Warn", 0)]
-  [InlineData("ReviewPost", 1)]
-  public async Task ReasonIsSentUpToTheServerLimitAndKeptUnsentPastIt(string action, int postStatusIndex)
+  [InlineData("Warn", 0, "community-moderation-reason", "community-moderation-reason-count")]
+  [InlineData("ReviewPost", 1, "community-moderation-private-note", "community-moderation-private-note-count")]
+  public async Task ReasonIsSentUpToTheServerLimitAndKeptUnsentPastIt(
+      string action, int postStatusIndex, string boxId, string countId)
   {
     var handler = new FixtureHandler();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
     var page = await LoadModerationPageAsync(model);
-    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
-        element => element.AutomationId == "community-moderation-target");
-    var status = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
-        element => element.AutomationId == "community-post-review-status");
-    var reason = Assert.Single(VisualTreeElements.Descendants<Entry>(page),
-        element => element.AutomationId == "community-moderation-reason");
-    var count = Assert.Single(VisualTreeElements.Descendants<Label>(page),
-        element => element.AutomationId == "community-moderation-reason-count");
-    var label = UiLocalization.English.Localize(action == "Warn"
+    var picker = Target(page);
+    var button = Action(page, action == "Warn"
         ? UiMessageKey.NativeDotnetCsharpCommunitiesWarn
         : UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost);
-    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element => element.Text == label);
     picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.UserId is not null);
-    status.SelectedIndex = postStatusIndex;
+    PostStatus(page).SelectedIndex = postStatusIndex;
+    var box = Box(page, boxId);
+    var count = Assert.Single(VisualTreeElements.Descendants<Label>(page), element => element.AutomationId == countId);
 
-    reason.Text = new string('a', 1001);
+    box.Text = new string('a', 1001);
     Assert.False(button.IsEnabled);
     Assert.True(count.IsVisible);
     Assert.Equal("1001 characters", count.Text);
-    Assert.Equal(1001, reason.Text.Length);
+    Assert.Equal(1001, box.Text.Length);
 
-    reason.Text = new string('a', 1000);
+    box.Text = new string('a', 1000);
     Assert.True(button.IsEnabled);
     Assert.False(count.IsVisible);
     button.SendClicked();
     await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
     var body = JsonDocument.Parse(handler.MutatedBody!).RootElement;
-    Assert.Equal(reason.Text, body.GetProperty("reason").GetString());
+    Assert.Equal(box.Text, body.GetProperty("reason").GetString());
+  }
+
+  [Fact]
+  public async Task StaffRejectingAPostTypeAPrivateNoteThatAWarningNeverSends()
+  {
+    var handler = new FixtureHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var picker = Target(page);
+    var note = Box(page, "community-moderation-private-note");
+    var reason = Box(page, "community-moderation-reason");
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>()
+        .First(row => row.PostId is not null && row.UserId is not null);
+    Assert.False(note.IsVisible);
+
+    PostStatus(page).SelectedIndex = 1;
+
+    Assert.True(note.IsVisible);
+    Assert.Equal("Private note (the author does not see it)", note.Placeholder);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReason), reason.Placeholder);
+    note.Text = "Only staff read this";
+    reason.Text = "Please stop";
+    Action(page, UiMessageKey.NativeDotnetCsharpCommunitiesWarn).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
+    Assert.Equal("Please stop", JsonDocument.Parse(handler.MutatedBody!).RootElement.GetProperty("reason").GetString());
+    Assert.DoesNotContain("Only staff read this", handler.MutatedBody!, StringComparison.Ordinal);
+  }
+
+  [Fact]
+  public async Task ACommunityModeratorKeepsTheReasonBoxAndSendsItWhenRejecting()
+  {
+    var handler = new FixtureHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session { Roles = [] };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
+    var page = await LoadModerationPageAsync(model, session);
+    var picker = Target(page);
+    var reason = Box(page, "community-moderation-reason");
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.PostId is not null);
+
+    PostStatus(page).SelectedIndex = 1;
+
+    Assert.False(Box(page, "community-moderation-private-note").IsVisible);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReason), reason.Placeholder);
+    reason.Text = "Needs sources";
+    Action(page, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
+    Assert.Equal("Needs sources", JsonDocument.Parse(handler.MutatedBody!).RootElement.GetProperty("reason").GetString());
   }
 
   [Fact]
@@ -141,8 +186,7 @@ public sealed class CommunityModerationLabelActionsTests
         element => element.AutomationId == "community-moderation-target");
     var status = Assert.Single(VisualTreeElements.Descendants<Picker>(page),
         element => element.AutomationId == "community-post-review-status");
-    var reason = Assert.Single(VisualTreeElements.Descendants<Entry>(page),
-        element => element.AutomationId == "community-moderation-reason");
+    var reason = Box(page, "community-moderation-private-note");
     var destination = Assert.Single(VisualTreeElements.Descendants<Label>(page),
         element => element.AutomationId == "community-moderation-destination");
     var button = Assert.Single(VisualTreeElements.Descendants<Button>(page), element =>
@@ -178,14 +222,27 @@ public sealed class CommunityModerationLabelActionsTests
     Assert.False(button.IsEnabled);
   }
 
-  private static async Task<CommunityModerationPage> LoadModerationPageAsync(CommunityDetailViewModel model)
+  private static Picker Target(Page page) => Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+      element => element.AutomationId == "community-moderation-target");
+
+  private static Picker PostStatus(Page page) => Assert.Single(VisualTreeElements.Descendants<Picker>(page),
+      element => element.AutomationId == "community-post-review-status");
+
+  private static Entry Box(Page page, string automationId) => Assert.Single(VisualTreeElements.Descendants<Entry>(page),
+      element => element.AutomationId == automationId);
+
+  private static Button Action(Page page, UiMessageKey key) => Assert.Single(VisualTreeElements.Descendants<Button>(page),
+      element => element.Text == UiLocalization.English.Localize(key));
+
+  private static async Task<CommunityModerationPage> LoadModerationPageAsync(
+      CommunityDetailViewModel model, ISessionStore? session = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
     _ = new Application();
     foreach (var key in UiMessageKey.All)
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
-    var page = new CommunityModerationPage(model, new Session(), new ServiceCollection().BuildServiceProvider());
+    var page = new CommunityModerationPage(model, session ?? new Session(), new ServiceCollection().BuildServiceProvider());
     await model.LoadSurfaceAsync("test-community", CommunityDetailSurfaceSection.Moderation,
         TestContext.Current.CancellationToken);
     return page;
@@ -202,7 +259,8 @@ public sealed class CommunityModerationLabelActionsTests
   private sealed class Session : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
-    public SessionSnapshot Current { get; } = new(new User("moderator-1", "moderator", Roles: ["administrator"]));
+    public IReadOnlyList<string> Roles { get; init; } = ["administrator"];
+    public SessionSnapshot Current => new(new User("moderator-1", "moderator", Roles: Roles));
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
@@ -222,14 +280,6 @@ public sealed class CommunityModerationLabelActionsTests
         MutatedPath = path;
         return new HttpResponseMessage(MutationStatus);
       }
-      if (path.EndsWith("/posts/pending", StringComparison.Ordinal))
-      {
-        return Ok("""
-            {"posts":{"00000000-0000-7000-8000-000000000902":{"review_version":"first"}},
-            "post_link_embeds":{"00000000-0000-7000-8000-000000000902":{"source_url":"https://example.com/story"}},
-            "page_info":{"end_cursor":null,"has_next_page":false,"start_cursor":null}}
-            """, request);
-      }
       var fixture = path.Split('/').Last() switch
       {
         "test-community" => "web.communities.show.default",
@@ -245,8 +295,16 @@ public sealed class CommunityModerationLabelActionsTests
       if (OmitTargetUsers)
         body = body.Replace("\"target_user_id\"", "\"omitted_target_user_id\"", StringComparison.Ordinal);
       return Ok(path.EndsWith("/moderation-queue", StringComparison.Ordinal)
-          ? body.Replace("\"queue_source\"", "\"review_version\": \"first\", \"queue_source\"", StringComparison.Ordinal)
+          ? WaitingLinkPost(body)
           : body, request);
+    }
+
+    private static string WaitingLinkPost(string body)
+    {
+      var queue = JsonNode.Parse(body)!;
+      queue["entries"]![0]!["review_version"] = "first";
+      queue["entries"]![0]!["link_url"] = "https://example.com/story";
+      return queue.ToJsonString();
     }
 
     private static HttpResponseMessage Ok(string body, HttpRequestMessage request) =>

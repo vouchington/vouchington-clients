@@ -256,13 +256,15 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
             ignoring: [
                 "entries.admin_action_path",
                 "entries.community_ban_evasion",
-                "entries.flagged_reason",
                 "entries.judgement",
                 "entries.note",
                 "entries.post_moderation_context",
+                "entries.reporter_display_name",
                 "entries.reporter_user_id",
                 "entries.reporter_username",
                 "entries.resolved_by_id",
+                "entries.resolver_display_name",
+                "entries.resolver_username",
                 "entries.target_user_id",
                 "page_info.end_cursor",
                 "page_info.start_cursor"

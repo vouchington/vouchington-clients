@@ -94,11 +94,13 @@ public sealed record CommunityModerationRow(
   {
     ArgumentNullException.ThrowIfNull(entry);
 
-    return new(entry.Id, entry.TargetLabel ?? string.Empty, entry.Status, entry.Reason ?? entry.FlaggedReason, entry.TargetContent,
-        entry.PostId ?? (entry.EntityType == "post" ? entry.EntityId : null),
+    return new(entry.Id, entry.TargetLabel ?? string.Empty, entry.Status, entry.Reason, entry.TargetContent,
+        entry.EntityType == "post" ? entry.EntityId : null,
         entry.TargetUserId, entry.QueueSource == "report" ? entry.Id : null,
         entry.CommunityBanEvasion is not null, entry.AutomodHold,
-        string.IsNullOrEmpty(entry.ReviewVersion) ? null : entry.ReviewVersion);
+        string.IsNullOrEmpty(entry.ReviewVersion) ? null : entry.ReviewVersion,
+        // The same entry carries both, so the address belongs to the version that is approved.
+        string.IsNullOrWhiteSpace(entry.LinkUrl) ? null : entry.LinkUrl);
   }
 }
 

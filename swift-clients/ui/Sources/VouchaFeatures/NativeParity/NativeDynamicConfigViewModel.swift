@@ -28,7 +28,6 @@ public final class NativeDynamicConfigViewModel {
     public private(set) var validationErrors: [String: UiVerbatimText] = [:]
 
     let client: APIClient?
-    /// The second argument names the saved field when the other values may be out of date.
     let onNamespaceUpdated: @MainActor (DynamicConfigNamespace) -> Void
     var selectionGeneration = UUID()
 

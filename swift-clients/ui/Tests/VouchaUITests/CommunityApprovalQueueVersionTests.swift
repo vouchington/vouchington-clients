@@ -7,7 +7,6 @@ import XCTest
 @MainActor
 final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestCase {
     private let queuePath = "/api/v1/communities/test-community/moderation-queue"
-    private let pendingPath = "/api/v1/communities/test-community/posts/pending"
     private let postId = "00000000-0000-7000-8000-000000000911"
     private var reviewPath: String {
         "/api/v1/communities/test-community/posts/\(postId)"
@@ -151,42 +150,61 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         }
     }
 
-    func testADestinationReadForAnotherVersionIsNotShown() async throws {
-        handleList(version: "first", pendingVersion: "second", link: "https://example.com/other")
-        let model = try makeModel()
+    func testAPostWithoutALinkShowsNoDestination() async throws {
+        let model = try await loadedModel(version: "first")
+        let view = CommunityApprovalQueueView(viewModel: model)
 
-        await model.loadNextPage()
-
-        XCTAssertNil(try model.destination(for: XCTUnwrap(model.pagination.items.first)))
+        XCTAssertThrowsError(try view.inspect()
+            .find(viewWithAccessibilityIdentifier: "community-approval-link-\(postId)"))
     }
 
-    func testDestinationsAreReadFromLaterPendingPages() async throws {
-        handleList(version: "first")
-        CannedFeedURLProtocol.queuedHandlers[pendingPath] = [
-            (CommunityApprovalTestSupport.pendingPage([.init(id: "other")], nextCursor: "next"), 200, 0),
-            (CommunityApprovalTestSupport.pendingPage(
-                [.init(id: postId, version: "first", link: "https://example.com/later")]
-            ), 200, 0)
-        ]
+    func testEachQueuePageIsOneRequest() async throws {
+        handleList(ids: [postId], link: "https://example.com/first", nextCursor: "next")
         let model = try makeModel()
-
+        await model.loadNextPage()
+        handleList(ids: ["later"], link: "https://example.com/later")
         await model.loadNextPage()
 
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [queuePath, queuePath])
+        XCTAssertEqual(
+            model.pagination.items.map { $0.linkDestination?.text },
+            ["https://example.com/first", "https://example.com/later"]
+        )
+    }
+
+    func testARefreshShowsTheDestinationOfTheVersionItWillApprove() async throws {
+        let model = try await loadedModel(version: "first", link: "https://example.com/first")
+        handleList(version: "second", link: "https://example.com/second")
+
+        await model.refresh()
+
+        try await assertShownAndApproved(model, link: "https://example.com/second", version: "second")
+    }
+
+    func testAConflictReloadShowsTheDestinationOfTheNewVersion() async throws {
+        let model = try await loadedModel(version: "first", link: "https://example.com/first")
+        CannedFeedURLProtocol.handlers[reviewPath] = (
+            Data(#"{"code":"COMMUNITY_POST_CONTENT_CHANGED"}"#.utf8), 409
+        )
+        handleList(version: "second", link: "https://example.com/second")
+        _ = await model.approve(postId: postId, reviewVersion: "first")
+
+        try await assertShownAndApproved(model, link: "https://example.com/second", version: "second")
+        XCTAssertFalse(CannedFeedURLProtocol.capturedURLs.contains { $0.path.hasSuffix("/posts/pending") })
+    }
+
+    private func assertShownAndApproved(
+        _ model: CommunityApprovalQueueViewModel,
+        link: String,
+        version: String
+    ) async throws {
+        let view = CommunityApprovalQueueView(viewModel: model)
+        let row = try view.inspect().find(viewWithAccessibilityIdentifier: "community-approval-link-\(postId)")
+        XCTAssertNoThrow(try row.find(text: link))
+        CannedFeedURLProtocol.handlers[reviewPath] = (Data("{}".utf8), 200)
         let entry = try XCTUnwrap(model.pagination.items.first)
-        XCTAssertEqual(model.destination(for: entry)?.text, "https://example.com/later")
-        let last = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last?.query)
-        XCTAssertTrue(last.contains("after=next"))
-    }
-
-    func testNoRowIsShownWhenItsDestinationCannotBeRead() async throws {
-        handleList(version: "first")
-        CannedFeedURLProtocol.handlers[pendingPath] = (Data("{}".utf8), 500)
-        let model = try makeModel()
-
-        await model.loadNextPage()
-
-        XCTAssertTrue(model.pagination.items.isEmpty)
-        XCTAssertNotNil(model.pagination.lastError)
+        _ = await model.approve(postId: postId, reviewVersion: entry.reviewVersion)
+        XCTAssertEqual(reviewBodies.last, ["status": "approved", "review_version": version])
     }
 
     private var reviewBodies: [[String: String]] {
@@ -210,8 +228,8 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
     private func handleList(
         ids: [String]? = nil,
         version: String? = "first",
-        pendingVersion: String? = nil,
-        link: String? = nil
+        link: String? = nil,
+        nextCursor: String? = nil
     ) {
         let ids = ids ?? [postId]
         let fixture = ApiFixtureLoader.data("native.communities.moderation-queue.held.default")
@@ -221,15 +239,13 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
             var entry = template
             entry["id"] = id
             entry["entity_id"] = id
-            entry["review_version"] = version
+            entry["review_version"] = version as Any? ?? NSNull()
+            entry["link_url"] = link as Any? ?? NSNull()
             return entry
         }
+        if let nextCursor {
+            page["page_info"] = ["end_cursor": nextCursor, "has_next_page": true, "start_cursor": NSNull()]
+        }
         CannedFeedURLProtocol.handlers[queuePath] = ((try? JSONSerialization.data(withJSONObject: page)) ?? Data(), 200)
-        CannedFeedURLProtocol.handlers[pendingPath] = (
-            CommunityApprovalTestSupport.pendingPage(
-                ids.map { .init(id: $0, version: pendingVersion ?? version ?? "none", link: link) }
-            ),
-            200
-        )
     }
 }

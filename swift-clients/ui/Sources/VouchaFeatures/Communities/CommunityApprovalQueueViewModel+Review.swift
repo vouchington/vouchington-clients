@@ -7,8 +7,7 @@ import VouchaModels
 extension CommunityModerationQueueEntry {
     /// The post a review acts on. `nil` when the entry is not about a post.
     var reviewablePostId: String? {
-        let candidate = postId ?? (entityType == "post" ? entityId : nil)
-        return candidate?.trimmedOrNil
+        entityType == "post" ? entityId.trimmedOrNil : nil
     }
 }
 
