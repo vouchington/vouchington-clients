@@ -7,11 +7,13 @@ extension PostsListViewModel {
         guard !inFlightVotePostIds.contains(postId) else { return }
         let previous = myVotesByPostId[postId]
         let previousPost = pagination.items.first(where: { $0.id == postId })
+        let generation = listGeneration
         inFlightVotePostIds.insert(postId)
         defer { inFlightVotePostIds.remove(postId) }
         reconcileVote(postId: postId, previous: previous, next: choice)
         myVotesByPostId[postId] = choice
         let _: EmptyResponse? = try? await emailVerificationGate.perform(rollbackOnFailure: {
+            guard generation == self.listGeneration else { return }
             restoreVote(postId: postId, previousPost: previousPost)
             self.myVotesByPostId[postId] = previous
         }, {

@@ -42,10 +42,13 @@ public struct PostsListView: View {
 
     public var body: some View {
         Group {
-            if viewModel.items.isEmpty {
-                emptyOrLoadingView
-            } else {
-                loadedListView
+            VStack(spacing: Spacing.sm) {
+                scopeHeader
+                if viewModel.items.isEmpty || viewModel.holdsAnotherAccountsList(than: currentUserId) {
+                    emptyOrLoadingView
+                } else {
+                    loadedListView
+                }
             }
         }
         .toolbar {
@@ -56,9 +59,11 @@ public struct PostsListView: View {
                 )
             }
         }
-        .navigationTitle(UiMessages.string(.nativeSwiftPostsListPosts, locale: nativeUiLocale))
+        .navigationTitle(UiMessages.string(titleKey, locale: nativeUiLocale))
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
-        .task(id: isStaffViewer) { await viewModel.reload() }
+        .task(id: ReloadIdentity(accountId: currentUserId, isStaffViewer: isStaffViewer)) {
+            await viewModel.reload(accountId: currentUserId)
+        }
         .refreshable { await viewModel.refresh() }
         .emailVerificationRecovery(
             client: viewModel.client,
@@ -66,32 +71,12 @@ public struct PostsListView: View {
         )
     }
 
-    @ViewBuilder
-    private var emptyOrLoadingView: some View {
-        switch viewModel.state {
-        case .loading:
-            LoadingView()
-        case let .error(error):
-            ErrorStateView(error: error) {
-                await viewModel.refresh()
-            }
-        default:
-            VStack {
-                postFilters
-                EmptyStateView(
-                    icon: "bubble.left.and.bubble.right",
-                    title: .message(.nativeSwiftEmptyStateNoPosts),
-                    message: .message(.nativeSwiftEmptyStateNoPostsMessage)
-                )
-            }
-        }
-    }
-
     private var loadedListView: some View {
         List {
             postFilters
                 .listRowSeparator(.hidden)
             ForEach(viewModel.items) { post in
+                sharerLine(postId: post.id)
                 PostCard(
                     post: post,
                     imageConfig: AppConfig(
@@ -137,7 +122,8 @@ public struct PostsListView: View {
             HybridPaginationControl(
                 hasMore: viewModel.hasMore,
                 isLoading: viewModel.isLoading,
-                hasError: viewModel.hasPaginationError
+                hasError: viewModel.hasPaginationError,
+                automaticLoadingPaused: viewModel.needsManualContinuation
             ) {
                 await viewModel.loadNextPage()
             }
