@@ -43,6 +43,7 @@ extension NativeUserProfileSurface {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         PostCard(
                             post: row.post,
+                            authorName: AccountNamePresentation.cardAuthor(of: row.post),
                             imageConfig: profileImageConfig,
                             hideDownCount: hideDownCount,
                             currentUserId: currentUserId,
@@ -60,6 +61,7 @@ extension NativeUserProfileSurface {
                     Button { onNavigate(NativeUserProfileNavigationTarget.post(row)) } label: {
                         PostCard(
                             post: row.post,
+                            authorName: AccountNamePresentation.cardAuthor(of: row.post),
                             imageConfig: profileImageConfig,
                             hideDownCount: hideDownCount,
                             currentUserId: currentUserId,

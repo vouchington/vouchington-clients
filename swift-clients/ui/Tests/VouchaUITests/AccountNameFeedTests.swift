@@ -6,25 +6,24 @@ import VouchaModels
 import VouchaTestSupport
 import XCTest
 
-/// Feed, saved-post, referral and thread screens name a named account, one with only a display name,
+/// Post browse, saved-post, referral and thread screens name a named account, one with only a display name,
 /// one without any name, one missing from the response, and an anonymous post, never by ID.
 @MainActor
 final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
     private let authors = ["named", "display", "unnamed", "deleted", "anonymous"]
 
-    func testFeedRowsNameAuthorsAndSharersOnTheFirstAndLaterPages() async throws {
-        CannedFeedURLProtocol.queuedHandlers["/api/v1/feeds/posts/any"] = try [
-            (feedPage(authors, more: true), 200, 0),
-            (feedPage(["shared-named", "shared-unnamed", "shared-missing"], more: false), 200, 0)
+    func testPostBrowseRowsNameAuthorsOnTheFirstAndLaterPages() async throws {
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/posts"] = try [
+            (browsePage(Array(authors.prefix(2)), more: true), 200, 0),
+            (browsePage(Array(authors.dropFirst(2)), more: false), 200, 0)
         ]
-        let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .feedPosts), client: makeClient())
+        let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .postsBrowse), client: makeClient())
 
         await viewModel.load()
         await viewModel.loadMoreForwardRows()
 
         XCTAssertEqual(viewModel.rows.map(\.detail), [
-            "By testuser", "By Display Name", "Discussion", "Discussion", "Discussion",
-            "Shared by sharer", "By testuser", "By testuser"
+            "By testuser", "By Display Name", "Discussion", "Discussion", "Discussion"
         ])
     }
 
@@ -168,24 +167,9 @@ final class AccountNameFeedTests: NativeRouteSurfaceViewModelTestCase {
         return post
     }
 
-    private func feedPage(_ ids: [String], more: Bool) throws -> Data {
-        var posts: [String: Any] = [:]
-        let results: [[String: Any]] = ids.map { id in
-            let shared = id.hasPrefix("shared-")
-            var post = summary(shared ? "named" : id)
-            post["id"] = id
-            posts[id] = post
-            var result: [String: Any] = ["entity_id": id, "id": id]
-            if shared { result["shared_by_id"] = String(id.dropFirst("shared-".count)) }
-            return result
-        }
-        return try page(results, more: more, extra: [
-            "posts": posts,
-            "users": [
-                "named": ["id": "named", "username": "sharer"],
-                "unnamed": ["id": "unnamed", "username": NSNull()]
-            ]
-        ])
+    private func browsePage(_ ids: [String], more: Bool) throws -> Data {
+        let posts = Dictionary(uniqueKeysWithValues: ids.map { ($0, summary($0)) })
+        return try page(ids.map { ["id": $0] }, more: more, extra: ["posts": posts])
     }
 
     private func savedPage(_ ids: [String], more: Bool) throws -> Data {

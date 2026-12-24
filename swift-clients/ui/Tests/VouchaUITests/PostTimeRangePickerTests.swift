@@ -144,9 +144,4 @@ final class PostTimeRangePickerTests: NativeRouteSurfaceViewModelTestCase {
             "older=="
         )
     }
-
-    func testFeedHasNoTimeRangeDropdown() throws {
-        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .feedPosts), client: nil)
-        XCTAssertThrowsError(try NativeListSurface(viewModel: model).inspect().find(ViewType.Picker.self))
-    }
 }

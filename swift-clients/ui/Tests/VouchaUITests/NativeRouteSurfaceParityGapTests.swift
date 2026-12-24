@@ -5,18 +5,18 @@ import XCTest
 @MainActor
 final class NativeRouteSurfaceParityGapTests: NativeRouteSurfaceViewModelTestCase {
     func testRetryAfterErrorReloadsRemoteSurface() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (Data("{}".utf8), 500)
-        let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .feedPosts), client: makeClient())
+        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (Data("{}".utf8), 500)
+        let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .postsBrowse), client: makeClient())
 
         await viewModel.load()
-        CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (postFeedData, 200)
+        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (postFeedData, 200)
         await viewModel.load()
 
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/visits") },
             [
-                "/api/v1/feeds/posts/any",
-                "/api/v1/feeds/posts/any"
+                "/api/v1/posts",
+                "/api/v1/posts"
             ]
         )
         XCTAssertEqual(viewModel.rows.first?.title, "Native post")

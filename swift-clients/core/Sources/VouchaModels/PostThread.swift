@@ -15,6 +15,7 @@ public struct PostEnvelope: Codable, Sendable {
     public let bookmarks: [String: [String: Bool]]?
     public let linkEmbed: UrlEmbed?
     public let postHackerNewsReferences: [String: HackerNewsReferences]?
+    public let communityReviewState: CommunityReviewState?
 }
 
 public struct PostThreadEnvelope: Codable, Sendable {

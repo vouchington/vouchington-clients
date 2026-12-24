@@ -383,6 +383,29 @@ internal static partial class ApiFixtureCoverage
     "user_metrics.lists_visible.users_following",
   ];
 
+  // The author's own unpublished post carries the whole post row; the app reads none of these.
+  private static readonly string[] UnreadPostRowPaths =
+  [
+    "post.is_flagged_by_openai_omni_moderation",
+    "post.post_related_topics",
+    "post.proof_verified",
+    "post.review_topic_ratings",
+    "post.topic_recommendation",
+    "post.updated_by",
+    "post.updated_by.__entity_type",
+    "post.updated_by.account_type",
+    "post.updated_by.display_account",
+    "post.updated_by.id",
+    "post.updated_by.profile_image_id",
+    "post.updated_by.profile_image_placement",
+    "post.updated_by.profile_image_placement.image_id",
+    "post.updated_by.profile_image_placement.placement_id",
+    "post.updated_by.profile_image_placement.placement_revision",
+    "post.updated_by.roles",
+    "post.updated_by.use_display_name_from",
+    "post.updated_by.username",
+  ];
+
   /// <summary>
   /// Per-fixture key paths this client intentionally does not model, with a one-line reason.
   /// A path here must be a real gap between the fixture and the DTO.
@@ -432,6 +455,27 @@ internal static partial class ApiFixtureCoverage
           "network_effects.landing_page_visits",
           "network_effects.signup_visit_ratio",
         ],
+        // Moderation history does not show posts or rules yet (#1072).
+        ["web.communities.modlog.default"] =
+        [
+          "automod_rules",
+          "posts",
+          "posts.post-1",
+          "posts.post-1.can_open",
+          "posts.post-1.declared_language",
+          "posts.post-1.id",
+          "posts.post-1.lingua_rs_detected_language",
+          "posts.post-1.post_type",
+          "posts.post-1.reinstate_source_key",
+          "posts.post-1.root_post_id",
+          "posts.post-1.root_post_type",
+          "posts.post-1.root_slug",
+          "posts.post-1.slug",
+          "posts.post-1.title",
+          "posts.post-1.title_state",
+        ],
+        ["native.posts.author-community-review.pending-approval"] = UnreadPostRowPaths,
+        ["native.posts.author-community-review.automod-held"] = UnreadPostRowPaths,
         ["native.users.profile.default"] = ProfileListsVisiblePaths,
         ["native.users.profile.restricted"] = ProfileListsVisiblePaths,
         ["native.users.profile.private-counts.owner"] = ProfileListsVisiblePaths,

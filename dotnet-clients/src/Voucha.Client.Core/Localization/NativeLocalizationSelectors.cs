@@ -13,6 +13,7 @@ public static class NativeLocalizationSelectors
       "engineering.requestRange.*",
       "images.uploadPreviewUnavailable",
       "moderation.communityBans.*",
+      "moderation.notices.*",
       "moderation.penaltyReviews.*",
       "moderation.restrictions.*",
       "nav.*",

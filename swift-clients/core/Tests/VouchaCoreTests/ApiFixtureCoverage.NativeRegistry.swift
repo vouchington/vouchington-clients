@@ -197,7 +197,7 @@ let nativeModerationCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.moderation.analytics.default") {
         try assertFixtureCoversDTO($0, as: ModerationAnalytics.self)
     }
-] + nativeModerationIntegrityCoverage
+] + nativeModerationIntegrityCoverage + nativeCommunityReviewCoverage
 
 let nativeListMessageCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.comments.post-detail.default") {

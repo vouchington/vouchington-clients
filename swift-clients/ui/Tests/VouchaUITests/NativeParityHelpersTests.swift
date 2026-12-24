@@ -228,28 +228,6 @@ final class NativeParityHelpersTests: NativeRouteSurfaceViewModelTestCase {
             XCTAssertEqual(surface.tagManagementSubjectKind, expectedKind)
         }
 
-        let postFeeds = try NativeRouteSurfaceViewModel(
-            entry: entry(for: .feedPosts),
-            client: nil,
-            routeMatch: NativeRouteMatch(
-                path: "/feed/posts/friends",
-                template: "/feed/posts/:scope",
-                params: ["scope": "friends"]
-            )
-        )
-        XCTAssertEqual(postFeeds.postFeedType, "follow_users")
-
-        let topicFeeds = try NativeRouteSurfaceViewModel(
-            entry: entry(for: .feedPosts),
-            client: nil,
-            routeMatch: NativeRouteMatch(
-                path: "/feed/posts/topics",
-                template: "/feed/posts/:scope",
-                params: ["scope": "topics"]
-            )
-        )
-        XCTAssertEqual(topicFeeds.postFeedType, "follow_topics")
-
         let rssFeeds = try NativeRouteSurfaceViewModel(
             entry: entry(for: .feedNews),
             client: nil,

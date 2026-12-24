@@ -4,6 +4,7 @@ import VouchaModels
 
 struct NativePostDetailResponse: Decodable {
     let post: NativePostSummary
+    let communityReviewState: CommunityReviewState?
 }
 
 struct NativeEntityListSurface {

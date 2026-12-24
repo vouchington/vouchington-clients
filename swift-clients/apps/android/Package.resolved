@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/skiptools/skip-bridge.git",
       "state" : {
-        "revision" : "83866d718c09ca508f499744fc8896a891074a3f",
-        "version" : "0.18.0"
+        "revision" : "b00afc7ed61ec608e604d7870dcfc531745a9a53",
+        "version" : "0.18.1"
       }
     },
     {

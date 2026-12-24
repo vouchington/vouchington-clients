@@ -1,10 +1,6 @@
 import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
-    var postFeedType: String {
-        PostFeedScope(routePath: routeMatch?.path).rawValue
-    }
-
     var rssFeedItemFeedType: String {
         guard let path = routeMatch?.path else { return "any" }
         if path.hasSuffix("/friends") {
