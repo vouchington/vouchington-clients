@@ -4,10 +4,13 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
+  // Advanced by every community read and by nothing else, so switching section does not replace one.
+  private int communityLoadRevision;
+
   public Task LoadAsync(string idOrSlug, CancellationToken cancellationToken = default) =>
       LoadDetailAsync(idOrSlug, cancellationToken);
 
-  /// <summary>False when a moderation history load was replaced while it waited, so its caller stops too.</summary>
+  /// <summary>False when the load was replaced while it waited, so its caller stops too.</summary>
   private async Task<bool> LoadDetailAsync(string idOrSlug, CancellationToken cancellationToken)
   {
     if (string.IsNullOrWhiteSpace(idOrSlug))
@@ -17,15 +20,18 @@ public sealed partial class CommunityDetailViewModel
 
     ResetAgentPromptContext();
     Interlocked.Increment(ref communityContextRevision);
+    var loadRevision = Interlocked.Increment(ref communityLoadRevision);
     communityIdOrSlug = idOrSlug;
-    var isCurrent = SelectedSection == CommunityDetailSurfaceSection.Modlog
-        ? CaptureModlogContext()
-        : static () => true;
+    var viewer = sessionStore?.Current.Identity?.Id;
+    // The app starts signed out and finds its session while the first screens load, which replaces nothing.
+    bool IsCurrent() =>
+        loadRevision == Volatile.Read(ref communityLoadRevision) &&
+        (viewer is null || string.Equals(viewer, sessionStore?.Current.Identity?.Id, StringComparison.Ordinal));
     BeginLoad();
     try
     {
       var detail = await service.FetchDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
-      if (!isCurrent()) return false;
+      if (!IsCurrent()) return SettleReplacedLoad(loadRevision);
       ApplyDetail(detail);
       if (Membership is null && (HasPendingApplication || (Community?.Visibility != "public" && !CanManageCommunity)))
       {
@@ -41,7 +47,7 @@ public sealed partial class CommunityDetailViewModel
       var membersResponse = await membersTask.ConfigureAwait(true);
       var postsResponse = await postsTask.ConfigureAwait(true);
       var counts = await countsTask.ConfigureAwait(true);
-      if (!isCurrent()) return false;
+      if (!IsCurrent()) return SettleReplacedLoad(loadRevision);
       ApplyMembers(membersResponse);
       ApplyPosts(postsResponse);
       ApplyInitialCommunityPagination(membersResponse, postsResponse);
@@ -50,12 +56,22 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (OperationCanceledException)
     {
-      if (isCurrent()) State = LoadState.Idle;
+      if (IsCurrent()) State = LoadState.Idle;
     }
-    catch (Exception ex) when (!isCurrent() || HandleLoadException(ex))
+    catch (Exception ex) when (!IsCurrent() || HandleLoadException(ex))
     {
     }
-    return isCurrent();
+    return IsCurrent() || SettleReplacedLoad(loadRevision);
+  }
+
+  /// <summary>
+  /// A newer load owns the state. Without one the account changed and this screen may never read again, so the state
+  /// must not stay loading.
+  /// </summary>
+  private bool SettleReplacedLoad(int loadRevision)
+  {
+    if (loadRevision == Volatile.Read(ref communityLoadRevision)) State = LoadState.Idle;
+    return false;
   }
 
   private void BeginLoad()

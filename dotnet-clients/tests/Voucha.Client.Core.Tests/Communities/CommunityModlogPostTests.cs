@@ -279,6 +279,82 @@ public sealed class CommunityModlogPostTests
   }
 
   [Fact]
+  public async Task ALateFailureLeavesANewerLoadOfAnotherSection()
+  {
+    var gate = new TaskCompletionSource();
+    var (model, _) = Model(new AccountStore(), gate.Task, _ => true,
+        [new("{}", System.Net.HttpStatusCode.InternalServerError), .. Bootstrap()]);
+
+    var first = model.LoadSurfaceAsync("community-1", cancellationToken: TestContext.Current.CancellationToken);
+    await model.LoadSurfaceAsync("community-1", cancellationToken: TestContext.Current.CancellationToken);
+    gate.SetResult();
+    await first;
+
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.Null(model.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task SwitchingSectionWhileTheCommunityLoadsStillFinishesIt()
+  {
+    var gate = new TaskCompletionSource();
+    var (model, _) = Model(new AccountStore(), gate.Task, _ => true, Bootstrap());
+
+    var load = model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    await model.SelectSectionAsync(CommunityDetailSurfaceSection.Overview, TestContext.Current.CancellationToken);
+    gate.SetResult();
+    await load;
+
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.NotNull(model.Community);
+  }
+
+  [Theory]
+  [InlineData(true, false)]
+  [InlineData(false, true)]
+  public async Task AnAccountChangeDuringTheCommunityLoadNeverLeavesItLoading(bool wasSignedIn, bool kept)
+  {
+    var gate = new TaskCompletionSource();
+    var session = new AccountStore();
+    if (!wasSignedIn) session.Current = SessionSnapshot.Anonymous;
+    var (model, _) = Model(session, gate.Task, _ => true, Bootstrap());
+
+    var load = model.LoadSurfaceAsync("community-1", cancellationToken: TestContext.Current.CancellationToken);
+    session.Current = wasSignedIn ? SessionSnapshot.Anonymous : SessionSnapshotForTests.Authenticated;
+    gate.SetResult();
+    await load;
+
+    Assert.Equal(kept ? LoadState.Loaded : LoadState.Idle, model.State);
+    Assert.Equal(kept, model.Community is not null);
+  }
+
+  [Fact]
+  public async Task LoadMoreDuringAReloadSendsNothing()
+  {
+    var gate = new TaskCompletionSource();
+    var reads = 0;
+    var (model, handler) = Model(
+        new AccountStore(),
+        gate.Task,
+        request => request.RequestUri!.AbsolutePath.EndsWith("/communities/community-1", StringComparison.Ordinal) &&
+            ++reads == 2,
+        [.. Bootstrap(), new(Page([new("row")], "cursor-1")), .. Bootstrap(), new(Page([new("row")]))]);
+    await model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+
+    var reload = model.LoadSurfaceAsync(
+        "community-1", CommunityDetailSurfaceSection.Modlog, TestContext.Current.CancellationToken);
+    var sent = handler.Requests.Count;
+    Assert.False(model.CanLoadMoreCommunityList);
+    await model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(sent, handler.Requests.Count);
+    gate.SetResult();
+    await reload;
+  }
+
+  [Fact]
   public async Task ReinstateClearsAFailedLoadMoreError()
   {
     var first = Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")], "cursor-1");

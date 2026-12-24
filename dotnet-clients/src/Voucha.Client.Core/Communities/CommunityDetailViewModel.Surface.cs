@@ -110,7 +110,11 @@ public sealed partial class CommunityDetailViewModel
       ResetRestrictions(CommunityRestrictionStatus.Active);
     SelectedSection = section;
     // History rows carry titles for one viewer, so a reload never keeps them.
-    if (section == CommunityDetailSurfaceSection.Modlog) Moderation = [];
+    if (section == CommunityDetailSurfaceSection.Modlog)
+    {
+      Moderation = [];
+      SetCommunityContinuation(null);
+    }
     if (!await LoadDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true)) return;
     await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
   }
