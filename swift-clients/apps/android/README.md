@@ -65,6 +65,9 @@ tree.
 CI prefetches the pinned `skip-macos.zip` from its GitHub release into SwiftPM's artifact cache so
 the build does not live-fetch the archive.
 It covers Swift, Kotlin bridge, manifest, and Gradle changes without requiring an attached device.
+`skip android build` and `skip android test` build this package from a mirror, so their products and
+plugin outputs are under `.build/swiftui-imports`, not `.build`
+([Skip's Android SwiftUI imports](https://github.com/skiptools/skip/blob/1.9.27/skipstone/README.md#android-swiftui-imports)).
 CI installs the pinned Swift 6.4.2 toolchain with mise into `RUNNER_TEMP`; the wrapper exposes that
 verified toolchain to Skip's Xcode-style discovery path and keeps SwiftPM SDK state job-scoped.
 Host-side SwiftPM source tests use one command everywhere: the planner, the local
