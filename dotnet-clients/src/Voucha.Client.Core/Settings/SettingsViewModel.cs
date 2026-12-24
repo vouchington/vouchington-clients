@@ -33,6 +33,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
   private string? dataRequestStatus;
   private string? membershipSummary;
   private string? errorMessage;
+  private UiMessageKey? errorMessageKey;
   private bool isLoading;
   private IReadOnlyList<SettingsSelectionRowViewModel> privacySelections = [];
   private IReadOnlyList<SettingsToggleRowViewModel> privacyToggles = [];
@@ -149,7 +150,11 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
   public string? ErrorMessage
   {
     get => errorMessage;
-    private set => SetProperty(ref errorMessage, value);
+    private set
+    {
+      errorMessageKey = null;
+      SetProperty(ref errorMessage, value);
+    }
   }
 
   public IReadOnlyList<SettingsSelectionRowViewModel> PrivacySelections

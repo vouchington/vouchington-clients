@@ -14,6 +14,7 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
     }
 
     private let changed = UiMessage(.extractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14)
+    private let decided = UiMessage(.nativeCommunitiesPostAlreadyDecided)
     private let failed = UiMessage(.nativeSwiftCommunityStatusActionFailed)
 
     func testTheVersionOfTheTappedRowIsSentEvenWhenTheListReloadsMeanwhile() async throws {
@@ -72,7 +73,7 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
 
         XCTAssertFalse(accepted)
         XCTAssertTrue(model.pagination.items.isEmpty)
-        XCTAssertEqual(model.reviewNotice, CommunityApprovalReviewNotice(message: failed, unsentReason: nil))
+        XCTAssertEqual(model.reviewNotice, CommunityApprovalReviewNotice(message: decided, unsentReason: nil))
         let view = CommunityApprovalQueueView(viewModel: model)
         XCTAssertNoThrow(try view.inspect().find(viewWithAccessibilityIdentifier: "community-approval-notice"))
     }
@@ -102,8 +103,40 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         _ = await model.reject(postId: postId)
 
         XCTAssertEqual(model.rejectionDrafts[postId], "Needs sources")
-        XCTAssertEqual(model.reviewErrors[postId], failed)
+        XCTAssertEqual(model.reviewErrors[postId], decided)
         XCTAssertNil(model.reviewNotice)
+    }
+
+    func testAConflictSaysThePostWasDecidedWithOrWithoutACode() async throws {
+        for (body, rejects) in [
+            (#"{"code":"CONFLICT"}"#, false), (#"{"code":"CONFLICT"}"#, true), ("{}", false), ("{}", true)
+        ] {
+            let model = try await loadedModel(version: "first")
+            CannedFeedURLProtocol.handlers[reviewPath] = (Data(body.utf8), 409)
+
+            let accepted = await review(model, rejects: rejects)
+
+            XCTAssertFalse(accepted)
+            XCTAssertEqual(model.reviewErrors[postId], decided, "\(body) \(rejects)")
+        }
+    }
+
+    func testAnyOtherFailureKeepsTheGeneralText() async throws {
+        for (status, rejects) in [(403, false), (422, true), (500, false)] {
+            let model = try await loadedModel(version: "first")
+            CannedFeedURLProtocol.handlers[reviewPath] = (Data("{}".utf8), status)
+
+            let accepted = await review(model, rejects: rejects)
+
+            XCTAssertFalse(accepted)
+            XCTAssertEqual(model.reviewErrors[postId], failed, "\(status)")
+        }
+    }
+
+    private func review(_ model: CommunityApprovalQueueViewModel, rejects: Bool) async -> Bool {
+        guard rejects else { return await model.approve(postId: postId, reviewVersion: "first") }
+        model.startRejection(postId: postId)
+        return await model.reject(postId: postId)
     }
 
     func testAWaitingLinkPostShowsItsDestinationAsALinkOnlyWhenItMayBeOpened() async throws {

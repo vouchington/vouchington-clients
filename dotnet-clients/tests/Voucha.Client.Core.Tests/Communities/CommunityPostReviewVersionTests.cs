@@ -41,33 +41,43 @@ public sealed class CommunityPostReviewVersionTests
   }
 
   [Theory]
-  [InlineData("COMMUNITY_POST_CONTENT_CHANGED", UiMessageKeyName.Changed)]
-  [InlineData("CONFLICT", UiMessageKeyName.Failed)]
-  public async Task AChangedOrDecidedPostIsSaidAfterTheQueueIsReadAgain(string code, UiMessageKeyName message)
+  [InlineData(false, "COMMUNITY_POST_CONTENT_CHANGED", UiMessageKeyName.Changed)]
+  [InlineData(true, "COMMUNITY_POST_CONTENT_CHANGED", UiMessageKeyName.Changed)]
+  [InlineData(false, "CONFLICT", UiMessageKeyName.Decided)]
+  [InlineData(true, "CONFLICT", UiMessageKeyName.Decided)]
+  [InlineData(false, null, UiMessageKeyName.Decided)]
+  [InlineData(true, null, UiMessageKeyName.Decided)]
+  public async Task AChangedOrDecidedPostIsSaidAfterTheQueueIsReadAgain(bool reject, string? code, UiMessageKeyName message)
   {
     var (handler, model) = await LoadAsync();
-    handler.ConflictCode = code;
+    handler.RefusalStatus = HttpStatusCode.Conflict;
+    handler.RefusalCode = code;
     var reads = handler.QueueReads;
 
-    Assert.False(await model.ApprovePostAsync(PostId, "first", Token));
+    Assert.False(await ReviewAsync(model, reject));
 
     Assert.Equal(reads + 1, handler.QueueReads);
     Assert.Equal(Text(message), model.ErrorMessage);
     Assert.True(model.HasError);
   }
 
-  [Fact]
-  public async Task ARefusedRejectionIsSaidAfterTheQueueIsReadAgain()
+  [Theory]
+  [InlineData(false, HttpStatusCode.Forbidden)]
+  [InlineData(true, HttpStatusCode.UnprocessableEntity)]
+  [InlineData(false, HttpStatusCode.InternalServerError)]
+  public async Task AnyOtherRefusalKeepsItsOwnError(bool reject, HttpStatusCode status)
   {
     var (handler, model) = await LoadAsync();
-    handler.ConflictCode = "CONFLICT";
-    var reads = handler.QueueReads;
+    handler.RefusalStatus = status;
 
-    Assert.False(await model.RejectPostAsync(PostId, "Needs sources", Token));
+    Assert.False(await ReviewAsync(model, reject));
 
-    Assert.Equal(reads + 1, handler.QueueReads);
-    Assert.Equal(Text(UiMessageKeyName.Failed), model.ErrorMessage);
+    Assert.Equal($"Vouchington API request failed with HTTP {(int)status}.", model.ErrorMessage);
   }
+
+  private static Task<bool> ReviewAsync(CommunityDetailViewModel model, bool reject) => reject
+      ? model.RejectPostAsync(PostId, "Needs sources", Token)
+      : model.ApprovePostAsync(PostId, "first", Token);
 
   [Fact]
   public async Task AWaitingLinkPostShowsItsDestinationWithAWayToOpenIt()
@@ -118,12 +128,12 @@ public sealed class CommunityPostReviewVersionTests
   public enum UiMessageKeyName
   {
     Changed,
-    Failed,
+    Decided,
   }
 
   private static string Text(UiMessageKeyName name) => UiLocalization.English.Localize(name == UiMessageKeyName.Changed
       ? UiMessageKey.ExtractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
-      : UiMessageKey.NativeDotnetCsharpActionFailed);
+      : UiMessageKey.NativeCommunitiesPostAlreadyDecided);
 
   private static async Task<(QueueHandler Handler, CommunityDetailViewModel Model)> LoadAsync(
       Action<QueueHandler>? arrange = null)
@@ -144,7 +154,8 @@ public sealed class CommunityPostReviewVersionTests
     public string? PendingVersion { get; set; }
     public string? Link { get; set; }
     public bool OnSecondPendingPage { get; set; }
-    public string? ConflictCode { get; set; }
+    public HttpStatusCode? RefusalStatus { get; set; }
+    public string? RefusalCode { get; set; }
     public string? Review { get; private set; }
     public int QueueReads { get; private set; }
     public string LastPendingQuery { get; private set; } = string.Empty;
@@ -155,9 +166,8 @@ public sealed class CommunityPostReviewVersionTests
       if (request.Method == HttpMethod.Patch)
       {
         Review = await request.Content!.ReadAsStringAsync(cancellationToken);
-        return ConflictCode is null
-            ? new HttpResponseMessage(HttpStatusCode.NoContent)
-            : Json($$"""{"code":"{{ConflictCode}}"}""", HttpStatusCode.Conflict);
+        if (RefusalStatus is not { } status) return new HttpResponseMessage(HttpStatusCode.NoContent);
+        return Json(RefusalCode is null ? "{}" : $$"""{"code":"{{RefusalCode}}"}""", status);
       }
 
       if (path.EndsWith("/moderation-queue", StringComparison.Ordinal))
