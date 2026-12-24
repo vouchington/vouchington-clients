@@ -221,7 +221,7 @@ public sealed partial class ReferralLinksViewModelTests
               TopicType: "referral_program",
               ReadAt: null,
               DeliveryType: null,
-              SharedByUserId: null,
+              SharedById: null,
               SharedAt: null,
               StoryId: null)],
           new PageInfo(null, false, null),

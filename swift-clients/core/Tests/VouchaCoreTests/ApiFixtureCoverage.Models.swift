@@ -63,7 +63,7 @@ public struct PostFeedResult: Codable, Identifiable, Sendable {
     public let entityId: String
     public let postType: PostType?
     public let deliveryType: String?
-    public let sharedByUserId: String?
+    public let sharedById: String?
 
     public var id: String {
         entityId

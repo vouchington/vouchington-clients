@@ -304,7 +304,7 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
         CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
             Data("""
             {
-              "results": [{ "id": "item-1", "entity_id": "item-1", "delivery_type": "share", "shared_by_user_id": null, "published_at": "2026-01-01T00:00:00Z" }],
+              "results": [{ "id": "item-1", "entity_id": "item-1", "delivery_type": "share", "shared_by_id": null, "published_at": "2026-01-01T00:00:00Z" }],
               "rss_feed_items": {
                 "item-1": {
                   "id": "item-1",

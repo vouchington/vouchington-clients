@@ -25,7 +25,7 @@ public sealed record EntityReference(
     [property: JsonPropertyName("topic_type")] string? TopicType,
     [property: JsonPropertyName("read_at")] DateTimeOffset? ReadAt,
     [property: JsonPropertyName("delivery_type")] string? DeliveryType,
-    [property: JsonPropertyName("shared_by_user_id")] string? SharedByUserId,
+    [property: JsonPropertyName("shared_by_id")] string? SharedById,
     [property: JsonPropertyName("shared_at")] DateTimeOffset? SharedAt,
     [property: JsonPropertyName("story_id")] string? StoryId,
     [property: JsonPropertyName("published_at")] DateTimeOffset? PublishedAt = null,

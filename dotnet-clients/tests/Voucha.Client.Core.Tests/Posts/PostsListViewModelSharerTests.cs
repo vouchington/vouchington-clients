@@ -1,0 +1,75 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Posts;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Posts;
+
+public sealed class PostsListViewModelSharerTests
+{
+  [Fact]
+  public void FeedResultDecodesTheSharer()
+  {
+    var response = JsonSerializer.Deserialize<PostsFeedResponse>(
+        Page("post-1", "account-named", hasMore: false), VouchaApiJson.Options)!;
+
+    Assert.Equal("account-named", Assert.Single(response.Results).SharedById);
+  }
+
+  [Theory]
+  [InlineData("account-named", "Shared by sharer")]
+  [InlineData("account-unnamed", "Review by author")]
+  [InlineData("account-missing", "Review by author")]
+  [InlineData(null, "Review by author")]
+  public async Task FirstAndLaterPagesNameTheSharerAndNeverShowAnAccountId(string? sharerId, string subtitle)
+  {
+    using var handler = new QueueHandler(
+        Page("post-1", sharerId, hasMore: true), Page("post-2", sharerId, hasMore: false));
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    using var viewModel = new PostsListViewModel(new ApiPostsService(new VouchaApiClient(http)));
+
+    await viewModel.LoadFeedAsync(cancellationToken: TestContext.Current.CancellationToken);
+    await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(["post-1", "post-2"], viewModel.Items.Select(row => row.Id));
+    Assert.All(viewModel.Items, row => Assert.Equal(subtitle, row.Subtitle));
+  }
+
+  private static string Page(string postId, string? sharerId, bool hasMore) => JsonSerializer.Serialize(new
+  {
+    results = new[] { new { id = postId, entity_id = postId, shared_by_id = sharerId } },
+    page_info = new { has_next_page = hasMore, end_cursor = hasMore ? "next" : null, start_cursor = (string?)null },
+    posts = new Dictionary<string, object>
+    {
+      [postId] = new
+      {
+        id = postId,
+        post_type = "review",
+        title = "Shared post",
+        markdown = "Body",
+        created_by_id = "account-author",
+        created_by = new { id = "account-author", username = "author" },
+      },
+    },
+    users = new Dictionary<string, object>
+    {
+      ["account-named"] = new { id = "account-named", username = "sharer" },
+      ["account-unnamed"] = new { id = "account-unnamed", username = (string?)null },
+    },
+    communities = new Dictionary<string, object>(),
+  });
+
+  private sealed class QueueHandler(params string[] bodies) : HttpMessageHandler
+  {
+    private readonly Queue<string> bodies = new(bodies);
+
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+          Content = new StringContent(bodies.Dequeue(), Encoding.UTF8, "application/json"),
+        });
+  }
+}
