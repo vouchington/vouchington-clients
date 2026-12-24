@@ -76,8 +76,8 @@ struct CommunityWorkspaceSurface: View {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(viewModel.summary.rows) { row in
                         rowView(row)
-                        if viewModel.awaitsHoldLabel(sourceKey: row.id) {
-                            CommunityHeldAutomodActionControls(viewModel: viewModel, sourceKey: row.id)
+                        if let labelState = viewModel.awaitedLabelState(sourceKey: row.id) {
+                            CommunityAutomodLabelControls(viewModel: viewModel, sourceKey: row.id, state: labelState)
                         }
                         if let embed = viewModel.postEmbedsByPostId[row.id]
                             ?? viewModel.rssFeedItemEmbedsById[row.id] {

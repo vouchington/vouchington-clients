@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import ViewInspector
 @testable import VouchaFeatures
 import VouchaModels
@@ -234,6 +235,30 @@ final class CommunityRuleActionViewTests: NativeRouteSurfaceViewModelTestCase {
         try serveRules(action: "record_only", canEditText: true, id: "prompt-2")
         await parent.agentPromptWorkspace.reload()
         XCTAssertNil(parent.agentPromptWorkspace.editedPrompt)
+    }
+
+    func testRuleChangesToAndFromApprove() async throws {
+        for (from, to) in [("record_only", "approve"), ("approve", "unpublish")] {
+            let parent = try await loadRules(action: from, canEditText: true)
+            parent.agentPromptWorkspace.editedAction = .init(rawValue: to)
+
+            let body = try await updateBody(parent)
+
+            XCTAssertEqual(body, ["automod_action": to])
+        }
+    }
+
+    func testApprovingRuleIsNamedAndDescribed() async throws {
+        let parent = try await loadRules(action: "approve", canEditText: true)
+
+        let list = CommunityAgentPromptList(viewModel: parent.agentPromptWorkspace)
+        let picker = CommunityRuleActionPicker(action: .constant(.approve), identifier: "rule-action")
+
+        XCTAssertNoThrow(try list.inspect().find(text: "Approve"))
+        XCTAssertNoThrow(try picker.inspect().find(
+            text: "Approve a post that is waiting for approval. It has no effect on a published post. " +
+                "Write the rule as a description of the posts to approve."
+        ))
     }
 
     func testUnknownRuleActionIsListedByItsRawValueAndNotSentBack() async throws {

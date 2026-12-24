@@ -20,13 +20,19 @@ extension CommunityDetailViewModel {
         await loadCommunityAutomodPage(limit: limit)
     }
 
-    func awaitsHoldLabel(sourceKey: String) -> Bool {
-        automodPagination.items.contains { $0.id == sourceKey && $0.awaitsHoldLabel }
+    /// Feedback on this loaded action never changes its post.
+    func takesLabelOnly(sourceKey: String) -> Bool {
+        automodPagination.items.contains { $0.id == sourceKey && $0.labelOnlyState != nil }
     }
 
-    /// A held post takes a label only. The post itself is approved or rejected in the post queue.
-    func labelHeldAutomodAction(sourceKey: String, outcome: CommunityAutomodFeedbackOutcome) async {
-        guard state != .loading, awaitsHoldLabel(sourceKey: sourceKey) else { return }
+    /// The state of a label-only action that nobody has labelled yet.
+    func awaitedLabelState(sourceKey: String) -> CommunityAutomodActionCurrentState? {
+        automodPagination.items.first { $0.id == sourceKey && !$0.isLabelled }?.labelOnlyState
+    }
+
+    /// A held post is approved or rejected in the post queue, and an approved one is removed from its page.
+    func labelAutomodAction(sourceKey: String, outcome: CommunityAutomodFeedbackOutcome) async {
+        guard state != .loading, awaitedLabelState(sourceKey: sourceKey) != nil else { return }
         let labelled = await perform(
             .recordCommunityAutomodFeedback(
                 idOrSlug: slug,
@@ -51,7 +57,8 @@ extension CommunityDetailViewModel {
                 CommunityForwardRow(
                     id: action.sourceKey,
                     row: automodRow(action),
-                    awaitsHoldLabel: action.currentState == .held && action.feedbackLabel == nil
+                    labelOnlyState: action.currentState.takesLabelOnly ? action.currentState : nil,
+                    isLabelled: action.feedbackLabel != nil
                 )
             }
             guard automodPagination.complete(
@@ -69,7 +76,13 @@ extension CommunityDetailViewModel {
     }
 
     private func automodRow(_ action: CommunityAutomodAction) -> NativeRouteDestinationRow {
-        NativeRouteDestinationRow(
+        let rule: UiVerbatimText? = action.ruleText.flatMap { text in
+            text.isEmpty ? nil : UiVerbatimText.message(
+                .extractedCommunitiesModQueuePostsAutomodRule2a7d4b18,
+                parameters: ["rule": text]
+            )
+        }
+        return NativeRouteDestinationRow(
             id: action.sourceKey,
             icon: action.isFlagged ? "exclamationmark.triangle" : "checkmark.shield",
             title: .verbatim(action.authoredTitle ?? action.title),
@@ -78,7 +91,8 @@ extension CommunityDetailViewModel {
                 action.currentState.nativeTitle,
                 action.confidenceScore.map {
                     .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: ["value": $0])
-                }
+                },
+                rule
             ] as [UiVerbatimText?]).compactMap { $0 }),
             declaredLanguage: action.declaredLanguage,
             detectedLanguage: action.linguaRsDetectedLanguage

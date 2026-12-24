@@ -85,37 +85,16 @@ public sealed partial class FeatureFlagState(IFeatureFlagOverrideStore store) : 
     return applied;
   }
 
-  public Task ApplyAuthoritativeRemoteAsync(
+  public async Task ApplyAuthoritativeRemoteAsync(
       IReadOnlyDictionary<string, bool> flags,
-      CancellationToken cancellationToken = default) =>
-      ApplyAuthoritativeAsync(() => flags, cancellationToken);
-
-  /// <summary>
-  /// Applies one saved flag and keeps the other shared values, which may be newer than the snapshot.
-  /// The whole snapshot is used only when no remote flags have loaded yet.
-  /// </summary>
-  public Task ApplySavedFlagAsync(
-      string key,
-      IReadOnlyDictionary<string, bool> snapshot,
-      CancellationToken cancellationToken = default) =>
-      ApplyAuthoritativeAsync(() =>
-      {
-        if (!IsRemoteHydrated) return snapshot;
-        var next = Copy(remote);
-        if (snapshot.TryGetValue(key, out var saved)) next[key] = saved;
-        return next;
-      }, cancellationToken);
-
-  private async Task ApplyAuthoritativeAsync(
-      Func<IReadOnlyDictionary<string, bool>> flags,
-      CancellationToken cancellationToken)
+      CancellationToken cancellationToken = default)
   {
     var drainChanges = false;
     await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
     try
     {
       authoritativeRevision++;
-      drainChanges = Enqueue(ApplyRemote(flags()));
+      drainChanges = Enqueue(ApplyRemote(flags));
     }
     finally
     {

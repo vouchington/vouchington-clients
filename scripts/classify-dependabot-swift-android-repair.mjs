@@ -31,7 +31,9 @@ if (
   if (!Array.isArray(updatedDependencies))
     throw new Error('updated dependencies metadata must be an array')
   if (
-    updatedDependencies.some(dependency => dependency?.dependencyName === 'source.skip.tools/skip')
+    updatedDependencies.some(
+      dependency => dependency?.dependencyName === 'github.com/skiptools/skip',
+    )
   ) {
     execFileSync(
       process.execPath,

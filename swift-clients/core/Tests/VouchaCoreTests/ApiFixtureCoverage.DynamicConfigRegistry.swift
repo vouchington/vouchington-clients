@@ -49,9 +49,9 @@ let dynamicConfigApiFixtureCoverage: [RegisteredFixture] = [
             XCTAssertEqual(($0 as? DynamicConfigConflictFailure)?.current.count, 18)
         }
     },
-    RegisteredFixture(id: "native.dynamic-config.update.saved-without-history") {
+    RegisteredFixture(id: "native.dynamic-config.update.saved-not-applied") {
         let code = try JSONDecoder().decode(APIErrorPayload.self, from: ApiFixtureLoader.data($0)).code
-        XCTAssertTrue(DynamicConfigSaveFailure.isSavedWithoutHistory(
+        XCTAssertTrue(DynamicConfigSaveFailure.isSavedNotApplied(
             VouchaError.api(statusCode: 500, preconditionCode: code)
         ))
     },
@@ -92,7 +92,7 @@ let dynamicConfigEndpointFixtureCoverage: [String: Endpoint] = [
         value: .number(1_296_000_000),
         expected: .number(2_592_000_000)
     ),
-    "native.dynamic-config.update.saved-without-history": Endpoint.updateDynamicConfigNamespace(
+    "native.dynamic-config.update.saved-not-applied": Endpoint.updateDynamicConfigNamespace(
         "feature-flags",
         field: "fediverse",
         value: .boolean(true),

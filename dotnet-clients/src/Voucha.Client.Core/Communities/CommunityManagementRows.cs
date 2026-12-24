@@ -85,15 +85,22 @@ public sealed record CommunityModerationRow(
           TargetContent.LinguaRsDetectedLanguage).Direction?.ToString();
   public bool HasAuthoredContent => !string.IsNullOrWhiteSpace(AuthoredContent);
 
+  /// <summary>Who this row's warn action is for, or null when the row offers none.</summary>
+  public WarningTarget? WarningTarget => ReportId is { } reportId
+      ? Status == "pending" && !HasBanEvasion ? WarningTarget.Report(reportId) : null
+      : UserId is { } userId ? WarningTarget.User(userId) : null;
+
   public static CommunityModerationRow FromQueueEntry(CommunityModerationQueueEntry entry)
   {
     ArgumentNullException.ThrowIfNull(entry);
 
-    return new(entry.Id, entry.TargetLabel ?? string.Empty, entry.Status, entry.Reason ?? entry.FlaggedReason, entry.TargetContent,
-        entry.PostId ?? (entry.EntityType == "post" ? entry.EntityId : null),
+    return new(entry.Id, entry.TargetLabel ?? string.Empty, entry.Status, entry.Reason, entry.TargetContent,
+        entry.EntityType == "post" ? entry.EntityId : null,
         entry.TargetUserId, entry.QueueSource == "report" ? entry.Id : null,
         entry.CommunityBanEvasion is not null, entry.AutomodHold,
-        string.IsNullOrEmpty(entry.ReviewVersion) ? null : entry.ReviewVersion);
+        string.IsNullOrEmpty(entry.ReviewVersion) ? null : entry.ReviewVersion,
+        // The same entry carries both, so the address belongs to the version that is approved.
+        string.IsNullOrWhiteSpace(entry.LinkUrl) ? null : entry.LinkUrl);
   }
 }
 

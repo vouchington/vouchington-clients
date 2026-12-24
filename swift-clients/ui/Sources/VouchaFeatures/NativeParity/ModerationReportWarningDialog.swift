@@ -3,6 +3,12 @@ import VouchaAPI
 import VouchaDesignSystem
 import VouchaLocalization
 
+/// What a moderator typed for a warning that failed, offered again when they reopen the form.
+struct ModerationReportWarningDraft: Equatable {
+    let reason: String
+    let publicMessage: String
+}
+
 struct ModerationReportWarningDialog: View {
     @Environment(\.locale)
     private var nativeUiLocale
@@ -62,6 +68,11 @@ struct ModerationReportWarningDialog: View {
         }
         .padding(Spacing.lg)
         .frame(minWidth: 420)
+        .onAppear {
+            guard let draft = viewModel.failedWarningDrafts[reportId] else { return }
+            reason = draft.reason
+            publicMessage = draft.publicMessage
+        }
     }
 
     private func characterLimit(count: Int, limit: Int) -> String {

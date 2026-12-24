@@ -14,8 +14,7 @@ ANDROID_NDK_VERSION="r30"
 ANDROID_NDK_URL="https://dl.google.com/android/repository/android-ndk-${ANDROID_NDK_VERSION}-darwin.zip"
 ANDROID_NDK_SHA1="c060be96767eefbb8e0a27796d6f43115fc1a0c4"
 SKIP_VERSION="1.9.26"
-SKIP_MACOS_ZIP_URL="https://source.skip.tools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
-SKIP_MACOS_GITHUB_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
+SKIP_MACOS_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
 SKIP_MACOS_ZIP_SHA256="c83efa4ce60979f2fe4bf5e339c694081c0da5839d6b951fb73fc4132dfebfec"
 
 if [[ -z "${VOUCHA_SKIP_SWIFT_HOME:-}" ]]; then
@@ -99,14 +98,7 @@ seed_swiftpm_binary_artifact \
   "$SKIP_MACOS_ZIP_URL" \
   sha256 \
   "$SKIP_MACOS_ZIP_SHA256"
-seed_swiftpm_binary_artifact \
-  "$SKIP_MACOS_ZIP_PATH" \
-  "$RUNNER_SWIFTPM_CACHE" \
-  "$SKIP_MACOS_GITHUB_ZIP_URL" \
-  sha256 \
-  "$SKIP_MACOS_ZIP_SHA256"
 require_swiftpm_binary_artifact "$RUNNER_SWIFTPM_CACHE" "$SKIP_MACOS_ZIP_URL"
-require_swiftpm_binary_artifact "$RUNNER_SWIFTPM_CACHE" "$SKIP_MACOS_GITHUB_ZIP_URL"
 
 skip_toolchain_files_ready() {
   [[ -x "$TOOLCHAIN_SWIFT" && -f "$SDK_INFO" && -f "$NDK_SENTINEL" ]]

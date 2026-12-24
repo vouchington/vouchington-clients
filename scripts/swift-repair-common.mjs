@@ -28,7 +28,7 @@ export const SHA1 = /^[a-f0-9]{40}$/u
 export const SEMVER =
   /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u
 export const REVISION = /^[a-f0-9]{40}$/u
-export const SKIP_URL = 'https://source.skip.tools/skip.git'
+export const SKIP_URL = 'https://github.com/skiptools/skip.git'
 
 export function parseCli(argv) {
   const options = {}

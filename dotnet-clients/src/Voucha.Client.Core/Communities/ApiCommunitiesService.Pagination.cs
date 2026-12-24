@@ -35,7 +35,4 @@ public sealed partial class ApiCommunitiesService
       client.FetchCommunityPendingReportsAsync(idOrSlug, after, limit, cancellationToken: cancellationToken);
   public Task<CommunityAgentPromptsResponse> FetchAgentPromptsPageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default) =>
       client.FetchCommunityAgentPromptsAsync(idOrSlug, after, limit, cancellationToken);
-
-  public Task<CommunityPendingPostDestinationsResponse> FetchPendingPostDestinationsAsync(string idOrSlug, string? after, CancellationToken cancellationToken = default) =>
-      client.FetchCommunityPendingPostDestinationsAsync(idOrSlug, after, 100, cancellationToken);
 }

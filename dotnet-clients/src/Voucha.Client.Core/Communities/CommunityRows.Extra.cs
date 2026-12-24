@@ -22,6 +22,8 @@ public sealed record CommunitySummaryRow(
     UiText? RuleActionText = null,
     CommunityAutomodHold? AutomodHold = null,
     string? HeldAutomodSourceKey = null,
+    string? ApprovedAutomodSourceKey = null,
+    string? RecentActionRuleText = null,
     string? LinkDestination = null)
 {
   public CommunitySummaryRow(string id, string title, string subtitle, string? detail = null)
@@ -55,7 +57,15 @@ public sealed record CommunitySummaryRow(
 
   public bool HasAutomodRule => AutomodRuleLabel is not null;
 
+  public string? RecentActionRuleLabel => RecentActionRuleText is { Length: > 0 } rule
+      ? Localization.Resolve(UiText.Localized(UiMessageKey.ExtractedCommunitiesModQueuePostsAutomodRule2a7d4b18, ("rule", rule)))
+      : null;
+
+  public bool HasRecentActionRule => RecentActionRuleLabel is not null;
+
   public bool AwaitsHoldLabel => HeldAutomodSourceKey is not null;
+
+  public bool AwaitsApprovalLabel => ApprovedAutomodSourceKey is not null;
 
   public bool HasLinkDestination => LinkDestination is not null;
 
