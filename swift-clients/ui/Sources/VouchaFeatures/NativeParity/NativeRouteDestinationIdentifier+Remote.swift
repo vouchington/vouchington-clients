@@ -60,7 +60,7 @@ extension NativeRouteDestinationIdentifier {
         switch self {
         case .webSearch, .fediverseSearch:
             .search
-        case .feedPosts, .postsBrowse, .storiesBrowse, .postDetail:
+        case .postsBrowse, .storiesBrowse, .postDetail:
             .feed
         case .feedNews, .feedPodcasts, .feedVideos:
             .rssFeeds
@@ -83,7 +83,7 @@ extension NativeRouteDestinationIdentifier {
             .moderation
         case .accountSettings, .profileSettings, .advancedSettings, .notificationSettings, .copyrightNotices:
             .account
-        case .household, .paymentCards, .pointValuations, .spendingCategories, .rewardsProgramStatuses,
+        case .feedPosts, .household, .paymentCards, .pointValuations, .spendingCategories, .rewardsProgramStatuses,
              .friendRecommendations:
             .none
         default:

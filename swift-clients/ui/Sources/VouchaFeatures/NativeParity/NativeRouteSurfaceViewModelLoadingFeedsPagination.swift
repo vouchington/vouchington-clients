@@ -5,26 +5,16 @@ import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
     func loadPostPage(client: APIClient, after: String?) async throws -> NativeForwardPage {
-        let postTypes = topicPostType ?? postTypesFilter(for: destination ?? .feedPosts)
-        let response: NativePostFeedResponse
-        if destination == .postsBrowse || destination == .storiesBrowse || topicPostCollection != nil {
-            let topic = try await topicPostFilter(client: client)
-            let query = NativePostBrowseQuery(
-                sort: topicPostSort, timeRange: postTimeRangeQueryValue, topic: topic,
-                hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible, postTypes: postTypes
-            )
-            response = try await client.nativeBrowsePosts(query, after: after)
-        } else {
-            response = try await client.send(.posts(
-                feedType: postFeedType, after: after, limit: 10, postTypes: postTypes,
-                timeRange: PostTimeRange.lastWeek.rawValue
-            ))
-        }
+        let postTypes = topicPostType ?? destination.flatMap { postTypesFilter(for: $0) }
+        let topic = try await topicPostFilter(client: client)
+        let query = NativePostBrowseQuery(
+            sort: topicPostSort, timeRange: postTimeRangeQueryValue, topic: topic,
+            hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible, postTypes: postTypes
+        )
+        let response: NativePostFeedResponse = try await client.nativeBrowsePosts(query, after: after)
         let rows = response.results.compactMap { result -> NativeForwardRow? in
             guard let post = response.posts[result.entityId ?? result.id] else { return nil }
-            let subtitle = postFeedSubtitle(
-                post: post, sharer: result.sharedById.flatMap { response.users?[$0] }
-            )
+            let subtitle = postSubtitle(post: post)
             let title = NormalizedAuthoredText(
                 text: post.title,
                 declaredLanguage: post.declaredLanguage,
@@ -44,11 +34,8 @@ extension NativeRouteSurfaceViewModel {
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)
     }
 
-    /// Names the sharer, else the author, else no one, as the web's feed card does.
-    private func postFeedSubtitle(post: NativePostSummary, sharer: PublicUser?) -> UiVerbatimText {
-        if let name = AccountNamePresentation.name(sharer?.username) {
-            return appText(.nativeSwiftRouteSurfaceSharedByUser, textParameters: ["user": name])
-        }
+    /// Names the author, else the post type.
+    private func postSubtitle(post: NativePostSummary) -> UiVerbatimText {
         let author = post.createdBy
         if let name = AccountNamePresentation.name(author?.username, author?.displayAccount?.name) {
             return appText(.nativeSwiftRouteSurfaceByUser, textParameters: ["user": name])
