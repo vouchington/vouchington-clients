@@ -63,12 +63,12 @@ if [[ "$1" == plugin ]]; then
 fi
 if [[ "$2" == build ]]; then
   if [[ "\${FAIL_BUILD:-0}" != 0 ]]; then exit "$FAIL_BUILD"; fi
-  products="$PHASE_PACKAGE/.build/out/Products/Debug-android-aarch64"
+  products="$PHASE_PACKAGE/.build/swiftui-imports/out/Products/Debug-android-aarch64"
   mkdir -p "$products"
   printf '#!/bin/sh\\nexit 0\\n' > "$products/VouchaAndroidTests-test-runner"
   chmod +x "$products/VouchaAndroidTests-test-runner"
 else
-  test -x "$PHASE_PACKAGE/.build/out/Products/Debug-android-aarch64/voucha-androidPackageTests.xctest"
+  test -x "$PHASE_PACKAGE/.build/swiftui-imports/out/Products/Debug-android-aarch64/voucha-androidPackageTests.xctest"
   exit "\${FAIL_LIBS:-0}"
 fi
 `,
@@ -230,6 +230,21 @@ test('native producer retains Skip source hashes only after verified state resto
     assert.equal(await readFile(marker, 'utf8'), 'restored dependency marker')
 
     assert.equal(f.run(['--phase', 'app'], { VOUCHA_ANDROID_STATE_VERIFIED: '1' }).status, 0)
+    await assert.rejects(readFile(marker, 'utf8'), { code: 'ENOENT' })
+  } finally {
+    await f.clean()
+  }
+})
+
+test('a fresh build drops source hashes from the skip android scratch directory', async () => {
+  const f = await fixture()
+  try {
+    await f.gradle()
+    const hashes = join(f.root, '.build/swiftui-imports/plugins/outputs')
+    const marker = join(hashes, '.VouchaAndroid.sourcehash')
+    await mkdir(hashes, { recursive: true })
+    await writeFile(marker, 'stale marker')
+    assert.equal(f.run(['--phase', 'test-libs']).status, 0)
     await assert.rejects(readFile(marker, 'utf8'), { code: 'ENOENT' })
   } finally {
     await f.clean()
