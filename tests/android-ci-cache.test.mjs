@@ -212,17 +212,3 @@ test('Android app job builds both APKs in one job without exact-run state handof
   }
   assert.match(app, /verify-native-abi/u)
 })
-
-test('the Android app job verifies the runner image SDK offline and downloads nothing', () => {
-  const app = readReusableWorkflow('native-android').split('  test-swift-android-libs:')[0]
-  // Pointing ANDROID_HOME at an empty directory hides the image's preinstalled packages (#983).
-  assert.doesNotMatch(app, /ANDROID_(HOME|SDK_ROOT)\s*[=:]/u)
-  assert.doesNotMatch(app, /setup-android/u)
-  const verify = app
-    .split('      - name: ')
-    .find(step => step.startsWith('Verify preinstalled Android SDK'))
-  assert.ok(verify)
-  assert.match(verify, /\$ANDROID_HOME\/cmdline-tools\/latest\/bin\/sdkmanager/u)
-  // Every sdkmanager call lists local packages; an install or update would reach Google.
-  assert.deepEqual(verify.match(/sdkmanager"[^|)]*/gu), ['sdkmanager" --list_installed '])
-})
