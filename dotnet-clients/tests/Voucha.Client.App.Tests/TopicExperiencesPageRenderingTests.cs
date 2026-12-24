@@ -61,7 +61,7 @@ public sealed class TopicExperiencesPageRenderingTests
     var page = new TopicExperiencesPage(
         new TopicExperiencesViewModel(client), new AnonymousSessionStore(), "alpha", path =>
         {
-          opened.Add(path);
+          opened.Add(path.Value);
           return Task.CompletedTask;
         });
     await page.LoadAsync();

@@ -2,33 +2,51 @@ using System.Globalization;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Navigation;
 
 namespace Voucha.Client.Core.Topics;
 
-public sealed record TopicExperienceCount(string Label, string Count, string Color);
+public sealed record TopicExperienceCount(
+    UiText LabelText, UiText CountText, string Color, IUiLocalization Localization)
+{
+  public string Label => Localization.Resolve(LabelText);
+  public string Count => Localization.Resolve(CountText);
+}
 
 /// <summary>One Experience as the topic list and timeline show it. It names no author, as on the web.</summary>
 public sealed record TopicExperienceRow(
     string Id,
-    string Title,
+    UiText TitleText,
     string? TitleFlowDirection,
-    string Outcome,
-    string Date,
-    string Color)
+    UiText OutcomeLabelText,
+    UiText OutcomeText,
+    UiText DateText,
+    string Color,
+    NativeRoutePath TargetPath,
+    IUiLocalization Localization)
 {
-  /// <summary>Where the row's post opens.</summary>
-  public string Path { get; init; } = string.Empty;
+  public string Title => Localization.Resolve(TitleText);
+
+  /// <summary>The reporter's own words for the outcome, else the outcome's name.</summary>
+  public string Outcome => Localization.Resolve(OutcomeText);
+
+  public string Date => Localization.Resolve(DateText);
 
   /// <summary>Title, outcome and date, which names a timeline dot.</summary>
-  public string Name { get; init; } = string.Empty;
+  public UiText NameText => UiText.Joined(" · ", [TitleText, OutcomeLabelText, DateText]);
+
+  public string Name => Localization.Resolve(NameText);
 }
 
 /// <summary><paramref name="X"/> is a fraction of the width; <paramref name="Y"/> is the lane's offset.</summary>
 public sealed record TopicExperienceDot(double X, double Y, TopicExperienceRow Row);
 
-public sealed record TopicExperienceLegendEntry(string Label, string Color);
+public sealed record TopicExperienceLegendEntry(UiText LabelText, string Color, IUiLocalization Localization)
+{
+  public string Label => Localization.Resolve(LabelText);
+}
 
-/// <summary>A report as loaded, so its texts can be rebuilt when the language changes.</summary>
+/// <summary>A report as loaded, from which the shown rows are built.</summary>
 internal sealed record TopicExperienceReport(Post Post, PostExperienceFacts? Facts);
 
 internal static class TopicExperiencePresentation
@@ -60,7 +78,7 @@ internal static class TopicExperiencePresentation
         .OrderByDescending(entry => entry.Count)
         .ThenBy(entry => entry.Outcome ?? string.Empty, StringComparer.Ordinal)
         .Select(entry => new TopicExperienceCount(
-            Label(entry.Outcome, localization), localization.FormatNumber(entry.Count), Color(entry.Outcome)))
+            Label(entry.Outcome), UiText.Number(entry.Count), Color(entry.Outcome), localization))
         .ToArray();
   }
 
@@ -68,21 +86,18 @@ internal static class TopicExperiencePresentation
   {
     var (post, facts) = report;
     var titled = !string.IsNullOrEmpty(post.Title);
-    var title = titled ? post.Title! : localization.Localize(UiMessageKey.SharedTopicExperiencesUntitled);
-    var label = Label(facts?.Outcome, localization);
-    var date = Date(facts, localization);
+    var label = Label(facts?.Outcome);
     var language = AuthoredContentLanguage.Resolve(post.DeclaredLanguage, post.LinguaRsDetectedLanguage);
     return new(
         post.Id,
-        title,
+        titled ? UiText.UserContent(post.Title) : UiText.Localized(UiMessageKey.SharedTopicExperiencesUntitled),
         titled ? language.Direction?.ToString() : null,
-        string.IsNullOrEmpty(facts?.OutcomeText) ? label : facts.OutcomeText,
-        date,
-        Color(facts?.Outcome))
-    {
-      Path = $"/experience/{(string.IsNullOrEmpty(post.Slug) ? post.Id : post.Slug)}",
-      Name = string.Join(" · ", title, label, date),
-    };
+        label,
+        string.IsNullOrEmpty(facts?.OutcomeText) ? label : UiText.UserContent(facts.OutcomeText),
+        Date(facts),
+        Color(facts?.Outcome),
+        NativeRoutePath.Entity("experience", string.IsNullOrEmpty(post.Slug) ? post.Id : post.Slug),
+        localization);
   }
 
   /// <summary>The web's positions: 5% to 95% by date, in as many lanes as keep the dots 10% apart.</summary>
@@ -116,20 +131,20 @@ internal static class TopicExperiencePresentation
   }
 
   public static TopicExperienceLegendEntry Legend(string? outcome, IUiLocalization localization) =>
-      new(Label(outcome, localization), Color(outcome));
+      new(Label(outcome), Color(outcome), localization);
 
-  private static string Label(string? outcome, IUiLocalization localization) =>
-      localization.Localize(outcome is not null && Outcomes.TryGetValue(outcome, out var known)
+  private static UiText Label(string? outcome) =>
+      UiText.Localized(outcome is not null && Outcomes.TryGetValue(outcome, out var known)
           ? known.Label
           : UiMessageKey.SharedTopicExperiencesFreeForm);
 
   private static string Color(string? outcome) =>
       outcome is not null && Outcomes.TryGetValue(outcome, out var known) ? known.Color : OtherColor;
 
-  private static string Date(PostExperienceFacts? facts, IUiLocalization localization) =>
+  private static UiText Date(PostExperienceFacts? facts) =>
       LocalizedCalendarDate.Parse(facts?.OccurredOn, facts?.OccurredPrecision == "month") is { } date
-          ? localization.Resolve(UiText.CalendarDate(date))
-          : localization.Localize(UiMessageKey.SharedTopicExperiencesNoDate);
+          ? UiText.CalendarDate(date)
+          : UiText.Localized(UiMessageKey.SharedTopicExperiencesNoDate);
 
   private static int? Day(string? text) =>
       DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)

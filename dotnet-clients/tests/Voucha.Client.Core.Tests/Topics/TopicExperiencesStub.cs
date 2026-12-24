@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Topics;
 
 namespace Voucha.Client.Core.Tests.Topics;
@@ -12,8 +13,10 @@ internal sealed class TopicExperiencesStub : HttpMessageHandler
 
   public List<string> Requests { get; } = [];
 
-  public TopicExperiencesViewModel Model() => new(
-      new VouchaApiClient(new HttpClient(this) { BaseAddress = new Uri("https://api.test") }));
+  public TopicExperiencesViewModel Model(
+      IUiLocalization? localization = null, IUiLocaleController? localeController = null) => new(
+      new VouchaApiClient(new HttpClient(this) { BaseAddress = new Uri("https://api.test") }),
+      localization, localeController);
 
   public void Summary(string topic, string summary, HttpStatusCode status = HttpStatusCode.OK) =>
       Add($"/api/v1/topics/{topic}/experience-summary", status, $$"""{"experience_summary":{{summary}}}""");

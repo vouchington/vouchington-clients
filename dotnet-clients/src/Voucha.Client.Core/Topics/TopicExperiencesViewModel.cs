@@ -87,7 +87,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     if (topic is not { } requested) return;
     var request = ++summaryRequest;
     IsSummaryLoading = true;
-    SummaryErrorMessage = null;
+    SummaryErrorText = null;
     NotifySummaryChanged();
     await ClientLoadAttempt.RunAsync(
         async () =>
@@ -99,7 +99,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
         () => { },
         message =>
         {
-          if (request == summaryRequest) SummaryErrorMessage = message;
+          if (request == summaryRequest) SummaryErrorText = UiText.UserContent(message);
         }).ConfigureAwait(true);
     if (request != summaryRequest) return;
     IsSummaryLoading = false;
@@ -112,7 +112,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     if (topic is not { } requested || IsLoading || (HasLoadedList && !HasMore)) return;
     var request = ++listRequest;
     IsLoading = true;
-    ErrorMessage = null;
+    ErrorText = null;
     emptyPages.Restart();
     NotifyListChanged();
     await ClientLoadAttempt.RunAsync(
@@ -120,7 +120,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
         () => { },
         message =>
         {
-          if (request == listRequest) ErrorMessage = message;
+          if (request == listRequest) ErrorText = UiText.UserContent(message);
         }).ConfigureAwait(true);
     if (request != listRequest) return;
     IsLoading = false;
@@ -171,7 +171,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     summary = null;
     summaryRequest++;
     IsSummaryLoading = false;
-    SummaryErrorMessage = null;
+    SummaryErrorText = null;
     NotifySummaryChanged();
     ResetList();
   }
@@ -185,7 +185,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     HasMore = false;
     HasLoadedList = false;
     IsLoading = false;
-    ErrorMessage = null;
+    ErrorText = null;
     NotifyListChanged();
   }
 }

@@ -1,5 +1,7 @@
 using System.Net;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Topics;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Topics;
@@ -64,8 +66,13 @@ public sealed class TopicExperiencesViewModelTests
     var quiet = model.Rows[1];
     Assert.Equal("Untitled experience", quiet.Title);
     Assert.Equal("Date not reported", quiet.Date);
-    Assert.Equal("/experience/quiet", quiet.Path);
-    Assert.Equal("/experience/late-slug", model.Rows[0].Path);
+    Assert.Equal("/experience/quiet", quiet.TargetPath.Value);
+    Assert.Equal("/experience/late-slug", model.Rows[0].TargetPath.Value);
+    // Authored words cross as user content; app copy stays a key that follows the language.
+    Assert.Equal(UiText.UserContent("Late"), model.Rows[0].TitleText);
+    Assert.Equal(UiText.UserContent("Got it"), model.Rows[0].OutcomeText);
+    Assert.Equal(UiMessageKey.SharedTopicExperiencesUntitled, quiet.TitleText.Key);
+    Assert.Equal(UiMessageKey.SharedExperienceTemplateDenied, model.Rows[2].OutcomeText.Key);
     Assert.Equal("January 2026", model.Rows[2].Date);
     Assert.DoesNotContain(
         model.Rows.SelectMany(row => new[] { row.Title, row.Outcome, row.Date, row.Name }),
@@ -79,6 +86,52 @@ public sealed class TopicExperiencesViewModelTests
     Assert.Equal(["quiet"], model.Undated.Select(row => row.Id));
     Assert.Equal(["Approved", "Free-form", "Denied"], model.Legend.Select(entry => entry.Label));
   }
+
+  [Fact]
+  public async Task ALanguageChangeLeavesNoTextInTheOldLanguage()
+  {
+    using var locale = new UiLocaleController(new EnglishDevice());
+    var api = new TopicExperiencesStub();
+    api.Summary("alpha", """{"outcome_counts":{"approved":1500},"free_form_count":0}""");
+    api.Topic("alpha");
+    api.Page("""
+        {"results":[{"id":"early"},{"id":"late"},{"id":"quiet"}],"page_info":{"has_next_page":false},
+         "posts":{
+          "early":{"id":"early","post_type":"experience","title":"Early"},
+          "late":{"id":"late","post_type":"experience","title":"Late"},
+          "quiet":{"id":"quiet","post_type":"experience","title":""}},
+         "post_experience_facts":{
+          "early":{"outcome":"approved","occurred_on":"2026-01-01","occurred_precision":"month"},
+          "late":{"outcome":"approved","outcome_text":"Got it","occurred_on":"2026-03-01",
+                  "occurred_precision":"month"}}}
+        """);
+    using var model = api.Model(new UiLocalization(locale), locale);
+    await model.ShowAsync("alpha", Token);
+    var changed = new List<string?>();
+    model.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+    var english = Shown(model);
+
+    locale.ApplySavedLocale("es");
+
+    Assert.Contains(nameof(model.Rows), changed);
+    Assert.Contains(nameof(model.Dots), changed);
+    Assert.Contains(nameof(model.Counts), changed);
+    Assert.Contains(nameof(model.Legend), changed);
+    Assert.Contains(nameof(model.EarliestDate), changed);
+    Assert.Contains(nameof(model.LatestDate), changed);
+    var spanish = Shown(model);
+    Assert.All(english.Zip(spanish), pair => Assert.NotEqual(pair.First, pair.Second));
+    Assert.Equal("Early", model.Rows[0].Title);
+    Assert.Equal("Got it", model.Rows[1].Outcome);
+  }
+
+  // Every shown text that the app, not a person, words.
+  private static string?[] Shown(TopicExperiencesViewModel model) =>
+  [
+    model.Counts[0].Label, model.Counts[0].Count, model.Rows[0].Outcome, model.Rows[0].Date, model.Rows[0].Name,
+    model.Rows[2].Title, model.Rows[2].Date, model.Dots[1].Row.Name, model.EarliestDate, model.LatestDate,
+    model.Legend[0].Label,
+  ];
 
   [Fact]
   public async Task NoReportsLeaveNoSummaryOrTimelineAndShowTheEmptyState()
@@ -206,5 +259,10 @@ public sealed class TopicExperiencesViewModelTests
     Assert.Equal(["new"], model.Rows.Select(row => row.Id));
     Assert.Contains("time_range=1w", api.Requests[^1], StringComparison.Ordinal);
     Assert.DoesNotContain("after=", api.Requests[^1], StringComparison.Ordinal);
+  }
+
+  private sealed class EnglishDevice : IDeviceLanguageProvider
+  {
+    public IReadOnlyList<string> PreferredLanguages => ["en"];
   }
 }

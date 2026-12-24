@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Maui.Layouts;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Topics;
 
 namespace Voucha.Client.App.Pages;
@@ -13,14 +14,14 @@ public partial class TopicExperiencesPage : ContentPage
   private readonly TopicExperiencesViewModel viewModel;
   private readonly ISessionStore sessionStore;
   private readonly string topicIdOrSlug;
-  private readonly Func<string, Task> openPath;
+  private readonly Func<NativeRoutePath, Task> openPath;
   private readonly EventHandler<SessionChangedEventArgs> sessionChangedHandler;
 
   public TopicExperiencesPage(
       TopicExperiencesViewModel viewModel,
       ISessionStore sessionStore,
       string topicIdOrSlug,
-      Func<string, Task> openPath)
+      Func<NativeRoutePath, Task> openPath)
   {
     InitializeComponent();
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
@@ -62,7 +63,7 @@ public partial class TopicExperiencesPage : ContentPage
         BackgroundColor = Color.FromArgb(dot.Row.Color),
         CornerRadius = (int)(DotSize / 2),
         Padding = 0,
-        CommandParameter = dot.Row.Path,
+        CommandParameter = dot.Row.TargetPath,
       };
       button.Clicked += OnExperienceClicked;
       SemanticProperties.SetDescription(button, dot.Row.Name);
@@ -75,7 +76,7 @@ public partial class TopicExperiencesPage : ContentPage
 
   private async void OnExperienceClicked(object? sender, EventArgs e)
   {
-    if (sender is Button { CommandParameter: string path }) await RunAsync(() => openPath(path));
+    if (sender is Button { CommandParameter: NativeRoutePath path }) await RunAsync(() => openPath(path));
   }
 
   private async void OnRetrySummaryClicked(object? sender, EventArgs e) =>

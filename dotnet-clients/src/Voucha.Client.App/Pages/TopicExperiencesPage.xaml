@@ -14,7 +14,7 @@
                 <VerticalStackLayout Spacing="2">
                     <HorizontalStackLayout Spacing="8">
                         <BoxView Color="{Binding Color}" WidthRequest="8" HeightRequest="8" CornerRadius="4" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
-                        <Button Text="{Binding Title}" FlowDirection="{Binding TitleFlowDirection}" CommandParameter="{Binding Path}" Clicked="OnExperienceClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
+                        <Button Text="{Binding Title}" FlowDirection="{Binding TitleFlowDirection}" CommandParameter="{Binding TargetPath}" Clicked="OnExperienceClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
                     </HorizontalStackLayout>
                     <Label AutomationId="topic-experience-outcome" Text="{Binding Outcome}" Style="{StaticResource Body}" />
                     <Label AutomationId="topic-experience-date" Text="{Binding Date}" Style="{StaticResource Metadata}" />
@@ -59,7 +59,7 @@
                     <FlexLayout BindableLayout.ItemsSource="{Binding Undated}" Wrap="Wrap">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="topics:TopicExperienceRow">
-                                <Button Text="{Binding Title}" TextColor="{Binding Color}" BackgroundColor="Transparent" FlowDirection="{Binding TitleFlowDirection}" SemanticProperties.Description="{Binding Name}" CommandParameter="{Binding Path}" Clicked="OnExperienceClicked" MinimumHeightRequest="44" />
+                                <Button Text="{Binding Title}" TextColor="{Binding Color}" BackgroundColor="Transparent" FlowDirection="{Binding TitleFlowDirection}" SemanticProperties.Description="{Binding Name}" CommandParameter="{Binding TargetPath}" Clicked="OnExperienceClicked" MinimumHeightRequest="44" />
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </FlexLayout>
