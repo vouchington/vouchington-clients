@@ -47,6 +47,38 @@ public sealed class CommunityHeldAutomodRowTests
     Assert.Equal(offered, ((VerticalStackLayout)wrong.Parent.Parent).IsVisible);
   }
 
+  [Theory]
+  [InlineData("community_prompt:post-1", true)]
+  [InlineData(null, false)]
+  public void OffersTheApprovalLabelsOnlyForAnApprovedAction(string? sourceKey, bool offered)
+  {
+    var view = Render(new CommunitySummaryRow("entry-1", "Approved post", "", "")
+    { ApprovedAutomodSourceKey = sourceKey });
+
+    var wrong = Find<Button>(view, "community-automod-wrong-approval");
+    var correct = Find<Button>(view, "community-automod-correct-approval");
+
+    Assert.Equal(["Wrong approval", "Correct approval"], new[] { wrong.Text, correct.Text });
+    var labels = (VerticalStackLayout)wrong.Parent.Parent;
+    Assert.Equal(offered, labels.IsVisible);
+    Assert.Equal("If it should not be in the community, remove it from the post page.",
+        Assert.IsType<Label>(labels.Children[0]).Text);
+  }
+
+  [Theory]
+  [InlineData("Budget questions are welcome", "Rule: Budget questions are welcome")]
+  [InlineData(null, null)]
+  public void ShowsTheRuleBehindARecentAction(string? ruleText, string? shown)
+  {
+    var view = Render(new CommunitySummaryRow("entry-1", "Approved post", "", "")
+    { RecentActionRuleText = ruleText });
+
+    var label = Find<Label>(view, "community-row-automod-action-rule");
+
+    Assert.Equal(shown is not null, label.IsVisible);
+    if (shown is not null) Assert.Equal(shown, label.Text);
+  }
+
   private static View Render(CommunitySummaryRow row)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

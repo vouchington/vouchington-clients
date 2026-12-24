@@ -19,8 +19,8 @@ final class CommunityHeldAutomodActionTests: NativeRouteSurfaceViewModelTestCase
 
         let row = try XCTUnwrap(viewModel.summary.rows.first)
         XCTAssertTrue(row.localizedDetail(locale: Locale(identifier: "en")).contains("Waiting for approval"))
-        XCTAssertTrue(viewModel.awaitsHoldLabel(sourceKey: row.id))
-        let controls = CommunityHeldAutomodActionControls(viewModel: viewModel, sourceKey: row.id)
+        XCTAssertEqual(viewModel.awaitedLabelState(sourceKey: row.id), .held)
+        let controls = CommunityAutomodLabelControls(viewModel: viewModel, sourceKey: row.id, state: .held)
         XCTAssertNoThrow(try controls.inspect().find(text: "Approve or reject it in the post queue."))
         let titles = try controls.inspect().findAll(ViewType.Button.self).map {
             try $0.labelView().text().string()
@@ -36,7 +36,7 @@ final class CommunityHeldAutomodActionTests: NativeRouteSurfaceViewModelTestCase
             let viewModel = try await loadActions(state: "held")
             CannedFeedURLProtocol.handlers[feedbackPath] = (Data("{}".utf8), 200)
 
-            await viewModel.labelHeldAutomodAction(sourceKey: sourceKey, outcome: outcome)
+            await viewModel.labelAutomodAction(sourceKey: sourceKey, outcome: outcome)
 
             let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last { $0.url.path == feedbackPath })
             let body = try XCTUnwrap(
@@ -52,9 +52,9 @@ final class CommunityHeldAutomodActionTests: NativeRouteSurfaceViewModelTestCase
         for (state, label) in [("rejected", nil), ("held", "true_positive")] {
             let viewModel = try await loadActions(state: state, feedbackLabel: label)
 
-            await viewModel.labelHeldAutomodAction(sourceKey: sourceKey, outcome: .truePositive)
+            await viewModel.labelAutomodAction(sourceKey: sourceKey, outcome: .truePositive)
 
-            XCTAssertFalse(viewModel.awaitsHoldLabel(sourceKey: sourceKey))
+            XCTAssertNil(viewModel.awaitedLabelState(sourceKey: sourceKey))
             XCTAssertFalse(CannedFeedURLProtocol.capturedRequests.contains { $0.url.path == feedbackPath })
         }
     }

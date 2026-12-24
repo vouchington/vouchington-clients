@@ -65,6 +65,7 @@ extension CommunityAutomodActionCurrentState {
         case .inReview: .message(.nativeTaxonomyModerationInReview)
         case .unpublished: .message(.nativeTaxonomyModerationUnpublished)
         case .held: .message(.extractedCommunitiesCommunityAutomodReviewActionWaitingForApproval9e3b7c25)
+        case .approved: .message(.extractedCommunitiesCommunityAutomodReviewActionApprovedByAutomod2c7f4b91)
         default: .protocolValue(rawValue)
         }
     }

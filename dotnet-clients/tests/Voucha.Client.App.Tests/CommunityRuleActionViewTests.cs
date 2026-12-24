@@ -12,6 +12,7 @@ public sealed class CommunityRuleActionViewTests
 {
   [Theory]
   [InlineData("record_only")]
+  [InlineData("approve")]
   [InlineData("hold")]
   [InlineData("unpublish")]
   public void SelectsTheRuleActionAndDescribesIt(string action)
@@ -23,7 +24,7 @@ public sealed class CommunityRuleActionViewTests
 
     Assert.True(view.IsVisible);
     Assert.Equal(action, view.SelectedAction);
-    Assert.Equal(3, Assert.Single(view.Children.OfType<Picker>()).ItemsSource.Count);
+    Assert.Equal(4, Assert.Single(view.Children.OfType<Picker>()).ItemsSource.Count);
     Assert.Equal(UiCopy.Localize(CommunityRuleActions.DescriptionKey(action)!.Value),
         Assert.Single(view.Children.OfType<Label>(), label => label.AutomationId == "rule-action-description").Text);
   }
@@ -37,10 +38,10 @@ public sealed class CommunityRuleActionViewTests
     view.Show("quarantine");
 
     var picker = Assert.Single(view.Children.OfType<Picker>());
-    Assert.Equal(["Record only", "Hold", "Unpublish", "quarantine"], picker.ItemsSource.Cast<string>());
-    Assert.Equal(3, picker.SelectedIndex);
+    Assert.Equal(["Record only", "Approve", "Hold", "Unpublish", "quarantine"], picker.ItemsSource.Cast<string>());
+    Assert.Equal(4, picker.SelectedIndex);
     Assert.Null(view.SelectedAction);
-    picker.SelectedIndex = 2;
+    picker.SelectedIndex = 3;
     Assert.Equal("unpublish", view.SelectedAction);
   }
 
@@ -80,7 +81,7 @@ public sealed class CommunityRuleActionViewTests
     var view = new CommunityRuleActionView("rule-action");
     view.ShowRule("prompt-1", "record_only");
 
-    Assert.Single(view.Children.OfType<Picker>()).SelectedIndex = 1;
+    Assert.Single(view.Children.OfType<Picker>()).SelectedIndex = 2;
     view.ShowRule("prompt-1", "unpublish");
 
     Assert.Equal("hold", view.PickedAction);

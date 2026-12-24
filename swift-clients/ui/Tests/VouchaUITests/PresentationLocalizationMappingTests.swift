@@ -53,6 +53,10 @@ final class PresentationLocalizationMappingTests: XCTestCase {
             .message(.extractedCommunitiesCommunityAutomodReviewActionWaitingForApproval9e3b7c25)
         )
         XCTAssertEqual(
+            CommunityAutomodActionCurrentState.approved.nativeTitle,
+            .message(.extractedCommunitiesCommunityAutomodReviewActionApprovedByAutomod2c7f4b91)
+        )
+        XCTAssertEqual(
             CommunityAutomodActionCurrentState(rawValue: "quarantined").nativeTitle,
             .protocolValue("quarantined")
         )

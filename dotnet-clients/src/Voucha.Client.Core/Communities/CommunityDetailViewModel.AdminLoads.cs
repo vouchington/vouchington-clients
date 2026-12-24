@@ -40,20 +40,19 @@ public sealed partial class CommunityDetailViewModel
           var authoredTitle = string.IsNullOrWhiteSpace(action.AuthoredTitle)
               ? null
               : action.AuthoredTitle;
+          var unlabelledKey = action.FeedbackLabel is null ? action.SourceKey : null;
           return Summary(
               action.SourceKey,
               UiText.Verbatim(authoredTitle ?? action.Title),
-              action.CurrentState == HeldState
-                  ? UiText.Localized(UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewActionWaitingForApproval9e3b7c25)
-                  : UiText.ProtocolValue(action.CurrentState),
+              AutomodStateText(action.CurrentState),
               Verbatim(action.PostType),
               titleDeclaredLanguage: authoredTitle is null ? null : action.DeclaredLanguage,
               titleDetectedLanguage: authoredTitle is null ? null : action.LinguaRsDetectedLanguage) with
           {
             RuleActionText = CommunityRuleActions.Label(action.AutomodAction),
-            HeldAutomodSourceKey = action.CurrentState == HeldState && action.FeedbackLabel is null
-                ? action.SourceKey
-                : null,
+            RecentActionRuleText = action.RuleText,
+            HeldAutomodSourceKey = action.CurrentState == HeldState ? unlabelledKey : null,
+            ApprovedAutomodSourceKey = action.CurrentState == ApprovedState ? unlabelledKey : null,
           };
         })
         .ToArray();
