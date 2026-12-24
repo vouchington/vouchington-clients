@@ -235,6 +235,19 @@ extension CommunityViewModelTests {
         XCTAssertNil(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey)
     }
 
+    func testARefusedReinstateIsAFailureEvenWhenTheOfferIsGone() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([offered, Self.modlogPage(entries: [.init("row", post: [:])])])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data("{}".utf8), 403)
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        XCTAssertEqual(
+            viewModel.modlogReinstate.result,
+            UiMessage(.extractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5)
+        )
+    }
+
     func testModlogRowRendersTheTitleLinkRuleAndReinstate() async throws {
         let viewModel = try await loadModlog([Self.modlogPage(entries: [
             .init(

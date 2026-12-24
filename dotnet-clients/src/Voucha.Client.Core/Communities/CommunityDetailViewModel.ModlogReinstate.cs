@@ -52,9 +52,12 @@ public sealed partial class CommunityDetailViewModel
     catch (Exception ex) when (IsModlogRequestFailure(ex))
     {
       if (!isCurrent()) return false;
-      // The server can apply a reinstate whose reply is lost, so the history read again decides what is said.
+      // A refusal saved nothing. Otherwise the server can have applied a reinstate whose reply is lost, so the
+      // history read again decides what is said.
+      var refused = ex is HttpRequestException http && (int?)http.StatusCode is >= 400 and < 500;
       await RefreshModlogRowsAsync(community, isCurrent, cancellationToken).ConfigureAwait(true);
-      if (isCurrent() && Moderation.Any(row => row.Id == rowId && row.Modlog?.ReinstateSourceKey is not null))
+      if (isCurrent() &&
+          (refused || Moderation.Any(row => row.Id == rowId && row.Modlog?.ReinstateSourceKey is not null)))
       {
         ModlogReinstate = new(rowId, rowId, UiText.Localized(
             UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5));

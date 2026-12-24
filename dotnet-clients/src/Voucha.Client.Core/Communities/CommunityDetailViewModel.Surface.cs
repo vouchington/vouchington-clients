@@ -152,7 +152,9 @@ public sealed partial class CommunityDetailViewModel
           await LoadInitialNewsAsync(cancellationToken).ConfigureAwait(true);
           break;
         case CommunityDetailSurfaceSection.PinnedPosts:
-          PinnedPosts = (await service.FetchPinnedPostsAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true)).PinnedPosts
+          var pinned = await service.FetchPinnedPostsAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+          if (!isCurrent()) break;
+          PinnedPosts = pinned.PinnedPosts
               .Select(post => Summary(
                   post.PostId,
                   UiText.Verbatim(post.PostId),

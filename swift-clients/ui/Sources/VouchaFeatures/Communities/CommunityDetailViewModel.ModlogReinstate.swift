@@ -1,4 +1,5 @@
 import VouchaAPI
+import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -42,15 +43,25 @@ extension CommunityDetailViewModel {
             await refreshModlogRows(client: client, revision: revision)
         } catch {
             guard isCurrentCommunityLoad(revision, tab: .modlog) else { return }
-            // The server can apply a reinstate whose reply is lost, so the history read again decides what is said.
+            // A refusal saved nothing. Otherwise the server can have applied a reinstate whose reply is lost,
+            // so the history read again decides what is said.
+            let refused = isRefusal(error)
             await refreshModlogRows(client: client, revision: revision)
             guard isCurrentCommunityLoad(revision, tab: .modlog),
-                  modlogDetails(rowId: rowId)?.reinstateSourceKey != nil
+                  refused || modlogDetails(rowId: rowId)?.reinstateSourceKey != nil
             else { return }
             modlogReinstate.resultRowId = rowId
             modlogReinstate.result = UiMessage(
                 .extractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5
             )
+        }
+    }
+
+    private func isRefusal(_ error: Error) -> Bool {
+        switch error as? VouchaError {
+        case .unauthorized, .forbidden, .notFound, .sessionExpired: true
+        case let .api(status, _), let .apiMessage(status, _, _): (400 ..< 500).contains(status)
+        default: false
         }
     }
 

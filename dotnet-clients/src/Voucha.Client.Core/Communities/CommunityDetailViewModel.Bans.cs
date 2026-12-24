@@ -128,10 +128,11 @@ public sealed partial class CommunityDetailViewModel
     var loadRevision = Volatile.Read(ref communityLoadRevision);
     bool IsReplaced() => community != communityIdOrSlug || revision != Volatile.Read(ref communityListRevision);
     BeginMutation();
+    var owned = mutationRevision;
     try
     {
       var response = await mutation().ConfigureAwait(true);
-      if (IsReplaced()) return SettleReplacedLift(loadRevision);
+      if (IsReplaced()) return SettleReplacedLift(loadRevision, owned);
       var lifted = response.LiftedBanIds.ToHashSet(StringComparer.Ordinal);
       BanRows = BanRows.Where(row => !lifted.Contains(row.Id)).ToArray();
       if (SelectedBanDetail is not null && lifted.Contains(SelectedBanDetail.Id)) SelectedBanDetail = null;
@@ -143,7 +144,7 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (Exception ex) when (IsReplaced() && ex is HttpRequestException or OperationCanceledException)
     {
-      return SettleReplacedLift(loadRevision);
+      return SettleReplacedLift(loadRevision, owned);
     }
     catch (VouchaApiException ex)
     {
@@ -159,10 +160,10 @@ public sealed partial class CommunityDetailViewModel
     }
   }
 
-  // Without a newer community read, nothing else ends the loading that the lift started.
-  private bool SettleReplacedLift(int loadRevision)
+  // Without a newer community read or mutation, nothing else ends the loading that the lift started.
+  private bool SettleReplacedLift(int loadRevision, int owned)
   {
-    if (loadRevision == Volatile.Read(ref communityLoadRevision) && IsLoading) CompleteLoad();
+    if (loadRevision == Volatile.Read(ref communityLoadRevision) && owned == mutationRevision && IsLoading) CompleteLoad();
     return false;
   }
 

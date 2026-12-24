@@ -35,6 +35,7 @@ public sealed partial class CommunityDetailViewModel
     try
     {
       var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
+      if (!isCurrentSection()) return;
       modmailThreadSurfaceId = threadId;
       communityListEndCursor = response.PageInfo.EndCursor;
       Moderation = response.Results
@@ -122,7 +123,9 @@ public sealed partial class CommunityDetailViewModel
         return await TryLoadModerationAnalyticsSurfaceAsync(cancellationToken).ConfigureAwait(true);
       case CommunityDetailSurfaceSection.Modmail:
         {
+          var isCurrent = CaptureSectionContext();
           var response = await service.FetchModmailAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+          if (!isCurrent()) return true;
           modmailThreadSurfaceId = null;
           communityListEndCursor = response.PageInfo.EndCursor;
           Moderation = response.Results.Select(ModmailThreadRow).ToArray();
