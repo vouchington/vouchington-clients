@@ -6,7 +6,8 @@ export const coveragePatchAreas = {
     include: ['dotnet-clients/src/Voucha.Client.Core/**/*.cs'],
     exclude: [
       // Wrapped in `#if DEBUG`; coverage runs in Release, so no report can hold these files.
-      'dotnet-clients/src/Voucha.Client.Core/**/*.Development.cs',
+      'dotnet-clients/src/Voucha.Client.Core/Auth/AuthViewModel.Development.cs',
+      'dotnet-clients/src/Voucha.Client.Core/Auth/SessionCookieJar.Development.cs',
     ],
     lcovFiles: ['dotnet-clients/TestResults/core/lcov.info'],
     min: 80,

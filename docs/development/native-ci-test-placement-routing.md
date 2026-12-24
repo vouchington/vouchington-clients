@@ -24,7 +24,7 @@ empty, oversized, warned or ambiguous plans run the full suite. Configured full-
 include `contracts/**`, Swift manifests and .NET project inputs. Simulator launches, macOS smoke, Catalyst GUI and builds, Android,
 Windows and Periphery keep path routing. A unit-test class filter cannot select their work.
 
-Coverage-check still consumes the selected run's LCOV with the same patch thresholds and artifact
+The `coverage-patch` gate still consumes the selected run's LCOV with the same patch thresholds and artifact
 requirements. A selection that misses coverage can fail CI. Add the missing tests or widen selection
 before merging. The planner never authorizes a job skip. The separate validate workflow retains
 its tooling, build and lint gates.

@@ -61,8 +61,9 @@ if (reports.length === 0) {
       { stdio: 'inherit' },
     )
   } catch (error) {
-    // no-mistakes has already printed the findings.
-    process.exitCode = error.status || 1
+    // A numeric status means no-mistakes ran and printed its own output.
+    if (typeof error.status !== 'number') throw error
+    process.exitCode = error.status
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

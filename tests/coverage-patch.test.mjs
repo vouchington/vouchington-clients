@@ -23,7 +23,7 @@ const areas = {
 const exemptPaths = {
   'dotnet-core': [
     'dotnet-clients/src/Voucha.Client.App/Page.cs',
-    'dotnet-clients/src/Voucha.Client.Core/Agent/Sample.Development.cs',
+    'dotnet-clients/src/Voucha.Client.Core/Auth/AuthViewModel.Development.cs',
   ],
   swift: [
     'swift-clients/apps/macOS/App.swift',
