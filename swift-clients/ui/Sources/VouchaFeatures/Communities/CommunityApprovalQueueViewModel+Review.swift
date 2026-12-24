@@ -102,7 +102,7 @@ extension CommunityApprovalQueueViewModel {
         let message = UiMessage(
             error.apiCode == Self.contentChangedCode
                 ? .extractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
-                : .nativeSwiftCommunityStatusActionFailed
+                : .nativeCommunitiesPostAlreadyDecided
         )
         if pagination.items.contains(where: { $0.reviewablePostId == postId }) {
             reviewErrors[postId] = message
