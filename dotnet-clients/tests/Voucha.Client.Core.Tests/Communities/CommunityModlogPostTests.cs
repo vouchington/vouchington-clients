@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Communities;
 
-public sealed class CommunityModlogPostTests
+public sealed partial class CommunityModlogPostTests
 {
   private const string ModlogPath = "/api/v1/communities/community-1/modlog";
   private const string FeedbackPath = "/api/v1/communities/community-1/automod/recent-actions/source-1/feedback";
@@ -168,9 +168,9 @@ public sealed class CommunityModlogPostTests
   [Fact]
   public async Task FailedReinstateKeepsTheRowAndOffersItAgain()
   {
+    var offered = Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")]);
     var (model, _) = await LoadAsync(
-        Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")]),
-        new RecordedResponse("{}", System.Net.HttpStatusCode.InternalServerError));
+        offered, new("{}", System.Net.HttpStatusCode.InternalServerError), new(offered));
 
     Assert.False(await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
 

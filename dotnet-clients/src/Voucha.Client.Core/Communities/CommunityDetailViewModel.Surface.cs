@@ -134,6 +134,7 @@ public sealed partial class CommunityDetailViewModel
       return;
     }
 
+    var isCurrent = CaptureSectionContext();
     try
     {
       if (await TryLoadRouteSpecificModerationSurfaceAsync(cancellationToken).ConfigureAwait(true))
@@ -184,9 +185,9 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (isCurrent()) State = LoadState.Idle;
     }
-    catch (Exception ex) when (HandleLoadException(ex))
+    catch (Exception ex) when (!isCurrent() || HandleLoadException(ex))
     {
     }
   }

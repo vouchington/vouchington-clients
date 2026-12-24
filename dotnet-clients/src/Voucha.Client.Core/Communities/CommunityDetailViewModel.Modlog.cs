@@ -12,6 +12,16 @@ public sealed partial class CommunityDetailViewModel
           .Where(id => id is not null && response.ModeratorActions.ContainsKey(id))
           .Select(id => ModlogSummary(response.ModeratorActions[id!], response));
 
+  // A page requested before these rows were read would continue from the old list.
+  private void ReplaceModlogRows(IReadOnlyList<CommunitySummaryRow> rows, string? next)
+  {
+    Interlocked.Increment(ref communityListPageRequestId);
+    isLoadingMoreCommunityList = false;
+    CommunityListPaginationErrorMessage = null;
+    Moderation = rows;
+    SetCommunityContinuation(next);
+  }
+
   // The sideloads are those of the page that delivered this action.
   private CommunitySummaryRow ModlogSummary(ModeratorActionView action, ModlogResponse response)
   {

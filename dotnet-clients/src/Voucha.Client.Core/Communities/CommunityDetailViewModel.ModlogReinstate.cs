@@ -51,7 +51,10 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (Exception ex) when (IsModlogRequestFailure(ex))
     {
-      if (isCurrent())
+      if (!isCurrent()) return false;
+      // The server can apply a reinstate whose reply is lost, so the history read again decides what is said.
+      await RefreshModlogRowsAsync(community, isCurrent, cancellationToken).ConfigureAwait(true);
+      if (isCurrent() && Moderation.Any(row => row.Id == rowId && row.Modlog?.ReinstateSourceKey is not null))
       {
         ModlogReinstate = new(rowId, rowId, UiText.Localized(
             UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5));
@@ -115,11 +118,6 @@ public sealed partial class CommunityDetailViewModel
       return;
     }
 
-    // A page requested before this reload would continue from the old list.
-    Interlocked.Increment(ref communityListPageRequestId);
-    isLoadingMoreCommunityList = false;
-    CommunityListPaginationErrorMessage = null;
-    Moderation = rows.DistinctBy(row => row.Id).ToArray();
-    SetCommunityContinuation(hasMore ? cursor : null);
+    ReplaceModlogRows(rows.DistinctBy(row => row.Id).ToArray(), hasMore ? cursor : null);
   }
 }

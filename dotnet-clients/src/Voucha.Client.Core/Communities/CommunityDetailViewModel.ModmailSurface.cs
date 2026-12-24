@@ -26,12 +26,12 @@ public sealed partial class CommunityDetailViewModel
   {
     InvalidateCommunityListRequests();
     SelectedSection = CommunityDetailSurfaceSection.Modmail;
-    await LoadAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
-    if (State != LoadState.Loaded)
+    if (!await LoadDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true) || State != LoadState.Loaded)
     {
       return;
     }
 
+    var isCurrentSection = CaptureSectionContext();
     try
     {
       var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
@@ -50,9 +50,9 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (isCurrentSection()) State = LoadState.Idle;
     }
-    catch (Exception ex) when (HandleLoadException(ex))
+    catch (Exception ex) when (!isCurrentSection() || HandleLoadException(ex))
     {
     }
   }
@@ -110,8 +110,7 @@ public sealed partial class CommunityDetailViewModel
           {
             var response = await service.FetchModlogAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
             if (!isCurrent()) return true;
-            SetCommunityContinuation(response.PageInfo.EndCursor);
-            Moderation = ModlogRows(response).ToArray();
+            ReplaceModlogRows(ModlogRows(response).ToArray(), response.PageInfo.EndCursor);
           }
           // A replaced request's failure belongs to nobody on screen.
           catch (Exception ex) when (!isCurrent() && (IsModlogRequestFailure(ex) || ex is InvalidOperationException))

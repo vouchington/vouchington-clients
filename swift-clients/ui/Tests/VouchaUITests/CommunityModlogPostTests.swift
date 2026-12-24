@@ -208,7 +208,7 @@ extension CommunityViewModelTests {
 
     func testFailedReinstateKeepsTheRowAndOffersItAgain() async throws {
         let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
-        let viewModel = try await loadModlog([offered])
+        let viewModel = try await loadModlog([offered, offered])
         CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data("{}".utf8), 500)
 
         await viewModel.reinstateModlogPost(rowId: "row")
@@ -220,6 +220,19 @@ extension CommunityViewModelTests {
         XCTAssertNil(viewModel.modlogReinstate.sendingRowId)
         XCTAssertEqual(viewModel.summary.rows.map(\.id), ["row"])
         XCTAssertEqual(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey, "source-1")
+    }
+
+    func testAnUnreadableReinstateReplyIsNoFailureOnceTheHistoryDropsTheOffer() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let restored = Self.modlogPage(entries: [.init("row", post: [:])])
+        let viewModel = try await loadModlog([offered, restored])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data("not json".utf8), 200)
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        XCTAssertNil(viewModel.modlogReinstate.result)
+        XCTAssertNil(viewModel.modlogReinstate.sendingRowId)
+        XCTAssertNil(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey)
     }
 
     func testModlogRowRendersTheTitleLinkRuleAndReinstate() async throws {

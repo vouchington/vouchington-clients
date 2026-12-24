@@ -65,6 +65,19 @@ public sealed partial class CommunityDetailViewModel
   }
 
   /// <summary>
+  /// Captured before a section read. False once a community read, another section or another account has replaced it,
+  /// so its failure belongs to nobody on screen.
+  /// </summary>
+  private Func<bool> CaptureSectionContext()
+  {
+    var revision = Volatile.Read(ref communityContextRevision);
+    var viewer = sessionStore?.Current.Identity?.Id;
+    return () =>
+        revision == Volatile.Read(ref communityContextRevision) &&
+        (viewer is null || string.Equals(viewer, sessionStore?.Current.Identity?.Id, StringComparison.Ordinal));
+  }
+
+  /// <summary>
   /// A newer load owns the state. Without one the account changed and this screen may never read again, so the state
   /// must not stay loading.
   /// </summary>

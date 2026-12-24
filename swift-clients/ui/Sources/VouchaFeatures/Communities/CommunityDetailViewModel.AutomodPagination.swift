@@ -7,7 +7,11 @@ extension CommunityDetailViewModel {
     func loadInitialCommunityAutomodActions(limit: Int) async {
         automodPagination.reset()
         state = .loading
+        let revision = communityLoadRevision
+        let tab = selectedTab
         await loadCommunityAutomodPage(limit: limit)
+        // A newer load or another tab owns the state, so this answer says nothing about it.
+        guard isCurrentCommunityLoad(revision, tab: tab) else { return }
         if automodPagination.hasLoadedPage {
             statusMessage = UiMessage(.nativeSwiftCommunityStatusLoadedRecentAutomodActions)
             state = .loaded

@@ -42,6 +42,11 @@ extension CommunityDetailViewModel {
             await refreshModlogRows(client: client, revision: revision)
         } catch {
             guard isCurrentCommunityLoad(revision, tab: .modlog) else { return }
+            // The server can apply a reinstate whose reply is lost, so the history read again decides what is said.
+            await refreshModlogRows(client: client, revision: revision)
+            guard isCurrentCommunityLoad(revision, tab: .modlog),
+                  modlogDetails(rowId: rowId)?.reinstateSourceKey != nil
+            else { return }
             modlogReinstate.resultRowId = rowId
             modlogReinstate.result = UiMessage(
                 .extractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5
