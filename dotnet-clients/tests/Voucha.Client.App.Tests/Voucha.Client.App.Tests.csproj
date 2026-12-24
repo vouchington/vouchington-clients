@@ -72,6 +72,7 @@
     <Compile Include="../../src/Voucha.Client.App/Controls/SemanticVoteActionSheet.cs" Link="Controls/SemanticVoteActionSheet.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.xaml" Link="Pages/NewsFeedsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.xaml.cs" Link="Pages/NewsFeedsPage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Feeds.cs" Link="Pages/NewsFeedsPage.Feeds.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.HackerNews.cs" Link="Pages/NewsFeedsPage.HackerNews.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.HackerNews.cs" Link="Pages/NewsFeedsPageBinding.HackerNews.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.cs" Link="Pages/NewsFeedsPageBinding.cs" />
