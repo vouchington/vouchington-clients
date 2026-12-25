@@ -1,7 +1,7 @@
 import VouchaAPI
 import VouchaModels
 
-/// Audit columns of each moderator action and profile fields of each actor, which history does not show.
+/// Null in this fixture, so re-encoding drops them, except the DTO's undecoded `moderation_transparency_community_id`.
 private let unreadModlogPostPaths: [String] = (9_870 ... 9_875).flatMap { suffix in
     [
         "admin_import_batch_id", "agent_moderation_id", "backfill_key", "community_application_id",

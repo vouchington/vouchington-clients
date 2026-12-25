@@ -179,4 +179,17 @@ public sealed partial class CommunityModlogPostTests
     Assert.Equal("Failed to save automod review", Text(model.ModlogReinstate.Result));
     Assert.Null(Assert.Single(model.Moderation).Modlog!.ReinstateSourceKey);
   }
+
+  [Fact]
+  public async Task ATimedOutReinstateThatWasAppliedIsNotAFailure()
+  {
+    var (model, _) = await LoadAsync(
+        Page([new("row", Post: """{"reinstate_source_key":"source-1"}""")]),
+        new("{}", System.Net.HttpStatusCode.RequestTimeout), new(Page([new("row")])));
+
+    Assert.False(await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
+
+    Assert.Null(model.ModlogReinstate.Result);
+    Assert.Null(Assert.Single(model.Moderation).Modlog!.ReinstateSourceKey);
+  }
 }

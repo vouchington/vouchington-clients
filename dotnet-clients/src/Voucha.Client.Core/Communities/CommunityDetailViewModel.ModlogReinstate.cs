@@ -54,7 +54,7 @@ public sealed partial class CommunityDetailViewModel
       if (!isCurrent()) return false;
       // A refusal saved nothing. Otherwise the server can have applied a reinstate whose reply is lost, so the
       // history read again decides what is said.
-      var refused = ex is HttpRequestException http && (int?)http.StatusCode is >= 400 and < 500;
+      var refused = ex is HttpRequestException http && (int?)http.StatusCode is >= 400 and < 500 and not 408;
       await RefreshModlogRowsAsync(community, isCurrent, cancellationToken).ConfigureAwait(true);
       if (isCurrent() &&
           (refused || Moderation.Any(row => row.Id == rowId && row.Modlog?.ReinstateSourceKey is not null)))

@@ -248,6 +248,17 @@ extension CommunityViewModelTests {
         )
     }
 
+    func testATimedOutReinstateThatWasAppliedIsNotAFailure() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([offered, Self.modlogPage(entries: [.init("row", post: [:])])])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (Data("{}".utf8), 408)
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        XCTAssertNil(viewModel.modlogReinstate.result)
+        XCTAssertNil(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey)
+    }
+
     func testModlogRowRendersTheTitleLinkRuleAndReinstate() async throws {
         let viewModel = try await loadModlog([Self.modlogPage(entries: [
             .init(

@@ -2,8 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Voucha.Client.Core.Api;
 
-#pragma warning disable CA1054, CA1056
-
 /// <summary>
 /// The post a history entry is about. <c>title_state</c> says whether there is a title to show, not whether the post
 /// is published.
@@ -25,5 +23,3 @@ public sealed record ModlogPost(
 /// <summary>The rule behind an automod entry. A null wording means it is not recorded.</summary>
 public sealed record ModlogAutomodRule(
     [property: JsonPropertyName("rule_text")] string? RuleText = null);
-
-#pragma warning restore CA1054, CA1056

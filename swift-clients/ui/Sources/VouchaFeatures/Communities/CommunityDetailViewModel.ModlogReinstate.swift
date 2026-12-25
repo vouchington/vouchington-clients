@@ -60,7 +60,7 @@ extension CommunityDetailViewModel {
     private func isRefusal(_ error: Error) -> Bool {
         switch error as? VouchaError {
         case .unauthorized, .forbidden, .notFound, .sessionExpired: true
-        case let .api(status, _), let .apiMessage(status, _, _): (400 ..< 500).contains(status)
+        case let .api(status, _), let .apiMessage(status, _, _): status != 408 && (400 ..< 500).contains(status)
         default: false
         }
     }
