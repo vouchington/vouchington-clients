@@ -115,6 +115,21 @@ public sealed class ReviewExperiencePickerTests
     Assert.Equal(["e1"], picker.Choices.Select(choice => choice.Id));
   }
 
+  [Theory]
+  [InlineData("/content-limits")]
+  [InlineData("/posts")]
+  public async Task ATimedOutRequestIsAFailedLoad(string path)
+  {
+    var stub = new ReviewExperienceStub { TimeoutPath = path };
+    var picker = stub.Picker();
+
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    Assert.True(picker.LoadFailed);
+    Assert.False(picker.IsLoading);
+    Assert.True(picker.HasMore);
+  }
+
   [Fact]
   public async Task ASignedOutMemberHasNoPickerAndAnotherAccountStartsOver()
   {

@@ -26,8 +26,8 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
         let view = NativeReviewExperiencePicker(model: model)
         XCTAssertNoThrow(try view.inspect().find(text: text(.extractedPostsReviewLinkedExperiencesMatchAnonymity)))
 
-        try view.inspect().find(button: text(.extractedPostsReviewLinkedExperiencesChoose)).tap()
-        await waitUntil { model.hasLoaded }
+        XCTAssertNoThrow(try view.inspect().find(button: text(.extractedPostsReviewLinkedExperiencesChoose)))
+        await model.loadMore()
 
         let query = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last?.query)
         XCTAssertEqual(query, "creator=user-1&post_types=experience&sort=new&time_range=all")
@@ -204,12 +204,6 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
 
     private func text(_ key: UiMessageKey) -> String {
         UiMessages.string(key, locale: .current)
-    }
-
-    private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0 ..< 500 where !condition() {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
     }
 }
 

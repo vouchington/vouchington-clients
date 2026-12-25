@@ -20,6 +20,9 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
 
   public HttpStatusCode LimitsStatus { get; set; } = HttpStatusCode.OK;
 
+  /// <summary>A request whose path ends with this times out the way HttpClient reports it.</summary>
+  public string? TimeoutPath { get; set; }
+
   public SessionSnapshot Current { get; set; } = new(new User("user-1", "user"));
 
   public event EventHandler<SessionChangedEventArgs>? SessionChanged
@@ -61,6 +64,10 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
       HttpRequestMessage request, CancellationToken cancellationToken)
   {
     Requests.Add(request.RequestUri!.PathAndQuery);
+    if (TimeoutPath is { } path && request.RequestUri.AbsolutePath.EndsWith(path, StringComparison.Ordinal))
+    {
+      throw new TaskCanceledException();
+    }
     var (status, body) = (LimitsStatus, Limits);
     if (request.Method == HttpMethod.Post)
     {

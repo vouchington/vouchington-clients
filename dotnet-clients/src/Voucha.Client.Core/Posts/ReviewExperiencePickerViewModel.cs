@@ -96,11 +96,12 @@ public sealed class ReviewExperiencePickerViewModel(
       HasMore = page.PageInfo.HasNextPage;
       HasLoaded = true;
     }
-    catch (OperationCanceledException)
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
       // Leaving the form is not a failed load.
     }
-    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
+    // HttpClient reports its own timeout as a cancellation too, which is a failure to retry.
+    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or OperationCanceledException)
     {
       if (requested != generation) return;
       LoadFailed = true;
