@@ -16,7 +16,9 @@ public sealed partial class CommunityDetailViewModel
 
   public async Task LoadApplicationsAsync(CancellationToken cancellationToken = default)
   {
+    var isCurrent = CaptureSectionContext();
     var response = await service.FetchApplicationsPageAsync(communityIdOrSlug, null, 20, cancellationToken).ConfigureAwait(true);
+    if (!isCurrent()) return;
     ApplicationRows = response.Results
         .Select(reference => reference.Id)
         .Where(id => id is not null && response.CommunityApplicationSummaries.ContainsKey(id))
@@ -28,7 +30,9 @@ public sealed partial class CommunityDetailViewModel
 
   public async Task LoadInvitesAsync(CancellationToken cancellationToken = default)
   {
+    var isCurrent = CaptureSectionContext();
     var response = await service.FetchInvitesPageAsync(communityIdOrSlug, null, 20, cancellationToken).ConfigureAwait(true);
+    if (!isCurrent()) return;
     InviteRows = response.Results
         .Select(reference => reference.Id)
         .Where(id => id is not null && response.CommunityInvites.ContainsKey(id))
@@ -56,7 +60,9 @@ public sealed partial class CommunityDetailViewModel
 
   public async Task LoadModeratorVacationAsync(CancellationToken cancellationToken = default)
   {
+    var isCurrent = CaptureSectionContext();
     var response = await service.FetchModeratorVacationAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+    if (!isCurrent()) return;
     ModeratorVacation = response.Vacation;
     SuppressCommunityDigestsWhileOnVacation = response.SuppressCommunityDigestsWhileOnVacation;
     OnPropertyChanged(nameof(ModeratorVacation));
@@ -65,7 +71,10 @@ public sealed partial class CommunityDetailViewModel
 
   public async Task LoadAiAgentsAsync(CancellationToken cancellationToken = default)
   {
-    AiAgents = (await service.FetchAiAgentsAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true)).CommunityAiAgents;
+    var isCurrent = CaptureSectionContext();
+    var response = await service.FetchAiAgentsAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+    if (!isCurrent()) return;
+    AiAgents = response.CommunityAiAgents;
     OnPropertyChanged(nameof(AiAgents));
   }
 

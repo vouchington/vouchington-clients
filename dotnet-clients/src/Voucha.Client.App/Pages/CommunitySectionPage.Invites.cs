@@ -41,6 +41,7 @@ public abstract partial class CommunitySectionPage
   {
     CommunityDetailSurfaceSection.Modmail => ModmailRowTemplate(),
     CommunityDetailSurfaceSection.Invites => InviteRowTemplate(),
+    CommunityDetailSurfaceSection.Modlog => ModlogRowTemplate(),
     _ => null,
   };
 

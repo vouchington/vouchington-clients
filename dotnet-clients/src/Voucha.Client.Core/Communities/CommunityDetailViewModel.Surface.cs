@@ -109,7 +109,13 @@ public sealed partial class CommunityDetailViewModel
     if (!string.Equals(communityIdOrSlug, idOrSlug, StringComparison.Ordinal))
       ResetRestrictions(CommunityRestrictionStatus.Active);
     SelectedSection = section;
-    await LoadAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
+    // History rows carry titles for one viewer, so a reload never keeps them.
+    if (section == CommunityDetailSurfaceSection.Modlog)
+    {
+      Moderation = [];
+      SetCommunityContinuation(null);
+    }
+    if (!await LoadDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true)) return;
     await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
   }
 
@@ -128,6 +134,7 @@ public sealed partial class CommunityDetailViewModel
       return;
     }
 
+    var isCurrent = CaptureSectionContext();
     try
     {
       if (await TryLoadRouteSpecificModerationSurfaceAsync(cancellationToken).ConfigureAwait(true))
@@ -145,7 +152,9 @@ public sealed partial class CommunityDetailViewModel
           await LoadInitialNewsAsync(cancellationToken).ConfigureAwait(true);
           break;
         case CommunityDetailSurfaceSection.PinnedPosts:
-          PinnedPosts = (await service.FetchPinnedPostsAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true)).PinnedPosts
+          var pinned = await service.FetchPinnedPostsAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+          if (!isCurrent()) break;
+          PinnedPosts = pinned.PinnedPosts
               .Select(post => Summary(
                   post.PostId,
                   UiText.Verbatim(post.PostId),
@@ -178,9 +187,9 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (isCurrent()) State = LoadState.Idle;
     }
-    catch (Exception ex) when (HandleLoadException(ex))
+    catch (Exception ex) when (!isCurrent() || HandleLoadException(ex))
     {
     }
   }
