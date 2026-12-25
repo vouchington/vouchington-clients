@@ -9,7 +9,7 @@ const workflow = readFileSync(
   new URL('../.github/workflows/dependabot-swift-android-repair.yml', import.meta.url),
   'utf8',
 )
-const preparation = workflow.split('\n  publish-swift-android:')[0]
+const preparation = workflow.split('\n  publish-swift-repair:')[0]
 const liveStep = preparation
   .split('      - name: Capture live Dependabot identity')[1]
   .split('\n      - name:')[0]
@@ -104,7 +104,8 @@ describe('trusted Dependabot head eligibility', () => {
   })
 
   for (const [label, candidate] of [
-    ['signed maintainer repair', commit('maintainer')],
+    // The repair commit is created with the write token, so GitHub signs it as its owner.
+    ['signed maintainer or API-created repair', commit('maintainer')],
     ['unsigned maintainer repair', commit('maintainer', false)],
     ['unsigned automated repair', commit('dependabot[bot]', false)],
     ['unassociated commit author', commit(null)],
