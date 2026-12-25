@@ -66,6 +66,8 @@ public sealed partial class CommentThreadViewModel : ObservableObject
 
   public string? RootHtml => rootPostResponse?.Html;
 
+  public IReadOnlyList<ReviewLinkedExperience>? ReviewLinkedExperiences => rootPostResponse?.ReviewLinkedExperiences;
+
   public IReadOnlyList<Post> AncestorPosts
   {
     get => ancestorPosts;

@@ -127,7 +127,8 @@ public sealed partial class PostComposeViewModel
         HpPhone: TrimmedText.NonEmpty(HpPhone),
         Categories: EffectiveDiscussionCategories(),
         FollowUpToPostId: followUp?.PostId,
-        SubjectIndividualId: followUp?.SubjectIndividualId);
+        SubjectIndividualId: followUp?.SubjectIndividualId,
+        ReviewExperienceIds: IsReviewType ? ReviewExperiences.SubmittedIds : null);
   }
 
   private async Task CreateRelationsAsync(string postId, CancellationToken cancellationToken)

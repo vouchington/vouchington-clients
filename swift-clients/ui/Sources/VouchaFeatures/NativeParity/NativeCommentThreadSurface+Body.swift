@@ -55,6 +55,9 @@ extension NativeCommentThreadSurface {
                     ExperienceSeriesPanel(
                         post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
                     )
+                    ReviewLinkedExperiencesView(
+                        experiences: viewModel.reviewLinkedExperiences, onNavigate: onNavigate
+                    )
                     NativePostAuthorBio(aside: viewModel.authorAside)
                     if let client, viewModel.communityReviewState == nil, canDistribute(rootPost) {
                         HStack {

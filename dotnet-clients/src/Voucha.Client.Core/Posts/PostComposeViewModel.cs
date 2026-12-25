@@ -68,7 +68,11 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
     this.imageUploadPollAttempts = Math.Max(1, imageUploadPollAttempts);
     this.localization = localization ?? UiLocalization.English;
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
+    ReviewExperiences = new ReviewExperiencePickerViewModel(
+        postsService, () => sessionStore?.Current.Identity?.Id, this.localization);
   }
+
+  public ReviewExperiencePickerViewModel ReviewExperiences { get; }
 
   public void Dispose() => localeSubscription?.Dispose();
 
@@ -78,6 +82,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
     OnPropertyChanged(nameof(Images));
     OnPropertyChanged(nameof(ExperienceTemplateNames));
     OnPropertyChanged(nameof(ExperienceTemplateIndex));
+    ReviewExperiences.Refresh();
   }
 
   public IReadOnlyList<string> AvailablePostTypes =>

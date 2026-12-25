@@ -46,7 +46,7 @@ public sealed class ExperienceSeriesLinksView : VerticalStackLayout
     foreach (var row in rows) Children.Add(Entry(row));
   }
 
-  private static View Entry(ExperienceSeriesLinkRow row)
+  internal static View Entry(ExperienceSeriesLinkRow row)
   {
     var direction = row.IsRightToLeft switch
     {

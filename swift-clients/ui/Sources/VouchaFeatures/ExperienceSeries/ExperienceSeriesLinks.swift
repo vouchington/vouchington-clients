@@ -4,8 +4,8 @@ import VouchaLocalization
 import VouchaModels
 
 extension ExperienceSeriesMember {
-    var titleText: UiVerbatimText {
-        title.isEmpty ? .message(.sharedExperienceSeriesUntitled) : .userContent(title)
+    func titleText(untitled: UiMessageKey) -> UiVerbatimText {
+        title.isEmpty ? .message(untitled) : .userContent(title)
     }
 }
 
@@ -16,6 +16,7 @@ struct ExperienceSeriesLinks: View {
     let label: UiMessageKey
     let members: [ExperienceSeriesMember]
     var currentPostId: String?
+    var untitled: UiMessageKey = .sharedExperienceSeriesUntitled
     let onNavigate: (String) -> Void
 
     var body: some View {
@@ -41,7 +42,7 @@ struct ExperienceSeriesLinks: View {
     }
 
     private func title(_ member: ExperienceSeriesMember, isLink: Bool) -> some View {
-        Text(verbatim: UiMessages.string(member.titleText, locale: nativeUiLocale))
+        Text(verbatim: UiMessages.string(member.titleText(untitled: untitled), locale: nativeUiLocale))
             .underline(isLink)
             .authoredContentLanguage(declared: member.declaredLanguage, detected: member.linguaRsDetectedLanguage)
     }

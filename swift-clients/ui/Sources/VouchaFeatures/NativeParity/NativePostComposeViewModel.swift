@@ -28,6 +28,7 @@ public final class NativePostComposeViewModel {
     public var reviewTopicRatings: [NativePostComposeReviewTopicRatingDraft] = [
         .init()
     ]
+    let reviewExperiences: ReviewExperiencePickerModel
     public var categoryDrafts: [NativePostComposeCategoryDraft] = []
     /// Nil writes a free-form experience.
     public var experienceTemplateKey: ExperienceTemplateKey? {
@@ -75,9 +76,11 @@ public final class NativePostComposeViewModel {
         isAdministrator: Bool = false,
         imageUploadProtocolClasses: [AnyClass]? = nil,
         appAttestationService: AppAttestationService? = nil,
-        followUp: ExperienceFollowUp? = nil
+        followUp: ExperienceFollowUp? = nil,
+        currentUserId: String? = nil
     ) {
         self.client = client
+        reviewExperiences = ReviewExperiencePickerModel(client: client, userId: currentUserId)
         imageUploadService = client.map {
             ImageUploadService(client: $0, uploadProtocolClasses: imageUploadProtocolClasses)
         }
@@ -132,18 +135,6 @@ public final class NativePostComposeViewModel {
     /// hardware-backed substitute for it.
     public var canPublish: Bool {
         canSubmit && !isLoading && (turnstileToken != nil || appAttestationService?.isSupported == true)
-    }
-
-    public func addReviewTopicRating() {
-        reviewTopicRatings.append(.init())
-    }
-
-    public func removeReviewTopicRating(at index: Int) {
-        guard reviewTopicRatings.indices.contains(index) else { return }
-        reviewTopicRatings.remove(at: index)
-        if reviewTopicRatings.isEmpty {
-            reviewTopicRatings = [.init()]
-        }
     }
 
     public func saveDraft() {

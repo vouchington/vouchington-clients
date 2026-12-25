@@ -44,12 +44,31 @@ public partial class PostDetailPage : ContentPage
         binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
     binding.PropertyChanged += (_, args) =>
     {
-      if (args.PropertyName == nameof(PostDetailPageBinding.RootRow)) ShowSeries();
+      if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
+          or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
+      ShowSeries();
+      ShowLinkedExperiences();
     };
     BindingContext = binding;
   }
 
   private (string? PostId, string? ViewerId, ExperienceSeriesNeighbors? Neighbors, bool? Follow, bool? FollowUp) seriesFor;
+
+  private (IReadOnlyList<ReviewLinkedExperience>? Linked, string? Untitled) linkedExperiencesShown;
+
+  private void ShowLinkedExperiences()
+  {
+    var localization = serviceProvider.GetRequiredService<IUiLocalization>();
+    // The untitled text is resolved into the rows, so a locale change rebuilds them.
+    var shown = (
+        binding.HasRoot ? binding.ReviewLinkedExperiences : null,
+        localization.Localize(UiMessageKey.ExtractedPostsReviewLinkedExperiencesUntitled));
+    if (shown == linkedExperiencesShown) return;
+    linkedExperiencesShown = shown;
+    LinkedExperiencesHost.Content = shown.Item1 is { Count: > 0 } linked
+        ? new ReviewLinkedExperiencesView(ReviewLinkedExperienceRow.From(linked, localization))
+        : null;
+  }
 
   // One view per post and account, so a late follow answer cannot reach another one.
   private void ShowSeries()
