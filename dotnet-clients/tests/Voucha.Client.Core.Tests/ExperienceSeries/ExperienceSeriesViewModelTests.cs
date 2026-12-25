@@ -160,7 +160,7 @@ public sealed class ExperienceSeriesViewModelTests
 
     Assert.Equal(["Current", "Untitled experience"], row.SeriesLatest.Select(link => link.Title));
     Assert.Equal([false, true], row.SeriesLatest.Select(link => link.IsLink));
-    Assert.Equal("/experience/later", row.SeriesLatest[1].Path);
+    Assert.Equal("/experience/post-2", row.SeriesLatest[1].Path);
     Assert.All(row.SeriesLatest, link => Assert.Equal(
         NativeRouteDestinationId.PostDetail,
         NativeRouteCatalog.MatchingRoute(link.Path)?.Entry.DestinationId));

@@ -25,7 +25,7 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         try panel.inspect().find(button: text(.sharedExperienceSeriesAddFollowUp)).tap()
         XCTAssertEqual(path, "/experiences/create?follow_up_to=post-1")
         try panel.inspect().find(button: "Earlier").tap()
-        XCTAssertEqual(path, "/experience/earlier")
+        XCTAssertEqual(path, "/experience/post-0")
         XCTAssertEqual(destination(path), .postDetail)
         try panel.inspect().find(button: text(.sharedExperienceSeriesUntitled)).tap()
         XCTAssertEqual(path, "/experience/post-2")

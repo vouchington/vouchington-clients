@@ -9,8 +9,8 @@ final class ExperienceSeriesTests: XCTestCase {
     func testEnvelopeCarriesNeighborsAndFollowUpContext() throws {
         let envelope = try envelope()
 
-        XCTAssertEqual(envelope.post.experienceSeriesNeighbors?.previous.map(\.path), ["/experience/first-try"])
-        XCTAssertEqual(envelope.post.experienceSeriesNeighbors?.next.map(\.path), ["/experience/third"])
+        XCTAssertEqual(envelope.post.experienceSeriesNeighbors?.previous.map(\.path), ["/experience/p0"])
+        XCTAssertEqual(envelope.post.experienceSeriesNeighbors?.next.map(\.path), ["/experience/p2"])
         XCTAssertEqual(envelope.post.canFollowExperienceSeries, true)
         XCTAssertEqual(envelope.experienceSubject?.individualId, "individual-1")
     }

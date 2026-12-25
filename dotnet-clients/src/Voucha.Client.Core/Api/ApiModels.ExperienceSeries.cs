@@ -10,8 +10,9 @@ public sealed record ExperienceSeriesMember(
     [property: JsonPropertyName("declared_language")] string? DeclaredLanguage = null,
     [property: JsonPropertyName("lingua_rs_detected_language")] string? LinguaRsDetectedLanguage = null)
 {
+  // By ID, not slug: the post screen matches the root post against the string it was opened with.
   [JsonIgnore]
-  public string Path => $"/experience/{Slug ?? Id}";
+  public string Path => $"/experience/{Id}";
 }
 
 public sealed record ExperienceSeriesNeighbors(

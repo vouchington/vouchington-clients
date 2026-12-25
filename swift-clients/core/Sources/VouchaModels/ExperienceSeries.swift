@@ -8,8 +8,9 @@ public struct ExperienceSeriesMember: Codable, Sendable, Identifiable, Equatable
     public let declaredLanguage: String?
     public let linguaRsDetectedLanguage: String?
 
+    /// By ID, not slug: the post screen reads the root post's vote and embed under the ID it was opened with.
     public var path: String {
-        "/experience/\(slug ?? id)"
+        "/experience/\(id)"
     }
 }
 
