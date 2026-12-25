@@ -1,10 +1,18 @@
 import VouchaLocalization
+import VouchaModels
 
-/// The templates of the web's `ts-shared/experiences`: which results each attempt allows, and each name.
+/// Each template's name and the names of its attempts and results.
 struct ExperienceTemplateText {
     let title: UiMessageKey
-    let attempts: [String: Set<String>]
-    var hasCreditScoreRange = false
+    let template: ExperienceTemplateKey
+
+    var attempts: [String: Set<String>] {
+        template.attempts
+    }
+
+    var hasCreditScoreRange: Bool {
+        template.takesFinancialFields
+    }
 
     /// The name of an attempt or a result. `sign_up_bonus` is both.
     static func name(_ value: String?) -> UiVerbatimText? {
@@ -33,44 +41,21 @@ struct ExperienceTemplateText {
         "completed": .sharedExperienceTemplateCompleted
     ]
 
-    private static let application: Set<String> = ["approved", "denied", "pending"]
-    private static let offer: Set<String> = ["offer", "denied", "pending"]
+    static let templates: [String: Self] = Dictionary(
+        uniqueKeysWithValues: ExperienceTemplateKey.allCases.map { key in
+            (key.rawValue, Self(title: title(key), template: key))
+        }
+    )
 
-    static let templates: [String: Self] = [
-        "credit_card": Self(
-            title: .sharedExperienceTemplateCreditCard,
-            attempts: [
-                "apply": application.union(["counter_offer"]),
-                "credit_limit_increase": application,
-                "retention_call": offer.union(["retention_offer"]),
-                "sign_up_bonus": offer.union(["sign_up_bonus"])
-            ],
-            hasCreditScoreRange: true
-        ),
-        "bank_account": Self(
-            title: .sharedExperienceTemplateBankAccount,
-            attempts: ["apply": application, "sign_up_bonus": offer.union(["sign_up_bonus"])],
-            hasCreditScoreRange: true
-        ),
-        "airline_loyalty": Self(
-            title: .sharedExperienceTemplateAirlineLoyalty,
-            attempts: ["join": application, "redeem": application, "status_match": application]
-        ),
-        "university": Self(
-            title: .sharedExperienceTemplateUniversity,
-            attempts: ["apply": application.union(["waitlisted"]), "financial_aid": application]
-        ),
-        "employer": Self(
-            title: .sharedExperienceTemplateEmployer,
-            attempts: ["apply": application.union(["offer"]), "promotion": application]
-        ),
-        "citizenship_visa": Self(
-            title: .sharedExperienceTemplateCitizenshipVisa,
-            attempts: ["apply": application, "renew": application]
-        ),
-        "property_management": Self(
-            title: .sharedExperienceTemplatePropertyManagement,
-            attempts: ["apply": application, "maintenance": ["completed", "denied", "pending"], "renew": application]
-        )
-    ]
+    static func title(_ key: ExperienceTemplateKey) -> UiMessageKey {
+        switch key {
+        case .creditCard: .sharedExperienceTemplateCreditCard
+        case .bankAccount: .sharedExperienceTemplateBankAccount
+        case .airlineLoyalty: .sharedExperienceTemplateAirlineLoyalty
+        case .university: .sharedExperienceTemplateUniversity
+        case .employer: .sharedExperienceTemplateEmployer
+        case .citizenshipVisa: .sharedExperienceTemplateCitizenshipVisa
+        case .propertyManagement: .sharedExperienceTemplatePropertyManagement
+        }
+    }
 }

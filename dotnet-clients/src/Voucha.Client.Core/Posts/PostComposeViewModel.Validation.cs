@@ -60,7 +60,8 @@ public sealed partial class PostComposeViewModel
     {
       return Invalid(UiMessageKey.NativeDotnetPostsReviewRatingInvalid);
     }
-    if (PostType == PostComposeTypes.Experience && string.IsNullOrWhiteSpace(ExperienceTemplateKey))
+    if (PostType == PostComposeTypes.Experience && SubmittedExperienceTemplate is { } template &&
+        !ExperienceTemplateTexts.Templates.ContainsKey(template))
     {
       return Invalid(UiMessageKey.NativeDotnetPostsDataPointVerticalRequired);
     }

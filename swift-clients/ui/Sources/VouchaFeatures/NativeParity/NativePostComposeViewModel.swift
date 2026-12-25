@@ -29,8 +29,19 @@ public final class NativePostComposeViewModel {
         .init()
     ]
     public var categoryDrafts: [NativePostComposeCategoryDraft] = []
-    public var experienceTemplateKey: ExperienceTemplateKey?
-    public var experienceStructuredDataJSON = ""
+    /// Nil writes a free-form experience.
+    public var experienceTemplateKey: ExperienceTemplateKey? {
+        didSet { discardExperienceFieldError() }
+    }
+
+    public var experienceStructuredDataJSON = "" {
+        didSet { discardExperienceFieldError() }
+    }
+
+    /// What the server refused in the structured data, until the form changes.
+    public internal(set) var experienceFieldError: UiMessageKey?
+    /// A refusal that arrives after an edit describes a form the member no longer has.
+    var experienceFormChangedSincePublish = false
     public var turnstileToken: String?
     var images: [NativePostComposeImageDraft] = []
     var isUploadingImages = false
@@ -97,7 +108,7 @@ public final class NativePostComposeViewModel {
         case .review:
             hasCoreText && hasValidReviewRatings
         case .experience:
-            hasCoreText && experienceTemplateKey != nil && parseStructuredData() != nil
+            hasCoreText && parseStructuredData() != nil
         case .story:
             false
         default:
@@ -146,20 +157,12 @@ public final class NativePostComposeViewModel {
         state = .loaded
     }
 
-    func beginImageUploadBatch() {
-        activeImageUploadBatches += 1
-        isUploadingImages = true
-    }
-
-    func endImageUploadBatch() {
-        activeImageUploadBatches = max(0, activeImageUploadBatches - 1)
-        isUploadingImages = activeImageUploadBatches > 0
-    }
-
     public func publish() async {
         guard !isLoading else { return }
         guard hasDraftContent, canSubmit else { return }
         state = .loading
+        experienceFieldError = nil
+        experienceFormChangedSincePublish = false
         guard let client else {
             saveDraft()
             return
@@ -191,5 +194,4 @@ public final class NativePostComposeViewModel {
             canonicalIntent: canonicalIntent
         )
     }
-
 }

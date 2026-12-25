@@ -34,6 +34,24 @@ public sealed class PostComposeFollowUpTests
     Assert.False(model.IsValidExceptCaptcha);
   }
 
+  [Fact]
+  public async Task AFreeFormAnchorIsContinuedFreeForm()
+  {
+    var service = new FollowUpPostsService(Anchor(offered: true, template: null));
+    var model = await ComposerAsync(service);
+    Fill(model);
+    model.StructuredDataJson = """
+        {"topic_ids":["11111111-1111-4111-8111-111111111111"],"outcome_text":"Again",
+        "application_date":"2026-03-01"}
+        """;
+    model.ExperienceTemplateKey = "bank_account";
+    service.Published.SetResult(new PostMutationResponse(new Post("post-2", "experience", "Title", "Body", "user-1")));
+
+    Assert.True(await model.PublishAsync(TestContext.Current.CancellationToken));
+    Assert.False(model.CanChooseTemplate);
+    Assert.Null(Assert.Single(service.Bodies).ExperienceTemplateKey);
+  }
+
   [Theory]
   [InlineData(false, "credit_card")]
   [InlineData(true, "mortgage")]
@@ -67,7 +85,7 @@ public sealed class PostComposeFollowUpTests
         """;
   }
 
-  private static PostResponse Anchor(bool offered, string template = "credit_card") =>
+  private static PostResponse Anchor(bool offered, string? template = "credit_card") =>
       new(
           new Post("post-1", "experience", "First", "Body", "user-1", IsAnonymous: true)
           {

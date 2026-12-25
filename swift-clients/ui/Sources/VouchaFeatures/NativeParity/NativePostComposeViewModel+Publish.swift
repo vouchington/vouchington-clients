@@ -46,6 +46,9 @@ extension NativePostComposeViewModel {
             state = .loaded
         } catch let error as ContributionAdmissionFailure {
             state = .error(.api(statusCode: error.statusCode, preconditionCode: error.code))
+        } catch let error as StructuredDataFieldFailure {
+            experienceFieldError = experienceFormChangedSincePublish ? nil : experienceFieldMessage(for: error)
+            state = .error(.api(statusCode: 422, preconditionCode: error.code))
         } catch let error as VouchaError {
             state = .error(error)
         } catch {

@@ -78,10 +78,57 @@ final class ExperienceTests: XCTestCase {
          "result":"approved","attempt":"apply"}
         """
         for key in [ExperienceTemplateKey.creditCard, .bankAccount] {
-            XCTAssertTrue(key.acceptsSubmission(json))
-            XCTAssertFalse(key.acceptsSubmission(json.replacingOccurrences(of: "apply", with: "retention_call")))
-            XCTAssertFalse(key.acceptsSubmission(json.replacingOccurrences(of: "attempt", with: "vertical")))
+            XCTAssertTrue(ExperienceSubmission.accepts(json, template: key))
+            XCTAssertFalse(ExperienceSubmission.accepts(
+                json.replacingOccurrences(of: "apply", with: "retention_call"), template: key
+            ))
+            XCTAssertFalse(ExperienceSubmission.accepts(
+                json.replacingOccurrences(of: "attempt", with: "vertical"), template: key
+            ))
         }
+    }
+
+    func testEachOtherTemplateNeedsItsFieldsAndRefusesFinancialOnes() throws {
+        let attempts: [(ExperienceTemplateKey, String, String)] = [
+            (.airlineLoyalty, "status_match", "approved"),
+            (.university, "apply", "waitlisted"),
+            (.employer, "apply", "offer"),
+            (.citizenshipVisa, "renew", "pending"),
+            (.propertyManagement, "maintenance", "completed")
+        ]
+        for (template, attempt, result) in attempts {
+            let fields = [
+                "topic_ids": ["11111111-1111-4111-8111-111111111111"], "application_date": "2026-01-15",
+                "attempt": attempt, "result": result
+            ] as [String: Any]
+            XCTAssertTrue(try accepts(fields, template), template.rawValue)
+            for name in fields.keys {
+                XCTAssertFalse(try accepts(fields.filter { $0.key != name }, template), "\(template) \(name)")
+            }
+            let scored = fields.merging(["credit_score_range": "740-799"]) { _, new in new }
+            XCTAssertFalse(try accepts(scored, template), template.rawValue)
+        }
+    }
+
+    func testFreeFormNeedsATopicDateAndOneShortLineAndNoTemplateFields() throws {
+        let fields = [
+            "topic_ids": ["11111111-1111-4111-8111-111111111111"], "application_date": "2026-01-01",
+            "occurred_precision": "month", "outcome_text": String(repeating: "a", count: 140)
+        ] as [String: Any]
+        XCTAssertTrue(try accepts(fields, nil))
+        for name in ["topic_ids", "application_date", "outcome_text"] {
+            XCTAssertFalse(try accepts(fields.filter { $0.key != name }, nil), name)
+        }
+        for override in [
+            ["outcome_text": " \n "], ["outcome_text": String(repeating: "a", count: 141)], ["result": "approved"]
+        ] {
+            XCTAssertFalse(try accepts(fields.merging(override) { _, new in new }, nil), "\(override)")
+        }
+    }
+
+    private func accepts(_ fields: [String: Any], _ template: ExperienceTemplateKey?) throws -> Bool {
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        return ExperienceSubmission.accepts(String(decoding: data, as: UTF8.self), template: template)
     }
 
     private func decode(_ row: [String: Any]) throws -> Post {

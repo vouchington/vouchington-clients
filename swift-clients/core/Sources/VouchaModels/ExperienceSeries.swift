@@ -42,18 +42,18 @@ public struct ExperienceSeriesRelationship: Decodable, Sendable, Identifiable, E
 /// What a follow-up takes from the experience it continues. The server refuses another subject or anonymity.
 public struct ExperienceFollowUp: Sendable, Equatable {
     public let postId: String
-    public let templateKey: ExperienceTemplateKey
+    /// Nil continues a free-form experience.
+    public let templateKey: ExperienceTemplateKey?
     public let subjectIndividualId: String
     public let isAnonymous: Bool
 
     /// Nil unless the server allows a follow-up and the composer can create this series' template.
     public init?(envelope: PostEnvelope) {
         guard envelope.post.offersExperienceFollowUp,
-              let templateKey = envelope.post.experienceTemplateKey.flatMap(ExperienceTemplateKey.init(rawValue:)),
               let subject = envelope.experienceSubject
         else { return nil }
         postId = envelope.post.id
-        self.templateKey = templateKey
+        templateKey = envelope.post.experienceTemplateKey.flatMap(ExperienceTemplateKey.init(rawValue:))
         subjectIndividualId = subject.individualId
         isAnonymous = envelope.post.isAnonymous
     }
@@ -72,7 +72,7 @@ public extension Post {
 
     var offersExperienceFollowUp: Bool {
         canAddExperienceFollowUp == true
-            && experienceTemplateKey.flatMap(ExperienceTemplateKey.init(rawValue:)) != nil
+            && (experienceTemplateKey.map { ExperienceTemplateKey(rawValue: $0) != nil } ?? true)
     }
 
     /// The latest experiences to list on a card. A list of only this post says nothing.

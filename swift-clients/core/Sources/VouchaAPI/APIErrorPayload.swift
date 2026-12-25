@@ -5,6 +5,7 @@ struct APIErrorPayload: Decodable {
     let grantDetails: MembershipGrantConflict.Details?
     let code: String?
     let cap: Int?
+    let field: String?
     let userErrorText: String?
     let message: String?
     let error: String?
@@ -40,6 +41,7 @@ struct APIErrorPayload: Decodable {
         case details
         case code
         case cap
+        case field
         case userErrorText
         case message
         case error
@@ -54,6 +56,7 @@ struct APIErrorPayload: Decodable {
             ?? nestedError?.grantDetails
         cap = try? container.decodeIfPresent(Int.self, forKey: .cap)
         code = container.decodeStringIfPresent(forKey: .code) ?? nestedError?.code
+        field = container.decodeStringIfPresent(forKey: .field) ?? nestedError?.field
         userErrorText = container.decodeStringIfPresent(forKey: .userErrorText)
         message = container.decodeStringIfPresent(forKey: .message)
         error = container.decodeStringIfPresent(forKey: .error)

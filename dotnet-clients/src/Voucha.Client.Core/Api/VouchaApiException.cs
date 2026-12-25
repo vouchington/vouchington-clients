@@ -29,7 +29,7 @@ public sealed class VouchaApiException : HttpRequestException
   {
     ResponseBody = responseBody;
     RetryAfter = retryAfter;
-    (ErrorCode, ApiMessage) = ParseError(responseBody);
+    (ErrorCode, ApiMessage, ErrorField) = ParseError(responseBody);
   }
 
   public string? ResponseBody { get; }
@@ -39,6 +39,9 @@ public sealed class VouchaApiException : HttpRequestException
   public string? ErrorCode { get; }
 
   public string? ApiMessage { get; }
+
+  /// <summary>The structured data field a coded 422 refused, such as <c>result</c>.</summary>
+  public string? ErrorField { get; }
 
   public bool IsEmailVerificationRequired =>
       string.Equals(ErrorCode, "EMAIL_VERIFICATION_REQUIRED", StringComparison.Ordinal);
@@ -58,24 +61,24 @@ public sealed class VouchaApiException : HttpRequestException
   public bool IsTagLimitReached =>
       string.Equals(ErrorCode, "TAG_LIMIT_REACHED", StringComparison.Ordinal);
 
-  private static (string? Code, string? Message) ParseError(string? responseBody)
+  private static (string? Code, string? Message, string? Field) ParseError(string? responseBody)
   {
-    if (string.IsNullOrWhiteSpace(responseBody)) return (null, null);
+    if (string.IsNullOrWhiteSpace(responseBody)) return (null, null, null);
     try
     {
       using var document = JsonDocument.Parse(responseBody);
       var payload = document.RootElement;
-      if (payload.ValueKind != JsonValueKind.Object) return (null, null);
+      if (payload.ValueKind != JsonValueKind.Object) return (null, null, null);
       if (payload.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object)
       {
         payload = nested;
       }
 
-      return (StringProperty(payload, "code"), StringProperty(payload, "message"));
+      return (StringProperty(payload, "code"), StringProperty(payload, "message"), StringProperty(payload, "field"));
     }
     catch (JsonException)
     {
-      return (null, null);
+      return (null, null, null);
     }
   }
 

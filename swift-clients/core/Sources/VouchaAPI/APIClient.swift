@@ -144,6 +144,7 @@ extension APIClient {
                 throw CommunityBanLiftFailure(statusCode: status, code: code ?? "", cap: payload?.cap)
             }
             try EmailCodeRecentlySent.check(response: http, code: code)
+            try StructuredDataFieldFailure.check(statusCode: status, code: code, field: payload?.field)
             try DynamicConfigConflictFailure.check(statusCode: status, code: code, data: data)
             if status == 409, code == "MEMBERSHIP_GRANT_CONFLICT" {
                 throw MembershipGrantConflict(details: payload?.grantDetails)

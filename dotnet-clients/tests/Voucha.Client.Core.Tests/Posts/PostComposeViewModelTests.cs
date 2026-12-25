@@ -161,6 +161,9 @@ public sealed class PostComposeViewModelTests
 
     viewModel.PostType = PostComposeTypes.Experience;
     viewModel.ReviewRating = "bad";
+    Assert.Equal("Structured data is required for experience posts.", viewModel.Validation.Message);
+
+    viewModel.ExperienceTemplateKey = "mortgage";
     Assert.Equal("Experience vertical is required.", viewModel.Validation.Message);
 
     viewModel.ExperienceTemplateKey = "credit_card";

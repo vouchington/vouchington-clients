@@ -4,6 +4,16 @@ import VouchaLocalization
 import VouchaModels
 
 extension NativePostComposeViewModel {
+    func beginImageUploadBatch() {
+        activeImageUploadBatches += 1
+        isUploadingImages = true
+    }
+
+    func endImageUploadBatch() {
+        activeImageUploadBatches = max(0, activeImageUploadBatches - 1)
+        isUploadingImages = activeImageUploadBatches > 0
+    }
+
     var hasImages: Bool {
         !images.isEmpty
     }
