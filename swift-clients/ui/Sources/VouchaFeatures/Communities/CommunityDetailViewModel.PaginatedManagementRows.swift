@@ -20,10 +20,12 @@ extension CommunityDetailViewModel {
             return .init(
                 id: result.id,
                 row: .init(
+                    id: result.id,
                     icon: "list.bullet.rectangle",
                     title: .verbatim(entry.actionType),
                     detail: detail ?? .message(.nativeSwiftCommunityRowsSystem)
-                )
+                ),
+                modlog: CommunityModlogDetails(entry: entry, in: response)
             )
         }
         return .init(items: items, endCursor: response.pageInfo.endCursor, hasMore: response.pageInfo.hasNextPage)

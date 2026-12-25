@@ -6,6 +6,8 @@ struct CommunityForwardRow: Identifiable {
     /// The state of a recent action whose feedback is a label only, such as a held or approved post.
     var labelOnlyState: CommunityAutomodActionCurrentState?
     var isLabelled = false
+    /// The post and rule a moderation history entry names.
+    var modlog: CommunityModlogDetails?
 }
 
 struct CommunityForwardPage {

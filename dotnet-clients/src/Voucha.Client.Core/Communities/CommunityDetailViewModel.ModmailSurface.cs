@@ -26,15 +26,16 @@ public sealed partial class CommunityDetailViewModel
   {
     InvalidateCommunityListRequests();
     SelectedSection = CommunityDetailSurfaceSection.Modmail;
-    await LoadAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
-    if (State != LoadState.Loaded)
+    if (!await LoadDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true) || State != LoadState.Loaded)
     {
       return;
     }
 
+    var isCurrentSection = CaptureSectionContext();
     try
     {
       var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
+      if (!isCurrentSection()) return;
       modmailThreadSurfaceId = threadId;
       communityListEndCursor = response.PageInfo.EndCursor;
       Moderation = response.Results
@@ -50,9 +51,9 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (isCurrentSection()) State = LoadState.Idle;
     }
-    catch (Exception ex) when (HandleLoadException(ex))
+    catch (Exception ex) when (!isCurrentSection() || HandleLoadException(ex))
     {
     }
   }
@@ -105,20 +106,26 @@ public sealed partial class CommunityDetailViewModel
     {
       case CommunityDetailSurfaceSection.Modlog:
         {
-          var response = await service.FetchModlogAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
-          SetCommunityContinuation(response.PageInfo.EndCursor);
-          Moderation = response.Results
-              .Select(reference => reference.Id)
-              .Where(id => id is not null && response.ModeratorActions.ContainsKey(id))
-              .Select(id => ModlogSummary(response.ModeratorActions[id!], response.Users))
-              .ToArray();
+          var isCurrent = CaptureModlogContext();
+          try
+          {
+            var response = await service.FetchModlogAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+            if (!isCurrent()) return true;
+            ReplaceModlogRows(ModlogRows(response).ToArray(), response.PageInfo.EndCursor);
+          }
+          // A replaced request's failure belongs to nobody on screen.
+          catch (Exception ex) when (!isCurrent() && (IsModlogRequestFailure(ex) || ex is InvalidOperationException))
+          {
+          }
           return true;
         }
       case CommunityDetailSurfaceSection.ModerationAnalytics:
         return await TryLoadModerationAnalyticsSurfaceAsync(cancellationToken).ConfigureAwait(true);
       case CommunityDetailSurfaceSection.Modmail:
         {
+          var isCurrent = CaptureSectionContext();
           var response = await service.FetchModmailAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+          if (!isCurrent()) return true;
           modmailThreadSurfaceId = null;
           communityListEndCursor = response.PageInfo.EndCursor;
           Moderation = response.Results.Select(ModmailThreadRow).ToArray();

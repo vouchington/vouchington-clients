@@ -19,6 +19,8 @@ public class CommunityServiceProxy : DispatchProxy
     nameof(ICommunitiesService.FetchModeratorStatsAsync) => Task.FromResult(new CommunityModeratorStatsResponse(30, [], new Dictionary<string, PublicUser>())),
     nameof(ICommunitiesService.FetchModerationQueuePageAsync) => Task.FromResult(new CommunityModerationQueueResponse([], EmptyPage(), "moderator")),
     nameof(ICommunitiesService.FetchPendingReportsPageAsync) => Task.FromResult(new CommunityPendingReportsResponse([], EmptyPage())),
+    nameof(ICommunitiesService.FetchModlogPageAsync) => Task.FromResult(new ModlogResponse(
+        [], EmptyPage(), new Dictionary<string, ModeratorActionView>(), new Dictionary<string, PublicUser>())),
     _ => throw new InvalidOperationException($"Unexpected service call: {targetMethod?.Name}"),
   };
 
