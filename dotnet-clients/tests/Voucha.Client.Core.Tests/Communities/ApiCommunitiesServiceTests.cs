@@ -70,10 +70,11 @@ public sealed class ApiCommunitiesServiceTests
         request => Assert.Equal("/api/v1/communities/test-community/agent-prompts?limit=25", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/agent-prompts/history", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/automod/simulate", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/communities/test-community/automod/recent-actions/source-key/feedback", request.PathAndQuery),
+        request => Assert.Equal("/api/v1/communities/test-community/automod/recent-actions/feedback", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/restrictions", request.PathAndQuery));
     Assert.Contains("\"prompt_id\":\"prompt-1\"", handler.Requests[3].Body!, StringComparison.Ordinal);
     Assert.Contains("\"outcome\":\"approved\"", handler.Requests[4].Body!, StringComparison.Ordinal);
+    Assert.Contains("\"source_key\":\"source-key\"", handler.Requests[4].Body!, StringComparison.Ordinal);
     Assert.Contains("\"restriction_types\":[\"spam\"]", handler.Requests[5].Body!, StringComparison.Ordinal);
   }
 
@@ -129,7 +130,7 @@ public sealed class ApiCommunitiesServiceTests
         request => Assert.Equal("/api/v1/communities/test-community/saved-replies", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/saved-replies", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/automod/recent-actions?limit=25", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3Apost-1/feedback", request.PathAndQuery),
+        request => Assert.Equal("/api/v1/communities/test-community/automod/recent-actions/feedback", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/posts/post-1/moderation-results", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/warnings", request.PathAndQuery),
         request => Assert.Equal("/api/v1/communities/test-community/post-type-settings", request.PathAndQuery));

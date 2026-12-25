@@ -221,8 +221,11 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
                 note: "Reviewed"
             ),
             method: .POST,
-            path: "/api/v1/communities/test%20community/automod/recent-actions/source%201/feedback",
-            body: ["outcome": "false_positive", "action": "keep_removed", "reason_code": "ok", "note": "Reviewed"]
+            path: "/api/v1/communities/test%20community/automod/recent-actions/feedback",
+            body: [
+                "source_key": "source 1", "outcome": "false_positive", "action": "keep_removed",
+                "reason_code": "ok", "note": "Reviewed"
+            ]
         )
         let analytics = Endpoint.communityModerationAnalytics(idOrSlug: "test community", range: "30d")
         assertEndpoint(analytics, path: "/api/v1/communities/test%20community/moderation-analytics")

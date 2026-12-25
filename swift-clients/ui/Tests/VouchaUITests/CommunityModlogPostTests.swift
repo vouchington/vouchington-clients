@@ -90,7 +90,7 @@ extension CommunityViewModelTests {
         XCTAssertEqual(request.url.path, Self.feedbackPath)
         XCTAssertEqual(
             try JSONSerialization.jsonObject(with: XCTUnwrap(request.body?.data(using: .utf8))) as? [String: String],
-            ["outcome": "false_positive", "action": "reinstate"]
+            ["source_key": "source-1", "outcome": "false_positive", "action": "reinstate"]
         )
         XCTAssertEqual(viewModel.summary.rows.map(\.id), ["new", "row"])
         XCTAssertNil(viewModel.modlogDetails(rowId: "row")?.reinstateSourceKey)
@@ -172,12 +172,13 @@ extension CommunityViewModelTests {
         XCTAssertNil(details(9_875)?.rule)
 
         // The producer's key for this comment, sent as one path segment.
-        let path = "/api/v1/communities/builders/automod/recent-actions/agent_moderation:\(id(9_845))/feedback"
-        CannedFeedURLProtocol.handlers[path] = (
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (
             ApiFixtureLoader.data("native.communities.automod-feedback.create.not-applied"), 201
         )
         await viewModel.reinstateModlogPost(rowId: id(9_875))
 
+        let sent = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first { $0.method == "POST" })
+        XCTAssertTrue(try XCTUnwrap(sent.body).contains("agent_moderation:\(id(9_845))"))
         XCTAssertEqual(
             viewModel.modlogReinstate.result,
             UiMessage(.extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631)
@@ -315,7 +316,7 @@ extension CommunityViewModelTests {
     }
 
     private static let modlogPath = "/api/v1/communities/builders/modlog"
-    private static let feedbackPath = "/api/v1/communities/builders/automod/recent-actions/source-1/feedback"
+    private static let feedbackPath = "/api/v1/communities/builders/automod/recent-actions/feedback"
 
     private func loadModlog(_ pages: [Data]) async throws -> CommunityDetailViewModel {
         registerDetailFixtures(membershipRole: "moderator")

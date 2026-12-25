@@ -134,7 +134,8 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("/api/v1/communities/test%20community/saved-replies", handler.Requests[1].PathAndQuery);
     Assert.Contains("\"title\":\"Greeting\"", handler.Requests[1].Body!, StringComparison.Ordinal);
     Assert.Equal("/api/v1/communities/test%20community/automod/recent-actions?limit=25", handler.Requests[2].PathAndQuery);
-    Assert.Equal("/api/v1/communities/test%20community/automod/recent-actions/agent_moderation%3Apost-1/feedback", handler.Requests[3].PathAndQuery);
+    Assert.Equal("/api/v1/communities/test%20community/automod/recent-actions/feedback", handler.Requests[3].PathAndQuery);
+    Assert.Contains("\"source_key\":\"agent_moderation:post-1\"", handler.Requests[3].Body!, StringComparison.Ordinal);
     Assert.Equal("/api/v1/communities/test%20community/posts/post-1/moderation-results", handler.Requests[4].PathAndQuery);
     Assert.Equal("/api/v1/communities/test%20community/warnings", handler.Requests[5].PathAndQuery);
     Assert.Equal("/api/v1/communities/test%20community/post-type-settings", handler.Requests[6].PathAndQuery);

@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class CommunityAutomodReinstateTests: NativeRouteSurfaceViewModelTestCase {
-    private let path = "/api/v1/communities/builders/automod/recent-actions/source-1/feedback"
+    private let path = "/api/v1/communities/builders/automod/recent-actions/feedback"
 
     func testAReinstateThatAppliedNothingSaysThePostWasNotReinstated() async throws {
         let message = try await reinstate(applied: false)
