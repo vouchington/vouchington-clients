@@ -194,10 +194,12 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
-            <Entry
-                Placeholder="{DynamicResource native.dotnet.postCompose.dataPointVertical}"
-                Text="{Binding ExperienceTemplateKey}"
-                IsReadOnly="{Binding IsFollowUp}"
+            <Picker
+                AutomationId="experience-template"
+                Title="{DynamicResource native.dotnet.postCompose.dataPointVertical}"
+                ItemsSource="{Binding ExperienceTemplateNames}"
+                SelectedIndex="{Binding ExperienceTemplateIndex}"
+                IsEnabled="{Binding CanChooseTemplate}"
                 IsVisible="{Binding IsExperienceType}" />
 
             <Editor

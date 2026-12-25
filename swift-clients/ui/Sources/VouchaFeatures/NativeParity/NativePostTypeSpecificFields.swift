@@ -14,7 +14,7 @@ struct NativePostTypeSpecificFields: View {
         case .review:
             reviewFields
         case .experience:
-            experienceFields
+            NativeExperienceFields(viewModel: viewModel)
         default:
             EmptyView()
         }
@@ -80,33 +80,5 @@ struct NativePostTypeSpecificFields: View {
     private func removeReviewTopicRating(id: UUID) {
         guard let index = viewModel.reviewTopicRatings.firstIndex(where: { $0.id == id }) else { return }
         viewModel.removeReviewTopicRating(at: index)
-    }
-
-    private var experienceFields: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Picker(UiMessages.string(.nativeSwiftPresentationVertical, locale: nativeUiLocale), selection: Binding(
-                get: { viewModel.experienceTemplateKey },
-                set: { viewModel.experienceTemplateKey = $0 }
-            )) {
-                Text(UiMessages.string(.nativeSwiftCommonChoose, locale: nativeUiLocale))
-                    .tag(ExperienceTemplateKey?.none)
-                Text(UiMessages.string(.nativeSwiftPostTypeSpecificFieldsCreditCard, locale: nativeUiLocale))
-                    .tag(Optional.some(ExperienceTemplateKey.creditCard))
-                Text(UiMessages.string(.nativeSwiftPostTypeSpecificFieldsBankAccount, locale: nativeUiLocale))
-                    .tag(Optional.some(ExperienceTemplateKey.bankAccount))
-            }
-            .pickerStyle(.segmented)
-            .disabled(viewModel.followUp != nil)
-
-            TextEditor(text: Binding(
-                get: { viewModel.experienceStructuredDataJSON },
-                set: { viewModel.experienceStructuredDataJSON = $0 }
-            ))
-            .frame(minHeight: 96)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(.quaternary, lineWidth: 1)
-            )
-        }
     }
 }

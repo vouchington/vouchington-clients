@@ -68,7 +68,7 @@ public sealed partial class PostComposeViewModel
     if (!IsFollowUp) return;
     PostType = PostComposeTypes.Experience;
     if (followUp is null) return;
-    ExperienceTemplateKey = followUp.TemplateKey;
+    ExperienceTemplateKey = followUp.TemplateKey ?? "";
     IsAnonymous = followUp.IsAnonymous;
   }
 
@@ -81,6 +81,7 @@ public sealed partial class PostComposeViewModel
     OnPropertyChanged(nameof(IsFollowUpBlocked));
     OnPropertyChanged(nameof(IsFollowUpLoading));
     OnPropertyChanged(nameof(CanChooseAudience));
+    OnPropertyChanged(nameof(CanChooseTemplate));
     OnPropertyChanged(nameof(AvailablePostTypes));
     OnPropertyChanged(nameof(PostType));
   }

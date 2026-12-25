@@ -36,8 +36,10 @@ final class ExperienceSeriesTests: XCTestCase {
         XCTAssertTrue(followUp.isAnonymous)
 
         XCTAssertNil(try ExperienceFollowUp(envelope: envelope(["can_add_experience_follow_up": NSNull()])))
-        XCTAssertNil(try ExperienceFollowUp(envelope: envelope(["experience_template_key": "university"])))
-        XCTAssertNil(try ExperienceFollowUp(envelope: envelope(["experience_template_key": NSNull()])))
+        XCTAssertNil(try ExperienceFollowUp(envelope: envelope(["experience_template_key": "mortgage"])))
+        let freeForm = try ExperienceFollowUp(envelope: envelope(["experience_template_key": NSNull()]))
+        XCTAssertNotNil(freeForm)
+        XCTAssertNil(freeForm?.templateKey)
         XCTAssertNil(try ExperienceFollowUp(envelope: envelope(subject: false)))
     }
 

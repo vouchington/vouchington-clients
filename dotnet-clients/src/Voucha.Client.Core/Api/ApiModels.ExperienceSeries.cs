@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Voucha.Client.Core.Posts;
 
 namespace Voucha.Client.Core.Api;
 
@@ -43,22 +44,20 @@ public sealed record ExperienceSeriesRelationshipsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<ExperienceSeriesRelationship> Results,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo);
 
-/// <summary>What a new experience must send to join an earlier one's series.</summary>
-public sealed record ExperienceFollowUp(string PostId, string TemplateKey, string SubjectIndividualId, bool IsAnonymous)
+/// <summary>What a new experience must send to join an earlier one's series. No template is free-form.</summary>
+public sealed record ExperienceFollowUp(string PostId, string? TemplateKey, string SubjectIndividualId, bool IsAnonymous)
 {
-  // The templates the composer can create. A follow-up to any other would post the wrong one.
-  private static readonly string[] CreatableTemplates = ["credit_card", "bank_account"];
-
+  // A follow-up to a template the composer does not know would post the wrong one.
   public static bool IsOffered(Post post) =>
-      post is { CanAddExperienceFollowUp: true, ExperienceTemplateKey: { } key } &&
-      CreatableTemplates.Contains(key, StringComparer.Ordinal);
+      post is { CanAddExperienceFollowUp: true } &&
+      (post.ExperienceTemplateKey is not { } key || ExperienceTemplateTexts.Templates.ContainsKey(key));
 
   public static ExperienceFollowUp? From(PostResponse response)
   {
     ArgumentNullException.ThrowIfNull(response);
     var post = response.Post;
     return IsOffered(post) && response.ExperienceSubject is { } subject
-        ? new(post.Id, post.ExperienceTemplateKey!, subject.IndividualId, post.IsAnonymous == true)
+        ? new(post.Id, post.ExperienceTemplateKey, subject.IndividualId, post.IsAnonymous == true)
         : null;
   }
 }

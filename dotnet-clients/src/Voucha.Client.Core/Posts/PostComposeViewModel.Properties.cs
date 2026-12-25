@@ -61,7 +61,15 @@ public sealed partial class PostComposeViewModel
 
   public string TurnstileToken { get => turnstileToken; set => SetDraftProperty(ref turnstileToken, value); }
 
-  public string ExperienceTemplateKey { get => experienceTemplateKey; set => SetDraftProperty(ref experienceTemplateKey, value); }
+  /// <summary>Empty writes a free-form experience.</summary>
+  public string ExperienceTemplateKey
+  {
+    get => experienceTemplateKey;
+    set
+    {
+      if (SetDraftProperty(ref experienceTemplateKey, value)) OnPropertyChanged(nameof(ExperienceTemplateIndex));
+    }
+  }
 
   public string StructuredDataJson { get => structuredDataJson; set => SetDraftProperty(ref structuredDataJson, value); }
 

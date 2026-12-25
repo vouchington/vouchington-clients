@@ -76,6 +76,8 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
   {
     Images = Images.ToArray();
     OnPropertyChanged(nameof(Images));
+    OnPropertyChanged(nameof(ExperienceTemplateNames));
+    OnPropertyChanged(nameof(ExperienceTemplateIndex));
   }
 
   public IReadOnlyList<string> AvailablePostTypes =>

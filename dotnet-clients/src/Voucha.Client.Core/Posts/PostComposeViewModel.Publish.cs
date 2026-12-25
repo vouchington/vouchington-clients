@@ -120,9 +120,7 @@ public sealed partial class PostComposeViewModel
             x.ImageId,
             x.OrderIndex,
             TrimmedText.NonEmpty(x.Caption))).ToArray(),
-        ExperienceTemplateKey: PostType == PostComposeTypes.Experience
-            ? followUp?.TemplateKey ?? TrimmedText.NonEmpty(ExperienceTemplateKey)
-            : null,
+        ExperienceTemplateKey: PostType == PostComposeTypes.Experience ? SubmittedExperienceTemplate : null,
         StructuredData: PostType == PostComposeTypes.Experience ? structuredData : null,
         DeclaredLanguage: TrimmedText.NonEmpty(DeclaredLanguage),
         HpWebsite: TrimmedText.NonEmpty(HpWebsite),
@@ -180,6 +178,7 @@ public sealed partial class PostComposeViewModel
             UiMessageKey.NativeTaxonomyContributionAdmissionCapacityUnavailable),
         "IDEMPOTENCY_KEY_REUSED" => localization.Localize(
             UiMessageKey.NativeTaxonomyContributionAdmissionIdempotencyMismatch),
+        "STRUCTURED_DATA_FIELD_REQUIRED" or "STRUCTURED_DATA_INVALID" => ExperienceFieldMessage(exception),
         "POST_IMAGE_LIMIT_REACHED" => localization.Localize(UiMessageKey.SharedPostImageLimit),
         "POST_CATEGORY_LIMIT_REACHED" => localization.Localize(UiMessageKey.SharedPostCategoryLimit),
         _ => ImagePlacementErrors.Message(exception, localization),
