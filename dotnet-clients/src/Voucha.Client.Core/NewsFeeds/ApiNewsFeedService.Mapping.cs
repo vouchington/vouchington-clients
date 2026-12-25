@@ -50,10 +50,7 @@ public sealed partial class ApiNewsFeedService
         ?? localization.Localize(UiMessageKey.NativeDotnetNewsFeedsUntitled);
     var source = item.RssFeed?.Title
         ?? localization.Localize(UiMessageKey.NativeDotnetNewsFeedsNews);
-    var summary = item.Data?.ContentSnippet
-        ?? item.Description
-        ?? item.Data?.Description
-        ?? string.Empty;
+    var summary = FeedDescriptionText.Plain(item.Data?.Description) ?? string.Empty;
     var mediaUrl = NormalizeMediaUrl(
         item.EnclosureUrl ?? item.Data?.EnclosureUrl ?? item.MediaContent?.Url);
     string? thumbnailUrl = null;

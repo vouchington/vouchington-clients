@@ -136,7 +136,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         XCTAssertTrue(model.needsManualContinuation)
         let sut = try PostsListView(viewModel: model).inspect()
         XCTAssertNoThrow(try sut.find(button: "Load more"))
-        XCTAssertThrowsError(try sut.find(text: "Join communities to see their posts here"))
+        XCTAssertThrowsError(try sut.find(text: "Posts from communities you joined appear here"))
     }
 
     func testARepeatedCursorEndsTheList() async {
@@ -166,7 +166,7 @@ final class PostFeedSwitcherTests: XCTestCase {
 
         XCTAssertNoThrow(try sut.find(text: "Community Posts"))
         XCTAssertNoThrow(try sut.find(text: "Posts from communities you joined"))
-        XCTAssertNoThrow(try sut.find(text: "Join communities to see their posts here"))
+        XCTAssertNoThrow(try sut.find(text: "Posts from communities you joined appear here"))
         try sut.find(button: "Browse Communities").tap()
         XCTAssertEqual(opened, ["/communities"])
     }

@@ -224,9 +224,12 @@ let accountFeedFixtureCoverage: [RegisteredFixture] = [
                 "rss_feed_item_elections.item-1.id",
                 "rss_feed_items.item-1.content",
                 "rss_feed_items.item-1.creator",
+                // The API has no item-level text outside `data`; this fixture predates `data`.
+                "rss_feed_items.item-1.description",
                 "rss_feed_items.item-1.media_content.duration",
                 "rss_feed_items.item-peer.content",
                 "rss_feed_items.item-peer.creator",
+                "rss_feed_items.item-peer.description",
                 "rss_feed_items.item-peer.media_content.duration"
             ]
         )
@@ -246,7 +249,6 @@ let accountFeedFixtureCoverage: [RegisteredFixture] = [
                 "rss_feed_item_elections.item-1.__entity_type",
                 "rss_feed_item_elections.item-1.id",
                 "rss_feed_items.item-1.__entity_type",
-                "rss_feed_items.item-1.data.contentSnippet",
                 "rss_feed_items.item-1.data.guid",
                 "rss_feed_items.item-1.lingua_rs_detected_language",
                 "rss_feed_items.item-1.rss_feed.__entity_type",
@@ -257,7 +259,6 @@ let accountFeedFixtureCoverage: [RegisteredFixture] = [
                 "rss_feed_items.item-1.rss_feed_sources",
                 "rss_feed_items.item-1.url.id",
                 "rss_feed_items.item-peer.__entity_type",
-                "rss_feed_items.item-peer.data.contentSnippet",
                 "rss_feed_items.item-peer.data.guid",
                 "rss_feed_items.item-peer.lingua_rs_detected_language",
                 "rss_feed_items.item-peer.rss_feed.__entity_type",
@@ -289,7 +290,6 @@ let accountFeedFixtureCoverage: [RegisteredFixture] = [
                 "rss_feed_items.episode-1.__entity_type",
                 "rss_feed_items.episode-1.data.chapters_type",
                 "rss_feed_items.episode-1.data.chapters_url",
-                "rss_feed_items.episode-1.data.contentSnippet",
                 "rss_feed_items.episode-1.data.enclosure_length",
                 "rss_feed_items.episode-1.data.guid",
                 "rss_feed_items.episode-1.lingua_rs_detected_language",

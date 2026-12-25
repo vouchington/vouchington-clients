@@ -130,7 +130,7 @@ public static partial class NativeHtmlRenderer
       element.TagName.Equals("OL", StringComparison.OrdinalIgnoreCase) ||
       element.TagName.Equals("TABLE", StringComparison.OrdinalIgnoreCase);
 
-  private static bool IsUnsafeElement(IElement element) =>
+  internal static bool IsUnsafeElement(IElement element) =>
       element.TagName.ToUpperInvariant() is
           "SCRIPT" or
           "STYLE" or

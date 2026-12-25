@@ -46,8 +46,6 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
               "id":"item-1",
               "rss_feed_id":"feed-1",
               "title":"Item item-1",
-              "description":"Summary",
-              "content":null,
               "link":"https://example.com/item-1",
               "published_at":"2026-01-01T00:00:00Z",
               "creator":"Author",

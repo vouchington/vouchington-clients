@@ -53,7 +53,7 @@ public sealed class ApiNewsFeedServiceThumbnailTests
             "id": "episode-1",
             "data": {
               "title": "Episode 1",
-              "contentSnippet": "Summary",
+              "description": "Summary",
               "thumbnail_url": "https://cdn.example.com/data-thumb.jpg",
               "media_type": "audio",
               "enclosure_url": "https://cdn.example.com/episode.mp3",
@@ -78,7 +78,7 @@ public sealed class ApiNewsFeedServiceThumbnailTests
             "id": "episode-1",
             "data": {
               "title": "Episode 1",
-              "contentSnippet": "Summary",
+              "description": "Summary",
               "thumbnail_url": "https://cdn.example.com/data-thumb.jpg",
               "media_type": "audio",
               "enclosure_url": "https://cdn.example.com/episode.mp3",

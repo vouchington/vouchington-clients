@@ -61,7 +61,6 @@ final class DesignSystemViewTests: XCTestCase {
         )
 
         XCTAssertEqual(try sut.inspect().find(text: "Item title").string(), "Item title")
-        XCTAssertEqual(try sut.inspect().find(text: "Item description").string(), "Item description")
         XCTAssertEqual(try sut.inspect().find(text: "2").string(), "2")
 
         XCTAssertTrue(choices.isEmpty)
@@ -204,8 +203,6 @@ final class DesignSystemViewTests: XCTestCase {
             id: "item-1",
             rssFeedId: "feed-1",
             title: "Item title",
-            description: "Item description",
-            content: nil,
             link: nil,
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Author",

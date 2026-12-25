@@ -61,8 +61,6 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
     public let id: String
     public let rssFeedId: String
     public let title: String?
-    public let description: String?
-    public let content: String?
     public let link: String?
     public let url: RssFeedItemURL?
     public let publishedAt: Date?
@@ -91,8 +89,6 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         id: String,
         rssFeedId: String,
         title: String?,
-        description: String?,
-        content: String?,
         link: String?,
         url: RssFeedItemURL? = nil,
         publishedAt: Date?,
@@ -114,8 +110,6 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         self.id = id
         self.rssFeedId = rssFeedId
         self.title = title
-        self.description = description
-        self.content = content
         self.link = link
         self.url = url
         self.publishedAt = publishedAt
@@ -141,8 +135,6 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         case id
         case rssFeedId
         case title
-        case description
-        case content
         case link
         case url
         case publishedAt

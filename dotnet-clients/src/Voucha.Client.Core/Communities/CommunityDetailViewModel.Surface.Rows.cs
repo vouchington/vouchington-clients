@@ -142,7 +142,7 @@ public sealed partial class CommunityDetailViewModel
             ? UiText.Verbatim(title)
             : UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesNewsItem),
         UiText.Localized(UiMessageKey.NativeDotnetResidualNews),
-        Verbatim(item.RssFeed?.Title ?? item.Data?.ContentSnippet),
+        Verbatim(item.RssFeed?.Title ?? FeedDescriptionText.Plain(item.Data?.Description)),
         UrlEmbedPreviews.From(embed));
   }
 

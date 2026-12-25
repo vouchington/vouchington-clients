@@ -74,6 +74,12 @@ public struct RssFeedItemCard: View {
                         .font(Typography.subheadline)
                         .lineLimit(2)
                 }
+                if showsDescription, let description = item.displayDescription {
+                    Text(description)
+                        .font(Typography.caption)
+                        .foregroundStyle(Colors.secondaryLabel)
+                        .lineLimit(3)
+                }
                 if let creator = item.creator {
                     Text(creator)
                         .font(Typography.caption)
@@ -105,7 +111,7 @@ public struct RssFeedItemCard: View {
                         .font(Typography.headline)
                         .lineLimit(3)
                 }
-                if showsDescription, let description = item.description {
+                if showsDescription, let description = item.displayDescription {
                     Text(description)
                         .font(Typography.body)
                         .foregroundStyle(Colors.secondaryLabel)

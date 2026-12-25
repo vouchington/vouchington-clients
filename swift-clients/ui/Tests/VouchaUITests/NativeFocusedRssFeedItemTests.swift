@@ -82,7 +82,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(paths.filter { !$0.hasSuffix("/views") }, ["/api/v1/rss-feed-items/\(fixtureItemId)"])
         XCTAssertEqual(paths.filter { $0.hasSuffix("/views") }, ["/api/v1/rss-feed-items/\(fixtureItemId)/views"])
         XCTAssertEqual(viewModel.focusedRssFeedItem?.data?.title, "Test Article")
-        XCTAssertEqual(viewModel.focusedRssFeedItem?.data?.contentSnippet, "A short snippet")
+        XCTAssertEqual(viewModel.focusedRssFeedItem?.data?.description, "A short snippet")
         XCTAssertEqual(viewModel.focusedRssFeedItemContentHtml, "<p>A short snippet</p>")
         XCTAssertEqual(
             viewModel.focusedRssFeedItem?.thumbnailURL,
@@ -183,14 +183,26 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testFocusedSurfaceFallsBackToDescriptionWhenHtmlIsMissing() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = (fallbackDetailData(), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = try (detailDataWithoutHtml(), 200)
         let viewModel = try makeFocusedViewModel()
 
         await viewModel.load()
 
         XCTAssertNil(viewModel.focusedRssFeedItemContentHtml)
         let sut = NativeFocusedRssFeedItemSurface(viewModel: viewModel, playbackController: nil)
-        XCTAssertEqual(try sut.inspect().find(text: "Fallback article body").string(), "Fallback article body")
+        XCTAssertNoThrow(try sut.inspect().find(text: "A short snippet"))
+    }
+
+    func testFocusedSurfaceShowsNoBodyWithoutHtmlOrDescription() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = (articleDetailData(), 200)
+        let viewModel = try makeFocusedViewModel()
+
+        await viewModel.load()
+
+        let sut = NativeFocusedRssFeedItemSurface(viewModel: viewModel, playbackController: nil)
+        XCTAssertThrowsError(
+            try sut.inspect().find(ViewType.View<NativeHtmlContent>.self).find(ViewType.Text.self)
+        )
     }
 
     func testFocusedSurfaceHidesPlaybackForExternalOnlyMedia() async throws {
@@ -317,7 +329,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             "id": "item-1",
             "rss_feed_id": "feed-1",
             "title": "Focused episode",
-            "description": "Full episode description",
+            "data": { "description": "Full episode description" },
             "link": "https://example.com/episode",
             "media_type": "audio",
             "enclosure_url": "https://example.com/episode.mp3",
@@ -358,20 +370,13 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         """#.utf8)
     }
 
-    private func fallbackDetailData() -> Data {
-        Data(#"""
-        {
-          "rss_feed_item": {
-            "id": "item-1",
-            "rss_feed_id": "feed-1",
-            "title": "Fallback article",
-            "description": "Fallback article body",
-            "link": "https://example.com/article",
-            "media_type": "article"
-          },
-          "content_html": null
-        }
-        """#.utf8)
+    /// The producer detail response for an item whose body rendered to nothing.
+    private func detailDataWithoutHtml() throws -> Data {
+        var response = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.rss-feed-item.detail.default")
+        ) as? [String: Any])
+        response["content_html"] = NSNull()
+        return try JSONSerialization.data(withJSONObject: response)
     }
 
     private func externalOnlyAudioDetailData() -> Data {
