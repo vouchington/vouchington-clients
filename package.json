@@ -55,7 +55,7 @@
     "no-mistakes": "0.117.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "vouchington-tooling": "8.0.0"
+    "vouchington-tooling": "9.0.0"
   },
   "engines": {
     "node": ">=24.0.0"
