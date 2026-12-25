@@ -27,6 +27,9 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/RssFeedItemDetailPage.cs" Link="Pages/RssFeedItemDetailPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/RssFeedItemDetailPage.EmbedPreview.cs" Link="Pages/RssFeedItemDetailPage.EmbedPreview.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/HackerNewsReferencesView.cs" Link="Controls/HackerNewsReferencesView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesLinksView.cs" Link="Controls/ExperienceSeriesLinksView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesPanelView.cs" Link="Controls/ExperienceSeriesPanelView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesRelationshipsView.cs" Link="Controls/ExperienceSeriesRelationshipsView.cs" />
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiLaunchOptions.cs" Link="CatalystGuiLaunchOptions.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/FreshAccountConfirmationPage.xaml" Link="Pages/FreshAccountConfirmationPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FreshAccountConfirmationPage.xaml.cs" Link="Pages/FreshAccountConfirmationPage.xaml.cs" />
@@ -56,6 +59,8 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml.cs" Link="Pages/ListsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPageBinding.cs" Link="Pages/ListsPageBinding.cs" />
+    <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml" Link="Pages/TopicExperiencesPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml.cs" Link="Pages/TopicExperiencesPage.xaml.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.xaml" Link="Pages/TopicDetailPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.xaml.cs" Link="Pages/TopicDetailPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.Images.cs" Link="Pages/TopicDetailPage.Images.cs" />

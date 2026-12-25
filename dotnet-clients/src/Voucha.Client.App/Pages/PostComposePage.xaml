@@ -12,8 +12,16 @@
     <ContentPage.Resources>
         <pages:LocalImagePreviewSourceConverter x:Key="LocalImagePreviewSourceConverter" />
     </ContentPage.Resources>
-    <ScrollView>
+    <Grid>
+    <VerticalStackLayout AutomationId="experience-follow-up-status" Padding="20" Spacing="12" IsVisible="{Binding IsFollowUpBlocked}">
+        <Label Text="{DynamicResource shared.experienceSeries.addFollowUp}" FontSize="20" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level1" />
+        <ActivityIndicator IsRunning="{Binding IsFollowUpLoading}" IsVisible="{Binding IsFollowUpLoading}" />
+        <Label Text="{Binding FollowUpError}" IsVisible="{Binding HasFollowUpError}" TextColor="#991B1B" />
+        <Button Text="{DynamicResource native.common.retry}" IsVisible="{Binding HasFollowUpError}" Clicked="OnRetryFollowUpClicked" />
+    </VerticalStackLayout>
+    <ScrollView IsVisible="{Binding ShowsForm}">
         <VerticalStackLayout Padding="20" Spacing="16">
+            <Label Text="{DynamicResource shared.experienceSeries.addFollowUp}" IsVisible="{Binding IsFollowUp}" FontSize="20" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level1" />
             <Picker
                 Title="{DynamicResource native.dotnet.postCompose.type}"
                 ItemsSource="{Binding AvailablePostTypes}"
@@ -34,7 +42,8 @@
 
             <Entry
                 Placeholder="{DynamicResource native.dotnet.postCompose.communityIdOrSlug}"
-                Text="{Binding CommunitySlug}" />
+                Text="{Binding CommunitySlug}"
+                IsVisible="{Binding CanChooseAudience}" />
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                 <Entry Placeholder="{DynamicResource native.dotnet.postCompose.broadcast}" Text="{Binding Broadcast}" />
@@ -42,7 +51,7 @@
             </Grid>
 
             <HorizontalStackLayout Spacing="8">
-                <CheckBox IsChecked="{Binding IsAnonymous}" />
+                <CheckBox IsChecked="{Binding IsAnonymous}" IsEnabled="{Binding CanChooseAudience}" />
                 <Label Text="{DynamicResource native.dotnet.posts.postAnonymously}" VerticalOptions="Center" Style="{StaticResource Body}" />
             </HorizontalStackLayout>
 
@@ -188,6 +197,7 @@
             <Entry
                 Placeholder="{DynamicResource native.dotnet.postCompose.dataPointVertical}"
                 Text="{Binding ExperienceTemplateKey}"
+                IsReadOnly="{Binding IsFollowUp}"
                 IsVisible="{Binding IsExperienceType}" />
 
             <Editor
@@ -227,4 +237,5 @@
             </HorizontalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
+    </Grid>
 </ContentPage>

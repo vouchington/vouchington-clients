@@ -6,7 +6,9 @@ public sealed partial class CommunityDetailViewModel
 {
   private async Task LoadSavedRepliesCoreAsync(CancellationToken cancellationToken)
   {
+    var isCurrent = CaptureSectionContext();
     var response = await service.FetchSavedRepliesAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+    if (!isCurrent()) return;
     modmailThreadSurfaceId = null;
     communityListEndCursor = response.PageInfo.EndCursor;
     Moderation = response.Results

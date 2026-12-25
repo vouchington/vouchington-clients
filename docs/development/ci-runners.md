@@ -157,9 +157,11 @@ Swift Android native compilation and APK assembly run in one macOS job that exec
 libraries and both APKs, with Gradle parallelism enabled. Host Swift package tests and native
 test-library preparation run in parallel jobs. The job still verifies the exact native contract
 but omits candidate pnpm installation; its candidate tooling uses Node builtins, shell, Swift, and
-Gradle. The job uses the runner image's Android SDK: it checks offline that the needed packages are
-preinstalled, installs none, and fails naming a missing one. The Swift toolchain, Swift Android SDK,
-and NDK are still materialized in the job. The existing
+Gradle. The job uses the runner image's Android SDK:
+[`verify-android-sdk`](../../.github/actions/verify-android-sdk/action.yml) checks offline that the
+needed packages are preinstalled, installs none, and fails naming a missing one. The
+`native-android-build` job in `paired-native-contract-attestation.yml` uses the same action. The
+Swift toolchain, Swift Android SDK, and NDK are still materialized in the job. The existing
 cookie runtime job also reports the stable `Swift Android Skip` check: it first requires the app
 job, host tests, and test libraries to succeed, then runs the full cookie restart proof. `Tests`
 requires the Android reusable workflow to succeed. The job budget is 35 minutes, a safety bound and not evidence
@@ -223,7 +225,8 @@ polling and remain permitted.
 ## Dependabot native repair
 
 `repair-dependabot-dotnet-locks.yml` regenerates the .NET restore matrix's twelve lockfiles, while
-`dependabot-swift-android-repair.yml` repairs Android Skip's checked archive version and checksum.
+`dependabot-swift-android-repair.yml` repairs Android Skip's checked archive version and checksum,
+and syncs a core Swift bump into the downstream locks.
 No workflow arms auto-merge; Dependabot PRs merge through the ordinary triage path. At cutover,
 auto-merge was disabled on the one open Dependabot PR that the removed workflow had armed (#696),
 so no earlier arming bypasses triage. Both
@@ -272,8 +275,19 @@ the prepare job fails and its downstream repair job remains blocked.
 
 Read-only publishers revalidate the live Dependabot identity, base and head SHAs, raw Git change
 types, candidate and artifact allowlists, artifact provenance, hashes, and the head lease. They
-construct repair commits with temporary Git indexes; only the final `git push --force-with-lease`
-receives `CI_PUSH_TOKEN`. These single repair pushes need only Contents write on this repository;
-they never open, edit, or label a pull request, and never change `.github/`. See
+build repair trees with temporary Git indexes; only the final write step receives `CI_PUSH_TOKEN`.
+The .NET publisher ends with `git push --force-with-lease`. The Swift publisher sends the tree
+through GraphQL `createCommitOnBranch`, with `expectedHeadOid` as the head lease, so GitHub signs
+the commit. The API authors it as the token's owner, not Dependabot: the merge policy then sees two
+authors. Its `[dependabot skip]` line still lets Dependabot rebase over it. Each repair is one write
+that needs only Contents write on this repository; neither publisher opens, edits, or labels a pull
+request, or changes `.github/`.
+
+A core repair (`repair-kind=swift-core`) copies the revision and version of each package that the UI
+or Android lock pins at the same location as core, leaving `originHash` and every other pin alone,
+and updates the Apple privacy inventory rows and manifest links. It fails, leaving the pull request
+to a person, when core adds, removes, or moves a package, a version tag does not resolve to the
+pinned revision, or an upstream `PrivacyInfo.xcprivacy` differs between the two revisions. It does
+not review the inventory's prose about which products ship or link a package. See
 [Frozen-install policy](reference-dependency-updates-frozen-install-policy.md) for the authoritative
 manifests and generated-output sets.

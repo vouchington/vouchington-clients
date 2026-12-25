@@ -24,7 +24,8 @@ struct NativePostComposeSurface: View {
         communityIdOrSlug: String? = nil,
         initialPostType: PostType = .discussion,
         isAdministrator: Bool = false,
-        turnstileSiteKey: String? = nil
+        turnstileSiteKey: String? = nil,
+        followUp: ExperienceFollowUp? = nil
     ) {
         self.client = client
         self.turnstileSiteKey = turnstileSiteKey
@@ -33,7 +34,8 @@ struct NativePostComposeSurface: View {
                 client: client,
                 communityIdOrSlug: communityIdOrSlug,
                 initialPostType: initialPostType,
-                isAdministrator: isAdministrator
+                isAdministrator: isAdministrator,
+                followUp: followUp
             )
         )
     }
@@ -54,6 +56,7 @@ struct NativePostComposeSurface: View {
         var viewModel = composeViewModel
 
         VStack(alignment: .leading, spacing: Spacing.md) {
+            followUpHeading(viewModel: viewModel)
             Picker(
                 UiMessages.string(.nativeSwiftPresentationType, locale: nativeUiLocale),
                 selection: $viewModel.postType
@@ -126,22 +129,6 @@ struct NativePostComposeSurface: View {
         .buttonStyle(.bordered)
     }
 
-    private func composeActions(viewModel: NativePostComposeViewModel) -> some View {
-        HStack(spacing: Spacing.sm) {
-            Button(UiMessages.string(.nativeSwiftPostComposeSaveDraft, locale: nativeUiLocale)) {
-                viewModel.saveDraft()
-            }
-            .buttonStyle(.bordered)
-            .disabled(!viewModel.canSaveDraft)
-
-            Button(UiMessages.string(.nativeSwiftPostComposePublish, locale: nativeUiLocale)) {
-                Task { await viewModel.publish() }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canPublish)
-        }
-    }
-
     @ViewBuilder
     private func composeStatus(viewModel: NativePostComposeViewModel) -> some View {
         if case let .error(error) = viewModel.state,
@@ -178,22 +165,6 @@ struct NativePostComposeSurface: View {
 }
 
 extension NativePostComposeSurface {
-    @ViewBuilder
-    private func drafts(viewModel: NativePostComposeViewModel) -> some View {
-        if !viewModel.drafts.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text(UiMessages.string(.nativeSwiftPostComposeDrafts, locale: nativeUiLocale))
-                    .font(Typography.headline)
-
-                LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                    ForEach(viewModel.drafts) { row in
-                        NativeSurfaceRow(row: row)
-                    }
-                }
-            }
-        }
-    }
-
     private var postTypes: [PostType] {
         composeViewModel.availablePostTypes
     }

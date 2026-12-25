@@ -3,6 +3,7 @@ using Voucha.Client.Core.Topics;
 
 namespace Voucha.Client.Core.Navigation;
 
+/// <summary>A topic subroute. The Experiences one has its own page instead of a posts request.</summary>
 public sealed record TopicPostsRoute(string TopicIdOrSlug, string Section)
 {
   public static TopicPostsRoute? FromResolution(NativeDeepLinkResolution resolution)
@@ -32,7 +33,6 @@ public sealed record TopicPostsRoute(string TopicIdOrSlug, string Section)
     {
       "posts" or "discussions" => new(Topics: topicId, Sort: sort),
       "reviews" => new(PostTypes: "review", ReviewTopic: topicId, Sort: sort),
-      "experiences" => new(PostTypes: "experience", ExperienceTopic: topicId, Sort: "new"),
       _ => throw new InvalidOperationException("Unsupported topic post section."),
     };
   }

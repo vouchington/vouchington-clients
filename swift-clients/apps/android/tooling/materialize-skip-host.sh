@@ -11,9 +11,9 @@ source "$SCRIPT_DIR/../../../tooling/cached-archive.sh"
 
 # Match the full Android materializer's Skip pin. A regression checks these
 # values so host-only changes do not invalidate unrelated native archive keys.
-SKIP_VERSION="1.9.26"
+SKIP_VERSION="1.9.27"
 SKIP_MACOS_ZIP_URL="https://github.com/skiptools/skip/releases/download/${SKIP_VERSION}/skip-macos.zip"
-SKIP_MACOS_ZIP_SHA256="c83efa4ce60979f2fe4bf5e339c694081c0da5839d6b951fb73fc4132dfebfec"
+SKIP_MACOS_ZIP_SHA256="5ac3bba69216c54aa60838ea61d5797acb75688481cade1653aefadc202664f6"
 
 if [[ -z "${VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR:-}" ]]; then
   echo "VOUCHA_SWIFT_ANDROID_DOWNLOAD_DIR must be set to the persistent archive cache." >&2

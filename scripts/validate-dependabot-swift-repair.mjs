@@ -15,6 +15,7 @@ import {
   assertion,
   parseRawGitDiff,
   SHA1,
+  validateCorePullRequestPaths,
   validatePullRequestPaths,
   validatePublishedArtifactPaths,
 } from './swift-repair-common.mjs'
@@ -26,14 +27,25 @@ import {
 export const validatePublishedPaths = validatePublishedArtifactPaths
 export { validateProvenance, validateSwiftAndroidRepairProvenance }
 
-export function validateSwiftAndroidRepairRawDiff(rawDiff) {
-  const entries = parseRawGitDiff(rawDiff)
-  const changedPaths = entries.map(entry => entry.path)
-  validatePullRequestPaths(changedPaths)
+export function validateSwiftAndroidRepairRawDiff(
+  rawDiff,
+  validatePaths = validatePullRequestPaths,
+) {
+  const changedPaths = parseRawGitDiff(rawDiff).map(entry => entry.path)
+  validatePaths(changedPaths)
   return changedPaths
 }
 
-export function validateSwiftAndroidRepairPullRequest(
+export function validateSwiftCoreRepairPullRequest(...context) {
+  return validateRepairPullRequest(validateCorePullRequestPaths, ...context)
+}
+
+export function validateSwiftAndroidRepairPullRequest(...context) {
+  return validateRepairPullRequest(validatePullRequestPaths, ...context)
+}
+
+function validateRepairPullRequest(
+  validatePaths,
   pullRequest,
   rawDiff,
   defaultBranch,
@@ -76,7 +88,7 @@ export function validateSwiftAndroidRepairPullRequest(
     live.head?.repo?.full_name === repository,
     'pull request head repository did not match trusted context',
   )
-  const changedPaths = validateSwiftAndroidRepairRawDiff(rawDiff)
+  const changedPaths = validateSwiftAndroidRepairRawDiff(rawDiff, validatePaths)
   assertion(
     live.changed_files === changedPaths.length,
     'pull request changed_files did not match raw diff',
@@ -92,6 +104,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     validateProvenance,
     validateSwiftAndroidRepairProvenance,
     validateSwiftAndroidRepairPullRequest,
+    validateSwiftCoreRepairPullRequest,
   }).catch(error => {
     process.stderr.write(`::error::${error.message}\n`)
     process.exitCode = 1

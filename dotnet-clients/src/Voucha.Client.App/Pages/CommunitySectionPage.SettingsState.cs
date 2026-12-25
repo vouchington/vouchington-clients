@@ -52,10 +52,10 @@ public abstract partial class CommunitySectionPage
         CommunityDetailSurfaceSection.PinnedPosts => viewModel.PinnedPosts,
         CommunityDetailSurfaceSection.Applications => viewModel.Applications,
         CommunityDetailSurfaceSection.Invites => viewModel.Invites,
-        CommunityDetailSurfaceSection.Settings => viewModel.Moderation,
-        CommunityDetailSurfaceSection.Moderation or CommunityDetailSurfaceSection.Bans or CommunityDetailSurfaceSection.Restrictions or
+        CommunityDetailSurfaceSection.Modlog => viewModel.Moderation.ToArray(), // A new list redraws reinstate state.
+        CommunityDetailSurfaceSection.Settings or CommunityDetailSurfaceSection.Moderation or CommunityDetailSurfaceSection.Bans or CommunityDetailSurfaceSection.Restrictions or
             CommunityDetailSurfaceSection.ModeratorVacation or CommunityDetailSurfaceSection.AiAgents or CommunityDetailSurfaceSection.AgentPrompts or
-            CommunityDetailSurfaceSection.Modlog or CommunityDetailSurfaceSection.Modmail or CommunityDetailSurfaceSection.ModerationAnalytics => viewModel.Moderation,
+            CommunityDetailSurfaceSection.Modmail or CommunityDetailSurfaceSection.ModerationAnalytics => viewModel.Moderation,
         _ => [
           CountRow("members", UiMessageKey.NativeDotnetCsharpCommunitiesMembers, viewModel.Members.Count),
           CountRow("posts", UiMessageKey.NativeDotnetCsharpCommunitiesPosts, viewModel.Posts.Count),

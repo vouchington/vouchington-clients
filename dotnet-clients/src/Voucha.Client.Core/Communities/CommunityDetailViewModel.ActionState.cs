@@ -75,8 +75,12 @@ public sealed partial class CommunityDetailViewModel
   private static bool UserHasRole(User identity, string role) =>
       identity.Roles?.Contains(role, StringComparer.Ordinal) == true;
 
+  // Advanced by every mutation that takes the loading state.
+  private int mutationRevision;
+
   private void BeginMutation()
   {
+    mutationRevision++;
     State = LoadState.Loading;
     ErrorMessage = null;
   }

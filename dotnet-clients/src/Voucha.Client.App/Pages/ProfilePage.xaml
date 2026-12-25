@@ -264,6 +264,7 @@
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>
                                     <Label Text="{Binding Subtitle}" Style="{StaticResource Metadata}" />
+                                    <controls:ExperienceSeriesLinksView Rows="{Binding SeriesLatest}" />
                                     <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
                                 </VerticalStackLayout>
                             </Border>

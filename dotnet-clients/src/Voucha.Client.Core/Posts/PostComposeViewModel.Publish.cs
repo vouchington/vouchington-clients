@@ -10,7 +10,9 @@ public sealed partial class PostComposeViewModel
 {
   public async Task<bool> PublishAsync(CancellationToken cancellationToken = default)
   {
-    if (IsPublishing) return false;
+    // A published follow-up is final: another tap or a cleared form must not post it again.
+    if (IsPublishing || followUpPublished) return false;
+    if (IsFollowUp && !IsFollowUpReady) return false;
 
     var validation = Validation;
     if (!validation.CanPublish)
@@ -50,6 +52,7 @@ public sealed partial class PostComposeViewModel
           }).ConfigureAwait(true);
       if (response is null) return false;
       contributionIdentity.Complete("post", canonicalIntent);
+      followUpPublished = IsFollowUp;
       LastResponse = response;
       OnPropertyChanged(nameof(LastResponse));
       OnPropertyChanged(nameof(HasPublished));
@@ -117,12 +120,16 @@ public sealed partial class PostComposeViewModel
             x.ImageId,
             x.OrderIndex,
             TrimmedText.NonEmpty(x.Caption))).ToArray(),
-        ExperienceTemplateKey: PostType == PostComposeTypes.Experience ? TrimmedText.NonEmpty(ExperienceTemplateKey) : null,
+        ExperienceTemplateKey: PostType == PostComposeTypes.Experience
+            ? followUp?.TemplateKey ?? TrimmedText.NonEmpty(ExperienceTemplateKey)
+            : null,
         StructuredData: PostType == PostComposeTypes.Experience ? structuredData : null,
         DeclaredLanguage: TrimmedText.NonEmpty(DeclaredLanguage),
         HpWebsite: TrimmedText.NonEmpty(HpWebsite),
         HpPhone: TrimmedText.NonEmpty(HpPhone),
-        Categories: EffectiveDiscussionCategories());
+        Categories: EffectiveDiscussionCategories(),
+        FollowUpToPostId: followUp?.PostId,
+        SubjectIndividualId: followUp?.SubjectIndividualId);
   }
 
   private async Task CreateRelationsAsync(string postId, CancellationToken cancellationToken)

@@ -96,6 +96,7 @@ struct NativePostTypeSpecificFields: View {
                     .tag(Optional.some(ExperienceTemplateKey.bankAccount))
             }
             .pickerStyle(.segmented)
+            .disabled(viewModel.followUp != nil)
 
             TextEditor(text: Binding(
                 get: { viewModel.experienceStructuredDataJSON },

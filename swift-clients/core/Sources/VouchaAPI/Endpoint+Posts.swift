@@ -85,6 +85,8 @@ struct CreatePostBody: Encodable {
     let declaredLanguage: String?
     let cfTurnstileResponse: String?
     let recaptchaToken: String?
+    let followUpToPostId: String?
+    let subjectIndividualId: String?
 }
 
 extension Endpoint {
@@ -109,6 +111,7 @@ extension Endpoint {
         declaredLanguage: String? = nil,
         turnstileToken: String? = nil,
         recaptchaToken: String? = nil,
+        followUp: ExperienceFollowUp? = nil,
         idempotencyKey: String
     ) -> Endpoint {
         Endpoint(
@@ -134,7 +137,9 @@ extension Endpoint {
                 structuredData: structuredData,
                 declaredLanguage: declaredLanguage,
                 cfTurnstileResponse: turnstileToken,
-                recaptchaToken: recaptchaToken
+                recaptchaToken: recaptchaToken,
+                followUpToPostId: followUp?.postId,
+                subjectIndividualId: followUp?.subjectIndividualId
             )
         )
     }
@@ -161,6 +166,7 @@ public extension Endpoint {
         declaredLanguage: String? = nil,
         turnstileToken: String? = nil,
         recaptchaToken: String? = nil,
+        followUp: ExperienceFollowUp? = nil,
         idempotencyKey: String
     ) -> Endpoint {
         createPostEndpoint(
@@ -184,6 +190,7 @@ public extension Endpoint {
             declaredLanguage: declaredLanguage,
             turnstileToken: turnstileToken,
             recaptchaToken: recaptchaToken,
+            followUp: followUp,
             idempotencyKey: idempotencyKey
         )
     }

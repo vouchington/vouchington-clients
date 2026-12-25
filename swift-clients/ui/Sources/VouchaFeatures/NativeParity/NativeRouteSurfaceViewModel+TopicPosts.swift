@@ -4,26 +4,29 @@ import VouchaAPI
 extension NativeRouteSurfaceViewModel {
     /// Only existing topic post-collection subroutes use the post list. The topic root remains detail.
     var topicPostCollection: String? {
+        topicSubroute.flatMap { ["posts", "discussions", "reviews"].contains($0) ? $0 : nil }
+    }
+
+    /// The topic whose Experiences section this route is. That section has its own surface.
+    var topicExperiencesTopic: String? {
+        topicSubroute == "experiences" ? routeEntityId : nil
+    }
+
+    private var topicSubroute: String? {
         guard destination == .topicDetail || destination == .sourceDetail,
               let path = routeMatch?.path,
-              path.split(separator: "/").count == 3,
-              let collection = path.split(separator: "/").last.map(String.init),
-              ["posts", "discussions", "reviews", "experiences"].contains(collection)
+              path.split(separator: "/").count == 3
         else { return nil }
-        return collection
+        return path.split(separator: "/").last.map(String.init)
     }
 
     var topicPostSort: String {
-        guard let collection = topicPostCollection else { return "hot" }
-        return collection == "experiences" || !isSignedIn ? "new" : "following_new"
+        guard topicPostCollection != nil else { return "hot" }
+        return isSignedIn ? "following_new" : "new"
     }
 
     var topicPostType: String? {
-        switch topicPostCollection {
-        case "reviews": "review"
-        case "experiences": "experience"
-        default: nil
-        }
+        topicPostCollection == "reviews" ? "review" : nil
     }
 
     func topicPostFilter(client: APIClient) async throws -> NativePostTopicFilter? {
@@ -33,10 +36,6 @@ extension NativeRouteSurfaceViewModel {
             topicDetailId = response.topic.id
         }
         guard let topicDetailId else { return nil }
-        return switch collection {
-        case "reviews": .reviewTopic(topicDetailId)
-        case "experiences": .experienceTopic(topicDetailId)
-        default: .topics(topicDetailId)
-        }
+        return collection == "reviews" ? .reviewTopic(topicDetailId) : .topics(topicDetailId)
     }
 }

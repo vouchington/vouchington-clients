@@ -12,6 +12,8 @@ struct CommunityWorkspaceSurface: View {
     var isSignedIn = true
     var showSignIn: () -> Void = {}
     var onNavigate: (String) -> Void = { _ in }
+    @AccessibilityFocusState
+    private var focusedModlogRow: String?
 
     var body: some View {
         ScrollView {
@@ -170,6 +172,13 @@ private extension CommunityWorkspaceSurface {
             CommunityModmailThreadCard(entry: entry, onNavigate: onNavigate)
         } else if viewModel.selectedTab == .invites {
             CommunityInviteRowView(row: row, onNavigate: onNavigate)
+        } else if viewModel.selectedTab == .modlog, let details = viewModel.modlogDetails(rowId: row.id) {
+            CommunityModlogRowView(
+                viewModel: viewModel, row: row, details: details, onNavigate: onNavigate,
+                keepFocus: { focusedModlogRow = row.id }
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityFocused($focusedModlogRow, equals: row.id)
         } else {
             NativeSurfaceRow(row: row, isStaffViewer: viewModel.isAdministrator || viewModel.isSiteModerator)
         }

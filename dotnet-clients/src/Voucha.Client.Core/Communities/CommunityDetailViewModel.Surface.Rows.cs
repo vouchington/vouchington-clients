@@ -10,10 +10,12 @@ public sealed partial class CommunityDetailViewModel
   private async Task<bool> TryLoadAdministrativeSurfaceAsync(
       CancellationToken cancellationToken)
   {
+    var isCurrent = CaptureSectionContext();
     switch (SelectedSection)
     {
       case CommunityDetailSurfaceSection.Bans:
         await LoadBansAsync(cancellationToken).ConfigureAwait(true);
+        if (!isCurrent()) return true;
         Moderation = BanRows.Select(BanSummary).ToArray();
         return true;
       case CommunityDetailSurfaceSection.Restrictions:
@@ -24,6 +26,7 @@ public sealed partial class CommunityDetailViewModel
         return true;
       case CommunityDetailSurfaceSection.ModeratorVacation:
         await LoadModeratorVacationAsync(cancellationToken).ConfigureAwait(true);
+        if (!isCurrent()) return true;
         Moderation = ModeratorVacation is null
             ? []
             : [Summary(
@@ -36,6 +39,7 @@ public sealed partial class CommunityDetailViewModel
         return true;
       case CommunityDetailSurfaceSection.AiAgents:
         await LoadAiAgentsAsync(cancellationToken).ConfigureAwait(true);
+        if (!isCurrent()) return true;
         Moderation = AiAgents
             .Select(agent => Summary(
                 agent.AgentId,

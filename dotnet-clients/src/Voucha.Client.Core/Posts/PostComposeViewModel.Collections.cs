@@ -58,6 +58,7 @@ public sealed partial class PostComposeViewModel
     SetDiscussionCategories([]);
     SetRelatedUrls([]);
     SetImages([]);
+    ApplyFollowUp();
   }
 
   private int ImageDraftGeneration => System.Threading.Volatile.Read(ref imageDraftGeneration);
