@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it } from 'node:test'
 
-// vouchington-machines registers the `vouchington-tooling` MCP server, plugins, and marketplaces
-// per machine and pre-approves its tools. No tracked repository file does.
+// jongleberry/machines registers plugins, marketplaces, and MCP servers per machine, including the
+// `agent-blackboard` plugin from `ratchet-stack`. No tracked repository file does.
 const root = resolve(import.meta.dirname, '..')
 const removedConfigs = [
   '.mcp.json',
@@ -40,14 +40,32 @@ describe('machine-owned agent host configuration', () => {
   })
 
   it('keeps no agent-blackboard registration, credential, or tool grant in harness files', () => {
+    // Naming the plugin is documentation; any other mention would be host wiring.
+    const pluginMention = /`agent-blackboard`\s+plugin|agent-blackboard@ratchet-stack/gu
     for (const path of harnessFiles) {
       const text = read(path)
+      const remainder = path.endsWith('.json') ? text : text.replace(pluginMention, '')
       // AGENTS.md keeps the fail-closed client-credential rule; host config must not wire it.
-      const retired =
+      const wiring =
         path === 'AGENTS.md' ? /agent-blackboard/u : /agent-blackboard|AGENT_BLACKBOARD/u
-      assert.doesNotMatch(text, retired, `${path} names it`)
-      assert.doesNotMatch(text, /enabledMcpjsonServers|extraKnownMarketplaces|enabledPlugins/u)
+      assert.doesNotMatch(remainder, wiring, `${path} names it`)
+      assert.doesNotMatch(
+        text,
+        /mcp__|mcpServers|mcp_servers|enabledMcpjsonServers|extraKnownMarketplaces|enabledPlugins/u,
+        `${path} wires a server or plugin`,
+      )
     }
+  })
+
+  it('names no retired MCP server, plugin, marketplace, or provisioning repository', () => {
+    const retired =
+      /vouchington-(?:machines|workflow)|`vouchington-tooling`|jonathanong|skills:test-authoring/u
+    for (const path of [
+      ...harnessFiles,
+      '.agents/skills/swift-test-authoring/SKILL.md',
+      '.agents/skills/dotnet-test-authoring/SKILL.md',
+    ])
+      assert.doesNotMatch(read(path), retired, path)
   })
 
   it('keeps Cursor approvals limited to native-client shell tools', () => {
@@ -65,12 +83,16 @@ describe('machine-owned agent host configuration', () => {
     )
   })
 
-  it('requires fail-closed, explicit journaling through the machine-registered server', () => {
-    const instructions = read('AGENTS.md')
-    assert.match(instructions, /machine-registered `vouchington-tooling` MCP server/u)
-    assert.match(instructions, /`vouchington-workflow:blackboard`/u)
-    assert.match(instructions, /Session ids.*must\s+be\s+explicit/isu)
-    assert.match(instructions, /fail closed/iu)
+  it('requires fail-closed, explicit journaling through the machine-enabled plugin', () => {
+    const instructions = read('AGENTS.md').replace(/\s+/gu, ' ')
+    for (const rule of [
+      /`agent-blackboard` plugin and the `agent-journaling` skills from the `ratchet-stack` marketplace/u,
+      /No repository file registers an MCP server, plugin, marketplace, or MCP tool approval\./u,
+      /Session ids, agent\/version identities, and parent-session ids must be explicit; never infer or generate them from host state\./u,
+      /Use only the client credential supplied by `AGENT_BLACKBOARD_TOKEN` with `AGENT_BLACKBOARD_URL`;/u,
+      /fail closed when either credential is missing, malformed, or unavailable, and never substitute an admin credential\./u,
+    ])
+      assert.match(instructions, rule)
   })
 
   it('points machine defaults and provisioning at the ownership contract', () => {
@@ -80,19 +102,19 @@ describe('machine-owned agent host configuration', () => {
       '.cursor/README.md',
       '.grok/README.md',
     ])
-      assert.match(read(path), /vouchington-machines\/blob\/main\/docs\/agent-config\.md/u)
+      assert.match(read(path), /jongleberry\/machines\/blob\/main\/docs\/agent-config\.md/u)
   })
 
   it('documents user-scope plugin provisioning and reads AGENTS.md without a CLAUDE fallback', () => {
     const claude = read('.claude/README.md')
-    assert.match(claude, /vouchington-workflow@vouchington/u)
-    assert.match(claude, /skills@jonathanong-skills/u)
+    for (const plugin of ['ratchet-code', 'agent-blackboard', 'agent-journaling'])
+      assert.match(claude, new RegExp(`${plugin}@ratchet-stack`, 'u'))
     assert.doesNotMatch(claude, /vouchington-testing/u)
-    assert.match(claude, /pr-shepherd@jonathanong/u)
+    assert.match(claude, /pr-shepherd@ratchet-stack/u)
     assert.match(claude, /canonical plugin is unavailable, stop/iu)
     assert.doesNotMatch(claude, /--scope project/u)
     const codex = read('.codex/README.md')
-    assert.match(codex, /skills@jonathanong-skills/u)
+    assert.match(codex, /ratchet-code@ratchet-stack/u)
     assert.doesNotMatch(codex, /vouchington-testing/u)
     assert.match(codex, /Do not add a CLAUDE\.md fallback/u)
   })
@@ -104,7 +126,7 @@ describe('machine-owned agent host configuration', () => {
     ]) {
       const skill = read(`.agents/skills/${name}/SKILL.md`)
       const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-      assert.match(skill, /skills:test-authoring/u)
+      assert.match(skill, /ratchet-code:test-authoring/u)
       assert.match(skill, new RegExp(escapeRegExp(canonical), 'u'))
       assert.doesNotMatch(skill, /node_modules\/vouchington-tooling\/skills|vouchington-testing/u)
       assert.match(skill, new RegExp(escapeRegExp(guidance), 'u'))
