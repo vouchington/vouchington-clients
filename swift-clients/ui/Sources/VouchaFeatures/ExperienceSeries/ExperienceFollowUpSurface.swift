@@ -22,7 +22,7 @@ struct ExperienceFollowUpSurface<Composer: View>: View {
             composer(followUp)
         case let .failed(error):
             ErrorStateView(error: error) {
-                await model.load()
+                model.retry()
             }
         case .loading:
             ProgressView()

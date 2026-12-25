@@ -92,6 +92,31 @@ public sealed class ExperienceSeriesViewModelTests
   }
 
   [Fact]
+  public async Task ReturningToTheListShowsASeriesFollowedSinceTheLastVisit()
+  {
+    var handler = new RecordingHandler([
+      new RecordedResponse("""{"results":[],"page_info":{"has_next_page":false,"end_cursor":null}}"""),
+      new RecordedResponse(Relationships),
+    ]);
+    var model = new ExperienceSeriesRelationshipsViewModel(Client(handler), new AccountStore("user-1"));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal("r1", Assert.Single(model.Rows).Id);
+    Assert.Equal("/api/v1/my/experience-series?limit=25", handler.Requests[1].PathAndQuery);
+  }
+
+  [Fact]
+  public void AReloadedSeriesEqualsItselfAndAChangedOneDoesNot()
+  {
+    var shown = new ExperienceSeriesNeighbors(Members(1), Members(2));
+
+    Assert.Equal(shown, new ExperienceSeriesNeighbors(Members(1), Members(2)));
+    Assert.NotEqual(shown, new ExperienceSeriesNeighbors(Members(1), Members(1)));
+  }
+
+  [Fact]
   public async Task RemovingKeepsTheOtherRelationshipAndAFailureKeepsTheRow()
   {
     var handler = new RecordingHandler([

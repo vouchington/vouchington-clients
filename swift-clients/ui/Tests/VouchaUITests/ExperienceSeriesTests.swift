@@ -84,6 +84,7 @@ final class ExperienceSeriesTests: NativeRouteSurfaceViewModelTestCase {
         "application_date":"2026-03-01"}
         """
         viewModel.turnstileToken = "turnstile-token"
+        viewModel.experienceTemplateKey = .bankAccount
 
         async let first: Void = viewModel.publish()
         async let second: Void = viewModel.publish()
@@ -95,6 +96,7 @@ final class ExperienceSeriesTests: NativeRouteSurfaceViewModelTestCase {
         let body = try XCTUnwrap(creates.first?.1)
         XCTAssertTrue(body.contains(#""follow_up_to_post_id":"post-1""#))
         XCTAssertTrue(body.contains(#""subject_individual_id":"individual-1""#))
+        XCTAssertTrue(body.contains(#""experience_template_key":"credit_card""#))
         XCTAssertEqual(viewModel.experienceTemplateKey, .creditCard)
     }
 }

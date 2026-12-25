@@ -120,7 +120,9 @@ public sealed partial class PostComposeViewModel
             x.ImageId,
             x.OrderIndex,
             TrimmedText.NonEmpty(x.Caption))).ToArray(),
-        ExperienceTemplateKey: PostType == PostComposeTypes.Experience ? TrimmedText.NonEmpty(ExperienceTemplateKey) : null,
+        ExperienceTemplateKey: PostType == PostComposeTypes.Experience
+            ? followUp?.TemplateKey ?? TrimmedText.NonEmpty(ExperienceTemplateKey)
+            : null,
         StructuredData: PostType == PostComposeTypes.Experience ? structuredData : null,
         DeclaredLanguage: TrimmedText.NonEmpty(DeclaredLanguage),
         HpWebsite: TrimmedText.NonEmpty(HpWebsite),

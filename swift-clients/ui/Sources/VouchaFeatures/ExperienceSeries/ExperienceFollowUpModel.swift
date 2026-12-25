@@ -21,6 +21,12 @@ final class ExperienceFollowUpModel {
         self.anchorId = anchorId
     }
 
+    /// Only returns to loading. The spinner's task is the one request, so no older one can end later
+    /// and replace a composer the member is typing in.
+    func retry() {
+        state = .loading
+    }
+
     func load() async {
         state = .loading
         do {

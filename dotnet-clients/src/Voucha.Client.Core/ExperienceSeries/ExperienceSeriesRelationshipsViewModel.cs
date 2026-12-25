@@ -53,10 +53,12 @@ public sealed class ExperienceSeriesRelationshipsViewModel : ObservableObject, I
   public string MoreLabel => localization.Localize(
       pages.LastError is null ? UiMessageKey.NativeSwiftCommonLoadMore : UiMessageKey.NativeCommonRetry);
 
-  public async Task LoadAsync(CancellationToken cancellationToken = default)
+  /// <summary>Reads the first page again, so a series followed since the last visit is listed.</summary>
+  public Task LoadAsync(CancellationToken cancellationToken = default)
   {
     ResetForAccount();
-    if (!pages.HasLoadedPage) await LoadMoreAsync(cancellationToken).ConfigureAwait(true);
+    pages.Reset();
+    return LoadMoreAsync(cancellationToken);
   }
 
   public async Task LoadMoreAsync(CancellationToken cancellationToken = default)

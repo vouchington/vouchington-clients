@@ -17,7 +17,14 @@ public sealed record ExperienceSeriesMember(
 
 public sealed record ExperienceSeriesNeighbors(
     [property: JsonPropertyName("previous")] IReadOnlyList<ExperienceSeriesMember> Previous,
-    [property: JsonPropertyName("next")] IReadOnlyList<ExperienceSeriesMember> Next);
+    [property: JsonPropertyName("next")] IReadOnlyList<ExperienceSeriesMember> Next)
+{
+  // By content: a reload of the same post, such as after a vote, must not rebuild the series controls.
+  public bool Equals(ExperienceSeriesNeighbors? other) =>
+      other is not null && Previous.SequenceEqual(other.Previous) && Next.SequenceEqual(other.Next);
+
+  public override int GetHashCode() => HashCode.Combine(Previous.Count, Next.Count);
+}
 
 /// <summary>Sent only to the author or an administrator. A follow-up must keep it.</summary>
 public sealed record ExperienceSubject(

@@ -69,8 +69,9 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         try await button.inspect().vStack().callTask()
 
         try button.inspect().find(button: text(.nativeSwiftDesignSystemFollow)).tap()
+        // The label changes before the request settles, and a tap while it is pending does nothing.
         await waitUntil {
-            (try? button.inspect().find(button: text(.nativeSwiftDesignSystemFollowing))) != nil
+            (try? button.inspect().find(button: text(.nativeSwiftDesignSystemFollowing)).isDisabled()) == false
         }
         XCTAssertNoThrow(try button.inspect().find(button: text(.nativeSwiftDesignSystemFollowing)))
 
@@ -131,6 +132,13 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         try await refused.inspect().find(ViewType.ProgressView.self).callTask()
         XCTAssertNoThrow(try refused.inspect().find(button: text(.nativeCommonRetry)))
         XCTAssertThrowsError(try refused.inspect().find(text: "composer"))
+
+        // Retry leaves the request to the spinner it shows, so a second load cannot replace a composer.
+        let requests = CannedFeedURLProtocol.capturedPathCount("/api/v1/posts/post-1")
+        try refused.inspect().find(button: text(.nativeCommonRetry)).tap()
+        await waitUntil { (try? refused.inspect().find(ViewType.ProgressView.self)) != nil }
+        try await refused.inspect().find(ViewType.ProgressView.self).callTask()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/posts/post-1"), requests + 1)
     }
 
     func testAnonymousFollowUpComposerSaysSo() throws {

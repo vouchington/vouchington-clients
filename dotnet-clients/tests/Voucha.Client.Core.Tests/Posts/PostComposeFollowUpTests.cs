@@ -15,6 +15,7 @@ public sealed class PostComposeFollowUpTests
     model.IsAnonymous = false;
     model.ResetDraft();
     Fill(model);
+    model.ExperienceTemplateKey = "bank_account";
 
     var first = model.PublishAsync(TestContext.Current.CancellationToken);
     var second = model.PublishAsync(TestContext.Current.CancellationToken);

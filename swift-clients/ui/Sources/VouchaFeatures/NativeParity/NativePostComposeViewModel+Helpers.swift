@@ -89,7 +89,7 @@ extension NativePostComposeViewModel {
                 isAnonymous: followUp?.isAnonymous ?? false,
                 categories: postCategoryInputs,
                 images: imageInputs.isEmpty ? nil : imageInputs,
-                experienceTemplateKey: experienceTemplateKey,
+                experienceTemplateKey: followUp?.templateKey ?? experienceTemplateKey,
                 structuredData: parseStructuredData(),
                 turnstileToken: turnstileToken,
                 followUp: followUp,

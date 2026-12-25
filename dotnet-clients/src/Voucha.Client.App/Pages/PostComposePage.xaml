@@ -197,6 +197,7 @@
             <Entry
                 Placeholder="{DynamicResource native.dotnet.postCompose.dataPointVertical}"
                 Text="{Binding ExperienceTemplateKey}"
+                IsReadOnly="{Binding IsFollowUp}"
                 IsVisible="{Binding IsExperienceType}" />
 
             <Editor
