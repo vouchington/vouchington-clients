@@ -21,6 +21,24 @@ const changedPaths = execFileSync('git', ['diff', '--name-only', '-z', `${baseSh
   .split('\0')
   .filter(Boolean)
 
+function validatePullRequest(mode) {
+  execFileSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL('./validate-dependabot-swift-repair.mjs', import.meta.url)),
+      mode,
+      process.env.LIVE_PR_PATH,
+      process.env.EXACT_DIFF_PATH,
+      process.env.DEFAULT_BRANCH,
+      process.env.GITHUB_REPOSITORY,
+      process.env.HEAD_REF,
+      baseSha,
+      headSha,
+    ],
+    { stdio: 'inherit' },
+  )
+}
+
 let repairKind = 'none'
 if (
   changedPaths.some(path => path.startsWith('swift-clients/apps/android/')) &&
@@ -35,23 +53,16 @@ if (
       dependency => dependency?.dependencyName === 'github.com/skiptools/skip',
     )
   ) {
-    execFileSync(
-      process.execPath,
-      [
-        fileURLToPath(new URL('./validate-dependabot-swift-repair.mjs', import.meta.url)),
-        'pull-request',
-        process.env.LIVE_PR_PATH,
-        process.env.EXACT_DIFF_PATH,
-        process.env.DEFAULT_BRANCH,
-        process.env.GITHUB_REPOSITORY,
-        process.env.HEAD_REF,
-        baseSha,
-        headSha,
-      ],
-      { stdio: 'inherit' },
-    )
+    validatePullRequest('pull-request')
     repairKind = 'swift-android'
   }
+} else if (
+  changedPaths.some(path => path.startsWith('swift-clients/core/')) &&
+  required.PACKAGE_ECOSYSTEM === 'swift' &&
+  required.DIRECTORY === '/swift-clients/core'
+) {
+  validatePullRequest('core-pull-request')
+  repairKind = 'swift-core'
 }
 
 await appendFile(outputPath, `repair-kind=${repairKind}\n`)

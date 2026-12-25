@@ -198,11 +198,12 @@ jobs:
           overwrite: true
           path: ${{ runner.temp }}/dependabot-swift-android-repair
           retention-days: 7
-  publish-swift-android:
+  publish-swift-repair:
     needs: prepare
     if: >-
       needs.prepare.outputs.eligible == 'true' &&
-      needs.prepare.outputs.repair-kind == 'swift-android' &&
+      (needs.prepare.outputs.repair-kind == 'swift-android' ||
+      needs.prepare.outputs.repair-kind == 'swift-core') &&
       github.actor == 'dependabot[bot]' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
@@ -210,12 +211,10 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: read
-      # The push uses CI_PUSH_TOKEN (a Dependabot secret), not
+      # The repair commit is created with CI_PUSH_TOKEN (a Dependabot secret), not
       # GITHUB_TOKEN, so the repaired head triggers CI. GITHUB_TOKEN stays read-only.
       contents: read
       pull-requests: read
-    outputs:
-      head-sha: ${{ steps.commit.outputs.head-sha }}
     steps:
       - name: Check out exact trusted base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -234,23 +233,14 @@ jobs:
         with:
           version: latest-12
       - name: Install trusted repair dependencies
-        # The repair commit is built with git plumbing and validated by the
-        # provenance, pull-request, and published-paths steps below. The
-        # pre-push hook (lint via mise) cannot run on this runner, so skip
-        # Husky's hook setup; the repaired PR still gets the full Validate run.
+        # The repair tree is built with git plumbing and validated by the steps
+        # below; nothing is pushed with git. Hooks (lint via mise) cannot run on
+        # this runner, so skip Husky's hook setup; the repaired PR still gets the
+        # full Validate run.
         env:
           HUSKY: '0'
         run: pnpm install --frozen-lockfile
-      - name: Download same-run Swift Android artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.0
-        with:
-          github-token: ${{ github.token }}
-          name: dependabot-swift-android-repair-${{ github.event.pull_request.number }}
-          path: repair-artifact
-          repository: ${{ github.repository }}
-          run-id: ${{ github.run_id }}
-      - name: Verify artifact and construct exact repair commit
-        id: commit
+      - name: Bind the live PR to its exact commit diff
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           EXPECTED_BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
@@ -258,7 +248,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Validate the repair artifact and construct the reviewed change before the credentialed push.
+          REPAIR_KIND: ${{ needs.prepare.outputs.repair-kind }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/live-pr.json"
+          token_b64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic $token_b64" \
+            git fetch --no-tags origin "$EXPECTED_HEAD_SHA"
+          git diff --raw --full-index -z --find-renames "$EXPECTED_BASE_SHA...$EXPECTED_HEAD_SHA" > "$RUNNER_TEMP/exact-dependabot-diff"
+          mode=pull-request
+          [[ "$REPAIR_KIND" != swift-core ]] || mode=core-pull-request
+          node scripts/validate-dependabot-swift-repair.mjs "$mode" \
+            "$RUNNER_TEMP/live-pr.json" "$RUNNER_TEMP/exact-dependabot-diff" \
+            "$DEFAULT_BRANCH" "$GITHUB_REPOSITORY" "$HEAD_REF" "$EXPECTED_BASE_SHA" "$EXPECTED_HEAD_SHA"
+          GIT_INDEX_FILE="$RUNNER_TEMP/dependabot-swift-publish.index" git read-tree "$EXPECTED_HEAD_SHA"
+      - name: Download same-run Swift Android artifact
+        if: needs.prepare.outputs.repair-kind == 'swift-android'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.0
+        with:
+          github-token: ${{ github.token }}
+          name: dependabot-swift-android-repair-${{ github.event.pull_request.number }}
+          path: repair-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Verify artifact and stage the Android repair
+        if: needs.prepare.outputs.repair-kind == 'swift-android'
+        env:
+          EXPECTED_BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
+          EXPECTED_HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
           materializer=swift-clients/apps/android/tooling/materialize-skip-sdk.sh
@@ -271,14 +290,6 @@ jobs:
             "$GITHUB_REPOSITORY" "$PR_NUMBER" "$GITHUB_RUN_ID" "$EXPECTED_BASE_SHA" "$EXPECTED_HEAD_SHA"
           [[ "$(shasum -a 256 "repair-artifact/$materializer" | cut -d ' ' -f 1)" == \
             "$(jq -r .materializerSha256 "$provenance")" ]]
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/live-pr.json"
-          token_b64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic $token_b64" \
-            git fetch --no-tags origin "$EXPECTED_HEAD_SHA"
-          git diff --raw --full-index -z --find-renames "$EXPECTED_BASE_SHA...$EXPECTED_HEAD_SHA" > "$RUNNER_TEMP/exact-dependabot-diff"
-          node scripts/validate-dependabot-swift-repair.mjs pull-request \
-            "$RUNNER_TEMP/live-pr.json" "$RUNNER_TEMP/exact-dependabot-diff" \
-            "$DEFAULT_BRANCH" "$GITHUB_REPOSITORY" "$HEAD_REF" "$EXPECTED_BASE_SHA" "$EXPECTED_HEAD_SHA"
           manifest_hash="$(git cat-file blob "$EXPECTED_HEAD_SHA:swift-clients/apps/android/Package.swift" | shasum -a 256 | cut -d ' ' -f 1)"
           resolved_hash="$(git cat-file blob "$EXPECTED_HEAD_SHA:swift-clients/apps/android/Package.resolved" | shasum -a 256 | cut -d ' ' -f 1)"
           [[ "$manifest_hash" == "$(jq -r .manifestSha256 "$provenance")" ]]
@@ -287,26 +298,32 @@ jobs:
           revision="$(jq -r .skipRevision "$provenance")"
           [[ "$revision" == "$(gh api "repos/skiptools/skip/commits/$version" --jq .sha)" ]]
           index="$RUNNER_TEMP/dependabot-swift-publish.index"
-          rm -f -- "$index"
-          GIT_INDEX_FILE="$index" git read-tree "$EXPECTED_HEAD_SHA"
           [[ "$(git ls-tree "$EXPECTED_HEAD_SHA" -- "$materializer" | awk '{print $1 " " $2}')" == '100755 blob' ]]
           blob="$(git hash-object -w -- "repair-artifact/$materializer")"
           GIT_INDEX_FILE="$index" git update-index --add --cacheinfo "100755,$blob,$materializer"
           GIT_INDEX_FILE="$index" node scripts/stage-skip-pins.mjs "$provenance"
-          tree="$(GIT_INDEX_FILE="$index" git write-tree)"
-          if [[ "$tree" == "$(git rev-parse "$EXPECTED_HEAD_SHA^{tree}")" ]]; then
-            printf 'mode=noop\nhead-sha=%s\n' "$EXPECTED_HEAD_SHA" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          commit="$(printf '%s\n' 'chore(deps): synchronize Skip Android materializer' | \
-            GIT_AUTHOR_NAME='dependabot[bot]' GIT_AUTHOR_EMAIL='49699333+dependabot[bot]@users.noreply.github.com' \
-            GIT_COMMITTER_NAME='dependabot[bot]' GIT_COMMITTER_EMAIL='49699333+dependabot[bot]@users.noreply.github.com' \
-            git commit-tree "$tree" -p "$EXPECTED_HEAD_SHA")"
-          git diff-tree --no-commit-id --name-only -r -z "$EXPECTED_HEAD_SHA" "$commit" > "$RUNNER_TEMP/published-swift-paths"
-          node scripts/validate-dependabot-swift-repair.mjs published-paths "$RUNNER_TEMP/published-swift-paths"
-          printf 'mode=repair\nhead-sha=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+      - name: Stage the core pin synchronization
+        if: needs.prepare.outputs.repair-kind == 'swift-core'
+        env:
+          EXPECTED_BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
+          EXPECTED_HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          GIT_INDEX_FILE="$RUNNER_TEMP/dependabot-swift-publish.index" \
+            node scripts/repair-dependabot-swift-core.mjs "$EXPECTED_BASE_SHA" "$EXPECTED_HEAD_SHA"
+      - name: Write the repair tree
+        id: repair
+        env:
+          EXPECTED_HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+        run: |
+          set -euo pipefail
+          tree="$(GIT_INDEX_FILE="$RUNNER_TEMP/dependabot-swift-publish.index" git write-tree)"
+          mode=repair
+          [[ "$tree" != "$(git rev-parse "$EXPECTED_HEAD_SHA^{tree}")" ]] || mode=noop
+          printf 'mode=%s\ntree=%s\n' "$mode" "$tree" >> "$GITHUB_OUTPUT"
       - name: Final live revalidation
-        if: steps.commit.outputs.mode == 'repair'
+        if: steps.repair.outputs.mode == 'repair'
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           EXPECTED_BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
@@ -314,22 +331,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPAIR_KIND: ${{ needs.prepare.outputs.repair-kind }}
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/final-pr.json"
-          node scripts/validate-dependabot-swift-repair.mjs pull-request \
+          mode=pull-request
+          [[ "$REPAIR_KIND" != swift-core ]] || mode=core-pull-request
+          node scripts/validate-dependabot-swift-repair.mjs "$mode" \
             "$RUNNER_TEMP/final-pr.json" "$RUNNER_TEMP/exact-dependabot-diff" \
             "$DEFAULT_BRANCH" "$GITHUB_REPOSITORY" "$HEAD_REF" "$EXPECTED_BASE_SHA" "$EXPECTED_HEAD_SHA"
-      - name: Push with a single-command write credential
-        if: steps.commit.outputs.mode == 'repair'
+      - name: Create the signed repair commit with the write credential
+        if: steps.repair.outputs.mode == 'repair'
         env:
           EXPECTED_HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          GH_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          REPAIRED_HEAD_SHA: ${{ steps.commit.outputs.head-sha }}
-          WRITE_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}
+          REPAIR_KIND: ${{ needs.prepare.outputs.repair-kind }}
+          REPAIR_TREE: ${{ steps.repair.outputs.tree }}
         run: |
           set -euo pipefail
-          write_token_b64="$(printf 'x-access-token:%s' "$WRITE_TOKEN" | base64 | tr -d '\n')"
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic $write_token_b64" \
-            git push --force-with-lease="refs/heads/$HEAD_REF:$EXPECTED_HEAD_SHA" \
-              origin "$REPAIRED_HEAD_SHA:refs/heads/$HEAD_REF"
+          node scripts/swift-repair-signed-commit.mjs \
+            "$REPAIR_KIND" "$EXPECTED_HEAD_SHA" "$REPAIR_TREE" "$GITHUB_REPOSITORY" "$HEAD_REF"
