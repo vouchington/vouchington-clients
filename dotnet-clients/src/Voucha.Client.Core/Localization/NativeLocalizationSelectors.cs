@@ -16,6 +16,8 @@ public static class NativeLocalizationSelectors
       "moderation.modlog.*",
       "moderation.notices.*",
       "moderation.penaltyReviews.*",
+      "moderation.reinstate.*",
+      "moderation.rejectPost.*",
       "moderation.restrictions.*",
       "nav.*",
       "notifications.kind.*",

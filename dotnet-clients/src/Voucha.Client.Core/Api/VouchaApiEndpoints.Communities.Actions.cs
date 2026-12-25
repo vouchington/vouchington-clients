@@ -185,9 +185,7 @@ public static partial class VouchaApiEndpoints
 
   public static ApiRequest RecordCommunityAutomodFeedback(string idOrSlug, string sourceKey, CommunityAutomodFeedbackRequest body) =>
       new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/automod/recent-actions/feedback")
-      {
-        Body = body with { SourceKey = sourceKey },
-      };
+      { Body = (body ?? throw new ArgumentNullException(nameof(body))) with { SourceKey = sourceKey } };
 
   public static ApiRequest SimulateCommunityAutomod(string idOrSlug, CommunityAutomodSimulationRequest body) =>
       new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/automod/simulate") { Body = body };
