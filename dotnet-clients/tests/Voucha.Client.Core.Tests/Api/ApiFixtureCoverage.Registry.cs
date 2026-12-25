@@ -465,6 +465,7 @@ internal static partial class ApiFixtureCoverage
           "network_effects.signup_visit_ratio",
         ],
         ["native.communities.modlog.posts"] = UnreadModlogActionPaths(),
+        ["native.topics.experiences.list"] = UnreadExperiencePostPaths(),
         ["native.posts.author-community-review.pending-approval"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.automod-held"] = UnreadPostRowPaths,
         ["native.users.profile.default"] = ProfileListsVisiblePaths,

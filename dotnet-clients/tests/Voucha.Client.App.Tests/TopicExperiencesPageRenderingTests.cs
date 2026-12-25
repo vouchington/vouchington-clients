@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Topics;
 using Xunit;
@@ -43,6 +44,10 @@ public sealed class TopicExperiencesPageRenderingTests
   public async Task PageShowsOnlyTheEmptyStateWithoutReports()
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
+    const string HintKey = "extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2";
+    var hintText = UiLocalization.English.Resolve(
+        UiText.Localized(UiMessageKey.ExtractedPostsPostListTryAdjustingYourSearchOrFilters54f7b4c2));
+    Application.Current!.Resources[HintKey] = hintText;
     var page = await LoadAsync([],
         """{"experience_summary":{"outcome_counts":{},"free_form_count":0}}""",
         """{"results":[],"posts":{},"page_info":{"has_next_page":false}}""");
@@ -50,7 +55,7 @@ public sealed class TopicExperiencesPageRenderingTests
     Assert.True(Named<Label>(page, "topic-experiences-empty").IsVisible);
     var hint = Named<Label>(page, "topic-experiences-empty-hint");
     Assert.True(hint.IsVisible);
-    Assert.Equal("Try adjusting your search or filters", hint.Text);
+    Assert.Equal(hintText, hint.Text);
     Assert.False(Named<VerticalStackLayout>(page, "topic-experience-summary").IsVisible);
     Assert.False(Named<VerticalStackLayout>(page, "topic-experience-timeline").IsVisible);
   }

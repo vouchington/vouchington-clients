@@ -110,7 +110,8 @@ public sealed record CommunityAutomodFalsePositiveEstimate(
 
 public sealed record CommunityAutomodFeedbackResponse(
     [property: JsonPropertyName("applied_action")] bool AppliedAction,
-    [property: JsonPropertyName("feedback")] JsonElement? Feedback = null);
+    [property: JsonPropertyName("feedback")] JsonElement? Feedback = null,
+    [property: JsonPropertyName("returned_to_queue")] bool? ReturnedToQueue = null);
 
 public sealed record CommunityModerationAnalyticsScope(
     [property: JsonPropertyName("type")] string Type,
