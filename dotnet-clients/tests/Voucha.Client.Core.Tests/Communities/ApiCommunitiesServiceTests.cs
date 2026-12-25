@@ -120,6 +120,7 @@ public sealed class ApiCommunitiesServiceTests
     Assert.NotEmpty(recentActions.AutomodActions);
     Assert.True(feedback.AppliedAction);
     Assert.False(feedback.ReturnedToQueue);
+    Assert.NotNull(feedback.Feedback);
     Assert.Equal(AdminReviewQueueClearanceStatus.InReview, moderationResults.PlatformModeration.Status);
     Assert.Equal("warning-1", warning.Warning.Id);
     Assert.NotNull(postTypeSettings.Community);
