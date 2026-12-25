@@ -65,12 +65,10 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
             ApiFixtureLoader.data("native.content-limits.default"), 200
         )
         CannedFeedURLProtocol.handlers[posts] = (page([("e1", false), ("e2", false)]), 200)
-        let viewModel = try composer()
-        await viewModel.loadImageLimit()
-        let model = viewModel.reviewExperiences
+        let model = try picker()
+        await model.loadMore()
         XCTAssertEqual(model.linkLimit, 20)
         model.linkLimit = 1
-        await model.loadMore()
 
         try model.setSelected(XCTUnwrap(model.choices.first), true)
         model.setSelected(model.choices[1], true)

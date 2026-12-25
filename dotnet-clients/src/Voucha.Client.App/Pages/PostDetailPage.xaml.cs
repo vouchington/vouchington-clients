@@ -53,16 +53,19 @@ public partial class PostDetailPage : ContentPage
 
   private (string? PostId, string? ViewerId, ExperienceSeriesNeighbors? Neighbors, bool? Follow, bool? FollowUp) seriesFor;
 
-  private IReadOnlyList<ReviewLinkedExperience>? linkedExperiencesShown;
+  private (IReadOnlyList<ReviewLinkedExperience>? Linked, string? Untitled) linkedExperiencesShown;
 
   private void ShowLinkedExperiences()
   {
-    var linked = binding.HasRoot ? binding.ReviewLinkedExperiences : null;
-    if (ReferenceEquals(linked, linkedExperiencesShown)) return;
-    linkedExperiencesShown = linked;
-    LinkedExperiencesHost.Content = linked is { Count: > 0 }
-        ? new ReviewLinkedExperiencesView(ReviewLinkedExperienceRow.From(
-            linked, serviceProvider.GetRequiredService<IUiLocalization>()))
+    var localization = serviceProvider.GetRequiredService<IUiLocalization>();
+    // The untitled text is resolved into the rows, so a locale change rebuilds them.
+    var shown = (
+        binding.HasRoot ? binding.ReviewLinkedExperiences : null,
+        localization.Localize(UiMessageKey.ExtractedPostsReviewLinkedExperiencesUntitled));
+    if (shown == linkedExperiencesShown) return;
+    linkedExperiencesShown = shown;
+    LinkedExperiencesHost.Content = shown.Item1 is { Count: > 0 } linked
+        ? new ReviewLinkedExperiencesView(ReviewLinkedExperienceRow.From(linked, localization))
         : null;
   }
 

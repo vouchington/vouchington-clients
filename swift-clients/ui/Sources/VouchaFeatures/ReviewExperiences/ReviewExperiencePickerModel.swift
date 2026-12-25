@@ -59,6 +59,11 @@ final class ReviewExperiencePickerModel {
         isLoading = true
         loadFailed = false
         let requested = generation
+        // Read before any choice is listed, so no choice can pass the cap. Without it the server decides.
+        if linkLimit == nil {
+            let limits: ContentLimitsResponse? = try? await client.send(.contentLimits())
+            linkLimit = limits?.reviewExperienceLinksMaxItems
+        }
         do {
             let page: AuthorExperiencesPage = try await client.send(
                 .authorExperiences(creatorId: userId, after: cursor)
