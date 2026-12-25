@@ -44,7 +44,8 @@ public partial class PostDetailPage : ContentPage
         binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
     binding.PropertyChanged += (_, args) =>
     {
-      if (args.PropertyName != nameof(PostDetailPageBinding.RootRow)) return;
+      if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
+          or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
       ShowSeries();
       ShowLinkedExperiences();
     };

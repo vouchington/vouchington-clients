@@ -20,7 +20,6 @@ public sealed class ReviewExperiencePickerViewModel(
   private string? cursor;
   private string? loadedViewerId;
   private int? linkLimit;
-  private bool hasLinkLimit;
   private int generation;
 
   public event EventHandler? Changed;
@@ -82,7 +81,8 @@ public sealed class ReviewExperiencePickerViewModel(
     Refresh();
     try
     {
-      await LoadLinkLimitAsync(cancellationToken).ConfigureAwait(true);
+      // No choice is listed before the cap is read, so a selection cannot pass it.
+      linkLimit ??= await postsService.FetchReviewExperienceLinkLimitAsync(cancellationToken).ConfigureAwait(true);
       var page = await postsService.FetchPostsAsync(
           new FetchPostsRequest(
               Creator: viewer, PostTypes: "experience", Sort: "new", After: cursor, TimeRange: "all"),
@@ -137,20 +137,6 @@ public sealed class ReviewExperiencePickerViewModel(
     HasMore = true;
     IsLoading = false;
     LoadFailed = false;
-  }
-
-  private async Task LoadLinkLimitAsync(CancellationToken cancellationToken)
-  {
-    if (hasLinkLimit) return;
-    try
-    {
-      linkLimit = await postsService.FetchReviewExperienceLinkLimitAsync(cancellationToken).ConfigureAwait(true);
-      hasLinkLimit = true;
-    }
-    catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
-    {
-      // Uncapped until a later page reads it; the server refuses an over-cap review.
-    }
   }
 
   private sealed record ReviewExperienceOption(string Id, string? Title, string? DetectedLanguage);

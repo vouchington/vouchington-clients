@@ -13,6 +13,12 @@ import XCTest
 @MainActor
 final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
     private let posts = "/api/v1/posts"
+    private let limits = "/api/v1/content-limits"
+
+    override func setUp() {
+        super.setUp()
+        CannedFeedURLProtocol.handlers[limits] = (ApiFixtureLoader.data("native.content-limits.default"), 200)
+    }
 
     func testChoosingListsTheMembersOwnExperiences() async throws {
         CannedFeedURLProtocol.handlers[posts] = (ApiFixtureLoader.data("native.topics.experiences.list"), 200)
@@ -61,9 +67,6 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testTheConfiguredLimitDisablesFurtherChoices() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/content-limits"] = (
-            ApiFixtureLoader.data("native.content-limits.default"), 200
-        )
         CannedFeedURLProtocol.handlers[posts] = (page([("e1", false), ("e2", false)]), 200)
         let model = try picker()
         await model.loadMore()
@@ -76,6 +79,23 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.submittedIds, ["e1"])
         XCTAssertTrue(model.canChange("e1"))
         XCTAssertFalse(model.canChange("e2"))
+    }
+
+    func testNoChoiceIsListedUntilTheLimitIsRead() async throws {
+        CannedFeedURLProtocol.handlers[limits] = (Data("{}".utf8), 500)
+        CannedFeedURLProtocol.handlers[posts] = (page([("e1", false)]), 200)
+        let model = try picker()
+
+        await model.loadMore()
+
+        XCTAssertTrue(model.loadFailed)
+        XCTAssertTrue(model.choices.isEmpty)
+
+        CannedFeedURLProtocol.handlers[limits] = (ApiFixtureLoader.data("native.content-limits.default"), 200)
+        await model.loadMore()
+
+        XCTAssertEqual(model.linkLimit, 20)
+        XCTAssertEqual(model.choices.map(\.id), ["e1"])
     }
 
     func testPublishingAReviewSendsTheChosenExperiences() async throws {

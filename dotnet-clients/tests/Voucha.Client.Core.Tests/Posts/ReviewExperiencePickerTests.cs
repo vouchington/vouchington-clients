@@ -61,7 +61,7 @@ public sealed class ReviewExperiencePickerTests
   [Fact]
   public async Task AFailedPageCanBeRetriedAndAnEmptyListSaysSo()
   {
-    var stub = new ReviewExperienceStub { Limits = "{" };
+    var stub = new ReviewExperienceStub();
     stub.Page("""{"message":"offline"}""", HttpStatusCode.ServiceUnavailable);
     var picker = stub.Picker();
 
@@ -94,6 +94,25 @@ public sealed class ReviewExperiencePickerTests
     Assert.Equal([true, false], picker.Choices.Select(choice => choice.CanChange));
     picker.SetSelected("first", false);
     Assert.Null(picker.SubmittedIds);
+  }
+
+  [Fact]
+  public async Task NoChoiceIsListedUntilTheLimitIsRead()
+  {
+    var stub = new ReviewExperienceStub { LimitsStatus = HttpStatusCode.InternalServerError };
+    stub.Page(ReviewExperienceStub.Feed(null, ("e1", false)));
+    var picker = stub.Picker();
+
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    Assert.True(picker.LoadFailed);
+    Assert.Empty(picker.Choices);
+
+    stub.LimitsStatus = HttpStatusCode.OK;
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    Assert.False(picker.LoadFailed);
+    Assert.Equal(["e1"], picker.Choices.Select(choice => choice.Id));
   }
 
   [Fact]

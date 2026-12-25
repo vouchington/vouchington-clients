@@ -18,6 +18,8 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
 
   public string Limits { get; set; } = ApiFixtureLoader.LoadResponse("native.content-limits.default");
 
+  public HttpStatusCode LimitsStatus { get; set; } = HttpStatusCode.OK;
+
   public SessionSnapshot Current { get; set; } = new(new User("user-1", "user"));
 
   public event EventHandler<SessionChangedEventArgs>? SessionChanged
@@ -59,7 +61,7 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
       HttpRequestMessage request, CancellationToken cancellationToken)
   {
     Requests.Add(request.RequestUri!.PathAndQuery);
-    var (status, body) = (HttpStatusCode.OK, Limits);
+    var (status, body) = (LimitsStatus, Limits);
     if (request.Method == HttpMethod.Post)
     {
       Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));

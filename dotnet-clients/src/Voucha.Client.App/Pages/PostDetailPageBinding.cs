@@ -113,6 +113,8 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
 
     OnPropertyChanged(nameof(AuthorBioHtml));
     OnPropertyChanged(nameof(AuthorBioLanguage));
+    // An equal RootRow raises nothing, but the page resolves the untitled text of these itself.
+    OnPropertyChanged(nameof(ReviewLinkedExperiences));
     OnPropertyChanged(nameof(HasRoot));
     OnPropertyChanged(nameof(HasAncestors));
     OnPropertyChanged(nameof(HasError));
