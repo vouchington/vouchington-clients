@@ -49,6 +49,11 @@ public sealed partial class CommentThreadViewModel
         CanEditContent = saved.CanEditContent ?? before.Post.CanEditContent,
         CanDelete = saved.CanDelete ?? before.Post.CanDelete,
         CanLock = saved.CanLock ?? before.Post.CanLock,
+        // The edit response carries no series controls.
+        ExperienceSeriesNeighbors = saved.ExperienceSeriesNeighbors ?? before.Post.ExperienceSeriesNeighbors,
+        CanAddExperienceFollowUp = saved.CanAddExperienceFollowUp ?? before.Post.CanAddExperienceFollowUp,
+        CanFollowExperienceSeries = saved.CanFollowExperienceSeries ?? before.Post.CanFollowExperienceSeries,
+        ExperienceTemplateKey = saved.ExperienceTemplateKey ?? before.Post.ExperienceTemplateKey,
       },
       Html = null,
     };

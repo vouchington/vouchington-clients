@@ -19,8 +19,6 @@ extension RssFeedItem {
         id = try container.decode(String.self, forKey: .id)
         self.rssFeedId = rssFeedId
         title = try container.decodeIfPresent(String.self, forKey: .title) ?? data?.title
-        description = try container.decodeIfPresent(String.self, forKey: .description)
-        content = try container.decodeIfPresent(String.self, forKey: .content)
         link = try container.decodeIfPresent(String.self, forKey: .link) ?? data?.link
         url = try container.decodeIfPresent(RssFeedItemURL.self, forKey: .url)
         publishedAt = try container.decodeIfPresent(Date.self, forKey: .publishedAt)

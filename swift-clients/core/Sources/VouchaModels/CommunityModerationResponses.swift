@@ -47,6 +47,10 @@ public struct CommunityModlogResponse: Codable, Sendable {
     public let pageInfo: Page<CommunityModlogResultsResult>.PageInfo
     public let moderatorActions: [String: CommunityModlogEntry]
     public let users: [String: PublicUser]
+    /// The posts the page's entries are about, by post id.
+    public let posts: [String: CommunityModlogPost]?
+    /// The rule behind an automod entry, by action id.
+    public let automodRules: [String: CommunityModlogAutomodRule]?
 }
 
 public struct CommunityModmailThreadsResponse: Codable, Sendable {
@@ -110,6 +114,7 @@ public struct CommunityAutomodRecentActionsResponse: Codable, Sendable {
 public struct CommunityAutomodFeedbackResponse: Codable, Sendable {
     public let feedback: DecodedJSONValue?
     public let appliedAction: Bool
+    public let returnedToQueue: Bool?
 }
 
 public struct CommunityPlatformModeration: Codable, Sendable {

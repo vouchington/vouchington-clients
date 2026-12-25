@@ -5,15 +5,13 @@ files and discovers shared skills from [`.agents/skills/`](../.agents/skills) (i
 tracked Claude discovery links in [`.claude/skills/`](../.claude/skills)). Do not add copied
 `AGENTS.md` files, provider-specific skills, or Vouchington web-agent configuration.
 
-- No repository file registers an MCP server or grants an MCP tool. vouchington-machines registers
-  the `vouchington-tooling` server and pre-approves its tools in user configuration.
+- No repository file registers an MCP server or grants an MCP tool.
 - Keep command approvals limited to native-client project tools and repository checks. Generic
-  shell defaults and sandbox paths belong in the host setup described by the [agent configuration
-  ownership contract](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
-- Host credential-path guards are managed by `vouchington-machines` in user configuration. Run
-  its `configure-agents.sh` before using this checkout; Cursor guards derive from the shared Claude policy.
-- Sandbox profiles and machine-specific writable paths belong in the host setup described by the
-  [agent configuration ownership contract](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
+  shell defaults, sandbox profiles, and machine-specific writable paths belong in the host setup
+  described by the [agent configuration ownership
+  contract](https://github.com/jongleberry/machines/blob/main/docs/agent-config.md).
+- jongleberry/machines does not configure Cursor, so host credential-path guards and MCP servers
+  are your own user configuration.
 - Cursor does not install repository hooks here. Run native checks from the documented Swift or
   .NET harnesses and use the [pr-shepherd plugin](../.claude/README.md#review-workflow) for PR
   iteration when requested.

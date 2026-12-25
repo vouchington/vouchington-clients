@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.App.Controls;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.ExperienceSeries;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Localization;
@@ -39,7 +42,34 @@ public partial class PostDetailPage : ContentPage
         new AnonymousCommentCollapseStore());
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ =
         binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
+    binding.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(PostDetailPageBinding.RootRow)) ShowSeries();
+    };
     BindingContext = binding;
+  }
+
+  private (string? PostId, string? ViewerId, ExperienceSeriesNeighbors? Neighbors, bool? Follow, bool? FollowUp) seriesFor;
+
+  // One view per post and account, so a late follow answer cannot reach another one.
+  private void ShowSeries()
+  {
+    var post = binding.RootRow?.Post;
+    var viewerId = binding.CurrentUserId;
+    // A vote or a count change keeps the view; a new post, account or series rebuilds it.
+    var shown = (post?.Id, viewerId, post?.ExperienceSeriesNeighbors,
+        post?.CanFollowExperienceSeries, post?.CanAddExperienceFollowUp);
+    if (shown == seriesFor) return;
+    seriesFor = shown;
+    (SeriesHost.Content as ExperienceSeriesPanelView)?.Close();
+    SeriesHost.Content = post is null
+        ? null
+        : new ExperienceSeriesPanelView(new ExperienceSeriesViewModel(
+            serviceProvider.GetRequiredService<VouchaApiClient>(),
+            post,
+            viewerId,
+            serviceProvider.GetRequiredService<IUiLocalization>(),
+            serviceProvider.GetRequiredService<IUiLocaleController>()));
   }
 
   private async void OnFollowerSendClicked(object? sender, EventArgs args)

@@ -130,6 +130,11 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             "eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDYwMSJ9",
             25),
         ["web.communities.modlog.default"] = VouchaApiEndpoints.CommunityModlog("test-community"),
+        ["native.communities.modlog.posts"] = VouchaApiEndpoints.CommunityModlog("test-community"),
+        ["native.communities.automod-feedback.create.not-applied"] = VouchaApiEndpoints.RecordCommunityAutomodFeedback(
+            "test-community",
+            "agent_moderation:70000000-0000-7000-8000-000000009845",
+            new CommunityAutomodFeedbackRequest("false_positive", "reinstate")),
         ["web.communities.moderation-queue.default"] = VouchaApiEndpoints.CommunityModerationQueue("test-community"),
         ["native.community.pending-reports.paginated"] = VouchaApiEndpoints.CommunityPendingReports(
             "fixture-community",

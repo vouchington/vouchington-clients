@@ -34,6 +34,12 @@ internal static class ExperienceTemplateTexts
     ["completed"] = UiMessageKey.SharedExperienceTemplateCompleted,
   };
 
+  /// <summary>The picker's order.</summary>
+  internal static IReadOnlyList<string> Keys { get; } =
+  [
+    "credit_card", "bank_account", "airline_loyalty", "university", "employer", "citizenship_visa", "property_management",
+  ];
+
   private static readonly string[] Application = ["approved", "denied", "pending"];
   private static readonly string[] Offer = ["offer", "denied", "pending"];
 

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Support;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -136,6 +137,54 @@ public sealed class CommunityBanManagementTests
     Assert.DoesNotContain(model.BanRows, row => row.Id == "stale-ban");
   }
 
+  [Theory]
+  [InlineData(null)]
+  [InlineData("forbidden")]
+  public async Task SwitchingSectionDuringALiftEndsItsLoadingAndDropsItsFailure(string? failure)
+  {
+    var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var handler = new BanHandler
+    {
+      PausedLifts = new([gate.Task]),
+      Failure = failure,
+      Status = HttpStatusCode.Forbidden,
+    };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)));
+    await model.LoadActiveBansAsync("user-1", TestContext.Current.CancellationToken);
+    var lift = model.LiftBanAsync(model.BanRows[0].Id, TestContext.Current.CancellationToken);
+
+    await model.SelectSectionAsync(CommunityDetailSurfaceSection.Members, TestContext.Current.CancellationToken);
+    gate.SetResult();
+
+    Assert.False(await lift);
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.Null(model.ErrorMessage);
+  }
+
+  [Fact]
+  public async Task AReplacedLiftLeavesTheLoadingThatANewerLiftOwns()
+  {
+    var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var handler = new BanHandler { PausedLifts = new([first.Task, second.Task]) };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)));
+    await model.LoadActiveBansAsync("user-1", TestContext.Current.CancellationToken);
+    var older = model.LiftBanAsync(model.BanRows[0].Id, TestContext.Current.CancellationToken);
+    // Something else ends the loading, so a second lift can start while the first still waits.
+    model.HandleActionException(new OperationCanceledException());
+    var newer = model.LiftBanAsync(model.BanRows[0].Id, TestContext.Current.CancellationToken);
+
+    first.SetResult();
+    Assert.False(await older);
+
+    Assert.True(model.IsLoading);
+    second.SetResult();
+    Assert.True(await newer);
+    Assert.Equal(LoadState.Loaded, model.State);
+  }
+
   private sealed class BanHandler : HttpMessageHandler
   {
     public List<string> Paths { get; } = [];
@@ -145,11 +194,13 @@ public sealed class CommunityBanManagementTests
     public DateTimeOffset? SiblingExpiresAt { get; init; }
     public TaskCompletionSource? PausedActive { get; init; }
     public HttpStatusCode Status { get; init; }
+    public Queue<Task> PausedLifts { get; init; } = new();
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       Paths.Add(request.RequestUri!.PathAndQuery);
       var stale = PausedActive is not null && request.RequestUri.AbsolutePath.Contains("/users/", StringComparison.Ordinal);
       if (stale) await PausedActive!.Task;
+      if (request.Method == HttpMethod.Delete && PausedLifts.TryDequeue(out var lift)) await lift;
       var id = request.Method == HttpMethod.Delete
           ? Failure is not null ? $"lift-all.{Failure}" : request.RequestUri.AbsolutePath.Contains("/users/", StringComparison.Ordinal) ? "lift-all.default" : "lift-one.default"
           : request.RequestUri.AbsolutePath.Contains("/users/", StringComparison.Ordinal) || request.RequestUri.AbsolutePath.EndsWith("/bans", StringComparison.Ordinal) ? "active.default" : "detail.default";

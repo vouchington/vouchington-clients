@@ -54,8 +54,6 @@ final class PodcastPlaybackControllerConcurrencyTests: XCTestCase {
             id: id,
             rssFeedId: "feed-1",
             title: "Episode \(id)",
-            description: "Episode summary",
-            content: nil,
             link: "https://example.com/\(id)",
             url: .init(url: "https://example.com/\(id)"),
             publishedAt: Date(timeIntervalSince1970: 0),

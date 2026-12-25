@@ -52,6 +52,9 @@ extension NativeCommentThreadSurface {
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true
                     )
+                    ExperienceSeriesPanel(
+                        post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
+                    )
                     NativePostAuthorBio(aside: viewModel.authorAside)
                     if let client, viewModel.communityReviewState == nil, canDistribute(rootPost) {
                         HStack {

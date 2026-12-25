@@ -44,6 +44,7 @@
             <controls:PostTimeRangePicker x:Name="TimeRangePicker" Selection="{Binding TimeRange}" RangeSelected="OnTimeRangeSelected" />
             <ActivityIndicator IsRunning="{Binding IsLoadingFirstPage}" IsVisible="{Binding IsLoadingFirstPage}" />
             <Label AutomationId="topic-experiences-empty" Text="{DynamicResource shared.topicExperiences.empty}" IsVisible="{Binding ShowsEmptyState}" Style="{StaticResource Body}" />
+            <Label AutomationId="topic-experiences-empty-hint" Text="{DynamicResource extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2}" IsVisible="{Binding ShowsEmptyState}" Style="{StaticResource Metadata}" />
 
             <VerticalStackLayout AutomationId="topic-experience-timeline" IsVisible="{Binding HasRows}" Spacing="8">
                 <Label Text="{DynamicResource shared.topicExperiences.timeline}" Style="{StaticResource Headline}" SemanticProperties.HeadingLevel="Level2" />

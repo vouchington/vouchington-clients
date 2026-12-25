@@ -38,6 +38,10 @@ struct NativeListSurface: View {
                 )
             }
             if viewModel.currentBookmarkCollection != nil || !viewModel.bookmarkRows.isEmpty {
+                if viewModel.routeMatch?.path == "/my/posts/following", let client = viewModel.client {
+                    ExperienceSeriesRelationshipsSection(client: client)
+                        .id(ObjectIdentifier(viewModel))
+                }
                 NativeBookmarkRowsSurface(
                     viewModel: viewModel,
                     onNavigateToTargetPath: onNavigateToTargetPath

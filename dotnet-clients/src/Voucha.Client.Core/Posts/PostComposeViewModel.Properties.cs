@@ -9,6 +9,7 @@ public sealed partial class PostComposeViewModel
     get => postType;
     set
     {
+      if (IsFollowUp && value != PostComposeTypes.Experience) return;
       if (!SetDraftProperty(ref postType, value)) return;
       OnPropertyChanged(nameof(IsLinkType));
       OnPropertyChanged(nameof(IsReviewType));
@@ -28,6 +29,7 @@ public sealed partial class PostComposeViewModel
     get => communitySlug;
     set
     {
+      if (IsFollowUp && !string.IsNullOrEmpty(value)) return;
       if (SetDraftProperty(ref communitySlug, value))
       {
         OnPropertyChanged(nameof(IsCommunityPost));
@@ -48,13 +50,26 @@ public sealed partial class PostComposeViewModel
 
   public string Privacy { get => privacy; set => SetDraftProperty(ref privacy, value); }
 
-  public bool IsAnonymous { get => isAnonymous; set => SetDraftProperty(ref isAnonymous, value); }
+  public bool IsAnonymous
+  {
+    get => isAnonymous;
+    // A follow-up keeps the anonymity of the experience it continues.
+    set => SetDraftProperty(ref isAnonymous, followUp?.IsAnonymous ?? value);
+  }
 
   public string DeclaredLanguage { get => declaredLanguage; set => SetDraftProperty(ref declaredLanguage, value); }
 
   public string TurnstileToken { get => turnstileToken; set => SetDraftProperty(ref turnstileToken, value); }
 
-  public string ExperienceTemplateKey { get => experienceTemplateKey; set => SetDraftProperty(ref experienceTemplateKey, value); }
+  /// <summary>Empty writes a free-form experience.</summary>
+  public string ExperienceTemplateKey
+  {
+    get => experienceTemplateKey;
+    set
+    {
+      if (SetDraftProperty(ref experienceTemplateKey, value)) OnPropertyChanged(nameof(ExperienceTemplateIndex));
+    }
+  }
 
   public string StructuredDataJson { get => structuredDataJson; set => SetDraftProperty(ref structuredDataJson, value); }
 

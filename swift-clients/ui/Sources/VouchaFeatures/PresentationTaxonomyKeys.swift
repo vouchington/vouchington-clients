@@ -76,6 +76,11 @@ extension ExperienceTemplateKey {
         switch self {
         case .creditCard: .nativeTaxonomyDataPointCreditCard
         case .bankAccount: .nativeTaxonomyDataPointBankAccount
+        case .airlineLoyalty: .sharedExperienceTemplateAirlineLoyalty
+        case .university: .sharedExperienceTemplateUniversity
+        case .employer: .sharedExperienceTemplateEmployer
+        case .citizenshipVisa: .sharedExperienceTemplateCitizenshipVisa
+        case .propertyManagement: .sharedExperienceTemplatePropertyManagement
         }
     }
 }

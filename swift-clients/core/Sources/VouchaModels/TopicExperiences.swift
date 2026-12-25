@@ -1,7 +1,7 @@
 import Foundation
 
 /// `experience_summary` of `GET /api/v1/topics/:idOrSlug/experience-summary`.
-public struct TopicExperienceSummary: Decodable, Sendable {
+public struct TopicExperienceSummary: Codable, Sendable {
     public struct Count: Sendable {
         /// Nil counts the free-form reports.
         public let outcome: String?
@@ -21,7 +21,7 @@ public struct TopicExperienceSummary: Decodable, Sendable {
     }
 }
 
-public struct TopicExperienceSummaryResponse: Decodable, Sendable {
+public struct TopicExperienceSummaryResponse: Codable, Sendable {
     public let experienceSummary: TopicExperienceSummary
 }
 

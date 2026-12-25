@@ -23,6 +23,17 @@ export const SWIFT_ANDROID_ARTIFACT_PATHS = Object.freeze([
   SWIFT_ANDROID_MATERIALIZER_PATH,
   'dependabot-swift-android-provenance.json',
 ])
+export const SWIFT_CORE_MANIFEST_PATH = 'swift-clients/core/Package.swift'
+export const SWIFT_CORE_RESOLVED_PATH = 'swift-clients/core/Package.resolved'
+export const SWIFT_CORE_DOWNSTREAM_RESOLVED_PATHS = Object.freeze([
+  'swift-clients/ui/Package.resolved',
+  SWIFT_ANDROID_RESOLVED_PATH,
+])
+export const PRIVACY_INVENTORY_PATH = 'docs/development/apple-privacy-inventory-details.md'
+export const SWIFT_CORE_PUBLISHED_PATHS = Object.freeze([
+  ...SWIFT_CORE_DOWNSTREAM_RESOLVED_PATHS,
+  PRIVACY_INVENTORY_PATH,
+])
 export const SHA256 = /^[a-f0-9]{64}$/u
 export const SHA1 = /^[a-f0-9]{40}$/u
 export const SEMVER =
@@ -84,6 +95,25 @@ export function validatePublishedCommitPaths(paths) {
       ? [...SKIP_COMPANIONS, SWIFT_ANDROID_MATERIALIZER_PATH]
       : SKIP_COMPANIONS,
   )
+}
+export function validateCorePullRequestPaths(paths) {
+  const actual = uniqueValues(paths, 'changed paths')
+  assertion(
+    actual.includes(SWIFT_CORE_RESOLVED_PATH) &&
+      actual.every(path => path === SWIFT_CORE_RESOLVED_PATH || path === SWIFT_CORE_MANIFEST_PATH),
+    `unexpected Swift core pull-request paths (got ${actual.join(', ')})`,
+  )
+  return actual
+}
+// A core bump changes only what the downstream files already share with it, so any non-empty
+// subset is a complete repair.
+export function validateCorePublishedPaths(paths) {
+  const actual = uniqueValues(paths, 'published paths')
+  assertion(
+    actual.length > 0 && actual.every(path => SWIFT_CORE_PUBLISHED_PATHS.includes(path)),
+    `unexpected Swift core repair paths (got ${actual.join(', ')})`,
+  )
+  return actual
 }
 export function validatePublishedArtifactPaths(paths) {
   let names = paths

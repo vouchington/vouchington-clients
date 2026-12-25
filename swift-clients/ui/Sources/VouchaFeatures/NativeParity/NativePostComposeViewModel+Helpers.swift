@@ -86,11 +86,13 @@ extension NativePostComposeViewModel {
                 postType: postType,
                 title: title,
                 markdown: bodyText,
+                isAnonymous: followUp?.isAnonymous ?? false,
                 categories: postCategoryInputs,
                 images: imageInputs.isEmpty ? nil : imageInputs,
-                experienceTemplateKey: experienceTemplateKey,
+                experienceTemplateKey: submittedExperienceTemplateKey,
                 structuredData: parseStructuredData(),
                 turnstileToken: turnstileToken,
+                followUp: followUp,
                 idempotencyKey: idempotencyKey
             )
         default:
@@ -118,7 +120,7 @@ extension NativePostComposeViewModel {
 
     func parseStructuredData() -> CreatePostJSONValue? {
         let trimmed = experienceStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let experienceTemplateKey, experienceTemplateKey.acceptsSubmission(trimmed) else { return nil }
+        guard ExperienceSubmission.accepts(trimmed, template: submittedExperienceTemplateKey) else { return nil }
         return try? CreatePostJSONValue.parse(jsonString: trimmed)
     }
 
@@ -147,7 +149,7 @@ extension NativePostComposeViewModel {
         turnstileToken = nil
         reviewTopicRatings = [.init()]
         categoryDrafts = []
-        experienceTemplateKey = nil
+        experienceTemplateKey = followUp?.templateKey
         experienceStructuredDataJSON = ""
         resetImageFields()
     }

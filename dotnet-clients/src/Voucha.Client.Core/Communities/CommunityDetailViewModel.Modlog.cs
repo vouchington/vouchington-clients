@@ -6,11 +6,26 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
-  // `users` is the sideload of the page that delivered this action.
-  private CommunitySummaryRow ModlogSummary(
-      ModeratorActionView action,
-      IReadOnlyDictionary<string, PublicUser>? users)
+  private IEnumerable<CommunitySummaryRow> ModlogRows(ModlogResponse response) =>
+      response.Results
+          .Select(reference => reference.Id)
+          .Where(id => id is not null && response.ModeratorActions.ContainsKey(id))
+          .Select(id => ModlogSummary(response.ModeratorActions[id!], response));
+
+  // A page requested before these rows were read would continue from the old list.
+  private void ReplaceModlogRows(IReadOnlyList<CommunitySummaryRow> rows, string? next)
   {
+    Interlocked.Increment(ref communityListPageRequestId);
+    isLoadingMoreCommunityList = false;
+    CommunityListPaginationErrorMessage = null;
+    Moderation = rows;
+    SetCommunityContinuation(next);
+  }
+
+  // The sideloads are those of the page that delivered this action.
+  private CommunitySummaryRow ModlogSummary(ModeratorActionView action, ModlogResponse response)
+  {
+    var users = response.Users;
     UiText Name(string userId)
     {
       var user = users?.GetValueOrDefault(userId);
@@ -25,6 +40,8 @@ public sealed partial class CommunityDetailViewModel
             : UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModeratorAction),
         action.TargetUserId is { } targetId
             ? Name(targetId)
-            : UiText.Verbatim(action.PostId ?? action.ReportId ?? action.CommunityApplicationId ?? action.Id));
+            : UiText.Verbatim(action.PostId ?? action.ReportId ?? action.CommunityApplicationId ?? action.Id))
+        with
+    { Modlog = CommunityModlogDetails.From(action, response) };
   }
 }

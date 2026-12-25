@@ -31,7 +31,12 @@ final class PresentationLocalizationMappingTests: XCTestCase {
                 .nativeTaxonomyCommunityApprovedMembersOnly
             ),
             (ExperienceTemplateKey.creditCard.titleKey, .nativeTaxonomyDataPointCreditCard),
-            (ExperienceTemplateKey.bankAccount.titleKey, .nativeTaxonomyDataPointBankAccount)
+            (ExperienceTemplateKey.bankAccount.titleKey, .nativeTaxonomyDataPointBankAccount),
+            (ExperienceTemplateKey.airlineLoyalty.titleKey, .sharedExperienceTemplateAirlineLoyalty),
+            (ExperienceTemplateKey.university.titleKey, .sharedExperienceTemplateUniversity),
+            (ExperienceTemplateKey.employer.titleKey, .sharedExperienceTemplateEmployer),
+            (ExperienceTemplateKey.citizenshipVisa.titleKey, .sharedExperienceTemplateCitizenshipVisa),
+            (ExperienceTemplateKey.propertyManagement.titleKey, .sharedExperienceTemplatePropertyManagement)
         ])
     }
 

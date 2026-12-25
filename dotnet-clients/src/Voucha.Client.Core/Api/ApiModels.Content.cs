@@ -62,6 +62,18 @@ public sealed record Post(
 
   [JsonPropertyName("images")]
   public IReadOnlyList<PostImagePlacement>? Images { get; init; }
+
+  [JsonPropertyName("experience_series_preview")]
+  public IReadOnlyList<ExperienceSeriesMember>? ExperienceSeriesPreview { get; init; }
+
+  [JsonPropertyName("experience_series_neighbors")]
+  public ExperienceSeriesNeighbors? ExperienceSeriesNeighbors { get; init; }
+
+  [JsonPropertyName("can_add_experience_follow_up")]
+  public bool? CanAddExperienceFollowUp { get; init; }
+
+  [JsonPropertyName("can_follow_experience_series")]
+  public bool? CanFollowExperienceSeries { get; init; }
 }
 
 public sealed record PublicContentProvenance(

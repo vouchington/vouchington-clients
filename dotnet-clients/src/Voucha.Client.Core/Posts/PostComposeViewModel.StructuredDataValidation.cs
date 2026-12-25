@@ -24,38 +24,50 @@ public sealed partial class PostComposeViewModel
     }
   }
 
+  private static readonly string[] SharedFields = ["topic_ids", "application_date", "occurred_precision"];
+
   private bool HasValidStructuredData()
   {
     if (!TryParseStructuredData(out var parsed) || parsed is null) return false;
     var data = parsed.Value;
     if (data.ValueKind != JsonValueKind.Object) return false;
     if (!HasValidTopicIds(data) || data.TryGetProperty("vertical", out _) ||
-        data.TryGetProperty("schema_version", out _) ||
-        !data.TryGetProperty("application_date", out var date) || date.ValueKind != JsonValueKind.String ||
-        !DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var day) ||
-        !data.TryGetProperty("attempt", out var attempt) || attempt.ValueKind != JsonValueKind.String ||
-        !data.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.String)
+        data.TryGetProperty("schema_version", out _) || !HasValidDate(data))
       return false;
-    if (data.TryGetProperty("occurred_precision", out _) &&
-        !(HasStringValue(data, "occurred_precision", "day") ||
-          (day.Day == 1 && HasStringValue(data, "occurred_precision", "month")))) return false;
+    return SubmittedExperienceTemplate is { } key
+        ? MatchesTemplate(data, ExperienceTemplateTexts.Templates[key])
+        : IsFreeForm(data);
+  }
+
+  private static bool HasValidDate(JsonElement data) =>
+      data.TryGetProperty("application_date", out var date) && date.ValueKind == JsonValueKind.String &&
+      DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+          System.Globalization.DateTimeStyles.None, out var day) &&
+      (!data.TryGetProperty("occurred_precision", out _) ||
+        HasStringValue(data, "occurred_precision", "day") ||
+        (day.Day == 1 && HasStringValue(data, "occurred_precision", "month")));
+
+  // The server counts code points and refuses a blank line.
+  private static bool IsFreeForm(JsonElement data) =>
+      HasOnly(data, [.. SharedFields, "outcome_text"]) &&
+      data.TryGetProperty("outcome_text", out var text) && text.ValueKind == JsonValueKind.String &&
+      !string.IsNullOrWhiteSpace(text.GetString()) && text.GetString()!.EnumerateRunes().Count() <= 140;
+
+  private static bool MatchesTemplate(JsonElement data, ExperienceTemplateText template)
+  {
+    // Only the financial templates take a credit score and the other profile fields.
+    if (!template.HasCreditScoreRange && !HasOnly(data, [.. SharedFields, "attempt", "result", "currency"]))
+      return false;
     if (data.TryGetProperty("credit_score_range", out _) &&
         !HasAllowedStringValue(data, "credit_score_range", CreditScoreRanges)) return false;
-
-    var template = TrimmedText.NonEmpty(ExperienceTemplateKey);
-    if (template is not ("credit_card" or "bank_account")) return false;
-    var outcome = result.GetString();
-    return attempt.GetString() switch
-    {
-      "apply" => outcome is "approved" or "pending" or "denied" ||
-          (template == "credit_card" && outcome == "counter_offer"),
-      "credit_limit_increase" when template == "credit_card" => outcome is "approved" or "pending" or "denied",
-      "retention_call" when template == "credit_card" => outcome is "offer" or "pending" or "denied" or "retention_offer",
-      "sign_up_bonus" => outcome is "offer" or "pending" or "denied" or "sign_up_bonus",
-      _ => false,
-    };
+    return data.TryGetProperty("attempt", out var attempt) && attempt.ValueKind == JsonValueKind.String &&
+        data.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.String &&
+        template.Attempts.TryGetValue(attempt.GetString()!, out var outcomes) &&
+        outcomes.Contains(result.GetString(), StringComparer.Ordinal);
   }
+
+  private static bool HasOnly(JsonElement data, string[] allowed) =>
+      data.EnumerateObject().All(field => allowed.Contains(field.Name, StringComparer.Ordinal));
 
   private static bool HasValidTopicIds(JsonElement data)
   {

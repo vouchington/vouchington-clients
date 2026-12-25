@@ -206,7 +206,7 @@ public sealed class CommunityDetailViewModelSurfaceTests
                 "item-1": {
                   "id": "item-1",
                   "data": {
-                    "contentSnippet": "A short snippet",
+                    "description": "A short snippet",
                     "title": "Hydrated article"
                   },
                   "media_type": "article",

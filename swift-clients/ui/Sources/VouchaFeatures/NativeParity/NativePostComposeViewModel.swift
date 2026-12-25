@@ -18,17 +18,6 @@ public enum NativePostComposeState: Sendable {
     case error(VouchaError)
 }
 
-public struct NativePostComposeReviewTopicRatingDraft: Identifiable, Sendable {
-    public let id = UUID()
-    public var topicId = ""
-    public var rating = 0
-
-    public init(topicId: String = "", rating: Int = 0) {
-        self.topicId = topicId
-        self.rating = rating
-    }
-}
-
 @Observable
 @MainActor
 public final class NativePostComposeViewModel {
@@ -40,8 +29,19 @@ public final class NativePostComposeViewModel {
         .init()
     ]
     public var categoryDrafts: [NativePostComposeCategoryDraft] = []
-    public var experienceTemplateKey: ExperienceTemplateKey?
-    public var experienceStructuredDataJSON = ""
+    /// Nil writes a free-form experience.
+    public var experienceTemplateKey: ExperienceTemplateKey? {
+        didSet { discardExperienceFieldError() }
+    }
+
+    public var experienceStructuredDataJSON = "" {
+        didSet { discardExperienceFieldError() }
+    }
+
+    /// What the server refused in the structured data, until the form changes.
+    public internal(set) var experienceFieldError: UiMessageKey?
+    /// A refusal that arrives after an edit describes a form the member no longer has.
+    var experienceFormChangedSincePublish = false
     public var turnstileToken: String?
     var images: [NativePostComposeImageDraft] = []
     var isUploadingImages = false
@@ -61,6 +61,8 @@ public final class NativePostComposeViewModel {
     let client: APIClient?
     let imageUploadService: ImageUploadService?
     let communityIdOrSlug: String?
+    /// Set for a follow-up: the form stays an experience and every request carries the series link.
+    let followUp: ExperienceFollowUp?
     let isAdministrator: Bool
     let appAttestationService: AppAttestationService?
     let contributionIdentity = ContributionRequestIdentity()
@@ -72,7 +74,8 @@ public final class NativePostComposeViewModel {
         initialPostType: PostType = .discussion,
         isAdministrator: Bool = false,
         imageUploadProtocolClasses: [AnyClass]? = nil,
-        appAttestationService: AppAttestationService? = nil
+        appAttestationService: AppAttestationService? = nil,
+        followUp: ExperienceFollowUp? = nil
     ) {
         self.client = client
         imageUploadService = client.map {
@@ -85,6 +88,11 @@ public final class NativePostComposeViewModel {
             communityIdOrSlug: communityIdOrSlug,
             isAdministrator: isAdministrator
         )
+        self.followUp = followUp
+        if let followUp {
+            postType = .experience
+            experienceTemplateKey = followUp.templateKey
+        }
         self.appAttestationService = appAttestationService ?? AppAttestationService.makeDefault(client: client)
     }
 
@@ -100,7 +108,7 @@ public final class NativePostComposeViewModel {
         case .review:
             hasCoreText && hasValidReviewRatings
         case .experience:
-            hasCoreText && experienceTemplateKey != nil && parseStructuredData() != nil
+            hasCoreText && parseStructuredData() != nil
         case .story:
             false
         default:
@@ -149,20 +157,12 @@ public final class NativePostComposeViewModel {
         state = .loaded
     }
 
-    func beginImageUploadBatch() {
-        activeImageUploadBatches += 1
-        isUploadingImages = true
-    }
-
-    func endImageUploadBatch() {
-        activeImageUploadBatches = max(0, activeImageUploadBatches - 1)
-        isUploadingImages = activeImageUploadBatches > 0
-    }
-
     public func publish() async {
         guard !isLoading else { return }
         guard hasDraftContent, canSubmit else { return }
         state = .loading
+        experienceFieldError = nil
+        experienceFormChangedSincePublish = false
         guard let client else {
             saveDraft()
             return
@@ -194,5 +194,4 @@ public final class NativePostComposeViewModel {
             canonicalIntent: canonicalIntent
         )
     }
-
 }

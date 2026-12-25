@@ -91,6 +91,11 @@ internal static partial class ApiFixtureCoverage
             "eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDYwMSJ9",
             25),
         ["web.communities.modlog.default"] = VouchaApiEndpoints.CommunityModlog("test-community"),
+        ["native.communities.modlog.posts"] = VouchaApiEndpoints.CommunityModlog("test-community"),
+        ["native.communities.automod-feedback.create.not-applied"] = VouchaApiEndpoints.RecordCommunityAutomodFeedback(
+            "test-community",
+            "agent_moderation:70000000-0000-7000-8000-000000009845",
+            new CommunityAutomodFeedbackRequest("false_positive", "reinstate")),
         ["web.communities.moderation-queue.default"] = VouchaApiEndpoints.CommunityModerationQueue("test-community"),
         ["native.communities.moderation-queue.held.default"] = VouchaApiEndpoints.CommunityModerationQueue(
             "test-community", limit: 1, source: "community_review"),
@@ -470,5 +475,5 @@ internal static partial class ApiFixtureCoverage
         ["web.paid.rss-feed-crawl.default"] = VouchaApiEndpoints.RssFeedCrawl("rss-feed-1", "crawl-1"),
         ["web.admin.rss-feed-crawl.default"] = VouchaApiEndpoints.RssFeedCrawl("rss-feed-1", "crawl-1"),
         ["native.url-crawl-trigger.default"] = VouchaApiEndpoints.TriggerUrlCrawl("url-1"),
-      }.WithStoryEndpoints().WithModerationParityEndpoints().WithFollowerDistributionEndpoints().WithMembershipGrantAndAncestorEndpoints().WithMembershipStoreEndpoints().WithCopyrightMediaEndpoints().WithTopicClaimEndpoints().WithNativeSessionEndpoints().WithNativeReAuthEndpoints().WithNativeContentEndpoints()))).WithCurrentFixtureRequests().WithContractDriftEndpoints().WithRelationLimitEndpoints().WithTopicFollowContextEndpoints();
+      }.WithStoryEndpoints().WithModerationParityEndpoints().WithFollowerDistributionEndpoints().WithMembershipGrantAndAncestorEndpoints().WithMembershipStoreEndpoints().WithCopyrightMediaEndpoints().WithTopicClaimEndpoints().WithNativeSessionEndpoints().WithNativeReAuthEndpoints().WithNativeContentEndpoints()))).WithCurrentFixtureRequests().WithContractDriftEndpoints().WithRelationLimitEndpoints().WithTopicFollowContextEndpoints().WithTopicExperienceEndpoints();
 }

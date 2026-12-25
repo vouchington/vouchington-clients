@@ -104,6 +104,11 @@ public struct PostsListView: View {
                     isStaffViewer: isStaffViewer,
                     onViewAppeals: onNavigate.map { navigate in { navigate("/my/appeals") } }
                 )
+                if let onNavigate {
+                    ExperienceSeriesLatestLinks(
+                        post: post, viewerId: currentUserId, isStaffViewer: isStaffViewer, onNavigate: onNavigate
+                    )
+                }
                 HackerNewsReferencesView(references: viewModel.hackerNewsReferencesByPostId[post.id])
                 if post.canShowAuthoredMedia(isStaffViewer: isStaffViewer),
                    let embed = viewModel.postEmbedsByPostId[post.id] {

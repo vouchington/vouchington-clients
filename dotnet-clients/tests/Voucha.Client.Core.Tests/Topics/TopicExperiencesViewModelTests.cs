@@ -1,6 +1,7 @@
 using System.Net;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Topics;
 using Xunit;
 
@@ -13,7 +14,37 @@ public sealed class TopicExperiencesViewModelTests
   private static CancellationToken Token => TestContext.Current.CancellationToken;
 
   [Fact]
-  public async Task ShowsTheSummaryAndTheFirstPageWithTheWebsQueryOnce()
+  public async Task ShowsTheProducersSummaryAndPageWithTheWebsQueryOnce()
+  {
+    const string Topic = "fixture-rewards-card";
+    var api = new TopicExperiencesStub();
+    api.SummaryBody(Topic, ApiFixtureLoader.LoadResponse("native.topics.experiences.summary"));
+    api.Topic(Topic);
+    api.Page(ApiFixtureLoader.LoadResponse("native.topics.experiences.list"));
+    using var model = api.Model();
+
+    await model.ShowAsync(Topic, Token);
+    await model.ShowAsync(Topic, Token);
+
+    Assert.Equal(["Free-form", "Approved", "Denied"], model.Counts.Select(count => count.Label));
+    Assert.Equal(["1", "1", "1"], model.Counts.Select(count => count.Count));
+    // Compared by outcome: the sample's list order is not the server's (vouchington#10064).
+    Assert.Equal(
+        [
+          ("Approved", "June 15, 2026"), ("Denied", "May 2026"),
+          ("Pending", "Date not reported"), ("Received the credit", "April 20, 2026"),
+        ],
+        model.Rows.Select(row => (row.Outcome, row.Date)).OrderBy(row => row.Outcome, StringComparer.Ordinal));
+    Assert.Equal(["Still waiting for an answer"], model.Undated.Select(row => row.Title));
+    Assert.False(model.CanContinue);
+    Assert.Equal(
+        "/api/v1/posts?experience_topic=id-fixture-rewards-card&limit=25&post_types=experience&sort=new&time_range=all",
+        Assert.Single(api.Requests, path => path.StartsWith("/api/v1/posts", StringComparison.Ordinal)));
+    Assert.Equal(3, api.Requests.Count);
+  }
+
+  [Fact]
+  public async Task SummaryCountsAreOrderedBySizeAndFormatted()
   {
     var api = new TopicExperiencesStub();
     api.Summary("alpha", """{"outcome_counts":{"denied":2,"counter_offer":1500,"approved":2},"free_form_count":2}""");
@@ -22,15 +53,9 @@ public sealed class TopicExperiencesViewModelTests
     using var model = api.Model();
 
     await model.ShowAsync("alpha", Token);
-    await model.ShowAsync("alpha", Token);
 
     Assert.Equal(["Counteroffer", "Free-form", "Approved", "Denied"], model.Counts.Select(count => count.Label));
     Assert.Equal(["1,500", "2", "2", "2"], model.Counts.Select(count => count.Count));
-    Assert.Equal(["one"], model.Rows.Select(row => row.Id));
-    Assert.Equal(
-        "/api/v1/posts?experience_topic=id-alpha&limit=25&post_types=experience&sort=new&time_range=all",
-        Assert.Single(api.Requests, path => path.StartsWith("/api/v1/posts", StringComparison.Ordinal)));
-    Assert.Equal(3, api.Requests.Count);
   }
 
   [Fact]

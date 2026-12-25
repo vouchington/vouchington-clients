@@ -64,8 +64,6 @@ public extension RssFeedItem {
             id: id,
             rssFeedId: rssFeedId,
             title: title,
-            description: description,
-            content: content,
             link: link,
             url: url,
             publishedAt: publishedAt,

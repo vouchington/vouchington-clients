@@ -24,7 +24,7 @@ extension Post {
                 myVote: voteChoice ?? $0.myVote
             )
         }
-        return Post(
+        var copy = Post(
             id: id,
             slug: slug,
             postType: postType,
@@ -58,5 +58,7 @@ extension Post {
             placeholderState: placeholderState,
             images: images
         )
+        copy.inheritExperience(from: self)
+        return copy
     }
 }

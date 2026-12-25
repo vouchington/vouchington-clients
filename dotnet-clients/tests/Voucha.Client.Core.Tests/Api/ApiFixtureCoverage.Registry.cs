@@ -85,6 +85,8 @@ internal static partial class ApiFixtureCoverage
     ["web.communities.moderation-analytics.default"] = typeof(CommunityModerationAnalyticsResponse),
     ["web.communities.modmail-messages.default"] = typeof(CommunityModmailMessageListResponse),
     ["web.communities.modlog.default"] = typeof(ModlogResponse),
+    ["native.communities.modlog.posts"] = typeof(ModlogResponse),
+    ["native.communities.automod-feedback.create.not-applied"] = typeof(CommunityAutomodFeedbackResponse),
     ["native.communities.moderator-stats.placement"] = typeof(CommunityModeratorStatsResponse),
     ["web.communities.moderator-stats.default"] = typeof(CommunityModeratorStatsResponse),
     ["web.communities.moderator-vacation.default"] = typeof(ModeratorVacationResponse),
@@ -370,7 +372,7 @@ internal static partial class ApiFixtureCoverage
     ["web.admin.valkey.cache-groups.default"] = typeof(CacheGroupsResponse),
     ["web.admin.valkey.caches.clear.default"] = typeof(ClearCacheResponse),
     ["web.admin.valkey.flush.default"] = typeof(FlushValkeyResponse),
-  }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures().WithTopicFollowContextFixtures();
+  }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures().WithTopicFollowContextFixtures().WithTopicExperienceFixtures();
 
   // The profile screens do not read which follow and membership lists are visible.
   private static readonly string[] ProfileListsVisiblePaths =
@@ -413,6 +415,13 @@ internal static partial class ApiFixtureCoverage
   public static readonly IReadOnlyDictionary<string, string[]> IgnoredPaths =
       new Dictionary<string, string[]>(StringComparer.Ordinal)
       {
+        // The API has no item-level text outside `data`; this fixture predates `data`.
+        ["swift.rss-feed-items.feed.default"] =
+            [.. new[] { "item-1", "item-peer" }.SelectMany(id => new[] { $"rss_feed_items.{id}.content", $"rss_feed_items.{id}.description" })],
+        // `markdown` is not decoded: story pages show no item body, and the article page renders the detail
+        // response's `content_html`.
+        ["native.stories.get.default"] = ["rss_feed_items.01950000-0000-7000-8000-000000000009.data.markdown"],
+        ["native.stories.get.after"] = ["rss_feed_items.01950000-0000-7000-8000-000000000008.data.markdown"],
         ["web.topics.show.default"] =
         [
           "html",
@@ -455,25 +464,8 @@ internal static partial class ApiFixtureCoverage
           "network_effects.landing_page_visits",
           "network_effects.signup_visit_ratio",
         ],
-        // Moderation history does not show posts or rules yet (#1072).
-        ["web.communities.modlog.default"] =
-        [
-          "automod_rules",
-          "posts",
-          "posts.post-1",
-          "posts.post-1.can_open",
-          "posts.post-1.declared_language",
-          "posts.post-1.id",
-          "posts.post-1.lingua_rs_detected_language",
-          "posts.post-1.post_type",
-          "posts.post-1.reinstate_source_key",
-          "posts.post-1.root_post_id",
-          "posts.post-1.root_post_type",
-          "posts.post-1.root_slug",
-          "posts.post-1.slug",
-          "posts.post-1.title",
-          "posts.post-1.title_state",
-        ],
+        ["native.communities.modlog.posts"] = UnreadModlogActionPaths(),
+        ["native.topics.experiences.list"] = UnreadExperiencePostPaths(),
         ["native.posts.author-community-review.pending-approval"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.automod-held"] = UnreadPostRowPaths,
         ["native.users.profile.default"] = ProfileListsVisiblePaths,

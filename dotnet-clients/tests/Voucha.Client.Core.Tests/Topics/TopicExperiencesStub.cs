@@ -19,7 +19,10 @@ internal sealed class TopicExperiencesStub : HttpMessageHandler
       localization, localeController);
 
   public void Summary(string topic, string summary, HttpStatusCode status = HttpStatusCode.OK) =>
-      Add($"/api/v1/topics/{topic}/experience-summary", status, $$"""{"experience_summary":{{summary}}}""");
+      SummaryBody(topic, $$"""{"experience_summary":{{summary}}}""", status);
+
+  public void SummaryBody(string topic, string body, HttpStatusCode status = HttpStatusCode.OK) =>
+      Add($"/api/v1/topics/{topic}/experience-summary", status, body);
 
   public void Topic(string topic) => Add(
       $"/api/v1/topics/{topic}", HttpStatusCode.OK,

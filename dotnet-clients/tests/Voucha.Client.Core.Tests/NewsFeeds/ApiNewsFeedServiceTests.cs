@@ -366,7 +366,7 @@ public sealed class ApiNewsFeedServiceTests
             "id": "episode-1",
             "data": {
               "title": "Episode 1",
-              "contentSnippet": "Summary",
+              "description": "Summary",
               "media_type": "audio",
               "enclosure_url": "https://cdn.example.com/episode.mp3",
               "duration_seconds": 3600
@@ -409,7 +409,7 @@ public sealed class ApiNewsFeedServiceTests
             "id": "video-1",
             "data": {
               "title": "Video 1",
-              "contentSnippet": "Summary",
+              "description": "Summary",
               "media_type": "video"
             },
             "enclosure_url": "https://cdn.example.com/video.mp4",
@@ -434,7 +434,7 @@ public sealed class ApiNewsFeedServiceTests
             "id": "episode-1",
             "data": {
               "title": "Episode 1",
-              "contentSnippet": "Summary",
+              "description": "Summary",
               "media_type": "audio",
               "enclosure_url": "http://cdn.example.com/episode.mp3",
               "duration_seconds": 3600
@@ -458,7 +458,7 @@ public sealed class ApiNewsFeedServiceTests
             "id": "episode-1",
             "data": {
               "title": "Episode 1",
-              "contentSnippet": "Summary",
+              "description": "Summary",
               "media_type": "audio",
               "enclosure_url": "https://cdn.example.com/episode.mp3",
               "duration_seconds": 3600
