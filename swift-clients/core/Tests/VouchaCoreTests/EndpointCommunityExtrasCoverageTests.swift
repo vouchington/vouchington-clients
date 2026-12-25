@@ -40,8 +40,9 @@ final class EndpointCommunityExtrasCoverageTests: XCTestCase {
                 note: "Matches the community rules."
             ),
             method: .POST,
-            path: "/api/v1/communities/test%20community/automod/recent-actions/agent_moderation%3Apost-1/feedback",
+            path: "/api/v1/communities/test%20community/automod/recent-actions/feedback",
             body: [
+                "source_key": "agent_moderation:post-1",
                 "outcome": "true_positive",
                 "action": "keep_removed",
                 "reason_code": "correct",

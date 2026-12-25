@@ -11,7 +11,7 @@ final class CommunityHeldAutomodActionTests: NativeRouteSurfaceViewModelTestCase
     private let actionsPath = "/api/v1/communities/builders/automod/recent-actions"
 
     private var feedbackPath: String {
-        "\(actionsPath)/\(sourceKey)/feedback"
+        "\(actionsPath)/feedback"
     }
 
     func testHeldActionWaitsForApprovalAndOffersOnlyTheTwoLabels() async throws {
@@ -42,6 +42,7 @@ final class CommunityHeldAutomodActionTests: NativeRouteSurfaceViewModelTestCase
             let body = try XCTUnwrap(
                 JSONSerialization.jsonObject(with: Data(XCTUnwrap(request.body).utf8)) as? [String: Any]
             )
+            XCTAssertEqual(body["source_key"] as? String, sourceKey)
             XCTAssertEqual(body["outcome"] as? String, expected)
             XCTAssertEqual(body["action"] as? String, "label_only")
             XCTAssertEqual(viewModel.statusMessage, UiMessage(.nativeSwiftCommunityStatusRecordedAutomodFeedback))

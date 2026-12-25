@@ -184,7 +184,8 @@ public static partial class VouchaApiEndpoints
           Query(("after", after), ("limit", limit), ("source", source), ("window", window)));
 
   public static ApiRequest RecordCommunityAutomodFeedback(string idOrSlug, string sourceKey, CommunityAutomodFeedbackRequest body) =>
-      new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/automod/recent-actions/{Path(sourceKey)}/feedback") { Body = body };
+      new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/automod/recent-actions/feedback")
+      { Body = (body ?? throw new ArgumentNullException(nameof(body))) with { SourceKey = sourceKey } };
 
   public static ApiRequest SimulateCommunityAutomod(string idOrSlug, CommunityAutomodSimulationRequest body) =>
       new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/automod/simulate") { Body = body };

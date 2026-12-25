@@ -12,7 +12,7 @@ final class CommunityApprovedAutomodActionTests: NativeRouteSurfaceViewModelTest
     private let english = Locale(identifier: "en")
 
     private var feedbackPath: String {
-        "\(actionsPath)/\(sourceKey)/feedback"
+        "\(actionsPath)/feedback"
     }
 
     func testApprovalSaysAutomodApprovedThePostAndNamesTheRule() async throws {
@@ -62,7 +62,7 @@ final class CommunityApprovedAutomodActionTests: NativeRouteSurfaceViewModelTest
             XCTAssertEqual(request.method, "POST")
             XCTAssertEqual(
                 try JSONSerialization.jsonObject(with: Data(XCTUnwrap(request.body).utf8)) as? [String: String],
-                ["outcome": expected, "action": "label_only"]
+                ["source_key": sourceKey, "outcome": expected, "action": "label_only"]
             )
         }
     }

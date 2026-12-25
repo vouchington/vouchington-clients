@@ -13,7 +13,7 @@ namespace Voucha.Client.Core.Tests.Communities;
 public sealed partial class CommunityModlogPostTests
 {
   private const string ModlogPath = "/api/v1/communities/community-1/modlog";
-  private const string FeedbackPath = "/api/v1/communities/community-1/automod/recent-actions/source-1/feedback";
+  private const string FeedbackPath = "/api/v1/communities/community-1/automod/recent-actions/feedback";
 
   [Fact]
   public async Task RowsNameEachPostStateAndLinkOnlyTheOnesThatOpen()
@@ -85,11 +85,10 @@ public sealed partial class CommunityModlogPostTests
     Assert.Equal(applied, await model.ReinstateModlogPostAsync("row", TestContext.Current.CancellationToken));
 
     var sent = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
-    // The key is opaque and sent as one escaped path segment.
-    Assert.Equal(FeedbackPath.Replace("source-1", "community_prompt%3Apost-1", StringComparison.Ordinal), sent.PathAndQuery);
+    Assert.Equal(FeedbackPath, sent.PathAndQuery);
     var body = JsonNode.Parse(sent.Body!)!.AsObject().Where(pair => pair.Value is not null);
     Assert.Equal(
-        ["action=reinstate", "outcome=false_positive"],
+        ["action=reinstate", "outcome=false_positive", "source_key=community_prompt:post-1"],
         body.Select(pair => $"{pair.Key}={pair.Value}").Order(StringComparer.Ordinal));
     Assert.Equal(["new", "row"], model.Moderation.Select(row => row.Id));
     Assert.Null(model.Moderation[1].Modlog!.ReinstateSourceKey);
@@ -127,7 +126,7 @@ public sealed partial class CommunityModlogPostTests
     Assert.False(await model.ReinstateModlogPostAsync(Id(9875), TestContext.Current.CancellationToken));
 
     var sent = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
-    Assert.EndsWith($"/agent_moderation%3A{Id(9845)}/feedback", sent.PathAndQuery, StringComparison.Ordinal);
+    Assert.Contains($"\"source_key\":\"agent_moderation:{Id(9845)}\"", sent.Body!, StringComparison.Ordinal);
     Assert.Equal("Label saved. The post was not reinstated.", Text(model.ModlogReinstate.Result));
     Assert.Equal(Id(9875), model.ModlogReinstate.ResultRowId);
   }

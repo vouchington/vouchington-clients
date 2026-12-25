@@ -33,6 +33,27 @@ public sealed class CommunityModlogRowTests
   }
 
   [Fact]
+  public void AReturnedPostSaysToApproveItAndOpensTheQueue()
+  {
+    var shell = new AppShell();
+    var view = Render(
+        new CommunityModlogDetails(null, null, null, null, null, null),
+        new ShellServices(shell),
+        new CommunityModlogReinstateState(
+            ResultRowId: "entry-1",
+            Result: UiText.Localized(UiMessageKey.ModerationModlogReturnedToQueue),
+            ReturnedToQueue: true),
+        "community-1");
+
+    Assert.Equal("Returned to the approval queue", Find<Label>(view, "community-modlog-result").Text);
+    Assert.Equal("Approve it to publish it.", Find<Label>(view, "community-modlog-approve-to-publish").Text);
+    var open = Find<Button>(view, "community-modlog-open-queue");
+    Assert.Equal("Open queue", open.Text);
+    open.SendClicked();
+    Assert.Equal("/communities/community-1/settings/moderation", shell.LastOpenedPath);
+  }
+
+  [Fact]
   public void ShowsAnUnlinkedTitleWithoutAButtonOrRule()
   {
     var view = Render(new CommunityModlogDetails(
@@ -101,7 +122,11 @@ public sealed class CommunityModlogRowTests
       (Task)typeof(CommunitySectionPage).GetMethod("RefreshAfterSessionChangedAsync",
           BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
 
-  private static View Render(CommunityModlogDetails details, IServiceProvider? services = null)
+  private static View Render(
+      CommunityModlogDetails details,
+      IServiceProvider? services = null,
+      CommunityModlogReinstateState? reinstate = null,
+      string? slug = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
@@ -110,7 +135,9 @@ public sealed class CommunityModlogRowTests
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var session = new SessionStore();
     var model = new CommunityDetailViewModel(DispatchProxy.Create<ICommunitiesService, CommunityServiceProxy>(), session);
-    var page = new CommunityModlogPage(model, session, serviceProvider: services);
+    if (reinstate is not null)
+      typeof(CommunityDetailViewModel).GetProperty(nameof(model.ModlogReinstate))!.SetValue(model, reinstate);
+    var page = new CommunityModlogPage(model, session, serviceProvider: services) { Slug = slug };
     var view = (View)typeof(CommunitySectionPage).GetMethod("ModlogRowTemplate",
         BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
     view.BindingContext = new CommunitySummaryRow("entry-1", "remove", "Moderator", "") { Modlog = details };
@@ -129,6 +156,11 @@ public sealed class CommunityModlogRowTests
       Requested.Add(serviceType);
       return null;
     }
+  }
+
+  private sealed class ShellServices(AppShell shell) : IServiceProvider
+  {
+    public object? GetService(Type serviceType) => serviceType == typeof(AppShell) ? shell : null;
   }
 
   private sealed class SessionStore : ISessionStore

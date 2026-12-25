@@ -2,6 +2,7 @@ import Foundation
 import VouchaModels
 
 private struct CommunityAutomodFeedbackBody: Encodable {
+    let sourceKey: String
     let outcome: CommunityAutomodFeedbackOutcome
     let action: CommunityAutomodFeedbackAction
     let reasonCode: String?
@@ -70,8 +71,10 @@ public extension Endpoint {
         let path = "/api/v1/communities/\(pathSegment(idOrSlug))"
         return Endpoint(
             .POST,
-            path: "\(path)/automod/recent-actions/\(pathSegment(sourceKey))/feedback",
-            body: CommunityAutomodFeedbackBody(outcome: outcome, action: action, reasonCode: reasonCode, note: note)
+            path: "\(path)/automod/recent-actions/feedback",
+            body: CommunityAutomodFeedbackBody(
+                sourceKey: sourceKey, outcome: outcome, action: action, reasonCode: reasonCode, note: note
+            )
         )
     }
 }

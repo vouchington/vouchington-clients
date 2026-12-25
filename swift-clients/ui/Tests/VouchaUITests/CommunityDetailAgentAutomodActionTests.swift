@@ -91,7 +91,7 @@ extension CommunityDetailActionTests {
             expectedFlagged: false
         )
         XCTAssertEqual(flagged, false)
-        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/automod/recent-actions/source-1/feedback"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/automod/recent-actions/feedback"] = (
             ApiFixtureLoader.data("web.communities.automod-feedback.create.default"), 200
         )
         await viewModel.recordCommunityAutomodFeedback(
@@ -134,7 +134,7 @@ extension CommunityDetailActionTests {
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs
             .contains { $0.path == "/api/v1/communities/builders/agent-prompts/prompt-1/test-runs" })
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs
-            .contains { $0.path == "/api/v1/communities/builders/automod/recent-actions/source-1/feedback" })
+            .contains { $0.path == "/api/v1/communities/builders/automod/recent-actions/feedback" })
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs
             .contains { $0.path == "/api/v1/communities/builders/automod/recent-actions" })
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs

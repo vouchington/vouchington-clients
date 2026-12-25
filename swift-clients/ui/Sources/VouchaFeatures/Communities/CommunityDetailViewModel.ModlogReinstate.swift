@@ -35,11 +35,7 @@ extension CommunityDetailViewModel {
             guard isCurrentCommunityLoad(revision, tab: .modlog) else { return }
             // The label is saved either way, but the post can stay removed.
             modlogReinstate.resultRowId = rowId
-            modlogReinstate.result = UiMessage(
-                response.appliedAction
-                    ? .extractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f
-                    : .extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631
-            )
+            modlogReinstate.result = UiMessage(reinstateMessageKey(response))
             await refreshModlogRows(client: client, revision: revision)
         } catch {
             guard isCurrentCommunityLoad(revision, tab: .modlog) else { return }
@@ -55,6 +51,23 @@ extension CommunityDetailViewModel {
                 .extractedCommunitiesCommunityAutomodReviewPanelFailedToSaveAutomodReviewC1bee2b5
             )
         }
+    }
+
+    /// A returned post waits for approval again, so it is not reported as published.
+    func reinstateMessageKey(_ response: CommunityAutomodFeedbackResponse) -> UiMessageKey {
+        guard response.appliedAction else {
+            return .extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631
+        }
+        return response.returnedToQueue == true
+            ? .moderationModlogReturnedToQueue
+            : .extractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f
+    }
+
+    /// Shows the posts waiting for approval, read again because the returned post is new to them.
+    func openReturnedPostQueue() {
+        statusMessage = nil
+        approvalQueueRevision += 1
+        selectedTab = .moderation
     }
 
     private func isRefusal(_ error: Error) -> Bool {

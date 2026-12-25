@@ -154,10 +154,12 @@ extension CommunityDetailViewModel {
                     note: note?.trimmedOrNil
                 )
             )
-            // The label is saved either way, but a reinstate can leave the post removed.
+            // The label is saved either way, but a reinstate can leave the post removed or waiting for approval.
+            let saysWherePostWent = action == .reinstate
+                && (!response.appliedAction || response.returnedToQueue == true)
             statusMessage = UiMessage(
-                action == .reinstate && !response.appliedAction
-                    ? .extractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631
+                saysWherePostWent
+                    ? reinstateMessageKey(response)
                     : .nativeSwiftCommunityStatusRecordedAutomodFeedback
             )
             await load()

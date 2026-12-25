@@ -83,7 +83,9 @@ public sealed record CommunityAutomodFeedbackRequest(
     [property: JsonPropertyName("outcome")] string Outcome,
     [property: JsonPropertyName("action")] string Action,
     [property: JsonPropertyName("reason_code")] string? ReasonCode = null,
-    [property: JsonPropertyName("note")] string? Note = null);
+    [property: JsonPropertyName("note")] string? Note = null,
+    // The request builder sets this from its own argument.
+    [property: JsonPropertyName("source_key")] string? SourceKey = null);
 
 public sealed record CommunityPinnedPostsUpdateRequest(
     [property: JsonPropertyName("post_ids")] IReadOnlyList<string> PostIds);

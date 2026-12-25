@@ -155,6 +155,9 @@ struct CommunityWorkspaceSurface: View {
                 stateText(viewModel.state, locale: nativeUiLocale)
                 if let status = viewModel.statusMessage {
                     Text(UiMessages.string(status, locale: nativeUiLocale)).font(Typography.caption)
+                    if status == UiMessage(.moderationModlogReturnedToQueue) {
+                        CommunityReturnedToQueueActions(openQueue: viewModel.openReturnedPostQueue)
+                    }
                 }
             }
         }
