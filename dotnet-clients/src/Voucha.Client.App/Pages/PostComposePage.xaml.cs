@@ -69,6 +69,22 @@ public partial class PostComposePage : ContentPage
     }
   }
 
+  [SuppressMessage(
+      "Design",
+      "CA1031:Do not catch general exception types",
+      Justification = "MAUI async void event handlers must not throw.")]
+  private async void OnRetryFollowUpClicked(object? sender, EventArgs e)
+  {
+    try
+    {
+      await viewModel.RetryFollowUpAsync();
+    }
+    catch (Exception ex)
+    {
+      System.Diagnostics.Debug.WriteLine(ex);
+    }
+  }
+
   private void OnClearClicked(object? sender, EventArgs e)
   {
     imageSelectionBatchCancellationSource?.Cancel();

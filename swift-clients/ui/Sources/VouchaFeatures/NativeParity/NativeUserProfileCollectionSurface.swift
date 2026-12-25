@@ -71,6 +71,9 @@ extension NativeUserProfileSurface {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("public-profile-post-row")
                 }
+                ExperienceSeriesLatestLinks(
+                    post: row.post, viewerId: currentUserId, isStaffViewer: isStaffViewer, onNavigate: onNavigate
+                )
                 HackerNewsReferencesView(references: viewModel.profileHackerNewsReferences[row.post.id])
             }
         case let .users(users):

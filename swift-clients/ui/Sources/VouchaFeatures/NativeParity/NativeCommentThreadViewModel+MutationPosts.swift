@@ -39,7 +39,7 @@ extension NativeCommentThreadViewModel {
 
     func mergedMutationPost(_ mutationPost: Post, preserving existingPost: Post?) -> Post {
         guard let existingPost else { return mutationPost }
-        return Post(
+        var merged = Post(
             id: mutationPost.id,
             slug: mutationPost.slug ?? existingPost.slug,
             postType: mutationPost.postType,
@@ -73,5 +73,8 @@ extension NativeCommentThreadViewModel {
             placeholderState: mutationPost.placeholderState,
             images: mutationPost.images
         )
+        merged.inheritExperience(from: mutationPost)
+        merged.inheritExperience(from: existingPost)
+        return merged
     }
 }

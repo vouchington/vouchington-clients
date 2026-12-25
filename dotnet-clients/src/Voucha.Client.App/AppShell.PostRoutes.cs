@@ -18,6 +18,14 @@ public sealed partial class AppShell
       if (page.BindingContext is PostComposeViewModel viewModel)
       {
         viewModel.ResetDraft();
+        if (postType == PostComposeTypes.Experience &&
+            composeMatch.QueryValue("follow_up_to") is { Length: > 0 } anchorId)
+        {
+          // Marks the draft as a follow-up before the page shows, and reports its own failures.
+          _ = viewModel.BeginFollowUpAsync(anchorId);
+          return Navigation.PushAsync(page);
+        }
+
         viewModel.PostType = postType;
         viewModel.CommunitySlug = composeMatch.Param("slug") ?? composeMatch.QueryValue("community") ?? "";
         viewModel.RelatedLinkIdentifier = string.Join(",", QueryList(composeMatch.QueryValue("related_url_ids")));

@@ -160,7 +160,7 @@ public static class PostRows
         StaffProvenance: post.StaffProvenance,
         ClearanceStatus: post.ClearanceStatus,
         ClearanceReason: post.ClearanceReason)
-    { InlineImageCandidate = PostContentPolicy.FirstInlineImage(post) }.WithExperienceSummary(post);
+    { InlineImageCandidate = PostContentPolicy.FirstInlineImage(post) }.WithExperience(post);
   }
 
   public static PostRow From(

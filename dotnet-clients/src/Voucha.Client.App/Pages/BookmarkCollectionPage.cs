@@ -9,6 +9,7 @@ public sealed partial class BookmarkCollectionPage : ContentPage
 {
   private readonly BookmarkCollectionViewModel viewModel;
   private readonly IServiceProvider serviceProvider;
+  private readonly CollectionView rows;
 
   public BookmarkCollectionPage(BookmarkCollectionViewModel viewModel, IServiceProvider serviceProvider)
   {
@@ -31,7 +32,7 @@ public sealed partial class BookmarkCollectionPage : ContentPage
     var navigationError = new Label { TextColor = Colors.IndianRed };
     navigationError.SetBinding(Label.TextProperty, nameof(BookmarkCollectionViewModel.NavigationErrorMessage));
 
-    var rows = new CollectionView
+    rows = new CollectionView
     {
       ItemTemplate = new DataTemplate(() =>
       {
@@ -112,9 +113,14 @@ public sealed partial class BookmarkCollectionPage : ContentPage
   {
     base.OnAppearing();
     await PageLoadGuard.RunAsync(() => viewModel.LoadAsync()).ConfigureAwait(true);
+    await LoadSeriesManagementAsync().ConfigureAwait(true);
   }
 
-  public void SetContext(BookmarkCollectionRouteContext context) => viewModel.SetContext(context);
+  public void SetContext(BookmarkCollectionRouteContext context)
+  {
+    viewModel.SetContext(context);
+    ShowSeriesManagement(context);
+  }
 
   private async void OnRemoveClicked(object? sender, EventArgs args)
   {

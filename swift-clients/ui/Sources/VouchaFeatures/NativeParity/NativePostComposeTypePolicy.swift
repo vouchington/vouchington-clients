@@ -2,7 +2,9 @@ import VouchaModels
 
 extension NativePostComposeViewModel {
     var availablePostTypes: [PostType] {
-        Self.availablePostTypes(communityIdOrSlug: communityIdOrSlug, isAdministrator: isAdministrator)
+        followUp == nil
+            ? Self.availablePostTypes(communityIdOrSlug: communityIdOrSlug, isAdministrator: isAdministrator)
+            : [.experience]
     }
 
     static func normalizedPostType(
