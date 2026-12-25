@@ -67,10 +67,22 @@ public sealed class FeedItemDescriptionTests
   }
 
   [Theory]
+  [InlineData("""<p><img src="x.png">Story</p>""", "Story")]
+  [InlineData("""<p><a href="x"><img src="x.png" alt="logo"></a>Story</p>""", "Story")]
+  [InlineData("""<p>Read <a href="x">this</a>.</p>""", "Read this.")]
+  [InlineData("""See <a href="u">docs</a>.""", "See docs.")]
+  [InlineData("<p><em>un</em>believable</p>", "unbelievable")]
+  [InlineData("<p>One</p><p>Two</p><ul><li>Three</li><li>Four</li></ul>", "One Two Three Four")]
+  public void FeedHtmlKeepsTheSpacingOfItsText(string html, string expected) =>
+      Assert.Equal(expected, FeedDescriptionText.Plain(html));
+
+  [Theory]
   [InlineData(null)]
   [InlineData("")]
   [InlineData("  \n ")]
   [InlineData("""<img src="x.png">""")]
+  [InlineData("""<p><img src="x.png"></p>""")]
+  [InlineData("""<a href="x"><img src="x.png"></a>""")]
   [InlineData("<script>alert(1)</script><br>")]
   public void BlankDescriptionsAreAbsent(string? description) =>
       Assert.Null(FeedDescriptionText.Plain(description));

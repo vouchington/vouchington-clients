@@ -39,8 +39,25 @@ final class RssFeedItemDisplayDescriptionTests: XCTestCase {
         XCTAssertEqual(try makeItem(description: html).displayDescription, "Fish & chips today")
     }
 
+    func testFeedHtmlKeepsTheSpacingOfItsText() throws {
+        let cases = [
+            (#"<p><img src="x.png">Story</p>"#, "Story"),
+            (#"<p><a href="x"><img src="x.png" alt="logo"></a>Story</p>"#, "Story"),
+            (#"<p>Read <a href="x">this</a>.</p>"#, "Read this."),
+            (#"See <a href="u">docs</a>."#, "See docs."),
+            ("<p><em>un</em>believable</p>", "unbelievable"),
+            ("<p>One</p><p>Two</p><ul><li>Three</li><li>Four</li></ul>", "One Two Three Four")
+        ]
+        for (html, expected) in cases {
+            XCTAssertEqual(try makeItem(description: html).displayDescription, expected, html)
+        }
+    }
+
     func testBlankDescriptionsAreAbsent() throws {
-        for text in ["", "  \n ", #"<img src="x.png">"#] {
+        let blank = [
+            "", "  \n ", #"<img src="x.png">"#, #"<p><img src="x.png"></p>"#, #"<a href="x"><img src="x.png"></a>"#
+        ]
+        for text in blank {
             XCTAssertNil(try makeItem(description: text).displayDescription)
         }
     }
