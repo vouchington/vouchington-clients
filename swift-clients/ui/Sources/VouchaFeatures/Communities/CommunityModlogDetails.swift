@@ -11,10 +11,8 @@ struct CommunityModlogDetails: Equatable {
     var reinstateSourceKey: String?
 
     init?(entry: CommunityModlogEntry, in response: CommunityModlogResponse) {
-        if let automodRule = response.automodRules?[entry.id] {
-            rule = automodRule.ruleText?.trimmedOrNil.map {
-                .message(.extractedCommunitiesModQueuePostsAutomodRule2a7d4b18, parameters: ["rule": $0])
-            } ?? .message(.moderationModlogAutomodActed)
+        rule = response.automodRules?[entry.id]?.ruleText?.trimmedOrNil.map {
+            .message(.extractedCommunitiesModQueuePostsAutomodRule2a7d4b18, parameters: ["rule": $0])
         }
         if let post = entry.postId.flatMap({ response.posts?[$0] }) {
             apply(post, offersReinstate: entry.actionType == "remove" || entry.actionType == "reject")

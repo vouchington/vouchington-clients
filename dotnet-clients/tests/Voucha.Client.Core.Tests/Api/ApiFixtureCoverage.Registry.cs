@@ -372,7 +372,7 @@ internal static partial class ApiFixtureCoverage
     ["web.admin.valkey.cache-groups.default"] = typeof(CacheGroupsResponse),
     ["web.admin.valkey.caches.clear.default"] = typeof(ClearCacheResponse),
     ["web.admin.valkey.flush.default"] = typeof(FlushValkeyResponse),
-  }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures().WithTopicFollowContextFixtures();
+  }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures().WithTopicFollowContextFixtures().WithTopicExperienceFixtures();
 
   // The profile screens do not read which follow and membership lists are visible.
   private static readonly string[] ProfileListsVisiblePaths =

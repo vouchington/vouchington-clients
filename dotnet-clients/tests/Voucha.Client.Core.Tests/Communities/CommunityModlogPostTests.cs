@@ -65,7 +65,8 @@ public sealed partial class CommunityModlogPostTests
     var rows = model.Moderation.ToDictionary(row => row.Id, row => row.Modlog!);
     Assert.Null(rows["ruled"].LinkPath);
     Assert.Equal("Rule: No referral links", Text(rows["ruled"].RuleText));
-    Assert.Equal("Automod acted. The rule's wording at that time is not available.", Text(rows["rejected"].RuleText));
+    // A server from before rules were recorded per entry can send a null wording.
+    Assert.Null(rows["rejected"].RuleText);
     Assert.Null(rows["approved"].RuleText);
     Assert.Equal(
         ["source-1", "source-2", null, null],
@@ -114,7 +115,8 @@ public sealed partial class CommunityModlogPostTests
     Assert.Equal("Rule: No adverts.", Text(Details(9870).RuleText));
     Assert.Null(Details(9871).LinkPath);
     Assert.StartsWith("community_prompt:", Details(9871).ReinstateSourceKey, StringComparison.Ordinal);
-    Assert.Equal("Automod acted. The rule's wording at that time is not available.", Text(Details(9872).RuleText));
+    Assert.Equal("Rule: No referral links.", Text(Details(9871).RuleText));
+    Assert.Equal("Rule: No spoilers.", Text(Details(9872).RuleText));
     Assert.Null(Details(9872).ReinstateSourceKey);
     Assert.Equal("This post was deleted.", Text(Details(9873).TitleText));
     Assert.Equal("This post is unavailable.", Text(Details(9874).TitleText));

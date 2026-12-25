@@ -7,20 +7,20 @@ final class NativeTopicExperiencesViewModelTests: NativeRouteSurfaceViewModelTes
     private let posts = TopicExperiencesStub.posts
 
     func testShowLoadsTheSummaryAndTheFirstPageWithTheWebsQuery() async throws {
-        TopicExperiencesStub.topic("alpha")
-        TopicExperiencesStub.summary("alpha", approved: 3)
-        CannedFeedURLProtocol.handlers[posts] = (TopicExperiencesStub.page(["one"]), 200)
+        TopicExperiencesStub.producer()
+        let topic = TopicExperiencesStub.producerTopic
         let model = try NativeTopicExperiencesViewModel(client: makeClient())
 
-        await model.show(topic: "alpha")
-        await model.show(topic: "alpha")
+        await model.show(topic: topic)
+        await model.show(topic: topic)
 
-        XCTAssertEqual(model.summary.map(\.count), [3])
-        XCTAssertEqual(model.pagination.items.map(\.id), ["one"])
+        XCTAssertEqual(model.summary.map(\.count), [1, 1, 1])
+        XCTAssertEqual(model.pagination.items.map { $0.id.suffix(4) }.sorted(), ["1111", "1112", "1113", "1114"])
+        XCTAssertFalse(model.pagination.hasMore)
         let urls = CannedFeedURLProtocol.capturedURLs.filter { $0.path == posts }
         XCTAssertEqual(urls.count, 1)
         for (name, value) in [
-            ("experience_topic", "id-alpha"), ("post_types", "experience"), ("sort", "new"),
+            ("experience_topic", "id-\(topic)"), ("post_types", "experience"), ("sort", "new"),
             ("time_range", "all"), ("limit", "25")
         ] {
             XCTAssertEqual(query(name, in: urls.first), value, name)

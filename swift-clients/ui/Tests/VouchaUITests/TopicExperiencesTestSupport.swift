@@ -5,6 +5,17 @@ import Foundation
 enum TopicExperiencesStub {
     static let posts = "/api/v1/posts"
 
+    /// The topic whose list and summary the producer publishes.
+    static let producerTopic = "fixture-rewards-card"
+
+    static func producer() {
+        topic(producerTopic)
+        CannedFeedURLProtocol.handlers[summaryPath(producerTopic)] = (
+            ApiFixtureLoader.data("native.topics.experiences.summary"), 200
+        )
+        CannedFeedURLProtocol.handlers[posts] = (ApiFixtureLoader.data("native.topics.experiences.list"), 200)
+    }
+
     static func topic(_ slug: String) {
         CannedFeedURLProtocol.handlers["/api/v1/topics/\(slug)"] = (
             Data(#"{"topic":{"id":"id-\#(slug)","slug":"\#(slug)","name":"Topic"}}"#.utf8), 200
