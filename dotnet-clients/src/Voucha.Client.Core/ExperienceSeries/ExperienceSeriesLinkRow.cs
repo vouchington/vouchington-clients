@@ -21,13 +21,14 @@ public sealed record ExperienceSeriesLinkRow(
   public static IReadOnlyList<ExperienceSeriesLinkRow> From(
       IReadOnlyList<ExperienceSeriesMember>? members,
       IUiLocalization localization,
-      string? currentPostId = null) =>
+      string? currentPostId = null,
+      UiMessageKey? untitled = null) =>
       (members ?? []).Select(member => new ExperienceSeriesLinkRow(
           member.Id,
           member.Path,
           TrimmedText.NonEmpty(member.Title) is { } title
               ? UiText.UserContent(title)
-              : UiText.Localized(UiMessageKey.SharedExperienceSeriesUntitled),
+              : UiText.Localized(untitled ?? UiMessageKey.SharedExperienceSeriesUntitled),
           Direction(member.DeclaredLanguage, member.LinguaRsDetectedLanguage),
           member.Id == currentPostId,
           localization)).ToArray();

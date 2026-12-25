@@ -25,7 +25,8 @@ struct NativePostComposeSurface: View {
         initialPostType: PostType = .discussion,
         isAdministrator: Bool = false,
         turnstileSiteKey: String? = nil,
-        followUp: ExperienceFollowUp? = nil
+        followUp: ExperienceFollowUp? = nil,
+        currentUserId: String? = nil
     ) {
         self.client = client
         self.turnstileSiteKey = turnstileSiteKey
@@ -35,7 +36,8 @@ struct NativePostComposeSurface: View {
                 communityIdOrSlug: communityIdOrSlug,
                 initialPostType: initialPostType,
                 isAdministrator: isAdministrator,
-                followUp: followUp
+                followUp: followUp,
+                currentUserId: currentUserId
             )
         )
     }

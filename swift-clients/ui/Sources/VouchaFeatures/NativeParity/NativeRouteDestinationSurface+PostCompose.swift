@@ -24,8 +24,10 @@ extension NativeRouteDestinationSurface {
                 communityIdOrSlug: composeCommunityIdOrSlug,
                 initialPostType: NativeRouteSurfaceViewModel.composePostType(for: viewModel.routeMatch?.path),
                 isAdministrator: isAdministrator,
-                turnstileSiteKey: resolvedTurnstileSiteKey
+                turnstileSiteKey: resolvedTurnstileSiteKey,
+                currentUserId: currentUserId
             )
+            .id(currentUserId)
         }
     }
 

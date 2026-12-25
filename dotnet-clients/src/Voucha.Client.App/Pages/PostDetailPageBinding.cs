@@ -48,6 +48,8 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
 
   public bool HasRoot => RootRow is not null;
 
+  public IReadOnlyList<ReviewLinkedExperience>? ReviewLinkedExperiences => viewModel.ReviewLinkedExperiences;
+
   public string? AuthorBioHtml => viewModel.AuthorAside?.AboutHtml;
 
   public string? AuthorBioLanguage => viewModel.AuthorAside?.LinguaRsDetectedLanguage;

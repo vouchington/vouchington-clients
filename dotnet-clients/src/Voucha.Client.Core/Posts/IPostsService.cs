@@ -34,6 +34,10 @@ public interface IPostsService
   Task<int?> FetchPostImageLimitAsync(CancellationToken cancellationToken = default) =>
       Task.FromResult<int?>(null);
 
+  /// <summary>The server's cap on experiences one review links; null leaves the picker uncapped.</summary>
+  Task<int?> FetchReviewExperienceLinkLimitAsync(CancellationToken cancellationToken = default) =>
+      Task.FromResult<int?>(null);
+
   Task<PostMutationResponse> UpdatePostAsync(
       string postIdOrSlug,
       UpdatePostBody body,

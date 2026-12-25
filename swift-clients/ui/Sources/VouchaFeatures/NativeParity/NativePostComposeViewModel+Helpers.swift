@@ -3,6 +3,18 @@ import VouchaAPI
 import VouchaModels
 
 extension NativePostComposeViewModel {
+    public func addReviewTopicRating() {
+        reviewTopicRatings.append(.init())
+    }
+
+    public func removeReviewTopicRating(at index: Int) {
+        guard reviewTopicRatings.indices.contains(index) else { return }
+        reviewTopicRatings.remove(at: index)
+        if reviewTopicRatings.isEmpty {
+            reviewTopicRatings = [.init()]
+        }
+    }
+
     var hasDraftContent: Bool {
         hasCoreText ||
             hasImages ||
@@ -132,6 +144,7 @@ extension NativePostComposeViewModel {
             reviewTopicRatings: reviewTopicRatings.filter(\.isValid).map {
                 .init(topicId: $0.topicId.trimmingCharacters(in: .whitespacesAndNewlines), rating: $0.rating)
             },
+            reviewExperienceIds: reviewExperiences.submittedIds,
             categories: postCategoryInputs,
             images: imageInputs.isEmpty ? nil : imageInputs,
             turnstileToken: turnstileToken,
@@ -148,6 +161,7 @@ extension NativePostComposeViewModel {
     private func resetTypeSpecificFields() {
         turnstileToken = nil
         reviewTopicRatings = [.init()]
+        reviewExperiences.reset()
         categoryDrafts = []
         experienceTemplateKey = followUp?.templateKey
         experienceStructuredDataJSON = ""

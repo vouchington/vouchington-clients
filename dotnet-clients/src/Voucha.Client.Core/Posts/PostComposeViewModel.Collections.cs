@@ -58,6 +58,7 @@ public sealed partial class PostComposeViewModel
     SetDiscussionCategories([]);
     SetRelatedUrls([]);
     SetImages([]);
+    ReviewExperiences.Reset();
     ApplyFollowUp();
   }
 

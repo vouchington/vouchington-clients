@@ -44,12 +44,27 @@ public partial class PostDetailPage : ContentPage
         binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
     binding.PropertyChanged += (_, args) =>
     {
-      if (args.PropertyName == nameof(PostDetailPageBinding.RootRow)) ShowSeries();
+      if (args.PropertyName != nameof(PostDetailPageBinding.RootRow)) return;
+      ShowSeries();
+      ShowLinkedExperiences();
     };
     BindingContext = binding;
   }
 
   private (string? PostId, string? ViewerId, ExperienceSeriesNeighbors? Neighbors, bool? Follow, bool? FollowUp) seriesFor;
+
+  private IReadOnlyList<ReviewLinkedExperience>? linkedExperiencesShown;
+
+  private void ShowLinkedExperiences()
+  {
+    var linked = binding.HasRoot ? binding.ReviewLinkedExperiences : null;
+    if (ReferenceEquals(linked, linkedExperiencesShown)) return;
+    linkedExperiencesShown = linked;
+    LinkedExperiencesHost.Content = linked is { Count: > 0 }
+        ? new ReviewLinkedExperiencesView(ReviewLinkedExperienceRow.From(
+            linked, serviceProvider.GetRequiredService<IUiLocalization>()))
+        : null;
+  }
 
   // One view per post and account, so a late follow answer cannot reach another one.
   private void ShowSeries()

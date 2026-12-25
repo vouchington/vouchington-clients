@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
+using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
@@ -26,6 +27,7 @@ public partial class PostComposePage : ContentPage
     this.emailRecovery = emailRecovery ?? throw new ArgumentNullException(nameof(emailRecovery));
     MarkdownEditor.ApiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
     BindingContext = viewModel;
+    ReviewExperiencesHost.Content = new ReviewExperiencePickerView(viewModel.ReviewExperiences);
   }
 
   protected override void OnAppearing()

@@ -54,7 +54,10 @@ public sealed partial class PostComposeViewModel
   {
     get => isAnonymous;
     // A follow-up keeps the anonymity of the experience it continues.
-    set => SetDraftProperty(ref isAnonymous, followUp?.IsAnonymous ?? value);
+    set
+    {
+      if (SetDraftProperty(ref isAnonymous, followUp?.IsAnonymous ?? value)) ReviewExperiences.UseAudience(isAnonymous);
+    }
   }
 
   public string DeclaredLanguage { get => declaredLanguage; set => SetDraftProperty(ref declaredLanguage, value); }

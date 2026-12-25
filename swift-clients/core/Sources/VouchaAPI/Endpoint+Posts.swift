@@ -43,52 +43,6 @@ public enum CreatePostJSONValue: Encodable, Sendable {
     }
 }
 
-public struct CreatePostImageInput: Encodable, Sendable {
-    public let imageId: String
-    public let orderIndex: Int
-    public let caption: String?
-
-    public init(imageId: String, orderIndex: Int, caption: String? = nil) {
-        self.imageId = imageId
-        self.orderIndex = orderIndex
-        self.caption = caption
-    }
-}
-
-public struct CreatePostReviewTopicRatingInput: Encodable, Sendable {
-    public let topicId: String
-    public let rating: Int
-
-    public init(topicId: String, rating: Int) {
-        self.topicId = topicId
-        self.rating = rating
-    }
-}
-
-struct CreatePostBody: Encodable {
-    let postType: PostType
-    let title: String
-    let markdown: String
-    let slug: String?
-    let broadcast: BroadcastScope
-    let privacy: PostPrivacy
-    let isAnonymous: Bool
-    let url: String?
-    let urlId: String?
-    let rootId: String?
-    let parentId: String?
-    let reviewTopicRatings: [CreatePostReviewTopicRatingInput]?
-    let categories: [PostCategoryInput]?
-    let images: [CreatePostImageInput]?
-    let experienceTemplateKey: ExperienceTemplateKey?
-    let structuredData: CreatePostJSONValue?
-    let declaredLanguage: String?
-    let cfTurnstileResponse: String?
-    let recaptchaToken: String?
-    let followUpToPostId: String?
-    let subjectIndividualId: String?
-}
-
 extension Endpoint {
     static func createPostEndpoint(
         path: String,
@@ -104,6 +58,7 @@ extension Endpoint {
         rootId: String? = nil,
         parentId: String? = nil,
         reviewTopicRatings: [CreatePostReviewTopicRatingInput]? = nil,
+        reviewExperienceIds: [String]? = nil,
         categories: [PostCategoryInput]? = nil,
         images: [CreatePostImageInput]? = nil,
         experienceTemplateKey: ExperienceTemplateKey? = nil,
@@ -131,6 +86,7 @@ extension Endpoint {
                 rootId: rootId,
                 parentId: parentId,
                 reviewTopicRatings: reviewTopicRatings,
+                reviewExperienceIds: reviewExperienceIds,
                 categories: categories,
                 images: images,
                 experienceTemplateKey: experienceTemplateKey,
@@ -159,6 +115,7 @@ public extension Endpoint {
         rootId: String? = nil,
         parentId: String? = nil,
         reviewTopicRatings: [CreatePostReviewTopicRatingInput]? = nil,
+        reviewExperienceIds: [String]? = nil,
         categories: [PostCategoryInput]? = nil,
         images: [CreatePostImageInput]? = nil,
         experienceTemplateKey: ExperienceTemplateKey? = nil,
@@ -183,6 +140,7 @@ public extension Endpoint {
             rootId: rootId,
             parentId: parentId,
             reviewTopicRatings: reviewTopicRatings,
+            reviewExperienceIds: reviewExperienceIds,
             categories: categories,
             images: images,
             experienceTemplateKey: experienceTemplateKey,

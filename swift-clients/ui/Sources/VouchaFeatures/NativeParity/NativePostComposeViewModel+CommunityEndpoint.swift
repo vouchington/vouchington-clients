@@ -66,6 +66,7 @@ extension NativePostComposeViewModel {
             reviewTopicRatings: reviewTopicRatings.filter(\.isValid).map {
                 .init(topicId: $0.topicId.trimmingCharacters(in: .whitespacesAndNewlines), rating: $0.rating)
             },
+            reviewExperienceIds: reviewExperiences.submittedIds,
             categories: postCategoryInputs,
             images: imageInputs.isEmpty ? nil : imageInputs,
             turnstileToken: turnstileToken,

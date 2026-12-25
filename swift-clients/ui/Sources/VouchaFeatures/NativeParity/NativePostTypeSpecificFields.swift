@@ -64,6 +64,8 @@ struct NativePostTypeSpecificFields: View {
                 )
             }
             .buttonStyle(.bordered)
+
+            NativeReviewExperiencePicker(model: viewModel.reviewExperiences)
         }
     }
 

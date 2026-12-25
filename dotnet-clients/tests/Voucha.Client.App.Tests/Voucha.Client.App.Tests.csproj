@@ -30,6 +30,8 @@
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesLinksView.cs" Link="Controls/ExperienceSeriesLinksView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesPanelView.cs" Link="Controls/ExperienceSeriesPanelView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesRelationshipsView.cs" Link="Controls/ExperienceSeriesRelationshipsView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ReviewExperiencePickerView.cs" Link="Controls/ReviewExperiencePickerView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ReviewLinkedExperiencesView.cs" Link="Controls/ReviewLinkedExperiencesView.cs" />
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiLaunchOptions.cs" Link="CatalystGuiLaunchOptions.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/FreshAccountConfirmationPage.xaml" Link="Pages/FreshAccountConfirmationPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FreshAccountConfirmationPage.xaml.cs" Link="Pages/FreshAccountConfirmationPage.xaml.cs" />
@@ -248,6 +250,7 @@
     <Compile Include="../Voucha.Client.Core.Tests/ModerationIntegrity/ModerationIntegrityTestService.cs" Link="TestSupport/ModerationIntegrityTestService.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/ModerationIntegrity/PenaltyReviewTestSupport.cs" Link="TestSupport/PenaltyReviewTestSupport.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Api/ApiFixtureLoader.cs" Link="TestSupport/ApiFixtureLoader.cs" />
+    <Compile Include="../Voucha.Client.Core.Tests/Posts/ReviewExperienceStub.cs" Link="TestSupport/ReviewExperienceStub.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Api/FixtureCoverageCandidate.cs" Link="TestSupport/FixtureCoverageCandidate.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/StubDeviceLanguageProvider.cs" Link="TestSupport/StubDeviceLanguageProvider.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/AnonymousSessionStore.cs" Link="TestSupport/AnonymousSessionStore.cs" />

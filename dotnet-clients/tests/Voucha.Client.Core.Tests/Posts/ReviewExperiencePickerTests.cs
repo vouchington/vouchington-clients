@@ -1,0 +1,175 @@
+using System.Net;
+using System.Text.Json;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Posts;
+
+/// <summary>
+/// The producer publishes no fixture of a review's linked experiences, so those responses follow its
+/// <c>ReviewLinkedExperiences</c> contract.
+/// </summary>
+public sealed class ReviewExperiencePickerTests
+{
+  [Fact]
+  public async Task ListsTheMembersOwnExperiencesFromTheProducersList()
+  {
+    var stub = new ReviewExperienceStub();
+    stub.Page(ApiFixtureLoader.LoadResponse("native.topics.experiences.list"));
+    var picker = stub.Picker();
+
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    var query = Assert.Single(stub.Requests, request => request.StartsWith("/api/v1/posts?", StringComparison.Ordinal));
+    foreach (var part in new[] { "creator=user-1", "post_types=experience", "sort=new", "time_range=all" })
+      Assert.Contains(part, query, StringComparison.Ordinal);
+    Assert.Equal(4, picker.Choices.Count);
+    Assert.Equal("Approved in branch", picker.Choices[0].Title);
+    Assert.False(picker.HasMore);
+    Assert.False(picker.IsEmpty);
+  }
+
+  [Fact]
+  public async Task KeepsNamedAndAnonymousChoicesApartAndForwardsTheCursor()
+  {
+    var stub = new ReviewExperienceStub();
+    stub.Page(ReviewExperienceStub.Feed("c1", ("named", false), ("hidden", true)));
+    var picker = stub.Picker();
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    picker.SetSelected("named", true);
+
+    stub.Page(ReviewExperienceStub.Feed(null, ("later", false)));
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(["named", "later"], picker.Choices.Select(choice => choice.Id));
+    Assert.Contains("after=c1", stub.Requests[^1], StringComparison.Ordinal);
+
+    picker.UseAudience(true);
+    Assert.Empty(picker.Choices);
+    Assert.Null(picker.SubmittedIds);
+    stub.Page(ReviewExperienceStub.Feed(null, ("named", false), ("hidden", true)));
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("hidden", Assert.Single(picker.Choices).Id);
+
+    picker.UseAudience(false);
+    Assert.Equal(["named"], picker.SubmittedIds);
+  }
+
+  [Fact]
+  public async Task AFailedPageCanBeRetriedAndAnEmptyListSaysSo()
+  {
+    var stub = new ReviewExperienceStub { Limits = "{" };
+    stub.Page("""{"message":"offline"}""", HttpStatusCode.ServiceUnavailable);
+    var picker = stub.Picker();
+
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.True(picker.LoadFailed);
+    Assert.True(picker.HasMore);
+    Assert.False(picker.IsLoading);
+
+    stub.Page(ReviewExperienceStub.Feed(null));
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.False(picker.LoadFailed);
+    Assert.True(picker.IsEmpty);
+  }
+
+  [Fact]
+  public async Task TheConfiguredLimitStopsFurtherChoices()
+  {
+    var stub = new ReviewExperienceStub
+    {
+      Limits = """{"post_images_max":20,"review_experience_links_max_items":1,"copyright_claimant_targets_max":20,"follower_distribution_recipients_max":100}""",
+    };
+    stub.Page(ReviewExperienceStub.Feed(null, ("first", false), ("second", false)));
+    var picker = stub.Picker();
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    picker.SetSelected("first", true);
+    picker.SetSelected("second", true);
+
+    Assert.Equal(["first"], picker.SubmittedIds);
+    Assert.Equal([true, false], picker.Choices.Select(choice => choice.CanChange));
+    picker.SetSelected("first", false);
+    Assert.Null(picker.SubmittedIds);
+  }
+
+  [Fact]
+  public async Task ASignedOutMemberHasNoPickerAndAnotherAccountStartsOver()
+  {
+    var stub = new ReviewExperienceStub();
+    stub.Page(ReviewExperienceStub.Feed(null, ("mine", false)));
+    var picker = stub.Picker();
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    picker.SetSelected("mine", true);
+
+    stub.Current = new(new User("user-2", "other"));
+    Assert.Null(picker.SubmittedIds);
+    stub.Page(ReviewExperienceStub.Feed(null, ("theirs", false)));
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("theirs", Assert.Single(picker.Choices).Id);
+
+    stub.Current = Core.Auth.SessionSnapshot.Anonymous;
+    Assert.False(picker.IsAvailable);
+    await picker.LoadMoreAsync(TestContext.Current.CancellationToken);
+  }
+
+  [Fact]
+  public async Task PublishingAReviewSendsTheChosenExperiencesAndOtherTypesSendNone()
+  {
+    var stub = new ReviewExperienceStub();
+    using var composer = new PostComposeViewModel(stub.Service(), new AppConfig(new Uri("https://api.test"), "site-key", true),
+        sessionStore: stub)
+    {
+      PostType = PostComposeTypes.Review,
+      Title = "Review",
+      Markdown = string.Concat(Enumerable.Repeat("The application was easy to follow and arrived quickly. ", 4)),
+      ReviewTopicId = "11111111-1111-4111-8111-111111111111",
+      ReviewRating = "4",
+      TurnstileToken = "token",
+    };
+    stub.Page(ReviewExperienceStub.Feed(null, ("mine", false)));
+    await composer.ReviewExperiences.LoadMoreAsync(TestContext.Current.CancellationToken);
+    composer.ReviewExperiences.SetSelected("mine", true);
+
+    var published = await composer.PublishAsync(TestContext.Current.CancellationToken);
+    Assert.True(published, composer.ErrorMessage);
+    composer.PostType = PostComposeTypes.Discussion;
+    composer.TurnstileToken = "token";
+    Assert.True(await composer.PublishAsync(TestContext.Current.CancellationToken));
+
+    using var review = JsonDocument.Parse(stub.Bodies[0]);
+    Assert.Equal("mine", Assert.Single(review.RootElement.GetProperty("review_experience_ids").EnumerateArray()).GetString());
+    Assert.DoesNotContain("review_experience_ids", stub.Bodies[1], StringComparison.Ordinal);
+
+    composer.IsAnonymous = true;
+    Assert.Empty(composer.ReviewExperiences.Choices);
+    composer.ResetDraft();
+    Assert.Empty(composer.ReviewExperiences.Choices);
+  }
+
+  [Fact]
+  public void AReviewListsEachLinkedExperienceOnce()
+  {
+    var response = JsonSerializer.Deserialize<PostResponse>(
+        """
+        {"post":{"id":"review-1","post_type":"review"},"review_linked_experiences":[
+        {"id":"e1","title":"Applied","lingua_rs_detected_language":null,"series_preview":[
+        {"id":"e3","title":"","slug":null},{"id":"e2","title":"Linked too","slug":null}]},
+        {"id":"e2","title":"","lingua_rs_detected_language":"ar"}]}
+        """,
+        VouchaApiJson.Options)!;
+
+    var rows = ReviewLinkedExperienceRow.From(response.ReviewLinkedExperiences!, UiLocalization.English);
+
+    var untitled = UiLocalization.English.Resolve(
+        UiText.Localized(UiMessageKey.ExtractedPostsReviewLinkedExperiencesUntitled));
+    Assert.Equal(["Applied", untitled], rows.Select(row => row.Link.Title));
+    Assert.Equal("/experience/e1", rows[0].Link.Path);
+    Assert.Equal(untitled, Assert.Single(rows[0].Series).Title);
+    Assert.Empty(rows[1].Series);
+    Assert.True(rows[1].Link.IsRightToLeft);
+  }
+}
