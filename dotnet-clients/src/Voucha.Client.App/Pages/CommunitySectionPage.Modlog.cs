@@ -38,7 +38,21 @@ public abstract partial class CommunitySectionPage
     if (viewModel.ModlogReinstate.ResultRowId == row.Id && viewModel.ModlogReinstate.Result is { } result)
     {
       view.Children.Add(new Label { Text = UiCopy.Resolve(result), AutomationId = "community-modlog-result" });
+      if (viewModel.ModlogReinstate.ReturnedToQueue) AddReturnedToQueueActions(view);
     }
+  }
+
+  private void AddReturnedToQueueActions(VerticalStackLayout view)
+  {
+    view.Children.Add(UiCopy.Bind(
+        new Label { AutomationId = "community-modlog-approve-to-publish" },
+        Label.TextProperty,
+        UiMessageKey.ModerationReinstateApproveToPublish));
+    var open = LinkButton(
+        UiCopy.Localize(UiMessageKey.ModerationReinstateOpenQueue),
+        $"/communities/{Uri.EscapeDataString(Slug ?? string.Empty)}/settings/moderation");
+    open.AutomationId = "community-modlog-open-queue";
+    view.Children.Add(open);
   }
 
   private View ModlogPostTitle(UiText title, CommunityModlogDetails details)

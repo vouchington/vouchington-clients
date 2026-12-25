@@ -45,6 +45,9 @@ struct CommunityModlogRowView: View {
                 Text(UiMessages.string(result, locale: locale))
                     .font(Typography.caption)
                     .accessibilityIdentifier("community-modlog-result-\(row.id)")
+                if result == UiMessage(.moderationModlogReturnedToQueue) {
+                    CommunityReturnedToQueueActions(openQueue: viewModel.openReturnedPostQueue)
+                }
             }
         }
     }

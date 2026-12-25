@@ -102,6 +102,29 @@ extension CommunityViewModelTests {
         )
     }
 
+    func testAReinstateThatReturnsThePostToTheQueueSaysSoAndOffersTheQueue() async throws {
+        let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
+        let viewModel = try await loadModlog([offered, Self.modlogPage(entries: [.init("row", post: [:])])])
+        CannedFeedURLProtocol.handlers[Self.feedbackPath] = (
+            Data(#"{"applied_action":true,"returned_to_queue":true}"#.utf8), 200
+        )
+
+        await viewModel.reinstateModlogPost(rowId: "row")
+
+        XCTAssertEqual(viewModel.modlogReinstate.result, UiMessage(.moderationModlogReturnedToQueue))
+        let view = try CommunityModlogRowView(
+            viewModel: viewModel,
+            row: XCTUnwrap(viewModel.summary.rows.first),
+            details: XCTUnwrap(viewModel.modlogDetails(rowId: "row")),
+            onNavigate: { _ in },
+            keepFocus: {}
+        )
+        XCTAssertNoThrow(try view.inspect().find(text: "Approve it to publish it."))
+        try view.inspect().find(button: "Open queue").tap()
+        XCTAssertEqual(viewModel.selectedTab, .moderation)
+        XCTAssertEqual(viewModel.approvalQueueRevision, 1)
+    }
+
     func testReinstateThatAppliedNothingIsNotReportedAsSuccess() async throws {
         let offered = Self.modlogPage(entries: [.init("row", post: ["reinstate_source_key": "source-1"])])
         let viewModel = try await loadModlog([offered, offered])

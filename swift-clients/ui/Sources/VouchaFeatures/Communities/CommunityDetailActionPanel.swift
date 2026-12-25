@@ -55,7 +55,7 @@ struct CommunityDetailActionPanel: View {
                     onReviewed: { status in Task { await viewModel.pendingPostReviewed(status) } },
                     onNavigate: onNavigate
                 )
-                .id("\(viewModel.slug)|\(viewModel.currentUserId ?? "")")
+                .id("\(viewModel.slug)|\(viewModel.currentUserId ?? "")|\(viewModel.approvalQueueRevision)")
             }
 
             if viewModel.selectedTab != .modmail,

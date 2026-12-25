@@ -8,7 +8,8 @@ namespace Voucha.Client.Core.Communities;
 public sealed record CommunityModlogReinstateState(
     string? SendingRowId = null,
     string? ResultRowId = null,
-    UiText? Result = null);
+    UiText? Result = null,
+    bool ReturnedToQueue = false);
 
 public sealed partial class CommunityDetailViewModel
 {
@@ -43,9 +44,14 @@ public sealed partial class CommunityDetailViewModel
           cancellationToken).ConfigureAwait(true);
       if (!isCurrent()) return false;
       // The label is saved either way, but the post can stay removed.
-      ModlogReinstate = new(rowId, rowId, UiText.Localized(response.AppliedAction
-          ? UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f
-          : UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631));
+      // A returned post waits for approval again, so it is not reported as published.
+      var returned = response.AppliedAction && response.ReturnedToQueue == true;
+      var message = !response.AppliedAction
+          ? UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostNotReinstatedC4a8f631
+          : returned
+              ? UiMessageKey.ModerationModlogReturnedToQueue
+              : UiMessageKey.ExtractedCommunitiesCommunityAutomodReviewPanelPostReinstated7ba8307f;
+      ModlogReinstate = new(rowId, rowId, UiText.Localized(message), returned);
       await RefreshModlogRowsAsync(community, isCurrent, cancellationToken).ConfigureAwait(true);
       return response.AppliedAction;
     }
