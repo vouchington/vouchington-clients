@@ -11,6 +11,11 @@ extension NativePostComposeViewModel {
         return experienceTemplateKey
     }
 
+    func discardExperienceFieldError() {
+        experienceFieldError = nil
+        experienceFormChangedSincePublish = true
+    }
+
     /// The web's copy for the field the server names; anything it does not mark inline reads as the whole form.
     func experienceFieldMessage(for failure: StructuredDataFieldFailure) -> UiMessageKey {
         let isRequired = failure.code == StructuredDataFieldFailure.requiredCode

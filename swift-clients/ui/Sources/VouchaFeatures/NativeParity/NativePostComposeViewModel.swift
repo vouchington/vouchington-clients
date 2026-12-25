@@ -31,15 +31,17 @@ public final class NativePostComposeViewModel {
     public var categoryDrafts: [NativePostComposeCategoryDraft] = []
     /// Nil writes a free-form experience.
     public var experienceTemplateKey: ExperienceTemplateKey? {
-        didSet { experienceFieldError = nil }
+        didSet { discardExperienceFieldError() }
     }
 
     public var experienceStructuredDataJSON = "" {
-        didSet { experienceFieldError = nil }
+        didSet { discardExperienceFieldError() }
     }
 
     /// What the server refused in the structured data, until the form changes.
     public internal(set) var experienceFieldError: UiMessageKey?
+    /// A refusal that arrives after an edit describes a form the member no longer has.
+    var experienceFormChangedSincePublish = false
     public var turnstileToken: String?
     var images: [NativePostComposeImageDraft] = []
     var isUploadingImages = false
@@ -160,6 +162,7 @@ public final class NativePostComposeViewModel {
         guard hasDraftContent, canSubmit else { return }
         state = .loading
         experienceFieldError = nil
+        experienceFormChangedSincePublish = false
         guard let client else {
             saveDraft()
             return

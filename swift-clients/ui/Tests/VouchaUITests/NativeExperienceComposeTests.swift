@@ -65,6 +65,26 @@ final class NativeExperienceComposeTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(viewModel.experienceFieldError)
     }
 
+    func testARefusalThatArrivesAfterAnEditShowsNoFieldMessage() async throws {
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.handlers[path] = (
+            Data(#"{"message":"x","code":"STRUCTURED_DATA_FIELD_REQUIRED","field":"result"}"#.utf8), 422
+        )
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let viewModel = try composer(Self.freeForm)
+        viewModel.turnstileToken = "turnstile-token"
+
+        let publishing = Task { await viewModel.publish() }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
+        viewModel.experienceStructuredDataJSON = "{}"
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await publishing.value
+
+        XCTAssertNil(viewModel.experienceFieldError)
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
     func testEachRefusedFieldHasTheWebsCopy() throws {
         let cases: [(Bool, String?, ExperienceTemplateKey?, UiMessageKey)] = [
             (true, "credit_score_range", .creditCard, .sharedExperienceFormCreditScoreRangeRequired),
