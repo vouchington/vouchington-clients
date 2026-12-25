@@ -7,7 +7,7 @@ description: Use when adding or changing Swift tests in swift-clients.
 
 ## Canonical skill (required)
 
-Claude Code, Codex, and Grok load the plugin skill `skills:test-authoring` and read its
+Claude Code, Codex, and Grok load the plugin skill `ratchet-code:test-authoring` and read its
 `references/swift.md` (Swift adapter). If the canonical skill or reference cannot be
 read, stop and report the missing prerequisite; never apply this overlay alone.
 
