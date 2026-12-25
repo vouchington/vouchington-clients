@@ -26,12 +26,13 @@ public sealed class TopicExperiencesPageRenderingTests
     Assert.False(Named<Label>(page, "topic-experiences-empty-hint").IsVisible);
     var texts = Named<VerticalStackLayout>(page, "topic-experience-rows").GetVisualTreeDescendants()
         .OfType<Label>().Select(label => label.Text).ToArray();
+    // Compared by outcome: the sample's list order is not the server's (vouchington#10064).
     Assert.Equal(
         [
-          "Approved", "June 15, 2026", "Denied", "May 2026",
-          "Received the credit", "April 20, 2026", "Pending", "Date not reported",
+          ("Approved", "June 15, 2026"), ("Denied", "May 2026"),
+          ("Pending", "Date not reported"), ("Received the credit", "April 20, 2026"),
         ],
-        texts);
+        texts.Chunk(2).Select(row => (row[0], row[1])).OrderBy(row => row.Item1, StringComparer.Ordinal));
     var dots = Named<AbsoluteLayout>(page, "topic-experience-plot").Children.OfType<Button>().ToArray();
     var approved = Assert.Single(
         dots, dot => SemanticProperties.GetDescription(dot) == "Approved in branch · Approved · June 15, 2026");

@@ -18,7 +18,7 @@ public sealed record CommunityModlogDetails(
   public string? TitleFlowDirection =>
       AuthoredContentLanguage.Resolve(DeclaredLanguage, DetectedLanguage).Direction?.ToString();
 
-  /// <summary>Null when the entry names no post and no automod rule.</summary>
+  /// <summary>Null when the response has neither the entry's post nor a recorded automod rule wording.</summary>
   public static CommunityModlogDetails? From(ModeratorActionView action, ModlogResponse response)
   {
     ArgumentNullException.ThrowIfNull(action);

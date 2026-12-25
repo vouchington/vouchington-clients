@@ -28,9 +28,13 @@ public sealed class TopicExperiencesViewModelTests
 
     Assert.Equal(["Free-form", "Approved", "Denied"], model.Counts.Select(count => count.Label));
     Assert.Equal(["1", "1", "1"], model.Counts.Select(count => count.Count));
-    Assert.Equal(["Approved", "Denied", "Received the credit", "Pending"], model.Rows.Select(row => row.Outcome));
+    // Compared by outcome: the sample's list order is not the server's (vouchington#10064).
     Assert.Equal(
-        ["June 15, 2026", "May 2026", "April 20, 2026", "Date not reported"], model.Rows.Select(row => row.Date));
+        [
+          ("Approved", "June 15, 2026"), ("Denied", "May 2026"),
+          ("Pending", "Date not reported"), ("Received the credit", "April 20, 2026"),
+        ],
+        model.Rows.Select(row => (row.Outcome, row.Date)).OrderBy(row => row.Outcome, StringComparer.Ordinal));
     Assert.Equal(["Still waiting for an answer"], model.Undated.Select(row => row.Title));
     Assert.False(model.CanContinue);
     Assert.Equal(
