@@ -35,21 +35,22 @@ public sealed class CommunityModlogRowTests
   [Fact]
   public void AReturnedPostSaysToApproveItAndOpensTheQueue()
   {
-    var services = new RecordingServices();
+    var shell = new AppShell();
     var view = Render(
         new CommunityModlogDetails(null, null, null, null, null, null),
-        services,
+        new ShellServices(shell),
         new CommunityModlogReinstateState(
             ResultRowId: "entry-1",
             Result: UiText.Localized(UiMessageKey.ModerationModlogReturnedToQueue),
-            ReturnedToQueue: true));
+            ReturnedToQueue: true),
+        "community-1");
 
     Assert.Equal("Returned to the approval queue", Find<Label>(view, "community-modlog-result").Text);
     Assert.Equal("Approve it to publish it.", Find<Label>(view, "community-modlog-approve-to-publish").Text);
     var open = Find<Button>(view, "community-modlog-open-queue");
     Assert.Equal("Open queue", open.Text);
     open.SendClicked();
-    Assert.Equal([typeof(AppShell)], services.Requested);
+    Assert.Equal("/communities/community-1/settings/moderation", shell.LastOpenedPath);
   }
 
   [Fact]
@@ -124,7 +125,8 @@ public sealed class CommunityModlogRowTests
   private static View Render(
       CommunityModlogDetails details,
       IServiceProvider? services = null,
-      CommunityModlogReinstateState? reinstate = null)
+      CommunityModlogReinstateState? reinstate = null,
+      string? slug = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
@@ -135,7 +137,7 @@ public sealed class CommunityModlogRowTests
     var model = new CommunityDetailViewModel(DispatchProxy.Create<ICommunitiesService, CommunityServiceProxy>(), session);
     if (reinstate is not null)
       typeof(CommunityDetailViewModel).GetProperty(nameof(model.ModlogReinstate))!.SetValue(model, reinstate);
-    var page = new CommunityModlogPage(model, session, serviceProvider: services);
+    var page = new CommunityModlogPage(model, session, serviceProvider: services) { Slug = slug };
     var view = (View)typeof(CommunitySectionPage).GetMethod("ModlogRowTemplate",
         BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
     view.BindingContext = new CommunitySummaryRow("entry-1", "remove", "Moderator", "") { Modlog = details };
@@ -154,6 +156,11 @@ public sealed class CommunityModlogRowTests
       Requested.Add(serviceType);
       return null;
     }
+  }
+
+  private sealed class ShellServices(AppShell shell) : IServiceProvider
+  {
+    public object? GetService(Type serviceType) => serviceType == typeof(AppShell) ? shell : null;
   }
 
   private sealed class SessionStore : ISessionStore
