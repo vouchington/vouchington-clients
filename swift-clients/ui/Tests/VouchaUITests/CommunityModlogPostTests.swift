@@ -66,7 +66,8 @@ extension CommunityViewModelTests {
                 parameters: ["rule": "No referral links"]
             )
         )
-        XCTAssertEqual(viewModel.modlogDetails(rowId: "rejected")?.rule, .message(.moderationModlogAutomodActed))
+        // A server from before rules were recorded per entry can send a null wording.
+        XCTAssertNil(viewModel.modlogDetails(rowId: "rejected")?.rule)
         XCTAssertNil(viewModel.modlogDetails(rowId: "approved")?.rule)
         XCTAssertNil(viewModel.modlogDetails(rowId: "ruled")?.targetPath)
         XCTAssertEqual(viewModel.modlogDetails(rowId: "ruled")?.reinstateSourceKey, "community_prompt:post-1")
@@ -130,7 +131,13 @@ extension CommunityViewModelTests {
         XCTAssertEqual(details(9_870)?.declaredLanguage, "fr")
         XCTAssertNil(details(9_871)?.targetPath)
         XCTAssertEqual(details(9_871)?.reinstateSourceKey?.hasPrefix("community_prompt:"), true)
-        XCTAssertEqual(details(9_872)?.rule, .message(.moderationModlogAutomodActed))
+        for (row, wording) in [(9_870, "No adverts."), (9_871, "No referral links."), (9_872, "No spoilers.")] {
+            XCTAssertEqual(
+                details(row)?.rule,
+                .message(.extractedCommunitiesModQueuePostsAutomodRule2a7d4b18, parameters: ["rule": wording]),
+                wording
+            )
+        }
         XCTAssertNil(details(9_872)?.reinstateSourceKey)
         XCTAssertEqual(details(9_873)?.title, .message(.moderationModlogPostDeleted))
         XCTAssertEqual(details(9_874)?.title, .message(.moderationModlogPostUnavailable))

@@ -1,6 +1,8 @@
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Topics;
 using Xunit;
 
@@ -10,44 +12,51 @@ namespace Voucha.Client.App.Tests;
 public sealed class TopicExperiencesPageRenderingTests
 {
   [Fact]
-  public async Task PageRendersSummaryTimelineAndRowsThatOpenTheirPost()
+  public async Task PageRendersTheProducersSummaryTimelineAndRowsThatOpenTheirPost()
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
     var opened = new List<string>();
     var page = await LoadAsync(opened,
-        """{"experience_summary":{"outcome_counts":{"approved":4},"free_form_count":0}}""",
-        """
-        {"results":[{"id":"dated"},{"id":"undated"}],
-         "page_info":{"has_next_page":true,"end_cursor":"c1"},
-         "posts":{
-          "dated":{"id":"dated","slug":"dated-slug","post_type":"experience","title":"Dated report"},
-          "undated":{"id":"undated","post_type":"experience","title":"Undated report"}},
-         "post_experience_facts":{"dated":{"outcome":"approved","occurred_on":"2026-03-01",
-          "occurred_precision":"month"}}}
-        """);
+        ApiFixtureLoader.LoadResponse("native.topics.experiences.summary"),
+        ApiFixtureLoader.LoadResponse("native.topics.experiences.list"));
 
     Assert.True(Named<VerticalStackLayout>(page, "topic-experience-summary").IsVisible);
     Assert.True(Named<VerticalStackLayout>(page, "topic-experience-timeline").IsVisible);
     Assert.False(Named<Label>(page, "topic-experiences-empty").IsVisible);
+    Assert.False(Named<Label>(page, "topic-experiences-empty-hint").IsVisible);
     var texts = Named<VerticalStackLayout>(page, "topic-experience-rows").GetVisualTreeDescendants()
         .OfType<Label>().Select(label => label.Text).ToArray();
-    Assert.Equal(["Approved", "March 2026", "Free-form", "Date not reported"], texts);
-    var dot = Assert.IsType<Button>(Assert.Single(Named<AbsoluteLayout>(page, "topic-experience-plot").Children));
-    Assert.Equal("Dated report · Approved · March 2026", SemanticProperties.GetDescription(dot));
-    Assert.Equal(Color.FromArgb("#16A34A"), dot.BackgroundColor);
-    ((IButtonController)dot).SendClicked();
-    Assert.Equal(["/experience/dated-slug"], opened);
+    // Compared by outcome: the sample's list order is not the server's (vouchington#10064).
+    Assert.Equal(
+        [
+          ("Approved", "June 15, 2026"), ("Denied", "May 2026"),
+          ("Pending", "Date not reported"), ("Received the credit", "April 20, 2026"),
+        ],
+        texts.Chunk(2).Select(row => (row[0], row[1])).OrderBy(row => row.Item1, StringComparer.Ordinal));
+    var dots = Named<AbsoluteLayout>(page, "topic-experience-plot").Children.OfType<Button>().ToArray();
+    var approved = Assert.Single(
+        dots, dot => SemanticProperties.GetDescription(dot) == "Approved in branch · Approved · June 15, 2026");
+    Assert.Equal(Color.FromArgb("#16A34A"), approved.BackgroundColor);
+    ((IButtonController)approved).SendClicked();
+    Assert.Equal(["/experience/experience-1111"], opened);
   }
 
   [Fact]
   public async Task PageShowsOnlyTheEmptyStateWithoutReports()
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
+    const string HintKey = "extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2";
+    var hintText = UiLocalization.English.Resolve(
+        UiText.Localized(UiMessageKey.ExtractedPostsPostListTryAdjustingYourSearchOrFilters54f7b4c2));
+    Application.Current!.Resources[HintKey] = hintText;
     var page = await LoadAsync([],
         """{"experience_summary":{"outcome_counts":{},"free_form_count":0}}""",
         """{"results":[],"posts":{},"page_info":{"has_next_page":false}}""");
 
     Assert.True(Named<Label>(page, "topic-experiences-empty").IsVisible);
+    var hint = Named<Label>(page, "topic-experiences-empty-hint");
+    Assert.True(hint.IsVisible);
+    Assert.Equal(hintText, hint.Text);
     Assert.False(Named<VerticalStackLayout>(page, "topic-experience-summary").IsVisible);
     Assert.False(Named<VerticalStackLayout>(page, "topic-experience-timeline").IsVisible);
   }

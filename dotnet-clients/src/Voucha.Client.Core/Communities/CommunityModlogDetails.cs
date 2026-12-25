@@ -18,15 +18,13 @@ public sealed record CommunityModlogDetails(
   public string? TitleFlowDirection =>
       AuthoredContentLanguage.Resolve(DeclaredLanguage, DetectedLanguage).Direction?.ToString();
 
-  /// <summary>Null when the entry names no post and no automod rule.</summary>
+  /// <summary>Null when the response has neither the entry's post nor a recorded automod rule wording.</summary>
   public static CommunityModlogDetails? From(ModeratorActionView action, ModlogResponse response)
   {
     ArgumentNullException.ThrowIfNull(action);
     ArgumentNullException.ThrowIfNull(response);
-    UiText? rule = response.AutomodRules?.GetValueOrDefault(action.Id) is { } automodRule
-        ? TrimmedText.NonEmpty(automodRule.RuleText) is { } text
-            ? UiText.Localized(UiMessageKey.ExtractedCommunitiesModQueuePostsAutomodRule2a7d4b18, ("rule", text))
-            : UiText.Localized(UiMessageKey.ModerationModlogAutomodActed)
+    UiText? rule = TrimmedText.NonEmpty(response.AutomodRules?.GetValueOrDefault(action.Id)?.RuleText) is { } text
+        ? UiText.Localized(UiMessageKey.ExtractedCommunitiesModQueuePostsAutomodRule2a7d4b18, ("rule", text))
         : null;
     var post = action.PostId is { } postId ? response.Posts?.GetValueOrDefault(postId) : null;
     if (post is null) return rule is null ? null : new(null, null, null, null, rule, null);

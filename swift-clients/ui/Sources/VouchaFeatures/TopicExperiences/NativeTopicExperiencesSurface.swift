@@ -32,7 +32,11 @@ struct NativeTopicExperiencesSurface: View {
         if pagination.items.isEmpty, let error = pagination.lastError {
             ErrorStateView(error: error) { await viewModel.loadMore() }
         } else if pagination.items.isEmpty, pagination.hasLoadedPage, !pagination.hasMore {
-            EmptyStateView(icon: "tray", title: .message(.sharedTopicExperiencesEmpty))
+            EmptyStateView(
+                icon: "tray",
+                title: .message(.sharedTopicExperiencesEmpty),
+                message: .message(.extractedPostsPostListTryAdjustingYourSearchOrFilters54f7b4c2)
+            )
         } else {
             if pagination.items.isEmpty {
                 if pagination.isLoading { ProgressView().frame(maxWidth: .infinity) }

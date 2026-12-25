@@ -46,6 +46,36 @@ final class TopicExperiencesTests: XCTestCase {
         XCTAssertNil(rows[1].occurredOn)
     }
 
+    func testProducerSummaryCountsTheFreeFormReportAndNotThePendingOne() throws {
+        let response = try makeVouchaDecoder().decode(
+            TopicExperienceSummaryResponse.self,
+            from: ApiFixtureLoader.data("native.topics.experiences.summary")
+        )
+        let counts = response.experienceSummary.orderedCounts
+        XCTAssertEqual(counts.map(\.outcome), [nil, "approved", "denied"])
+        XCTAssertEqual(counts.map(\.count), [1, 1, 1])
+    }
+
+    func testProducerPageRowsCarryEveryFactTheListShows() throws {
+        let page = try makeVouchaDecoder().decode(
+            TopicExperiencePage.self,
+            from: ApiFixtureLoader.data("native.topics.experiences.list")
+        )
+        let rows = Dictionary(uniqueKeysWithValues: page.rows.map { ($0.id.suffix(4), $0) })
+        XCTAssertEqual(rows.count, 4)
+        XCTAssertEqual(rows["1111"]?.outcome, "approved")
+        XCTAssertEqual(rows["1111"]?.occurredOn, "2026-06-15")
+        XCTAssertEqual(rows["1111"]?.monthOnly, false)
+        XCTAssertEqual(rows["1112"]?.outcome, "denied")
+        XCTAssertEqual(rows["1112"]?.detectedLanguage, "fr")
+        XCTAssertEqual(rows["1112"]?.monthOnly, true)
+        XCTAssertNil(rows["1113"]?.outcome)
+        XCTAssertEqual(rows["1113"]?.outcomeText, "Received the credit")
+        XCTAssertEqual(rows["1114"]?.outcome, "pending")
+        XCTAssertNil(rows["1114"]?.occurredOn)
+        XCTAssertFalse(page.pageInfo.hasNextPage)
+    }
+
     func testTimelinePlacesDatedRowsByDateInLanesAndKeepsUndatedApart() {
         let timeline = TopicExperienceTimeline(rows: [
             row("late", "approved", "2026-01-21"),

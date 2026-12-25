@@ -114,6 +114,7 @@ public struct CommunityAutomodRecentActionsResponse: Codable, Sendable {
 public struct CommunityAutomodFeedbackResponse: Codable, Sendable {
     public let feedback: DecodedJSONValue?
     public let appliedAction: Bool
+    public let returnedToQueue: Bool?
 }
 
 public struct CommunityPlatformModeration: Codable, Sendable {
