@@ -137,7 +137,7 @@ describe('GitHub-hosted runner policy', () => {
     assertRunner(workflows['dependabot-swift-android-repair.yml'], 'prepare', 'ubuntu-slim')
     assertRunner(
       workflows['dependabot-swift-android-repair.yml'],
-      'publish-swift-android',
+      'publish-swift-repair',
       'ubuntu-slim',
     )
     assertRunner(workflows['repair-dependabot-dotnet-locks.yml'], 'prepare', 'macos-latest')
