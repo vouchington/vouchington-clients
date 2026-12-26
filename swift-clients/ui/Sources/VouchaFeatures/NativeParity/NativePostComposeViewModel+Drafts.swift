@@ -1,8 +1,23 @@
+import Foundation
 import VouchaLocalization
 import VouchaModels
 
+struct NativePostDraft: Identifiable {
+    let id = UUID()
+    let row: NativeRouteDestinationRow
+    let linkedExperiences: [ReviewLinkedExperience]
+}
+
 extension NativePostComposeViewModel {
-    var draftRow: NativeRouteDestinationRow {
+    func recordDraft() {
+        let draft = NativePostDraft(
+            row: draftRow,
+            linkedExperiences: postType == .review ? reviewExperiences.selected : []
+        )
+        savedDrafts.insert(draft, at: 0)
+    }
+
+    private var draftRow: NativeRouteDestinationRow {
         switch postType {
         case .link:
             .init(

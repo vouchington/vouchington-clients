@@ -54,7 +54,7 @@ public final class NativePostComposeViewModel {
     var imageLimitGeneration = 0
     @ObservationIgnored
     var imageUploadTask: Task<Void, Never>?
-    public internal(set) var drafts: [NativeRouteDestinationRow] = []
+    var savedDrafts: [NativePostDraft] = []
     public internal(set) var publishedPostId: String?
     public internal(set) var state: NativePostComposeState = .idle
     let emailVerificationGate = EmailVerificationGatedMutation()
@@ -143,7 +143,7 @@ public final class NativePostComposeViewModel {
             imageUploadErrorMessage = .app(UiMessage(.nativeSwiftPostComposeImageWaitForDraft))
             return
         }
-        drafts.insert(draftRow, at: 0)
+        recordDraft()
         resetFormAfterSave()
         state = .loaded
     }
@@ -159,30 +159,18 @@ public final class NativePostComposeViewModel {
             return
         }
 
-        let canonicalIntent = contributionCanonicalIntent
-        let idempotencyKey = await contributionIdentity.key(surface: "post", canonicalIntent: canonicalIntent)
-
-        if let endpoint = await attestedCreateEndpoint(idempotencyKey: idempotencyKey) {
-            await submit(
-                client: client,
-                endpoint: endpoint,
-                fallbackToTurnstile: true,
-                canonicalIntent: canonicalIntent
-            )
-            return
-        }
-
-        guard let turnstileToken else {
-            drafts.insert(draftRow, at: 0)
-            state = .required(.turnstile)
-            return
-        }
-
+        // Freeze both proof variants before key allocation or attestation can suspend.
+        let request = unkeyedEndpoint(turnstileToken: nil)
+        let fallback = turnstileToken.map { unkeyedEndpoint(turnstileToken: $0) }
+        let intent = canonicalIntent(for: request)
+        let key = await contributionIdentity.key(surface: "post", canonicalIntent: intent)
+        let headers = ["Idempotency-Key": key]
+        let attested = await attestedCreateEndpoint(request.withHeaders(headers))
         await submit(
             client: client,
-            endpoint: makeCreateEndpoint(turnstileToken: turnstileToken, idempotencyKey: idempotencyKey),
-            fallbackToTurnstile: false,
-            canonicalIntent: canonicalIntent
+            attested: attested,
+            turnstile: fallback?.withHeaders(headers),
+            canonicalIntent: intent
         )
     }
 }

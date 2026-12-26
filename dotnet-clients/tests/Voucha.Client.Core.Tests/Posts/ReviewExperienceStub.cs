@@ -23,13 +23,22 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
   /// <summary>A request whose path ends with this times out the way HttpClient reports it.</summary>
   public string? TimeoutPath { get; set; }
 
-  public SessionSnapshot Current { get; set; } = new(new User("user-1", "user"));
+  public Task? PendingPage { get; set; }
 
-  public event EventHandler<SessionChangedEventArgs>? SessionChanged
+  private SessionSnapshot current = new(new User("user-1", "user"));
+
+  public SessionSnapshot Current
   {
-    add { }
-    remove { }
+    get => current;
+    set
+    {
+      current = value;
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(value));
+    }
   }
+
+  public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+  public bool HasListener => SessionChanged is not null;
 
   public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -39,7 +48,7 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
       new VouchaApiClient(new HttpClient(this) { BaseAddress = new Uri("https://api.test") }));
 
   public ReviewExperiencePickerViewModel Picker() =>
-      new(Service(), () => Current.Identity?.Id, Core.Localization.UiLocalization.English);
+      new(Service(), this, Core.Localization.UiLocalization.English);
 
   public void Page(string body, HttpStatusCode status = HttpStatusCode.OK) => Pages.Enqueue((status, body));
 
@@ -77,6 +86,7 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
     else if (request.RequestUri.AbsolutePath == "/api/v1/posts")
     {
       (status, body) = Pages.Dequeue();
+      if (PendingPage is { } pending) await pending.WaitAsync(cancellationToken);
     }
     return new HttpResponseMessage(status) { Content = new StringContent(body), RequestMessage = request };
   }

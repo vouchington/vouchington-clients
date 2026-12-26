@@ -59,6 +59,39 @@ public sealed class ReviewExperiencePickerTests
   }
 
   [Fact]
+  public async Task SwitchingAccountsDiscardsALatePageAndTheEarlierSelection()
+  {
+    var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var stub = new ReviewExperienceStub();
+    stub.Page(ReviewExperienceStub.Feed("cursor", ("one", false)));
+    stub.Page(ReviewExperienceStub.Feed("next", ("old", false)));
+    stub.Page(ReviewExperienceStub.Feed(null, ("other", false)));
+    var picker = stub.Picker();
+    picker.AttachSession();
+    var cancellation = TestContext.Current.CancellationToken;
+    await picker.LoadMoreAsync(cancellation);
+    picker.SetSelected("one", true);
+
+    stub.PendingPage = release.Task;
+    var late = picker.LoadMoreAsync(cancellation);
+    Assert.True(picker.IsLoading);
+    stub.Current = new(new User("user-2", "other"));
+    Assert.Empty(picker.Choices);
+    Assert.False(picker.IsLoading);
+    Assert.Null(picker.SubmittedIds);
+    stub.PendingPage = null;
+    await picker.LoadMoreAsync(cancellation);
+    release.SetResult();
+    await late;
+
+    Assert.Contains("creator=user-2", stub.Requests[^1], StringComparison.Ordinal);
+    Assert.DoesNotContain("after=", stub.Requests[^1], StringComparison.Ordinal);
+    Assert.Equal("other", Assert.Single(picker.Choices).Id);
+    Assert.False(picker.HasMore);
+    picker.DetachSession();
+  }
+
+  [Fact]
   public async Task AFailedPageCanBeRetriedAndAnEmptyListSaysSo()
   {
     var stub = new ReviewExperienceStub();

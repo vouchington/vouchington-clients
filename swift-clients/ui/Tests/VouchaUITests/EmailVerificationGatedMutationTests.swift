@@ -132,7 +132,7 @@ final class EmailVerificationGatedMutationTests: NativeRouteSurfaceViewModelTest
 
         XCTAssertEqual(viewModel.title, "Preserved title")
         XCTAssertEqual(viewModel.bodyText, "Preserved body")
-        XCTAssertEqual(viewModel.drafts.first?.title, "Preserved title")
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.title, "Preserved title")
         XCTAssertNil(viewModel.turnstileToken)
         XCTAssertTrue(viewModel.emailVerificationGate.isRecoveryPresented)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.count, 1)

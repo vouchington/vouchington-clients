@@ -69,7 +69,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
     this.localization = localization ?? UiLocalization.English;
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
     ReviewExperiences = new ReviewExperiencePickerViewModel(
-        postsService, () => sessionStore?.Current.Identity?.Id, this.localization);
+        postsService, sessionStore, this.localization);
   }
 
   public ReviewExperiencePickerViewModel ReviewExperiences { get; }

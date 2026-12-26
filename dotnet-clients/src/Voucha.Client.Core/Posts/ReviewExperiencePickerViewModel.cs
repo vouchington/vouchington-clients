@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Pagination;
 using Voucha.Client.Core.ExperienceSeries;
 using Voucha.Client.Core.Localization;
 
@@ -11,40 +13,39 @@ namespace Voucha.Client.Core.Posts;
 /// </summary>
 public sealed class ReviewExperiencePickerViewModel(
     IPostsService postsService,
-    Func<string?> viewerId,
+    ISessionStore? sessionStore,
     IUiLocalization localization)
 {
   private readonly Dictionary<bool, List<ReviewExperienceOption>> selections = [];
-  private readonly List<ReviewExperienceOption> candidates = [];
+  private readonly CursorPaginationState<ReviewExperienceOption, string> pages = new(option => option.Id);
+  private readonly SessionChangedSubscription subscription = new();
+  private SynchronizationContext? context;
+  private (string? AccountId, long Epoch)? viewer = sessionStore?.Current.MemberBinding;
   private bool isAnonymous;
-  private string? cursor;
-  private string? loadedViewerId;
   private int? linkLimit;
-  private int generation;
 
   public event EventHandler? Changed;
 
-  public bool IsAvailable => viewerId() is not null;
+  public bool IsAvailable => sessionStore?.Current.Identity is not null;
 
-  public bool HasLoaded { get; private set; }
+  public bool HasLoaded => pages.HasLoadedPage;
 
-  public bool HasMore { get; private set; } = true;
+  public bool HasMore => pages.HasMore;
 
-  public bool IsLoading { get; private set; }
+  public bool IsLoading => pages.IsLoading;
 
-  public bool LoadFailed { get; private set; }
+  public bool LoadFailed => pages.LastError is not null;
 
-  public bool IsEmpty => HasLoaded && !HasMore && Choices.Count == 0;
+  public bool IsEmpty => HasLoaded && !HasMore && pages.Items.Count == 0;
 
   private List<ReviewExperienceOption> Selected =>
       selections.TryGetValue(isAnonymous, out var selected) ? selected : selections[isAnonymous] = [];
 
   public IReadOnlyList<string>? SubmittedIds =>
-      loadedViewerId == viewerId() && Selected.Count > 0 ? Selected.Select(option => option.Id).ToArray() : null;
+      viewer == sessionStore?.Current.MemberBinding && Selected.Count > 0 ? Selected.Select(option => option.Id).ToArray() : null;
 
-  /// <summary>Chosen experiences first, so a choice stays listed while more pages arrive.</summary>
   public IReadOnlyList<ReviewExperienceChoiceRow> Choices =>
-      Selected.Concat(candidates).DistinctBy(option => option.Id).Select(option =>
+      viewer != sessionStore?.Current.MemberBinding ? [] : pages.Items.Select(option =>
       {
         var chosen = Selected.Any(selected => selected.Id == option.Id);
         return new ReviewExperienceChoiceRow(
@@ -57,57 +58,51 @@ public sealed class ReviewExperiencePickerViewModel(
 
   public void SetSelected(string id, bool isSelected)
   {
-    var choice = Choices.FirstOrDefault(row => row.Id == id);
-    if (choice is null || choice.IsSelected == isSelected) return;
-    if (!isSelected) Selected.RemoveAll(option => option.Id == id);
-    else if (choice.CanChange) Selected.Add(Selected.Concat(candidates).First(option => option.Id == id));
+    RefreshViewer();
+    var choice = pages.Items.FirstOrDefault(option => option.Id == id);
+    if (choice is null || Selected.Contains(choice) == isSelected) return;
+    if (!isSelected) Selected.Remove(choice);
+    else if (linkLimit is null || Selected.Count < linkLimit) Selected.Add(choice);
     Refresh();
   }
 
   public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
   {
-    var viewer = viewerId();
-    if (viewer is null) return;
-    if (viewer != loadedViewerId)
-    {
-      Reset();
-      loadedViewerId = viewer;
-    }
-    if (IsLoading || !HasMore) return;
-    var requested = generation;
-    var anonymous = isAnonymous;
-    IsLoading = true;
-    LoadFailed = false;
+    RefreshViewer();
+    if (viewer?.AccountId is not { } creator || pages.BeginNextPage() is not { } request) return;
     Refresh();
     try
     {
       // No choice is listed before the cap is read, so a selection cannot pass it.
-      linkLimit ??= await postsService.FetchReviewExperienceLinkLimitAsync(cancellationToken).ConfigureAwait(true);
+      if (linkLimit is null)
+      {
+        var limit = await postsService.FetchReviewExperienceLinkLimitAsync(cancellationToken).ConfigureAwait(true);
+        RefreshViewer();
+        if (!pages.IsCurrent(request)) return;
+        linkLimit = limit;
+      }
       var page = await postsService.FetchPostsAsync(
           new FetchPostsRequest(
-              Creator: viewer, PostTypes: "experience", Sort: "new", After: cursor, TimeRange: "all"),
+              Creator: creator, PostTypes: "experience", Sort: "new", After: request.Cursor, TimeRange: "all"),
           cancellationToken).ConfigureAwait(true);
-      if (requested != generation) return;
-      candidates.AddRange(page.Results
+      RefreshViewer();
+      if (!pages.IsCurrent(request)) return;
+      var candidates = page.Results
           .Select(result => result.Id is { } id && page.Posts.TryGetValue(id, out var post) ? post : null)
-          .Where(post => post is not null && (post.IsAnonymous == true) == anonymous)
-          .Select(post => new ReviewExperienceOption(post!.Id, post.Title, post.LinguaRsDetectedLanguage)));
-      cursor = page.PageInfo.EndCursor;
-      HasMore = page.PageInfo.HasNextPage;
-      HasLoaded = true;
+          .Where(post => post is not null && (post.IsAnonymous == true) == isAnonymous)
+          .Select(post => new ReviewExperienceOption(post!.Id, post.Title, post.LinguaRsDetectedLanguage));
+      pages.Complete(request, candidates, page.PageInfo.EndCursor, page.PageInfo.HasNextPage);
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
-      // Leaving the form is not a failed load.
+      pages.Cancel(request);
     }
     // HttpClient reports its own timeout as a cancellation too, which is a failure to retry.
     catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or OperationCanceledException)
     {
-      if (requested != generation) return;
-      LoadFailed = true;
+      pages.Fail(request, ex.Message);
     }
-    if (requested != generation) return;
-    IsLoading = false;
+    RefreshViewer();
     Refresh();
   }
 
@@ -115,29 +110,55 @@ public sealed class ReviewExperiencePickerViewModel(
   public void UseAudience(bool anonymous)
   {
     if (anonymous == isAnonymous) return;
+    RefreshViewer();
     isAnonymous = anonymous;
-    ClearPages();
+    pages.Reset(Selected);
     Refresh();
   }
 
   public void Reset()
   {
     selections.Clear();
-    ClearPages();
+    pages.Reset();
     Refresh();
   }
 
   public void Refresh() => Changed?.Invoke(this, EventArgs.Empty);
 
-  private void ClearPages()
+  public void AttachSession()
   {
-    generation++;
-    candidates.Clear();
-    cursor = null;
-    HasLoaded = false;
-    HasMore = true;
-    IsLoading = false;
-    LoadFailed = false;
+    if (sessionStore is null) return;
+    context = SynchronizationContext.Current;
+    subscription.TryAttach(sessionStore, OnSessionChanged);
+    RefreshViewer();
+  }
+
+  public void DetachSession()
+  {
+    if (sessionStore is not null) subscription.TryDetach(sessionStore, OnSessionChanged);
+    context = null;
+  }
+
+  private void OnSessionChanged(object? sender, SessionChangedEventArgs args)
+  {
+    void Update()
+    {
+      if (subscription.IsAttached) RefreshViewer();
+    }
+
+    if (context is { } ui && ui != SynchronizationContext.Current)
+      ui.Post(_ => Update(), null);
+    else
+      Update();
+  }
+
+  private void RefreshViewer()
+  {
+    var current = sessionStore?.Current.MemberBinding;
+    if (current == viewer) return;
+    viewer = current;
+    linkLimit = null;
+    Reset();
   }
 
   private sealed record ReviewExperienceOption(string Id, string? Title, string? DetectedLanguage);
