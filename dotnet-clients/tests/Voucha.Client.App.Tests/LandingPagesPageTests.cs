@@ -174,6 +174,60 @@ public sealed class LandingPagesPageTests
     Assert.Equal("Draft", model.Title);
   }
 
+  [Theory]
+  [InlineData("landing-page-1")]
+  [InlineData("landing-page-2")]
+  public async Task ReturningKeepsTheAnalyticsTargetWhenOneOfThePagesWasDeleted(string removedId)
+  {
+    var service = new Service();
+    using var model = new LandingPagesViewModel(service);
+    var page = CreatePage(model);
+    var cancellation = TestContext.Current.CancellationToken;
+    await page.LoadForAppearanceAsync(cancellation);
+    await model.LoadAnalyticsAsync(model.Pages[1], cancellation);
+    model.Title = "Draft";
+    service.RemovedPageId = removedId;
+
+    await page.LoadForAppearanceAsync(cancellation);
+
+    Assert.Equal("Other page", Find<Label>(page, "landing-pages-analytics-title").Text);
+    Assert.Equal("landing-page-2", service.LastAnalyticsId);
+    if (removedId == "landing-page-1")
+    {
+      Assert.Null(model.SelectedPage);
+      Assert.True(Find<Button>(page, "landing-pages-analytics-plans").IsVisible);
+      Assert.Equal(3, service.AnalyticsFetchCount);
+    }
+    else
+    {
+      Assert.Equal("Draft", model.Title);
+      Assert.False(Find<Button>(page, "landing-pages-analytics-plans").IsVisible);
+      Assert.False(Find<VerticalStackLayout>(page, "landing-pages-analytics-values").IsVisible);
+      Assert.Equal(3, service.AnalyticsFetchCount);
+      var unavailable = UiLocalization.English.Localize(UiMessageKey.NativeDotnetGrowthUnavailable);
+      Assert.Contains(Descendants<Label>(page), label => label.IsVisible && label.Text == unavailable);
+    }
+  }
+
+  [Fact]
+  public async Task SavingEditorContentKeepsAnotherPagesAnalyticsVisible()
+  {
+    var service = new Service();
+    using var model = new LandingPagesViewModel(service);
+    var page = CreatePage(model);
+    var cancellation = TestContext.Current.CancellationToken;
+    await page.LoadForAppearanceAsync(cancellation);
+    await model.LoadAnalyticsAsync(model.Pages[1], cancellation);
+    model.AddLink("Docs", "https://example.com/docs");
+
+    Assert.True(await model.SaveContentAsync(cancellation));
+
+    Assert.Equal("landing-page-1", model.SelectedPage?.Id);
+    Assert.Equal("Other page", Find<Label>(page, "landing-pages-analytics-title").Text);
+    Assert.True(Find<Button>(page, "landing-pages-analytics-plans").IsVisible);
+    Assert.Equal(2, service.AnalyticsFetchCount);
+  }
+
   [Fact]
   public async Task PendingAnalyticsRenderStillComputingInsteadOfValuesAfterTheLastRefetch()
   {
@@ -227,12 +281,18 @@ public sealed class LandingPagesPageTests
     public int CandidateFetchCount { get; private set; }
     public int DetailFetchCount { get; private set; }
     public int AnalyticsFetchCount { get; private set; }
+    public string? RemovedPageId { get; set; }
     public string? LastAnalyticsId { get; private set; }
     public string? AnalyticsStatus { get; init; }
     public Func<CancellationToken, Task<LandingPageAnalyticsResponse>>? RowAnalytics { get; set; }
 
     public Task<LandingPagesResponse> FetchPagesAsync(CancellationToken cancellationToken = default)
-    { PageFetchCount++; return Task.FromResult(new LandingPagesResponse([Page, Page with { Id = "landing-page-2", Title = "Other page", IsDefault = false }], new PageInfo(null, false, null))); }
+    {
+      PageFetchCount++;
+      var pages = new[] { Page, Page with { Id = "landing-page-2", Title = "Other page", IsDefault = false } };
+      return Task.FromResult(new LandingPagesResponse(
+          pages.Where(row => row.Id != RemovedPageId).ToArray(), new PageInfo(null, false, null)));
+    }
     public Task<LandingPageCandidatesResponse> FetchCandidatesAsync(int? limit = null, string? after = null, CancellationToken cancellationToken = default)
     { CandidateFetchCount++; return Task.FromResult(new LandingPageCandidatesResponse(CreateCandidates()) { ItemLimit = 100, PageInfo = CandidatePageInfo }); }
     public Task<LandingPageDetailResponse> FetchDetailAsync(string pageId, CancellationToken cancellationToken = default)
@@ -241,6 +301,7 @@ public sealed class LandingPagesPageTests
     {
       LastAnalyticsId = pageId;
       AnalyticsFetchCount++;
+      if (pageId == RemovedPageId) throw new VouchaApiException(System.Net.HttpStatusCode.NotFound, null);
       if (pageId == "landing-page-2")
       {
         return RowAnalytics?.Invoke(cancellationToken) ?? throw new VouchaApiException(System.Net.HttpStatusCode.Forbidden, null);
@@ -251,7 +312,8 @@ public sealed class LandingPagesPageTests
     public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> SetDefaultAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<LandingPageDetailResponse> ReplaceItemsAsync(string pageId, ReplaceLandingPageItemsBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<LandingPageDetailResponse> ReplaceItemsAsync(string pageId, ReplaceLandingPageItemsBody body, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 });
     public Task<LandingPagesResponse> FetchAdminUserLandingPagesAsync(string userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<AdminLandingPageAnalyticsResponse> FetchAdminLandingPageAnalyticsAsync(string username, string slug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

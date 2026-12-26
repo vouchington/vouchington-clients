@@ -107,6 +107,8 @@ public final class NativeRouteSurfaceViewModel {
     var crawlHistorySuffix: [NativeRouteDestinationRow] = []
     var crawlHistoryEndpoint: NativeCrawlHistoryEndpoint?
 
+    /// Internal links already know the ID. A deep link resolves its slug once before retrying by ID.
+    var landingAnalyticsPageId: String?
     var landingAnalyticsRequiresPlan = false
     var pendingLandingAnalytics: NativePendingLandingAnalytics?
     var analyticsPolling = LandingPageAnalyticsPolling()
@@ -137,6 +139,7 @@ public final class NativeRouteSurfaceViewModel {
     ) {
         self.client = client
         self.routeMatch = routeMatch
+        landingAnalyticsPageId = routeMatch?.param("landingPageId")
         self.routeQuery = routeQuery
         hasHackerNewsReferences = nativeRouteQueryItems(fromEncodedQuery: routeQuery)[
             "has_hacker_news_references"

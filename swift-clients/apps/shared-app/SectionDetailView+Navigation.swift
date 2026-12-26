@@ -42,6 +42,9 @@ extension SectionDetailView {
             .navigationDestination(for: String.self) { targetPath in
                 nativeRouteDestination(for: targetPath)
             }
+            .navigationDestination(for: NativeRouteMatch.self) { match in
+                nativeRouteDestination(for: match.path, match: match)
+            }
             // swiftformat:disable indent
             #if !os(macOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -58,9 +61,9 @@ extension SectionDetailView {
             #endif
             // swiftformat:enable indent
         }
-        .onChange(of: nativeRouteDispatchGeneration) { _, _ in nativeRouteHistory = [] }
-        .onChange(of: section) { _, _ in nativeRouteHistory = [] }
-        .onChange(of: activeNativeRouteIdentity) { _, _ in nativeRouteHistory = [] }
+        .onChange(of: nativeRouteDispatchGeneration) { _, _ in nativeRouteHistory = NavigationPath() }
+        .onChange(of: section) { _, _ in nativeRouteHistory = NavigationPath() }
+        .onChange(of: activeNativeRouteIdentity) { _, _ in nativeRouteHistory = NavigationPath() }
     }
 
     func navigateWithinNativeSection(_ targetPath: String) {
@@ -68,12 +71,12 @@ extension SectionDetailView {
     }
 
     @ViewBuilder
-    func nativeRouteDestination(for targetPath: String) -> some View {
+    func nativeRouteDestination(for targetPath: String, match: NativeRouteMatch? = nil) -> some View {
         if let target = NativeRouteCatalog.matchingRoute(for: targetPath) {
             NativeRouteDestinationView(
                 entry: target.entry,
                 client: factory.apiClient,
-                routeMatch: target.match,
+                routeMatch: match ?? target.match,
                 routeQuery: nil,
                 playbackController: playbackController,
                 isSignedIn: factory.sessionManager.isSignedIn,

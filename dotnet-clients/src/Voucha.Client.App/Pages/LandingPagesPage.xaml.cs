@@ -33,9 +33,12 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
 
   public async Task LoadForAppearanceAsync(CancellationToken cancellationToken = default)
   {
+    var target = viewModel.AnalyticsPage;
     await viewModel.LoadAsync(cancellationToken).ConfigureAwait(true);
-    if (viewModel.AnalyticsPage is { } current && viewModel.Pages.FirstOrDefault(row => row.Id == current.Id) is { } page)
+    if (target is not null)
     {
+      // Keep the requested ID even if the editor selection changed or the page left the list.
+      var page = viewModel.Pages.FirstOrDefault(row => row.Id == target.Id) ?? target;
       await viewModel.LoadAnalyticsAsync(page, cancellationToken).ConfigureAwait(true);
     }
     else

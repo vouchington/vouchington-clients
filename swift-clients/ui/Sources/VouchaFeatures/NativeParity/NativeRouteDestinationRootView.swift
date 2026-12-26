@@ -157,6 +157,7 @@ extension NativeRouteDestinationView {
         [
             entry.destinationIdentifier?.rawValue ?? entry.auditFamily,
             routeMatch?.path,
+            routeMatch?.param("landingPageId"),
             routeQuery,
             String(isSignedIn),
             currentUserId,

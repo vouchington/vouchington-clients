@@ -22,7 +22,7 @@ final class LandingPagesAnalyticsViewTests: XCTestCase {
         XCTAssertEqual(try link.value(String.self), "/plans")
     }
 
-    func testRowAndEditorLinkToPersistedSlugsWithoutChangingDraft() throws {
+    func testRowAndEditorLinkToPersistedPageIdentitiesWithoutChangingDraft() throws {
         let viewModel = LandingPagesViewModel(client: nil)
         viewModel.pages = [makePage(), makePage(slug: "docs")]
         viewModel.setActivePage(makePageDetail())
@@ -31,7 +31,9 @@ final class LandingPagesAnalyticsViewTests: XCTestCase {
 
         let links = try LandingPagesView(viewModel: viewModel).inspect().findAll(ViewType.NavigationLink.self)
         XCTAssertEqual(try links.map { try $0.labelView().text().string() }, ["Analytics", "Analytics", "Analytics"])
-        XCTAssertEqual(try links.map { try $0.value(String.self) }, [
+        let targets = try links.map { try $0.value(NativeRouteMatch.self) }
+        XCTAssertEqual(targets.map { $0.param("landingPageId") }, ["page-1", "page-2", "page-1"])
+        XCTAssertEqual(targets.map(\.path), [
             "/my/landing-page/home/analytics", "/my/landing-page/docs/analytics", "/my/landing-page/home/analytics"
         ])
         XCTAssertEqual(viewModel.slug, "new-slug")

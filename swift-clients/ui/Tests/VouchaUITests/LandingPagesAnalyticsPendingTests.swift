@@ -126,6 +126,44 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertThrowsError(try surface.inspect().find(button: "Try Again"))
     }
 
+    func testOwnerLinkLoadsBySelectedIdIfThePageWasRenamedBeforeOpening() async throws {
+        registerOwnerRoute(slug: "renamed")
+        CannedFeedURLProtocol.handlers[ownerPath] = (readyData(), 200)
+        let model = try routeViewModel(selectedId: "page-1")
+        await model.load()
+
+        XCTAssertEqual(model.rows.first?.detail, "18 visits")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 1)
+    }
+
+    func testDeepLinkKeepsTheResolvedIdAcrossDenialAndRename() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [(Data("{}".utf8), 403, 0), (readyData(), 200, 0)]
+        let model = try routeViewModel()
+        await model.load()
+        XCTAssertTrue(model.landingAnalyticsRequiresPlan)
+
+        registerOwnerRoute(slug: "renamed")
+        await model.reloadLandingAnalytics()
+
+        XCTAssertEqual(model.rows.first?.detail, "18 visits")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 2)
+    }
+
+    func testRetryNeverSubstitutesAnotherPageThatNowHasTheSlug() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.handlers[ownerPath] = (Data("{}".utf8), 403)
+        let model = try routeViewModel()
+        await model.load()
+        XCTAssertTrue(model.landingAnalyticsRequiresPlan)
+
+        registerOwnerRoute(id: "page-2")
+        await model.reloadLandingAnalytics()
+
+        XCTAssertEqual(model.rows.first?.detail, "No page found for home")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/my/landing-pages/page-2/analytics"), 0)
+    }
+
     func testOwnerListDenialDoesNotOfferAnalyticsPlans() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (Data("{}".utf8), 403)
         let viewModel = try routeViewModel()
@@ -292,22 +330,24 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         return viewModel
     }
 
-    private func routeViewModel() throws -> NativeRouteSurfaceViewModel {
+    private func routeViewModel(selectedId: String? = nil) throws -> NativeRouteSurfaceViewModel {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/my/landing-page/home/analytics"))
+        var params = route.match.params
+        params["landingPageId"] = selectedId
         let viewModel = try NativeRouteSurfaceViewModel(
             entry: route.entry,
             client: makeClient(),
-            routeMatch: route.match,
+            routeMatch: NativeRouteMatch(path: route.match.path, template: route.match.template, params: params),
             isSignedIn: true
         )
         viewModel.analyticsPolling = LandingPageAnalyticsPolling { _ in }
         return viewModel
     }
 
-    private func registerOwnerRoute() {
+    private func registerOwnerRoute(id: String = "page-1", slug: String = "home") {
         CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (
             Data("""
-            {"results":[{"id":"page-1","user_id":"user-1","title":"Home","subtitle":null,"slug":"home",
+            {"results":[{"id":"\(id)","user_id":"user-1","title":"Home","subtitle":null,"slug":"\(slug)",
             "is_default":true,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}],
             "page_info":{"has_next_page":false,"end_cursor":null,"start_cursor":null}}
             """.utf8),

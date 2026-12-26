@@ -83,7 +83,10 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadMyLandingPageRows(client: APIClient, slug: String) async throws -> [NativeRouteDestinationRow] {
         let pages: NativeLandingPagesResponse = try await client.send(.myLandingPages)
-        guard let page = pages.results.first(where: { $0.slug == slug }) else {
+        guard let page = pages.results.first(where: { page in
+            if let landingAnalyticsPageId { return page.id == landingAnalyticsPageId }
+            return page.slug == slug
+        }) else {
             return [row(
                 "doc.text",
                 appText(.nativeSwiftRouteSurfaceLandingPage),
@@ -92,6 +95,7 @@ extension NativeRouteSurfaceViewModel {
         }
 
         if routeMatch?.template == "/my/landing-page/:slug/analytics" {
+            landingAnalyticsPageId = page.id
             do {
                 let response: LandingPageAnalyticsResponse = try await client.send(
                     .myLandingPageAnalytics(pageId: page.id)

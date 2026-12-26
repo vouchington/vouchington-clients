@@ -73,17 +73,21 @@ public struct LandingPagesView: View {
                     }
                     .disabled(viewModel.isLoading)
                     Spacer()
-                    analyticsLink(slug: page.slug)
+                    analyticsLink(pageId: page.id, slug: page.slug)
                 }
                 .buttonStyle(.borderless)
             }
         }
     }
 
-    private func analyticsLink(slug: String) -> some View {
+    private func analyticsLink(pageId: String, slug: String) -> some View {
         NavigationLink(
             UiMessages.string(.nativeSwiftLandingPagesAnalytics, locale: nativeUiLocale),
-            value: "/my/landing-page/\(slug)/analytics"
+            value: NativeRouteMatch(
+                path: "/my/landing-page/\(slug)/analytics",
+                template: "/my/landing-page/:slug/analytics",
+                params: ["slug": slug, "landingPageId": pageId]
+            )
         )
     }
 
@@ -93,8 +97,8 @@ public struct LandingPagesView: View {
 
     private var detailsSection: some View {
         Section(header: Text(verbatim: UiMessages.string(.nativeSwiftLandingPagesDetails, locale: nativeUiLocale))) {
-            if viewModel.selectedPage != nil {
-                analyticsLink(slug: viewModel.persistedMetadataBaseline.slug)
+            if let page = viewModel.selectedPage {
+                analyticsLink(pageId: page.id, slug: viewModel.persistedMetadataBaseline.slug)
             }
             TextField(UiMessages.string(.nativeSwiftLandingPagesTitle, locale: nativeUiLocale), text: $viewModel.title)
             TextField(UiMessages.string(.nativeSwiftCommunitiesSlug, locale: nativeUiLocale), text: $viewModel.slug)
