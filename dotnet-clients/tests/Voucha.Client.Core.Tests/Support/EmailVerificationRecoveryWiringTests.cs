@@ -41,9 +41,14 @@ public sealed class EmailVerificationRecoveryWiringTests
         .Select(File.ReadAllText)
         .ToArray();
 
-    Assert.Equal(9, sources.Count(source => source.Contains(
+    Assert.Equal(8, sources.Count(source => source.Contains(
         "public EmailVerificationGatedMutation EmailVerificationGate { get; } = new();",
         StringComparison.Ordinal)));
+    // Only the composer replaces its gate when a follow-up changes accounts.
+    var composer = Assert.Single(sources, source => source.Contains(
+        "public EmailVerificationGatedMutation EmailVerificationGate { get; private set; } = new();",
+        StringComparison.Ordinal));
+    Assert.Contains("class PostComposeViewModel", composer, StringComparison.Ordinal);
     Assert.Equal(12, sources.Sum(source => Count(source, "EmailVerificationGate.RunAsync")));
     Assert.DoesNotContain(sources, source => source.Contains(
         "TakeEmailVerificationRecoveryRequest",
