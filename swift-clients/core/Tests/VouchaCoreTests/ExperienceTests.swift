@@ -105,6 +105,13 @@ final class ExperienceTests: XCTestCase {
             for name in fields.keys {
                 XCTAssertFalse(try accepts(fields.filter { $0.key != name }, template), "\(template) \(name)")
             }
+            var priced = fields
+            priced["currency"] = "jpy"
+            XCTAssertTrue(try accepts(priced, template), template.rawValue)
+            for invalid in ["xyz", "USD", " usd ", 5, NSNull()] as [Any] {
+                priced["currency"] = invalid
+                XCTAssertFalse(try accepts(priced, template), "\(template) \(invalid)")
+            }
             let scored = fields.merging(["credit_score_range": "740-799"]) { _, new in new }
             XCTAssertFalse(try accepts(scored, template), template.rawValue)
         }

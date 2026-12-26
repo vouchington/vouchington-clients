@@ -37,6 +37,15 @@ public sealed class PostComposeExperienceTests
     }
     model.StructuredDataJson = Json(new Dictionary<string, object>(fields) { ["credit_score_range"] = "740-799" });
     Assert.False(model.Validation.CanPublish);
+    var priced = new Dictionary<string, object>(fields) { ["currency"] = "jpy" };
+    model.StructuredDataJson = Json(priced);
+    Assert.True(model.Validation.CanPublish);
+    foreach (var invalid in new object[] { "xyz", "USD", " usd ", 5 })
+    {
+      priced["currency"] = invalid;
+      model.StructuredDataJson = Json(priced);
+      Assert.False(model.Validation.CanPublish);
+    }
     model.StructuredDataJson = Json(fields);
     Assert.True(await model.PublishAsync(TestContext.Current.CancellationToken));
 

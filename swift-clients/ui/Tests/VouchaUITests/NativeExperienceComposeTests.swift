@@ -65,7 +65,7 @@ final class NativeExperienceComposeTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(viewModel.experienceFieldError)
     }
 
-    func testARefusalThatArrivesAfterAnEditShowsNoFieldMessage() async throws {
+    func testARefusalThatArrivesAfterAnEditShowsOnlyTheFormMessage() async throws {
         let path = "/api/v1/posts"
         CannedFeedURLProtocol.handlers[path] = (
             Data(#"{"message":"x","code":"STRUCTURED_DATA_FIELD_REQUIRED","field":"result"}"#.utf8), 422
@@ -81,8 +81,11 @@ final class NativeExperienceComposeTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.releaseResponse(path: path)
         await publishing.value
 
-        XCTAssertNil(viewModel.experienceFieldError)
         XCTAssertFalse(viewModel.isLoading)
+        XCTAssertEqual(viewModel.experienceFieldError, .sharedExperienceFormSubmitInvalid)
+        let message = UiMessages.string(.sharedExperienceFormSubmitInvalid, locale: .english)
+        let view = NativeExperienceFields(viewModel: viewModel).environment(\.locale, Locale(identifier: "en"))
+        XCTAssertNoThrow(try view.inspect().find(text: message))
     }
 
     func testEachRefusedFieldHasTheWebsCopy() throws {
