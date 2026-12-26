@@ -15,8 +15,9 @@ extension NativeCommentThreadSurface {
                 }
 
                 if let rootPost = viewModel.rootPost {
+                    let readOnly = viewModel.communityReviewState?.isReadOnly == true
                     if let state = viewModel.communityReviewState {
-                        NativeCommunityReviewNotice(state: state)
+                        NativeCommunityReviewNotice(state: state, reason: viewModel.communityRejectionReason)
                     }
                     CommentThreadPostSection(
                         title: rootPost.title.map(UiVerbatimText.verbatim)
@@ -38,10 +39,10 @@ extension NativeCommentThreadSurface {
                         onReply: { startReply(post: rootPost, quote: false) },
                         onQuote: { startReply(post: rootPost, quote: true) },
                         onSave: { handleSave(postId: rootPost.id) },
-                        onReport: canReport(post: rootPost) ? { startReport(post: rootPost) } : nil,
-                        onEdit: rootPost.canEditContent == true ? { startEdit(post: rootPost) } : nil,
-                        onDelete: rootPost.canDelete == true ? { startDelete(post: rootPost) } : nil,
-                        onLock: rootPost.canLock == true ? { handleLock(post: rootPost) } : nil,
+                        onReport: !readOnly && canReport(post: rootPost) ? { startReport(post: rootPost) } : nil,
+                        onEdit: !readOnly && rootPost.canEditContent == true ? { startEdit(post: rootPost) } : nil,
+                        onDelete: !readOnly && rootPost.canDelete == true ? { startDelete(post: rootPost) } : nil,
+                        onLock: !readOnly && rootPost.canLock == true ? { handleLock(post: rootPost) } : nil,
                         isSaved: viewModel.bookmarksByPostId[rootPost.id]?["save"] ?? false,
                         currentUserId: currentUserId,
                         isStaffViewer: isStaffViewer,
@@ -52,9 +53,11 @@ extension NativeCommentThreadSurface {
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true
                     )
-                    ExperienceSeriesPanel(
-                        post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
-                    )
+                    if !readOnly {
+                        ExperienceSeriesPanel(
+                            post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
+                        )
+                    }
                     ReviewLinkedExperiencesView(
                         experiences: viewModel.reviewLinkedExperiences, onNavigate: onNavigate
                     )

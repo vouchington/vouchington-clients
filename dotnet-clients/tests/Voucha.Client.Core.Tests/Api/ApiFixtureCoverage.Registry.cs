@@ -468,6 +468,8 @@ internal static partial class ApiFixtureCoverage
         ["native.topics.experiences.list"] = UnreadExperiencePostPaths(),
         ["native.posts.author-community-review.pending-approval"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.automod-held"] = UnreadPostRowPaths,
+        ["native.posts.author-community-review.community-rejected"] = UnreadPostRowPaths,
+        ["native.posts.moderator-removed-community-post"] = UnreadPostRowPaths,
         ["native.users.profile.default"] = ProfileListsVisiblePaths,
         ["native.users.profile.restricted"] = ProfileListsVisiblePaths,
         ["native.users.profile.private-counts.owner"] = ProfileListsVisiblePaths,

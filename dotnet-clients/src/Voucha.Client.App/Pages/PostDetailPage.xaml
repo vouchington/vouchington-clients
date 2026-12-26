@@ -26,6 +26,8 @@
                     <VerticalStackLayout AutomationId="community-review-notice" Spacing="4" IsVisible="{Binding HasCommunityReviewNotice}">
                         <Label Text="{Binding CommunityReviewNoticeTitle}" Style="{StaticResource Headline}" />
                         <Label Text="{Binding CommunityReviewNoticeDescription}" Style="{StaticResource Body}" />
+                        <Label Text="{DynamicResource moderation.notices.communityRejected.reasonLabel}" IsVisible="{Binding HasCommunityRejectionReason}" Style="{StaticResource Metadata}" />
+                        <Label Text="{Binding CommunityRejectionReason}" IsVisible="{Binding HasCommunityRejectionReason}" Style="{StaticResource Body}" />
                     </VerticalStackLayout>
                     <Label Text="{Binding RootRow.LocalizedTitle}" FlowDirection="{Binding RootRow.TitleFlowDirection}" Style="{StaticResource Headline}" />
                     <controls:HackerNewsReferencesView ShowDetails="True" Presentation="{Binding RootRow.HackerNews}" />

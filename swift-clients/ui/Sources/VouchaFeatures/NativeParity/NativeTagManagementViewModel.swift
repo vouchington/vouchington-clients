@@ -17,8 +17,15 @@ final class NativeTagManagementViewModel {
     var subjectTitle: UiVerbatimText?
     var subjectDetail: UiVerbatimText?
     var topicType: String?
-    /// Set for the author's unpublished community post: they may tag it but not vote on its tags.
-    var subjectIsUnpublished = false
+    var subjectReviewState: CommunityReviewState?
+    var subjectIsUnpublished: Bool {
+        subjectReviewState != nil
+    }
+
+    var canAddTags: Bool {
+        subjectReviewState?.isReadOnly != true
+    }
+
     var tabs: [NativeTagRelationTab] = []
     var relations: [EntityRelation] = []
     var relationPagination = CursorPaginationState<EntityRelation>()

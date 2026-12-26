@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Posts;
 
-/// <summary>The author's community post while it waits for approval or is held by automod.</summary>
+/// <summary>Community posts visible to an author or moderator outside the public discussion.</summary>
 public sealed class CommentThreadCommunityReviewTests
 {
   [Theory]
@@ -170,26 +170,62 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.NotEmpty(UiLocalization.English.Localize(keys.Description));
   }
 
+  [Theory]
+  [InlineData("native.posts.author-community-review.community-rejected", "community_rejected", "Off topic for this community.")]
+  [InlineData("native.posts.moderator-removed-community-post", "community_removed", null)]
+  public async Task ReadOnlyCommunityPostsRefuseActionsEvenFromPreviouslyVisibleControls(
+      string fixture, string state, string? reason)
+  {
+    var (model, handler) = Thread(Ok(ApiFixtureLoader.LoadResponse(fixture)), Missing());
+    var cancellation = TestContext.Current.CancellationToken;
+    await model.LoadAsync(cancellation);
+
+    Assert.Equal(state, model.CommunityReviewState);
+    Assert.Equal(reason, model.CommunityRejectionReason);
+    Assert.True(model.IsRootReadOnly);
+    Assert.NotEmpty(UiLocalization.English.Localize(CommunityReviewNotice.KeysFor(state).Description));
+    var id = model.RootPostId;
+    await model.VotePostAsync(id, ElectionVoteChoice.Like, cancellation);
+    await model.ToggleSavePostAsync(id, false, cancellation);
+    Assert.False(await model.ReplyAsync(id, "Reply", cancellationToken: cancellation));
+    await model.EditAsync(id, "Edit", cancellation);
+    await model.DeleteAsync(id, cancellation);
+    await model.ReportAsync(id, "Report", cancellationToken: cancellation);
+    await model.LockAsync(id, cancellation);
+    await model.UnlockAsync(id, cancellation);
+    Assert.Equal(2, handler.Requests.Count);
+  }
+
   [Fact]
   public void AnUnknownStateReadsAsWaitingForApproval() => Assert.Equal(
       CommunityReviewNotice.KeysFor("pending_approval"), CommunityReviewNotice.KeysFor("a_later_state"));
 
   [Theory]
   [InlineData("automod_held", false)]
+  [InlineData("community_rejected", false)]
+  [InlineData("community_removed", false)]
   [InlineData(null, true)]
   public async Task TagVotingFollowsTheReviewState(string? state, bool showVoting)
   {
-    var client = Client(new RecordingHandler([
+    var handler = new RecordingHandler([
         Ok(Detail(state)),
         Ok("""{ "results": [], "page_info": { "has_next_page": false }, "entity_relations": {} }"""),
-    ]));
-    var viewModel = new TagManagementViewModel(client);
+    ]);
+    var viewModel = new TagManagementViewModel(Client(handler));
     viewModel.SetContext(new TagManagementRouteContext("post", "root-1", "topic"));
 
     await viewModel.LoadAsync(TestContext.Current.CancellationToken);
 
     Assert.Null(viewModel.ErrorMessage);
     Assert.Equal(showVoting, viewModel.ShowVoting);
+    var readOnly = state is "community_rejected" or "community_removed";
+    Assert.Equal(!readOnly, viewModel.ShowTagSearch);
+    if (readOnly)
+    {
+      await viewModel.AddTagAsync("topic-1", TestContext.Current.CancellationToken);
+      await viewModel.VoteRelationAsync("relation-1", null, TestContext.Current.CancellationToken);
+      Assert.Equal(2, handler.Requests.Count);
+    }
   }
 
   private static (CommentThreadViewModel ViewModel, RecordingHandler Handler) Thread(params RecordedResponse[] responses)

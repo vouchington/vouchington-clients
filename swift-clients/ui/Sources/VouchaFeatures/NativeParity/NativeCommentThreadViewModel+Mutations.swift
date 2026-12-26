@@ -130,6 +130,10 @@ public extension NativeCommentThreadViewModel {
         rollback: @escaping () -> Void = {},
         operation: () async throws -> Void
     ) async {
+        guard communityReviewState?.isReadOnly != true else {
+            rollback()
+            return
+        }
         mutationState = .loading
         do {
             try await emailVerificationGate.perform(rollbackOnFailure: rollback) {

@@ -73,7 +73,7 @@ public partial class PostDetailPage : ContentPage
   // One view per post and account, so a late follow answer cannot reach another one.
   private void ShowSeries()
   {
-    var post = binding.RootRow?.Post;
+    var post = binding.ViewModel.IsRootReadOnly ? null : binding.RootRow?.Post;
     var viewerId = binding.CurrentUserId;
     // A vote or a count change keeps the view; a new post, account or series rebuilds it.
     var shown = (post?.Id, viewerId, post?.ExperienceSeriesNeighbors,
@@ -93,7 +93,7 @@ public partial class PostDetailPage : ContentPage
 
   private async void OnFollowerSendClicked(object? sender, EventArgs args)
   {
-    if (sender is Button { CommandParameter: PostDetailPageRow row })
+    if (sender is Button { CommandParameter: PostDetailPageRow { IsEligibleForFollowerDistribution: true } row })
       if (FollowerDistributionActions.CanSendPost(sessionStore, row.Post.CreatedById, row.Post.PostType, row.Post.ParentId, row.Post.Privacy, row.Post.Broadcast))
         await FollowerDistributionActions.ShowAsync(this, serviceProvider, sessionStore, FollowerDistributionTargetKind.Post, row.Id);
   }

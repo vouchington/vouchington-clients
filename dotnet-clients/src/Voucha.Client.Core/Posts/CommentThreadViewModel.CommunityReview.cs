@@ -7,10 +7,16 @@ namespace Voucha.Client.Core.Posts;
 
 public sealed partial class CommentThreadViewModel
 {
-  /// <summary>Set while the author's community post is unpublished. Any value counts, known or not.</summary>
+  /// <summary>Set while a community post is unpublished. Any value counts, known or not.</summary>
   public string? CommunityReviewState => rootPostResponse?.CommunityReviewState;
 
   public bool IsRootUnpublished => CommunityReviewState is not null;
+
+  public bool IsRootReadOnly => CommunityReviewNotice.IsReadOnly(CommunityReviewState);
+
+  public string? CommunityRejectionReason =>
+      IsRootReadOnly && !string.IsNullOrWhiteSpace(rootPostResponse?.CommunityRejectionReason)
+          ? rootPostResponse.CommunityRejectionReason : null;
 
   // The server refuses the discussion of an unpublished post, so it is shown alone.
   private void ShowUnpublished(PostResponse root)

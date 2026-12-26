@@ -109,6 +109,7 @@ extension NativeTagManagementViewModel {
 
     func addSelectedResult(id: String) async {
         guard let client, let config = activeTabConfig, !subjectId.isEmpty else { return }
+        guard canAddTags else { return }
         let mutationKey = "add:\(id)"
         guard inFlightMutationKeys.insert(mutationKey).inserted else { return }
         defer { inFlightMutationKeys.remove(mutationKey) }
@@ -138,6 +139,7 @@ extension NativeTagManagementViewModel {
 
     func addSelectedPublisherType(id: String) async {
         guard let client, !subjectId.isEmpty else { return }
+        guard canAddTags else { return }
         let mutationKey = "add:\(id)"
         guard inFlightMutationKeys.insert(mutationKey).inserted else { return }
         defer { inFlightMutationKeys.remove(mutationKey) }
@@ -170,6 +172,7 @@ extension NativeTagManagementViewModel {
 
     func vote(relationId: String, choice: ElectionVoteChoice?) async {
         guard let client else { return }
+        guard !subjectIsUnpublished else { return }
         let mutationKey = "vote:\(relationId)"
         guard inFlightMutationKeys.insert(mutationKey).inserted else { return }
         defer { inFlightMutationKeys.remove(mutationKey) }

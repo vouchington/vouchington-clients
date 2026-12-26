@@ -16,6 +16,7 @@ public struct PostEnvelope: Codable, Sendable {
     public let linkEmbed: UrlEmbed?
     public let postHackerNewsReferences: [String: HackerNewsReferences]?
     public let communityReviewState: CommunityReviewState?
+    public let communityRejectionReason: String?
     public let experienceSubject: ExperienceSubject?
     public let reviewLinkedExperiences: [ReviewLinkedExperience]?
 }

@@ -59,6 +59,8 @@ extension NativeCommentThreadViewModel {
         reviewLinkedExperiences = detailResponse.reviewLinkedExperiences ?? []
         rootPost = detailResponse.post.withRenderedHtml(detailResponse.html)
         communityReviewState = detailResponse.communityReviewState
+        communityRejectionReason = communityReviewState?.isReadOnly == true ? detailResponse
+            .communityRejectionReason : nil
         postMetricsById = [rootPostId: detailResponse.postMetrics].compactMapValues { $0 }
         postElectionsById = [rootPostId: detailResponse.postElection].compactMapValues { $0 }
         electionVotesById = [rootPostId: detailResponse.electionVote].compactMapValues { $0 }

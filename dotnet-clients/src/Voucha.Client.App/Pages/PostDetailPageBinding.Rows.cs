@@ -46,7 +46,7 @@ public sealed partial class PostDetailPageBinding
     var isRoot = post.Id == viewModel.RootPostId;
     var isThreadLocked = viewModel.RootPost?.LockedAt is not null;
     var isFocused = string.Equals(viewModel.FocusedCommentId, post.Id, StringComparison.Ordinal);
-    var canAct = CanCompose && !CommentPlaceholder.IsPlaceholder(post);
+    var canAct = CanCompose && !viewModel.IsRootReadOnly && !CommentPlaceholder.IsPlaceholder(post);
     // An unpublished post takes no votes, saves, replies or public links.
     var unpublished = viewModel.IsRootUnpublished;
     var canReply = canAct && !isThreadLocked && !IsLocked(post) && !unpublished;

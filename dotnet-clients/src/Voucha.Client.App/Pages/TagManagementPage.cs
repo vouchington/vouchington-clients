@@ -48,7 +48,8 @@ public sealed partial class TagManagementPage : ContentPage
         BuildSearchButton(),
       },
     };
-    searchForm.SetBinding(IsVisibleProperty, new Binding(nameof(TagManagementViewModel.TagLimitReached), converter: new InvertedBooleanConverter()));
+    searchForm.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.ShowTagSearch));
+    searchResultsView.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.ShowTagSearch));
     var tagLimitCta = BuildTagLimitCta();
     tagLimitCta.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.TagLimitReached));
     pageScroll.Content = new VerticalStackLayout

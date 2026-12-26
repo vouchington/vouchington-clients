@@ -8,6 +8,12 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.posts.author-community-review.pending-approval") {
             Endpoint.post(idOrSlug: "waiting-community-post")
         },
+        ManifestRegisteredEndpoint(id: "native.posts.author-community-review.community-rejected") {
+            Endpoint.post(idOrSlug: "rejected-community-post")
+        },
+        ManifestRegisteredEndpoint(id: "native.posts.moderator-removed-community-post") {
+            Endpoint.post(idOrSlug: "removed-community-post")
+        },
         ManifestRegisteredEndpoint(id: "native.posts.author-community-review.automod-held") {
             Endpoint.post(idOrSlug: "waiting-community-post")
         },

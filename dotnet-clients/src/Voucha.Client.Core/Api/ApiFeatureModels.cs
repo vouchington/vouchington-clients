@@ -36,10 +36,11 @@ public sealed record PostResponse(
     [property: JsonPropertyName("author_aside")] PostDetailAuthorAside? AuthorAside = null,
     [property: JsonPropertyName("link_embed")] UrlEmbed? LinkEmbed = null,
     [property: JsonPropertyName("post_hacker_news_references")] IReadOnlyDictionary<string, HackerNewsReferences>? PostHackerNewsReferences = null,
-    // Only the author gets it, while their community post is unpublished. A string, so an unknown value still loads.
+    // Authors and community moderators can read unpublished posts. Unknown states still load.
     [property: JsonPropertyName("community_review_state")] string? CommunityReviewState = null,
     [property: JsonPropertyName("experience_subject")] ExperienceSubject? ExperienceSubject = null,
-    [property: JsonPropertyName("review_linked_experiences")] IReadOnlyList<ReviewLinkedExperience>? ReviewLinkedExperiences = null);
+    [property: JsonPropertyName("review_linked_experiences")] IReadOnlyList<ReviewLinkedExperience>? ReviewLinkedExperiences = null,
+    [property: JsonPropertyName("community_rejection_reason")] string? CommunityRejectionReason = null);
 
 public sealed record PostMutationResponse(
     [property: JsonPropertyName("post")] Post Post,
