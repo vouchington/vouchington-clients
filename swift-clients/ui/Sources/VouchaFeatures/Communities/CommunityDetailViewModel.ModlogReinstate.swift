@@ -1,5 +1,4 @@
 import VouchaAPI
-import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -41,7 +40,7 @@ extension CommunityDetailViewModel {
             guard isCurrentCommunityLoad(revision, tab: .modlog) else { return }
             // A refusal saved nothing. Otherwise the server can have applied a reinstate whose reply is lost,
             // so the history read again decides what is said.
-            let refused = isRefusal(error)
+            let refused = error.isRefusal
             await refreshModlogRows(client: client, revision: revision)
             guard isCurrentCommunityLoad(revision, tab: .modlog),
                   refused || modlogDetails(rowId: rowId)?.reinstateSourceKey != nil
@@ -70,14 +69,6 @@ extension CommunityDetailViewModel {
         selectedTab = .moderation
     }
 
-    private func isRefusal(_ error: Error) -> Bool {
-        switch error as? VouchaError {
-        case .unauthorized, .forbidden, .notFound, .sessionExpired: true
-        case let .api(status, _), let .apiMessage(status, _, _): status != 408 && (400 ..< 500).contains(status)
-        default: false
-        }
-    }
-
     /// Reads the loaded history again, far enough to keep every row already on screen.
     /// The rows stay as they are when a page fails or repeats a cursor.
     private func refreshModlogRows(client: APIClient, revision: Int) async {
@@ -94,10 +85,8 @@ extension CommunityDetailViewModel {
             cursor = page.endCursor
             if hasMore, let cursor, !cursors.insert(cursor).inserted { return }
         }
-        rowPagination.reset()
-        guard let request = rowPagination.beginNextPage(),
-              rowPagination.complete(request, items: rows, endCursor: cursor, hasNextPage: hasMore)
-        else { return }
+        rowPagination.reset(items: rows)
+        rowPagination.restoreContinuation(endCursor: cursor, hasMore: hasMore)
         summary.rows = rowPagination.items.map(\.row)
     }
 }

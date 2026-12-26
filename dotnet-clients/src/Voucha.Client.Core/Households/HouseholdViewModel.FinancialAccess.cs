@@ -1,4 +1,3 @@
-using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 
@@ -43,7 +42,7 @@ public sealed partial class HouseholdViewModel
       if (!IsSameAccount()) return;
       section.SetFinancialAccessNotice(ChangedMessage(granted));
     }
-    catch (VouchaApiException ex) when (IsRefusal(ex.StatusCode))
+    catch (VouchaApiException ex) when (ex.IsRefusal())
     {
       if (IsSameAccount())
         section.SetFinancialAccessNotice(UiMessageKey.SettingsHouseholdFinancialAccessUpdateFailed, ex.ApiMessage);
@@ -101,9 +100,4 @@ public sealed partial class HouseholdViewModel
   private static UiMessageKey ChangedMessage(bool granted) => granted
       ? UiMessageKey.SettingsHouseholdFinancialAccessAllowedToast
       : UiMessageKey.SettingsHouseholdFinancialAccessRemovedToast;
-
-  /// <summary>The server answered that it did not make the change.</summary>
-  private static bool IsRefusal(HttpStatusCode? status) =>
-      status is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError
-          and not HttpStatusCode.RequestTimeout;
 }

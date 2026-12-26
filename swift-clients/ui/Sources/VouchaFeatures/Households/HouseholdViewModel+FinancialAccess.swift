@@ -1,5 +1,4 @@
 import Foundation
-import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -77,16 +76,5 @@ extension HouseholdViewModel {
 
     private func sharedSectionIndices(ownerId: String) -> [Int] {
         sections.indices.filter { !sections[$0].isOwned && sections[$0].household.ownerId == ownerId }
-    }
-}
-
-private extension Error {
-    /// The server answered that it did not make the change. Anything else leaves the result unknown.
-    var isRefusal: Bool {
-        switch asVouchaError {
-        case .unauthorized, .sessionExpired, .forbidden, .notFound: true
-        case let .api(status, _), let .apiMessage(status, _, _): (400 ..< 500).contains(status) && status != 408
-        default: false
-        }
     }
 }
