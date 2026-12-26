@@ -10,6 +10,41 @@ import XCTest
 
 @MainActor
 final class NativeCommentThreadPlaceholderTests: XCTestCase {
+    func testPendingAncestorAndInReviewReplyShowReviewLabelButDiscussionDoesNot() throws {
+        let envelope = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PostThreadEnvelope.self,
+            from: ApiFixtureLoader.data("native.comments.ancestors.bounded.deep-initial")
+        )
+        let ancestor = try XCTUnwrap(envelope.posts["bounded-ancestor-comment-6"])
+        let reply = try XCTUnwrap(envelope.posts["bounded-ancestor-comment-7"])
+        let surface = NativeCommentThreadSurface(
+            client: nil, routeMatch: nil, currentUserId: reply.createdById,
+            isSignedIn: true, showSignIn: {}
+        )
+        surface.viewModel.rootPost = try XCTUnwrap(envelope.posts["bounded-ancestor-root"])
+        surface.viewModel.ancestorPosts = [ancestor]
+        surface.viewModel.commentTree = [NativeCommentThreadNode(post: reply)]
+        let sections = try surface.inspect().findAll(ViewType.View<CommentThreadPostSection>.self)
+        let labeled = try sections.compactMap { section -> String? in
+            guard (try? section.find(text: "Pending review")) != nil else { return nil }
+            return try section.actualView().post.id
+        }
+        XCTAssertEqual(labeled, [ancestor.id, reply.id])
+    }
+
+    func testOtherStatusesDeletedAndPlaceholderCommentsHaveNoPendingReviewLabel() throws {
+        var deleted = try placeholder(nil, status: .pending)
+        deleted.deletedAt = Date(timeIntervalSince1970: 1)
+        for post in try [
+            placeholder(nil, status: nil), placeholder(nil, status: .approved),
+            placeholder(nil, status: .rejected), deleted,
+            placeholder("deleted", status: .pending), placeholder("unmoderated", status: .inReview)
+        ] {
+            let rendered = try section(post).inspect()
+            XCTAssertThrowsError(try rendered.find(text: "Pending review"))
+        }
+    }
+
     func testBothPlaceholderStatesHideAuthorContentMediaAndAllActions() throws {
         for (state, label) in [("deleted", "Deleted"), ("unmoderated", "Pending")] {
             let post = try placeholder(state)
@@ -85,7 +120,9 @@ final class NativeCommentThreadPlaceholderTests: XCTestCase {
         await fulfillment(of: [retry], timeout: 2)
     }
 
-    private func placeholder(_ state: String?, parent: String = "root", id: String = "unsafe-comment") throws -> Post {
+    private func placeholder(
+        _ state: String?, parent: String = "root", id: String = "unsafe-comment", status: ClearanceStatus? = .approved
+    ) throws -> Post {
         let envelope = try JSONDecoder.vouchaFixtureDecoder.decode(
             PostThreadEnvelope.self,
             from: ApiFixtureLoader.data("native.comments.descendants.default")
@@ -96,7 +133,7 @@ final class NativeCommentThreadPlaceholderTests: XCTestCase {
             markdown: "Secret body", html: nil, parentId: parent, rootId: "root",
             createdById: author.id, createdAt: Date(timeIntervalSince1970: 0),
             broadcast: .everyone, privacy: .public, isAnonymous: false, communityId: nil,
-            clearanceStatus: .approved, createdBy: author, canEditContent: true,
+            clearanceStatus: status, createdBy: author, canEditContent: true,
             canDelete: true, canLock: true, placeholderState: state
         )
     }
