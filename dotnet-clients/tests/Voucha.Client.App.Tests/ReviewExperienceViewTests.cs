@@ -1,4 +1,7 @@
+using System.Text.Json;
+using Microsoft.Maui;
 using Microsoft.Maui.Controls;
+using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
@@ -103,13 +106,15 @@ public sealed class ReviewExperienceViewTests
   public void LinkedExperiencesListEachLinkAndItsSeries()
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
-    var rows = ReviewLinkedExperienceRow.From(
-        [new("e1", "Applied", SeriesPreview: [new("e3", "Followed up")])], UiLocalization.English);
+    var response = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.review-linked-experiences"), VouchaApiJson.Options)!;
+    var rows = ReviewLinkedExperienceRow.From(response.ReviewLinkedExperiences!, UiLocalization.English);
 
     var view = new ReviewLinkedExperiencesView(rows);
 
-    Assert.Equal(
-        ["Applied", "Followed up"],
-        view.GetVisualTreeDescendants().OfType<Button>().Select(button => button.Text));
+    var buttons = view.GetVisualTreeDescendants().OfType<Button>().ToArray();
+    var untitled = UiLocalization.English.Localize(UiMessageKey.ExtractedPostsReviewLinkedExperiencesUntitled);
+    Assert.Equal(["Applied", "Followed up", untitled], buttons.Select(button => button.Text));
+    Assert.Equal(FlowDirection.RightToLeft, buttons[2].FlowDirection);
   }
 }

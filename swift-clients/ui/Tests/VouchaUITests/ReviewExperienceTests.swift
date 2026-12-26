@@ -8,8 +8,6 @@ import VouchaModels
 import VouchaTestSupport
 import XCTest
 
-/// The picker reads the producer's Experience list. The producer publishes no fixture of a review's
-/// linked experiences, so those responses follow its `ReviewLinkedExperiences` contract.
 @MainActor
 final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
     private let posts = "/api/v1/posts"
@@ -157,13 +155,7 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
     func testAReviewShowsItsLinkedExperiencesOnce() throws {
         let envelope = try JSONDecoder.vouchaFixtureDecoder.decode(
             PostEnvelope.self,
-            from: experienceEnvelope(offered: false).appendingJSONField("""
-            "review_linked_experiences":[
-            {"id":"e1","title":"Applied","lingua_rs_detected_language":null,"series_preview":[
-            {"id":"e3","title":"Followed up","slug":null,"declared_language":null,"lingua_rs_detected_language":null},
-            {"id":"e2","title":"","slug":null,"declared_language":null,"lingua_rs_detected_language":null}]},
-            {"id":"e2","title":"","lingua_rs_detected_language":null}]
-            """)
+            from: ApiFixtureLoader.data("native.posts.review-linked-experiences")
         )
         var path: String?
         let view = try ReviewLinkedExperiencesView(
@@ -172,27 +164,31 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
 
         XCTAssertNoThrow(try view.inspect().find(text: text(.extractedPostsReviewLinkedExperiencesTitle)))
         XCTAssertNoThrow(try view.inspect().find(text: text(.sharedExperienceSeriesLatest)))
-        try view.inspect().find(button: "Followed up").tap()
-        XCTAssertEqual(path, "/experience/e3")
-        try view.inspect().find(button: text(.extractedPostsReviewLinkedExperiencesUntitled)).tap()
-        XCTAssertEqual(path, "/experience/e2")
         let untitled = text(.extractedPostsReviewLinkedExperiencesUntitled)
-        XCTAssertEqual(
-            try view.inspect().findAll(ViewType.Button.self) { try $0.labelView().text().string() == untitled }.count,
-            1
-        )
+        for (label, id) in [
+            ("Applied", "70000000-0000-7000-8000-000000005602"),
+            ("Followed up", "70000000-0000-7000-8000-000000005603"),
+            (untitled, "70000000-0000-7000-8000-000000005601")
+        ] {
+            let buttons = try view.inspect()
+                .findAll(ViewType.Button.self) { try $0.labelView().text().string() == label }
+            XCTAssertEqual(buttons.count, 1, label)
+            try XCTUnwrap(buttons.first).tap()
+            XCTAssertEqual(path, "/experience/\(id)")
+        }
     }
 
     func testTheThreadKeepsTheLinkedExperiencesOfThePostItLoaded() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-1"] = (
-            experienceEnvelope(offered: false).appendingJSONField(
-                #""review_linked_experiences":[{"id":"e1","title":"Applied","lingua_rs_detected_language":null}]"#
-            ), 200
+        let slug = "review-with-linked-experiences"
+        CannedFeedURLProtocol.handlers["/api/v1/posts/\(slug)"] = (
+            ApiFixtureLoader.data("native.posts.review-linked-experiences"), 200
         )
-        let viewModel = try NativeCommentThreadViewModel(client: makeClient(), rootPostId: "post-1")
+        let viewModel = try NativeCommentThreadViewModel(client: makeClient(), rootPostId: slug)
 
-        try await viewModel.apply(detailResponse: makeClient().send(.post(idOrSlug: "post-1")))
-        XCTAssertEqual(viewModel.reviewLinkedExperiences.map(\.id), ["e1"])
+        try await viewModel.apply(detailResponse: makeClient().send(.post(idOrSlug: slug)))
+        XCTAssertEqual(viewModel.reviewLinkedExperiences.map(\.id), [
+            "70000000-0000-7000-8000-000000005602", "70000000-0000-7000-8000-000000005601"
+        ])
 
         viewModel.resetThreadMetadata()
         XCTAssertTrue(viewModel.reviewLinkedExperiences.isEmpty)
@@ -237,12 +233,5 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
 
     private func text(_ key: UiMessageKey) -> String {
         UiMessages.string(key, locale: .current)
-    }
-}
-
-private extension Data {
-    func appendingJSONField(_ field: String) -> Data {
-        let json = String(decoding: self, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        return Data("\(json.dropLast()),\(field)}".utf8)
     }
 }
