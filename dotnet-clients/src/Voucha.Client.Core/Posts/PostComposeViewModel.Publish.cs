@@ -10,6 +10,8 @@ public sealed partial class PostComposeViewModel
 {
   public async Task<bool> PublishAsync(CancellationToken cancellationToken = default)
   {
+    RefreshFollowUpAccount();
+    var generation = followUpGeneration;
     // A published follow-up is final: another tap or a cleared form must not post it again.
     if (IsPublishing || followUpPublished) return false;
     if (IsFollowUp && !IsFollowUpReady) return false;
@@ -46,11 +48,12 @@ public sealed partial class PostComposeViewModel
           },
           ex =>
           {
+            if (!AcceptsFollowUpResult(generation)) return null;
             TurnstileToken = "";
             CompleteError(ex.Message);
             return null;
           }).ConfigureAwait(true);
-      if (response is null) return false;
+      if (response is null || !AcceptsFollowUpResult(generation)) return false;
       contributionIdentity.Complete("post", canonicalIntent);
       followUpPublished = IsFollowUp;
       LastResponse = response;
@@ -59,22 +62,24 @@ public sealed partial class PostComposeViewModel
       State = LoadState.Loaded;
       try
       {
-        await CreateRelationsAsync(response.Post.Id, cancellationToken).ConfigureAwait(true);
+        await CreateRelationsAsync(response.Post.Id, generation, cancellationToken).ConfigureAwait(true);
       }
       catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
       {
         System.Diagnostics.Debug.WriteLine($"Failed to create post relations: {ex.Message}");
       }
 
-      return true;
+      return AcceptsFollowUpResult(generation);
     }
     catch (OperationCanceledException)
     {
+      if (!AcceptsFollowUpResult(generation)) return false;
       State = LoadState.Idle;
       return false;
     }
     catch (VouchaApiException ex)
     {
+      if (!AcceptsFollowUpResult(generation)) return false;
       if (ex.ErrorCode == "IDEMPOTENCY_KEY_REUSED")
       {
         contributionIdentity.Abandon("post", canonicalIntent);
@@ -83,14 +88,9 @@ public sealed partial class PostComposeViewModel
       CompleteError(ContributionErrorMessage(ex));
       return false;
     }
-    catch (HttpRequestException ex)
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
     {
-      TurnstileToken = "";
-      CompleteError(ex.Message);
-      return false;
-    }
-    catch (InvalidOperationException ex)
-    {
+      if (!AcceptsFollowUpResult(generation)) return false;
       TurnstileToken = "";
       CompleteError(ex.Message);
       return false;
@@ -131,11 +131,12 @@ public sealed partial class PostComposeViewModel
         ReviewExperienceIds: IsReviewType ? ReviewExperiences.SubmittedIds : null);
   }
 
-  private async Task CreateRelationsAsync(string postId, CancellationToken cancellationToken)
+  private async Task CreateRelationsAsync(string postId, int generation, CancellationToken cancellationToken)
   {
     if (relationsService is null) return;
     foreach (var url in EffectiveRelatedUrls())
     {
+      if (!AcceptsFollowUpResult(generation)) return;
       await relationsService.CreateAsync(
           new CreateEntityRelationRequest("post", postId, "related", "url", url.Identifier),
           cancellationToken).ConfigureAwait(true);

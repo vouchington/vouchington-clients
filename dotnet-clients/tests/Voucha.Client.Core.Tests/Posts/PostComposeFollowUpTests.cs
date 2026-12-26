@@ -1,5 +1,7 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Relations;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Posts;
@@ -67,6 +69,125 @@ public sealed class PostComposeFollowUpTests
     Assert.Empty(service.Bodies);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task AccountChangeOffersRetryAndDiscardsTheOldAnchorAndDraft(bool loading)
+  {
+    var account = new Account();
+    var service = new FollowUpPostsService(Anchor(true, "bank_account"));
+    var delayed = new TaskCompletionSource<PostResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    if (loading) service.HeldAnchor = delayed.Task;
+    using var model = new PostComposeViewModel(service, new AppConfig(new Uri("https://api.test")), sessionStore: account);
+    var cancellation = TestContext.Current.CancellationToken;
+    var first = model.BeginFollowUpAsync("post-1", cancellation);
+    model.AttachFollowUpSession();
+    if (!loading)
+    {
+      await first;
+      Fill(model);
+      account.SwitchTo("user-1");
+      Assert.True(model.ShowsForm);
+      Assert.NotEmpty(model.Title);
+    }
+
+    account.SwitchTo("user-2");
+
+    Assert.False(model.ShowsForm);
+    Assert.False(model.IsFollowUpLoading);
+    Assert.True(model.HasFollowUpError);
+    Assert.NotEmpty(model.FollowUpError!);
+    Assert.Empty(model.Title);
+    Assert.False(await model.PublishAsync(cancellation));
+    Assert.Empty(service.Bodies);
+    service.HeldAnchor = null;
+    await model.RetryFollowUpAsync(cancellation);
+    delayed.SetResult(Anchor(true));
+    await first;
+
+    Assert.True(model.ShowsForm);
+    Assert.False(model.HasFollowUpError);
+    Assert.Equal("bank_account", model.ExperienceTemplateKey);
+    Assert.Equal(["post-1", "post-1"], service.Anchors);
+  }
+
+  [Fact]
+  public async Task ReturningAfterAnAccountSwitchInvalidatesTheDraftAndALatePublish()
+  {
+    var account = new Account();
+    var service = new FollowUpPostsService(Anchor(true));
+    using var model = new PostComposeViewModel(service, new AppConfig(new Uri("https://api.test"), "site-key", true), sessionStore: account);
+    var cancellation = TestContext.Current.CancellationToken;
+    await model.BeginFollowUpAsync("post-1", cancellation);
+    model.AttachFollowUpSession();
+    Fill(model);
+    var publishing = model.PublishAsync(cancellation);
+    Assert.Single(service.Bodies);
+    model.DetachFollowUpSession();
+    Assert.False(account.HasListener);
+    account.SwitchTo("user-2");
+    model.AttachFollowUpSession();
+    Assert.True(model.HasFollowUpError);
+    await model.RetryFollowUpAsync(cancellation);
+    service.Published.SetResult(new PostMutationResponse(new Post("post-2", "experience", "Old", "Body", "user-1")));
+
+    Assert.False(await publishing);
+    Assert.False(model.HasPublished);
+    Assert.False(model.IsPublishing);
+    Assert.True(model.ShowsForm);
+  }
+
+  [Fact]
+  public async Task SwitchingAccountsDuringRelationCreationStopsFurtherWrites()
+  {
+    var account = new Account();
+    var service = new FollowUpPostsService(Anchor(true));
+    var relations = new SwitchingRelations(account);
+    using var model = new PostComposeViewModel(service, new AppConfig(new Uri("https://api.test"), "site-key", true),
+        relationsService: relations, sessionStore: account);
+    await model.BeginFollowUpAsync("post-1", TestContext.Current.CancellationToken);
+    model.AttachFollowUpSession();
+    Fill(model);
+    model.SetRelatedUrls([new("url-1"), new("url-2")]);
+    service.Published.SetResult(new PostMutationResponse(new Post("post-2", "experience", "Old", "Body", "user-1")));
+
+    Assert.False(await model.PublishAsync(TestContext.Current.CancellationToken));
+    Assert.Equal(1, relations.Writes);
+    Assert.True(model.HasFollowUpError);
+    Assert.False(model.HasPublished);
+  }
+
+  private sealed class SwitchingRelations(Account account) : IEntityRelationsService
+  {
+    public int Writes { get; private set; }
+
+    public Task<EntityRelationsResponse> FetchAsync(EntityRelationsRequest request, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<EntityRelationResponse> CreateAsync(CreateEntityRelationRequest request, CancellationToken cancellationToken = default)
+    {
+      Writes++;
+      account.SwitchTo("user-2");
+      return Task.FromResult(new EntityRelationResponse(new EntityRelation("relation-1")));
+    }
+  }
+
+  private sealed class Account : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+    public bool HasListener => SessionChanged is not null;
+    public SessionSnapshot Current { get; private set; } = new(new User("user-1", "user-1"));
+
+    public void SwitchTo(string id)
+    {
+      Current = new(new User(id, id));
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
+    }
+
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+  }
+
   private static async Task<PostComposeViewModel> ComposerAsync(IPostsService service)
   {
     var model = new PostComposeViewModel(service, new AppConfig(new Uri("https://api.example.test"), "site-key", true));
@@ -100,8 +221,14 @@ public sealed class PostComposeFollowUpTests
 
     public TaskCompletionSource<PostMutationResponse> Published { get; } = new();
 
-    public Task<PostResponse> FetchPostAsync(string postIdOrSlug, CancellationToken cancellationToken = default) =>
-        Task.FromResult(anchor);
+    public Task<PostResponse>? HeldAnchor { get; set; }
+    public List<string> Anchors { get; } = [];
+
+    public Task<PostResponse> FetchPostAsync(string postIdOrSlug, CancellationToken cancellationToken = default)
+    {
+      Anchors.Add(postIdOrSlug);
+      return HeldAnchor ?? Task.FromResult(anchor);
+    }
 
     public Task<PostMutationResponse> CreatePostAsync(
         CreatePostBody body, string idempotencyKey, CancellationToken cancellationToken = default)

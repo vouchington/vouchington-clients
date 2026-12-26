@@ -26,8 +26,6 @@ public sealed class ExperienceSeriesViewModelTests
 
     Assert.Equal(previous, model.Previous.Count);
     Assert.Equal(next, model.Next.Count);
-    Assert.Equal(previous > 0, model.HasPrevious);
-    Assert.Equal(next > 0, model.HasNext);
   }
 
   [Fact]
@@ -35,7 +33,9 @@ public sealed class ExperienceSeriesViewModelTests
   {
     var model = new ExperienceSeriesViewModel(Client(new RecordingHandler("{}")), Experience(), "user-1");
 
-    Assert.False(model.CanFollow || model.CanAddFollowUp || model.HasPrevious || model.HasNext);
+    Assert.False(model.CanFollow || model.CanAddFollowUp);
+    Assert.Empty(model.Previous);
+    Assert.Empty(model.Next);
   }
 
   [Fact]
@@ -189,8 +189,8 @@ public sealed class ExperienceSeriesViewModelTests
     Assert.All(row.SeriesLatest, link => Assert.Equal(
         NativeRouteDestinationId.PostDetail,
         NativeRouteCatalog.MatchingRoute(link.Path)?.Entry.DestinationId));
-    Assert.False(alone.HasSeriesLatest);
-    Assert.False(PostRows.From(post, null, null, null).HasSeriesLatest);
+    Assert.Empty(alone.SeriesLatest);
+    Assert.Empty(PostRows.From(post, null, null, null).SeriesLatest);
   }
 
   private const string Relationships = """

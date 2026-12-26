@@ -18,8 +18,6 @@ public sealed partial record PostRow
           ? ExperienceSeriesLinkRow.From(SeriesPreview, L, Id)
           : [];
 
-  public bool HasSeriesLatest => SeriesLatest.Count > 0;
-
   internal PostRow WithExperience(Post post) => this with
   {
     ExperienceSummaryText = ExperienceSummaryPresentation.Card(post),

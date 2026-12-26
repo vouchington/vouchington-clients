@@ -19,7 +19,7 @@ public struct ExperienceSeriesNeighbors: Codable, Sendable, Equatable {
     public let next: [ExperienceSeriesMember]
 }
 
-/// Whose experience a post reports. Only its author gets it.
+/// Whose experience a post reports. The author and administrators can see it.
 public struct ExperienceSubject: Codable, Sendable, Equatable {
     public let individualId: String
 }

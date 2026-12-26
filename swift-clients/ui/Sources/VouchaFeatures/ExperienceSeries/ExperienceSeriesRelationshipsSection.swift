@@ -17,7 +17,8 @@ struct ExperienceSeriesRelationshipsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            if !model.rows.isEmpty || model.pagination.hasLoadedPage && model.pagination.hasMore {
+            let loadFailed = model.pagination.lastError != nil
+            if loadFailed || !model.rows.isEmpty || model.pagination.hasLoadedPage && model.pagination.hasMore {
                 Text(UiMessages.string(.sharedExperienceSeriesManagement, locale: nativeUiLocale))
                     .font(Typography.headline)
                     .accessibilityAddTraits(.isHeader)
@@ -25,7 +26,7 @@ struct ExperienceSeriesRelationshipsSection: View {
                     relationshipRow(row, number: index + 1)
                 }
             }
-            if let message = model.errorMessage {
+            if let message = loadFailed ? UiVerbatimText.message(.nativeCommonSomethingWentWrong) : model.errorMessage {
                 Text(UiMessages.string(message, locale: nativeUiLocale))
                     .font(Typography.caption)
                     .foregroundStyle(Colors.negativeVote)
@@ -33,7 +34,7 @@ struct ExperienceSeriesRelationshipsSection: View {
             HybridPaginationControl(
                 hasMore: model.pagination.hasLoadedPage && model.pagination.hasMore,
                 isLoading: model.pagination.isLoading,
-                hasError: model.pagination.lastError != nil,
+                hasError: loadFailed,
                 accessibilityIdentifier: "experience-series-pagination"
             ) {
                 await model.loadNextPage()
