@@ -34,16 +34,18 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         XCTAssertEqual(reviewBodies, [["status": "approved", "review_version": "first"]])
     }
 
-    func testARowWithoutAVersionCannotBeApproved() async throws {
+    func testARowWithoutAVersionCannotBeReviewed() async throws {
         let model = try await loadedModel(version: nil)
         let view = CommunityApprovalQueueView(viewModel: model)
 
         XCTAssertTrue(try view.inspect()
             .find(viewWithAccessibilityIdentifier: "community-approval-approve-\(postId)").isDisabled())
-        XCTAssertFalse(try view.inspect()
+        XCTAssertTrue(try view.inspect()
             .find(viewWithAccessibilityIdentifier: "community-approval-reject-\(postId)").isDisabled())
         let accepted = await model.approve(postId: postId, reviewVersion: nil)
         XCTAssertFalse(accepted)
+        let rejected = await model.reject(postId: postId, reviewVersion: nil)
+        XCTAssertFalse(rejected)
         XCTAssertTrue(reviewBodies.isEmpty)
     }
 
@@ -61,6 +63,24 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         XCTAssertNil(model.reviewNotice)
         XCTAssertEqual(model.pagination.items.map(\.reviewVersion), ["second"])
         XCTAssertTrue(model.reviewingPostIds.isEmpty)
+    }
+
+    func testChangedRejectionReloadsWithoutRetryingTheNewVersion() async throws {
+        let model = try await loadedModel(version: "first")
+        CannedFeedURLProtocol.handlers[reviewPath] = (
+            Data(#"{"code":"COMMUNITY_POST_CONTENT_CHANGED"}"#.utf8), 409
+        )
+        handleList(version: "second")
+        model.startRejection(postId: postId)
+        model.setRejectionReason("Needs sources", postId: postId)
+
+        let rejected = await model.reject(postId: postId, reviewVersion: "first")
+
+        XCTAssertFalse(rejected)
+        XCTAssertEqual(reviewBodies, [["status": "rejected", "reason": "Needs sources", "review_version": "first"]])
+        XCTAssertEqual(model.reviewErrors[postId], UiMessage(.moderationRejectPostChangedNotRejected))
+        XCTAssertEqual(model.pagination.items.map(\.reviewVersion), ["second"])
+        XCTAssertEqual(model.rejectionDrafts[postId], "Needs sources")
     }
 
     func testAnAlreadyDecidedPostLeavesTheListAndIsStillExplained() async throws {
@@ -84,7 +104,7 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         model.startRejection(postId: postId)
         model.setRejectionReason("Needs sources", postId: postId)
 
-        let rejected = await model.reject(postId: postId)
+        let rejected = await model.reject(postId: postId, reviewVersion: "first")
 
         XCTAssertFalse(rejected)
         let view = CommunityApprovalQueueView(viewModel: model)
@@ -99,7 +119,7 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
         model.startRejection(postId: postId)
         model.setRejectionReason("Needs sources", postId: postId)
 
-        _ = await model.reject(postId: postId)
+        _ = await model.reject(postId: postId, reviewVersion: "first")
 
         XCTAssertEqual(model.rejectionDrafts[postId], "Needs sources")
         XCTAssertEqual(model.reviewErrors[postId], decided)
@@ -135,7 +155,7 @@ final class CommunityApprovalQueueVersionTests: NativeRouteSurfaceViewModelTestC
     private func review(_ model: CommunityApprovalQueueViewModel, rejects: Bool) async -> Bool {
         guard rejects else { return await model.approve(postId: postId, reviewVersion: "first") }
         model.startRejection(postId: postId)
-        return await model.reject(postId: postId)
+        return await model.reject(postId: postId, reviewVersion: "first")
     }
 
     func testAWaitingLinkPostShowsItsDestinationAsALinkOnlyWhenItMayBeOpened() async throws {

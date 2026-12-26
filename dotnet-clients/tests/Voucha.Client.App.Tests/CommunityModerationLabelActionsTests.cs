@@ -128,17 +128,20 @@ public sealed class CommunityModerationLabelActionsTests
     Assert.DoesNotContain("Only staff read this", handler.MutatedBody!, StringComparison.Ordinal);
   }
 
-  [Fact]
-  public async Task ACommunityModeratorKeepsTheReasonBoxAndSendsItWhenRejecting()
+  [Theory]
+  [InlineData(true, "report-version")]
+  [InlineData(false, "first")]
+  public async Task ACommunityModeratorSendsTheReasonAndSelectedVersion(bool report, string version)
   {
-    var handler = new FixtureHandler();
+    var handler = new FixtureHandler { ReportVersion = "report-version" };
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var session = new Session { Roles = [] };
     using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
     var page = await LoadModerationPageAsync(model, session);
     var picker = Target(page);
     var reason = Box(page, "community-moderation-reason");
-    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>().First(row => row.PostId is not null);
+    picker.SelectedItem = picker.ItemsSource.Cast<CommunityModerationRow>()
+        .First(row => row.PostId is not null && (row.ReportId is not null) == report);
 
     PostStatus(page).SelectedIndex = 1;
 
@@ -147,7 +150,8 @@ public sealed class CommunityModerationLabelActionsTests
     reason.Text = "Needs sources";
     Action(page, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost).SendClicked();
     await PageTestWait.WaitUntilAsync(() => handler.MutatedPath is not null);
-    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","reason":"Needs sources"}""", handler.MutatedBody);
+    Assert.Equal($$"""{"status":"rejected","reason_code":"staff_rejected","reason":"Needs sources","review_version":"{{version}}"}""",
+        handler.MutatedBody);
   }
 
   [Fact]
@@ -291,6 +295,7 @@ public sealed class CommunityModerationLabelActionsTests
     public string? MutatedPath { get; private set; }
     public string? MutatedBody { get; private set; }
     public HttpStatusCode MutationStatus { get; init; } = HttpStatusCode.NoContent;
+    public string? ReportVersion { get; init; }
     public bool OmitTargetUsers { get; init; }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -313,6 +318,12 @@ public sealed class CommunityModerationLabelActionsTests
         _ => throw new InvalidOperationException($"Unexpected request {path}"),
       };
       var body = Fixture(fixture);
+      if (ReportVersion is not null && path.EndsWith("/pending", StringComparison.Ordinal))
+      {
+        var pending = JsonNode.Parse(body)!;
+        pending["reports"]![0]!["target_review_version"] = ReportVersion;
+        body = pending.ToJsonString();
+      }
       if (OmitTargetUsers)
         body = body.Replace("\"target_user_id\"", "\"omitted_target_user_id\"", StringComparison.Ordinal);
       return Ok(path.EndsWith("/moderation-queue", StringComparison.Ordinal)

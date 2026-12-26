@@ -244,7 +244,7 @@ public sealed partial class VouchaApiClientTests
     await service.SendInviteAsync("test community", new SendCommunityInviteRequest("test@example.com"), token);
     await service.RevokeInviteAsync("test community", "invite 1", token);
     await service.RedeemInviteAsync(new RedeemCommunityInviteRequest("code-1"), token);
-    await service.ReviewPostAsync("test community", "post 1", ReviewCommunityPostRequest.Reject(CommunityPostRejection.ModeratorReason("spam")), token);
+    await service.ReviewPostAsync("test community", "post 1", ReviewCommunityPostRequest.Reject(CommunityPostRejection.ModeratorReason("spam", "v1")), token);
     await service.UpdatePinnedPostsAsync("test community", new CommunityPinnedPostsUpdateRequest(["post-1"]), token);
     await service.BanAsync("test community", new BanCommunityMemberRequest("user-3"), token);
     await service.LiftBanAsync("test community", "ban 3", token);

@@ -23,9 +23,12 @@ public sealed partial class CommunityDetailViewModel
           }
           catch (VouchaApiException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
           {
-            refusal = exception.ErrorCode == PostContentChangedCode
-                ? UiMessageKey.ExtractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
-                : UiMessageKey.NativeCommunitiesPostAlreadyDecided;
+            refusal = exception.ErrorCode switch
+            {
+              PostContentChangedCode when request.Status == "rejected" => UiMessageKey.ModerationRejectPostChangedNotRejected,
+              PostContentChangedCode => UiMessageKey.ExtractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14,
+              _ => UiMessageKey.NativeCommunitiesPostAlreadyDecided,
+            };
           }
         },
         cancellationToken).ConfigureAwait(true);

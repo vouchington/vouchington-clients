@@ -43,6 +43,7 @@ public sealed record CommunityPendingReport(
     [property: JsonPropertyName("reporter_display_name")] string? ReporterDisplayName = null,
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
     [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
+    [property: JsonPropertyName("target_review_version")] string? TargetReviewVersion = null,
     [property: JsonPropertyName("automatic_judgement_enabled"), JsonRequired] bool AutomaticJudgementEnabled = false);
 
 public sealed record CommunityPendingReportsResponse(

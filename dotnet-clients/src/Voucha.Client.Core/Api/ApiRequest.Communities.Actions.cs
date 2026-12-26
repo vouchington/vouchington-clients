@@ -17,21 +17,28 @@ public sealed record UpdateCommunityPostReviewRequest(
 /// </summary>
 public sealed record CommunityPostRejection
 {
-  private CommunityPostRejection(string? reason, string? privateNote)
+  private CommunityPostRejection(string? reason, string? privateNote, string? reviewVersion)
   {
     Reason = reason;
     PrivateNote = privateNote;
+    ReviewVersion = reviewVersion;
   }
 
   public string? Reason { get; }
 
   public string? PrivateNote { get; }
 
+  public string? ReviewVersion { get; }
+
   /// <summary>A community moderator's reason, which the author sees.</summary>
-  public static CommunityPostRejection ModeratorReason(string? text) => new(Typed(text), null);
+  public static CommunityPostRejection ModeratorReason(string? text, string reviewVersion)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(reviewVersion);
+    return new(Typed(text), null, reviewVersion);
+  }
 
   /// <summary>Platform staff's note, which the author does not see.</summary>
-  public static CommunityPostRejection StaffNote(string? text) => new(null, Typed(text));
+  public static CommunityPostRejection StaffNote(string? text) => new(null, Typed(text), null);
 
   private static string? Typed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 }
@@ -39,7 +46,7 @@ public sealed record CommunityPostRejection
 /// <summary>
 /// A community post review. The server requires <c>reason_code</c> from platform staff and reads their
 /// <c>private_note</c>. It reads <c>reason</c> from a community moderator who is not staff, and ignores
-/// their <c>reason_code</c>, so every review sends one. An approval also sends the
+/// their <c>reason_code</c>, so every review sends one. Community moderators also send the
 /// <c>review_version</c> that came with the post the moderator read.
 /// </summary>
 public sealed record ReviewCommunityPostRequest(
@@ -55,7 +62,7 @@ public sealed record ReviewCommunityPostRequest(
   public static ReviewCommunityPostRequest Reject(CommunityPostRejection rejection)
   {
     ArgumentNullException.ThrowIfNull(rejection);
-    return new("rejected", "staff_rejected", rejection.Reason, rejection.PrivateNote);
+    return new("rejected", "staff_rejected", rejection.Reason, rejection.PrivateNote, rejection.ReviewVersion);
   }
 }
 

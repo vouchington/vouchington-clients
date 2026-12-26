@@ -43,7 +43,7 @@ public sealed class CommunityPostReviewVersionTests
 
   [Theory]
   [InlineData(false, "COMMUNITY_POST_CONTENT_CHANGED", UiMessageKeyName.Changed)]
-  [InlineData(true, "COMMUNITY_POST_CONTENT_CHANGED", UiMessageKeyName.Changed)]
+  [InlineData(true, "COMMUNITY_POST_CONTENT_CHANGED", UiMessageKeyName.NotRejected)]
   [InlineData(false, "CONFLICT", UiMessageKeyName.Decided)]
   [InlineData(true, "CONFLICT", UiMessageKeyName.Decided)]
   [InlineData(false, null, UiMessageKeyName.Decided)]
@@ -58,6 +58,7 @@ public sealed class CommunityPostReviewVersionTests
     Assert.False(await ReviewAsync(model, reject));
 
     Assert.Equal(reads + 1, handler.QueueReads);
+    Assert.Single(handler.Paths, path => path.EndsWith(PostId, StringComparison.Ordinal));
     Assert.Equal(Text(message), model.ErrorMessage);
     Assert.True(model.HasError);
   }
@@ -77,7 +78,7 @@ public sealed class CommunityPostReviewVersionTests
   }
 
   private static Task<bool> ReviewAsync(CommunityDetailViewModel model, bool reject) => reject
-      ? model.RejectPostAsync(PostId, CommunityPostRejection.ModeratorReason("Needs sources"), Token)
+      ? model.RejectPostAsync(PostId, CommunityPostRejection.ModeratorReason("Needs sources", "first"), Token)
       : model.ApprovePostAsync(PostId, "first", Token);
 
   [Fact]
@@ -176,12 +177,16 @@ public sealed class CommunityPostReviewVersionTests
   public enum UiMessageKeyName
   {
     Changed,
+    NotRejected,
     Decided,
   }
 
-  private static string Text(UiMessageKeyName name) => UiLocalization.English.Localize(name == UiMessageKeyName.Changed
-      ? UiMessageKey.ExtractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
-      : UiMessageKey.NativeCommunitiesPostAlreadyDecided);
+  private static string Text(UiMessageKeyName name) => UiLocalization.English.Localize(name switch
+  {
+    UiMessageKeyName.Changed => UiMessageKey.ExtractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14,
+    UiMessageKeyName.NotRejected => UiMessageKey.ModerationRejectPostChangedNotRejected,
+    _ => UiMessageKey.NativeCommunitiesPostAlreadyDecided,
+  });
 
   private static async Task<(QueueHandler Handler, CommunityDetailViewModel Model)> LoadAsync(
       Action<QueueHandler>? arrange = null)

@@ -17,7 +17,7 @@ public sealed class CommunityPostReviewViewModelTests
     await viewModel.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.Moderation, TestContext.Current.CancellationToken);
 
     Assert.True(await viewModel.ApprovePostAsync("post-1", "v1", TestContext.Current.CancellationToken));
-    Assert.True(await viewModel.RejectPostAsync("post-2", CommunityPostRejection.ModeratorReason("spam"), TestContext.Current.CancellationToken));
+    Assert.True(await viewModel.RejectPostAsync("post-2", CommunityPostRejection.ModeratorReason("spam", "v1"), TestContext.Current.CancellationToken));
 
     Assert.Contains("post-1:approved:staff_approved:", service.MutationDetails);
     Assert.Contains("post-2:rejected:staff_rejected:spam", service.MutationDetails);

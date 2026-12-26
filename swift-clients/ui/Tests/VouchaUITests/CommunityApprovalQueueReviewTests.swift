@@ -53,7 +53,10 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         await fulfillment(of: [reviewed], timeout: 5)
 
         XCTAssertEqual(messages, [UiMessage(.nativeSwiftCommunityStatusRejectedPost)])
-        XCTAssertEqual(reviewBodies(firstId), [["status": "rejected", "reason": "Needs sources"]])
+        XCTAssertEqual(
+            reviewBodies(firstId),
+            [["status": "rejected", "reason": "Needs sources", "review_version": version(firstId)]]
+        )
         XCTAssertEqual(queueReads, 2)
         XCTAssertNil(model.rejectionDrafts[firstId])
     }
@@ -66,10 +69,13 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         model.startRejection(postId: secondId)
 
         XCTAssertEqual(model.rejectionDrafts[secondId], "")
-        let rejected = await model.reject(postId: secondId)
+        let rejected = await model.reject(postId: secondId, reviewVersion: version(secondId))
 
         XCTAssertTrue(rejected)
-        XCTAssertEqual(reviewBodies(secondId), [["status": "rejected", "reason": ""]])
+        XCTAssertEqual(
+            reviewBodies(secondId),
+            [["status": "rejected", "reason": "", "review_version": version(secondId)]]
+        )
         XCTAssertEqual(model.rejectionDrafts, [firstId: "About the first"])
     }
 
@@ -102,7 +108,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         model.startRejection(postId: firstId)
         model.setRejectionReason("Needs sources", postId: firstId)
 
-        let rejected = await model.reject(postId: firstId)
+        let rejected = await model.reject(postId: firstId, reviewVersion: version(firstId))
 
         XCTAssertFalse(rejected)
         XCTAssertEqual(model.pagination.items.map(\.id), [firstId, secondId])
@@ -117,7 +123,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
             .find(viewWithAccessibilityIdentifier: "community-approval-error-\(secondId)"))
 
         handle(firstId)
-        let retried = await model.reject(postId: firstId)
+        let retried = await model.reject(postId: firstId, reviewVersion: version(firstId))
         XCTAssertTrue(retried)
         XCTAssertNil(model.reviewErrors[firstId])
     }
@@ -131,7 +137,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
             .waitForSuspendedCannedFeedResponse(path: reviewPath(firstId))
         XCTAssertTrue(suspended)
 
-        let second = await model.reject(postId: firstId)
+        let second = await model.reject(postId: firstId, reviewVersion: version(firstId))
         let view = CommunityApprovalQueueView(viewModel: model)
 
         XCTAssertFalse(second)
@@ -188,7 +194,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         _ = await model.approve(postId: firstId, reviewVersion: version(firstId))
         model.startRejection(postId: secondId)
         model.setRejectionReason("Spam", postId: secondId)
-        _ = await model.reject(postId: secondId)
+        _ = await model.reject(postId: secondId, reviewVersion: version(secondId))
 
         XCTAssertEqual(reviewBodies(firstId), [[
             "status": "approved", "reason_code": "staff_approved", "review_version": version(firstId)
@@ -204,7 +210,7 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         model.startRejection(postId: firstId)
         model.setRejectionReason("  ", postId: firstId)
 
-        _ = await model.reject(postId: firstId)
+        _ = await model.reject(postId: firstId, reviewVersion: version(firstId))
 
         XCTAssertEqual(reviewBodies(firstId), [["status": "rejected", "reason_code": "staff_rejected"]])
     }

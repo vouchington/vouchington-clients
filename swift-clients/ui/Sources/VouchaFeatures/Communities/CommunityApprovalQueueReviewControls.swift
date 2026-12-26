@@ -30,6 +30,7 @@ struct CommunityApprovalQueueReviewControls: View {
                     Button(text(.nativeSwiftCommunitiesReject), systemImage: "xmark.circle") {
                         viewModel.startRejection(postId: postId)
                     }
+                    .disabled(cannotReject)
                     .accessibilityIdentifier("community-approval-reject-\(postId)")
                 }
                 .disabled(isReviewing)
@@ -56,11 +57,12 @@ struct CommunityApprovalQueueReviewControls: View {
             HStack {
                 Button(text(.nativeSwiftCommunitiesReject), systemImage: "xmark.circle") {
                     Task {
-                        if await viewModel.reject(postId: postId) {
+                        if await viewModel.reject(postId: postId, reviewVersion: reviewVersion) {
                             onReviewed(UiMessage(.nativeSwiftCommunityStatusRejectedPost))
                         }
                     }
                 }
+                .disabled(cannotReject)
                 .accessibilityIdentifier("community-approval-confirm-reject-\(postId)")
                 Button(text(.nativeSwiftCommonCancel)) {
                     viewModel.cancelRejection(postId: postId)
@@ -76,6 +78,10 @@ struct CommunityApprovalQueueReviewControls: View {
         viewModel.isStaff
             ? .extractedModerationStaffPrivateNotePrivateNoteTheAuthorDoesNotC5d20bca
             : .nativeSwiftCommunitiesRejectReason
+    }
+
+    private var cannotReject: Bool {
+        !viewModel.isStaff && reviewVersion?.isEmpty != false
     }
 
     private var isReviewing: Bool {
