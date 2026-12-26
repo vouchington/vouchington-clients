@@ -8,10 +8,6 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Posts;
 
-/// <summary>
-/// The producer publishes no fixture of a review's linked experiences, so those responses follow its
-/// <c>ReviewLinkedExperiences</c> contract.
-/// </summary>
 public sealed class ReviewExperiencePickerTests
 {
   [Fact]
@@ -221,22 +217,24 @@ public sealed class ReviewExperiencePickerTests
   public void AReviewListsEachLinkedExperienceOnce()
   {
     var response = JsonSerializer.Deserialize<PostResponse>(
-        """
-        {"post":{"id":"review-1","post_type":"review"},"review_linked_experiences":[
-        {"id":"e1","title":"Applied","lingua_rs_detected_language":null,"series_preview":[
-        {"id":"e3","title":"","slug":null},{"id":"e2","title":"Linked too","slug":null}]},
-        {"id":"e2","title":"","lingua_rs_detected_language":"ar"}]}
-        """,
-        VouchaApiJson.Options)!;
-
-    var rows = ReviewLinkedExperienceRow.From(response.ReviewLinkedExperiences!, UiLocalization.English);
+        ApiFixtureLoader.LoadResponse("native.posts.review-linked-experiences"), VouchaApiJson.Options)!;
+    var links = response.ReviewLinkedExperiences!;
+    var rows = ReviewLinkedExperienceRow.From(links, UiLocalization.English);
 
     var untitled = UiLocalization.English.Resolve(
         UiText.Localized(UiMessageKey.ExtractedPostsReviewLinkedExperiencesUntitled));
     Assert.Equal(["Applied", untitled], rows.Select(row => row.Link.Title));
-    Assert.Equal("/experience/e1", rows[0].Link.Path);
-    Assert.Equal(untitled, Assert.Single(rows[0].Series).Title);
+    Assert.Equal("/experience/70000000-0000-7000-8000-000000005602", rows[0].Link.Path);
+    var followUp = Assert.Single(rows[0].Series);
+    Assert.Equal("Followed up", followUp.Title);
+    Assert.Equal("/experience/70000000-0000-7000-8000-000000005603", followUp.Path);
     Assert.Empty(rows[1].Series);
     Assert.True(rows[1].Link.IsRightToLeft);
+
+    // When only the first experience is linked, the untitled experience belongs in its preview.
+    var singleLink = Assert.Single(ReviewLinkedExperienceRow.From([links[0]], UiLocalization.English));
+    Assert.Equal(["Followed up", untitled], singleLink.Series.Select(row => row.Title));
+    var withoutPreview = ReviewLinkedExperienceRow.From([links[1] with { SeriesPreview = null }], UiLocalization.English);
+    Assert.Empty(Assert.Single(withoutPreview).Series);
   }
 }

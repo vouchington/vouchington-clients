@@ -27,19 +27,36 @@ final class ReviewLinkedExperienceTests: XCTestCase {
         XCTAssertEqual(page.posts[page.results[0].entityId]?.title, "Approved in branch")
     }
 
-    /// The producer publishes no fixture of these, so the shape follows its `ReviewLinkedExperiences` contract.
     func testALinkedExperienceDecodesWithItsSeriesAndOpensByID() throws {
-        let linked = try JSONDecoder.vouchaFixtureDecoder.decode(
-            ReviewLinkedExperience.self,
-            from: Data("""
-            {"id":"e1","title":"Applied","lingua_rs_detected_language":"en",
-            "series_preview":[{"id":"e3","title":"Followed up","slug":null}]}
-            """.utf8)
+        let envelope = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PostEnvelope.self,
+            from: ApiFixtureLoader.data("native.posts.review-linked-experiences")
+        )
+        let links = try XCTUnwrap(envelope.reviewLinkedExperiences)
+        let first = try XCTUnwrap(links.first)
+        let last = try XCTUnwrap(links.last)
+
+        XCTAssertEqual(first.path, "/experience/70000000-0000-7000-8000-000000005602")
+        XCTAssertNil(first.linguaRsDetectedLanguage)
+        XCTAssertEqual(last.linguaRsDetectedLanguage, "ar")
+        XCTAssertEqual(first.seriesPreview?.map(\.id), [
+            "70000000-0000-7000-8000-000000005603", first.id, last.id
+        ])
+        XCTAssertEqual(last.seriesPreview, first.seriesPreview)
+    }
+
+    func testALinkedExperienceCanHaveNoSeries() throws {
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.posts.review-linked-experiences")
+        ) as? [String: Any])
+        var link = try XCTUnwrap((fixture["review_linked_experiences"] as? [[String: Any]])?.first)
+        link.removeValue(forKey: "series_preview")
+        let decoded = try JSONDecoder.vouchaFixtureDecoder.decode(
+            ReviewLinkedExperience.self, from: JSONSerialization.data(withJSONObject: link)
         )
 
-        XCTAssertEqual(linked.path, "/experience/e1")
-        XCTAssertEqual(linked.seriesPreview?.map(\.id), ["e3"])
-        XCTAssertNil(ReviewLinkedExperience(id: "e2", title: "", linguaRsDetectedLanguage: nil).seriesPreview)
+        XCTAssertNil(decoded.seriesPreview)
+        XCTAssertEqual(decoded.title, "Applied")
     }
 
     func testAReviewSendsTheExperiencesItLinks() throws {
