@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
@@ -101,6 +102,28 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         await viewModel.reloadLandingAnalytics()
         XCTAssertEqual(viewModel.rows.first?.detail, "18 visits")
         XCTAssertThrowsError(try surface.inspect().find(text: "View plans"))
+    }
+
+    func testRetryAfterViewingPlansUnlocksTheSameRouteWithoutAutomaticReloads() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [(Data("{}".utf8), 403, 0), (readyData(), 200, 0)]
+        let viewModel = try routeViewModel()
+        let surface = NativeListSurface(viewModel: viewModel)
+        await viewModel.load()
+        XCTAssertEqual(try surface.inspect().find(ViewType.NavigationLink.self).value(String.self), "/plans")
+        await viewModel.load()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 1)
+
+        let retry = try surface.inspect().find(button: "Try Again")
+        let refreshed = expectation(description: "Analytics rows refreshed")
+        withObservationTracking { _ = viewModel.rows } onChange: { refreshed.fulfill() }
+        try retry.tap()
+        await fulfillment(of: [refreshed], timeout: 5)
+
+        XCTAssertEqual(viewModel.rows.first?.detail, "18 visits")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 2)
+        XCTAssertThrowsError(try surface.inspect().find(text: "View plans"))
+        XCTAssertThrowsError(try surface.inspect().find(button: "Try Again"))
     }
 
     func testOwnerListDenialDoesNotOfferAnalyticsPlans() async throws {

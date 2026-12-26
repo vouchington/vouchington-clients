@@ -64,7 +64,7 @@ extension NativeRouteSurfaceViewModel {
         rows = [computingAnalyticsRow(rawText(pending.title), .nativeLandingPagesAnalyticsStillComputing)]
     }
 
-    /// The manual reload offered after giving up; it starts the sequence again.
+    /// Recheck access after viewing plans or restart a pending computation after polling stops.
     func reloadLandingAnalytics() async {
         if case .loading = state { return }
         state = .idle

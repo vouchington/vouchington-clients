@@ -48,6 +48,7 @@ struct NativeListSurface: View {
                 )
             } else if viewModel.landingAnalyticsRequiresPlan {
                 LandingPageAnalyticsUpgradeNotice()
+                landingAnalyticsRetryButton
             } else {
                 if viewModel.isHackerNewsFilterVisible {
                     Toggle(
@@ -63,9 +64,7 @@ struct NativeListSurface: View {
                     isStaffViewer: viewModel.isStaffViewer
                 )
                 if viewModel.pendingLandingAnalytics?.gaveUp == true {
-                    Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
-                        Task { await viewModel.reloadLandingAnalytics() }
-                    }
+                    landingAnalyticsRetryButton
                 }
                 if viewModel.destination == .moderationTransparency,
                    viewModel.moderationTransparencyRange == .all {
@@ -123,6 +122,12 @@ struct NativeListSurface: View {
                     }
                 }
             }
+        }
+    }
+
+    private var landingAnalyticsRetryButton: some View {
+        Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
+            Task { await viewModel.reloadLandingAnalytics() }
         }
     }
 }
