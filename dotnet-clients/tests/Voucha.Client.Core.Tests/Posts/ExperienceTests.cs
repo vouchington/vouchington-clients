@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Posts;
@@ -28,18 +29,12 @@ public sealed class ExperienceTests
     Assert.NotNull(experience);
     Assert.Equal("experience", experience.PostType);
     Assert.Equal("Second attempt", experience.Markdown);
-    var review = JsonSerializer.Deserialize<Post>(JsonSerializer.Serialize(new
-    {
-      id = "r1",
-      post_type = "review",
-      title = "Review",
-      review_linked_experiences = new[]
-      {
-        new { id = "p1", title = "Application", lingua_rs_detected_language = "en", series_preview = new[] { member } },
-      },
-    }), VouchaApiJson.Options);
+    var review = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.review-linked-experiences"), VouchaApiJson.Options);
     Assert.NotNull(review);
-    Assert.Equal("review", review.PostType);
-    Assert.Equal("Review", review.Title);
+    Assert.Equal("review", review.Post.PostType);
+    Assert.Equal("My card review", review.Post.Title);
+    Assert.Equal(["Applied", ""], review.ReviewLinkedExperiences!.Select(link => link.Title));
+    Assert.All(review.ReviewLinkedExperiences!, link => Assert.Equal(3, link.SeriesPreview!.Count));
   }
 }

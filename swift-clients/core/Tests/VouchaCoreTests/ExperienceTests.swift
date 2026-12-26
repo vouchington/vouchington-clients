@@ -53,23 +53,15 @@ final class ExperienceTests: XCTestCase {
         XCTAssertEqual(details.occurredPrecision, "month")
     }
 
-    func testReviewWithLinkedExperienceSeriesPreview() throws {
-        let feed = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: ApiFixtureLoader.data("swift.posts.feed.default")
-        ) as? [String: Any])
-        let posts = try XCTUnwrap(feed["posts"] as? [String: [String: Any]])
-        var row = try XCTUnwrap(posts["p1"])
-        row["post_type"] = "review"
-        row["review_linked_experiences"] = [[
-            "id": "exp-1", "title": "Application", "lingua_rs_detected_language": NSNull(),
-            "series_preview": [[
-                "id": "11111111-1111-4111-8111-111111111111", "title": "First attempt",
-                "slug": NSNull(), "declared_language": NSNull(), "lingua_rs_detected_language": NSNull()
-            ]]
-        ]]
-        let post = try decode(row)
-        XCTAssertEqual(post.postType, .review)
-        XCTAssertEqual(post.title, "Fixture post")
+    func testReviewCarriesItsLinkedExperiencesBesideThePost() throws {
+        let response = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PostEnvelope.self,
+            from: ApiFixtureLoader.data("native.posts.review-linked-experiences")
+        )
+
+        XCTAssertEqual(response.post.postType, .review)
+        XCTAssertEqual(response.post.title, "My card review")
+        XCTAssertEqual(response.reviewLinkedExperiences?.map(\.title), ["Applied", ""])
     }
 
     func testFinancialSubmissionRequiresCurrentFieldsButNotScore() {
