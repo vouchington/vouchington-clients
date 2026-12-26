@@ -23,6 +23,7 @@ internal static class NativeContentFixtureRequests
   private static void AddComments(Dictionary<string, ApiRequest> registry)
   {
     registry["native.comments.post-detail.default"] = VouchaApiEndpoints.Post("comment-root");
+    registry["native.posts.review-linked-experiences"] = VouchaApiEndpoints.Post("review-with-linked-experiences");
     registry["native.posts.hacker-news.detail"] = VouchaApiEndpoints.Post("comment-root");
     registry["native.posts.author-community-review.pending-approval"] = VouchaApiEndpoints.Post("waiting-community-post");
     registry["native.posts.author-community-review.automod-held"] = VouchaApiEndpoints.Post("waiting-community-post");
