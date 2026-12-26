@@ -46,6 +46,8 @@ struct NativeListSurface: View {
                     viewModel: viewModel,
                     onNavigateToTargetPath: onNavigateToTargetPath
                 )
+            } else if viewModel.landingAnalyticsRequiresPlan {
+                LandingPageAnalyticsUpgradeNotice()
             } else {
                 if viewModel.isHackerNewsFilterVisible {
                     Toggle(

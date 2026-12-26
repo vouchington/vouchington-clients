@@ -99,28 +99,26 @@ public sealed class PublicVotePolicyTests
   }
 
   [Theory]
-  [InlineData(null, null, false, false)]
-  [InlineData("free", "user", false, false)]
-  [InlineData("plus", "user", true, true)]
-  [InlineData("PLUS", "user", true, true)]
-  [InlineData("pro", "user", true, true)]
-  [InlineData("free", "administrator", true, false)]
-  public void PaidFeaturePoliciesKeepCrawlAdministrationSeparateFromOwnerAnalytics(
+  [InlineData(null, null, false)]
+  [InlineData("free", "user", false)]
+  [InlineData("plus", "user", true)]
+  [InlineData("PLUS", "user", true)]
+  [InlineData("pro", "user", true)]
+  [InlineData("free", "administrator", true)]
+  public void PaidCrawlHistoryIncludesAdministrators(
       string? membershipPlan,
       string? role,
-      bool expectedCrawlHistory,
-      bool expectedLandingAnalytics)
+      bool expectedCrawlHistory)
   {
     var session = membershipPlan is null
         ? SessionSnapshot.Anonymous
         : new SessionSnapshot(new User("user-1", "alice", Roles: [role!], MembershipPlan: membershipPlan));
 
     Assert.Equal(expectedCrawlHistory, session.CanViewPaidCrawlHistory());
-    Assert.Equal(expectedLandingAnalytics, session.CanViewLandingPageAnalytics());
   }
 
   [Fact]
-  public void LandingAnalyticsPolicyDeniesExpiredMembership()
+  public void ActiveMembershipEndsAtExpiry()
   {
     var now = new DateTimeOffset(2026, 7, 29, 21, 0, 0, TimeSpan.Zero);
     var membership = new Membership(
@@ -128,7 +126,7 @@ public sealed class PublicVotePolicyTests
         null, null, true, null, null, null, null, null, false, null, now, now,
         new MembershipSku("sku-1", "plus", new Money(500, "usd"), "monthly", "price-1"));
 
-    Assert.True(membership.CanViewLandingPageAnalytics(() => now.AddTicks(-1)));
-    Assert.False(membership.CanViewLandingPageAnalytics(() => now));
+    Assert.True(membership.HasActivePlusOrProMembership(() => now.AddTicks(-1)));
+    Assert.False(membership.HasActivePlusOrProMembership(() => now));
   }
 }

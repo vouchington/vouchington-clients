@@ -104,16 +104,40 @@ public sealed class LandingPagesPageTests
   }
 
   [Fact]
-  public async Task FreeMemberRendersAnalyticsUpgradeStateWithoutRequestingAnalytics()
+  public async Task RowAndEditorOpenTheirOwnAnalyticsWithoutDiscardingDrafts()
   {
     var service = new Service();
-    var viewModel = new LandingPagesViewModel(service, canViewAnalytics: false);
-    var page = CreatePage(viewModel);
+    using var model = new LandingPagesViewModel(service);
+    var shell = new AppShell();
+    var page = CreatePage(model, shell: shell);
+    await page.LoadForAppearanceAsync(TestContext.Current.CancellationToken);
+    model.Title = "Unsaved";
+    var list = Find<CollectionView>(page, "landing-pages-list");
+    var row = Assert.IsAssignableFrom<Element>(list.ItemTemplate.CreateContent());
+    row.BindingContext = model.Pages[1];
+
+    Find<Button>(row, "landing-pages-row-analytics").SendClicked();
+
+    Assert.Equal("landing-page-2", service.LastAnalyticsId);
+    Assert.Equal("Other page", Find<Label>(page, "landing-pages-analytics-title").Text);
+    Assert.True(Find<Label>(page, "landing-pages-analytics-upgrade-required").IsVisible);
+    Assert.False(Find<VerticalStackLayout>(page, "landing-pages-analytics-values").IsVisible);
+    var plans = Find<Button>(page, "landing-pages-analytics-plans");
+    Assert.True(plans.IsVisible);
+    plans.SendClicked();
+    Assert.Equal("/plans", shell.LastOpenedPath);
 
     await page.LoadForAppearanceAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("landing-page-2", service.LastAnalyticsId);
+    Assert.Equal("Unsaved", model.Title);
 
-    Assert.True(Find<Label>(page, "landing-pages-analytics-upgrade-required").IsVisible);
-    Assert.Equal(0, service.AnalyticsFetchCount);
+    Find<Button>(page, "landing-pages-editor-analytics").SendClicked();
+
+    Assert.Equal("landing-page-1", service.LastAnalyticsId);
+    Assert.False(plans.IsVisible);
+    Assert.True(Find<VerticalStackLayout>(page, "landing-pages-analytics-values").IsVisible);
+    Assert.Equal("Unsaved", model.Title);
+    Assert.Equal(2, service.DetailFetchCount);
   }
 
   [Fact]
@@ -135,7 +159,8 @@ public sealed class LandingPagesPageTests
   private static LandingPagesPage CreatePage(
       LandingPagesViewModel viewModel,
       UiLocaleController? controller = null,
-      UiLocalization? localization = null)
+      UiLocalization? localization = null,
+      AppShell? shell = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     controller ??= new UiLocaleController(new StubDeviceLanguageProvider("en"));
@@ -151,7 +176,7 @@ public sealed class LandingPagesPageTests
         ["UiLocalizedValue"] = new UiLocalizedValueConverter(localization),
       },
     };
-    return new LandingPagesPage(viewModel);
+    return new LandingPagesPage(viewModel, shell ?? new AppShell());
   }
 
   private static T Find<T>(Element root, string automationId) where T : Element =>
@@ -168,16 +193,22 @@ public sealed class LandingPagesPageTests
     public int CandidateFetchCount { get; private set; }
     public int DetailFetchCount { get; private set; }
     public int AnalyticsFetchCount { get; private set; }
+    public string? LastAnalyticsId { get; private set; }
     public string? AnalyticsStatus { get; init; }
 
     public Task<LandingPagesResponse> FetchPagesAsync(CancellationToken cancellationToken = default)
-    { PageFetchCount++; return Task.FromResult(new LandingPagesResponse([Page], new PageInfo(null, false, null))); }
+    { PageFetchCount++; return Task.FromResult(new LandingPagesResponse([Page, Page with { Id = "landing-page-2", Title = "Other page", IsDefault = false }], new PageInfo(null, false, null))); }
     public Task<LandingPageCandidatesResponse> FetchCandidatesAsync(int? limit = null, string? after = null, CancellationToken cancellationToken = default)
     { CandidateFetchCount++; return Task.FromResult(new LandingPageCandidatesResponse(CreateCandidates()) { ItemLimit = 100, PageInfo = CandidatePageInfo }); }
     public Task<LandingPageDetailResponse> FetchDetailAsync(string pageId, CancellationToken cancellationToken = default)
     { DetailFetchCount++; return Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 }); }
     public Task<LandingPageAnalyticsResponse> FetchMyLandingPageAnalyticsAsync(string pageId, CancellationToken cancellationToken = default)
-    { AnalyticsFetchCount++; return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: AnalyticsStatus))); }
+    {
+      LastAnalyticsId = pageId;
+      AnalyticsFetchCount++;
+      if (pageId == "landing-page-2") throw new VouchaApiException(System.Net.HttpStatusCode.Forbidden, null);
+      return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: AnalyticsStatus)));
+    }
     public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> SetDefaultAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();

@@ -7,43 +7,6 @@ namespace Voucha.Client.Core.Tests.LandingPages;
 public sealed class LandingPagesViewModelAnalyticsTests
 {
   [Fact]
-  public async Task FreeMemberShowsUpgradeStateWithoutRequestingAnalytics()
-  {
-    var service = new RecordingLandingPagesService
-    {
-      PagesResponse = new LandingPagesResponse([Page("page-1", "Landing Page", true)], new PageInfo(null, false, null)),
-      CandidatesResponse = new LandingPageCandidatesResponse(new LandingPageCandidates(false, [], [], [])) { ItemLimit = 100, PageInfo = new(null, false, null) },
-    };
-    var viewModel = new Voucha.Client.Core.LandingPages.LandingPagesViewModel(service, canViewAnalytics: false);
-
-    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
-    await viewModel.LoadSelectedAnalyticsAsync(TestContext.Current.CancellationToken);
-
-    Assert.True(viewModel.IsAnalyticsPaidAccessRequired);
-    Assert.Null(service.LastMyLandingPageAnalyticsPageId);
-  }
-
-  [Fact]
-  public async Task ExpiredOrMissingAuthoritativeMembershipDoesNotRequestAnalytics()
-  {
-    var service = new RecordingLandingPagesService
-    {
-      PagesResponse = new LandingPagesResponse([Page("page-1", "Landing Page", true)], new PageInfo(null, false, null)),
-      CandidatesResponse = new LandingPageCandidatesResponse(new LandingPageCandidates(false, [], [], [])) { ItemLimit = 100, PageInfo = new(null, false, null) },
-    };
-    var viewModel = new Voucha.Client.Core.LandingPages.LandingPagesViewModel(
-        service,
-        canViewAnalytics: false,
-        fetchMembership: _ => Task.FromResult(new MembershipResponse(null)));
-
-    await viewModel.LoadAsync(TestContext.Current.CancellationToken);
-    await viewModel.LoadSelectedAnalyticsAsync(TestContext.Current.CancellationToken);
-
-    Assert.True(viewModel.IsAnalyticsPaidAccessRequired);
-    Assert.Null(service.LastMyLandingPageAnalyticsPageId);
-  }
-
-  [Fact]
   public async Task LoadSelectedAnalyticsAsyncLoadsSelectedPageAnalytics()
   {
     var service = new RecordingLandingPagesService

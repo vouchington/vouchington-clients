@@ -132,7 +132,6 @@ public struct NativeRouteDestinationView: View {
                     isSignedIn: isSignedIn,
                     currentUserId: currentUserId,
                     nativeChatMCPSession: nativeChatMCPSession,
-                    canViewLandingPageAnalytics: ["plus", "pro"].contains(membershipPlan?.lowercased()),
                     isAdministrator: isAdministrator,
                     canOverrideFeatureFlags: canOverrideFeatureFlags,
                     isSiteModerator: isSiteModerator,

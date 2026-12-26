@@ -15,7 +15,7 @@
             <pages:InvertedBooleanConverter x:Key="InvertedBooleanConverter" />
         </ResourceDictionary>
     </ContentPage.Resources>
-    <ScrollView>
+    <ScrollView x:Name="PageScroll">
         <Grid Padding="20" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
             <Border Padding="12" Stroke="#D8DEE9" StrokeThickness="1">
                 <Border.StrokeShape>
@@ -43,6 +43,7 @@
             </Border>
             <CollectionView
                 Grid.Row="2"
+                AutomationId="landing-pages-list"
                 ItemsSource="{Binding Pages}"
                 IsEnabled="{Binding IsNotLoading}"
                 SelectionMode="Single"
@@ -56,6 +57,7 @@
                             <VerticalStackLayout Spacing="4">
                                 <Label Text="{Binding Title}" Style="{StaticResource Headline}" />
                                 <Label Text="{Binding Slug}" Style="{StaticResource Metadata}" />
+                                <Button AutomationId="landing-pages-row-analytics" Text="{DynamicResource native.swift.landingPages.analytics}" Clicked="OnAnalyticsClicked" />
                                 <Label Text="{DynamicResource native.dotnet.settings.defaultOption}" Style="{StaticResource Metadata}" IsVisible="{Binding IsDefault}" />
                             </VerticalStackLayout>
                         </Border>
@@ -68,6 +70,7 @@
                 </Border.StrokeShape>
                 <VerticalStackLayout Spacing="8">
                     <Label Text="{DynamicResource native.swift.landingPages.details}" Style="{StaticResource Headline}" />
+                    <Button AutomationId="landing-pages-editor-analytics" Text="{DynamicResource native.swift.landingPages.analytics}" Clicked="OnAnalyticsClicked" IsEnabled="{Binding IsContentEditable}" />
                     <Entry Text="{Binding Title}" Placeholder="{DynamicResource native.swift.landingPages.title}" IsEnabled="{Binding IsContentEditable}" />
                     <Entry Text="{Binding Subtitle}" Placeholder="{DynamicResource native.swift.landingPages.subtitle}" IsEnabled="{Binding IsContentEditable}" />
                     <Entry Text="{Binding Slug}" Placeholder="{DynamicResource native.swift.communities.slug}" IsEnabled="{Binding IsContentEditable}" />
@@ -160,14 +163,17 @@
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
             </Border>
-            <Border Grid.Row="5" Padding="12" Stroke="#D8DEE9" StrokeThickness="1" IsVisible="{Binding HasSelectedPageAnalyticsSection}">
+            <Border x:Name="AnalyticsSection" Grid.Row="5" Padding="12" Stroke="#D8DEE9" StrokeThickness="1" IsVisible="{Binding HasSelectedPageAnalyticsSection}">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="8" />
                 </Border.StrokeShape>
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{DynamicResource native.swift.landingPages.analytics}" Style="{StaticResource Headline}" />
+                    <Label AutomationId="landing-pages-analytics-title" Text="{Binding AnalyticsPage.Title}" Style="{StaticResource Body}" />
+                    <ActivityIndicator IsRunning="{Binding IsLoadingAnalytics}" IsVisible="{Binding IsLoadingAnalytics}" />
                     <Label Text="{Binding SelectedPageAnalyticsError}" TextColor="#991B1B" Style="{StaticResource Body}" IsVisible="{Binding HasSelectedPageAnalyticsError}" />
                     <Label AutomationId="landing-pages-analytics-upgrade-required" Text="{DynamicResource native.swift.landingPages.analyticsPaidAccessRequired}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsPaidAccessRequired}" />
+                    <Button AutomationId="landing-pages-analytics-plans" Text="{DynamicResource native.dotnet.csharpTags.viewPlans}" Clicked="OnPlansClicked" IsVisible="{Binding IsAnalyticsPaidAccessRequired}" />
                     <Label AutomationId="landing-pages-analytics-computing" Text="{DynamicResource shared.landingPageAnalytics.computing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsComputing}" />
                     <Label AutomationId="landing-pages-analytics-still-computing" Text="{DynamicResource native.landingPages.analyticsStillComputing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsStillComputing}" />
                     <Button AutomationId="landing-pages-analytics-reload" Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnReloadAnalyticsClicked" IsVisible="{Binding CanReloadAnalytics}" />

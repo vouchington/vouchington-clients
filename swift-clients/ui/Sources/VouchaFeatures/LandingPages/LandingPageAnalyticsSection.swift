@@ -12,8 +12,7 @@ struct LandingPageAnalyticsSection: View {
     var body: some View {
         Section(header: Text(verbatim: UiMessages.string(.nativeSwiftLandingPagesAnalytics, locale: nativeUiLocale))) {
             if viewModel.isAnalyticsPaidAccessRequired {
-                Text(UiMessages.string(.nativeSwiftLandingPagesAnalyticsPaidAccessRequired, locale: nativeUiLocale))
-                    .foregroundStyle(Colors.secondaryLabel)
+                LandingPageAnalyticsUpgradeNotice()
             } else {
                 switch viewModel.selectedPageAnalyticsState {
                 case .idle, .loading:
@@ -62,7 +61,8 @@ struct LandingPageAnalyticsSection: View {
         }
     }
 
-    @ViewBuilder private var computingState: some View {
+    @ViewBuilder
+    private var computingState: some View {
         if viewModel.isAnalyticsStillComputing {
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 Text(UiMessages.string(.nativeLandingPagesAnalyticsStillComputing, locale: nativeUiLocale))
@@ -81,5 +81,16 @@ struct LandingPageAnalyticsSection: View {
 
     private func analyticsRow(icon: String, title: UiMessageKey, detail: UiVerbatimText) -> some View {
         NativeSurfaceRow(row: .init(icon: icon, title: .message(title), detail: detail))
+    }
+}
+
+struct LandingPageAnalyticsUpgradeNotice: View {
+    @Environment(\.locale)
+    var nativeUiLocale
+
+    var body: some View {
+        Text(UiMessages.string(.nativeSwiftLandingPagesAnalyticsPaidAccessRequired, locale: nativeUiLocale))
+            .foregroundStyle(Colors.secondaryLabel)
+        NavigationLink(UiMessages.string(.nativeSwiftTagManagementViewPlans, locale: nativeUiLocale), value: "/plans")
     }
 }

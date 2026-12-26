@@ -11,7 +11,7 @@ public sealed partial class LandingPagesViewModel
 
   public bool IsAnalyticsStillComputing => analyticsProgress == LandingPageAnalyticsProgress.StillComputing;
 
-  public bool ShowsSelectedPageAnalyticsValues => SelectedPageAnalytics?.IsPending != true;
+  public bool ShowsSelectedPageAnalyticsValues => SelectedPageAnalytics is { IsPending: false };
 
   public bool CanReloadAnalytics => IsAnalyticsStillComputing || HasSelectedPageAnalyticsError;
 
@@ -32,33 +32,28 @@ public sealed partial class LandingPagesViewModel
 
   private async Task PollPendingAnalyticsAsync(
       string pageId,
-      int requestGeneration,
       CancellationToken cancellationToken)
   {
-    bool Owns() => !cancellationToken.IsCancellationRequested &&
-        string.Equals(SelectedPage?.Id, pageId, StringComparison.Ordinal) &&
-        selectedPageAnalyticsLoadGeneration == requestGeneration;
-
     SetAnalyticsProgress(LandingPageAnalyticsProgress.Computing);
     var outcome = await analyticsPolling.PollAsync(async token =>
     {
       try
       {
         var response = await service.FetchMyLandingPageAnalyticsAsync(pageId, token).ConfigureAwait(true);
-        if (!Owns()) return false;
+        if (token.IsCancellationRequested) return false;
         SelectedPageAnalytics = response.Analytics;
         if (response.Analytics.IsPending) return true;
       }
       catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException ||
           (ex is OperationCanceledException && !token.IsCancellationRequested))
       {
-        if (!Owns()) return false;
-        SelectedPageAnalyticsError = ex.Message;
+        if (token.IsCancellationRequested) return false;
+        ShowAnalyticsError(ex);
       }
 
       SetAnalyticsProgress(LandingPageAnalyticsProgress.Idle);
       return false;
     }, cancellationToken).ConfigureAwait(true);
-    if (outcome is { } progress && Owns()) SetAnalyticsProgress(progress);
+    if (outcome is { } progress && !cancellationToken.IsCancellationRequested) SetAnalyticsProgress(progress);
   }
 }

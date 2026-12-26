@@ -29,7 +29,10 @@ public struct LandingPagesView: View {
             }
         }
         .navigationTitle(UiMessages.string(.nativeSwiftLandingPagesLandingPages, locale: nativeUiLocale))
-        .task { await viewModel.load() }
+        .task {
+            if case .loaded = viewModel.state { return }
+            await viewModel.load()
+        }
         .task(id: viewModel.selectedPage?.id) { await viewModel.loadSelectedPageAnalytics() }
         .task(id: viewModel.analyticsPollRequest) { await viewModel.pollPendingAnalytics() }
         .refreshable { await viewModel.reload() }
@@ -57,19 +60,31 @@ public struct LandingPagesView: View {
     private var pagesSection: some View {
         Section(header: Text(verbatim: UiMessages.string(.nativeSwiftLandingPagesPages, locale: nativeUiLocale))) {
             ForEach(viewModel.pages) { page in
-                Button {
-                    Task { await viewModel.selectPage(id: page.id) }
-                } label: {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(page.title)
-                        Text(UiMessages.string(page.listSubtitle, locale: nativeUiLocale))
-                            .font(Typography.caption)
-                            .foregroundStyle(Colors.secondaryLabel)
+                HStack {
+                    Button {
+                        Task { await viewModel.selectPage(id: page.id) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            Text(page.title)
+                            Text(UiMessages.string(page.listSubtitle, locale: nativeUiLocale))
+                                .font(Typography.caption)
+                                .foregroundStyle(Colors.secondaryLabel)
+                        }
                     }
+                    .disabled(viewModel.isLoading)
+                    Spacer()
+                    analyticsLink(slug: page.slug)
                 }
-                .disabled(viewModel.isLoading)
+                .buttonStyle(.borderless)
             }
         }
+    }
+
+    private func analyticsLink(slug: String) -> some View {
+        NavigationLink(
+            UiMessages.string(.nativeSwiftLandingPagesAnalytics, locale: nativeUiLocale),
+            value: "/my/landing-page/\(slug)/analytics"
+        )
     }
 
     private var analyticsSection: some View {
@@ -78,6 +93,9 @@ public struct LandingPagesView: View {
 
     private var detailsSection: some View {
         Section(header: Text(verbatim: UiMessages.string(.nativeSwiftLandingPagesDetails, locale: nativeUiLocale))) {
+            if let page = viewModel.selectedPage {
+                analyticsLink(slug: page.slug)
+            }
             TextField(UiMessages.string(.nativeSwiftLandingPagesTitle, locale: nativeUiLocale), text: $viewModel.title)
             TextField(UiMessages.string(.nativeSwiftCommunitiesSlug, locale: nativeUiLocale), text: $viewModel.slug)
             TextField(

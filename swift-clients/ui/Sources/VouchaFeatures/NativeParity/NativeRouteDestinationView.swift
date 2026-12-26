@@ -13,7 +13,6 @@ struct NativeRouteDestinationSurface: View {
     let isSignedIn: Bool
     let currentUserId: String?
     let nativeChatMCPSession: NativeChatMCPAgentSession?
-    let canViewLandingPageAnalytics: Bool
     let isAdministrator: Bool
     let canOverrideFeatureFlags: Bool
     let isSiteModerator: Bool
@@ -129,7 +128,6 @@ extension NativeRouteDestinationSurface {
         isSignedIn: Bool,
         currentUserId: String? = nil,
         nativeChatMCPSession: NativeChatMCPAgentSession? = nil,
-        canViewLandingPageAnalytics: Bool = false,
         isAdministrator: Bool = false,
         canOverrideFeatureFlags: Bool = false,
         isSiteModerator: Bool = false,
@@ -152,7 +150,6 @@ extension NativeRouteDestinationSurface {
         self.isSignedIn = isSignedIn
         self.currentUserId = currentUserId
         self.nativeChatMCPSession = nativeChatMCPSession
-        self.canViewLandingPageAnalytics = canViewLandingPageAnalytics
         self.isAdministrator = isAdministrator
         self.canOverrideFeatureFlags = canOverrideFeatureFlags
         self.isSiteModerator = isSiteModerator

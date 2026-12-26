@@ -48,7 +48,13 @@ extension NativeRouteSurfaceViewModel {
                 pendingLandingAnalytics = nil
             } catch {
                 guard !Task.isCancelled, pendingLandingAnalytics?.id == pending.id else { return false }
-                state = .error(error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
+                let failure = error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil)
+                if failure.apiStatusCode == 403 {
+                    landingAnalyticsRequiresPlan = true
+                    rows = []
+                } else {
+                    state = .error(failure)
+                }
                 pendingLandingAnalytics = nil
             }
             return false
@@ -60,6 +66,7 @@ extension NativeRouteSurfaceViewModel {
 
     /// The manual reload offered after giving up; it starts the sequence again.
     func reloadLandingAnalytics() async {
+        if case .loading = state { return }
         state = .idle
         await load()
     }

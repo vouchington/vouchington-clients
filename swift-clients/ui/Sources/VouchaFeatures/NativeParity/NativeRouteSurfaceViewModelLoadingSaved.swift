@@ -1,5 +1,6 @@
 import Foundation
 import VouchaAPI
+import VouchaCore
 
 extension NativeRouteSurfaceViewModel {
     func loadBookmarkRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
@@ -91,8 +92,15 @@ extension NativeRouteSurfaceViewModel {
         }
 
         if routeMatch?.template == "/my/landing-page/:slug/analytics" {
-            let response: LandingPageAnalyticsResponse = try await client.send(.myLandingPageAnalytics(pageId: page.id))
-            return ownerLandingAnalyticsRows(response.analytics, pageId: page.id, title: page.title)
+            do {
+                let response: LandingPageAnalyticsResponse = try await client.send(
+                    .myLandingPageAnalytics(pageId: page.id)
+                )
+                return ownerLandingAnalyticsRows(response.analytics, pageId: page.id, title: page.title)
+            } catch let error as VouchaError where error.apiStatusCode == 403 {
+                landingAnalyticsRequiresPlan = true
+                return []
+            }
         }
 
         let response: NativeMyLandingPageResponse = try await client.send(.myLandingPage(id: page.id))

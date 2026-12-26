@@ -36,12 +36,6 @@ public static class PublicVotePolicy
   public static bool CanViewPaidCrawlHistory(this SessionSnapshot session)
     => session.CanManageTopics() || session.HasPlusOrProMembershipPlan();
 
-  public static bool CanViewLandingPageAnalytics(this SessionSnapshot session)
-    => session.HasPlusOrProMembershipPlan();
-
-  public static bool CanViewLandingPageAnalytics(this Membership? membership, Func<DateTimeOffset>? now = null)
-    => membership.HasActivePlusOrProMembership(now);
-
   public static bool HasActivePlusOrProMembership(this Membership? membership, Func<DateTimeOffset>? now = null)
   {
     if (membership is null ||
