@@ -31,13 +31,15 @@ extension NativeTagManagementSurface {
 
     @ViewBuilder
     func addTagForm(viewModel: NativeTagManagementViewModel) -> some View {
-        if viewModel.tagLimitReached {
-            NativeTagLimitCta(onNavigate: onNavigate)
-        } else if let config = viewModel.activeTabConfig {
-            if config.predicate == "publisher_type" || viewModel.subjectKind == .user {
-                NativeTagPublisherPicker(viewModel: viewModel)
-            } else {
-                NativeTagSearchForm(viewModel: viewModel, config: config)
+        if viewModel.canAddTags {
+            if viewModel.tagLimitReached {
+                NativeTagLimitCta(onNavigate: onNavigate)
+            } else if let config = viewModel.activeTabConfig {
+                if config.predicate == "publisher_type" || viewModel.subjectKind == .user {
+                    NativeTagPublisherPicker(viewModel: viewModel)
+                } else {
+                    NativeTagSearchForm(viewModel: viewModel, config: config)
+                }
             }
         }
     }
@@ -51,7 +53,7 @@ extension NativeTagManagementSurface {
                 EmptyStateView(
                     icon: "tag",
                     title: .message(.nativeSwiftEmptyStateNoTags),
-                    message: .message(.nativeSwiftEmptyStateAddTagsMessage)
+                    message: viewModel.canAddTags ? .message(.nativeSwiftEmptyStateAddTagsMessage) : nil
                 )
             } else {
                 NativeTagRelationList(viewModel: viewModel, canCreateVote: canCreateVote)

@@ -46,7 +46,7 @@ public sealed partial class TagManagementViewModel : ObservableObject, IDisposab
 
   public bool HasContext => Context is not null;
 
-  /// <summary>False for the author's unpublished community post: they may tag it but not vote on its tags.</summary>
+  /// <summary>Unpublished community posts do not allow votes on tags.</summary>
   public bool ShowVoting
   {
     get => showVoting;

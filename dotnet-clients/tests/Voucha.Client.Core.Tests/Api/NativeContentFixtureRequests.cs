@@ -26,6 +26,8 @@ internal static class NativeContentFixtureRequests
     registry["native.posts.hacker-news.detail"] = VouchaApiEndpoints.Post("comment-root");
     registry["native.posts.author-community-review.pending-approval"] = VouchaApiEndpoints.Post("waiting-community-post");
     registry["native.posts.author-community-review.automod-held"] = VouchaApiEndpoints.Post("waiting-community-post");
+    registry["native.posts.author-community-review.community-rejected"] = VouchaApiEndpoints.Post("rejected-community-post");
+    registry["native.posts.moderator-removed-community-post"] = VouchaApiEndpoints.Post("removed-community-post");
     registry["native.comments.descendants.default"] = VouchaApiEndpoints.PostDescendants(
         "70000000-0000-7000-8000-000000005400", limit: 3);
     registry["native.comments.descendants.short-continuation"] = VouchaApiEndpoints.PostDescendants(Thread, limit: 3);

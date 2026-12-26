@@ -73,6 +73,7 @@ final class PostThreadDecodingTests: XCTestCase {
             let data = fixture("native.posts.author-community-review.\(name)")
             let detail = try decoder.decode(PostEnvelope.self, from: data)
             XCTAssertEqual(detail.communityReviewState, state)
+            XCTAssertEqual(detail.communityReviewState?.isReadOnly, false)
             XCTAssertEqual(detail.post.canDelete, true)
             XCTAssertNil(detail.post.canLock)
         }
@@ -81,6 +82,21 @@ final class PostThreadDecodingTests: XCTestCase {
         object["community_review_state"] = "a_later_state"
         let later = try decoder.decode(PostEnvelope.self, from: JSONSerialization.data(withJSONObject: object))
         XCTAssertEqual(later.communityReviewState, CommunityReviewState(rawValue: "a_later_state"))
+    }
+
+    func testCommunityReviewOutcomesDecodeWithOptionalRejectionReason() throws {
+        let rejected = try decoder.decode(
+            PostEnvelope.self, from: fixture("native.posts.author-community-review.community-rejected")
+        )
+        XCTAssertEqual(rejected.communityReviewState, .communityRejected)
+        XCTAssertEqual(rejected.communityReviewState?.isReadOnly, true)
+        XCTAssertEqual(rejected.communityRejectionReason, "Off topic for this community.")
+        let removed = try decoder.decode(
+            PostEnvelope.self, from: fixture("native.posts.moderator-removed-community-post")
+        )
+        XCTAssertEqual(removed.communityReviewState, .communityRemoved)
+        XCTAssertEqual(removed.communityReviewState?.isReadOnly, true)
+        XCTAssertNil(removed.communityRejectionReason)
     }
 
     private func fixture(_ id: String) -> Data {

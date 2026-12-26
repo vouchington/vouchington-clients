@@ -8,7 +8,7 @@ import VouchaLocalization
 import VouchaModels
 import XCTest
 
-/// The author's community post while it waits for approval or is held by automod.
+/// Community review notices and controls for authors and moderators.
 @MainActor
 final class NativeCommunityReviewTests: XCTestCase {
     private let postPath = "/api/v1/posts/root-1"
@@ -234,6 +234,99 @@ final class NativeCommunityReviewTests: XCTestCase {
         }
     }
 
+    func testRemovedAndRejectedCommunityPostsAreReadOnlyEvenWithStalePermissions() async throws {
+        for (fixture, viewer, title) in [
+            ("native.posts.author-community-review.community-rejected", "user-1", "Rejected by this community"),
+            ("native.posts.moderator-removed-community-post", "moderator", "Removed from this community")
+        ] {
+            var detail = try XCTUnwrap(JSONSerialization.jsonObject(
+                with: ApiFixtureLoader.data(fixture)
+            ) as? [String: Any])
+            var post = try XCTUnwrap(detail["post"] as? [String: Any])
+            post["can_edit_content"] = true
+            post["can_delete"] = true
+            post["can_lock"] = true
+            detail["post"] = post
+            CannedFeedURLProtocol.handlers[postPath] = try (JSONSerialization.data(withJSONObject: detail), 200)
+            let surface = try makeSurface(viewer: viewer)
+            await surface.viewModel.loadThread()
+
+            let view = try surface.inspect()
+            XCTAssertNoThrow(try view.find(text: title))
+            if let reason = detail["community_rejection_reason"] as? String {
+                XCTAssertNoThrow(try view.find(text: "Reason from moderator:"))
+                XCTAssertNoThrow(try view.find(text: reason))
+            } else {
+                XCTAssertThrowsError(try view.find(text: "Reason from moderator:"))
+            }
+            for action in ["Edit", "Delete", "Lock", "Report", "Save", "Reply", "Quote"] {
+                XCTAssertThrowsError(try view.find(button: action), action)
+            }
+            XCTAssertThrowsError(try view.find(VoteControls.self))
+            XCTAssertThrowsError(try view.find(text: "Comments"))
+            XCTAssertThrowsError(try view.find(ExperienceSeriesPanel.self))
+        }
+    }
+
+    func testStaleActionsCannotWriteToAReadOnlyCommunityPost() async throws {
+        serveDetail(state: "community_removed")
+        let model = try makeViewModel()
+        await model.loadThread()
+        await model.vote(postId: "root-1", choice: .like)
+        await model.edit(postId: "root-1", markdown: "stale edit")
+        await model.delete(postId: "root-1")
+        XCTAssertNil(model.voteChoicesByPostId["root-1"])
+        XCTAssertEqual(model.rootPost?.id, "root-1")
+        XCTAssertTrue(CannedFeedURLProtocol.capturedMethods.allSatisfy { $0 == "GET" })
+    }
+
+    func testModeratorReasonIsLiteralAndClearsWhenPostReturnsToTheQueue() async throws {
+        let reason = "  **bold** [link](https://example.org)  "
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: detail(state: "community_removed")
+        ) as? [String: Any])
+        object["community_rejection_reason"] = reason
+        CannedFeedURLProtocol.handlers[postPath] = try (JSONSerialization.data(withJSONObject: object), 200)
+        let surface = try makeSurface(viewer: "moderator")
+        await surface.viewModel.loadThread()
+        XCTAssertNoThrow(try surface.inspect().find(text: reason))
+
+        serveDetail(state: "pending_approval")
+        await surface.viewModel.loadThread()
+        XCTAssertThrowsError(try surface.inspect().find(text: reason))
+        XCTAssertThrowsError(try surface.inspect().find(text: "Reason from moderator:"))
+    }
+
+    func testBlankModeratorReasonOmitsTheLabel() throws {
+        let notice = NativeCommunityReviewNotice(state: .communityRejected, reason: " \n\t ")
+        let view = try notice.inspect()
+        XCTAssertNoThrow(try view.find(text: "Rejected by this community"))
+        XCTAssertThrowsError(try view.find(text: "Reason from moderator:"))
+    }
+
+    func testRemovedAndRejectedPostTagPagesOfferNoAddFormOrVotes() async throws {
+        for state in ["community_removed", "community_rejected"] {
+            serveDetail(state: state)
+            CannedFeedURLProtocol.handlers["/api/v1/entity-relations/post/root-1/category/topic"] = (relations, 200)
+            let client = try makeClient()
+            let match = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/discussion/root-1/tags/topic")).match
+            let surface = NativeTagManagementSurface(
+                client: client, routeMatch: match,
+                subjectKind: .post, isSignedIn: true, showSignIn: {}
+            )
+            let model = NativeTagManagementViewModel(
+                client: client, routeMatch: match, subjectKind: .post
+            )
+            await model.load()
+            XCTAssertNoThrow(try surface.currentTags(viewModel: model).inspect().find(text: "Swift"))
+            XCTAssertThrowsError(try surface.currentTags(viewModel: model).inspect().find(ViewType.Menu.self))
+            XCTAssertThrowsError(try surface.addTagForm(viewModel: model).inspect().find(NativeTagSearchForm.self))
+            await model.addSelectedResult(id: "another-topic")
+            await model.vote(relationId: "relation-1", choice: .confirm)
+            XCTAssertTrue(CannedFeedURLProtocol.capturedMethods.allSatisfy { $0 == "GET" })
+        }
+    }
+
     func testAnUnknownStateReadsAsWaitingForApproval() {
         let keys = NativeCommunityReviewNotice.textKeys(for: CommunityReviewState(rawValue: "a_later_state"))
         XCTAssertEqual(keys.title, .moderationNoticesCommunityPendingApprovalTitle)
@@ -283,11 +376,11 @@ final class NativeCommunityReviewTests: XCTestCase {
         )
     }
 
-    private func makeSurface() throws -> NativeCommentThreadSurface {
+    private func makeSurface(viewer: String = "user-1") throws -> NativeCommentThreadSurface {
         try NativeCommentThreadSurface(
             client: makeClient(),
             routeMatch: NativeRouteCatalog.matchingRoute(for: "/discussion/root-1")?.match,
-            currentUserId: "user-1",
+            currentUserId: viewer,
             isSignedIn: true,
             showSignIn: {}
         )

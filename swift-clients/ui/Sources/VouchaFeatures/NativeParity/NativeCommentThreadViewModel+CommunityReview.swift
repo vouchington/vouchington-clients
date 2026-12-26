@@ -54,6 +54,7 @@ extension NativeCommentThreadViewModel {
     func removeRootPost() {
         rootPost = nil
         communityReviewState = nil
+        communityRejectionReason = nil
         clearDiscussion()
         threadState = .error(.notFound)
     }

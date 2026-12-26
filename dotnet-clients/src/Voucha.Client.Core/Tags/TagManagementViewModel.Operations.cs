@@ -15,6 +15,7 @@ public sealed partial class TagManagementViewModel
     {
       tagLimitReached = value;
       OnPropertyChanged();
+      OnPropertyChanged(nameof(ShowTagSearch));
     }
   }
 
@@ -88,7 +89,7 @@ public sealed partial class TagManagementViewModel
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Native tag workflows surface API failures in view state.")]
   public async Task SearchAsync(CancellationToken cancellationToken = default)
   {
-    if (Context is null || SelectedTab is null) return;
+    if (!canTag || Context is null || SelectedTab is null) return;
     if (Context.EntityType == "user")
     {
       SearchResults = PublisherTypes
@@ -133,7 +134,7 @@ public sealed partial class TagManagementViewModel
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Native tag workflows surface API failures in view state.")]
   public async Task AddTagAsync(string objectId, CancellationToken cancellationToken = default)
   {
-    if (IsLoading || Context is null || SelectedTab is null || string.IsNullOrWhiteSpace(objectId)) return;
+    if (!canTag || IsLoading || Context is null || SelectedTab is null || string.IsNullOrWhiteSpace(objectId)) return;
     IsLoading = true;
     ErrorMessage = null;
     TagLimitReached = false;
@@ -162,7 +163,7 @@ public sealed partial class TagManagementViewModel
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Native tag workflows surface API failures in view state.")]
   public async Task VoteRelationAsync(string relationId, ElectionVoteChoice? choice, CancellationToken cancellationToken = default)
   {
-    if (IsLoading || string.IsNullOrWhiteSpace(relationId)) return;
+    if (!ShowVoting || IsLoading || string.IsNullOrWhiteSpace(relationId)) return;
     IsLoading = true;
     ErrorMessage = null;
     try

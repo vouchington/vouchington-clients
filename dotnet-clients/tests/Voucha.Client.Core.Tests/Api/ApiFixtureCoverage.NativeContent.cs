@@ -11,6 +11,8 @@ internal static partial class ApiFixtureCoverage
     registry["native.posts.hacker-news.detail"] = typeof(PostResponse);
     registry["native.posts.author-community-review.pending-approval"] = typeof(PostResponse);
     registry["native.posts.author-community-review.automod-held"] = typeof(PostResponse);
+    registry["native.posts.author-community-review.community-rejected"] = typeof(PostResponse);
+    registry["native.posts.moderator-removed-community-post"] = typeof(PostResponse);
     foreach (var id in new[]
     {
       "default", "short-continuation", "empty-continuation", "after-filtered-head", "expand-preview-child",

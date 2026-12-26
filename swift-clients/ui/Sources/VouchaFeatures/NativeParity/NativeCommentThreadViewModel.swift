@@ -47,8 +47,9 @@ public final class NativeCommentThreadViewModel {
     public internal(set) var authorAside: PostAuthorAside?
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
     public internal(set) var rootPost: Post?
-    /// Set while the author's community post is unpublished: no voting, saving or discussion.
+    /// Community review hides voting, saving and discussion for both authors and moderators.
     public internal(set) var communityReviewState: CommunityReviewState?
+    var communityRejectionReason: String?
     public internal(set) var ancestorPosts: [Post] = []
     public var focusedCommentId: String?
     public internal(set) var commentTree: [NativeCommentThreadNode] = []

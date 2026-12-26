@@ -7,15 +7,27 @@ namespace Voucha.Client.Core.Tags;
 
 public sealed partial class TagManagementViewModel
 {
+  private bool canTag = true;
+
+  public bool ShowTagSearch => canTag && !TagLimitReached;
+
+  private void SetTagAccess(bool allowed)
+  {
+    canTag = allowed;
+    OnPropertyChanged(nameof(ShowTagSearch));
+  }
+
   private async Task LoadEntityContextAsync(TagManagementRouteContext route, CancellationToken cancellationToken)
   {
-    ShowVoting = true;
+    ShowVoting = route.EntityType != "post";
+    SetTagAccess(ShowVoting);
     switch (route.EntityType)
     {
       case "post":
         var postResponse = await client.FetchPostAsync(route.EntityIdOrSlug, cancellationToken).ConfigureAwait(true);
         EntityLabel = postResponse.Post.Title;
         ShowVoting = postResponse.CommunityReviewState is null;
+        SetTagAccess(!CommunityReviewNotice.IsReadOnly(postResponse.CommunityReviewState));
         Context = route with { EntityIdOrSlug = postResponse.Post.Id };
         break;
       case "topic":
