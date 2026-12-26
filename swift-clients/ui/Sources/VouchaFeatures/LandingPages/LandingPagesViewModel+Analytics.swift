@@ -1,11 +1,11 @@
 import Foundation
 import VouchaAPI
 import VouchaCore
-import VouchaModels
 
 public extension LandingPagesViewModel {
     var isAnalyticsPaidAccessRequired: Bool {
-        selectedPage != nil && !canViewAnalytics
+        guard selectedPage != nil, case let .error(error) = selectedPageAnalyticsState else { return false }
+        return error.apiStatusCode == 403
     }
 
     func loadSelectedPageAnalytics() async {
@@ -15,16 +15,6 @@ public extension LandingPagesViewModel {
             resetSelectedPageAnalytics()
             return
         }
-        guard await refreshAnalyticsEntitlement(
-            client: client,
-            pageId: pageId,
-            requestGeneration: requestGeneration
-        ) else {
-            // A newer load owns the state, including its pending refresh.
-            if analyticsLoadGeneration == requestGeneration { resetSelectedPageAnalytics() }
-            return
-        }
-
         let requestedPageId = pageId
         resetSelectedPageAnalytics()
         selectedPageAnalyticsState = .loading
@@ -54,6 +44,7 @@ public extension LandingPagesViewModel {
             } catch {
                 guard !Task.isCancelled, ownsAnalyticsPoll(request, pageId: pageId) else { return false }
                 selectedPageAnalyticsState = analyticsFailureState(error)
+                if isAnalyticsPaidAccessRequired { selectedPageAnalytics = nil }
                 return false
             }
         }
@@ -84,29 +75,5 @@ public extension LandingPagesViewModel {
 
     private func analyticsFailureState(_ error: any Error) -> LoadState {
         .error(error as? VouchaError ?? .unexpected(error.localizedDescription))
-    }
-
-    private func refreshAnalyticsEntitlement(
-        client: APIClient,
-        pageId: String,
-        requestGeneration: Int
-    ) async -> Bool {
-        guard requiresAuthoritativeAnalyticsMembership else { return canViewAnalytics }
-        do {
-            let response: MembershipResponse = try await client.send(.membershipMe)
-            guard selectedPage?.id == pageId, analyticsLoadGeneration == requestGeneration else { return false }
-            canViewAnalytics = response.membership.map(hasActivePlusOrProMembership) ?? false
-            return canViewAnalytics
-        } catch {
-            guard selectedPage?.id == pageId, analyticsLoadGeneration == requestGeneration else { return false }
-            canViewAnalytics = false
-            return false
-        }
-    }
-
-    private func hasActivePlusOrProMembership(_ membership: Membership) -> Bool {
-        guard membership.status == .active || membership.status == .pastDue,
-              membership.expiresAt.map({ $0 > now() }) ?? true else { return false }
-        return ["plus", "pro"].contains(membership.plan.lowercased())
     }
 }

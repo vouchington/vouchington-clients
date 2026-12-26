@@ -54,30 +54,22 @@ public final class LandingPagesViewModel {
     public var selectedGroupReviewIDs: Set<String> = []
     public var selectedGroupReferralLinkIDs: Set<String> = []
 
-    let now: @Sendable () -> Date
     let analyticsPolling: LandingPageAnalyticsPolling
     let client: APIClient?
-    var canViewAnalytics: Bool
-    let requiresAuthoritativeAnalyticsMembership: Bool
     var initialSlug: String?
-    @ObservationIgnored var analyticsLoadGeneration = 0
+    @ObservationIgnored
+    var analyticsLoadGeneration = 0
     var persistedMetadataBaseline = LandingPageMetadataBaseline.empty
     var persistedItemInputBaseline: [LandingPageItemInput] = []
 
     public init(
         client: APIClient?,
         initialSlug: String? = nil,
-        canViewAnalytics: Bool = true,
-        requiresAuthoritativeAnalyticsMembership: Bool = false,
-        now: @escaping @Sendable () -> Date = { Date() },
         analyticsPolling: LandingPageAnalyticsPolling = .init()
     ) {
-        self.now = now
         self.analyticsPolling = analyticsPolling
         self.client = client
         self.initialSlug = initialSlug
-        self.canViewAnalytics = canViewAnalytics
-        self.requiresAuthoritativeAnalyticsMembership = requiresAuthoritativeAnalyticsMembership
     }
 
     public var isLoading: Bool {

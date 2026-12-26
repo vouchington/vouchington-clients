@@ -5,36 +5,19 @@ import XCTest
 
 @MainActor
 final class LandingPagesAnalyticsViewModelTests: NativeRouteSurfaceViewModelTestCase {
-    func testFreeMemberShowsUpgradeStateWithoutRequestingAnalytics() async throws {
-        let viewModel = try LandingPagesViewModel(client: makeClient(), canViewAnalytics: false)
+    func testAnalyticsEndpointDeterminesAccessAndCanBeRetried() async throws {
+        let path = "/api/v1/my/landing-pages/page-1/analytics"
+        CannedFeedURLProtocol.queuedHandlers[path] = [(Data("{}".utf8), 403, 0), (Data("{}".utf8), 503, 0)]
+        let viewModel = try LandingPagesViewModel(client: makeClient())
         viewModel.setActivePage(makePage())
 
         await viewModel.loadSelectedPageAnalytics()
 
         XCTAssertTrue(viewModel.isAnalyticsPaidAccessRequired)
-        XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
-    }
-
-    func testExpiredMembershipDoesNotRequestLandingAnalytics() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/memberships/me"] = (
-            Data(
-                #"{"membership":{"id":"membership-1","user_id":"user-1","plan":"plus","status":"active","started_at":"2026-01-01T00:00:00Z","expires_at":"2020-01-01T00:00:00Z","granted_by_id":null,"cancelled_at":null,"expired_at":null,"past_due_at":null,"paused_at":null,"cancel_at_period_end":false,"latest_change_id":null,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","sku":{"id":"sku-1","plan":"plus","price":{"amount":500,"currency":"usd"},"interval":"monthly","stripe_price_id":"price-1","retired_at":null},"has_stripe_subscription":true}}"#
-                    .utf8
-            ),
-            200
-        )
-        let viewModel = try LandingPagesViewModel(
-            client: makeClient(),
-            canViewAnalytics: false,
-            requiresAuthoritativeAnalyticsMembership: true,
-            now: { Date(timeIntervalSince1970: 1_796_083_200) }
-        )
-        viewModel.setActivePage(makePage())
-
-        await viewModel.loadSelectedPageAnalytics()
-
-        XCTAssertTrue(viewModel.isAnalyticsPaidAccessRequired)
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), ["/api/v1/memberships/me"])
+        XCTAssertNil(viewModel.selectedPageAnalytics)
+        await viewModel.reloadSelectedPageAnalytics()
+        XCTAssertFalse(viewModel.isAnalyticsPaidAccessRequired)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [path, path])
     }
 
     func testLoadSelectedPageAnalyticsLoadsOwnerAnalyticsForSelectedPage() async throws {

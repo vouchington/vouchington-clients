@@ -11,9 +11,6 @@ public sealed partial class LandingPagesViewModel :
 {
   private readonly ILandingPagesService service;
   private readonly IUiLocalization localization;
-  private readonly Func<DateTimeOffset> now;
-  private bool canViewAnalytics;
-  private readonly Func<CancellationToken, Task<MembershipResponse>>? fetchMembership;
   private readonly IDisposable? localeSubscription;
   private IReadOnlyList<LandingPageRow> pages = [];
   private IReadOnlyList<LandingPageItem> draftItems = [];
@@ -27,17 +24,11 @@ public sealed partial class LandingPagesViewModel :
       ILandingPagesService service,
       IUiLocalization? localization = null,
       IUiLocaleController? localeController = null,
-      bool canViewAnalytics = true,
-      Func<CancellationToken, Task<MembershipResponse>>? fetchMembership = null,
-      Func<DateTimeOffset>? now = null,
       Func<TimeSpan, CancellationToken, Task>? delay = null)
   {
     analyticsPolling = new(delay);
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     this.localization = localization ?? UiLocalization.English;
-    this.canViewAnalytics = canViewAnalytics;
-    this.fetchMembership = fetchMembership;
-    this.now = now ?? (() => DateTimeOffset.UtcNow);
     InitializePicker();
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
   }
@@ -70,8 +61,6 @@ public sealed partial class LandingPagesViewModel :
       {
         OnPropertyChanged(nameof(IsContentEditable));
         OnPropertyChanged(nameof(CanAddItem));
-        OnPropertyChanged(nameof(IsAnalyticsPaidAccessRequired));
-        OnPropertyChanged(nameof(HasSelectedPageAnalyticsSection));
       }
     }
   }

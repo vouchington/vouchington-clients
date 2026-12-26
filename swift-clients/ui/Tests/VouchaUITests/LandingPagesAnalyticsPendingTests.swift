@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
@@ -70,28 +71,148 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertNil(viewModel.analyticsPollRequest)
     }
 
-    func testLateMembershipCheckKeepsTheNewerPendingLoad() async throws {
-        let membershipPath = "/api/v1/memberships/me"
-        CannedFeedURLProtocol.handlers[membershipPath] = (paidMembershipData(), 200)
-        CannedFeedURLProtocol.handlers[ownerPath] = (pendingData(signups: 3), 200)
-        CannedFeedURLProtocol.suspendResponse(path: membershipPath)
-        let viewModel = try LandingPagesViewModel(
-            client: makeClient(),
-            canViewAnalytics: false,
-            requiresAuthoritativeAnalyticsMembership: true
-        )
+    func testForbiddenPollClearsPendingAnalytics() async throws {
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [(pendingData(), 200, 0), (Data("{}".utf8), 403, 0)]
+        let viewModel = try await loadedViewModel()
+        await viewModel.pollPendingAnalytics()
+
+        XCTAssertTrue(viewModel.isAnalyticsPaidAccessRequired)
+        XCTAssertNil(viewModel.selectedPageAnalytics)
+        XCTAssertNil(viewModel.analyticsPollRequest)
+    }
+
+    func testOwnerRouteOffersPlansOnInitialAndPollingDenials() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [
+            (Data("{}".utf8), 403, 0), (pendingData(), 200, 0), (Data("{}".utf8), 403, 0), (readyData(), 200, 0)
+        ]
+        let viewModel = try routeViewModel()
+        await viewModel.load()
+        let surface = NativeListSurface(viewModel: viewModel)
+        XCTAssertNoThrow(try surface.inspect().find(text: "Upgrade to Plus or Pro to view landing page analytics."))
+        XCTAssertEqual(try surface.inspect().find(ViewType.NavigationLink.self).value(String.self), "/plans")
+
+        await viewModel.reloadLandingAnalytics()
+        XCTAssertNotNil(viewModel.pendingLandingAnalytics)
+        await viewModel.pollPendingLandingAnalytics()
+        XCTAssertTrue(viewModel.rows.isEmpty)
+        XCTAssertEqual(try surface.inspect().find(ViewType.NavigationLink.self).value(String.self), "/plans")
+        XCTAssertNil(viewModel.pendingLandingAnalytics)
+
+        await viewModel.reloadLandingAnalytics()
+        XCTAssertEqual(viewModel.rows.first?.detail, "18 visits")
+        XCTAssertThrowsError(try surface.inspect().find(text: "View plans"))
+    }
+
+    func testRetryAfterViewingPlansUnlocksTheSameRouteWithoutAutomaticReloads() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [(Data("{}".utf8), 403, 0), (readyData(), 200, 0)]
+        let viewModel = try routeViewModel()
+        let surface = NativeListSurface(viewModel: viewModel)
+        await viewModel.load()
+        XCTAssertEqual(try surface.inspect().find(ViewType.NavigationLink.self).value(String.self), "/plans")
+        await viewModel.load()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 1)
+
+        let retry = try surface.inspect().find(button: "Try Again")
+        let refreshed = expectation(description: "Analytics rows refreshed")
+        withObservationTracking { _ = viewModel.rows } onChange: { refreshed.fulfill() }
+        try retry.tap()
+        await fulfillment(of: [refreshed], timeout: 5)
+
+        XCTAssertEqual(viewModel.rows.first?.detail, "18 visits")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 2)
+        XCTAssertThrowsError(try surface.inspect().find(text: "View plans"))
+        XCTAssertThrowsError(try surface.inspect().find(button: "Try Again"))
+    }
+
+    func testOwnerLinkLoadsBySelectedIdIfThePageWasRenamedBeforeOpening() async throws {
+        registerOwnerRoute(slug: "renamed")
+        CannedFeedURLProtocol.handlers[ownerPath] = (readyData(), 200)
+        let model = try routeViewModel(selectedId: "page-1")
+        await model.load()
+
+        XCTAssertEqual(model.rows.first?.detail, "18 visits")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 1)
+    }
+
+    func testDeepLinkKeepsTheResolvedIdAcrossDenialAndRename() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [(Data("{}".utf8), 403, 0), (readyData(), 200, 0)]
+        let model = try routeViewModel()
+        await model.load()
+        XCTAssertTrue(model.landingAnalyticsRequiresPlan)
+
+        registerOwnerRoute(slug: "renamed")
+        await model.reloadLandingAnalytics()
+
+        XCTAssertEqual(model.rows.first?.detail, "18 visits")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(ownerPath), 2)
+    }
+
+    func testRetryNeverSubstitutesAnotherPageThatNowHasTheSlug() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.handlers[ownerPath] = (Data("{}".utf8), 403)
+        let model = try routeViewModel()
+        await model.load()
+        XCTAssertTrue(model.landingAnalyticsRequiresPlan)
+
+        registerOwnerRoute(id: "page-2")
+        await model.reloadLandingAnalytics()
+
+        XCTAssertEqual(model.rows.first?.detail, "No page found for home")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/my/landing-pages/page-2/analytics"), 0)
+    }
+
+    func testOwnerListDenialDoesNotOfferAnalyticsPlans() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (Data("{}".utf8), 403)
+        let viewModel = try routeViewModel()
+        await viewModel.load()
+
+        XCTAssertFalse(viewModel.landingAnalyticsRequiresPlan)
+        guard case let .error(error) = viewModel.state else { return XCTFail("Expected list access error") }
+        XCTAssertEqual(error.apiStatusCode, 403)
+    }
+
+    func testLatePollDenialCannotReplaceReloadedRouteMetrics() async throws {
+        registerOwnerRoute()
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [
+            (pendingData(), 200, 0), (Data("{}".utf8), 403, 0), (readyData(), 200, 0)
+        ]
+        let viewModel = try routeViewModel()
+        await viewModel.load()
+        CannedFeedURLProtocol.suspendResponse(path: ownerPath)
+        let poll = Task { await viewModel.pollPendingLandingAnalytics() }
+        let polling = await CannedFeedURLProtocol.waitForSuspendedResponse(path: ownerPath)
+        XCTAssertTrue(polling)
+        let reload = Task { await viewModel.reloadLandingAnalytics() }
+        let reloading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: ownerPath, minimumCount: 2)
+        XCTAssertTrue(reloading)
+        CannedFeedURLProtocol.releaseNewestResponse(path: ownerPath)
+        await reload.value
+        CannedFeedURLProtocol.releaseResponse(path: ownerPath)
+        await poll.value
+
+        XCTAssertFalse(viewModel.landingAnalyticsRequiresPlan)
+        XCTAssertEqual(viewModel.rows.first?.detail, "18 visits")
+    }
+
+    func testLateDenialKeepsTheNewerPendingLoad() async throws {
+        CannedFeedURLProtocol.queuedHandlers[ownerPath] = [(Data("{}".utf8), 403, 0), (pendingData(signups: 3), 200, 0)]
+        CannedFeedURLProtocol.suspendResponse(path: ownerPath)
+        let viewModel = try LandingPagesViewModel(client: makeClient())
         viewModel.setActivePage(makePage(id: "page-1"))
         let older = Task { await viewModel.loadSelectedPageAnalytics() }
-        let olderSuspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: membershipPath)
+        let olderSuspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: ownerPath)
         XCTAssertTrue(olderSuspended)
         let newer = Task { await viewModel.reloadSelectedPageAnalytics() }
-        let bothSuspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: membershipPath, minimumCount: 2)
+        let bothSuspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: ownerPath, minimumCount: 2)
         XCTAssertTrue(bothSuspended)
 
-        CannedFeedURLProtocol.releaseNewestResponse(path: membershipPath)
+        CannedFeedURLProtocol.releaseNewestResponse(path: ownerPath)
         await newer.value
         XCTAssertNotNil(viewModel.analyticsPollRequest)
-        CannedFeedURLProtocol.releaseResponse(path: membershipPath)
+        CannedFeedURLProtocol.releaseResponse(path: ownerPath)
         await older.value
 
         XCTAssertNotNil(viewModel.analyticsPollRequest)
@@ -209,22 +330,24 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         return viewModel
     }
 
-    private func routeViewModel() throws -> NativeRouteSurfaceViewModel {
+    private func routeViewModel(selectedId: String? = nil) throws -> NativeRouteSurfaceViewModel {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/my/landing-page/home/analytics"))
+        var params = route.match.params
+        params["landingPageId"] = selectedId
         let viewModel = try NativeRouteSurfaceViewModel(
             entry: route.entry,
             client: makeClient(),
-            routeMatch: route.match,
+            routeMatch: NativeRouteMatch(path: route.match.path, template: route.match.template, params: params),
             isSignedIn: true
         )
         viewModel.analyticsPolling = LandingPageAnalyticsPolling { _ in }
         return viewModel
     }
 
-    private func registerOwnerRoute() {
+    private func registerOwnerRoute(id: String = "page-1", slug: String = "home") {
         CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (
             Data("""
-            {"results":[{"id":"page-1","user_id":"user-1","title":"Home","subtitle":null,"slug":"home",
+            {"results":[{"id":"\(id)","user_id":"user-1","title":"Home","subtitle":null,"slug":"\(slug)",
             "is_default":true,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}],
             "page_info":{"has_next_page":false,"end_cursor":null,"start_cursor":null}}
             """.utf8),
@@ -244,17 +367,6 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
             updatedAt: Date(timeIntervalSince1970: 1_717_000_100),
             items: []
         )
-    }
-
-    private func paidMembershipData() -> Data {
-        Data("""
-        {"membership":{"id":"membership-1","user_id":"user-1","plan":"plus","status":"active",
-        "started_at":"2026-01-01T00:00:00Z","expires_at":null,"granted_by_id":null,"cancelled_at":null,
-        "expired_at":null,"past_due_at":null,"paused_at":null,"cancel_at_period_end":false,
-        "latest_change_id":null,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z",
-        "sku":{"id":"sku-1","plan":"plus","price":{"amount":500,"currency":"usd"},"interval":"monthly",
-        "stripe_price_id":"price-1","retired_at":null},"has_stripe_subscription":true}}
-        """.utf8)
     }
 
     private func pendingData(signups: Int = 0) -> Data {

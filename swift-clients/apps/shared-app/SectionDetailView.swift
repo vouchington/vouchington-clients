@@ -32,7 +32,7 @@ struct SectionDetailView: View {
     @State
     var didClearNativeRoute = false
     @State
-    var nativeRouteHistory: [String] = []
+    var nativeRouteHistory = NavigationPath()
 
     /// RSS feed VMs — one per content-type × scope.
     @State

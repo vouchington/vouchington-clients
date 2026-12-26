@@ -183,7 +183,7 @@ public sealed partial class LandingPagesViewModel
     Pages = Pages.Select(row => row.Id == page.Id
         ? LandingPageRow.FromPage(selected)
         : row).ToArray();
-    ClearSelectedPageAnalytics();
+    if (AnalyticsPage?.Id == page.Id) ClearSelectedPageAnalytics();
   }
 
   private void ApplySelectedDefault(LandingPage page)

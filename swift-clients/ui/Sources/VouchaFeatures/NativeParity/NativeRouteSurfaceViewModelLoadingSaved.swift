@@ -1,5 +1,6 @@
 import Foundation
 import VouchaAPI
+import VouchaCore
 
 extension NativeRouteSurfaceViewModel {
     func loadBookmarkRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
@@ -82,7 +83,10 @@ extension NativeRouteSurfaceViewModel {
 
     private func loadMyLandingPageRows(client: APIClient, slug: String) async throws -> [NativeRouteDestinationRow] {
         let pages: NativeLandingPagesResponse = try await client.send(.myLandingPages)
-        guard let page = pages.results.first(where: { $0.slug == slug }) else {
+        guard let page = pages.results.first(where: { page in
+            if let landingAnalyticsPageId { return page.id == landingAnalyticsPageId }
+            return page.slug == slug
+        }) else {
             return [row(
                 "doc.text",
                 appText(.nativeSwiftRouteSurfaceLandingPage),
@@ -91,8 +95,16 @@ extension NativeRouteSurfaceViewModel {
         }
 
         if routeMatch?.template == "/my/landing-page/:slug/analytics" {
-            let response: LandingPageAnalyticsResponse = try await client.send(.myLandingPageAnalytics(pageId: page.id))
-            return ownerLandingAnalyticsRows(response.analytics, pageId: page.id, title: page.title)
+            landingAnalyticsPageId = page.id
+            do {
+                let response: LandingPageAnalyticsResponse = try await client.send(
+                    .myLandingPageAnalytics(pageId: page.id)
+                )
+                return ownerLandingAnalyticsRows(response.analytics, pageId: page.id, title: page.title)
+            } catch let error as VouchaError where error.apiStatusCode == 403 {
+                landingAnalyticsRequiresPlan = true
+                return []
+            }
         }
 
         let response: NativeMyLandingPageResponse = try await client.send(.myLandingPage(id: page.id))

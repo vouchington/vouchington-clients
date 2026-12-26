@@ -8,8 +8,7 @@ extension NativeRouteDestinationSurface {
                 .padding([.horizontal, .top], Spacing.md)
             LandingPagesNativeSurface(
                 client: viewModel.client,
-                initialSlug: ownerLandingPageSlug,
-                canViewAnalytics: canViewLandingPageAnalytics
+                initialSlug: ownerLandingPageSlug
             )
         }
     }

@@ -8,6 +8,48 @@ namespace Voucha.Client.Core.Tests.LandingPages;
 
 public sealed class LandingPagesViewModelPendingAnalyticsTests
 {
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ForbiddenOnInitialRequestOrPollShowsOnlyTheUpgradeNotice(bool poll)
+  {
+    var calls = 0;
+    var service = Service((_, _) => ++calls == 1 && poll
+        ? Task.FromResult(Pending(signups: 3))
+        : throw new VouchaApiException(System.Net.HttpStatusCode.Forbidden, null));
+    using var model = await LoadedAsync(service, new RecordedDelays().WaitAsync);
+
+    await model.LoadSelectedAnalyticsAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(poll ? 2 : 1, calls);
+    Assert.True(model.IsAnalyticsPaidAccessRequired);
+    Assert.False(model.HasSelectedPageAnalyticsError);
+    Assert.False(model.ShowsSelectedPageAnalyticsValues);
+    Assert.False(model.IsAnalyticsComputing);
+    Assert.False(model.IsLoadingAnalytics);
+    Assert.Null(model.SelectedPageAnalytics);
+  }
+
+  [Fact]
+  public async Task RowAnalyticsPreservesEditorDraftAndIgnoresLateForbiddenResponse()
+  {
+    var late = new TaskCompletionSource<LandingPageAnalyticsResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = Service((id, _) => id == "page-2" ? Task.FromResult(Ready()) : late.Task);
+    using var model = await LoadedAsync(service, new RecordedDelays().WaitAsync);
+    model.Title = "Editing";
+    var load = model.LoadSelectedAnalyticsAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.IsLoadingAnalytics);
+    await model.LoadAnalyticsAsync(model.Pages[1], TestContext.Current.CancellationToken);
+    late.SetException(new VouchaApiException(System.Net.HttpStatusCode.Forbidden, null));
+    await load;
+
+    Assert.Equal("page-2", model.AnalyticsPage?.Id);
+    Assert.Equal("page-1", model.SelectedPage?.Id);
+    Assert.Equal("Editing", model.Title);
+    Assert.Equal(18, model.SelectedPageAnalytics?.TotalVisits);
+    Assert.False(model.IsAnalyticsPaidAccessRequired);
+  }
+
   [Fact]
   public async Task PollsWithBackoffUntilReady()
   {

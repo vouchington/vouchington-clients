@@ -8,10 +8,12 @@ namespace Voucha.Client.App.Pages;
 public partial class LandingPagesPage : ContentPage, IQueryAttributable
 {
   private readonly LandingPagesViewModel viewModel;
+  private readonly AppShell shell;
 
-  public LandingPagesPage(LandingPagesViewModel viewModel)
+  public LandingPagesPage(LandingPagesViewModel viewModel, AppShell shell)
   {
     InitializeComponent();
+    this.shell = shell ?? throw new ArgumentNullException(nameof(shell));
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     BindingContext = viewModel;
   }
@@ -31,8 +33,18 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
 
   public async Task LoadForAppearanceAsync(CancellationToken cancellationToken = default)
   {
+    var target = viewModel.AnalyticsPage;
     await viewModel.LoadAsync(cancellationToken).ConfigureAwait(true);
-    await viewModel.LoadSelectedAnalyticsAsync(cancellationToken).ConfigureAwait(true);
+    if (target is not null)
+    {
+      // Keep the requested ID even if the editor selection changed or the page left the list.
+      var page = viewModel.Pages.FirstOrDefault(row => row.Id == target.Id) ?? target;
+      await viewModel.LoadAnalyticsAsync(page, cancellationToken).ConfigureAwait(true);
+    }
+    else
+    {
+      await viewModel.LoadSelectedAnalyticsAsync(cancellationToken).ConfigureAwait(true);
+    }
   }
 
   public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -54,8 +66,23 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
     }
   }
 
+  private async void OnAnalyticsClicked(object? sender, EventArgs e)
+  {
+    var load = sender is Button { BindingContext: LandingPageRow row }
+        ? viewModel.LoadAnalyticsAsync(row)
+        : viewModel.LoadSelectedAnalyticsAsync();
+    if (PageScroll.Handler is not null)
+    {
+      await PageScroll.ScrollToAsync(AnalyticsSection, ScrollToPosition.Start, true).ConfigureAwait(true);
+    }
+    await load.ConfigureAwait(true);
+  }
+
   private async void OnReloadAnalyticsClicked(object? sender, EventArgs e) =>
-      await viewModel.LoadSelectedAnalyticsAsync().ConfigureAwait(true);
+      await viewModel.LoadAnalyticsAsync(viewModel.AnalyticsPage).ConfigureAwait(true);
+
+  private async void OnPlansClicked(object? sender, EventArgs e) =>
+      await shell.OpenNativePathAsync("/plans").ConfigureAwait(true);
 
   private async void OnCreateClicked(object? sender, EventArgs e)
   {
