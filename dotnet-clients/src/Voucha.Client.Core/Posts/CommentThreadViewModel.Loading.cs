@@ -13,8 +13,8 @@ public sealed partial class CommentThreadViewModel
 
     try
     {
-      var rootTask = Observed(postsService.FetchPostAsync(rootPostId, cancellationToken));
-      var descendantsTask = Observed(postsService.FetchPostDescendantsPageAsync(rootPostId, null, 100, cancellationToken));
+      var rootTask = Observed(postsService.FetchPostAsync(rootIdOrSlug, cancellationToken));
+      var descendantsTask = Observed(postsService.FetchPostDescendantsPageAsync(rootIdOrSlug, null, 100, cancellationToken));
       Task<PostThreadResponse>? ancestorsTask = normalizedFocusedCommentId is null
           ? null
           : Observed(postsService.FetchPostAncestorsPageAsync(normalizedFocusedCommentId, null, 5, cancellationToken));

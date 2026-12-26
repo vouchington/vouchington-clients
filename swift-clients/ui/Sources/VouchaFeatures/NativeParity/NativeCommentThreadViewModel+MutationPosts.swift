@@ -4,7 +4,7 @@ import VouchaModels
 extension NativeCommentThreadViewModel {
     func apply(mutationPost post: Post) {
         var didMergeExistingPost = false
-        if post.id == rootPostId || post.id == rootPost?.id {
+        if post.id == rootPostId {
             rootPost = mergedMutationPost(post, preserving: rootPost)
             didMergeExistingPost = true
         }

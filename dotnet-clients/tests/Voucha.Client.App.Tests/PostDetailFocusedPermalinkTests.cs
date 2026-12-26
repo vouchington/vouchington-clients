@@ -16,6 +16,31 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PostDetailFocusedPermalinkTests
 {
   [Theory]
+  [InlineData("root")]
+  [InlineData("root-slug")]
+  public async Task RootRowKeepsVoteSaveAndEmbed(string identifier)
+  {
+    var root = Post("root", null);
+    var detail = new PostResponse(root,
+        ElectionVote: new("election_vote", root.Id, "author", ElectionVoteChoice.Like, DateTimeOffset.UnixEpoch),
+        Bookmarks: new Dictionary<string, IReadOnlyDictionary<string, bool>>
+        {
+          [root.Id] = new Dictionary<string, bool> { ["save"] = true },
+        },
+        LinkEmbed: new UrlEmbed(Title: "Root link", SourceUrl: "https://example.com/"));
+    var service = new ThreadService(detail, Response([]), Response([]));
+    var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, identifier, "author"),
+        new SessionStore(new(new User("author", "author"))));
+
+    await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+    var row = Assert.IsType<PostDetailPageRow>(binding.RootRow);
+    Assert.Equal(ElectionVoteChoice.Like, row.CurrentVoteChoice);
+    Assert.True(row.IsSaved);
+    Assert.Equal("Root link", row.EmbedPreview?.Title);
+  }
+
+  [Theory]
   [InlineData("en", false)]
   [InlineData("ar", false)]
   [InlineData(null, false)]

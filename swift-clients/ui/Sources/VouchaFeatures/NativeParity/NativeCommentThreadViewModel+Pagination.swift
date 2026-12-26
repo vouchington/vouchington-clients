@@ -32,7 +32,7 @@ extension NativeCommentThreadViewModel {
         guard sessionIsActive, let client, let request = descendantPagination.beginNextPage() else { return }
         do {
             let response: PostThreadEnvelope = try await client.send(
-                .postDescendants(postId: rootPostId, after: request.cursor)
+                .postDescendants(postId: rootIdOrSlug, after: request.cursor)
             )
             apply(descendantsResponse: response, request: request)
             rebuildCommentTree()
@@ -120,7 +120,7 @@ extension NativeCommentThreadViewModel {
             position: request.cursor == nil ? .append : .prepend
         )
         ancestorPosts = ancestorPagination.items.filter {
-            $0.id != rootPostId && $0.id != rootPost?.id && $0.id != focusedCommentId
+            $0.id != rootPostId && $0.id != focusedCommentId
         }
         if let focusedCommentId,
            focusedCommentId != rootPost?.id,
