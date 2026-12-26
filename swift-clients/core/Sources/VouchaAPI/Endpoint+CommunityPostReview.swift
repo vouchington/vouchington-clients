@@ -13,7 +13,7 @@ public enum CommunityPostRejection: Equatable, Sendable {
     /// Platform staff, whose review overrides the community's. The author does not see the note.
     case staff(privateNote: String?)
     /// A community moderator. The author sees the reason.
-    case moderator(reason: String)
+    case moderator(reason: String, reviewVersion: String)
 }
 
 public extension Endpoint {
@@ -49,8 +49,8 @@ public extension Endpoint {
             CommunityModerationStatusBody(
                 status: "rejected", reason: nil, reasonCode: "staff_rejected", privateNote: privateNote
             )
-        case let .moderator(reason):
-            CommunityModerationStatusBody(status: "rejected", reason: reason)
+        case let .moderator(reason, reviewVersion):
+            CommunityModerationStatusBody(status: "rejected", reason: reason, reviewVersion: reviewVersion)
         }
         return Endpoint(
             .PATCH,

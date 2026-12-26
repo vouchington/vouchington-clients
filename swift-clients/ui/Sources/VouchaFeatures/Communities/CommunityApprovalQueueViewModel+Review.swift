@@ -52,19 +52,31 @@ extension CommunityApprovalQueueViewModel {
         )
     }
 
-    func reject(postId: String) async -> Bool {
+    func reject(postId: String, reviewVersion: String?) async -> Bool {
         let text = rejectionDrafts[postId]?.trimmed ?? ""
+        let rejection: CommunityPostRejection
+        if isStaff {
+            rejection = .staff(privateNote: text.trimmedOrNil)
+        } else {
+            guard let reviewVersion, !reviewVersion.isEmpty else { return false }
+            rejection = .moderator(reason: text, reviewVersion: reviewVersion)
+        }
         return await review(
             postId: postId,
             endpoint: .rejectCommunityPostReview(
                 idOrSlug: slug,
                 postId: postId,
-                rejection: isStaff ? .staff(privateNote: text.trimmedOrNil) : .moderator(reason: text)
-            )
+                rejection: rejection
+            ),
+            changedMessage: .moderationRejectPostChangedNotRejected
         )
     }
 
-    private func review(postId: String, endpoint: Endpoint) async -> Bool {
+    private func review(
+        postId: String,
+        endpoint: Endpoint,
+        changedMessage: UiMessageKey = .extractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
+    ) async -> Bool {
         guard canModerate, let client, !reviewingPostIds.contains(postId) else { return false }
         let generation = reviewGeneration
         reviewingPostIds.insert(postId)
@@ -75,7 +87,9 @@ extension CommunityApprovalQueueViewModel {
         } catch {
             guard generation == reviewGeneration else { return false }
             if let error = error as? VouchaError, error.apiStatusCode == 409 {
-                await showConflict(error, postId: postId, generation: generation)
+                let key: UiMessageKey = error.apiCode == Self.contentChangedCode
+                    ? changedMessage : .nativeCommunitiesPostAlreadyDecided
+                await showConflict(UiMessage(key), postId: postId, generation: generation)
             } else {
                 reviewingPostIds.remove(postId)
                 reviewErrors[postId] = UiMessage(.nativeSwiftCommunityStatusActionFailed)
@@ -92,15 +106,10 @@ extension CommunityApprovalQueueViewModel {
     }
 
     /// The post changed or was already decided: read the list again, then say so where it will be seen.
-    private func showConflict(_ error: VouchaError, postId: String, generation: Int) async {
+    private func showConflict(_ message: UiMessage, postId: String, generation: Int) async {
         await refresh()
         guard generation == reviewGeneration else { return }
         reviewingPostIds.remove(postId)
-        let message = UiMessage(
-            error.apiCode == Self.contentChangedCode
-                ? .extractedCommunitiesModQueuePostChangedReviewAgain5b2e9d14
-                : .nativeCommunitiesPostAlreadyDecided
-        )
         if pagination.items.contains(where: { $0.reviewablePostId == postId }) {
             reviewErrors[postId] = message
         } else {

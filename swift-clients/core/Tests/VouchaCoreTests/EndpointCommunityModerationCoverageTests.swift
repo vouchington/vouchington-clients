@@ -15,11 +15,11 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
             Endpoint.rejectCommunityPostReview(
                 idOrSlug: "test community",
                 postId: "post 1",
-                rejection: .moderator(reason: "Needs sources")
+                rejection: .moderator(reason: "Needs sources", reviewVersion: "v1")
             ),
             method: .PATCH,
             path: "/api/v1/communities/test%20community/posts/post%201",
-            body: ["status": "rejected", "reason": "Needs sources"]
+            body: ["status": "rejected", "reason": "Needs sources", "review_version": "v1"]
         )
         assertEndpoint(
             Endpoint.approveCommunityPostReview(
@@ -49,11 +49,11 @@ final class EndpointCommunityModerationCoverageTests: XCTestCase {
         )
         assertEndpoint(
             Endpoint.rejectCommunityPostReview(
-                idOrSlug: "builders", postId: "post-1", rejection: .moderator(reason: "")
+                idOrSlug: "builders", postId: "post-1", rejection: .moderator(reason: "", reviewVersion: "v1")
             ),
             method: .PATCH,
             path: "/api/v1/communities/builders/posts/post-1",
-            body: ["status": "rejected", "reason": ""]
+            body: ["status": "rejected", "reason": "", "review_version": "v1"]
         )
         assertEndpoint(
             Endpoint.unpublishCommunityPostReview(idOrSlug: "test community", postId: "post 1"),

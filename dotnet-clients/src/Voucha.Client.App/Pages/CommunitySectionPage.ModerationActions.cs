@@ -34,9 +34,9 @@ public abstract partial class CommunitySectionPage
     bool RejectingAsStaff() => postStatus.SelectedIndex == 1 && IsStaffViewer();
     // The box on screen is the one the person typed in, so it decides which field the text is sent as.
     Entry RejectionText() => privateNote.IsVisible ? privateNote : reason;
-    CommunityPostRejection Rejection() => privateNote.IsVisible
+    CommunityPostRejection Rejection(CommunityModerationRow row) => privateNote.IsVisible
         ? CommunityPostRejection.StaffNote(privateNote.Text)
-        : CommunityPostRejection.ModeratorReason(reason.Text);
+        : CommunityPostRejection.ModeratorReason(reason.Text, row.ReviewVersion!);
     void ShowPrivateNote()
     {
       privateNote.IsVisible = RejectingAsStaff() && selection.SelectedItem is CommunityModerationRow { PostId: not null };
@@ -77,9 +77,9 @@ public abstract partial class CommunitySectionPage
             cancellationToken: ct).ConfigureAwait(true); },
         () => reason);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost,
-        row => row.PostId is not null && (postStatus.SelectedIndex == 1 || row.ReviewVersion is not null),
+        row => row.PostId is not null && (privateNote.IsVisible || row.ReviewVersion is not null),
         async (row, ct) => { await (postStatus.SelectedIndex == 1
-            ? viewModel.RejectPostAsync(row.PostId!, Rejection(), ct)
+            ? viewModel.RejectPostAsync(row.PostId!, Rejection(row), ct)
             : viewModel.ApprovePostAsync(row.PostId!, row.ReviewVersion, ct)).ConfigureAwait(true); },
         () => postStatus.SelectedIndex == 1 ? RejectionText() : null);
     Add(UiMessageKey.NativeDotnetCsharpCommunitiesResolveReport, row => row.ReportId is not null,

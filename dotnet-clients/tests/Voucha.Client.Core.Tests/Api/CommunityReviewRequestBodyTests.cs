@@ -26,9 +26,9 @@ public sealed class CommunityReviewRequestBodyTests
   [Fact]
   public async Task ACommunityModeratorRejectingSendsTheTypedTextOnlyAsTheReason()
   {
-    var body = await RejectAsync(CommunityPostRejection.ModeratorReason("spam"));
+    var body = await RejectAsync(CommunityPostRejection.ModeratorReason("spam", "v1"));
 
-    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","reason":"spam"}""", body);
+    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","reason":"spam","review_version":"v1"}""", body);
   }
 
   [Theory]
@@ -39,7 +39,8 @@ public sealed class CommunityReviewRequestBodyTests
     var expected = """{"status":"rejected","reason_code":"staff_rejected"}""";
 
     Assert.Equal(expected, await RejectAsync(CommunityPostRejection.StaffNote(text)));
-    Assert.Equal(expected, await RejectAsync(CommunityPostRejection.ModeratorReason(text)));
+    Assert.Equal("""{"status":"rejected","reason_code":"staff_rejected","review_version":"v1"}""",
+        await RejectAsync(CommunityPostRejection.ModeratorReason(text, "v1")));
   }
 
   [Fact]
