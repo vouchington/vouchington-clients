@@ -9,7 +9,7 @@ generated iOS and macOS `Package.resolved` files.
 | ------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | swift-crypto  | 5.4.0 / `df01f95c89b1e93435419ed15ffd51c9d98293db`  | Core/UI locks. The shipped `Crypto` product includes its privacy resource on Darwin.                                                                    |
 | swift-asn1    | 1.7.1 / `a9a5efd40eaf558a2bcd48d64b1d1646be686008`  | Transitive lockfile pin through swift-crypto. `CryptoExtras` links `SwiftASN1`. The apps select `Crypto`.                                               |
-| SwiftSoup     | 2.14.4 / `8397a860c6955924b584c50c5265c6aac0970015` | UI lock, used by `VouchaDesignSystem`. No standalone privacy manifest.                                                                                  |
+| SwiftSoup     | 2.15.0 / `0f2673d141da653f5a0747525524dbed72dbc4ff` | UI lock, used by `VouchaDesignSystem`. No standalone privacy manifest.                                                                                  |
 | ViewInspector | 0.10.5 / `2dacb6e514be19379c605a5a11564d0f3fea89d9` | Test-only; not a product dependency of either app.                                                                                                      |
 | sentry-cocoa  | 9.31.0 / `2f64c77f77514acd01780d1aac86ae75b7fccd04` | Both app projects pin the version. `swift-clients/tooling/generate.sh` injects this revision into the generated app lock. Core/UI do not import Sentry. |
 
