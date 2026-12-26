@@ -70,39 +70,6 @@ public struct CommunityPendingReportsResponse: Codable, Sendable {
     public let pageInfo: Page<CommunityPendingReport>.PageInfo
 }
 
-public struct CommunityPendingReport: Codable, Identifiable, Sendable {
-    public let automaticJudgementEnabled: Bool
-    public let id: String
-    public let caseId: String
-    public let entityType: String
-    public let entityId: String
-    public let targetLabel: String
-    public let targetPath: String?
-    @RequiredNullable
-    public var targetContent: AuthoredContentText?
-    public let reason: String
-    public let status: ModerationReportStatus
-    public let reportCount: Int
-    public let createdAt: Date
-    @RequiredNullable
-    public var reviewedAt: Date?
-    public let targetUserId: String?
-    public let reporterUserId: String?
-    public let reporterUsername: String?
-    public let note: String?
-    @RequiredNullable
-    public var resolvedById: String?
-    public let adminActionPath: String?
-    public let targetAvailable: Bool?
-    @RequiredNullable
-    public var judgement: ModerationReportJudgement?
-    @RequiredNullable
-    public var communityBanEvasion: CommunityBanEvasionContext?
-    public let claim: CommunityModerationQueueClaim?
-    public let escalatedAt: Date?
-    public let escalatedById: String?
-}
-
 public struct CommunityListItemCountsResponse: Codable, Sendable {
     public var countsAreMinimum: Bool?
     public let topic: Int

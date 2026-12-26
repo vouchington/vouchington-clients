@@ -25,6 +25,7 @@ final class CommunityModerationQueueDestinationTests: XCTestCase {
     }
 
     func testMissingKeysAreDecodingErrors() {
+        XCTAssertThrowsError(try entry { $0["author_sees_rejection_reason"] = nil })
         XCTAssertThrowsError(try entry { $0["link_url"] = nil })
         XCTAssertThrowsError(try entry { $0["review_version"] = nil })
     }
