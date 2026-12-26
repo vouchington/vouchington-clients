@@ -15,15 +15,13 @@ struct CommunityApprovalQueueState {
     var scrollPosition: CommunityApprovalQueueID?
 }
 
-struct CommunityApprovalQueueID: Hashable {
-    let slug: String
-    let viewer: String?
-    let revision: Int
+enum CommunityApprovalQueueID: Hashable {
+    case queue(slug: String, viewer: String?, revision: Int)
 }
 
 extension CommunityDetailViewModel {
     var approvalQueueID: CommunityApprovalQueueID {
-        CommunityApprovalQueueID(slug: slug, viewer: currentUserId, revision: approvalQueue.revision)
+        .queue(slug: slug, viewer: currentUserId, revision: approvalQueue.revision)
     }
 
     func modlogDetails(rowId: String) -> CommunityModlogDetails? {
