@@ -19,7 +19,14 @@ public sealed partial class LandingPagesViewModel
   public void ResumeAnalyticsPolling() => analyticsPolling.Open();
 
   /// <summary>Call when the screen closes.</summary>
-  public void StopAnalyticsPolling() => analyticsPolling.Close();
+  public void StopAnalyticsPolling()
+  {
+    // Relinquish the request before cancellation so its cleanup leaves the row for the next appearance.
+    activeAnalyticsRequest = default;
+    analyticsPolling.Close();
+    IsLoadingAnalytics = false;
+    SetAnalyticsProgress(LandingPageAnalyticsProgress.Idle);
+  }
 
   private void SetAnalyticsProgress(LandingPageAnalyticsProgress value)
   {

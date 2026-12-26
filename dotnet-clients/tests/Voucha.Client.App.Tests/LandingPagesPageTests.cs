@@ -140,6 +140,40 @@ public sealed class LandingPagesPageTests
     Assert.Equal(2, service.DetailFetchCount);
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ReturningAfterDisappearanceRestoresTheRowWhileEditingAnotherPage(bool polling)
+  {
+    var service = new Service();
+    using var model = new LandingPagesViewModel(service, delay: (_, token) => Task.Delay(Timeout.Infinite, token));
+    var page = CreatePage(model);
+    var cancellation = TestContext.Current.CancellationToken;
+    await page.LoadForAppearanceAsync(cancellation);
+    model.Title = "Draft";
+    var held = new TaskCompletionSource<LandingPageAnalyticsResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    service.RowAnalytics = token => polling
+        ? Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(
+            0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: "pending")))
+        : held.Task.WaitAsync(token);
+    var load = model.LoadAnalyticsAsync(model.Pages[1], cancellation);
+    Assert.Equal(polling, model.IsAnalyticsComputing);
+    Assert.Equal(!polling, model.IsLoadingAnalytics);
+
+    model.StopAnalyticsPolling();
+    await load.WaitAsync(cancellation);
+    Assert.False(model.IsAnalyticsComputing);
+    Assert.False(model.IsLoadingAnalytics);
+    service.RowAnalytics = null;
+    model.ResumeAnalyticsPolling();
+    await page.LoadForAppearanceAsync(cancellation);
+
+    Assert.Equal("landing-page-2", service.LastAnalyticsId);
+    Assert.Equal("Other page", Find<Label>(page, "landing-pages-analytics-title").Text);
+    Assert.Equal("landing-page-1", model.SelectedPage?.Id);
+    Assert.Equal("Draft", model.Title);
+  }
+
   [Fact]
   public async Task PendingAnalyticsRenderStillComputingInsteadOfValuesAfterTheLastRefetch()
   {
@@ -195,6 +229,7 @@ public sealed class LandingPagesPageTests
     public int AnalyticsFetchCount { get; private set; }
     public string? LastAnalyticsId { get; private set; }
     public string? AnalyticsStatus { get; init; }
+    public Func<CancellationToken, Task<LandingPageAnalyticsResponse>>? RowAnalytics { get; set; }
 
     public Task<LandingPagesResponse> FetchPagesAsync(CancellationToken cancellationToken = default)
     { PageFetchCount++; return Task.FromResult(new LandingPagesResponse([Page, Page with { Id = "landing-page-2", Title = "Other page", IsDefault = false }], new PageInfo(null, false, null))); }
@@ -206,7 +241,10 @@ public sealed class LandingPagesPageTests
     {
       LastAnalyticsId = pageId;
       AnalyticsFetchCount++;
-      if (pageId == "landing-page-2") throw new VouchaApiException(System.Net.HttpStatusCode.Forbidden, null);
+      if (pageId == "landing-page-2")
+      {
+        return RowAnalytics?.Invoke(cancellationToken) ?? throw new VouchaApiException(System.Net.HttpStatusCode.Forbidden, null);
+      }
       return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: AnalyticsStatus)));
     }
     public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();

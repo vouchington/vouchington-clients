@@ -27,6 +27,7 @@ final class LandingPagesAnalyticsViewTests: XCTestCase {
         viewModel.pages = [makePage(), makePage(slug: "docs")]
         viewModel.setActivePage(makePageDetail())
         viewModel.slug = "new-slug"
+        viewModel.replaceSelectedSummary(makePage(), items: [], preservingDraftMetadata: true)
 
         let links = try LandingPagesView(viewModel: viewModel).inspect().findAll(ViewType.NavigationLink.self)
         XCTAssertEqual(try links.map { try $0.labelView().text().string() }, ["Analytics", "Analytics", "Analytics"])

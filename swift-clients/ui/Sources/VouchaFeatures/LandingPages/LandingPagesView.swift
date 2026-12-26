@@ -93,8 +93,8 @@ public struct LandingPagesView: View {
 
     private var detailsSection: some View {
         Section(header: Text(verbatim: UiMessages.string(.nativeSwiftLandingPagesDetails, locale: nativeUiLocale))) {
-            if let page = viewModel.selectedPage {
-                analyticsLink(slug: page.slug)
+            if viewModel.selectedPage != nil {
+                analyticsLink(slug: viewModel.persistedMetadataBaseline.slug)
             }
             TextField(UiMessages.string(.nativeSwiftLandingPagesTitle, locale: nativeUiLocale), text: $viewModel.title)
             TextField(UiMessages.string(.nativeSwiftCommunitiesSlug, locale: nativeUiLocale), text: $viewModel.slug)
