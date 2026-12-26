@@ -53,6 +53,19 @@ final class CommunityPendingPostReviewRefreshTests: NativeRouteSurfaceViewModelT
         XCTAssertTrue(viewModel.pendingReportPagination.hasMore)
     }
 
+    func testModeratorCanLoadReportsForWaitingPostsWithoutStaffOnlyFields() async throws {
+        handlePendingPosts()
+        registerEmptyCommunityModeratorStatsResponse(slug: "builders")
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/reports/pending"] = (
+            ApiFixtureLoader.data("native.community.pending-reports.waiting"), 200
+        )
+        let viewModel = try screen()
+
+        _ = try await viewModel.loadRows(client: makeClient())
+
+        XCTAssertEqual(viewModel.pendingReportPagination.items.first?.targetLabel, "Waiting for approval")
+    }
+
     private func pendingReportsWithANextPage() throws -> Data {
         var response = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("native.community.pending-reports.paginated")

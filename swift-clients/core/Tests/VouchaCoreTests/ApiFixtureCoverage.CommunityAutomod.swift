@@ -25,6 +25,16 @@ let communityAutomodFixtureCoverage: [RegisteredFixture] = [
             ignoring: ["entries.resolver_display_name", "entries.resolver_username"]
         )
     },
+    RegisteredFixture(id: "native.communities.moderation-queue.waiting") {
+        try assertFixtureCoversDTO(
+            $0,
+            as: CommunityModerationQueueResponse.self,
+            ignoring: ["entries.resolver_display_name", "entries.resolver_username"]
+        )
+    },
+    RegisteredFixture(id: "native.community.pending-reports.waiting") {
+        try assertFixtureCoversDTO($0, as: CommunityPendingReportsResponse.self)
+    },
     RegisteredFixture(id: "native.communities.modlog.posts") {
         try assertFixtureCoversDTO($0, as: CommunityModlogResponse.self, ignoring: Set(unreadModlogPostPaths))
     },
@@ -36,6 +46,12 @@ let communityAutomodFixtureCoverage: [RegisteredFixture] = [
 let communityAutomodFixtureEndpoints: [String: Endpoint] = [
     "native.communities.moderation-queue.held.default": .communityModerationQueue(
         idOrSlug: "test-community", limit: 1, source: .communityReview
+    ),
+    "native.communities.moderation-queue.waiting": .communityModerationQueue(
+        idOrSlug: "test-community", limit: 2, source: .communityReview
+    ),
+    "native.community.pending-reports.waiting": .communityPendingReports(
+        idOrSlug: "fixture-community", limit: 1
     ),
     "native.communities.modlog.posts": .communityModlog(idOrSlug: "test-community"),
     "native.communities.automod-feedback.create.not-applied": .recordCommunityAutomodFeedback(

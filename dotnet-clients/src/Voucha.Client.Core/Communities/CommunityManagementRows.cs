@@ -72,7 +72,8 @@ public sealed record CommunityInviteRow(
 public sealed record CommunityModerationRow(
     string Id, string Target, string Status, string? Reason, AuthoredContentText? TargetContent = null,
     string? PostId = null, string? UserId = null, string? ReportId = null, bool HasBanEvasion = false,
-    CommunityAutomodHold? AutomodHold = null, string? ReviewVersion = null, string? LinkDestination = null)
+    CommunityAutomodHold? AutomodHold = null, string? ReviewVersion = null, string? LinkDestination = null,
+    bool AuthorSeesRejectionReason = false)
 {
   public string Title => Target;
   public string Subtitle => Status;
@@ -100,7 +101,7 @@ public sealed record CommunityModerationRow(
         entry.CommunityBanEvasion is not null, entry.AutomodHold,
         string.IsNullOrEmpty(entry.ReviewVersion) ? null : entry.ReviewVersion,
         // The same entry carries both, so the address belongs to the version that is approved.
-        string.IsNullOrWhiteSpace(entry.LinkUrl) ? null : entry.LinkUrl);
+        string.IsNullOrWhiteSpace(entry.LinkUrl) ? null : entry.LinkUrl, entry.AuthorSeesRejectionReason);
   }
 }
 

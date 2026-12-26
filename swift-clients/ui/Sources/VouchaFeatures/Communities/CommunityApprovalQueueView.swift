@@ -110,6 +110,7 @@ struct CommunityApprovalQueueView: View {
                     viewModel: viewModel,
                     postId: postId,
                     reviewVersion: entry.reviewVersion,
+                    authorSeesRejectionReason: entry.authorSeesRejectionReason,
                     onReviewed: onReviewed
                 )
             }

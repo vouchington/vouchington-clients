@@ -17,7 +17,8 @@ public sealed partial class CommunityDetailViewModel
           report.TargetContent,
           report.EntityType == "post" ? report.EntityId : null,
           report.TargetUserId, report.Id, report.CommunityBanEvasion is not null,
-          ReviewVersion: string.IsNullOrEmpty(report.TargetReviewVersion) ? null : report.TargetReviewVersion)).ToArray();
+          ReviewVersion: string.IsNullOrEmpty(report.TargetReviewVersion) ? null : report.TargetReviewVersion,
+          AuthorSeesRejectionReason: report.AuthorSeesRejectionReason)).ToArray();
 
   public IReadOnlyList<CommunityModerationRow> ModerationActionRows =>
       PendingReportRows.Concat(ModerationRows).DistinctBy(row => row.Id).ToArray();

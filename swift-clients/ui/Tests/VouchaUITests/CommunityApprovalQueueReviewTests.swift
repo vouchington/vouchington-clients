@@ -226,6 +226,45 @@ final class CommunityApprovalQueueReviewTests: NativeRouteSurfaceViewModelTestCa
         }
     }
 
+    func testOnlyTheWaitingPostsRejectionFormExplainsWhoSeesTheReason() async throws {
+        let data = ApiFixtureLoader.data("native.communities.moderation-queue.waiting")
+        let model = try await loadedModel(data)
+        let waiting = try XCTUnwrap(model.pagination.items.first?.reviewablePostId)
+        let held = try XCTUnwrap(model.pagination.items.last?.reviewablePostId)
+        XCTAssertNotEqual(waiting, held)
+        let view = CommunityApprovalQueueView(viewModel: model)
+        let notice = "The author will see this reason on the rejected post."
+        XCTAssertThrowsError(try view.inspect().find(text: notice))
+
+        try view.inspect().find(viewWithAccessibilityIdentifier: "community-approval-reject-\(held)").button().tap()
+        XCTAssertThrowsError(try view.inspect().find(text: notice))
+        try view.inspect().find(viewWithAccessibilityIdentifier: "community-approval-reject-\(waiting)").button().tap()
+        XCTAssertNoThrow(try view.inspect().find(text: notice))
+        model.cancelRejection(postId: waiting)
+        XCTAssertThrowsError(try view.inspect().find(text: notice))
+    }
+
+    func testStaffPrivateNoteNeverShowsAuthorDisclosureEvenForAWaitingPost() async throws {
+        let data = ApiFixtureLoader.data("native.communities.moderation-queue.waiting")
+        let model = try await loadedModel(data, isStaff: true)
+        try model.startRejection(postId: XCTUnwrap(model.pagination.items.first?.reviewablePostId))
+        let view = CommunityApprovalQueueView(viewModel: model)
+        XCTAssertNoThrow(try view.inspect().find(text: "Private note (the author does not see it)"))
+        XCTAssertThrowsError(try view.inspect().find(text: "The author will see this reason on the rejected post."))
+    }
+
+    func testHiddenReasonOnANonHeldPostDoesNotPromiseAuthorVisibility() async throws {
+        let model = try await loadedModel(queue([firstId]) {
+            $0["automod_hold"] = NSNull()
+            $0["author_sees_rejection_reason"] = false
+        })
+        model.startRejection(postId: firstId)
+        let view = CommunityApprovalQueueView(viewModel: model)
+        XCTAssertNoThrow(try view.inspect()
+            .find(viewWithAccessibilityIdentifier: "community-approval-reason-\(firstId)"))
+        XCTAssertThrowsError(try view.inspect().find(text: "The author will see this reason on the rejected post."))
+    }
+
     func testPostIdIsTheEntityOfAPostEntry() async throws {
         let model = try await loadedModel(queue([firstId]))
         XCTAssertEqual(model.pagination.items.first?.reviewablePostId, firstId)

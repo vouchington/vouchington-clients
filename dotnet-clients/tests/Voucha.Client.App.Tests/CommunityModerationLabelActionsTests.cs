@@ -101,6 +101,35 @@ public sealed class CommunityModerationLabelActionsTests
     Assert.Equal(expected, handler.MutatedBody);
   }
 
+  [Theory]
+  [InlineData(null)]
+  [InlineData("moderator")]
+  [InlineData("administrator")]
+  public async Task RejectionDisclosureFollowsTheSelectedPostAndViewer(string? staffRole)
+  {
+    var handler = new FixtureHandler { WaitingFixtures = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session { Roles = staffRole is null ? [] : [staffRole] };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
+    var page = await LoadModerationPageAsync(model, session);
+    var target = Target(page);
+    var status = PostStatus(page);
+    var disclosure = Assert.Single(VisualTreeElements.Descendants<Label>(page),
+        label => label.AutomationId == "community-moderation-author-sees-reason");
+    Assert.Equal("The author will see this reason on the rejected post.", disclosure.Text);
+    var rows = target.ItemsSource.Cast<CommunityModerationRow>().ToArray();
+    target.SelectedItem = Assert.Single(rows, row => row.ReportId is null && row.AutomodHold is null);
+    Assert.False(disclosure.IsVisible);
+    status.SelectedIndex = 1;
+    Assert.Equal(staffRole is null, disclosure.IsVisible);
+    target.SelectedItem = Assert.Single(rows, row => row.AutomodHold is not null);
+    Assert.False(disclosure.IsVisible);
+    target.SelectedItem = Assert.Single(rows, row => row.ReportId is not null);
+    Assert.Equal(staffRole is null, disclosure.IsVisible);
+    status.SelectedIndex = 0;
+    Assert.False(disclosure.IsVisible);
+  }
+
   [Fact]
   public async Task StaffRejectingAPostTypeAPrivateNoteThatAWarningNeverSends()
   {
@@ -146,6 +175,8 @@ public sealed class CommunityModerationLabelActionsTests
     PostStatus(page).SelectedIndex = 1;
 
     Assert.False(Box(page, "community-moderation-private-note").IsVisible);
+    Assert.False(Assert.Single(VisualTreeElements.Descendants<Label>(page),
+        label => label.AutomationId == "community-moderation-author-sees-reason").IsVisible);
     Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesReason), reason.Placeholder);
     reason.Text = "Needs sources";
     Action(page, UiMessageKey.NativeDotnetCsharpCommunitiesReviewPost).SendClicked();
@@ -297,6 +328,7 @@ public sealed class CommunityModerationLabelActionsTests
     public HttpStatusCode MutationStatus { get; init; } = HttpStatusCode.NoContent;
     public string? ReportVersion { get; init; }
     public bool OmitTargetUsers { get; init; }
+    public bool WaitingFixtures { get; init; }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
@@ -313,6 +345,8 @@ public sealed class CommunityModerationLabelActionsTests
         "posts" => "web.communities.posts.default",
         "counts" => "web.communities.list-items.counts.default",
         "moderator-stats" => "web.communities.moderator-stats.default",
+        "moderation-queue" when WaitingFixtures => "native.communities.moderation-queue.waiting",
+        "pending" when WaitingFixtures => "native.community.pending-reports.waiting",
         "moderation-queue" => "native.communities.moderation-queue.held.default",
         "pending" => "native.community.pending-reports.paginated",
         _ => throw new InvalidOperationException($"Unexpected request {path}"),
@@ -326,7 +360,7 @@ public sealed class CommunityModerationLabelActionsTests
       }
       if (OmitTargetUsers)
         body = body.Replace("\"target_user_id\"", "\"omitted_target_user_id\"", StringComparison.Ordinal);
-      return Ok(path.EndsWith("/moderation-queue", StringComparison.Ordinal)
+      return Ok(!WaitingFixtures && path.EndsWith("/moderation-queue", StringComparison.Ordinal)
           ? WaitingLinkPost(body)
           : body, request);
     }

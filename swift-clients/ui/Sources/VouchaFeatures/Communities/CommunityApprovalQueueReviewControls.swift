@@ -10,6 +10,7 @@ struct CommunityApprovalQueueReviewControls: View {
     let postId: String
     /// The version of the post this row shows.
     let reviewVersion: String?
+    let authorSeesRejectionReason: Bool
     let onReviewed: (UiMessage) -> Void
 
     var body: some View {
@@ -45,6 +46,10 @@ struct CommunityApprovalQueueReviewControls: View {
 
     private var rejectionForm: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
+            if !viewModel.isStaff, authorSeesRejectionReason {
+                Text(text(.moderationRejectPostAuthorSeesReason))
+                    .font(Typography.subheadline)
+            }
             TextField(
                 text(reasonLabel),
                 text: Binding(
@@ -73,7 +78,7 @@ struct CommunityApprovalQueueReviewControls: View {
         .disabled(isReviewing)
     }
 
-    /// Staff text is sent as the private note. A community moderator's reason is shown to the author.
+    /// Staff always send a private note. The server determines visibility for community moderators.
     private var reasonLabel: UiMessageKey {
         viewModel.isStaff
             ? .extractedModerationStaffPrivateNotePrivateNoteTheAuthorDoesNotC5d20bca

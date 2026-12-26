@@ -31,27 +31,32 @@ public abstract partial class CommunitySectionPage
     var privateNote = TextField(UiMessageKey.ExtractedModerationStaffPrivateNotePrivateNoteTheAuthorDoesNotC5d20bca);
     privateNote.AutomationId = "community-moderation-private-note";
     var privateNoteCount = CountedReason(privateNote, "community-moderation-private-note-count");
-    bool RejectingAsStaff() => postStatus.SelectedIndex == 1 && IsStaffViewer();
+    var disclosure = new Label { AutomationId = "community-moderation-author-sees-reason" };
+    disclosure.SetDynamicResource(Label.TextProperty, UiMessageKey.ModerationRejectPostAuthorSeesReason.Value);
     // The box on screen is the one the person typed in, so it decides which field the text is sent as.
     Entry RejectionText() => privateNote.IsVisible ? privateNote : reason;
     CommunityPostRejection Rejection(CommunityModerationRow row) => privateNote.IsVisible
         ? CommunityPostRejection.StaffNote(privateNote.Text)
         : CommunityPostRejection.ModeratorReason(reason.Text, row.ReviewVersion!);
-    void ShowPrivateNote()
+    void UpdateRejectionFields()
     {
-      privateNote.IsVisible = RejectingAsStaff() && selection.SelectedItem is CommunityModerationRow { PostId: not null };
+      var row = selection.SelectedItem as CommunityModerationRow;
+      var rejectingPost = postStatus.SelectedIndex == 1 && row?.PostId is not null;
+      privateNote.IsVisible = rejectingPost && IsStaffViewer();
+      disclosure.IsVisible = rejectingPost && !privateNote.IsVisible &&
+          row is { AuthorSeesRejectionReason: true, ReviewVersion: not null };
       privateNoteCount.IsVisible = privateNote.IsVisible && !CommunityDetailViewModel.FitsModerationReason(privateNote.Text);
     }
-    ShowPrivateNote();
-    selection.SelectedIndexChanged += (_, _) => ShowPrivateNote();
-    postStatus.SelectedIndexChanged += (_, _) => ShowPrivateNote();
+    UpdateRejectionFields();
+    selection.SelectedIndexChanged += (_, _) => UpdateRejectionFields();
+    postStatus.SelectedIndexChanged += (_, _) => UpdateRejectionFields();
     var destination = new Label { AutomationId = "community-moderation-destination", IsVisible = false };
     selection.SelectedIndexChanged += (_, _) =>
     {
       destination.Text = (selection.SelectedItem as CommunityModerationRow)?.LinkDestination;
       destination.IsVisible = destination.Text is not null;
     };
-    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, destination, reason, reasonCount, privateNote, privateNoteCount, reportStatus, postStatus } };
+    var actions = new VerticalStackLayout { Spacing = 8, Children = { selection, destination, reason, disclosure, reasonCount, privateNote, privateNoteCount, reportStatus, postStatus } };
     void Add(UiMessageKey key, Func<CommunityModerationRow, bool> enabled,
         Func<CommunityModerationRow, CancellationToken, Task> action, Func<Entry?>? sends = null)
     {

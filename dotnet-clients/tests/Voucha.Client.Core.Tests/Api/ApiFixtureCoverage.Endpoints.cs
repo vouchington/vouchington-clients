@@ -97,6 +97,10 @@ internal static partial class ApiFixtureCoverage
             "agent_moderation:70000000-0000-7000-8000-000000009845",
             new CommunityAutomodFeedbackRequest("false_positive", "reinstate")),
         ["web.communities.moderation-queue.default"] = VouchaApiEndpoints.CommunityModerationQueue("test-community"),
+        ["native.communities.moderation-queue.waiting"] = VouchaApiEndpoints.CommunityModerationQueue(
+            "test-community", limit: 2, source: "community_review"),
+        ["native.community.pending-reports.waiting"] = VouchaApiEndpoints.CommunityPendingReports(
+            "fixture-community", limit: 1),
         ["native.communities.moderation-queue.held.default"] = VouchaApiEndpoints.CommunityModerationQueue(
             "test-community", limit: 1, source: "community_review"),
         ["native.community.pending-reports.paginated"] = VouchaApiEndpoints.CommunityPendingReports(

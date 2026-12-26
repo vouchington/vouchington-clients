@@ -24,7 +24,7 @@ final class ReviewLinkedExperienceTests: XCTestCase {
 
         XCTAssertEqual(page.results.count, 4)
         XCTAssertFalse(page.pageInfo.hasNextPage)
-        XCTAssertEqual(page.posts[page.results[0].entityId]?.title, "Approved in branch")
+        XCTAssertEqual(page.posts[page.results[0].entityId]?.title, "Still waiting for an answer")
     }
 
     /// The producer publishes no fixture of these, so the shape follows its `ReviewLinkedExperiences` contract.
