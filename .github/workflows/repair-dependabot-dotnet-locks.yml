@@ -265,7 +265,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: read
-      # The push uses CI_PUSH_TOKEN (a Dependabot secret), not
+      # The signed commit uses CI_PUSH_TOKEN (a Dependabot secret), not
       # GITHUB_TOKEN, so the repaired head triggers CI. GITHUB_TOKEN stays read-only.
       contents: read
       pull-requests: read
@@ -296,8 +296,8 @@ jobs:
           path: repair-artifact
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
-      - name: Verify artifact and construct an exact repair commit
-        id: commit
+      - name: Verify artifact and construct the repair tree
+        id: repair
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           EXPECTED_BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
@@ -305,7 +305,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Keep artifact validation and repair-commit construction together before the credentialed push.
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines -- Keep artifact validation and tree construction together before publication.
         run: |
           set -euo pipefail
           locks=(
@@ -356,18 +356,12 @@ jobs:
           done
           tree="$(GIT_INDEX_FILE="$index" git write-tree)"
           if [[ "$tree" == "$(git rev-parse "$EXPECTED_HEAD_SHA^{tree}")" ]]; then
-            printf 'mode=noop\nhead-sha=%s\n' "$EXPECTED_HEAD_SHA" >> "$GITHUB_OUTPUT"
+            printf 'mode=noop\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          commit="$(printf '%s\n' 'chore(deps): regenerate all .NET locks' | \
-            GIT_AUTHOR_NAME='dependabot[bot]' GIT_AUTHOR_EMAIL='49699333+dependabot[bot]@users.noreply.github.com' \
-            GIT_COMMITTER_NAME='dependabot[bot]' GIT_COMMITTER_EMAIL='49699333+dependabot[bot]@users.noreply.github.com' \
-            git commit-tree "$tree" -p "$EXPECTED_HEAD_SHA")"
-          git diff-tree --no-commit-id --name-only -r -z "$EXPECTED_HEAD_SHA" "$commit" > "$RUNNER_TEMP/published-dotnet-paths"
-          node scripts/validate-dependabot-dotnet-repair.mjs published-paths "$RUNNER_TEMP/published-dotnet-paths"
-          printf 'mode=repair\nhead-sha=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+          printf 'mode=repair\ntree=%s\n' "$tree" >> "$GITHUB_OUTPUT"
       - name: Final live revalidation
-        if: steps.commit.outputs.mode == 'repair'
+        if: steps.repair.outputs.mode == 'repair'
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           EXPECTED_BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
@@ -381,16 +375,14 @@ jobs:
           node scripts/validate-dependabot-dotnet-repair.mjs pull-request \
             "$RUNNER_TEMP/final-pr.json" "$RUNNER_TEMP/exact-dotnet-diff" \
             "$DEFAULT_BRANCH" "$GITHUB_REPOSITORY" "$HEAD_REF" "$EXPECTED_BASE_SHA" "$EXPECTED_HEAD_SHA"
-      - name: Push with a single-command write credential
-        if: steps.commit.outputs.mode == 'repair'
+      - name: Create the signed repair commit with the write credential
+        if: steps.repair.outputs.mode == 'repair'
         env:
           EXPECTED_HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+          GH_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          REPAIRED_HEAD_SHA: ${{ steps.commit.outputs.head-sha }}
-          WRITE_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}
+          REPAIR_TREE: ${{ steps.repair.outputs.tree }}
         run: |
           set -euo pipefail
-          write_token_b64="$(printf 'x-access-token:%s' "$WRITE_TOKEN" | base64 | tr -d '\n')"
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: Basic $write_token_b64" \
-            git push --force-with-lease="refs/heads/$HEAD_REF:$EXPECTED_HEAD_SHA" \
-              origin "$REPAIRED_HEAD_SHA:refs/heads/$HEAD_REF"
+          node scripts/dependabot-repair-signed-commit.mjs \
+            dotnet-locks "$EXPECTED_HEAD_SHA" "$REPAIR_TREE" "$GITHUB_REPOSITORY" "$HEAD_REF"

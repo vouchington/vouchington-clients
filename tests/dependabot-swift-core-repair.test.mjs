@@ -103,14 +103,47 @@ function repository(t, edit = bumpCrypto) {
     indexed('read-tree', from)
     return node('repair-dependabot-swift-core.mjs', [base, from])
   }
-  const publish = (expectedHead, tree = indexed('write-tree')) =>
-    node('swift-repair-signed-commit.mjs', ['swift-core', expectedHead, tree, REPOSITORY, BRANCH])
+  const publish = (expectedHead, tree = indexed('write-tree'), kind = 'swift-core') =>
+    node('dependabot-repair-signed-commit.mjs', [kind, expectedHead, tree, REPOSITORY, BRANCH])
   const requests = () => readFileSync(state.requests, 'utf8')
   return { root, state, base, head, git, write, indexed, stage, publish, requests }
 }
 
 const pins = source =>
   Object.fromEntries(JSON.parse(source).pins.map(pin => [pin.identity, pin.state]))
+
+describe('Dependabot .NET signed repair', () => {
+  it('publishes only lock changes and refuses a stale head', t => {
+    const repo = repository(t)
+    const lock = 'dotnet-clients/src/Voucha.Client.Core/packages.lock.json'
+    repo.write(lock, 'original')
+    repo.git('add', lock)
+    repo.git('commit', '-m', 'include lock')
+    const head = repo.git('rev-parse', 'HEAD')
+    repo.indexed('read-tree', head)
+    repo.write(lock, 'repaired')
+    repo.indexed('add', lock)
+    const tree = repo.indexed('write-tree')
+    const result = repo.publish(head, tree, 'dotnet-locks')
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(repo.git('show', `HEAD:${lock}`), 'repaired')
+    const input = JSON.parse(repo.requests()).variables.input
+    assert.equal(input.expectedHeadOid, head)
+    assert.equal(input.message.body, '[dependabot skip]')
+    const stale = repo.publish(head, tree, 'dotnet-locks')
+    assert.notEqual(stale.status, 0)
+    assert.match(stale.stderr, /Expected branch to point/u)
+    assert.equal(repo.git('rev-parse', 'HEAD'), result.stdout.trim())
+  })
+
+  it('rejects Swift pins before sending a .NET mutation', t => {
+    const repo = repository(t)
+    const result = repo.publish(repo.base, repo.git('rev-parse', 'HEAD^{tree}'), 'dotnet-locks')
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /only the twelve/u)
+    assert.throws(repo.requests, { code: 'ENOENT' })
+  })
+})
 
 describe('Dependabot Swift core repair', () => {
   it('publishes the core pins to both downstream locks and the inventory as one commit', t => {

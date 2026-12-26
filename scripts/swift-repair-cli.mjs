@@ -8,7 +8,6 @@ import {
   parseCli,
   parseRawGitDiff,
   validatePublishedArtifactPaths,
-  validatePublishedCommitPaths,
 } from './swift-repair-common.mjs'
 
 async function readJsonInput(path) {
@@ -97,9 +96,7 @@ export async function main(argv, api) {
         ...rest.slice(1),
       )
     }
-  } else if (mode === 'published-paths')
-    result = validatePublishedCommitPaths(input ? (input.paths ?? input) : await readFile(rest[0]))
-  else if (mode === 'artifact-paths')
+  } else if (mode === 'artifact-paths')
     result = validatePublishedArtifactPaths(
       input ? (input.paths ?? input) : await readFile(rest[0]),
     )

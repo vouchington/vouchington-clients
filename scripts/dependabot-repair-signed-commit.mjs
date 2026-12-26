@@ -11,7 +11,13 @@ import {
   validatePublishedCommitPaths,
 } from './swift-repair-common.mjs'
 
+import { validateDotnetRepairPublishedPaths } from './validate-dependabot-dotnet-repair-provenance.mjs'
+
 const REPAIR_KINDS = Object.freeze({
+  'dotnet-locks': {
+    headline: 'chore(deps): regenerate all .NET locks',
+    validatePaths: validateDotnetRepairPublishedPaths,
+  },
   'swift-android': {
     headline: 'chore(deps): synchronize Skip Android materializer',
     validatePaths: validatePublishedCommitPaths,
