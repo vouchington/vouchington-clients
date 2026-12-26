@@ -10,7 +10,22 @@ struct CommunityModlogReinstateState: Equatable {
     var result: UiMessage?
 }
 
+struct CommunityApprovalQueueState {
+    var revision = 0
+    var scrollPosition: CommunityApprovalQueueID?
+}
+
+struct CommunityApprovalQueueID: Hashable {
+    let slug: String
+    let viewer: String?
+    let revision: Int
+}
+
 extension CommunityDetailViewModel {
+    var approvalQueueID: CommunityApprovalQueueID {
+        CommunityApprovalQueueID(slug: slug, viewer: currentUserId, revision: approvalQueue.revision)
+    }
+
     func modlogDetails(rowId: String) -> CommunityModlogDetails? {
         rowPagination.items.first { $0.id == rowId }?.modlog
     }
@@ -66,8 +81,9 @@ extension CommunityDetailViewModel {
     /// Shows the posts waiting for approval, read again because the returned post is new to them.
     func openReturnedPostQueue() {
         statusMessage = nil
-        approvalQueueRevision += 1
+        approvalQueue.revision += 1
         selectedTab = .moderation
+        approvalQueue.scrollPosition = approvalQueueID
     }
 
     private func isRefusal(_ error: Error) -> Bool {

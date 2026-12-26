@@ -7,6 +7,12 @@ namespace Voucha.Client.Core.Tests.Localization;
 public sealed class NativeLocalizationSelectorTests
 {
   [Fact]
+  public void ChromeFitsTheLocalizationRequestSelectorLimit()
+  {
+    Assert.InRange(NativeLocalizationSelectors.Chrome.Count, 1, 32);
+  }
+
+  [Fact]
   public void RequestedSelectorsCoverEveryGeneratedDotnetMessageKey()
   {
     var keys = typeof(UiMessageKey).GetFields(BindingFlags.Public | BindingFlags.Static)
