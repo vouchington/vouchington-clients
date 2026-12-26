@@ -46,6 +46,11 @@ public enum ExperienceSubmission {
            !Set(fields.keys).isSubset(of: shared.union(["attempt", "result", "currency"])) {
             return false
         }
+        if let currency = fields["currency"] {
+            guard let code = currency as? String, Currency.supported.contains(where: { $0.code == code }) else {
+                return false
+            }
+        }
         if let score = fields["credit_score_range"] {
             guard let value = score as? String,
                   ["300-579", "580-669", "670-739", "740-799", "800-850"].contains(value) else { return false }

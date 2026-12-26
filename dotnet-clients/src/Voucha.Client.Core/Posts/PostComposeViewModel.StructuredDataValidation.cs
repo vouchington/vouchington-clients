@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Posts;
@@ -57,6 +58,9 @@ public sealed partial class PostComposeViewModel
   {
     // Only the financial templates take a credit score and the other profile fields.
     if (!template.HasCreditScoreRange && !HasOnly(data, [.. SharedFields, "attempt", "result", "currency"]))
+      return false;
+    if (data.TryGetProperty("currency", out var currency) &&
+        (currency.ValueKind != JsonValueKind.String || !Currency.Supported.Any(item => currency.ValueEquals(item.Code))))
       return false;
     if (data.TryGetProperty("credit_score_range", out _) &&
         !HasAllowedStringValue(data, "credit_score_range", CreditScoreRanges)) return false;
