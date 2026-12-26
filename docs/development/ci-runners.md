@@ -259,7 +259,7 @@ Dependabot-triggered `pull_request` runs read only Dependabot secrets, not Actio
 `CI_PUSH_TOKEN` must therefore exist as an organization Dependabot secret with access to this
 repository; the organization Actions secret of the same name is not read here. It is the only secret
 either workflow reads. Pushes made with the default GITHUB_TOKEN do not trigger
-workflow runs, so the final push uses `CI_PUSH_TOKEN` so CI reruns on the repaired head.
+workflow runs, so both publishers use `CI_PUSH_TOKEN` to trigger CI on the repaired head.
 
 The Swift Android repair workflow first checks the exact live head's API identity and
 verification status.
@@ -276,7 +276,7 @@ the prepare job fails and its downstream repair job remains blocked.
 Read-only publishers revalidate the live Dependabot identity, base and head SHAs, raw Git change
 types, candidate and artifact allowlists, artifact provenance, hashes, and the head lease. They
 build repair trees with temporary Git indexes; only the final write step receives `CI_PUSH_TOKEN`.
-The .NET publisher ends with `git push --force-with-lease`. The Swift publisher sends the tree
+Both publishers send the validated tree
 through GraphQL `createCommitOnBranch`, with `expectedHeadOid` as the head lease, so GitHub signs
 the commit. The API authors it as the token's owner, not Dependabot: the merge policy then sees two
 authors. Its `[dependabot skip]` line still lets Dependabot rebase over it. Each repair is one write

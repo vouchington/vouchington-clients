@@ -132,30 +132,24 @@ describe('Dependabot repair workflow contracts', () => {
     }
   })
 
-  it('publishes .NET repairs with a leased push and Swift repairs as one signed commit', () => {
-    assert.match(dotnet, /git commit-tree/u)
-    assert.match(dotnet, /git push --force-with-lease=/u)
-    assert.doesNotMatch(swiftAndroid, /git commit-tree|git push/u)
-    assert.equal(count(swiftAndroid, /node scripts\/swift-repair-signed-commit\.mjs/gu), 1)
-    assert.doesNotMatch(
-      stepBlock(swiftAndroid, 'Create the signed repair commit with the write credential'),
-      /repair-kind == /u,
-    )
-  })
-
-  it('exposes the write token only to the final write step', () => {
-    assert.equal(count(dotnet, /secrets\.CI_PUSH_TOKEN/gu), 1)
-    assert.equal(count(swiftAndroid, /secrets\.CI_PUSH_TOKEN/gu), 1)
-    assert.equal(count(dotnet, /name: Push with a single-command write credential/gu), 1)
-    assert.match(
-      stepBlock(swiftAndroid, 'Create the signed repair commit with the write credential'),
-      /secrets\.CI_PUSH_TOKEN/u,
-    )
+  it('publishes each repair in one signed commit with the write token confined to that step', () => {
+    for (const workflow of [swiftAndroid, dotnet]) {
+      const step = stepBlock(workflow, 'Create the signed repair commit with the write credential')
+      assert.doesNotMatch(workflow, /git commit-tree|git push/u)
+      assert.equal(count(workflow, /secrets\.CI_PUSH_TOKEN/gu), 1)
+      assert.match(step, /GH_TOKEN: \$\{\{ secrets\.CI_PUSH_TOKEN \}\}/u)
+      assert.match(step, /steps\.repair\.outputs\.tree/u)
+      assert.doesNotMatch(step, /repair-kind == /u)
+      assert.equal(count(step, /node scripts\/dependabot-repair-signed-commit\.mjs/gu), 1)
+    }
   })
 
   it('repairs only the established fixed output sets', () => {
     assert.match(swiftAndroid, /\$\(find repair-artifact -type f \| wc -l[^\n]+== 2/u)
-    assert.match(dotnet, /published-paths/u)
+    assert.match(
+      dotnet,
+      /dotnet-locks "\$EXPECTED_HEAD_SHA" "\$REPAIR_TREE" "\$GITHUB_REPOSITORY" "\$HEAD_REF"/u,
+    )
     assert.match(
       dotnet,
       /\$\(find repair-artifact -type f \| wc -l[^\n]+\$\(\(\$\{#locks\[@\]\} \+ 1\)\)/u,

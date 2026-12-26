@@ -150,7 +150,7 @@ export function parseRawGitDiff(raw) {
     const expectedMode = path === SWIFT_ANDROID_MATERIALIZER_PATH ? '100755' : '100644'
     assertion(
       oldMode === expectedMode && newMode === expectedMode,
-      'Swift repair accepts regular files only',
+      'Dependabot repair accepts regular files only',
     )
     entries.push({ oldMode, newMode, oldSha, newSha, status, path })
   }

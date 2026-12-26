@@ -350,5 +350,5 @@ jobs:
           REPAIR_TREE: ${{ steps.repair.outputs.tree }}
         run: |
           set -euo pipefail
-          node scripts/swift-repair-signed-commit.mjs \
+          node scripts/dependabot-repair-signed-commit.mjs \
             "$REPAIR_KIND" "$EXPECTED_HEAD_SHA" "$REPAIR_TREE" "$GITHUB_REPOSITORY" "$HEAD_REF"

@@ -15,7 +15,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runCli(process.argv.slice(2), {
     validateDotnetRepairPullRequest,
     validateDotnetRepairProvenance,
-    validateDotnetRepairPublishedPaths,
   }).catch(error => {
     process.stderr.write(`${error.message}\n`)
     process.exitCode = 1

@@ -40,16 +40,7 @@ export async function runCli(args, api) {
       )
       return
     }
-    case 'published-paths':
-      if (modeArgs.length !== 1)
-        throw new Error(
-          'Usage: validate-dependabot-dotnet-repair.mjs published-paths <NUL-delimited-path-file>',
-        )
-      api.validateDotnetRepairPublishedPaths(await readFile(modeArgs[0]))
-      return
     default:
-      throw new Error(
-        'Usage: validate-dependabot-dotnet-repair.mjs <pull-request|provenance|published-paths> ...',
-      )
+      throw new Error('Usage: validate-dependabot-dotnet-repair.mjs <pull-request|provenance> ...')
   }
 }

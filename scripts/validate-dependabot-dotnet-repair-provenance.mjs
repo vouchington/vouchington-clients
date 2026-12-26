@@ -56,14 +56,8 @@ export function validateDotnetRepairProvenance(
   return provenance.locks.map(lock => ({ ...lock }))
 }
 
-export function validateDotnetRepairPublishedPaths(rawPaths) {
-  if (typeof rawPaths !== 'string' && !Buffer.isBuffer(rawPaths)) {
-    fail('published paths must be a string or buffer')
-  }
-  const source = Buffer.isBuffer(rawPaths) ? rawPaths.toString('utf8') : rawPaths
-  if (!source.endsWith('\0')) fail('published paths must be NUL-delimited')
-  const paths = source.slice(0, -1).split('\0')
-  if (paths.length === 0 || new Set(paths).size !== paths.length) {
+export function validateDotnetRepairPublishedPaths(paths) {
+  if (!Array.isArray(paths) || paths.length === 0 || new Set(paths).size !== paths.length) {
     fail('repair publish must change a nonempty unique NuGet lock subset')
   }
   const allowed = new Set(SORTED_NUGET_LOCK_PATHS)

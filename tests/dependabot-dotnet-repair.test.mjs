@@ -120,7 +120,7 @@ describe('trusted Dependabot .NET repair validation', () => {
       ).changedPaths,
       changedPaths,
     )
-    assert.deepEqual(validateDotnetRepairPublishedPaths(`${noRidCoreLock}\0`), [noRidCoreLock])
+    assert.deepEqual(validateDotnetRepairPublishedPaths([noRidCoreLock]), [noRidCoreLock])
   })
 
   it('rejects spoofed PR identities, stale SHAs, and non-open PRs', () => {
@@ -225,21 +225,15 @@ describe('trusted Dependabot .NET repair validation', () => {
   })
 
   it('permits publication of any nonempty committed lock subset', () => {
-    const paths = `${NUGET_LOCK_PATHS.join('\0')}\0`
-    assert.deepEqual(validateDotnetRepairPublishedPaths(paths), NUGET_LOCK_PATHS)
-    assert.deepEqual(validateDotnetRepairPublishedPaths(`${NUGET_LOCK_PATHS[0]}\0`), [
-      NUGET_LOCK_PATHS[0],
-    ])
+    assert.deepEqual(validateDotnetRepairPublishedPaths(NUGET_LOCK_PATHS), NUGET_LOCK_PATHS)
+    const subset = NUGET_LOCK_PATHS.slice(0, 1)
+    assert.deepEqual(validateDotnetRepairPublishedPaths(subset), subset)
     const reversed = [...NUGET_LOCK_PATHS].reverse()
-    assert.deepEqual(validateDotnetRepairPublishedPaths(`${reversed.join('\0')}\0`), reversed)
-    for (const invalidPaths of [
-      `${NUGET_LOCK_PATHS.join('\0')}\0README.md\0`,
-      `${[NUGET_LOCK_PATHS[0], NUGET_LOCK_PATHS[0], ...NUGET_LOCK_PATHS.slice(2)].join('\0')}\0`,
-      NUGET_LOCK_PATHS.join('\0'),
-    ]) {
+    assert.deepEqual(validateDotnetRepairPublishedPaths(reversed), reversed)
+    for (const invalidPaths of [[], [...NUGET_LOCK_PATHS, 'README.md'], [...subset, ...subset]]) {
       assert.throws(
         () => validateDotnetRepairPublishedPaths(invalidPaths),
-        /only the twelve|unique|NUL-delimited/u,
+        /only the twelve|unique/u,
       )
     }
   })
@@ -296,7 +290,6 @@ describe('Dependabot NuGet candidate manifest', () => {
     const pullRequestPath = join(directory, 'pull-request.json')
     const rawDiffPath = join(directory, 'raw-diff')
     const provenancePath = join(directory, 'provenance.json')
-    const pathsPath = join(directory, 'paths')
     t.after(() => rm(directory, { recursive: true, force: true }))
     await Promise.all([
       writeFile(pullRequestPath, JSON.stringify(livePullRequest())),
@@ -305,7 +298,6 @@ describe('Dependabot NuGet candidate manifest', () => {
         ':100644 100644 aaaaaaa bbbbbbb M\0dotnet-clients/Directory.Packages.props\0',
       ),
       writeFile(provenancePath, JSON.stringify(provenance())),
-      writeFile(pathsPath, `${NUGET_LOCK_PATHS.join('\0')}\0`),
     ])
 
     await execFileAsync('node', [
@@ -329,6 +321,5 @@ describe('Dependabot NuGet candidate manifest', () => {
       baseSha,
       headSha,
     ])
-    await execFileAsync('node', [repairScript, 'published-paths', pathsPath])
   })
 })
