@@ -89,7 +89,7 @@ struct CommentThreadPostSection: View {
                 }
 
                 if !isCollapsed {
-                    if let summary = visibleExperienceSummary {
+                    if isRoot, showsBodyContent, let summary = post.detailExperienceSummary {
                         Text(verbatim: UiMessages.string(summary, locale: nativeUiLocale))
                             .font(Typography.caption)
                     }
@@ -140,10 +140,6 @@ private extension CommentThreadPostSection {
         }
     }
 
-    var visibleExperienceSummary: UiVerbatimText? {
-        isRoot && showsBodyContent ? post.detailExperienceSummary : nil
-    }
-
     var showsAuthorAvatar: Bool {
         post.deletedAt == nil && !post.isAnonymous && post.createdBy != nil
     }
@@ -180,6 +176,12 @@ private extension CommentThreadPostSection {
             Text(UiMessages.string(.nativeTaxonomyModerationInReview, locale: nativeUiLocale))
             postMarkdown
         case .content:
+            if post.postType == .comment, post.deletedAt == nil,
+               post.clearanceStatus == .pending || post.clearanceStatus == .inReview {
+                let label = UiMessageKey.extractedCommentsCommentNodeContentPendingReviewF1c45f3f
+                Text(UiMessages.string(label, locale: nativeUiLocale))
+                    .font(Typography.caption)
+            }
             postMarkdown
         }
     }

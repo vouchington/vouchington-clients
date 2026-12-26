@@ -86,9 +86,13 @@ public sealed record PostDetailPageRow(
           ? Localization.Localize(UiMessageKey.NativeAuthoredPostNoAdditionalReason)
           : Localization.Resolve(UiText.ProtocolValue(Post.ClearanceReason))
       : null;
-  public string? LocalizedReviewBadge => !IsPlaceholder && ContentPresentation == PostContentPresentation.UnderReviewForStaff
-      ? Localization.Localize(UiMessageKey.NativeDotnetModerationInReview)
-      : null;
+  public string? LocalizedReviewBadge => IsPlaceholder ? null : ContentPresentation switch
+  {
+    PostContentPresentation.UnderReviewForStaff => Localization.Localize(UiMessageKey.NativeDotnetModerationInReview),
+    PostContentPresentation.Content when Post is { PostType: "comment", DeletedAt: null, ClearanceStatus: "pending" or "in_review" }
+        => Localization.Localize(UiMessageKey.ExtractedCommentsCommentNodeContentPendingReviewF1c45f3f),
+    _ => null,
+  };
   public bool HasEmbedPreview => !IsPlaceholder && !IsCollapsed && PostContentPolicy.CanShowMedia(Post.ClearanceStatus, IsStaffViewer) && EmbedPreview?.HasPreview == true;
   public UrlEmbedPreview? VisibleEmbedPreview => HasEmbedPreview ? EmbedPreview : null;
   public bool HasEmbedSource => HasEmbedPreview && EmbedPreview?.HasSource == true;
