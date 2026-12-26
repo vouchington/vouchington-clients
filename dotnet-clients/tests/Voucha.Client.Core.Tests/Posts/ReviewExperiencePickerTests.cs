@@ -27,7 +27,7 @@ public sealed class ReviewExperiencePickerTests
     foreach (var part in new[] { "creator=user-1", "post_types=experience", "sort=new", "time_range=all" })
       Assert.Contains(part, query, StringComparison.Ordinal);
     Assert.Equal(4, picker.Choices.Count);
-    Assert.Equal("Approved in branch", picker.Choices[0].Title);
+    Assert.Equal("Still waiting for an answer", picker.Choices[0].Title);
     Assert.False(picker.HasMore);
     Assert.False(picker.IsEmpty);
   }

@@ -61,6 +61,20 @@ final class ModerationCurrentRunContractTests: XCTestCase {
         try assertEligibility(CommunityPendingReport.self, object: XCTUnwrap(communityRows.first))
     }
 
+    func testCommunityModeratorReportOmitsStaffEligibilityAndShowsTheReasonToTheAuthor() throws {
+        let community = try fixtureObject("native.community.pending-reports.waiting")
+        let rows = try XCTUnwrap(community["reports"] as? [[String: Any]])
+        var object = try XCTUnwrap(rows.first)
+        let report = try decode(CommunityPendingReport.self, object: object)
+        XCTAssertNil(report.automaticJudgementEnabled)
+        XCTAssertTrue(report.authorSeesRejectionReason)
+        XCTAssertTrue(report.targetPendingCommunityReview == true)
+        XCTAssertEqual(report.targetAutomodHeld, false)
+        XCTAssertNotNil(report.targetReviewVersion)
+        object["author_sees_rejection_reason"] = nil
+        XCTAssertThrowsError(try decode(CommunityPendingReport.self, object: object))
+    }
+
     func testAdmissionsRejectNullRunIdentities() throws {
         var report = try fixtureObject("native.moderation.report-judgement.default")
         report["run_id"] = NSNull()

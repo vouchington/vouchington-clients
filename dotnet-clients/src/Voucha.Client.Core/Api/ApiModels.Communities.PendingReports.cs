@@ -44,7 +44,23 @@ public sealed record CommunityPendingReport(
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
     [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
     [property: JsonPropertyName("target_review_version")] string? TargetReviewVersion = null,
-    [property: JsonPropertyName("automatic_judgement_enabled"), JsonRequired] bool AutomaticJudgementEnabled = false);
+    [property: JsonPropertyName("automatic_judgement_enabled")] bool? AutomaticJudgementEnabled = null,
+    [property: JsonPropertyName("target_pending_community_review")] bool? TargetPendingCommunityReview = null,
+    [property: JsonPropertyName("target_automod_held")] bool? TargetAutomodHeld = null,
+    [property: JsonPropertyName("author_sees_rejection_reason"), JsonRequired] bool AuthorSeesRejectionReason = false)
+    : IJsonOnDeserialized
+{
+  void IJsonOnDeserialized.OnDeserialized()
+  {
+    // The API omits eligibility along with reporter identity, notes and judgements for community moderators.
+    if (AutomaticJudgementEnabled is null &&
+        (ReporterUserId is not null || ReporterUsername is not null || ReporterDisplayName is not null ||
+         Note is not null || Judgement is not null))
+    {
+      throw new JsonException("Staff report data requires automatic_judgement_enabled.");
+    }
+  }
+}
 
 public sealed record CommunityPendingReportsResponse(
     [property: JsonPropertyName("reports")] IReadOnlyList<CommunityPendingReport> Reports,

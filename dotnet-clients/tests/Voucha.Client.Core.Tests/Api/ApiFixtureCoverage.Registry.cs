@@ -80,6 +80,8 @@ internal static partial class ApiFixtureCoverage
     ["web.communities.application-questions.default"] = typeof(CommunityApplicationQuestionsResponse),
     ["web.communities.pinned-posts.default"] = typeof(CommunityPinnedPostsResponse),
     ["web.communities.moderation-queue.default"] = typeof(CommunityModerationQueueResponse),
+    ["native.communities.moderation-queue.waiting"] = typeof(CommunityModerationQueueResponse),
+    ["native.community.pending-reports.waiting"] = typeof(CommunityPendingReportsResponse),
     ["native.communities.moderation-queue.held.default"] = typeof(CommunityModerationQueueResponse),
     ["native.community.pending-reports.paginated"] = typeof(CommunityPendingReportsResponse),
     ["web.communities.moderation-analytics.default"] = typeof(CommunityModerationAnalyticsResponse),
