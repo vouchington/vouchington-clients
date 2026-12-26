@@ -1,7 +1,6 @@
 import Foundation
 import VouchaAPI
 import VouchaCore
-import VouchaModels
 
 public extension LandingPagesViewModel {
     var isAnalyticsPaidAccessRequired: Bool {

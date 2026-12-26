@@ -39,7 +39,7 @@ final class SettingsModelDecodingTests: XCTestCase {
         XCTAssertNil(request.downloadURL)
     }
 
-    func testMembershipProfileLinkAndPushModelsDecode() throws {
+    func testProfileLinkAndPushModelsDecode() throws {
         let decoder = makeVouchaDecoder()
 
         let sessions = try decoder.decode(
@@ -51,16 +51,6 @@ final class SettingsModelDecodingTests: XCTestCase {
         )
         XCTAssertEqual(sessions.results.first?.deviceName, "MacBook Pro")
         XCTAssertEqual(sessions.results.first?.isCurrent, true)
-
-        let membership = try decoder.decode(
-            MembershipResponse.self,
-            from: Data(
-                #"{"membership":{"id":"mem-1","user_id":"user-1","plan":"pro","status":"active","started_at":"2026-03-01T10:00:00Z","expires_at":null,"granted_by_id":null,"cancelled_at":null,"expired_at":null,"past_due_at":null,"paused_at":null,"cancel_at_period_end":false,"latest_change_id":null,"created_at":"2026-03-01T10:00:00Z","updated_at":"2026-03-01T10:00:00Z","sku":{"id":"sku-1","plan":"pro","price":{"amount":1299,"currency":"usd"},"interval":"monthly","stripe_price_id":"price-1","retired_at":null},"has_stripe_subscription":true}}"#
-                    .utf8
-            )
-        )
-        XCTAssertEqual(membership.membership?.hasStripeSubscription, true)
-        XCTAssertEqual(membership.membership?.sku.price, try Money(amount: 1_299, currency: "usd"))
 
         let profileLink = try decoder.decode(
             VouchaModels.ProfileLink.self,
