@@ -63,7 +63,7 @@ public sealed partial class CommentThreadViewModel
         markdown,
         turnstileToken,
         ParentId: parentPostId,
-        RootId: rootPostId,
+        RootId: RootPostId,
         IsAnonymous: isAnonymous);
     var canonicalIntent = ContributionRequestIdentity.CanonicalIntent(body);
     var commentScope = $"comment\u001f{parentPostId}";
@@ -131,7 +131,7 @@ public sealed partial class CommentThreadViewModel
   public async Task DeleteAsync(string postId, CancellationToken cancellationToken = default)
   {
     await postsService.DeletePostAsync(postId, cancellationToken).ConfigureAwait(true);
-    if (postId == rootPostId || DirectReplyCount(postId) > 0 ||
+    if (postId == RootPostId || DirectReplyCount(postId) > 0 ||
         descendantsResponse?.Posts.Values.Any(post => post.ParentId == postId) == true ||
         !TombstoneDescendant(postId))
     {

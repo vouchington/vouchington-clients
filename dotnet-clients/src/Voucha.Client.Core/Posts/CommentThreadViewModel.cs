@@ -9,7 +9,7 @@ public sealed partial class CommentThreadViewModel : ObservableObject
 {
   private readonly ICommentThreadService postsService;
   private readonly IPostsService? mutationPostsService;
-  private readonly string rootPostId;
+  private readonly string rootIdOrSlug;
   private string? currentUserId;
   private int loadGeneration;
   private string sort = CommentThreadSorts.Best;
@@ -47,18 +47,18 @@ public sealed partial class CommentThreadViewModel : ObservableObject
   {
     this.postsService = postsService ?? throw new ArgumentNullException(nameof(postsService));
     this.mutationPostsService = mutationPostsService;
-    this.rootPostId = string.IsNullOrWhiteSpace(rootPostId)
+    rootIdOrSlug = string.IsNullOrWhiteSpace(rootPostId)
         ? throw new ArgumentException("Root post id is required.", nameof(rootPostId))
         : rootPostId;
     this.currentUserId = string.IsNullOrWhiteSpace(currentUserId) ? null : currentUserId;
     this.localization = localization ?? UiLocalization.English;
   }
 
-  public string RootPostId => rootPostId;
+  public string RootPostId => RootPost?.Id ?? rootIdOrSlug;
 
   public string? CurrentUserId => currentUserId;
 
-  public string? CollapseStateKey => BuildCollapseStateKey(rootPostId, currentUserId);
+  public string? CollapseStateKey => BuildCollapseStateKey(rootIdOrSlug, currentUserId);
 
   public Post? RootPost => rootPostResponse?.Post;
 

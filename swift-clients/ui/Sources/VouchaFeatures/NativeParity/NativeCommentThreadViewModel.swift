@@ -25,7 +25,12 @@ public struct NativeCommentThreadNode: Identifiable, Sendable {
 @Observable
 @MainActor
 public final class NativeCommentThreadViewModel {
-    public let rootPostId: String
+    // Keep every page on the route that issued its cursor. Loaded post state uses the canonical ID.
+    let rootIdOrSlug: String
+    public var rootPostId: String {
+        rootPost?.id ?? rootIdOrSlug
+    }
+
     public let currentUserId: String?
     public let isSignedIn: Bool
     public var sort: NativeCommentThreadSort = .new {
@@ -92,7 +97,7 @@ public final class NativeCommentThreadViewModel {
         isSignedIn: Bool? = nil
     ) {
         self.client = client
-        self.rootPostId = rootPostId
+        rootIdOrSlug = rootPostId
         self.currentUserId = currentUserId
         self.isSignedIn = isSignedIn ?? (currentUserId != nil)
         self.collapseDefaults = collapseDefaults
@@ -103,7 +108,7 @@ public final class NativeCommentThreadViewModel {
     }
 
     public var collapseStorageKey: String? {
-        isSignedIn ? nil : Self.collapseStorageKey(rootPostId: rootPostId)
+        isSignedIn ? nil : Self.collapseStorageKey(rootPostId: rootIdOrSlug)
     }
 
     public var isLoading: Bool {

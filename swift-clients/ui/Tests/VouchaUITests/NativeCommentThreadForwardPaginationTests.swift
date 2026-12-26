@@ -4,6 +4,27 @@ import XCTest
 
 @MainActor
 final class NativeCommentThreadForwardPaginationTests: NativeRouteSurfaceViewModelTestCase {
+    func testSlugLoadsRootMetadataByPostId() async throws {
+        let path = "/api/v1/posts/comment-root"
+        let data = ApiFixtureLoader.data("native.comments.post-detail.default")
+        var detail = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        detail["link_embed"] = ["source_url": "https://example.com/", "title": "Root link"]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: detail), 200)
+        CannedFeedURLProtocol.handlers["\(path)/descendants"] = try (
+            descendantsPage(ids: [], cursor: nil, hasMore: false), 200
+        )
+        let model = try NativeCommentThreadViewModel(
+            client: makeClient(), rootPostId: "comment-root", currentUserId: "user-1"
+        )
+
+        await model.loadThread()
+
+        let id = try XCTUnwrap(model.rootPost?.id)
+        XCTAssertEqual(model.voteChoicesByPostId[id], .like)
+        XCTAssertEqual(model.bookmarksByPostId[id]?["save"], true)
+        XCTAssertEqual(model.postEmbedsByPostId[id]?.title, "Root link")
+    }
+
     func testRootPermalinkDoesNotInsertRootAmongComments() async throws {
         let rootPath = "/api/v1/posts/\(CommentFixture.root)"
         CannedFeedURLProtocol.handlers[rootPath] = (

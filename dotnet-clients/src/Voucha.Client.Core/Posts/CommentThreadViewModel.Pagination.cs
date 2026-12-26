@@ -20,7 +20,7 @@ public sealed partial class CommentThreadViewModel
     try
     {
       var response = await postsService.FetchPostDescendantsPageAsync(
-          rootPostId,
+          rootIdOrSlug,
           request.Cursor,
           100,
           cancellationToken).ConfigureAwait(true);

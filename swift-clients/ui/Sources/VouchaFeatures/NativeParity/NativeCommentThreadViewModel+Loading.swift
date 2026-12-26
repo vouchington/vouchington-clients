@@ -16,9 +16,9 @@ public extension NativeCommentThreadViewModel {
         resetThreadMetadata()
         guard let request = descendantPagination.beginInitialPageIfNeeded() else { return }
         do {
-            async let detail: PostEnvelope = client.send(.post(idOrSlug: rootPostId))
+            async let detail: PostEnvelope = client.send(.post(idOrSlug: rootIdOrSlug))
             async let descendants: PostThreadEnvelope = client.send(
-                .postDescendants(postId: rootPostId, after: request.cursor)
+                .postDescendants(postId: rootIdOrSlug, after: request.cursor)
             )
             let detailResponse = try await detail
             guard descendantPagination.isCurrent(request) else { return }
@@ -59,9 +59,9 @@ public extension NativeCommentThreadViewModel {
         guard let request = descendantPagination.beginInitialPageIfNeeded() else { return }
         guard let ancestorRequest = ancestorPagination.beginInitialPageIfNeeded() else { return }
         do {
-            async let detail: PostEnvelope = client.send(.post(idOrSlug: rootPostId))
+            async let detail: PostEnvelope = client.send(.post(idOrSlug: rootIdOrSlug))
             async let descendants: PostThreadEnvelope = client.send(
-                .postDescendants(postId: rootPostId, after: request.cursor)
+                .postDescendants(postId: rootIdOrSlug, after: request.cursor)
             )
             async let ancestors: PostThreadEnvelope = client.send(
                 .postAncestors(postId: target, after: ancestorRequest.cursor, limit: 5)
