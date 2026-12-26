@@ -99,8 +99,7 @@ final class CommunityDetailViewModel {
     var statusMessage: UiMessage?
     var summary = CommunityWorkspaceSummary()
     var modlogReinstate = CommunityModlogReinstateState()
-    /// Bumped to read the post approval queue again.
-    var approvalQueueRevision = 0
+    var approvalQueue = CommunityApprovalQueueState()
     var rowPagination = CursorPaginationState<CommunityForwardRow>()
     var postEmbedsByPostId: [String: UrlEmbed] = [:]
     var rssFeedItemEmbedsById: [String: UrlEmbed] = [:]

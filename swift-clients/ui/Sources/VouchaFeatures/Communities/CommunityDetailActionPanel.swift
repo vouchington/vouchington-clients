@@ -55,7 +55,7 @@ struct CommunityDetailActionPanel: View {
                     onReviewed: { status in Task { await viewModel.pendingPostReviewed(status) } },
                     onNavigate: onNavigate
                 )
-                .id("\(viewModel.slug)|\(viewModel.currentUserId ?? "")|\(viewModel.approvalQueueRevision)")
+                .id(viewModel.approvalQueueID)
             }
 
             if viewModel.selectedTab != .modmail,
@@ -79,5 +79,6 @@ struct CommunityDetailActionPanel: View {
                 CommunityVacationControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
             }
         }
+        .scrollTargetLayout()
     }
 }

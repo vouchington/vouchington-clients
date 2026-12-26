@@ -122,7 +122,26 @@ extension CommunityViewModelTests {
         XCTAssertNoThrow(try view.inspect().find(text: "Approve it to publish it."))
         try view.inspect().find(button: "Open queue").tap()
         XCTAssertEqual(viewModel.selectedTab, .moderation)
-        XCTAssertEqual(viewModel.approvalQueueRevision, 1)
+        XCTAssertEqual(viewModel.approvalQueue.revision, 1)
+        XCTAssertEqual(viewModel.approvalQueue.scrollPosition, viewModel.approvalQueueID)
+    }
+
+    func testOpenQueueOnModerationTabTargetsEachReloadedQueue() throws {
+        let model = CommunityDetailViewModel(
+            client: nil, slug: "builders", initialTab: .moderation, isAdministrator: true
+        )
+        let surface = CommunityWorkspaceSurface(viewModel: model)
+        XCTAssertNil(model.approvalQueue.scrollPosition)
+        for _ in 0 ..< 2 {
+            let previous = model.approvalQueueID
+            model.statusMessage = UiMessage(.moderationModlogReturnedToQueue)
+            try surface.inspect().find(button: "Open queue").tap()
+            XCTAssertNil(model.statusMessage)
+            let queue = try surface.inspect().find(CommunityApprovalQueueView.self)
+            let target = try XCTUnwrap(queue.id() as? CommunityApprovalQueueID)
+            XCTAssertNotEqual(previous, target)
+            XCTAssertEqual(model.approvalQueue.scrollPosition, target)
+        }
     }
 
     func testReinstateThatAppliedNothingIsNotReportedAsSuccess() async throws {
@@ -171,7 +190,6 @@ extension CommunityViewModelTests {
         )
         XCTAssertNil(details(9_875)?.rule)
 
-        // The producer's key for this comment, sent as one path segment.
         CannedFeedURLProtocol.handlers[Self.feedbackPath] = (
             ApiFixtureLoader.data("native.communities.automod-feedback.create.not-applied"), 201
         )

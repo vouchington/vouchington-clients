@@ -161,6 +161,7 @@ struct CommunityWorkspaceSurface: View {
                 }
             }
         }
+        .scrollPosition(id: $viewModel.approvalQueue.scrollPosition, anchor: .top)
         .task { await viewModel.load() }
         .onDisappear { viewModel.dismissInviteCode() }
     }

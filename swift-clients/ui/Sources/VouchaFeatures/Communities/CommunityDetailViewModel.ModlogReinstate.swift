@@ -9,7 +9,20 @@ struct CommunityModlogReinstateState: Equatable {
     var result: UiMessage?
 }
 
+struct CommunityApprovalQueueState {
+    var revision = 0
+    var scrollPosition: CommunityApprovalQueueID?
+}
+
+enum CommunityApprovalQueueID: Hashable {
+    case queue(slug: String, viewer: String?, revision: Int)
+}
+
 extension CommunityDetailViewModel {
+    var approvalQueueID: CommunityApprovalQueueID {
+        .queue(slug: slug, viewer: currentUserId, revision: approvalQueue.revision)
+    }
+
     func modlogDetails(rowId: String) -> CommunityModlogDetails? {
         rowPagination.items.first { $0.id == rowId }?.modlog
     }
@@ -65,8 +78,9 @@ extension CommunityDetailViewModel {
     /// Shows the posts waiting for approval, read again because the returned post is new to them.
     func openReturnedPostQueue() {
         statusMessage = nil
-        approvalQueueRevision += 1
+        approvalQueue.revision += 1
         selectedTab = .moderation
+        approvalQueue.scrollPosition = approvalQueueID
     }
 
     /// Reads the loaded history again, far enough to keep every row already on screen.
