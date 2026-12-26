@@ -18,6 +18,7 @@ extension NativePostComposeViewModel {
     var hasDraftContent: Bool {
         hasCoreText ||
             hasImages ||
+            (postType == .review && !reviewExperiences.selected.isEmpty) ||
             !linkURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
             reviewTopicRatings.contains(where: \.hasContent) ||
             categoryDrafts.contains(where: { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) ||
@@ -59,10 +60,14 @@ extension NativePostComposeViewModel {
     }
 
     var contributionCanonicalIntent: String {
-        let endpoint = makeCreateEndpoint(
-            turnstileToken: nil,
-            idempotencyKey: "00000000-0000-4000-8000-000000000000"
-        )
+        canonicalIntent(for: unkeyedEndpoint(turnstileToken: nil))
+    }
+
+    func unkeyedEndpoint(turnstileToken: String?) -> Endpoint {
+        makeCreateEndpoint(turnstileToken: turnstileToken, idempotencyKey: "00000000-0000-4000-8000-000000000000")
+    }
+
+    func canonicalIntent(for endpoint: Endpoint) -> String {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         encoder.outputFormatting = [.sortedKeys]

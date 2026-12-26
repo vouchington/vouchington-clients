@@ -114,6 +114,39 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testSaveDraftKeepsEachReviewsExperienceLinksAfterTheFormResets() async throws {
+        CannedFeedURLProtocol.handlers[posts] = (ApiFixtureLoader.data("native.topics.experiences.list"), 200)
+        let model = try composer()
+        await model.reviewExperiences.loadMore()
+        let first = try XCTUnwrap(model.reviewExperiences.choices.first)
+        let last = try XCTUnwrap(model.reviewExperiences.choices.last)
+        XCTAssertNotEqual(first.id, last.id)
+        for choice in [first, last] {
+            model.title = "Same review title"
+            model.reviewExperiences.setSelected(choice, true)
+            model.saveDraft()
+            XCTAssertNil(model.reviewExperiences.submittedIds)
+        }
+        model.postType = .discussion
+        model.title = "Discussion"
+        model.reviewExperiences.setSelected(first, true)
+        model.saveDraft()
+
+        let surface = NativePostComposeSurface(client: nil).drafts(viewModel: model)
+        XCTAssertEqual(model.savedDrafts.map(\.linkedExperiences), [[], [last], [first]])
+        XCTAssertNoThrow(try surface.inspect().find(text: last.title))
+        XCTAssertNoThrow(try surface.inspect().find(text: first.title))
+    }
+
+    func testLinksAloneAreReviewDraftContent() throws {
+        let model = try composer()
+        model.title = ""
+        model.reviewExperiences.setSelected(.init(id: "e1", title: "Applied", linguaRsDetectedLanguage: nil), true)
+        XCTAssertTrue(model.canSaveDraft)
+        model.postType = .discussion
+        XCTAssertFalse(model.canSaveDraft)
+    }
+
     func testASignedOutComposerOffersNoPicker() throws {
         let view = try NativeReviewExperiencePicker(
             model: ReviewExperiencePickerModel(client: makeClient(), userId: nil)

@@ -159,6 +159,49 @@ final class NativePostComposeViewModelAppAttestationTests: XCTestCase {
         XCTFail("Expected loaded state")
     }
 
+    func testFallbackPublishesTheOriginalReviewAndKeepsLaterEdits() async throws {
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (Data(#"{"code":"BYPASS_DISABLED"}"#.utf8), 403, 0),
+            (makePostEnvelope(id: "post-1"), 201, 0)
+        ]
+        let client = try makeClient()
+        let service = AppAttestationService(client: client, provider: provider, keyStore: keyStore)
+        let model = NativePostComposeViewModel(
+            client: client, initialPostType: .review, appAttestationService: service, currentUserId: "user-1"
+        )
+        model.title = "Original"
+        model.reviewTopicRatings = [.init(topicId: "topic-1", rating: 4)]
+        model.reviewExperiences.setSelected(.init(id: "e1", title: "First", linguaRsDetectedLanguage: nil), true)
+        model.turnstileToken = "turnstile-token"
+
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let publishing = Task { await model.publish() }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
+        model.title = "Edited"
+        model.reviewExperiences.setSelected(.init(id: "e2", title: "Second", linguaRsDetectedLanguage: nil), true)
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await publishing.value
+
+        let attempts = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
+        XCTAssertEqual(attempts.count, 2)
+        let key = try XCTUnwrap(attempts.first?.idempotencyKey)
+        XCTAssertNotEqual(key, "00000000-0000-4000-8000-000000000000")
+        for (index, attempt) in attempts.enumerated() {
+            XCTAssertEqual(attempt.idempotencyKey, key)
+            let data = try XCTUnwrap(attempt.body?.data(using: .utf8))
+            let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertEqual(fields["review_experience_ids"] as? [String], ["e1"])
+            XCTAssertEqual(fields["title"] as? String, "Original")
+            XCTAssertEqual(fields["cf_turnstile_response"] as? String, index == 0 ? nil : "turnstile-token")
+        }
+        XCTAssertEqual(model.publishedPostId, "post-1")
+        XCTAssertEqual(model.title, "Edited")
+        XCTAssertEqual(model.reviewExperiences.submittedIds, ["e1", "e2"])
+        XCTAssertNil(model.turnstileToken)
+    }
+
     func testVerificationFailureDuringTurnstileFallbackPreservesOneDraftWithoutReplay() async throws {
         CannedFeedURLProtocol.queuedHandlers["/api/v1/posts"] = [
             (Data(#"{"code":"BYPASS_DISABLED"}"#.utf8), 403, 0),
@@ -175,8 +218,8 @@ final class NativePostComposeViewModelAppAttestationTests: XCTestCase {
 
         let attempts = CannedFeedURLProtocol.capturedURLs.filter { $0.path == "/api/v1/posts" }
         XCTAssertEqual(attempts.count, 2)
-        XCTAssertEqual(viewModel.drafts.count, 1)
-        XCTAssertEqual(viewModel.drafts.first?.title, "Preserved title")
+        XCTAssertEqual(viewModel.savedDrafts.count, 1)
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.title, "Preserved title")
         XCTAssertEqual(viewModel.title, "Preserved title")
         XCTAssertEqual(viewModel.bodyText, "Preserved body")
         XCTAssertNil(viewModel.turnstileToken)
@@ -186,7 +229,7 @@ final class NativePostComposeViewModelAppAttestationTests: XCTestCase {
 
         XCTAssertFalse(viewModel.emailVerificationGate.isRecoveryPresented)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == "/api/v1/posts" }.count, 2)
-        XCTAssertEqual(viewModel.drafts.count, 1)
+        XCTAssertEqual(viewModel.savedDrafts.count, 1)
     }
 
     func testPublishRequiresTurnstileWhenServerRejectsBypassAndNoTokenAvailable() async throws {

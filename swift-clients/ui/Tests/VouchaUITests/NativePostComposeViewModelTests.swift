@@ -26,7 +26,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.publishedPostId, "post-1")
         XCTAssertEqual(viewModel.title, "")
         XCTAssertEqual(viewModel.bodyText, "")
-        XCTAssertTrue(viewModel.drafts.isEmpty)
+        XCTAssertTrue(viewModel.savedDrafts.isEmpty)
         assertState(viewModel.state, .loaded)
     }
 
@@ -38,8 +38,8 @@ final class NativePostComposeViewModelTests: XCTestCase {
         await viewModel.publish()
 
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
-        XCTAssertEqual(viewModel.drafts.first?.title, "Native title")
-        XCTAssertEqual(viewModel.drafts.first?.detail, "Native body")
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.title, "Native title")
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.detail, "Native body")
         assertState(viewModel.state, .required(.turnstile))
     }
 
@@ -168,7 +168,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         await viewModel.publish()
 
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
-        XCTAssertEqual(viewModel.drafts.first?.title, "Offline title")
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.title, "Offline title")
         assertState(viewModel.state, .loaded)
     }
 
@@ -184,7 +184,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.canSubmit)
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
         XCTAssertNil(viewModel.publishedPostId)
-        XCTAssertTrue(viewModel.drafts.isEmpty)
+        XCTAssertTrue(viewModel.savedDrafts.isEmpty)
         assertState(viewModel.state, .idle)
     }
 
@@ -197,7 +197,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         await viewModel.publish()
 
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
-        XCTAssertTrue(viewModel.drafts.isEmpty)
+        XCTAssertTrue(viewModel.savedDrafts.isEmpty)
         assertState(viewModel.state, .idle)
     }
 
@@ -211,7 +211,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         await viewModel.publish()
 
         XCTAssertNil(viewModel.turnstileToken)
-        XCTAssertEqual(viewModel.drafts.first?.title, "Native title")
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.title, "Native title")
         assertState(viewModel.state, .error(.api(statusCode: 500, preconditionCode: nil)))
     }
 
@@ -327,7 +327,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.linkURL = "https://example.com/link"
         viewModel.saveDraft()
         XCTAssertEqual(
-            viewModel.drafts.first,
+            viewModel.savedDrafts.first?.row,
             verbatimRow(icon: "link", title: "Saved link", detail: "https://example.com/link")
         )
 
@@ -335,7 +335,10 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.title = "Saved review"
         viewModel.reviewTopicRatings = [.init(topicId: "topic-1", rating: 5)]
         viewModel.saveDraft()
-        XCTAssertEqual(viewModel.drafts.first, verbatimRow(icon: "star", title: "Saved review", detail: "1 rating"))
+        XCTAssertEqual(
+            viewModel.savedDrafts.first?.row,
+            verbatimRow(icon: "star", title: "Saved review", detail: "1 rating")
+        )
 
         viewModel.postType = .experience
         viewModel.title = "Saved data"
@@ -343,7 +346,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.experienceStructuredDataJSON = Self.experienceJSON
         viewModel.saveDraft()
         XCTAssertEqual(
-            viewModel.drafts.first,
+            viewModel.savedDrafts.first?.row,
             verbatimRow(icon: "chart.bar", title: "Saved data", detail: "Credit card")
         )
     }
@@ -358,7 +361,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
 
         viewModel.saveDraft()
 
-        XCTAssertTrue(viewModel.drafts.isEmpty)
+        XCTAssertTrue(viewModel.savedDrafts.isEmpty)
         XCTAssertEqual(viewModel.imageUploadErrorMessage, .app(UiMessage(.nativeSwiftPostComposeImageWaitForDraft)))
     }
 
@@ -371,7 +374,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
 
         await viewModel.publish()
 
-        XCTAssertEqual(viewModel.drafts.first?.title, "Native title")
+        XCTAssertEqual(viewModel.savedDrafts.first?.row.title, "Native title")
         if case .error = viewModel.state {
             return
         }
