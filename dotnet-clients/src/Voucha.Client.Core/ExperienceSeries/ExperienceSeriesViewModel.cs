@@ -61,10 +61,6 @@ public sealed class ExperienceSeriesViewModel : ObservableObject, IDisposable, I
   public IReadOnlyList<ExperienceSeriesLinkRow> Next =>
       ExperienceSeriesLinkRow.From(post.ExperienceSeriesNeighbors?.Next, localization);
 
-  public bool HasPrevious => Previous.Count > 0;
-
-  public bool HasNext => Next.Count > 0;
-
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
     if (!CanFollow || isReady) return;

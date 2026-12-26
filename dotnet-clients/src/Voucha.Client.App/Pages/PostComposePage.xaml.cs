@@ -33,12 +33,14 @@ public partial class PostComposePage : ContentPage
   protected override void OnAppearing()
   {
     base.OnAppearing();
+    viewModel.AttachFollowUpSession();
     _ = viewModel.LoadImageLimitAsync();
   }
 
   protected override void OnDisappearing()
   {
     imageSelectionBatchCancellationSource?.Cancel();
+    viewModel.DetachFollowUpSession();
     viewModel.EndLocalImagePreviewSession();
     base.OnDisappearing();
   }

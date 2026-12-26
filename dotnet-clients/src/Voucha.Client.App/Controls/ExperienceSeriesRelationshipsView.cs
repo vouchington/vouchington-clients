@@ -46,6 +46,13 @@ public sealed class ExperienceSeriesRelationshipsView : VerticalStackLayout
     number.SetBinding(Label.TextProperty, nameof(ExperienceSeriesRelationshipRow.NumberLabel));
     var title = new Label { FontAttributes = FontAttributes.Bold };
     title.SetBinding(Label.TextProperty, nameof(ExperienceSeriesRelationshipRow.Title));
+    title.BindingContextChanged += (_, _) =>
+        title.FlowDirection = (title.BindingContext as ExperienceSeriesRelationshipRow)?.IsRightToLeft switch
+        {
+          true => FlowDirection.RightToLeft,
+          false => FlowDirection.LeftToRight,
+          null => FlowDirection.MatchParent,
+        };
     SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level3);
     var name = new HorizontalStackLayout { Spacing = 6 };
     name.Children.Add(number);

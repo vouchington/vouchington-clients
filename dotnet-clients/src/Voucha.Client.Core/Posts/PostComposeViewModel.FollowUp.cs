@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 
@@ -7,7 +9,9 @@ namespace Voucha.Client.Core.Posts;
 public sealed partial class PostComposeViewModel
 {
   private string? followUpAnchorId;
-  private string? followUpAccountId;
+  private readonly SessionChangedSubscription followUpSession = new();
+  private SynchronizationContext? followUpContext;
+  private (string? AccountId, long Epoch)? followUpAccount;
   private ExperienceFollowUp? followUp;
   private bool followUpPublished;
   private bool followUpFailed;
@@ -30,7 +34,7 @@ public sealed partial class PostComposeViewModel
   /// <summary>A follow-up is its own author's global post, so anonymity and community stay fixed.</summary>
   public bool CanChooseAudience => !IsFollowUp;
 
-  private bool IsFollowUpReady => followUp is not null && followUpAccountId == sessionStore?.Current.Identity?.Id;
+  private bool IsFollowUpReady => followUp is not null && followUpAccount == sessionStore?.Current.MemberBinding;
 
   public async Task BeginFollowUpAsync(string anchorId, CancellationToken cancellationToken = default)
   {
@@ -38,7 +42,7 @@ public sealed partial class PostComposeViewModel
     followUp = null;
     followUpPublished = false;
     followUpFailed = false;
-    followUpAccountId = sessionStore?.Current.Identity?.Id;
+    followUpAccount = sessionStore?.Current.MemberBinding;
     var generation = ++followUpGeneration;
     ResetDraft();
     NotifyFollowUp();
@@ -53,7 +57,7 @@ public sealed partial class PostComposeViewModel
     {
       // Reported below, like a post that offers no follow-up.
     }
-    if (generation != followUpGeneration) return;
+    if (!AcceptsFollowUpResult(generation)) return;
     followUp = loaded;
     followUpFailed = loaded is null;
     ApplyFollowUp();
@@ -62,6 +66,60 @@ public sealed partial class PostComposeViewModel
 
   public Task RetryFollowUpAsync(CancellationToken cancellationToken = default) =>
       followUpAnchorId is { } anchorId ? BeginFollowUpAsync(anchorId, cancellationToken) : Task.CompletedTask;
+
+  public void AttachFollowUpSession()
+  {
+    if (!IsFollowUp || sessionStore is null) return;
+    followUpContext = SynchronizationContext.Current;
+    followUpSession.TryAttach(sessionStore, FollowUpSessionChanged);
+    RefreshFollowUpAccount();
+  }
+
+  public void DetachFollowUpSession()
+  {
+    if (sessionStore is not null) followUpSession.TryDetach(sessionStore, FollowUpSessionChanged);
+    followUpContext = null;
+  }
+
+  private void FollowUpSessionChanged(object? sender, SessionChangedEventArgs args)
+  {
+    void Refresh()
+    {
+      if (followUpSession.IsAttached) RefreshFollowUpAccount();
+    }
+
+    if (followUpContext is { } context && context != SynchronizationContext.Current)
+      context.Post(_ => Refresh(), null);
+    else
+      Refresh();
+  }
+
+  private bool AcceptsFollowUpResult(int generation)
+  {
+    if (generation != followUpGeneration) return false;
+    RefreshFollowUpAccount();
+    return generation == followUpGeneration;
+  }
+
+  private void RefreshFollowUpAccount()
+  {
+    var current = sessionStore?.Current.MemberBinding;
+    if (!IsFollowUp || followUpAccount == current) return;
+    followUpGeneration++;
+    followUpAccount = current;
+    followUp = null;
+    followUpFailed = true;
+    followUpPublished = false;
+    contributionIdentity = new();
+    EmailVerificationGate = new();
+    LastResponse = null;
+    OnPropertyChanged(nameof(LastResponse));
+    OnPropertyChanged(nameof(HasPublished));
+    ErrorMessage = null;
+    State = LoadState.Idle;
+    ResetDraft();
+    NotifyFollowUp();
+  }
 
   private void ApplyFollowUp()
   {

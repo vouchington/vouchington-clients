@@ -83,6 +83,28 @@ final class ExperienceSeriesViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try button.inspect().vStack().text(1))
     }
 
+    func testFirstPageFailureIdentifiesSeriesAndClearsAfterRetry() async throws {
+        let path = "/api/v1/my/experience-series"
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"message":"offline"}"#.utf8), 503)
+        let section = try ExperienceSeriesRelationshipsSection(client: makeClient())
+        try await section.inspect().vStack().callTask()
+        XCTAssertNoThrow(try section.inspect().find(text: text(.sharedExperienceSeriesManagement)))
+        XCTAssertNoThrow(try section.inspect().find(text: text(.nativeCommonSomethingWentWrong)))
+        XCTAssertNoThrow(try section.inspect().find(text: text(.nativeCommonRetry)))
+
+        CannedFeedURLProtocol.handlers[path] = (
+            Data(#"{"results":[],"page_info":{"has_next_page":false,"end_cursor":null}}"#.utf8), 200
+        )
+        try section.inspect().find(ViewType.Button.self).tap()
+        await waitUntil { CannedFeedURLProtocol.capturedPathCount(path) == 2 &&
+            (try? section.inspect().find(ViewType.Button.self)) == nil
+        }
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 2)
+        XCTAssertThrowsError(try section.inspect().find(text: text(.sharedExperienceSeriesManagement)))
+        XCTAssertThrowsError(try section.inspect().find(text: text(.nativeCommonSomethingWentWrong)))
+        XCTAssertThrowsError(try section.inspect().find(ViewType.Button.self))
+    }
+
     func testRelationshipsListOffersUnfollowAndUnsubscribeSeparately() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/my/experience-series"] = (
             Data("""

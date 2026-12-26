@@ -19,7 +19,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
   private readonly AppConfig appConfig;
   private readonly IUiLocalization localization;
   private readonly IDisposable? localeSubscription;
-  private readonly ContributionRequestIdentity contributionIdentity = new();
+  private ContributionRequestIdentity contributionIdentity = new();
   private string postType = PostComposeTypes.Discussion;
   private string title = "";
   private string slug = "";
@@ -46,7 +46,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
   private LoadState state = LoadState.Idle;
   private string? errorMessage;
 
-  public EmailVerificationGatedMutation EmailVerificationGate { get; } = new();
+  public EmailVerificationGatedMutation EmailVerificationGate { get; private set; } = new();
 
   public PostComposeViewModel(
       IPostsService postsService,
@@ -74,7 +74,12 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
 
   public ReviewExperiencePickerViewModel ReviewExperiences { get; }
 
-  public void Dispose() => localeSubscription?.Dispose();
+  public void Dispose()
+  {
+    DetachFollowUpSession();
+    followUpGeneration++;
+    localeSubscription?.Dispose();
+  }
 
   public void OnUiLocaleChanged()
   {
