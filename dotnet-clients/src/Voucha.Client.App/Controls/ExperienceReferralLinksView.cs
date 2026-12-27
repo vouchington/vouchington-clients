@@ -50,6 +50,7 @@ public sealed class ExperienceReferralLinksView : VerticalStackLayout
     }
     foreach (var row in model.Items)
     {
+      if (!string.Equals(row.ReferralProgramId, program, StringComparison.Ordinal)) continue;
       if (row.Url is not { IsAbsoluteUri: true, Scheme: "https" or "http", UserInfo.Length: 0 } url) continue;
       if (Children.Count == 0)
       {

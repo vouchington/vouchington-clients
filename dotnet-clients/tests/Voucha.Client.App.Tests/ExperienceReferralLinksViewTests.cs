@@ -39,10 +39,11 @@ public sealed class ExperienceReferralLinksViewTests
   }
 
   [Theory]
+  [InlineData("https://example.com/apply/test-card", "unrelated-program")]
   [InlineData("file:///etc/hosts")]
   [InlineData("javascript:alert(1)")]
   [InlineData("https://ignored@example.com")]
-  public async Task NonWebAndCredentialBearingLinksRemainHidden(string target)
+  public async Task UnrelatedProgramsAndInvalidUrlsRemainHidden(string target, string program = "referral-program-1")
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
     var json = ApiFixtureLoader.LoadResponse("web.referral-links.prioritized.default")
@@ -50,7 +51,7 @@ public sealed class ExperienceReferralLinksViewTests
     using var handler = new Handler(json);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new ReferralLinksViewModel(new ApiReferralLinksService(new(http)));
-    var view = new ExperienceReferralLinksView(model, new Browser(), "referral-program-1");
+    var view = new ExperienceReferralLinksView(model, new Browser(), program);
     await view.LoadAsync(TestContext.Current.CancellationToken);
     Assert.False(view.IsVisible);
     Assert.Empty(view.Children);
