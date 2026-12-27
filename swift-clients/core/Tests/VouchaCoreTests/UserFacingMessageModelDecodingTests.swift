@@ -5,6 +5,18 @@ import XCTest
 final class UserFacingMessageModelDecodingTests: XCTestCase {
     private let decoder = makeVouchaDecoder()
 
+    func testAddingAParticipantRequiresTheActiveRoster() throws {
+        var value = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.messages.participant-add.default")
+        ) as? [String: Any])
+        value.removeValue(forKey: "participants")
+        let data = try JSONSerialization.data(withJSONObject: value)
+        XCTAssertThrowsError(try decoder.decode(ConversationParticipantResponse.self, from: data)) { error in
+            guard case let DecodingError.keyNotFound(key, _) = error else { return XCTFail("Expected missing roster") }
+            XCTAssertEqual(key.stringValue, "participants")
+        }
+    }
+
     func testDecodesMessageFixtures() throws {
         let conversation = try decoder.decode(
             DirectConversationResponse.self,
@@ -50,6 +62,9 @@ final class UserFacingMessageModelDecodingTests: XCTestCase {
             from: ApiFixtureLoader.data("native.messages.participant-add.default")
         )
         XCTAssertEqual(add.participant.username, "bob")
+        XCTAssertEqual(add.participants.map(\.username), ["fixtureuser", "alice", "bob"])
+        XCTAssertEqual(add.participants.last?.id, add.participant.id)
+        XCTAssertEqual(add.participants.last?.profileImagePlacement?.placementRevision, 4)
 
         let policy = try decoder.decode(
             ConversationParticipantPolicyResponse.self,

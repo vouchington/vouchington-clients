@@ -48,18 +48,9 @@ final class DirectMessagesViewModelInboxFallbackTests: NativeRouteSurfaceViewMod
     }
 
     func testParticipantRefreshReordersConversationByUpdatedAt() async throws {
-        CannedFeedURLProtocol.queuedHandlers["/api/v1/my/messages/conversation-1/participants"] = [
-            (
-                addParticipantResponseData(),
-                200,
-                0
-            ),
-            (
-                DirectMessagesTestJSON.ownerParticipantsPage(conversationId: "conversation-1", ownerUserId: "user-1"),
-                200,
-                0
-            )
-        ]
+        CannedFeedURLProtocol.handlers["/api/v1/my/messages/conversation-1/participants"] = (
+            DirectMessagesTestJSON.participantAdded, 200
+        )
         CannedFeedURLProtocol.handlers["/api/v1/my/messages/conversation-1"] = (
             conversationEnvelope(
                 id: "conversation-1",
@@ -180,22 +171,4 @@ final class DirectMessagesViewModelInboxFallbackTests: NativeRouteSurfaceViewMod
         )
     }
 
-    private func addParticipantResponseData() -> Data {
-        Data(
-            """
-            {
-              "participant": {
-                "id": "participant-user-2",
-                "conversation_id": "conversation-1",
-                "user_id": "user-2",
-                "role": "member",
-                "created_at": "2026-01-01T00:00:00Z",
-                "removed_at": null,
-                "username": "bob",
-                "profile_image_id": null
-              }
-            }
-            """.utf8
-        )
-    }
 }

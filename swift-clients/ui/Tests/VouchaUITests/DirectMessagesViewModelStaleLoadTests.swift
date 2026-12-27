@@ -159,7 +159,7 @@ final class DirectMessagesViewModelStaleLoadTests: NativeRouteSurfaceViewModelTe
             200
         )
         CannedFeedURLProtocol.queuedHandlers["/api/v1/my/messages/conversation-1/participants"] = [
-            (participantAddResponseData(), 200, 0.2)
+            (DirectMessagesTestJSON.participantAdded, 200, 0.2)
         ]
         let viewModel = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
         viewModel.selectedConversationId = "conversation-1"
@@ -324,25 +324,6 @@ final class DirectMessagesViewModelStaleLoadTests: NativeRouteSurfaceViewModelTe
             """
             {
               "message": \(messageJSON(conversationId: conversationId, id: id, bodyText: bodyText))
-            }
-            """.utf8
-        )
-    }
-
-    private func participantAddResponseData() -> Data {
-        Data(
-            """
-            {
-              "participant": {
-                "id": "participant-user-2",
-                "conversation_id": "conversation-1",
-                "user_id": "user-2",
-                "role": "member",
-                "created_at": "2026-01-01T00:00:00Z",
-                "removed_at": null,
-                "username": "bob",
-                "profile_image_id": null
-              }
             }
             """.utf8
         )

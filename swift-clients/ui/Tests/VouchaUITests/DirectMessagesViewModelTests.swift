@@ -213,9 +213,9 @@ final class DirectMessagesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         assertLoadState(viewModel.threadState, .error(.api(statusCode: 500, preconditionCode: nil)))
     }
 
-    func testParticipantMutationsAppendRemoveAndUpdatePolicy() async throws {
+    func testParticipantMutationsReplaceRosterRemoveAndUpdatePolicy() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/my/messages/conversation-1/participants"] = (
-            addParticipantResponseData(),
+            DirectMessagesTestJSON.participantAdded,
             200
         )
         CannedFeedURLProtocol.handlers["/api/v1/my/messages/conversation-1/participants/user-2"] = (

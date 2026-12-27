@@ -4,15 +4,21 @@ import VouchaModels
 extension DirectMessagesViewModel {
     func addParticipant(userId: String) async {
         guard let conversationId = selectedConversationId, !userId.isEmpty else { return }
+        let generation = threadLoadGeneration
         do {
             let response: ConversationParticipantResponse = try await client.send(
                 .addMyMessageConversationParticipant(conversationId: conversationId, userId: userId)
             )
-            guard selectedConversationId == conversationId else { return }
-            participants.append(response.participant)
-            await reloadConversationInInbox(conversationId: conversationId)
+            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            participantRevision += 1
+            participants = response.participants
+            let names = otherUsernames(in: response.participants)
+            if let index = conversations.firstIndex(where: { $0.id == conversationId }) {
+                conversations[index].participantUsernames = names
+            }
+            await reloadConversationInInbox(conversationId: conversationId, rosterNames: names)
         } catch {
-            guard selectedConversationId == conversationId else { return }
+            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
             threadState = .error(vouchaError(from: error))
         }
     }
@@ -29,6 +35,7 @@ extension DirectMessagesViewModel {
                 removeConversationFromInbox(conversationId: conversationId)
                 return
             }
+            participantRevision += 1
             participants.removeAll { $0.userId == userId }
             await reloadConversationInInbox(conversationId: conversationId)
         } catch {
@@ -56,24 +63,32 @@ extension DirectMessagesViewModel {
 }
 
 private extension DirectMessagesViewModel {
-    func reloadConversationInInbox(conversationId: String) async {
+    func otherUsernames(in roster: [ConversationParticipant]) -> [String] {
+        roster.filter { $0.userId != currentUserId }.compactMap(\.username).filter { !$0.isEmpty }
+    }
+
+    func reloadConversationInInbox(conversationId: String, rosterNames: [String]? = nil) async {
+        let generation = threadLoadGeneration
+        let revision = participantRevision
         do {
             let response: DirectConversationResponse = try await client.send(.myMessageConversation(
                 conversationId: conversationId
             ))
-            let participantPage: Page<ConversationParticipant> = try await client
-                .send(.myMessageConversationParticipants(
-                    conversationId: conversationId
-                ))
-            guard selectedConversationId == conversationId else { return }
+            let names: [String]?
+            if let rosterNames {
+                // The add response contains every active member. A paginated GET could truncate it.
+                names = rosterNames
+            } else {
+                let page: Page<ConversationParticipant> = try await client.send(
+                    .myMessageConversationParticipants(conversationId: conversationId)
+                )
+                let remaining = otherUsernames(in: page.results)
+                names = remaining.isEmpty ? response.conversation.participantUsernames : remaining
+            }
+            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
+                  participantRevision == revision else { return }
             participantAddPolicy = response.conversation.participantAddPolicy ?? .ownerOnly
-            let participantUsernames = participantPage.results
-                .filter { $0.userId != currentUserId }
-                .compactMap(\.username)
-                .filter { !$0.isEmpty }
-            let conversation = response.conversation.withParticipantUsernames(
-                participantUsernames.isEmpty ? response.conversation.participantUsernames : participantUsernames
-            )
+            let conversation = response.conversation.withParticipantUsernames(names)
             if let index = conversations.firstIndex(where: { $0.id == conversationId }) {
                 conversations[index] = conversation
             } else {
@@ -81,7 +96,8 @@ private extension DirectMessagesViewModel {
             }
             conversations.sort { $0.updatedAt > $1.updatedAt }
         } catch {
-            guard selectedConversationId == conversationId else { return }
+            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
+                  participantRevision == revision else { return }
             threadState = .error(vouchaError(from: error))
         }
     }

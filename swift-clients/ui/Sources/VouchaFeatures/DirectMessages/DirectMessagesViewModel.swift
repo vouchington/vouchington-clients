@@ -46,6 +46,7 @@ public final class DirectMessagesViewModel {
     var messageCursor: String?
     private var pendingInboxReload = false
     var threadLoadGeneration = 0
+    var participantRevision = 0
     var loadingMoreMessageRequestKeys = Set<String>()
     var isCreatingConversation = false
     var nextUserSearchRequestID = 0

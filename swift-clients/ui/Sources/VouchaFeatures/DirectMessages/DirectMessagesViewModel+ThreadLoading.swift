@@ -88,14 +88,17 @@ extension DirectMessagesViewModel {
     }
 
     func loadParticipants(conversationId: String, generation: Int) async {
+        let revision = participantRevision
         do {
             let page: Page<ConversationParticipant> = try await client.send(.myMessageConversationParticipants(
                 conversationId: conversationId
             ))
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
+                  participantRevision == revision else { return }
             participants = page.results
         } catch {
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
+                  participantRevision == revision else { return }
             threadState = .error(vouchaError(from: error))
         }
     }
