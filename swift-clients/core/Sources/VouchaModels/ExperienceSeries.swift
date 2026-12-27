@@ -62,6 +62,7 @@ public struct ExperienceFollowUp: Sendable, Equatable {
 public extension Post {
     /// Keeps what a rebuilt or edited copy does not carry, such as the series controls the edit response omits.
     mutating func inheritExperience(from post: Post) {
+        experienceReferralTopics = experienceReferralTopics ?? post.experienceReferralTopics
         experienceTemplateKey = experienceTemplateKey ?? post.experienceTemplateKey
         structuredData = structuredData ?? post.structuredData
         experienceSeriesPreview = experienceSeriesPreview ?? post.experienceSeriesPreview
