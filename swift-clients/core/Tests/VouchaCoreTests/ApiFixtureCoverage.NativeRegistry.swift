@@ -314,7 +314,7 @@ let nativeListMessageCoverage: [RegisteredFixture] = [
         try assertFixtureCoversDTO(
             $0,
             as: ConversationParticipantResponse.self,
-            ignoring: ["participant.profile_image_id", "participant.removed_at"]
+            ignoring: ["participant.removed_at", "participants.removed_at"]
         )
     },
     RegisteredFixture(id: "native.messages.policy.default") {

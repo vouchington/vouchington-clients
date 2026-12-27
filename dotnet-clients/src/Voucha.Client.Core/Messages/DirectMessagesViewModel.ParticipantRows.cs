@@ -5,6 +5,64 @@ namespace Voucha.Client.Core.Messages;
 
 public sealed partial class DirectMessagesViewModel
 {
+  // A message refresh may finish after a participant write without changing the selected thread.
+  private long rosterRevision;
+  private readonly HashSet<string> rosterChangesDuringInboxLoad = new(StringComparer.Ordinal);
+
+  private void RecordRosterChange(string conversationId)
+  {
+    rosterRevision++;
+    if (conversationLoading) rosterChangesDuringInboxLoad.Add(conversationId);
+  }
+
+  // The server admits at most 50 participant records, even when a page contains just one.
+  private const int MaxParticipants = 50;
+
+  private async Task<IReadOnlyList<DirectMessageParticipant>?> ReadCompleteRosterAsync(
+      string conversationId, CancellationToken cancellationToken)
+  {
+    var generation = selectionGeneration;
+    var revision = rosterRevision;
+    var participants = new List<DirectMessageParticipant>();
+    var ids = new HashSet<string>(StringComparer.Ordinal);
+    var cursors = new HashSet<string>(StringComparer.Ordinal);
+    string? after = null;
+    for (var index = 0; index < MaxParticipants; index++)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      var page = await messagesService.FetchDirectConversationParticipantsAsync(conversationId, after, cancellationToken)
+          .ConfigureAwait(true);
+      if (!isCurrentMember() || generation != selectionGeneration || revision != rosterRevision) return null;
+      foreach (var participant in page.Results)
+      {
+        if (ids.Add(participant.Id)) participants.Add(participant);
+      }
+      if (participants.Count > MaxParticipants) break;
+      if (!page.PageInfo.HasMorePages) return participants;
+
+      after = page.PageInfo.EndCursor;
+      if (string.IsNullOrEmpty(after) || !cursors.Add(after)) break;
+    }
+    // An incomplete read must never replace a known roster.
+    throw new InvalidOperationException(localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed));
+  }
+
+  private void ApplyLoadedRoster(
+      long revision, DirectConversation conversation, IReadOnlyList<DirectMessageParticipant>? roster)
+  {
+    if (revision != rosterRevision || roster is null) return;
+    ParticipantAddPolicy = conversation.ParticipantAddPolicy ?? "owner_only";
+    Participants = ParticipantRows(roster);
+  }
+
+  private DirectMessageParticipantRow[] ParticipantRows(IReadOnlyList<DirectMessageParticipant> roster)
+  {
+    var isOwner = roster.Any(participant =>
+        string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
+        string.Equals(participant.Role, "owner", StringComparison.Ordinal));
+    return roster.Select(participant => ToRow(participant, isOwner)).ToArray();
+  }
+
   private DirectMessageParticipantRow ToRow(
       DirectMessageParticipant participant,
       bool isOwner)
@@ -37,6 +95,9 @@ public sealed partial class DirectMessagesViewModel
                 ? UiMessageKey.NativeDotnetCsharpCommunitiesLeave
                 : UiMessageKey.NativeDotnetCsharpCommunitiesRemove),
         localization,
-        participant.ProfileImagePlacement);
+        participant.ProfileImagePlacement)
+    {
+      Username = participant.Username,
+    };
   }
 }

@@ -21,6 +21,19 @@ enum DirectMessagesTestJSON {
         ISO8601DateFormatter().date(from: value)!
     }
 
+    static var participantAdded: Data {
+        let member = """
+        {"id":"participant-user-2","conversation_id":"conversation-1","user_id":"user-2","role":"member",
+         "created_at":"2026-01-01T00:00:00Z","removed_at":null,"username":"bob","profile_image_id":null}
+        """
+        return Data("""
+        {"participant":\(member),"participants":[
+          {"id":"participant-owner","conversation_id":"conversation-1","user_id":"user-1","role":"owner",
+           "created_at":"2026-01-01T00:00:00Z","removed_at":null,"username":"alice","profile_image_id":null},
+          \(member)]}
+        """.utf8)
+    }
+
     static func ownerParticipantsPage(conversationId: String, ownerUserId: String) -> Data {
         Data(
             """
@@ -99,22 +112,4 @@ extension DirectMessagesViewModelTests {
         )
     }
 
-    func addParticipantResponseData() -> Data {
-        Data(
-            """
-            {
-              "participant": {
-                "id": "participant-user-2",
-                "conversation_id": "conversation-1",
-                "user_id": "user-2",
-                "role": "member",
-                "created_at": "2026-01-01T00:00:00Z",
-                "removed_at": null,
-                "username": "bob",
-                "profile_image_id": null
-              }
-            }
-            """.utf8
-        )
-    }
 }

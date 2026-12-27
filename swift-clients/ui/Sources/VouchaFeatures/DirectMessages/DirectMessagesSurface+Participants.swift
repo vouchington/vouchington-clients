@@ -34,7 +34,14 @@ extension DirectMessagesSurface {
                     }
                     Spacer()
                     participantRemovalButton(userId: participant.userId)
+                        .disabled(viewModel.isChangingParticipants)
                 }
+            }
+            if viewModel.participantLoadFailed {
+                Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
+                    Task { await viewModel.retryParticipants() }
+                }
+                .disabled(viewModel.isChangingParticipants)
             }
             if viewModel.canAddParticipants {
                 participantSearchControls
@@ -81,6 +88,7 @@ extension DirectMessagesSurface {
                 Button(UiMessages.string(directMessageAddTitle(user), locale: nativeUiLocale)) {
                     Task { await viewModel.addParticipant(userId: user.id) }
                 }
+                .disabled(viewModel.isChangingParticipants)
             }
         }
     }

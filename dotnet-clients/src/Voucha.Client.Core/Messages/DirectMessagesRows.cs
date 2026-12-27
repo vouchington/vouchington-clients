@@ -30,6 +30,8 @@ public sealed record DirectMessageParticipantRow(
     IUiLocalization Localization,
     TopicImagePlacement? ProfileImagePlacement = null)
 {
+  internal string? Username { get; init; }
+
   public bool HasProfileImage => ProfileImagePlacement is { } placement &&
       !string.IsNullOrWhiteSpace(placement.PlacementId) &&
       !string.IsNullOrWhiteSpace(placement.ImageId);

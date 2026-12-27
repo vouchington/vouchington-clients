@@ -26,6 +26,7 @@ public interface IDirectMessagesService
 
   Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(
       string conversationId,
+      string? after,
       CancellationToken cancellationToken = default);
 
   Task<DirectMessageParticipantResponse> AddDirectConversationParticipantAsync(

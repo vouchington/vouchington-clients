@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Voucha.Client.Core.Api;
@@ -55,7 +56,15 @@ public sealed record DirectMessageParticipantsResponse(
     [property: JsonPropertyName("page_info")] PageInfo PageInfo);
 
 public sealed record DirectMessageParticipantResponse(
-    [property: JsonPropertyName("participant")] DirectMessageParticipant Participant);
+    DirectMessageParticipant Participant,
+    IReadOnlyList<DirectMessageParticipant> Participants)
+{
+  [JsonPropertyName("participant")]
+  public DirectMessageParticipant Participant { get; } = Participant ?? throw new JsonException();
+
+  [JsonPropertyName("participants")]
+  public IReadOnlyList<DirectMessageParticipant> Participants { get; } = Participants ?? throw new JsonException();
+}
 
 public sealed record DirectConversationPolicyResponse(
     [property: JsonPropertyName("participant_add_policy")] string ParticipantAddPolicy);

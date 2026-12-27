@@ -13,11 +13,13 @@ public extension DirectMessagesViewModel {
         state = .loading
         var createdConversationId: String?
         do {
-            let response: DirectConversationResponse = try await client
-                .send(.createMyMessageConversation(userIds: userIds))
+            let response: DirectConversationResponse = try await sendForAccount(
+                .createMyMessageConversation(userIds: userIds)
+            )
+            guard isCurrentAccount else { return .ignored }
             selectedConversationId = response.conversation.id
             createdConversationId = response.conversation.id
-            let message: DirectMessageResponse = try await client.send(.sendMyMessageConversationMessage(
+            let message: DirectMessageResponse = try await sendForAccount(.sendMyMessageConversationMessage(
                 conversationId: response.conversation.id,
                 text: trimmed
             ))
@@ -27,7 +29,7 @@ public extension DirectMessagesViewModel {
             if shouldUpsertConversationFallback(conversationId: response.conversation.id) {
                 await upsertConversationFallbackInInbox(response.conversation)
             }
-            guard selectedConversationId == response.conversation.id else {
+            guard isCurrentAccount, selectedConversationId == response.conversation.id else {
                 return .created
             }
             messages = [createdMessage]
@@ -41,6 +43,7 @@ public extension DirectMessagesViewModel {
             state = .loaded
             return .created
         } catch {
+            guard isCurrentAccount else { return .ignored }
             if let createdConversationId,
                selectedConversationId == createdConversationId {
                 await loadCreatedConversationThreadAfterSendFailure(conversationId: createdConversationId)
@@ -51,7 +54,7 @@ public extension DirectMessagesViewModel {
     }
 
     func sendMessage(text: String) async -> Bool {
-        guard let requestConversationId = selectedConversationId else { return false }
+        guard isCurrentAccount, let requestConversationId = selectedConversationId else { return false }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
         if case .loading = threadState {
@@ -64,29 +67,29 @@ public extension DirectMessagesViewModel {
         )
         messages.append(optimistic)
         do {
-            let response: DirectMessageResponse = try await client.send(.sendMyMessageConversationMessage(
+            let response: DirectMessageResponse = try await sendForAccount(.sendMyMessageConversationMessage(
                 conversationId: requestConversationId,
                 text: trimmed
             ))
+            guard isCurrentAccount else { return false }
             if selectedConversationId == requestConversationId {
-                let message = response.message.withLocalSenderLabel(currentUserId: currentUserId)
-                if let optimisticIndex = messages.firstIndex(where: { $0.id == optimistic.id }) {
-                    messages[optimisticIndex] = message
-                } else if !messages.contains(where: { $0.id == message.id }) {
-                    messages.append(message)
-                }
+                confirmMessage(response.message, replacing: optimistic)
             }
+            let revision = participantRevisions[requestConversationId]
             await reloadInbox()
-            if shouldUpsertConversationFallback(conversationId: requestConversationId),
-               let conversation = try? await loadConversationFallback(conversationId: requestConversationId) {
+            if revision == participantRevisions[requestConversationId],
+               shouldUpsertConversationFallback(conversationId: requestConversationId),
+               let conversation = try? await loadConversationFallback(conversationId: requestConversationId),
+               revision == participantRevisions[requestConversationId] {
                 upsertConversationFallbackRowInInbox(conversation)
             }
+            guard isCurrentAccount else { return false }
             if selectedConversationId == requestConversationId {
                 threadState = .loaded
             }
             return true
         } catch {
-            guard selectedConversationId == requestConversationId else { return false }
+            guard isCurrentAccount, selectedConversationId == requestConversationId else { return false }
             messages.removeAll { $0.id == optimistic.id }
             threadState = .error(vouchaError(from: error))
             return false
@@ -95,6 +98,15 @@ public extension DirectMessagesViewModel {
 }
 
 private extension DirectMessagesViewModel {
+    func confirmMessage(_ sent: DirectMessage, replacing optimistic: DirectMessage) {
+        let message = sent.withLocalSenderLabel(currentUserId: currentUserId)
+        if let index = messages.firstIndex(where: { $0.id == optimistic.id }) {
+            messages[index] = message
+        } else if !messages.contains(where: { $0.id == message.id }) {
+            messages.append(message)
+        }
+    }
+
     func loadCreatedConversationThreadAfterSendFailure(conversationId: String) async {
         threadLoadGeneration += 1
         let generation = threadLoadGeneration
@@ -121,18 +133,17 @@ private extension DirectMessagesViewModel {
     }
 
     func upsertConversationFallbackRowInInbox(_ conversation: DirectConversation) {
+        guard isCurrentAccount else { return }
         conversations.removeAll { $0.id == conversation.id }
         conversations.insert(conversation, at: 0)
     }
 
     func loadConversationFallback(conversationId: String) async throws -> DirectConversation {
-        async let conversationResponse: DirectConversationResponse = client.send(.myMessageConversation(
+        async let conversationResponse: DirectConversationResponse = sendForAccount(.myMessageConversation(
             conversationId: conversationId
         ))
-        async let participantPage: Page<ConversationParticipant> = client.send(.myMessageConversationParticipants(
-            conversationId: conversationId
-        ))
-        let (conversation, participants) = try await (conversationResponse.conversation, participantPage.results)
+        async let roster = fetchParticipantRoster(conversationId: conversationId)
+        let (conversation, participants) = try await (conversationResponse.conversation, roster)
         let participantUsernames = participants
             .filter { $0.userId != currentUserId }
             .compactMap(\.username)

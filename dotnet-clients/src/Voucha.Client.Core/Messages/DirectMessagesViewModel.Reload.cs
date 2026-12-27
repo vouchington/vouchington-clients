@@ -28,6 +28,7 @@ public sealed partial class DirectMessagesViewModel
       bool replaceRows,
       CancellationToken cancellationToken)
   {
+    if (!isCurrentMember()) return;
     if (conversationLoading)
     {
       if (replaceRows)
@@ -51,16 +52,8 @@ public sealed partial class DirectMessagesViewModel
       var response = await messagesService
           .FetchDirectMessagesAsync(new FetchDirectMessagesRequest(cursor), cancellationToken)
           .ConfigureAwait(true);
-      var rows = response.Results.Select(conversation => ToRow(conversation)).ToArray();
-      if (replaceRows)
-      {
-        Conversations = rows;
-      }
-      else
-      {
-        var seenIds = Conversations.Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
-        Conversations = [.. Conversations, .. rows.Where(row => seenIds.Add(row.Id))];
-      }
+      if (!isCurrentMember()) return;
+      MergeInboxPage(response.Results, replaceRows);
       conversationCursor = response.PageInfo.EndCursor;
       HasMoreConversations = response.PageInfo.HasMorePages;
       State = LoadState.Loaded;
@@ -72,6 +65,7 @@ public sealed partial class DirectMessagesViewModel
     }
     finally
     {
+      rosterChangesDuringInboxLoad.Clear();
       conversationLoading = false;
     }
 
@@ -84,12 +78,13 @@ public sealed partial class DirectMessagesViewModel
 
   private async Task<bool> ReloadSelectedThreadAsync(CancellationToken cancellationToken = default)
   {
-    if (SelectedConversationId is not { Length: > 0 } conversationId)
+    if (!isCurrentMember() || SelectedConversationId is not { Length: > 0 } conversationId)
     {
       return false;
     }
 
     var loadGeneration = BeginSelectedConversationLoad();
+    var initialRosterRevision = rosterRevision;
     ThreadState = LoadState.Loading;
     ThreadErrorMessage = null;
     try
@@ -97,7 +92,7 @@ public sealed partial class DirectMessagesViewModel
       var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
       var messagesTask = messagesService.FetchDirectConversationMessagesAsync(
           new FetchDirectConversationMessagesRequest(conversationId), cancellationToken);
-      var participantsTask = messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
+      var participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
       await Task.WhenAll(conversationTask, messagesTask, participantsTask).ConfigureAwait(true);
 
       if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
@@ -112,13 +107,8 @@ public sealed partial class DirectMessagesViewModel
       {
         return false;
       }
-      var rawParticipants = participantPage.Results;
-      var isOwner = rawParticipants.Any(participant =>
-          string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
-          string.Equals(participant.Role, "owner", StringComparison.Ordinal));
-      ParticipantAddPolicy = conversation.Conversation.ParticipantAddPolicy ?? "owner_only";
       CompleteMessagePage(messagePage, replace: true);
-      Participants = rawParticipants.Select(participant => ToRow(participant, isOwner)).ToArray();
+      ApplyLoadedRoster(initialRosterRevision, conversation.Conversation, participantPage);
       ThreadState = LoadState.Loaded;
       return true;
     }

@@ -8,14 +8,14 @@ public sealed partial class DirectMessagesViewModel
       Interlocked.Increment(ref selectedConversationLoadGeneration);
 
   private bool IsCurrentSelectedConversationLoad(string conversationId, long generation) =>
-      generation == selectedConversationLoadGeneration &&
+      isCurrentMember() && generation == selectedConversationLoadGeneration &&
       string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal);
 
   private bool IsCurrentOlderMessagesLoad(
       string conversationId,
       long generation,
       string? cursor) =>
-      generation == selectedConversationLoadGeneration &&
+      isCurrentMember() && generation == selectedConversationLoadGeneration &&
       string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal) &&
       string.Equals(messageCursor, cursor, StringComparison.Ordinal);
 

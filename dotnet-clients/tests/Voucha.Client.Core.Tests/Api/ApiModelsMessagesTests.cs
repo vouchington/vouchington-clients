@@ -6,6 +6,14 @@ namespace Voucha.Client.Core.Tests.Api;
 
 public sealed class ApiModelsMessagesTests
 {
+  [Theory]
+  [InlineData("""{"participant":{"id":"p1"}}""")]
+  [InlineData("""{"participant":{"id":"p1"},"participants":null}""")]
+  public void AddParticipantRequiresTheActiveRoster(string json)
+  {
+    Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<DirectMessageParticipantResponse>(json, VouchaApiJson.Options));
+  }
+
   [Fact]
   public void RequestModelsSerializeWithWebNaming()
   {
@@ -122,20 +130,7 @@ public sealed class ApiModelsMessagesTests
         VouchaApiJson.Options);
 
     var participant = JsonSerializer.Deserialize<DirectMessageParticipantResponse>(
-        """
-        {
-          "participant": {
-            "id": "p1",
-            "conversation_id": "c1",
-            "user_id": "u1",
-            "role": "owner",
-            "created_at": "2026-07-01T10:00:00Z",
-            "username": "alice",
-            "profile_image_id": "image-1"
-          }
-        }
-        """,
-        VouchaApiJson.Options);
+        ApiFixtureLoader.LoadResponse("native.messages.participant-add.default"), VouchaApiJson.Options);
 
     var policy = JsonSerializer.Deserialize<DirectConversationPolicyResponse>(
         """{"participant_add_policy":"all_members"}""",
@@ -171,7 +166,7 @@ public sealed class ApiModelsMessagesTests
     Assert.Equal("p1", participants!.Results[0].Id);
     Assert.Equal("alice", participants.Results[0].Username);
 
-    Assert.Equal("owner", participant!.Participant.Role);
+    Assert.Equal("member", participant!.Participant.Role);
     Assert.Equal("all_members", policy!.ParticipantAddPolicy);
     Assert.Equal("alice", users!.Results[0].Username);
   }

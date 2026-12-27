@@ -8,12 +8,16 @@ public sealed partial class DirectMessagesViewModel
 {
   public async Task SelectConversationAsync(string conversationId, CancellationToken cancellationToken = default)
   {
-    if (string.IsNullOrWhiteSpace(conversationId)) return;
+    if (!isCurrentMember() || string.IsNullOrWhiteSpace(conversationId)) return;
     var loadGeneration = BeginSelectedConversationLoad();
-    SelectedConversationId = conversationId;
+    var initialRosterRevision = rosterRevision;
+    if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
+    {
+      SelectedConversationId = conversationId;
+      Participants = [];
+      ParticipantAddPolicy = "owner_only";
+    }
     Messages = [];
-    Participants = [];
-    ParticipantAddPolicy = "owner_only";
     messageCursor = null;
     HasMoreMessages = true;
     ThreadState = LoadState.Loading;
@@ -24,7 +28,7 @@ public sealed partial class DirectMessagesViewModel
       var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
       var messagesTask = messagesService.FetchDirectConversationMessagesAsync(
           new FetchDirectConversationMessagesRequest(conversationId), cancellationToken);
-      var participantsTask = messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
+      var participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
       await Task.WhenAll(conversationTask, messagesTask, participantsTask).ConfigureAwait(true);
 
       if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
@@ -39,13 +43,8 @@ public sealed partial class DirectMessagesViewModel
       {
         return;
       }
-      var rawParticipants = participantPage.Results;
-      var isOwner = rawParticipants.Any(participant =>
-          string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
-          string.Equals(participant.Role, "owner", StringComparison.Ordinal));
-      ParticipantAddPolicy = conversation.Conversation.ParticipantAddPolicy ?? "owner_only";
       CompleteMessagePage(messagePage, replace: true);
-      Participants = rawParticipants.Select(participant => ToRow(participant, isOwner)).ToArray();
+      ApplyLoadedRoster(initialRosterRevision, conversation.Conversation, participantPage);
       ThreadState = LoadState.Loaded;
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)

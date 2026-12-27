@@ -44,9 +44,10 @@ public sealed partial class VouchaApiClient
 
   public Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(
       string conversationId,
+      string? after,
       CancellationToken cancellationToken = default) =>
       SendAsync<DirectMessageParticipantsResponse>(
-          VouchaApiEndpoints.MyMessageConversationParticipants(conversationId),
+          VouchaApiEndpoints.MyMessageConversationParticipants(conversationId, after),
           cancellationToken);
 
   public Task<DirectMessageParticipantResponse> AddDirectConversationParticipantAsync(

@@ -15,6 +15,7 @@ public struct DirectMessageResponse: Codable, Sendable {
 
 public struct ConversationParticipantResponse: Codable, Sendable {
     public let participant: ConversationParticipant
+    public let participants: [ConversationParticipant]
 }
 
 public struct ConversationParticipantPolicyResponse: Codable, Sendable {
