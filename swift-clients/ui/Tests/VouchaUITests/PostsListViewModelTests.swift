@@ -53,30 +53,6 @@ final class PostsListViewModelTests: XCTestCase {
         }
     }
 
-    func testResetWhileReloadingDiscardsFirstPage() async throws {
-        let path = "/api/v1/feeds/posts/any"
-        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("swift.posts.feed.default"), 200)
-        let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        CannedFeedURLProtocol.suspendResponse(path: path)
-        let request = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
-        let reload = Task { await vm.reload() }
-        do {
-            _ = try await request.wait()
-        } catch {
-            CannedFeedURLProtocol.releaseResponse(path: path)
-            await reload.value
-            throw error
-        }
-        XCTAssertTrue(vm.isLoading)
-        vm.reset()
-        CannedFeedURLProtocol.releaseResponse(path: path)
-        await reload.value
-        if case .idle = vm.state {} else {
-            XCTFail("Expected .idle after reset")
-        }
-        XCTAssertTrue(vm.items.isEmpty)
-    }
-
     func testResetClearsState() async {
         let vm = makeViewModel()
         await vm.reload()

@@ -123,6 +123,30 @@ final class PostsListBoundedWindowTests: XCTestCase {
         XCTAssertEqual(vm.items.map(\.id), ["z", "m", "a", "q"])
     }
 
+    func testResetWhileReloadingDiscardsFirstPage() async throws {
+        CannedFeedURLProtocol.handlers[path] = (page(["a"], hasNext: true, cursor: "next"), 200)
+        let vm = makeViewModel()
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let request = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
+        let reload = Task { await vm.reload() }
+        do {
+            _ = try await request.wait()
+        } catch {
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await reload.value
+            throw error
+        }
+        XCTAssertTrue(vm.isLoading)
+        vm.reset()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await reload.value
+        if case .idle = vm.state {} else {
+            XCTFail("Expected .idle after reset")
+        }
+        XCTAssertTrue(vm.items.isEmpty)
+        XCTAssertFalse(vm.hasMore)
+    }
+
     func testResetWhileContinuationInFlightDropsStalePageAndCursor() async throws {
         CannedFeedURLProtocol.handlers[path] = (page(["a"], hasNext: true, cursor: "c1"), 200)
         let vm = makeViewModel()
