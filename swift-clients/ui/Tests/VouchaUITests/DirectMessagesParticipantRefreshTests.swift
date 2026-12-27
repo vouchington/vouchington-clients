@@ -42,6 +42,8 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
         var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         var rows = try XCTUnwrap(page["results"] as? [[String: Any]])
         rows[0]["participant_usernames"] = ["former"]
+        rows[0]["title"] = "New activity"
+        rows[0]["updated_at"] = "2026-07-01T10:12:00Z"
         page["results"] = rows
         CannedFeedURLProtocol.handlers[inbox] = try (JSONSerialization.data(withJSONObject: page), 200)
         CannedFeedURLProtocol.handlers[path] = (Data(), 500)
@@ -54,6 +56,8 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
         await reload.value
 
         XCTAssertEqual(model.conversations.first?.participantUsernames, ["alice", "bob"])
+        XCTAssertEqual(model.conversations.first?.title, "New activity")
+        XCTAssertEqual(model.conversations.first?.updatedAt, DirectMessagesTestJSON.date("2026-07-01T10:12:00Z"))
         XCTAssertEqual(model.conversations.last?.participantUsernames, ["casey"])
         XCTAssertTrue(model.hasMoreConversations)
     }
@@ -125,5 +129,115 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(deletePath), 1)
         XCTAssertEqual(model.participants.map(\.username), ["fixtureuser", "alice"])
+    }
+
+    func testReopenedThreadReconcilesSuccessfulAdd() async throws {
+        let model = try thread()
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let add = Task { await model.addParticipant(userId: bob) }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(pending)
+        model.selectedConversationId = "other"
+        model.selectedConversationId = id
+        let read = Task { await model.loadParticipants(conversationId: id, generation: 0) }
+        let loading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster, minimumCount: 2)
+        XCTAssertTrue(loading)
+        if loading {
+            CannedFeedURLProtocol.releaseNewestResponse(path: roster)
+            await read.value
+        }
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        await read.value
+        await add.value
+
+        XCTAssertEqual(model.participants.map(\.username), ["fixtureuser", "alice", "bob"])
+        XCTAssertEqual(model.conversations.first?.participantUsernames, ["alice", "bob"])
+    }
+
+    func testLeaveClearsOnlyTheReopenedConversation() async throws {
+        for reopen in [false, true] {
+            let model = try thread()
+            let owner = try XCTUnwrap(model.currentUserId)
+            let leavePath = "\(roster)/\(owner)"
+            CannedFeedURLProtocol.handlers[leavePath] = (Data(), 204)
+            CannedFeedURLProtocol.suspendResponse(path: leavePath)
+            let leave = Task { await model.removeParticipant(userId: owner) }
+            let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: leavePath)
+            XCTAssertTrue(pending)
+            model.selectedConversationId = "other"
+            if reopen { model.selectedConversationId = id }
+            CannedFeedURLProtocol.releaseResponse(path: leavePath)
+            await leave.value
+
+            XCTAssertEqual(model.selectedConversationId, reopen ? nil : "other")
+            XCTAssertTrue(model.conversations.isEmpty)
+        }
+    }
+
+    func testOtherConversationChangeDoesNotDiscardSendFallback() async throws {
+        let model = try thread()
+        model.conversations = []
+        CannedFeedURLProtocol.handlers["\(path)/messages"] = (
+            ApiFixtureLoader.data("native.messages.send.default"),
+            200
+        )
+        CannedFeedURLProtocol.handlers[inbox] = (Data(), 500)
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let send = Task { await model.sendMessage(text: "Sent from native") }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(pending)
+        model.selectedConversationId = "conversation-1"
+        CannedFeedURLProtocol.handlers["\(inbox)/conversation-1/participants"] = (
+            DirectMessagesTestJSON.participantAdded,
+            200
+        )
+        CannedFeedURLProtocol.handlers["\(inbox)/conversation-1"] = (Data(), 500)
+        await model.addParticipant(userId: "user-2")
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        let sent = await send.value
+
+        XCTAssertTrue(sent)
+        XCTAssertEqual(model.conversations.map(\.id), [id])
+        XCTAssertEqual(model.conversations.first?.participantUsernames, ["alice"])
+    }
+
+    func testRemovalRetainsOwnerDuringSameThreadRefresh() async throws {
+        let model = try thread()
+        await model.addParticipant(userId: bob)
+        CannedFeedURLProtocol.handlers["\(roster)/\(bob)"] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["\(path)/messages"] = (
+            Data(#"{"results":[],"page_info":{"has_next_page":false}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let refresh = Task { await model.loadThread(conversationId: id) }
+        let loading = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(loading)
+        let remove = Task { await model.removeParticipant(userId: bob) }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster, minimumCount: 2)
+        XCTAssertTrue(pending)
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        await remove.value
+        await refresh.value
+
+        XCTAssertTrue(model.isOwner)
+        XCTAssertEqual(model.participants.map(\.username), ["fixtureuser", "alice"])
+    }
+
+    func testOldSessionCannotReconcileAReopenedConversation() async throws {
+        let model = try thread()
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let add = Task { await model.addParticipant(userId: bob) }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(pending)
+        model.clearSelectedConversation()
+        model.client.fenceSessionRequests()
+        model.selectedConversationId = id
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        await add.value
+        await model.addParticipant(userId: bob)
+
+        XCTAssertTrue(model.participants.isEmpty)
+        XCTAssertEqual(model.conversations.first?.participantUsernames, ["former"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["POST"])
     }
 }

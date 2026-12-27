@@ -17,9 +17,10 @@ extension DirectMessagesViewModel {
     public func loadThread(conversationId: String) async {
         threadLoadGeneration += 1
         let generation = threadLoadGeneration
+        guard isCurrentAccount else { return }
+        if selectedConversationId != conversationId { participants = [] }
         selectedConversationId = conversationId
         messages = []
-        participants = []
         clearParticipantSearch()
         participantAddPolicy = .ownerOnly
         messageCursor = nil
@@ -50,7 +51,8 @@ extension DirectMessagesViewModel {
         async let participantLoad: Void = loadParticipants(conversationId: conversationId, generation: generation)
         async let conversationLoad = loadConversation(conversationId: conversationId, generation: generation)
         _ = await (messageLoad, participantLoad, conversationLoad)
-        guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+        guard isCurrentAccount, selectedConversationId == conversationId,
+              threadLoadGeneration == generation else { return }
         if case .error = threadState {
             return
         }
@@ -59,11 +61,11 @@ extension DirectMessagesViewModel {
 
     func loadMessagePage(conversationId: String, cursor: String?, generation: Int) async {
         do {
-            let page: Page<DirectMessage> = try await client.send(.myMessageConversationMessages(
+            let page: Page<DirectMessage> = try await sendForAccount(.myMessageConversationMessages(
                 conversationId: conversationId,
                 after: cursor
             ))
-            guard selectedConversationId == conversationId,
+            guard isCurrentAccount, selectedConversationId == conversationId,
                   threadLoadGeneration == generation,
                   messageCursor == cursor
             else { return }
@@ -77,7 +79,7 @@ extension DirectMessagesViewModel {
             messageCursor = page.pageInfo.endCursor
             hasMoreMessages = page.pageInfo.hasNextPage
         } catch {
-            guard selectedConversationId == conversationId,
+            guard isCurrentAccount, selectedConversationId == conversationId,
                   threadLoadGeneration == generation,
                   messageCursor == cursor
             else { return }
@@ -88,30 +90,32 @@ extension DirectMessagesViewModel {
     }
 
     func loadParticipants(conversationId: String, generation: Int) async {
-        let revision = participantRevision
+        let revision = participantRevisions[conversationId]
         do {
-            let page: Page<ConversationParticipant> = try await client.send(.myMessageConversationParticipants(
+            let page: Page<ConversationParticipant> = try await sendForAccount(.myMessageConversationParticipants(
                 conversationId: conversationId
             ))
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
-                  participantRevision == revision else { return }
+            guard isCurrentAccount, selectedConversationId == conversationId, threadLoadGeneration == generation,
+                  participantRevisions[conversationId] == revision else { return }
             participants = page.results
         } catch {
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
-                  participantRevision == revision else { return }
+            guard isCurrentAccount, selectedConversationId == conversationId, threadLoadGeneration == generation,
+                  participantRevisions[conversationId] == revision else { return }
             threadState = .error(vouchaError(from: error))
         }
     }
 
     func loadConversation(conversationId: String, generation: Int) async {
         do {
-            let response: DirectConversationResponse = try await client.send(.myMessageConversation(
+            let response: DirectConversationResponse = try await sendForAccount(.myMessageConversation(
                 conversationId: conversationId
             ))
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard isCurrentAccount, selectedConversationId == conversationId,
+                  threadLoadGeneration == generation else { return }
             participantAddPolicy = response.conversation.participantAddPolicy ?? .ownerOnly
         } catch {
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard isCurrentAccount, selectedConversationId == conversationId,
+                  threadLoadGeneration == generation else { return }
             threadState = .error(vouchaError(from: error))
         }
     }
