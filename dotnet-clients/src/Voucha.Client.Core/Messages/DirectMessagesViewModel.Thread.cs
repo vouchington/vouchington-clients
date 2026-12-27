@@ -10,6 +10,7 @@ public sealed partial class DirectMessagesViewModel
   {
     if (string.IsNullOrWhiteSpace(conversationId)) return;
     var loadGeneration = BeginSelectedConversationLoad();
+    var initialRosterRevision = rosterRevision;
     SelectedConversationId = conversationId;
     Messages = [];
     Participants = [];
@@ -39,13 +40,8 @@ public sealed partial class DirectMessagesViewModel
       {
         return;
       }
-      var rawParticipants = participantPage.Results;
-      var isOwner = rawParticipants.Any(participant =>
-          string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
-          string.Equals(participant.Role, "owner", StringComparison.Ordinal));
-      ParticipantAddPolicy = conversation.Conversation.ParticipantAddPolicy ?? "owner_only";
       CompleteMessagePage(messagePage, replace: true);
-      Participants = rawParticipants.Select(participant => ToRow(participant, isOwner)).ToArray();
+      ApplyLoadedRoster(initialRosterRevision, conversation.Conversation, participantPage);
       ThreadState = LoadState.Loaded;
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)

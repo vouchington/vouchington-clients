@@ -41,6 +41,9 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
   public DirectMessageParticipantsResponse ParticipantsResponse { get; set; } =
       new([], new PageInfo(null, false, null));
 
+  public Task<DirectConversationsResponse>? PendingInbox { get; set; }
+  public Task<DirectConversationResponse>? PendingMetadata { get; set; }
+  public Task<DirectMessageParticipantsResponse>? PendingRoster { get; set; }
   public Task<DirectMessageParticipantResponse>? FirstAddition { get; init; }
 
   public DirectMessageParticipantResponse ParticipantResponse { get; set; } =
@@ -63,7 +66,7 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
       return Task.FromException<DirectConversationsResponse>(FetchDirectMessagesException);
     }
 
-    return Task.FromResult(ConversationsResponse);
+    return PendingInbox ?? Task.FromResult(ConversationsResponse);
   }
 
   public Task<DirectConversationResponse> FetchDirectConversationAsync(
@@ -76,7 +79,7 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
       return Task.FromException<DirectConversationResponse>(FetchDirectConversationException);
     }
 
-    return Task.FromResult(ConversationResponse);
+    return PendingMetadata ?? Task.FromResult(ConversationResponse);
   }
 
   public Task<DirectConversationResponse> CreateDirectConversationAsync(
@@ -128,7 +131,7 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
       return Task.FromException<DirectMessageParticipantsResponse>(FetchDirectConversationParticipantsException);
     }
 
-    return Task.FromResult(ParticipantsResponse);
+    return PendingRoster ?? Task.FromResult(ParticipantsResponse);
   }
 
   public Task<DirectMessageParticipantResponse> AddDirectConversationParticipantAsync(

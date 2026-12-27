@@ -19,7 +19,7 @@ public sealed partial class DirectMessagesViewModel
       string userId, Func<string, string, long, CancellationToken, Task> change, CancellationToken cancellationToken)
   {
     if (SelectedConversationId is not { Length: > 0 } conversationId || string.IsNullOrWhiteSpace(userId)) return;
-    var generation = selectedConversationLoadGeneration;
+    var generation = selectionGeneration;
     var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     Task? previous;
     lock (participantMutations)
@@ -32,7 +32,7 @@ public sealed partial class DirectMessagesViewModel
     {
       if (previous is not null) await previous.ConfigureAwait(true);
       cancellationToken.ThrowIfCancellationRequested();
-      if (!IsCurrentSelectedConversationLoad(conversationId, generation)) return;
+      if (generation != selectionGeneration) return;
       await change(conversationId, userId, generation, cancellationToken).ConfigureAwait(true);
     }
     finally
@@ -53,14 +53,12 @@ public sealed partial class DirectMessagesViewModel
       var response = await messagesService.AddDirectConversationParticipantAsync(
           new AddDirectConversationParticipantRequest(conversationId, userId),
           cancellationToken).ConfigureAwait(true);
-      if (!IsCurrentSelectedConversationLoad(conversationId, generation)) return;
+      if (generation != selectionGeneration) return;
 
       // Both surfaces use the transaction's active roster, even if the metadata refresh fails.
       var roster = response.Participants;
-      var isOwner = roster.Any(participant =>
-          string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
-          string.Equals(participant.Role, "owner", StringComparison.Ordinal));
-      Participants = roster.Select(participant => ToRow(participant, isOwner)).ToArray();
+      RecordRosterChange(conversationId);
+      Participants = ParticipantRows(roster);
       var names = OtherUsernames(roster);
       var title = names.Length == 0 ? localization.Localize(UiMessageKey.NativeDotnetDirectMessagesMember) : string.Join(", ", names);
       var row = new DirectConversationRow(conversationId, title, response.Participant.CreatedAt);
@@ -68,7 +66,7 @@ public sealed partial class DirectMessagesViewModel
 
       var metadata = await messagesService.FetchDirectConversationAsync(conversationId, cancellationToken)
           .ConfigureAwait(true);
-      if (!IsCurrentSelectedConversationLoad(conversationId, generation)) return;
+      if (generation != selectionGeneration) return;
       ParticipantAddPolicy = metadata.Conversation.ParticipantAddPolicy ?? "owner_only";
       if (Conversations.Any(current => ReferenceEquals(current, row)))
       {
@@ -77,7 +75,7 @@ public sealed partial class DirectMessagesViewModel
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      if (!IsCurrentSelectedConversationLoad(conversationId, generation)) return;
+      if (generation != selectionGeneration) return;
 
       ThreadErrorMessage = ex.Message;
       ThreadState = LoadState.Error;
@@ -91,11 +89,12 @@ public sealed partial class DirectMessagesViewModel
     {
       await messagesService.RemoveDirectConversationParticipantAsync(conversationId, userId, cancellationToken)
           .ConfigureAwait(true);
-      if (!IsCurrentSelectedConversationLoad(conversationId, generation))
+      if (generation != selectionGeneration)
       {
         return;
       }
 
+      RecordRosterChange(conversationId);
       if (string.Equals(userId, currentUserId, StringComparison.Ordinal))
       {
         ClearSelectedConversationState();
@@ -108,7 +107,7 @@ public sealed partial class DirectMessagesViewModel
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      if (!IsCurrentSelectedConversationLoad(conversationId, generation))
+      if (generation != selectionGeneration)
       {
         return;
       }
@@ -123,7 +122,7 @@ public sealed partial class DirectMessagesViewModel
     var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
     var participantsTask = messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
     await Task.WhenAll(conversationTask, participantsTask).ConfigureAwait(true);
-    if (!IsCurrentSelectedConversationLoad(conversationId, generation))
+    if (generation != selectionGeneration)
     {
       return;
     }

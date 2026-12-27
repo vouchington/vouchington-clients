@@ -28,6 +28,7 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
   private string? olderMessagesLoadingCursor;
   private bool createConversationLoading;
   private long selectedConversationLoadGeneration;
+  private long selectionGeneration;
   private long participantSearchGeneration;
   private readonly HashSet<string> pendingSendConversationIds = [];
   private string latestUserSearchQuery = string.Empty;
@@ -119,7 +120,12 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
   public string? SelectedConversationId
   {
     get => selectedConversationId;
-    private set => SetProperty(ref selectedConversationId, value);
+    private set
+    {
+      if (string.Equals(selectedConversationId, value, StringComparison.Ordinal)) return;
+      selectionGeneration++;
+      SetProperty(ref selectedConversationId, value);
+    }
   }
 
   public string ParticipantAddPolicy

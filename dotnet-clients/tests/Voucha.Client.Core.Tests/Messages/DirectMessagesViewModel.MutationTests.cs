@@ -7,8 +7,10 @@ namespace Voucha.Client.Core.Tests.Messages;
 
 public sealed class DirectMessagesViewModelMutationTests
 {
-  [Fact]
-  public async Task SecondAdditionWaitsForTheFirstRosterBeforeSending()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task SecondAdditionWaitsForTheFirstRosterAcrossSameThreadReloads(bool sendMessage)
   {
     var token = TestContext.Current.CancellationToken;
     var firstResponse = new TaskCompletionSource<DirectMessageParticipantResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -25,6 +27,7 @@ public sealed class DirectMessagesViewModelMutationTests
 
     var first = model.AddParticipantAsync("u2", token);
     var second = model.AddParticipantAsync("u3", token);
+    if (sendMessage) Assert.True(await model.SendMessageAsync("hello", token));
     Assert.Equal("u2", Assert.Single(service.AddRequests).UserId);
     Assert.False(second.IsCompleted);
     firstResponse.SetResult(new DirectMessageParticipantResponse(alice, [owner, alice]));
@@ -33,6 +36,84 @@ public sealed class DirectMessagesViewModelMutationTests
     Assert.Equal(["u2", "u3"], service.AddRequests.Select(request => request.UserId));
     Assert.Equal(["me", "u2", "u3"], model.Participants.Select(row => row.UserId));
     Assert.Equal("alice, bob", Assert.Single(model.Conversations).Title);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task OlderInboxPageCannotUndoAnAdditionEvenWhenMetadataIsPending(bool metadataFirst)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var inbox = new TaskCompletionSource<DirectConversationsResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var metadata = new TaskCompletionSource<DirectConversationResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var bob = Participant("p3", "c1", "u3", "member", "bob");
+    var service = new RecordingDirectMessagesService
+    {
+      ParticipantResponse = new DirectMessageParticipantResponse(bob, [bob]),
+      PendingInbox = inbox.Task,
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.SelectConversationAsync("c1", token);
+    var reload = model.ReloadInboxAsync(token);
+    service.PendingMetadata = metadata.Task;
+    var add = model.AddParticipantAsync("u3", token);
+    Assert.False(add.IsCompleted);
+    if (metadataFirst)
+    {
+      metadata.SetResult(service.ConversationResponse);
+      await add.WaitAsync(token);
+    }
+
+    inbox.SetResult(new DirectConversationsResponse(
+        [Conversation("c1", "", "departed"), Conversation("c2", "Other")], new PageInfo("cursor", true, null)));
+    await reload.WaitAsync(token);
+    Assert.Equal(["bob", "Other"], model.Conversations.Select(row => row.Title));
+    Assert.True(model.HasMoreConversations);
+    if (!metadataFirst)
+    {
+      metadata.SetResult(service.ConversationResponse);
+      await add.WaitAsync(token);
+    }
+    Assert.Equal(["bob", "Other"], model.Conversations.Select(row => row.Title));
+
+    service.PendingInbox = null;
+    service.ConversationsResponse = new DirectConversationsResponse(
+        [Conversation("c1", "", "bob", "alice")], new PageInfo(null, false, null));
+    await model.ReloadInboxAsync(token);
+    Assert.Equal("bob, alice", Assert.Single(model.Conversations).Title);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ThreadLoadStartedBeforeAdditionKeepsNewRosterAndLoadsMessages(bool sendMessage)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var roster = new TaskCompletionSource<DirectMessageParticipantsResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var bob = Participant("p3", "c1", "u3", "member", "bob");
+    var service = new RecordingDirectMessagesService
+    {
+      ParticipantResponse = new DirectMessageParticipantResponse(bob, [bob]),
+      ConversationsResponse = new DirectConversationsResponse([Conversation("c1", "", "bob")], new PageInfo(null, false, null)),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.SelectConversationAsync("c1", token);
+    service.PendingRoster = roster.Task;
+    service.MessagesResponse = new DirectMessagesResponse(
+        [new DirectMessage("m1", "c1", "hello", "me", Time())], new PageInfo(null, false, null));
+    Task load = sendMessage ? model.SendMessageAsync("hello", token) : model.SelectConversationAsync("c1", token);
+    Assert.False(load.IsCompleted);
+    service.ConversationResponse = new DirectConversationResponse(
+        Conversation("c1", "") with { ParticipantAddPolicy = "all_members" });
+    await model.AddParticipantAsync("u3", token);
+    roster.SetResult(new DirectMessageParticipantsResponse(
+        [Participant("p2", "c1", "u2", "member", "departed")], new PageInfo(null, false, null)));
+    await load.WaitAsync(token);
+
+    Assert.Equal("u3", Assert.Single(model.Participants).UserId);
+    Assert.Equal("all_members", model.ParticipantAddPolicy);
+    Assert.Equal("hello", Assert.Single(model.Messages).BodyText);
+    Assert.Equal(LoadState.Loaded, model.ThreadState);
   }
 
   [Theory]

@@ -51,10 +51,13 @@ public sealed partial class DirectMessagesViewModel
       var response = await messagesService
           .FetchDirectMessagesAsync(new FetchDirectMessagesRequest(cursor), cancellationToken)
           .ConfigureAwait(true);
-      var rows = response.Results.Select(conversation => ToRow(conversation)).ToArray();
+      var rows = response.Results
+          .Where(conversation => !rosterChangesDuringInboxLoad.Contains(conversation.Id))
+          .Select(conversation => ToRow(conversation));
       if (replaceRows)
       {
-        Conversations = rows;
+        // Preserve rows changed since the request began, including additions absent from this page.
+        Conversations = [.. Conversations.Where(row => rosterChangesDuringInboxLoad.Contains(row.Id)), .. rows];
       }
       else
       {
@@ -72,6 +75,7 @@ public sealed partial class DirectMessagesViewModel
     }
     finally
     {
+      rosterChangesDuringInboxLoad.Clear();
       conversationLoading = false;
     }
 
@@ -90,6 +94,7 @@ public sealed partial class DirectMessagesViewModel
     }
 
     var loadGeneration = BeginSelectedConversationLoad();
+    var initialRosterRevision = rosterRevision;
     ThreadState = LoadState.Loading;
     ThreadErrorMessage = null;
     try
@@ -112,13 +117,8 @@ public sealed partial class DirectMessagesViewModel
       {
         return false;
       }
-      var rawParticipants = participantPage.Results;
-      var isOwner = rawParticipants.Any(participant =>
-          string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
-          string.Equals(participant.Role, "owner", StringComparison.Ordinal));
-      ParticipantAddPolicy = conversation.Conversation.ParticipantAddPolicy ?? "owner_only";
       CompleteMessagePage(messagePage, replace: true);
-      Participants = rawParticipants.Select(participant => ToRow(participant, isOwner)).ToArray();
+      ApplyLoadedRoster(initialRosterRevision, conversation.Conversation, participantPage);
       ThreadState = LoadState.Loaded;
       return true;
     }
