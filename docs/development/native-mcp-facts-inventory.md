@@ -30,74 +30,75 @@ a member access to that server.
 
 ## Remaining user-catalog families
 
-| Tool                            | Remaining canonical options                                                                                                                                              | Renderer/copy dependency                                                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read_my_messages`              | `list`, `get`, `messages`, `participants`                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `manage_my_messages`            | `create`, `update`, `send`, `add_participant`, `remove_participant`                                                                                                      | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_my_households`            | `list`, `get`, `memberships`, `my_individual`, `invitations`, `my_invitations`                                                                                           | Not yet rendered. No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering. |
-| `manage_my_households`          | `create`, `delete`, `add_member`, `remove_member`, `invite`, `revoke_invitation`, `accept_invitation`, `decline_invitation`                                              | Not yet rendered. No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering. |
-| `read_community`                | `list_item_counts`, `list_items`, `members`, `pinned_posts`, `details`                                                                                                   | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_reference_data`           | `membership_plans`, `platform_stats`, `countries`, `currencies`                                                                                                          | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_topic`                    | `compare`, `details`, `metrics`, `experience_insights`                                                                                                                   | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `discover_communities`          | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `discover_topics`               | `trending`, `search`                                                                                                                                                     | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `discover_rss_feeds`            | `search`, `recommended`                                                                                                                                                  | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_rss_feed`                 | `details`, `crawls`, `crawl`                                                                                                                                             | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_rss_feed_item`            | `follow_context`, `votes`                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_posts`                    | `ancestors`, `descendants`                                                                                                                                               | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_hostnames`                | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_users`                    | `details`, `search`                                                                                                                                                      | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_my_review_disputes`       | `list`, `get`                                                                                                                                                            | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_my_moderation_appeals`    | `list`, `get`                                                                                                                                                            | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_my_lists`                 | `containing`, `items`, `get`, `list`                                                                                                                                     | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_my_profile`               | `overview`                                                                                                                                                               | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `read_my_notifications`         | `list`, `unread`                                                                                                                                                         | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `remove_list_content`           | `list`, `item`                                                                                                                                                           | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `remove_referral_link`          | `activation`, `link`                                                                                                                                                     | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `mark_notifications_read`       | `all`, `one`                                                                                                                                                             | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `edit_my_profile`               | `bio`, `display_identity`, `link`                                                                                                                                        | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `edit_my_preferences`           | `email`, `general`                                                                                                                                                       | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_post`                   | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `act_on_post`                   | `edit`, `add_rating`, `edit_rating`, `delete_rating`, `share`, `send`, `read`, `unread`                                                                                  | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `delete_post`                   | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `vote`                          | `set_post`, `clear_post`, `set_topic`, `clear_topic`, `set_rss_feed_item`, `clear_rss_feed_item`, `set_hostname`, `clear_hostname`, `set_user_vouch`, `clear_user_vouch` | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_community`              | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `participate_in_community`      | `join`, `open_modmail`, `reply_modmail`                                                                                                                                  | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `leave_community`               | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `apply_to_community`            | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_content_report`         | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_review_dispute`         | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_moderation_appeal`      | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `set_rss_feed_item_read`        | `read`, `unread`                                                                                                                                                         | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `share_rss_feed_item`           | `share`, `send`                                                                                                                                                          | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `submit_rss_feed`               | `submit`, `import`, `import_status`                                                                                                                                      | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `add_entity_relation`           | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `remove_entity_relation`        | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `withdraw_entity_relation_vote` | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `search_web`                    | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `activate_referral_link`        | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `add_list_item`                 | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `add_my_profile_link`           | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_list`                   | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `create_referral_link`          | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `delete_my_profile_link`        | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `delete_notification`           | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_domain_ratings`            | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_my_cards`                  | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_my_point_valuations`       | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_my_rewards_statuses`       | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_my_spending`               | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_recommended_topics`        | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `get_referral_links`            | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `manage_my_cards`               | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `manage_my_point_valuations`    | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `manage_my_rewards_statuses`    | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `manage_my_spending`            | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `reorder_my_profile_links`      | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `request_referral_link_unfurl`  | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `update_list`                   | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `update_my_financial_profile`   | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
-| `update_referral_link`          | flat tool                                                                                                                                                                | No canonical result case in the current fixture set; compare exact output shape and approve domain copy before rendering.                   |
+These calls lack canonical result examples. Before displaying facts, compare each result with
+the server response and agree on the wording for that tool.
+
+- `read_my_messages` (`list`, `get`, `messages`, `participants`)
+- `manage_my_messages` (`create`, `update`, `send`, `add_participant`, `remove_participant`)
+- `read_my_households` (`list`, `get`, `memberships`, `my_individual`, `invitations`, `my_invitations`) — no renderer yet
+- `manage_my_households` (`create`, `delete`, `add_member`, `remove_member`, `invite`, `revoke_invitation`, `accept_invitation`, `decline_invitation`) — no renderer yet
+- `read_community` (`list_item_counts`, `list_items`, `members`, `pinned_posts`, `details`)
+- `read_reference_data` (`membership_plans`, `platform_stats`, `countries`, `currencies`)
+- `read_topic` (`compare`, `details`, `metrics`, `experience_insights`)
+- `discover_communities`
+- `discover_topics` (`trending`, `search`)
+- `discover_rss_feeds` (`search`, `recommended`)
+- `read_rss_feed` (`details`, `crawls`, `crawl`)
+- `read_rss_feed_item` (`follow_context`, `votes`)
+- `read_posts` (`ancestors`, `descendants`)
+- `read_hostnames`
+- `read_users` (`details`, `search`)
+- `read_my_review_disputes` (`list`, `get`)
+- `read_my_moderation_appeals` (`list`, `get`)
+- `read_my_lists` (`containing`, `items`, `get`, `list`)
+- `read_my_profile` (`overview`)
+- `read_my_notifications` (`list`, `unread`)
+- `remove_list_content` (`list`, `item`)
+- `remove_referral_link` (`activation`, `link`)
+- `mark_notifications_read` (`all`, `one`)
+- `edit_my_profile` (`bio`, `display_identity`, `link`)
+- `edit_my_preferences` (`email`, `general`)
+- `create_post`
+- `act_on_post` (`edit`, `add_rating`, `edit_rating`, `delete_rating`, `share`, `send`, `read`, `unread`)
+- `delete_post`
+- `vote` (`set_post`, `clear_post`, `set_topic`, `clear_topic`, `set_rss_feed_item`, `clear_rss_feed_item`, `set_hostname`, `clear_hostname`, `set_user_vouch`, `clear_user_vouch`)
+- `create_community`
+- `participate_in_community` (`join`, `open_modmail`, `reply_modmail`)
+- `leave_community`
+- `apply_to_community`
+- `create_content_report`
+- `create_review_dispute`
+- `create_moderation_appeal`
+- `set_rss_feed_item_read` (`read`, `unread`)
+- `share_rss_feed_item` (`share`, `send`)
+- `submit_rss_feed` (`submit`, `import`, `import_status`)
+- `add_entity_relation`
+- `remove_entity_relation`
+- `withdraw_entity_relation_vote`
+- `search_web`
+- `activate_referral_link`
+- `add_list_item`
+- `add_my_profile_link`
+- `create_list`
+- `create_referral_link`
+- `delete_my_profile_link`
+- `delete_notification`
+- `get_domain_ratings`
+- `get_my_cards`
+- `get_my_point_valuations`
+- `get_my_rewards_statuses`
+- `get_my_spending`
+- `get_recommended_topics`
+- `get_referral_links`
+- `manage_my_cards`
+- `manage_my_point_valuations`
+- `manage_my_rewards_statuses`
+- `manage_my_spending`
+- `reorder_my_profile_links`
+- `request_referral_link_unfurl`
+- `update_list`
+- `update_my_financial_profile`
+- `update_referral_link`
 
 Keep the complete validated envelope for model continuation. Only display a fact on the account,
 turn and call that produced it. A persistence retry must not dispatch the tool again.
