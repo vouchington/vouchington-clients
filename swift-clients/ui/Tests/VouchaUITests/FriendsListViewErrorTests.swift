@@ -47,23 +47,26 @@ final class FriendsListViewErrorTests: XCTestCase {
         XCTAssertEqual(try sut.inspect().find(text: "Try Again").string(), "Try Again")
     }
 
-    func testLoadMoreErrorIsHiddenWhileRetryIsLoading() async throws {
+    func testLoadMoreErrorIsHiddenWhileRetryIsLoading() async {
         CannedFeedURLProtocol.queuedHandlers["/api/v1/users/user-abc/users/following"] = [
             (makeUsersPage(ids: ["f1"], hasMore: true, endCursor: "cursor-1"), 200, 0),
             (Data("{}".utf8), 500, 0),
-            (makeUsersPage(ids: ["f2"], hasMore: false), 200, 0.2)
+            (makeUsersPage(ids: ["f2"], hasMore: false), 200, 0)
         ]
         let vm = makeViewModel()
         await vm.load()
         await vm.loadMore()
 
-        XCTAssertNotNil(vm.loadMoreError)
-
+        XCTAssertTrue(vm.hasPaginationError)
+        let path = "/api/v1/users/user-abc/users/following"
+        CannedFeedURLProtocol.suspendResponse(path: path)
         let retry = Task { await vm.loadMore() }
-        try await Task.sleep(nanoseconds: 50_000_000)
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
 
         XCTAssertTrue(vm.isLoadingMore)
-        XCTAssertNil(vm.loadMoreError)
+        XCTAssertFalse(vm.hasPaginationError)
+        CannedFeedURLProtocol.releaseResponse(path: path)
 
         await retry.value
         XCTAssertEqual(vm.items.map(\.id), ["f1", "f2"])
@@ -83,8 +86,15 @@ final class FriendsListViewErrorTests: XCTestCase {
 
         XCTAssertTrue(vm.items.isEmpty)
         XCTAssertTrue(vm.hasMore)
-        XCTAssertNotNil(vm.loadMoreError)
-        XCTAssertFalse(vm.listErrorRetryLoadsInitialPage)
+        XCTAssertTrue(vm.hasPaginationError)
         XCTAssertEqual(try sut.inspect().find(text: "Try Again").string(), "Try Again")
+
+        let path = "/api/v1/users/user-abc/users/following"
+        CannedFeedURLProtocol.handlers[path] = (makeUsersPage(ids: ["f2"]), 200)
+        await vm.loadMore()
+        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        XCTAssertEqual(items?.first { $0.name == "after" }?.value, "cursor-1")
+        XCTAssertEqual(vm.items.map(\.id), ["f2"])
     }
 }

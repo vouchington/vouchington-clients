@@ -43,6 +43,10 @@ public final class FriendsListViewModel {
         }
     }
 
+    public var shouldRenderList: Bool {
+        !items.isEmpty || (pagination(for: tab).hasLoadedPage && hasMore)
+    }
+
     public var hasPaginationError: Bool {
         pagination(for: tab).lastError != nil
     }
