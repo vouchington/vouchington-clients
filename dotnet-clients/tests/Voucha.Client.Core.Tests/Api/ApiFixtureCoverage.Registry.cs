@@ -208,6 +208,7 @@ internal static partial class ApiFixtureCoverage
     ["native.rss-feed-item.detail.default"] = typeof(RssFeedItemResponse),
     ["native.topic-recommendation.detail.default"] = typeof(PostResponse),
     ["web.referral-links.feed.default"] = typeof(ReferralLinkFeedResponse),
+    ["native.posts.experience-referral"] = typeof(PostResponse),
     ["web.referral-links.prioritized.default"] = typeof(PrioritizedReferralLinksResponse),
     ["web.topics.link-count.default"] = typeof(TopicSearchResponse),
     ["swift.posts.feed.default"] = typeof(PostsFeedResponse),

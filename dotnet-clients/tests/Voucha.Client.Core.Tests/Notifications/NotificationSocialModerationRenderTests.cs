@@ -61,7 +61,7 @@ public sealed class NotificationSocialModerationRenderTests
   [InlineData("report_reviewed", "Your report was reviewed", "Thanks for helping keep Vouchington safe.")]
   [InlineData("review_actioned_note", "Your review has been actioned by a moderator", "A moderator has added a contextual note to your review following a dispute.")]
   [InlineData("review_actioned_removed", "Your review has been actioned by a moderator", "A moderator has removed your review following a dispute. You may contact support if you believe this was in error.")]
-  [InlineData("community_ban", "You have been banned from a community", "A moderator has banned you from a community. You may file an appeal if you believe this was in error.")]
+  [InlineData("community_ban", "You have been banned from a community", "A moderator banned you. You may file an appeal if you believe this was in error.")]
   public void ModerationFixedCopy(string kind, string title, string body)
   {
     Assert.Equal((title, body), Render(kind));

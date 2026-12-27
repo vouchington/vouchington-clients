@@ -18,9 +18,26 @@ final class NotificationTextModerationTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(removed.body).hasPrefix("A moderator has removed your review"))
         let note = try Support.render("review_actioned_note")
         XCTAssertEqual(note.body, "A moderator has added a contextual note to your review following a dispute.")
+    }
+
+    func testCommunityBanUsesHydratedNameOrCatalogFallback() throws {
+        let named = try Support.render(
+            "community_ban",
+            fields: ["community_id": "c1"],
+            hydration: ["communities": Support.community()]
+        )
+        XCTAssertEqual(named.title, "You have been banned from Builders")
         let ban = try Support.render("community_ban")
+        for name in ["", "   "] {
+            let blank = try Support.render(
+                "community_ban",
+                fields: ["community_id": "c1"],
+                hydration: ["communities": Support.community("c1", name)]
+            )
+            XCTAssertEqual(blank, ban)
+        }
         XCTAssertEqual(ban.title, "You have been banned from a community")
-        XCTAssertTrue(try XCTUnwrap(ban.body).hasPrefix("A moderator has banned you"))
+        XCTAssertEqual(ban.body, "A moderator banned you. You may file an appeal if you believe this was in error.")
     }
 
     func testResolutionBodiesComeFromPublicTextsOrAreTitleOnly() throws {

@@ -66,6 +66,18 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = [
     threadPage("native.comments.descendants.empty-continuation", posts: ["33", "35"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.after-filtered-head", posts: ["36", "37"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.expand-preview-child", posts: ["37", "38"].map { threadPrefix + $0 }),
+    RegisteredFixture(id: "native.posts.experience-referral") {
+        try assertFixtureCoversDTO(
+            $0,
+            as: PostEnvelope.self,
+            ignoring: [
+                "author_aside.lingua_rs_detected_language",
+                "communities",
+                "election_vote",
+                "post.structured_data.topic_ids"
+            ]
+        )
+    },
     RegisteredFixture(id: "native.posts.review-linked-experiences") {
         try assertFixtureCoversDTO(
             $0,

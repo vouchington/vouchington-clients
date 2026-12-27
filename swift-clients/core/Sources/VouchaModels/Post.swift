@@ -6,6 +6,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public let slug: String?
     public let placeholderState: String?
     public let postType: PostType
+    public var experienceReferralTopics: [ExperienceReferralTopic]?
     public var experienceTemplateKey: String?
     public var structuredData: ExperienceDetails?
     public var experienceSeriesPreview: [ExperienceSeriesMember]?
@@ -79,7 +80,7 @@ public struct Post: Codable, Identifiable, Sendable {
     /** compatibility initializer is in Post+Compatibility.swift */
     private enum TransportCodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case experienceTemplateKey, structuredData
+        case experienceTemplateKey, structuredData, experienceReferralTopics
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"
@@ -182,7 +183,7 @@ extension Post {
 
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case experienceTemplateKey, structuredData
+        case experienceTemplateKey, structuredData, experienceReferralTopics
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"

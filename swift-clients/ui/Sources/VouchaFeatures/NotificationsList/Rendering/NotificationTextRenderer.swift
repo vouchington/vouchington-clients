@@ -29,7 +29,7 @@ public enum NotificationTextRenderer {
         .reviewActionedNote: { _ in reviewActionedNote() },
         .userWarning: userWarning,
         .moderationAppealResolved: moderationAppealResolved,
-        .communityBan: { _ in communityBan() },
+        .communityBan: communityBan,
         .communityApplicationApproved: communityApplicationApproved,
         .communityApplicationRejected: communityApplicationRejected,
         .communityRoleChanged: communityRoleChanged,

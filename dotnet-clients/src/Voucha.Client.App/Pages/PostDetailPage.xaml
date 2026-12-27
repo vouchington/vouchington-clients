@@ -81,6 +81,7 @@
                     </VerticalStackLayout>
                     <ContentView x:Name="SeriesHost" />
                     <ContentView x:Name="LinkedExperiencesHost" />
+                    <ContentView x:Name="ExperienceReferralsHost" />
                     <HorizontalStackLayout Spacing="10" IsVisible="{Binding RootRow.CanInteractWithVotes}">
                         <Button Text="{DynamicResource extracted.votes.semanticVote.vote}" Clicked="OnChooseVoteClicked" CommandParameter="{Binding RootRow}" IsVisible="{Binding RootRow.CanCreateVote}" MinimumHeightRequest="44" />
                         <Label Text="{Binding RootRow.VoteCountUp}" Style="{StaticResource Metadata}" VerticalTextAlignment="Center" />

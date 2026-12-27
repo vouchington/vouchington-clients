@@ -49,6 +49,7 @@ private let nativeCommentFixtureEndpoints: [String: Endpoint] = [
 ]
 
 private let nativeFeedFixtureEndpoints: [String: Endpoint] = [
+    "native.posts.experience-referral": Endpoint.post(idOrSlug: "experience-with-referral"),
     "native.posts.review-linked-experiences": Endpoint.post(idOrSlug: "review-with-linked-experiences"),
     "native.posts.hacker-news.detail": Endpoint.post(idOrSlug: "comment-root"),
     "native.posts.hacker-news.filtered": Endpoint.postsFeed(

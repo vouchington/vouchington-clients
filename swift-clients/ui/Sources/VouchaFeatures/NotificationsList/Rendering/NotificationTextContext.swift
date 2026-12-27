@@ -38,7 +38,8 @@ struct NotificationTextContext {
     /// The community's display name, or the catalog fallback when it is gone or not visible.
     func communityName(_ communityId: String? = nil) -> UiVerbatimText {
         let id = communityId ?? notification.communityId
-        guard let id, let community = hydration.communities[id] else {
+        guard let id, let community = hydration.communities[id],
+              !community.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .message(.notificationsKindFallbackCommunity)
         }
         return .userContent(community.name)

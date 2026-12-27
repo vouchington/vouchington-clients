@@ -10,7 +10,6 @@ internal static partial class ApiFixtureCoverage
   [
     .. Enumerable.Range(1111, 4).SelectMany(suffix => UnreadPostRowPaths
         .Select(path => path["post.".Length..])
-        .Concat(["structured_data.currency", "structured_data.topic_ids"])
         .Select(path => $"posts.70000000-0000-7000-8000-00000000{suffix}.{path}")),
   ];
 

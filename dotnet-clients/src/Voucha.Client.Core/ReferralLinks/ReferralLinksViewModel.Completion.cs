@@ -135,6 +135,7 @@ public sealed partial class ReferralLinksViewModel
             6 => UiText.Localized(UiMessageKey.ExtractedReferralLinksReferralLinkListEveryoneElse919112f4),
             _ => UiText.Localized(UiMessageKey.NativeDotnetReferralLinksPriorityGroup, ("group", item.PriorityGroup)),
           },
+          ReferralProgramId: item.ReferralProgramId,
           Localization: localization,
           OfficialBadgeText: item.IsOfficial
               ? UiText.Localized(UiMessageKey.ExtractedReferralLinksReferralLinkCardOfficialVouchaA2d311b4)

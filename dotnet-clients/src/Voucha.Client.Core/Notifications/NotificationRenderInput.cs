@@ -28,7 +28,7 @@ internal readonly record struct NotificationRenderInput(
 
   /// <summary>The community's display name, or the catalog fallback when it is gone or not visible.</summary>
   public UiText CommunityName() =>
-      Community(Notification.CommunityId)?.Name is { } name
+      Community(Notification.CommunityId)?.Name is { } name && !string.IsNullOrWhiteSpace(name)
           ? UiText.UserContent(name)
           : UiText.Localized(UiMessageKey.NotificationsKindFallbackCommunity);
 

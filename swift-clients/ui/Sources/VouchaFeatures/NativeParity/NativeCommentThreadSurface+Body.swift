@@ -58,6 +58,10 @@ extension NativeCommentThreadSurface {
                             post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
                         )
                     }
+                    if !readOnly, let programId = rootPost.experienceReferralProgramId, let client {
+                        ExperienceReferralLinks(client: client, programId: programId)
+                            .id([rootPost.id, programId, currentUserId])
+                    }
                     ReviewLinkedExperiencesView(
                         experiences: viewModel.reviewLinkedExperiences, onNavigate: onNavigate
                     )
