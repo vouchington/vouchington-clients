@@ -107,8 +107,29 @@ public sealed partial class CommentThreadViewModelTests
 
     Assert.Empty(model.ReviewLinkedExperiences!);
     Assert.Empty(model.BeginReviewEdit(detail.Post.Id, stub, UiLocalization.English)!.Choices);
-    await model.EditAsync(detail.Post.Id, "Old", picker, TestContext.Current.CancellationToken);
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        model.EditAsync(detail.Post.Id, "Old", picker, TestContext.Current.CancellationToken));
     Assert.Single(stub.Bodies);
+  }
+
+  [Fact]
+  public async Task ReloadDuringEditRejectsTheStaleSubmissionWithALocalizedFailure()
+  {
+    using var stub = new ReviewExperienceStub();
+    var detail = EditableReview;
+    var reads = new RecordingPostsService { RootResponse = detail, DescendantsResponse = MakeThreadResponse() };
+    var model = new CommentThreadViewModel(reads, stub.Service(), detail.Post.Id, "user-1");
+    var cancellation = TestContext.Current.CancellationToken;
+    await model.LoadAsync(cancellation);
+    var picker = model.BeginReviewEdit(detail.Post.Id, stub, UiLocalization.English)!;
+    reads.RootResponse = detail with { ReviewEditableLinkedExperiences = [], ReviewSavedExperienceLinkCount = 0 };
+    await model.ReloadAsync(cancellation);
+
+    var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        model.EditAsync(detail.Post.Id, "Stale", picker, cancellation));
+
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeSwiftModerationReportsReviewQueueUpdateFailed), failure.Message);
+    Assert.Empty(stub.Bodies);
   }
 
   [Fact]
@@ -136,7 +157,8 @@ public sealed partial class CommentThreadViewModelTests
     Assert.Empty(model.ReviewLinkedExperiences!);
     var refreshed = model.BeginReviewEdit(detail.Post.Id, stub, UiLocalization.English)!;
     Assert.Empty(refreshed.Choices);
-    await model.EditAsync(detail.Post.Id, "Stale", stale, cancellation);
+    await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        model.EditAsync(detail.Post.Id, "Stale", stale, cancellation));
     Assert.Single(stub.Bodies);
     await model.EditAsync(detail.Post.Id, "Next", refreshed, cancellation);
     Assert.Equal(2, stub.Bodies.Count);

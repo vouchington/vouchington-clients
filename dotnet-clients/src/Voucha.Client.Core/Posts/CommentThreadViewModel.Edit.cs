@@ -29,7 +29,8 @@ public sealed partial class CommentThreadViewModel
   public async Task EditAsync(
       string postId, string markdown, ReviewExperiencePickerViewModel? experiences, CancellationToken cancellationToken = default)
   {
-    if (editing || IsRootReadOnly) return;
+    if (editing || experiences is { IsAvailable: false }) return;
+    if (IsRootReadOnly && experiences is null) return;
     editing = true;
     try
     {
@@ -46,7 +47,10 @@ public sealed partial class CommentThreadViewModel
   {
     var posts = mutationPostsService ?? throw new InvalidOperationException("Editing requires a post mutation service.");
     var body = experiences is null ? new UpdatePostBody(Markdown: markdown) : experiences.EditBody(rootPostResponse, postId, markdown);
-    if (body is null) return;
+    if (body is null || IsRootReadOnly)
+    {
+      throw new InvalidOperationException(localization.Localize(UiMessageKey.NativeSwiftModerationReportsReviewQueueUpdateFailed));
+    }
     var generation = loadGeneration;
     var updated = await posts.UpdatePostAsync(postId, body, cancellationToken).ConfigureAwait(true);
     if (experiences is not null && !experiences.IsAvailable) return;
