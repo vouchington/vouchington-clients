@@ -27,3 +27,30 @@ let experienceProfileFixtureCoverage: [RegisteredFixture] = [
         try assertFixtureCoversDTO($0, as: TopicSearchResponse.self)
     }
 ]
+
+private let memberId = "70000000-0000-7000-8000-000000005611"
+private let postId = "70000000-0000-7000-8000-000000005613"
+
+let experienceProfileFixtureEndpoints: [String: Endpoint] = [
+    "native.my.experience-subjects": .experienceSubjects(),
+    "native.my.financial-profile.self": .experienceProfile(subjectId: nil),
+    "native.my.financial-profile.member": .experienceProfile(subjectId: memberId),
+    "native.my.financial-profile.update": .updateExperienceProfile(
+        postId: postId, changes: ["credit_score_range": .string("740-799")]
+    ),
+    "native.my.experience-profile-records.save": .saveApprovedExperience(postId: postId),
+    "native.topics.search.experience": .topics(query: "card", limit: nil),
+    "native.posts.experience.create": .createPost(
+        postType: .experience, title: "Card application", markdown: "The application was approved.",
+        broadcast: nil, privacy: nil, experienceTemplateKey: .creditCard,
+        structuredData: .object([
+            "topic_ids": .array([.string("70000000-0000-7000-8000-000000005614")]),
+            "attempt": .string("apply"),
+            "result": .string("approved"),
+            "application_date": .string("2026-11-12"),
+            "currency": .string("usd"),
+            "credit_score_range": .string("740-799")
+        ]),
+        subjectIndividualId: memberId, idempotencyKey: "70000000-0000-7000-8000-000000005615"
+    )
+]

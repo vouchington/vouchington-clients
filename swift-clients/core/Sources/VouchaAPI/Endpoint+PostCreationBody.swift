@@ -27,8 +27,8 @@ struct CreatePostBody: Encodable {
     let title: String
     let markdown: String
     let slug: String?
-    let broadcast: BroadcastScope
-    let privacy: PostPrivacy
+    let broadcast: BroadcastScope?
+    let privacy: PostPrivacy?
     let isAnonymous: Bool
     let url: String?
     let urlId: String?
