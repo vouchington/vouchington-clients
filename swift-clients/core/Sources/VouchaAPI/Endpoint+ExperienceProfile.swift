@@ -1,5 +1,4 @@
 import Foundation
-import VouchaModels
 
 public extension Endpoint {
     static func experienceSubjects() -> Endpoint {
