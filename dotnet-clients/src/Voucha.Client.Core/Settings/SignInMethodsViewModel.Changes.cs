@@ -28,27 +28,6 @@ public sealed partial class SignInMethodsViewModel
         }, UiMessageKey.ExtractedMyTotpManagerFailedToStartSetup7f474813);
   }
 
-  public Task VerifyAsync()
-  {
-    if (!CanAct || setup is null) return Task.CompletedTask;
-    var entered = Code;
-    Code = string.Empty;
-    if (!TotpVerificationCode.IsValid(entered))
-    {
-      Status = UiMessageKey.ExtractedAuthMfaStepInvalidVerificationCode4ed23ad3;
-      return Task.CompletedTask;
-    }
-
-    return ChangeAsync(
-        VouchaApiEndpoints.VerifyAuthenticatorSetup(setup.Authenticator.Id, entered),
-        client.SendAsync<VerifiedAuthenticator>, result =>
-        {
-          ClearSetup();
-          page.ReplaceItems([result.Authenticator, .. Methods]);
-          Status = UiMessageKey.ExtractedMyTotpManagerAuthenticatorAddedSuccessfully960de9d4;
-        }, UiMessageKey.ExtractedMyTotpManagerFailedToVerifyCodeEff1b93c);
-  }
-
   public Task RemoveAsync(SignInMethod method)
   {
     ArgumentNullException.ThrowIfNull(method);
@@ -107,12 +86,14 @@ public sealed partial class SignInMethodsViewModel
   {
     setup = null;
     Name = string.Empty;
+    verificationProof = null;
     Code = string.Empty;
     NotifySetup();
   }
 
   private void NotifySetup()
   {
+    NotifyVerification();
     OnPropertyChanged(nameof(Secret));
     OnPropertyChanged(nameof(IsEnrolling));
     OnPropertyChanged(nameof(CanStartSetup));

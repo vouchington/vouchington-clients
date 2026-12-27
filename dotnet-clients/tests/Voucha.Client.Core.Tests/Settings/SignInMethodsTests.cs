@@ -23,6 +23,12 @@ public sealed class SignInMethodsTests
     Assert.True(model.IsEnrolling);
     Assert.False(string.IsNullOrEmpty(model.Secret));
     Assert.Empty(model.Methods);
+    Assert.True(model.CanConfirmSetup);
+    Assert.False(model.CanEnterCode);
+    await model.ConfirmSetupAsync();
+    Assert.True(model.CanEnterCode);
+    Assert.False(model.CanConfirmSetup);
+    await model.ConfirmSetupAsync();
     model.Code = "12a456";
     await model.VerifyAsync();
     Assert.Single(handler.Requests);
@@ -54,8 +60,8 @@ public sealed class SignInMethodsTests
     Assert.Equal(UiMessageKey.SharedReauthConfirmationCanceled, model.Status);
     Assert.Empty(handler.Requests);
     await model.StartSetupAsync();
-    model.Code = "123456";
-    await model.VerifyAsync();
+    await model.ConfirmSetupAsync();
+    Assert.False(model.CanEnterCode);
     Assert.Equal(UiMessageKey.SharedReauthConfirmationCanceled, model.Status);
     Assert.Single(handler.Requests);
     Assert.Empty(model.Code);
@@ -109,13 +115,61 @@ public sealed class SignInMethodsTests
     await model.StartSetupAsync();
     Assert.True(model.IsEnrolling);
     confirmation.OnPrompt = sessions.Replace;
-    model.Code = "123456";
-    await model.VerifyAsync();
+    await model.ConfirmSetupAsync();
+    Assert.False(model.CanEnterCode);
     Assert.Null(model.Secret);
     Assert.Empty(model.Code);
     Assert.False(model.CanAct);
     Assert.Single(handler.Requests);
     Assert.Empty(model.Methods);
+  }
+
+  [Fact]
+  public async Task RefusedProofRequiresANewConfirmationAndANewCode()
+  {
+    using var handler = new RecordingHandler([
+        Fixture("totp.setup"),
+        Fixture("totp.remove.refused", HttpStatusCode.Forbidden),
+        Fixture("totp.verify"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("begin", "refused", "accepted");
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), false);
+    await model.StartSetupAsync();
+    await model.ConfirmSetupAsync();
+    model.Code = "654321";
+    await model.VerifyAsync();
+    await model.VerifyAsync();
+    Assert.Equal(UiMessageKey.SharedReauthConfirmationExpired, model.Status);
+    Assert.Equal(2, confirmation.Prompts.Count);
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.True(model.CanConfirmSetup);
+    Assert.Empty(model.Code);
+    await model.ConfirmSetupAsync();
+    model.Code = "123456";
+    await model.VerifyAsync();
+    Assert.Equal("accepted", Field(handler.Requests[2], "re_auth_token"));
+    Assert.Equal("123456", Field(handler.Requests[2], "code"));
+    Assert.False(model.CanEnterCode);
+    Assert.Single(model.Methods);
+  }
+
+  [Fact]
+  public async Task CancelAfterConfirmationDiscardsTheProof()
+  {
+    using var handler = new RecordingHandler([Fixture("totp.setup")]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("begin", "confirmed");
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), false);
+    await model.StartSetupAsync();
+    await model.ConfirmSetupAsync();
+    model.Code = "123456";
+    model.CancelSetup();
+    await model.VerifyAsync();
+    Assert.Single(handler.Requests);
+    Assert.Null(model.Secret);
+    Assert.False(model.CanEnterCode);
+    Assert.Empty(model.Code);
   }
 
   [Fact]

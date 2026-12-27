@@ -18,9 +18,12 @@
                 <VerticalStackLayout IsVisible="{Binding IsEnrolling}" Spacing="8">
                     <Label Text="{DynamicResource extracted.totpManager.setupFlow.orEnterThisCodeManually_bab8ed0c}" />
                     <Label Text="{Binding Secret}" LineBreakMode="CharacterWrap" />
-                    <Label Text="{DynamicResource extracted.totpManager.setupFlow.enterThe6DigitCodeFrom_0fb3dfb0}" />
-                    <Entry Text="{Binding Code}" Keyboard="Numeric" MaxLength="6" IsPassword="True" />
-                    <Button Text="{DynamicResource extracted.totpManager.setupFlow.verifyAndSave_42090fcb}" Clicked="OnVerifyClicked" />
+                    <Button Text="{DynamicResource extracted.totpManager.authenticatorList.confirm_eebdd24a}" IsVisible="{Binding CanConfirmSetup}" Clicked="OnConfirmClicked" />
+                    <VerticalStackLayout IsVisible="{Binding CanEnterCode}" Spacing="8">
+                        <Label Text="{DynamicResource extracted.totpManager.setupFlow.enterThe6DigitCodeFrom_0fb3dfb0}" />
+                        <Entry Text="{Binding Code}" Keyboard="Numeric" MaxLength="6" IsPassword="True" />
+                        <Button Text="{DynamicResource extracted.totpManager.setupFlow.verifyAndSave_42090fcb}" Clicked="OnVerifyClicked" />
+                    </VerticalStackLayout>
                     <Button Text="{DynamicResource common.cancel}" Clicked="OnCancelClicked" />
                 </VerticalStackLayout>
                 <Label Text="{DynamicResource extracted.memberships.benefitCatalog.none_0c11c1bb}" IsVisible="{Binding IsEmpty}" />

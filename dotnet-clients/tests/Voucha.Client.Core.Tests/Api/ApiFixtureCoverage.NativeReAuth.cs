@@ -72,7 +72,7 @@ internal static partial class ApiFixtureCoverage
     registry["native.auth.totp.setup"] =
         VouchaApiEndpoints.StartAuthenticatorSetup("Fixture").ConfirmationFactory!("fixture-setup-proof");
     registry["native.auth.totp.verify"] =
-        VouchaApiEndpoints.VerifyAuthenticatorSetup(id, "123456").ConfirmationFactory!("fixture-verification-proof");
+        VouchaApiEndpoints.VerifyAuthenticatorSetup(id, "123456", new("fixture-verification-proof", () => true));
     registry["native.auth.passkeys.remove"] = VouchaApiEndpoints.RemoveSignInMethod(
         true, "70000000-0000-7000-8000-000000001046").ConfirmationFactory!("fixture-removal-proof");
     var remove = VouchaApiEndpoints.RemoveSignInMethod(false, id).ConfirmationFactory!("fixture-removal-proof");

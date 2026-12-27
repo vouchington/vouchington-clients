@@ -20,11 +20,21 @@ public sealed class SignInMethodsPageTests
     using var http = Client("native.auth.totp.setup");
     using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation()), new Sessions(), false);
     var page = new SignInMethodsPage(model);
+    var title = UiMessageKey.ExtractedTotpManagerAuthenticatorListConfirmEebdd24a;
+    page.Resources[title.Value] = UiLocalization.English.Localize(title);
     await model.StartSetupAsync();
     var secret = model.Secret;
     Assert.False(string.IsNullOrEmpty(secret));
     var key = Assert.Single(VisualTreeElements.Descendants<Label>(page), label => label.Text == secret);
     var code = Assert.Single(VisualTreeElements.Descendants<Entry>(page), entry => entry.IsPassword);
+    var fields = Assert.IsType<VerticalStackLayout>(code.Parent);
+    Assert.False(fields.IsVisible);
+    var confirm = Assert.Single(VisualTreeElements.Descendants<Button>(page),
+        button => button.Text == UiLocalization.English.Localize(title));
+    Assert.True(confirm.IsVisible);
+    ((IButtonController)confirm).SendClicked();
+    Assert.False(confirm.IsVisible);
+    Assert.True(fields.IsVisible);
     code.Text = "123456";
     Assert.Equal(code.Text, model.Code);
     model.Dispose();

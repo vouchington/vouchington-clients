@@ -26,16 +26,13 @@ public static partial class VouchaApiEndpoints
     return request.ConfirmWith(null, proof => request with { Body = new SetupBody(name, proof) });
   }
 
-  public static ApiRequest VerifyAuthenticatorSetup(string id, string code)
+  public static ApiRequest VerifyAuthenticatorSetup(string id, string code, AccountChangeProof proof)
   {
-    var request = new ApiRequest(HttpMethod.Post, "/api/v1/auth/totp/setup/verification")
+    ArgumentNullException.ThrowIfNull(proof);
+    return new ApiRequest(HttpMethod.Post, "/api/v1/auth/totp/setup/verification")
     {
-      ConfirmationDescription = UiMessageKey.ExtractedTotpManagerSetupFlowVerifyAndSave42090fcb,
+      Body = new VerifyBody(id, TotpVerificationCode.RequireValid(code), proof.Consume()),
     };
-    return request.ConfirmWith(null, proof => request with
-    {
-      Body = new VerifyBody(id, TotpVerificationCode.RequireValid(code), proof),
-    });
   }
 
   private sealed record SetupBody(

@@ -59,6 +59,7 @@ public partial class SignInMethodsPage : ContentPage
 
   private async void OnLoadMoreClicked(object? sender, EventArgs args) => await viewModel.LoadMoreAsync();
   private async void OnStartClicked(object? sender, EventArgs args) => await viewModel.StartSetupAsync();
+  private async void OnConfirmClicked(object? sender, EventArgs args) => await viewModel.ConfirmSetupAsync();
   private async void OnVerifyClicked(object? sender, EventArgs args) => await viewModel.VerifyAsync();
   private void OnCancelClicked(object? sender, EventArgs args) => viewModel.CancelSetup();
 
