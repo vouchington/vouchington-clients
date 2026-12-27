@@ -8,6 +8,7 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
         CannedFeedURLProtocol.handlers["/api/v1/search"] = (
             Data("""
             {
+              "people": [], "sources": [], "lists": [],
               "topics": [{ "id": "topic-1", "name": "Native Swift", "slug": "native-swift", "topic_type": "topic" }],
               "posts": [{ "id": "post-1", "post_type": "discussion", "title": "Native post" }],
               "news": [{ "id": "news-1", "url": "https://example.com/native", "title": "Native result", "feed_title": "Example Feed" }],

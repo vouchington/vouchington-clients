@@ -10,6 +10,7 @@ final class SearchAndSourceDecodingTests: XCTestCase {
         let json = Data(
             """
             {
+              "people": [], "sources": [], "lists": [],
               "topics": [{"id": "topic-1", "name": "Swift", "slug": "swift", "topic_type": "topic"}],
               "posts": [{"id": "post-1", "post_type": "discussion", "title": "Swift 6"}],
               "news": [{"id": "news-1", "url": "https://example.com/news/swift", "title": "Swift news", "feed_title": "Example Feed"}],

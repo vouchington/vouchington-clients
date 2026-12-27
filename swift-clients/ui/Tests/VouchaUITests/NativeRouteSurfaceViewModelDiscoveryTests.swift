@@ -12,6 +12,7 @@ final class NativeRouteSurfaceViewModelDiscoveryTests: NativeRouteSurfaceViewMod
             OmnisearchResponse.self,
             from: Data("""
             {
+              "people": [], "sources": [], "lists": [],
               "topics": [{ "id": "topic-1", "name": "Credit Cards", "slug": "credit-cards", "topic_type": "spending_category" }],
               "posts": [
                 { "id": "post-1", "post_type": "blog_post", "title": "Blog result" },

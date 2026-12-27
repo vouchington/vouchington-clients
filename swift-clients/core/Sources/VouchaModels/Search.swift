@@ -1,19 +1,27 @@
-public struct OmnisearchResponse: Decodable, Sendable {
+public enum OmnisearchGroup: String, CaseIterable, Sendable {
+    case people, sources, lists
+}
+
+public struct OmnisearchResponse: Codable, Sendable {
     public let topics: [OmnisearchTopic]
     public let posts: [OmnisearchPost]
     public let news: [OmnisearchNewsItem]
     public let domains: [OmnisearchDomain]
     public let communities: [OmnisearchCommunity]
+    public let people: [OmnisearchPerson]
+    public let sources: [OmnisearchSource]
+    public let lists: [OmnisearchList]
+    public let postsPageInfo: Page<OmnisearchPost>.PageInfo?
 }
 
-public struct OmnisearchTopic: Decodable, Identifiable, Sendable {
+public struct OmnisearchTopic: Codable, Identifiable, Sendable {
     public let id: String
     public let name: String
     public let slug: String
     public let topicType: String
 }
 
-public struct OmnisearchPost: Decodable, Identifiable, Sendable {
+public struct OmnisearchPost: Codable, Identifiable, Sendable {
     public let id: String
     public let postType: String
     public let title: String
@@ -22,21 +30,46 @@ public struct OmnisearchPost: Decodable, Identifiable, Sendable {
     public let linguaRsDetectedLanguage: String?
 }
 
-public struct OmnisearchNewsItem: Decodable, Identifiable, Sendable {
+public struct OmnisearchNewsItem: Codable, Identifiable, Sendable {
     public let id: String
     public let url: String
     public let title: String
     public let feedTitle: String
 }
 
-public struct OmnisearchDomain: Decodable, Identifiable, Sendable {
+public struct OmnisearchDomain: Codable, Identifiable, Sendable {
     public let id: String
     public let hostname: String
 }
 
-public struct OmnisearchCommunity: Decodable, Identifiable, Sendable {
+public struct OmnisearchCommunity: Codable, Identifiable, Sendable {
     public let id: String
     public let name: String
     public let slug: String
     public let bookmarked: Bool
+}
+
+public struct OmnisearchPerson: Codable, Identifiable, Sendable {
+    public let id: String
+    public let username: String
+}
+
+public struct OmnisearchSource: Codable, Identifiable, Sendable {
+    public struct Link: Codable, Sendable {
+        public let url: String
+    }
+
+    public let id: String
+    @RequiredNullable
+    public var title: String?
+    public let feedType: String
+    public let rssFeedUrl: Link
+    @RequiredNullable
+    public var homePageUrl: Link?
+    public let topic: OmnisearchTopic
+}
+
+public struct OmnisearchList: Codable, Identifiable, Sendable {
+    public let id: String
+    public let name: String
 }

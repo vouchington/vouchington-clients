@@ -82,11 +82,12 @@ public struct Endpoint: Sendable {
 }
 
 public extension Endpoint {
-    static func combinedSearch(query: String, limit: Int = 3) -> Endpoint {
-        let items: [URLQueryItem] = [
+    static func combinedSearch(query: String, limit: Int = 3, group: OmnisearchGroup? = nil) -> Endpoint {
+        var items: [URLQueryItem] = [
             .init(name: "q", value: query),
             .init(name: "limit", value: "\(limit)")
         ]
+        if let group { items.append(.init(name: "group", value: group.rawValue)) }
         return Endpoint(.GET, path: "/api/v1/search", queryItems: items)
     }
 

@@ -17,6 +17,8 @@ extension NativeRouteSurfaceViewModel {
             return
         }
 
+        searchSections = []
+        rows = []
         state = .loading
         do {
             let sections: [NativeSearchSection]
@@ -28,7 +30,9 @@ extension NativeRouteSurfaceViewModel {
                 ))
                 sections = groupedFediverseSections(from: response)
             } else {
-                let response: OmnisearchResponse = try await client.send(.combinedSearch(query: trimmed, limit: 10))
+                let response: OmnisearchResponse = try await client.send(.combinedSearch(
+                    query: trimmed, limit: 10, group: searchGroup
+                ))
                 sections = groupedSearchSections(from: response)
             }
             guard generation == searchGeneration, !Task.isCancelled else { return }
@@ -52,7 +56,10 @@ extension NativeRouteSurfaceViewModel {
             postsSection(from: response),
             newsSection(from: response),
             domainsSection(from: response),
-            communitiesSection(from: response)
+            communitiesSection(from: response),
+            peopleSection(from: response),
+            sourcesSection(from: response),
+            listsSection(from: response)
         ].compactMap { $0 }
     }
 
