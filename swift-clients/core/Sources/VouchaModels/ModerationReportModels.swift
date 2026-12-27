@@ -1,6 +1,16 @@
 import Foundation
 
 public struct AuthoredContentText: Codable, Sendable {
+    public struct Preview: Codable, Sendable {
+        public let text: String
+        public let truncated: Bool
+        @RequiredNullable
+        public var declaredLanguage: String?
+        @RequiredNullable
+        public var linguaRsDetectedLanguage: String?
+    }
+
+    public var preview: Preview?
     public let kind: String
     public let text: String
     @RequiredNullable

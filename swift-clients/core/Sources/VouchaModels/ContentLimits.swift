@@ -2,6 +2,7 @@
 public struct ContentLimitsResponse: Codable, Sendable, Equatable {
     public var reviewExperienceLinksMaxItems: Int?
     public let postImagesMax: Int
+    public let postMarkdownMaxLength: Int
     public let copyrightClaimantTargetsMax: Int
     public let followerDistributionRecipientsMax: Int
 }

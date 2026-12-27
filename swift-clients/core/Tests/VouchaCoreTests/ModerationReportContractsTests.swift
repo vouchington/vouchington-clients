@@ -14,6 +14,11 @@ final class ModerationReportContractsTests: XCTestCase {
         XCTAssertEqual(report.reporterUsername, "alice")
         XCTAssertEqual(report.judgement?.recommendedAction, "remove")
         XCTAssertFalse(report.isSystemGenerated)
+        let preview = try XCTUnwrap(report.targetContent?.preview)
+        XCTAssertEqual(preview.text, "Use my referral link to earn extra points.")
+        XCTAssertEqual(preview.declaredLanguage, "en")
+        XCTAssertNil(preview.linguaRsDetectedLanguage)
+        XCTAssertFalse(preview.truncated)
     }
 
     func testMemberFlatFixtureDecodesWithoutStaffOnlyContext() throws {

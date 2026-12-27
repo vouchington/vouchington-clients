@@ -443,7 +443,7 @@ final class FollowerDistributionViewModelTests: XCTestCase {
     private func contentLimits(recipientsMax: Int) -> Data {
         Data("""
         {"post_images_max":20,"copyright_claimant_targets_max":20,\
-        "follower_distribution_recipients_max":\(recipientsMax)}
+        "post_markdown_max_length":40000,"follower_distribution_recipients_max":\(recipientsMax)}
         """.utf8)
     }
 
