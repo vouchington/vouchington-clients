@@ -37,6 +37,7 @@ public partial class SettingsPage : ContentPage
   {
     InitializeComponent();
     this.viewModel = viewModel;
+    signInClient = apiClient;
     this.now = now ?? (() => DateTimeOffset.UtcNow);
     this.sessionStore = sessionStore;
     this.serviceProvider = serviceProvider;

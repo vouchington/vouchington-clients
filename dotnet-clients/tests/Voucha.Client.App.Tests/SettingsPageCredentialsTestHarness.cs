@@ -19,6 +19,7 @@ public sealed partial class SettingsPage : ContentPage
     InitializeComponent();
     this.viewModel = viewModel;
     this.sessionStore = sessionStore!;
+    signInClient = null!;
     this.oauthCoordinator = oauthCoordinator!;
     BindingContext = viewModel;
   }

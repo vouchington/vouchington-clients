@@ -33,6 +33,9 @@
 
             <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
 
+            <Button Text="{DynamicResource extracted.my.passkeyManager.passkeys_c87ccdb4}" Clicked="OnPasskeysClicked" />
+            <Button Text="{DynamicResource extracted.my.totpManager.authenticatorApps_f06f5e1d}" Clicked="OnAuthenticatorsClicked" />
+
             <VerticalStackLayout x:Name="BlueskySection" Spacing="12" IsVisible="False">
                 <Label Text="{DynamicResource native.swift.settings.bluesky}" Style="{StaticResource Headline}" />
                 <Label x:Name="BlueskyLinkedHandle" Style="{StaticResource Metadata}" />
