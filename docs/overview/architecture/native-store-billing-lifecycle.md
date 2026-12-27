@@ -62,8 +62,13 @@ Other documented verification reason codes, from the request contract, use the s
 conflict presentation: `expired`, `invalid_evidence`, `missing_account_token`, `purchase_pending`,
 `revoked`, `stale_evidence`, `wrong_application`, `wrong_environment`, and `wrong_product`.
 `purchase_pending` stays on the pending screen rather than the rejected screen. Financial operation
-kinds are `automatic_refund`, `ineligible_purchase_reversal`, `cancel_source`, and
-`collision_resolution`, with status `pending` or `failed`.
+kinds are `automatic_refund`, `administrator_refund`, `ineligible_purchase_reversal`,
+`cancel_source`, and `collision_resolution`, with status `pending` or `failed`.
+
+An operation leaves `pending.financial_operations` once it completes. An `administrator_refund`
+shows the state of the whole refund: it stays `pending` while the server retries it, and leaves the
+list when it succeeds or an administrator closes it. It has no `failed` state today. For the other
+kinds, `failed` means that the last attempt failed.
 
 Every state has a text label. Color is not the only signal. Purchase, restore, and manage controls
 are buttons with localized accessibility names and hints. A disabled control exposes why it is
