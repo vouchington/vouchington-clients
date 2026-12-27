@@ -156,6 +156,9 @@ public sealed record ModerationDispute(
 
 public sealed record AuthoredContentText
 {
+  [JsonPropertyName("preview")]
+  public AuthoredContentPreview? Preview { get; init; }
+
   [JsonConstructor]
   public AuthoredContentText(
       string kind,

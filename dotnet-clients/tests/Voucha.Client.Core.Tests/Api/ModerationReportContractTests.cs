@@ -17,7 +17,13 @@ public sealed class ModerationReportContractTests
     var judgement = Decode<ModerationReportJudgementResponse>("native.moderation.report-judgement.default");
     var warning = Decode<AdminUserWarningResponse>("native.moderation.admin-warning.report");
 
-    Assert.Equal("alice", staff.Reports.Single().ReporterUsername);
+    var staffReport = Assert.Single(staff.Reports);
+    Assert.Equal("alice", staffReport.ReporterUsername);
+    var target = Assert.IsType<AuthoredContentText>(staffReport.TargetContent);
+    Assert.Equal("Native post", target.Text);
+    Assert.Null(target.DeclaredLanguage);
+    Assert.Equal(new AuthoredContentPreview("Use my referral link to earn extra points.", false, "en", null), target.Preview);
+    Assert.Null(Assert.IsType<AuthoredContentText>(member.Reports.Single().TargetContent).Preview);
     Assert.Equal("case-1", member.Reports.Single().CaseId);
     Assert.Contains(
         clustered.Clusters,

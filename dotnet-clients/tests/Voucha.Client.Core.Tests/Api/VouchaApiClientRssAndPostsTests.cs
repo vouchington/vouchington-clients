@@ -9,6 +9,15 @@ namespace Voucha.Client.Core.Tests.Api;
 public sealed partial class VouchaApiClientTests
 {
   [Fact]
+  public async Task ContentLimitsPreserveTheConfiguredMarkdownLength()
+  {
+    var (client, handler) = CreateClient("native.content-limits.default");
+    var limits = await client.GetContentLimitsAsync(TestContext.Current.CancellationToken);
+    AssertRequest(handler, HttpMethod.Get, "/api/v1/content-limits");
+    Assert.Equal(40_000, limits.PostMarkdownMaxLength);
+  }
+
+  [Fact]
   public async Task FetchRssFeedItemsAsyncUsesWebSharedFixture()
   {
     var (client, handler) = CreateClient("web.rss-feed-items.feed.default");
