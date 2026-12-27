@@ -3,7 +3,6 @@
     x:Class="Voucha.Client.App.Pages.OmnisearchPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:api="clr-namespace:Voucha.Client.Core.Api;assembly=Voucha.Client.Core"
     xmlns:nav="clr-namespace:Voucha.Client.Core.Navigation;assembly=Voucha.Client.Core"
     xmlns:pages="clr-namespace:Voucha.Client.App.Pages"
     xmlns:search="clr-namespace:Voucha.Client.Core.Search;assembly=Voucha.Client.Core"
@@ -18,9 +17,9 @@
         <ScrollView Grid.Row="1" Orientation="Horizontal" IsVisible="{Binding SupportsWebSearchNavigation}">
             <HorizontalStackLayout Spacing="8">
                 <Button Text="{DynamicResource nav.search}" Clicked="OnSearchButtonPressed" />
-                <Button Text="{DynamicResource shared.commandSearch.groups.people}" Clicked="OnSearchGroupClicked" CommandParameter="{x:Static api:CombinedSearchGroup.People}" IsVisible="{Binding CanSearchPeople}" />
-                <Button Text="{DynamicResource shared.commandSearch.groups.sources}" Clicked="OnSearchGroupClicked" CommandParameter="{x:Static api:CombinedSearchGroup.Sources}" />
-                <Button Text="{DynamicResource shared.commandSearch.groups.lists}" Clicked="OnSearchGroupClicked" CommandParameter="{x:Static api:CombinedSearchGroup.Lists}" />
+                <Button Text="{DynamicResource shared.commandSearch.groups.people}" Clicked="OnSearchGroupClicked" x:Name="SearchPeople" IsVisible="{Binding CanSearchPeople}" />
+                <Button Text="{DynamicResource shared.commandSearch.groups.sources}" Clicked="OnSearchGroupClicked" x:Name="SearchSources" />
+                <Button Text="{DynamicResource shared.commandSearch.groups.lists}" Clicked="OnSearchGroupClicked" x:Name="SearchLists" />
                 <Button Text="{DynamicResource native.swift.routeMetadata.mainDomainsBrowseDomainsTitle}" Clicked="OnDomainsSectionClicked" />
                 <Button Text="{DynamicResource native.swift.routeMetadata.mainUrlsBrowseUrlsTitle}" Clicked="OnUrlsSectionClicked" IsVisible="{Binding CanBrowseUrls}" />
             </HorizontalStackLayout>

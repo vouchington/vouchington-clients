@@ -26,6 +26,9 @@ public partial class OmnisearchPage : ContentPage
       Func<NativeRoutePath, Task>? openNativePath = null)
   {
     InitializeComponent();
+    SearchPeople.CommandParameter = CombinedSearchGroup.People;
+    SearchSources.CommandParameter = CombinedSearchGroup.Sources;
+    SearchLists.CommandParameter = CombinedSearchGroup.Lists;
     this.viewModel = viewModel;
     this.openNativePath = openNativePath;
     this.turnstileTokenProvider = turnstileTokenProvider;
@@ -34,10 +37,7 @@ public partial class OmnisearchPage : ContentPage
     BindingContext = new OmnisearchPageBinding(viewModel, navigationIntent?.Groups ?? []);
   }
 
-  private async void OnSearchButtonPressed(object? sender, EventArgs e)
-  {
-    await viewModel.SearchAsync();
-  }
+  private async void OnSearchButtonPressed(object? sender, EventArgs e) => await viewModel.SearchAsync();
 
   protected override async void OnAppearing()
   {
