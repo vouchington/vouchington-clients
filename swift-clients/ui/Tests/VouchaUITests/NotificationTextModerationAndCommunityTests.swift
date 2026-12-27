@@ -28,6 +28,14 @@ final class NotificationTextModerationTests: XCTestCase {
         )
         XCTAssertEqual(named.title, "You have been banned from Builders")
         let ban = try Support.render("community_ban")
+        for name in ["", "   "] {
+            let blank = try Support.render(
+                "community_ban",
+                fields: ["community_id": "c1"],
+                hydration: ["communities": Support.community("c1", name)]
+            )
+            XCTAssertEqual(blank, ban)
+        }
         XCTAssertEqual(ban.title, "You have been banned from a community")
         XCTAssertEqual(ban.body, "A moderator banned you. You may file an appeal if you believe this was in error.")
     }

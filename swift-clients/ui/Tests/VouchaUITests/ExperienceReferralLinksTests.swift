@@ -31,6 +31,11 @@ final class ExperienceReferralLinksTests: NativeRouteSurfaceViewModelTestCase {
             "https://example.com/apply/test-card"
         )
 
+        for state in [CommunityReviewState.communityRejected, .communityRemoved] {
+            surface.viewModel.communityReviewState = state
+            XCTAssertThrowsError(try surface.inspect().find(ExperienceReferralLinks.self))
+        }
+        surface.viewModel.communityReviewState = nil
         surface.viewModel.rootPost?.experienceReferralTopics = nil
         XCTAssertThrowsError(try surface.inspect().find(ExperienceReferralLinks.self))
     }

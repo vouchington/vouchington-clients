@@ -18,6 +18,15 @@ public sealed class NotificationCommunityRenderTests
     Assert.Equal((title, body), Render(kind, Community, Communities));
   }
 
+  [Theory]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void BlankCommunityNameUsesTheCatalogFallback(string name)
+  {
+    var hydration = Communities.Replace("Gardeners", name, StringComparison.Ordinal);
+    Assert.Equal(Render("community_ban"), Render("community_ban", Community, hydration));
+  }
+
   [Fact]
   public void MissingCommunityFallsBackToTheCatalogName()
   {

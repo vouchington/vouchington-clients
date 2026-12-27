@@ -40,6 +40,7 @@ public sealed class ExperienceReferralLinksViewTests
 
   [Theory]
   [InlineData("https://example.com/apply/test-card", "unrelated-program")]
+  [InlineData("http://example.com/apply/test-card")]
   [InlineData("file:///etc/hosts")]
   [InlineData("javascript:alert(1)")]
   [InlineData("https://ignored@example.com")]

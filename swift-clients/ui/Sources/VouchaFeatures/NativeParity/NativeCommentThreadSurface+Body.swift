@@ -58,7 +58,7 @@ extension NativeCommentThreadSurface {
                             post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
                         )
                     }
-                    if let programId = rootPost.experienceReferralProgramId, let client {
+                    if !readOnly, let programId = rootPost.experienceReferralProgramId, let client {
                         ExperienceReferralLinks(client: client, programId: programId)
                             .id([rootPost.id, programId, currentUserId])
                     }
