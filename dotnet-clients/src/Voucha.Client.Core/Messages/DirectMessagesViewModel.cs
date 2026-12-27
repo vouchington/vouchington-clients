@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Localization;
 
@@ -6,6 +7,7 @@ namespace Voucha.Client.Core.Messages;
 public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposable, IUiLocaleChangeListener
 {
   private readonly IDirectMessagesService messagesService;
+  private readonly Func<bool> isCurrentMember;
   private readonly string? currentUserId;
   private readonly IUiLocalization localization;
   private readonly IDisposable? localeSubscription;
@@ -38,10 +40,14 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
       IDirectMessagesService messagesService,
       string? currentUserId = null,
       IUiLocalization? localization = null,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      ISessionStore? sessions = null)
   {
     this.messagesService = messagesService ?? throw new ArgumentNullException(nameof(messagesService));
     this.currentUserId = currentUserId;
+    var epoch = sessions?.Current.NativeSessionEpoch;
+    isCurrentMember = () => sessions is null ||
+        (currentUserId is not null && sessions.Current.MemberBinding == (currentUserId, epoch));
     this.localization = localization ?? UiLocalization.English;
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
   }

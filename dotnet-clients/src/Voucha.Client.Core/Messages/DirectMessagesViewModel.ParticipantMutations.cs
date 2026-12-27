@@ -32,7 +32,7 @@ public sealed partial class DirectMessagesViewModel
     {
       if (previous is not null) await previous.ConfigureAwait(true);
       cancellationToken.ThrowIfCancellationRequested();
-      if (generation != selectionGeneration) return;
+      if (!isCurrentMember() || generation != selectionGeneration) return;
       await change(conversationId, userId, generation, cancellationToken).ConfigureAwait(true);
     }
     finally
@@ -53,30 +53,25 @@ public sealed partial class DirectMessagesViewModel
       var response = await messagesService.AddDirectConversationParticipantAsync(
           new AddDirectConversationParticipantRequest(conversationId, userId),
           cancellationToken).ConfigureAwait(true);
-      if (generation != selectionGeneration) return;
+      if (!isCurrentMember() || SelectedConversationId != conversationId) return;
 
-      // Both surfaces use the transaction's active roster, even if the metadata refresh fails.
-      var roster = response.Participants;
       RecordRosterChange(conversationId);
-      Participants = ParticipantRows(roster);
-      var names = OtherUsernames(roster);
-      var title = names.Length == 0 ? localization.Localize(UiMessageKey.NativeDotnetDirectMessagesMember) : string.Join(", ", names);
-      var row = new DirectConversationRow(conversationId, title, response.Participant.CreatedAt);
-      UpsertConversationFallbackRow(row);
-
-      var metadata = await messagesService.FetchDirectConversationAsync(conversationId, cancellationToken)
-          .ConfigureAwait(true);
-      if (generation != selectionGeneration) return;
-      ParticipantAddPolicy = metadata.Conversation.ParticipantAddPolicy ?? "owner_only";
-      if (Conversations.Any(current => ReferenceEquals(current, row)))
+      if (generation != selectionGeneration)
       {
-        UpsertConversationFallbackRow(row with { UpdatedAt = metadata.Conversation.UpdatedAt });
+        // A was reopened while its write was pending. Read it again instead of applying the old snapshot.
+        generation = selectionGeneration;
+        await RefreshRosterAsync(conversationId, generation, response.Participant.CreatedAt, cancellationToken)
+            .ConfigureAwait(true);
+        return;
       }
+
+      Participants = ParticipantRows(response.Participants);
+      PublishRosterTitle(conversationId, response.Participant.CreatedAt);
+      await RefreshParticipantMetadataAsync(conversationId, generation, cancellationToken).ConfigureAwait(true);
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      if (generation != selectionGeneration) return;
-
+      if (!isCurrentMember() || generation != selectionGeneration) return;
       ThreadErrorMessage = ex.Message;
       ThreadState = LoadState.Error;
     }
@@ -89,11 +84,9 @@ public sealed partial class DirectMessagesViewModel
     {
       await messagesService.RemoveDirectConversationParticipantAsync(conversationId, userId, cancellationToken)
           .ConfigureAwait(true);
-      if (generation != selectionGeneration)
-      {
-        return;
-      }
+      if (!isCurrentMember() || SelectedConversationId != conversationId) return;
 
+      generation = selectionGeneration;
       RecordRosterChange(conversationId);
       if (string.Equals(userId, currentUserId, StringComparison.Ordinal))
       {
@@ -103,42 +96,51 @@ public sealed partial class DirectMessagesViewModel
       }
 
       Participants = Participants.Where(row => row.UserId != userId).ToArray();
-      await ReloadConversationInboxRowAsync(conversationId, generation, cancellationToken).ConfigureAwait(true);
+      PublishRosterTitle(conversationId, null);
+      await RefreshRosterAsync(conversationId, generation, null, cancellationToken).ConfigureAwait(true);
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      if (generation != selectionGeneration)
-      {
-        return;
-      }
-
+      if (!isCurrentMember() || generation != selectionGeneration) return;
       ThreadErrorMessage = ex.Message;
       ThreadState = LoadState.Error;
     }
   }
 
-  private async Task ReloadConversationInboxRowAsync(string conversationId, long generation, CancellationToken cancellationToken)
+  private async Task RefreshRosterAsync(
+      string conversationId, long generation, DateTimeOffset? addedAt, CancellationToken cancellationToken)
   {
-    var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
-    var participantsTask = messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
-    await Task.WhenAll(conversationTask, participantsTask).ConfigureAwait(true);
-    if (generation != selectionGeneration)
-    {
-      return;
-    }
-
-    var conversation = await conversationTask.ConfigureAwait(true);
-    var participants = await participantsTask.ConfigureAwait(true);
-    ParticipantAddPolicy = conversation.Conversation.ParticipantAddPolicy ?? "owner_only";
-    UpsertConversationFallbackRow(ToRow(conversation.Conversation, OtherUsernames(participants.Results)));
+    var roster = await messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken)
+        .ConfigureAwait(true);
+    if (!isCurrentMember() || generation != selectionGeneration) return;
+    Participants = ParticipantRows(roster.Results);
+    PublishRosterTitle(conversationId, addedAt);
+    await RefreshParticipantMetadataAsync(conversationId, generation, cancellationToken).ConfigureAwait(true);
   }
 
-  private string[] OtherUsernames(IReadOnlyList<DirectMessageParticipant> roster) =>
-      roster.Where(participant => !string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal))
-          .Select(participant => participant.Username)
-          .OfType<string>()
-          .Where(username => !string.IsNullOrWhiteSpace(username))
-          .ToArray();
+  private async Task RefreshParticipantMetadataAsync(
+      string conversationId, long generation, CancellationToken cancellationToken)
+  {
+    var metadata = await messagesService.FetchDirectConversationAsync(conversationId, cancellationToken)
+        .ConfigureAwait(true);
+    if (!isCurrentMember() || generation != selectionGeneration) return;
+    ParticipantAddPolicy = metadata.Conversation.ParticipantAddPolicy ?? "owner_only";
+    var existing = Conversations.FirstOrDefault(row => row.Id == conversationId);
+    if (existing is null) PublishRosterTitle(conversationId, metadata.Conversation.UpdatedAt);
+    else Conversations = Conversations.Select(row => row.Id == conversationId
+        ? WithLatestActivity(row, metadata.Conversation.UpdatedAt) : row).ToArray();
+  }
+
+  private void PublishRosterTitle(string conversationId, DateTimeOffset? activity)
+  {
+    var existing = Conversations.FirstOrDefault(row => row.Id == conversationId);
+    if (existing is null && activity is null) return;
+    var others = Participants.Where(row => row.UserId != currentUserId).ToArray();
+    var title = string.Join(", ", others.Select(row => row.Username).Where(name => !string.IsNullOrWhiteSpace(name)));
+    if (others.Length > 0 && title.Length == 0) title = localization.Localize(UiMessageKey.NativeDotnetDirectMessagesMember);
+    var row = new DirectConversationRow(conversationId, title, activity ?? existing!.UpdatedAt);
+    Conversations = [WithLatestActivity(row, existing?.UpdatedAt), .. Conversations.Where(item => item.Id != conversationId)];
+  }
 
   private void UpsertConversationFallbackRow(DirectConversationRow row)
   {

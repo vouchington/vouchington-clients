@@ -8,13 +8,16 @@ public sealed partial class DirectMessagesViewModel
 {
   public async Task SelectConversationAsync(string conversationId, CancellationToken cancellationToken = default)
   {
-    if (string.IsNullOrWhiteSpace(conversationId)) return;
+    if (!isCurrentMember() || string.IsNullOrWhiteSpace(conversationId)) return;
     var loadGeneration = BeginSelectedConversationLoad();
     var initialRosterRevision = rosterRevision;
-    SelectedConversationId = conversationId;
+    if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
+    {
+      SelectedConversationId = conversationId;
+      Participants = [];
+      ParticipantAddPolicy = "owner_only";
+    }
     Messages = [];
-    Participants = [];
-    ParticipantAddPolicy = "owner_only";
     messageCursor = null;
     HasMoreMessages = true;
     ThreadState = LoadState.Loading;

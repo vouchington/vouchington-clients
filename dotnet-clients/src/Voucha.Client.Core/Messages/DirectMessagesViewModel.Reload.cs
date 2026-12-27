@@ -28,6 +28,7 @@ public sealed partial class DirectMessagesViewModel
       bool replaceRows,
       CancellationToken cancellationToken)
   {
+    if (!isCurrentMember()) return;
     if (conversationLoading)
     {
       if (replaceRows)
@@ -51,19 +52,8 @@ public sealed partial class DirectMessagesViewModel
       var response = await messagesService
           .FetchDirectMessagesAsync(new FetchDirectMessagesRequest(cursor), cancellationToken)
           .ConfigureAwait(true);
-      var rows = response.Results
-          .Where(conversation => !rosterChangesDuringInboxLoad.Contains(conversation.Id))
-          .Select(conversation => ToRow(conversation));
-      if (replaceRows)
-      {
-        // Preserve rows changed since the request began, including additions absent from this page.
-        Conversations = [.. Conversations.Where(row => rosterChangesDuringInboxLoad.Contains(row.Id)), .. rows];
-      }
-      else
-      {
-        var seenIds = Conversations.Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
-        Conversations = [.. Conversations, .. rows.Where(row => seenIds.Add(row.Id))];
-      }
+      if (!isCurrentMember()) return;
+      MergeInboxPage(response.Results, replaceRows);
       conversationCursor = response.PageInfo.EndCursor;
       HasMoreConversations = response.PageInfo.HasMorePages;
       State = LoadState.Loaded;
@@ -88,7 +78,7 @@ public sealed partial class DirectMessagesViewModel
 
   private async Task<bool> ReloadSelectedThreadAsync(CancellationToken cancellationToken = default)
   {
-    if (SelectedConversationId is not { Length: > 0 } conversationId)
+    if (!isCurrentMember() || SelectedConversationId is not { Length: > 0 } conversationId)
     {
       return false;
     }

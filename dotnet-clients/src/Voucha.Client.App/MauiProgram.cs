@@ -179,7 +179,8 @@ public static partial class MauiProgram
         sp.GetRequiredService<IDirectMessagesService>(),
         sp.GetRequiredService<ISessionStore>().Current.Identity?.Id,
         sp.GetRequiredService<IUiLocalization>(),
-        sp.GetRequiredService<IUiLocaleController>()));
+        sp.GetRequiredService<IUiLocaleController>(),
+        sp.GetRequiredService<ISessionStore>()));
     builder.Services.AddTransient<NotificationsViewModel>();
     builder.Services.AddTransient<SettingsViewModel>();
     builder.Services.AddTransient(sp => new NotificationPreferencesViewModel(
