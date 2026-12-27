@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
@@ -24,8 +25,11 @@ final class ReviewExperienceTests: NativeRouteSurfaceViewModelTestCase {
         let view = NativeReviewExperiencePicker(model: model)
         XCTAssertNoThrow(try view.inspect().find(text: text(.extractedPostsReviewLinkedExperiencesMatchAnonymity)))
 
-        XCTAssertNoThrow(try view.inspect().find(button: text(.extractedPostsReviewLinkedExperiencesChoose)))
-        await model.loadMore()
+        let loaded = expectation(description: "Choose loads the member's first page of Experiences")
+        let loadTimeout: TimeInterval = 2
+        withObservationTracking { _ = model.hasLoaded } onChange: { loaded.fulfill() }
+        try view.inspect().find(button: text(.extractedPostsReviewLinkedExperiencesChoose)).tap()
+        await fulfillment(of: [loaded], timeout: loadTimeout)
 
         let query = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last?.query)
         XCTAssertEqual(query, "creator=user-1&post_types=experience&sort=new&time_range=all")
