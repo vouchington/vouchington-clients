@@ -53,6 +53,8 @@ public sealed class SignInMethodsPageTests
     page.Resources[status.Value] = UiLocalization.English.Localize(status);
     await model.LoadMoreAsync();
     Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Device");
+    var created = UiCopy.FormatDateTime(Assert.Single(model.Methods).CreatedAt);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == created);
     var remove = Assert.Single(VisualTreeElements.Descendants<Button>(page),
         button => button.CommandParameter is SignInMethod);
     await model.RemoveAsync(Assert.IsType<SignInMethod>(remove.CommandParameter));
