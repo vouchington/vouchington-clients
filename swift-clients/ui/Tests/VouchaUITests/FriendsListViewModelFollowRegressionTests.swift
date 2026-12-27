@@ -89,9 +89,16 @@ final class FriendsListViewModelFollowRegressionTests: XCTestCase {
         let sut = FriendsListView(viewModel: vm)
 
         XCTAssertEqual(vm.items.map(\.id), ["r1"])
-        XCTAssertNil(vm.loadMoreError)
-        XCTAssertNotNil(vm.listError)
-        XCTAssertTrue(vm.listErrorRetryLoadsInitialPage)
+        XCTAssertTrue(vm.hasPaginationError)
         XCTAssertEqual(try sut.inspect().find(text: "Try Again").string(), "Try Again")
+
+        let path = "/api/v1/users/user-abc/users/following"
+        CannedFeedURLProtocol.handlers[path] = (makeUsersPage(ids: ["r1", "r2"]), 200)
+        await vm.loadMore()
+        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        XCTAssertEqual(url.path, path)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        XCTAssertNil(items?.first { $0.name == "after" })
+        XCTAssertEqual(vm.items.map(\.id), ["r1", "r2"])
     }
 }
