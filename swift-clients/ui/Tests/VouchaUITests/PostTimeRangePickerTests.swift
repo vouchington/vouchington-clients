@@ -129,7 +129,7 @@ final class PostTimeRangePickerTests: NativeRouteSurfaceViewModelTestCase {
             )
         ]
         let model = try PostsListViewModel(client: makeClient())
-        await model.load()
+        await model.reload()
         await model.selectTimeRange(.allTime)
         await model.loadNextPage()
         let urls = CannedFeedURLProtocol.capturedURLs

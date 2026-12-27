@@ -64,7 +64,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/mute"] = (Data("{}".utf8), 204)
         let successViewModel = makeViewModel()
-        await successViewModel.load()
+        await successViewModel.reload()
 
         await successViewModel.toggleMute(sourceId: "s1")
         XCTAssertFalse(successViewModel.isFollowing(sourceId: "s1"))
@@ -73,7 +73,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
 
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/mute"] = (Data("{}".utf8), 500)
         let rollbackViewModel = makeViewModel()
-        await rollbackViewModel.load()
+        await rollbackViewModel.reload()
 
         await rollbackViewModel.toggleMute(sourceId: "s1")
         XCTAssertTrue(rollbackViewModel.isFollowing(sourceId: "s1"))
@@ -92,7 +92,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/mute"] = (Data("{}".utf8), 204)
         let viewModel = makeViewModel(feedType: nil)
         viewModel.scope = .all
-        await viewModel.load()
+        await viewModel.reload()
         CannedFeedURLProtocol.capturedURLs = []
 
         let followTask = Task { await viewModel.toggleFollow(sourceId: "s1") }
@@ -118,7 +118,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/t1/mute"] = (Data("{}".utf8), 204)
         let successViewModel = makeViewModel(feedType: nil)
         successViewModel.scope = .all
-        await successViewModel.load()
+        await successViewModel.reload()
 
         await successViewModel.toggleMuteTopic(topicId: "t1")
         XCTAssertFalse(successViewModel.isFollowingTopic(topicId: "t1"))
@@ -127,7 +127,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/t1/mute"] = (Data("{}".utf8), 500)
         let rollbackViewModel = makeViewModel(feedType: nil)
         rollbackViewModel.scope = .all
-        await rollbackViewModel.load()
+        await rollbackViewModel.reload()
 
         await rollbackViewModel.toggleMuteTopic(topicId: "t1")
         XCTAssertTrue(rollbackViewModel.isFollowingTopic(topicId: "t1"))
@@ -141,7 +141,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
         )
         let viewModel = makeViewModel(feedType: nil)
         viewModel.scope = .all
-        await viewModel.load()
+        await viewModel.reload()
         XCTAssertTrue(viewModel.isMuted(sourceId: "s1"))
         XCTAssertTrue(viewModel.isMutedTopic(topicId: "t1"))
 

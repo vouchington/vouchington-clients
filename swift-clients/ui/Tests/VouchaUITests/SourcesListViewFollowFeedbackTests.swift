@@ -65,7 +65,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let viewModel = makeViewModel()
-        await viewModel.load()
+        await viewModel.reload()
 
         await viewModel.toggleFollow(sourceId: "s1")
 
@@ -83,7 +83,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 500)
         let viewModel = makeViewModel()
-        await viewModel.load()
+        await viewModel.reload()
 
         await viewModel.toggleFollow(sourceId: "s1")
 
@@ -101,7 +101,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let viewModel = makeViewModel()
-        await viewModel.load()
+        await viewModel.reload()
         await viewModel.toggleFollow(sourceId: "s1")
         XCTAssertEqual(viewModel.statusMessage, .message(.nativeSwiftSourcesSourceUnfollowed))
 
@@ -121,7 +121,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s2/follow"] = (Data("{}".utf8), 500)
         let viewModel = makeViewModel()
-        await viewModel.load()
+        await viewModel.reload()
 
         await viewModel.toggleFollow(sourceId: "s2")
 
@@ -136,7 +136,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let viewModel = makeViewModel()
-        await viewModel.load()
+        await viewModel.reload()
         await viewModel.toggleFollow(sourceId: "s1")
 
         let sut = SourcesListView(viewModel: viewModel, scope: .your, navigationTitle: "Your Sources")

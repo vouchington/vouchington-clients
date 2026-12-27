@@ -15,7 +15,7 @@ struct NativeEntityListSurface {
 
 struct NativeGenericListResponse: Decodable {
     let results: [NativeGenericEntity]
-    let pageInfo: Page<FixtureReference>.PageInfo?
+    let pageInfo: Page<NativeGenericEntity>.PageInfo?
     let posts: [String: NativePostSummary]?
     let rssFeedItems: [String: NativeRssFeedItemSummary]?
     let hostnames: [String: NativeGenericEntity]?

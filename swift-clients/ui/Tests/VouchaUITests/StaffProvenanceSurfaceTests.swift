@@ -30,7 +30,7 @@ final class StaffProvenanceSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         )
         let model = try PostsListViewModel(client: makeClient())
 
-        await model.load()
+        await model.reload()
 
         XCTAssertThrowsError(try PostsListView(viewModel: model).inspect().find(text: "Channel: mcp"))
         XCTAssertNoThrow(try PostsListView(viewModel: model, isStaffViewer: true)

@@ -44,7 +44,7 @@ final class ForwardPaginationSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         ]
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
         await viewModel.loadMoreLists()
         await viewModel.loadMoreItems()
 
@@ -65,7 +65,7 @@ final class ForwardPaginationSurfaceTests: NativeRouteSurfaceViewModelTestCase {
             200
         )
         let viewModel = try ListsViewModel(client: makeClient())
-        await viewModel.load()
+        await viewModel.reload()
         CannedFeedURLProtocol.queuedHandlers["/api/v1/lists/list-one/items"] = [
             (itemPage(id: "stale", hasMore: false, cursor: nil), 200, 0.15),
             (itemPage(id: "fresh", hasMore: false, cursor: nil), 200, 0)

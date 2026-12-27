@@ -57,11 +57,6 @@ public final class FeatureFlagState {
         return true
     }
 
-    public func applyRemote(_ flags: [String: Bool]) {
-        advanceAuthoritativeGeneration()
-        setRemote(flags)
-    }
-
     public func applyGlobalNamespace(_ namespace: DynamicConfigNamespace) {
         guard namespace.namespace == "feature-flags" else { return }
         let flags = namespace.config.reduce(into: [String: Bool]()) { result, pair in

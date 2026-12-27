@@ -142,9 +142,7 @@
       "s:12VouchaModels7RssFeedV",
       "s:12VouchaModels9HouseholdV2id7ownerId9createdAt07updatedH0ACSS_SS10Foundation4DateVSgAJtcfc",
       "s:14VouchaFeatures10AppSectionO5title5usingSS0A12Localization18UiLocaleControllerC_tF",
-      "s:14VouchaFeatures14ListsViewModelC4loadyyYaF",
       "s:14VouchaFeatures15IntegrityTargetV2idSSvp",
-      "s:14VouchaFeatures16FeatureFlagStateC11applyRemoteyySDySSSbGF",
       "s:14VouchaFeatures16HouseholdServiceC17currentIndividual0A6Models0cF0VyYaKF",
       "s:14VouchaFeatures16HouseholdSurfaceV9viewModelAcA0c4ViewF0C_tcfc",
       "s:14VouchaFeatures16ImportExportViewV5route9viewModelAcA0cD5RouteO_AA0cdeH0Ctcfc",
@@ -157,14 +155,12 @@
       "s:14VouchaFeatures17SettingsViewModelC35waitForBlueskyLinkResultConsumptionyyYaF",
       "s:14VouchaFeatures18NativeRouteCatalogO15excludedEntriesSayAA0cdE5EntryVGvpZ",
       "s:14VouchaFeatures18NativeRouteCatalogO15includedEntriesSayAA0cdE5EntryVGvpZ",
-      "s:14VouchaFeatures18PostsListViewModelC4loadyyYaF",
       "s:14VouchaFeatures19EmailAddressManagerV6broker0A4Auth35NativeOAuthAuthorizationCoordinatorCSgvp",
       "s:14VouchaFeatures19NativeChatViewModelC12listPageInfoAA0C15PaginationStateVSgvp",
       "s:14VouchaFeatures19NativeChatViewModelC26isLoadingMoreConversationsSbvp",
       "s:14VouchaFeatures19NativeGenericEntityV2idACSS_tcfc",
       "s:14VouchaFeatures20MemberAppealsSurfaceV9viewModel16turnstileSiteKeyAcA0cd4ViewG0C_SSSgtcfc",
       "s:14VouchaFeatures20NativeChatMCPReceiptV8envelopeSSvp",
-      "s:14VouchaFeatures20SourcesListViewModelC4loadyyYaF",
       "s:14VouchaFeatures20SourcesListViewModelC5itemsSay0A6Models13RssFeedSourceVGvp",
       "s:14VouchaFeatures21ImportExportViewModelC18importFileContents_6formatySS_AA06SourcecH6FormatOtYaF",
       "s:14VouchaFeatures21PaymentCardsViewModelC9endCursorSSSgvp",
@@ -174,7 +170,6 @@
       "s:14VouchaFeatures23NativeChatMCPToolBridgeV7execute4name12rawArguments7session9accountId8revision15beforeAdmission9onStartedS2S_SSAA0cD15MCPAgentSessionCSSSiyyKScMYccSgyyScMYccSgtYaKF",
       "s:14VouchaFeatures23NativeRouteCatalogEntryV22exclusionAuditMetadataAA0cd9ExclusionhI0VSgvp",
       "s:14VouchaFeatures23ReviewDisputesViewModelC10seedDrafts4fromySay0A6Models0C7DisputeVG_tF",
-      "s:14VouchaFeatures24CommunityDetailViewModelC8loadRows6clientSayAA25NativeRouteDestinationRowVG0A3API9APIClientC_tYaKF",
       "s:14VouchaFeatures24ModerationAppealsSurfaceV9viewModelAcA0cd4ViewG0C_tcfc",
       "s:14VouchaFeatures24ModerationReportsSurfaceV9viewModel10isSignedIn10onNavigate08showSignJ0AcA0cd4ViewG0C_SbySScyyctcfc",
       "s:14VouchaFeatures24NativeChatProfileBioFactV9profileIdSSvp",
@@ -732,17 +727,6 @@
       "s:14VouchaFeatures26ModerationAppealsViewModelC10seedDrafts4fromySay0A6Models0C6AppealVG_tF",
       "s:14VouchaFeatures26NativeReviewQueueViewModelC9endCursorSSSgvp",
       "s:14VouchaFeatures27NativeUserProfileCollectionO5countSivp"
-    ],
-    "Unit tests read the first page of community rows through this form; views page through loadRows(client:after:tab:revision:).": [
-      "s:14VouchaFeatures24CommunityDetailViewModelC8loadRows6clientSayAA25NativeRouteDestinationRowVG0A3API9APIClientC_tYaKF"
-    ],
-    "Unit tests seed remote feature flags through it; production applies public responses and dynamic config namespaces.": [
-      "s:14VouchaFeatures16FeatureFlagStateC11applyRemoteyySDySSSbGF"
-    ],
-    "Views refresh these lists with reload(). Unit tests drive the initial load through load().": [
-      "s:14VouchaFeatures14ListsViewModelC4loadyyYaF",
-      "s:14VouchaFeatures18PostsListViewModelC4loadyyYaF",
-      "s:14VouchaFeatures20SourcesListViewModelC4loadyyYaF"
     ]
   }
 }

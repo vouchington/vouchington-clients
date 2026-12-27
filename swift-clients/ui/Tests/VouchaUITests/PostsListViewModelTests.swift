@@ -47,26 +47,15 @@ final class PostsListViewModelTests: XCTestCase {
 
     func testLoadTransitionsToError() async {
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         if case .error = vm.state {} else {
             XCTFail("Expected .error state after failing network")
         }
     }
 
-    func testLoadDoesNotFireWhenAlreadyLoading() async {
-        let vm = makeViewModel()
-        // First load puts it in error; reset returns to idle
-        await vm.load()
-        vm.reset()
-        if case .idle = vm.state {} else {
-            XCTFail("Expected .idle after reset")
-        }
-        XCTAssertTrue(vm.items.isEmpty)
-    }
-
     func testResetClearsState() async {
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         vm.reset()
         XCTAssertTrue(vm.items.isEmpty)
         XCTAssertFalse(vm.hasMore)
@@ -125,7 +114,7 @@ extension PostsListViewModelTests {
             200
         )
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded state")
         }
@@ -139,7 +128,7 @@ extension PostsListViewModelTests {
             200
         )
         let viewModel = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await viewModel.load()
+        await viewModel.reload()
         let sut = PostsListView(viewModel: viewModel, hideDownCount: true)
 
         XCTAssertNoThrow(try sut.inspect().find(text: "4"))
@@ -152,7 +141,7 @@ extension PostsListViewModelTests {
             200
         )
         let viewModel = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await viewModel.load()
+        await viewModel.reload()
 
         let sut = PostsListView(viewModel: viewModel, currentUserId: "viewer-1")
 
@@ -170,7 +159,7 @@ extension PostsListViewModelTests {
         )
         let viewModel = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
 
-        await viewModel.load()
+        await viewModel.reload()
 
         XCTAssertEqual(viewModel.postEmbedsByPostId["p1"]?.previewTitle, "Provider preview")
         XCTAssertNoThrow(try PostsListView(viewModel: viewModel).inspect().find(text: "Provider preview"))
@@ -186,7 +175,7 @@ extension PostsListViewModelTests {
             ), 200
         )
         let viewModel = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await viewModel.load()
+        await viewModel.reload()
 
         XCTAssertThrowsError(try PostsListView(viewModel: viewModel).inspect().find(text: "Private preview"))
         XCTAssertNoThrow(try PostsListView(viewModel: viewModel, isStaffViewer: true)
@@ -217,7 +206,7 @@ extension PostsListViewModelTests {
         ]
         let viewModel = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
 
-        await viewModel.load()
+        await viewModel.reload()
         await viewModel.loadNextPage()
 
         XCTAssertEqual(viewModel.postEmbedsByPostId["p1"]?.previewTitle, "First preview")
@@ -228,7 +217,7 @@ extension PostsListViewModelTests {
         CannedFeedURLProtocol.handlers = [:]
         CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (makePostsPage(ids: [], hasMore: false), 200)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded state")
         }
@@ -239,7 +228,7 @@ extension PostsListViewModelTests {
         CannedFeedURLProtocol.handlers = [:]
         CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (makePostsPage(ids: ["p1"], hasMore: false), 200)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         XCTAssertFalse(vm.hasMore)
         CannedFeedURLProtocol.capturedURLs = []
         CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (makePostsPage(ids: ["p2"], hasMore: false), 200)
@@ -271,7 +260,7 @@ extension PostsListViewModelTests {
         CannedFeedURLProtocol.handlers = [:]
         CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (Data("{}".utf8), 401)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         if case let .error(err) = vm.state, case .unauthorized = err {} else {
             XCTFail("Expected .error(.unauthorized) state")
         }
@@ -287,7 +276,7 @@ extension PostsListViewModelTests {
         """.utf8)
         CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = (page, 200)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {}
         else {
             XCTFail("Expected .loaded — null created_by_id must not cause decodingFailed")
@@ -312,7 +301,7 @@ extension PostsListViewModelTests {
             200
         )
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.items.first?.election?.votesScoreNet, 3)
         XCTAssertEqual(vm.items.first?.election?.votesCountUp, 4)
         XCTAssertEqual(vm.items.first?.election?.votesCountDown, 1)
@@ -331,7 +320,7 @@ extension PostsListViewModelTests {
             200
         )
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
 
         XCTAssertTrue(vm.isSaved(postId: "p1"))
         XCTAssertTrue(vm.isHidden(postId: "p1"))
@@ -345,7 +334,7 @@ extension PostsListViewModelTests {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/post/p1/save"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
 
         await vm.toggleSave(postId: "p1")
         XCTAssertTrue(vm.isSaved(postId: "p1"))
@@ -360,7 +349,7 @@ extension PostsListViewModelTests {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/post/p1/hide"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
 
         await vm.toggleHide(postId: "p1")
 
@@ -376,7 +365,7 @@ extension PostsListViewModelTests {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/post/p1/hide"] = (Data("{}".utf8), 500)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
 
         await vm.toggleHide(postId: "p1")
         XCTAssertFalse(vm.isHidden(postId: "p1"))
@@ -400,7 +389,7 @@ extension PostsListViewModelTests {
         )
         CannedFeedURLProtocol.handlers["/api/v1/posts/p1/vote"] = (Data("{}".utf8), 500)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.myVotesByPostId["p1"], .like)
         await vm.vote(postId: "p1", choice: .dislike)
         XCTAssertEqual(vm.myVotesByPostId["p1"], .like)
@@ -425,7 +414,7 @@ extension PostsListViewModelTests {
             403
         )
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
         await vm.vote(postId: "p1", choice: .dislike)
         XCTAssertEqual(vm.myVotesByPostId["p1"], .like)
         XCTAssertTrue(vm.emailVerificationGate.isRecoveryPresented)
@@ -448,7 +437,7 @@ extension PostsListViewModelTests {
         let votePath = "/api/v1/posts/p1/vote"
         CannedFeedURLProtocol.handlers[votePath] = (Data("{}".utf8), 200)
         let vm = makeViewModel(protocolClasses: [CannedFeedURLProtocol.self])
-        await vm.load()
+        await vm.reload()
 
         CannedFeedURLProtocol.suspendResponse(path: votePath)
         let firstRequest = CannedFeedURLProtocol.requestBarrier(path: votePath, method: "PUT")

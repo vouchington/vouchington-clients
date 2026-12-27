@@ -26,7 +26,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         for scope in PostFeedScope.allCases {
             CannedFeedURLProtocol.reset()
             let model = PostsListViewModel(client: makeClient(), feedType: scope.rawValue)
-            await model.load()
+            await model.reload()
             XCTAssertEqual(
                 CannedFeedURLProtocol.capturedURLs.map(\.path),
                 ["/api/v1/feeds/posts/\(scope.rawValue)"]
@@ -81,7 +81,7 @@ final class PostFeedSwitcherTests: XCTestCase {
 
     func testSwitcherIsNamedShowsTheSelectionAndSwitches() async throws {
         let model = PostsListViewModel(client: makeClient())
-        await model.load()
+        await model.reload()
         let picker = try PostsListView(viewModel: model).inspect().find(ViewType.Picker.self)
 
         XCTAssertEqual(try picker.accessibilityLabel().string(), "Feed filters")
@@ -115,7 +115,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         ]
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_communities")
 
-        await model.load()
+        await model.reload()
         XCTAssertEqual(model.items.map(\.id), ["p1"])
         await model.loadNextPage()
 
@@ -130,7 +130,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         }
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_communities")
 
-        await model.load()
+        await model.reload()
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.count, 5)
         XCTAssertTrue(model.needsManualContinuation)
@@ -147,7 +147,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         ]
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
 
-        await model.load()
+        await model.reload()
         await model.loadNextPage()
         await model.loadNextPage()
         await model.loadNextPage()
@@ -159,7 +159,7 @@ final class PostFeedSwitcherTests: XCTestCase {
     func testCommunitiesEmptyStateLinksToTheCommunities() async throws {
         CannedFeedURLProtocol.handlers[communities] = (page(ids: [], next: nil), 200)
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_communities")
-        await model.load()
+        await model.reload()
         var opened: [String] = []
 
         let sut = try PostsListView(viewModel: model, onNavigate: { opened.append($0) }).inspect()
@@ -175,7 +175,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         CannedFeedURLProtocol.handlers[following] = (page(ids: ["old"], next: "old-cursor"), 200)
         CannedFeedURLProtocol.handlers[people] = (page(ids: ["new"], next: nil), 200)
         let model = PostsListViewModel(client: makeClient())
-        await model.load()
+        await model.reload()
 
         await model.select(.people)
 
@@ -187,7 +187,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         CannedFeedURLProtocol.handlers[following] = (Data("{}".utf8), 500)
         CannedFeedURLProtocol.handlers[topics] = (page(ids: ["new"], next: nil), 200)
         let model = PostsListViewModel(client: makeClient())
-        await model.load()
+        await model.reload()
         XCTAssertNotNil(model.pagination.lastError)
 
         await model.select(.topics)
@@ -237,7 +237,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         CannedFeedURLProtocol.handlers[topics] = (page(ids: ["new"], next: nil), 200)
         CannedFeedURLProtocol.handlers[hide] = (Data("{}".utf8), 500)
         let model = PostsListViewModel(client: makeClient())
-        await model.load()
+        await model.reload()
         CannedFeedURLProtocol.suspendResponse(path: hide)
         let pending = Task { await model.toggleHide(postId: "old") }
         let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: hide)
@@ -258,7 +258,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         )
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
 
-        await model.load()
+        await model.reload()
 
         XCTAssertNoThrow(try PostsListView(viewModel: model).inspect().find(text: "Shared by friend"))
     }
@@ -270,7 +270,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         ]
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
 
-        await model.load()
+        await model.reload()
         await model.loadNextPage()
 
         XCTAssertEqual(model.items.map(\.id), ["p1", "p2"])

@@ -36,11 +36,6 @@ public final class ListsViewModel {
         self.client = client
     }
 
-    public func load() async {
-        guard case .idle = state else { return }
-        await reload()
-    }
-
     public func reload() async {
         let previousLists = lists
         let previousItems = items

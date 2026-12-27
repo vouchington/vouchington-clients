@@ -3,12 +3,6 @@ import VouchaCore
 import VouchaModels
 
 public extension PostsListViewModel {
-    /// Load the first page if idle and there is more to load.
-    func load() async {
-        guard let request = pagination.beginInitialPageIfNeeded() else { return }
-        await loadPages(startingWith: request)
-    }
-
     /// Fetch the next page and append results.
     func loadNextPage() async {
         guard let request = pagination.beginNextPage() else { return }

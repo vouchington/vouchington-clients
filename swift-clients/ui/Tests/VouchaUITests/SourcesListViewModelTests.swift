@@ -104,7 +104,7 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
 
         let sut = SourcesListView(viewModel: vm, scope: .all, navigationTitle: "All Sources")
         XCTAssertEqual(try sut.inspect().find(text: "Source s1").string(), "Source s1")
@@ -117,7 +117,7 @@ final class SourcesListViewModelTests: XCTestCase {
             200
         )
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded")
         }
@@ -132,7 +132,7 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel()
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded")
         }
@@ -152,7 +152,7 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertFalse(vm.isFollowing(sourceId: "s1"))
         XCTAssertTrue(vm.isFollowing(sourceId: "s2"))
         XCTAssertTrue(vm.isFollowingTopic(topicId: "t1"))
@@ -172,7 +172,7 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
 
         XCTAssertTrue(vm.isMuted(sourceId: "s1"))
         XCTAssertTrue(vm.isMutedTopic(topicId: "t1"))
@@ -190,7 +190,7 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.myVotesByTopicId["t1"], .like)
 
         CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (
@@ -217,10 +217,10 @@ final class SourcesListViewModelTests: XCTestCase {
             200
         )
         let vm = makeViewModel(feedType: nil)
-        await vm.load()
+        await vm.reload()
 
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
 
         XCTAssertTrue(vm.isFollowing(sourceId: "s1"))
         XCTAssertTrue(vm.isFollowing(sourceId: "s2"))
@@ -237,11 +237,11 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertTrue(vm.isFollowingTopic(topicId: "t1"))
 
         vm.scope = .your
-        await vm.load()
+        await vm.reload()
 
         XCTAssertTrue(vm.isFollowingTopic(topicId: "t1"))
         XCTAssertFalse(vm.isFollowingTopic(topicId: "s2"))
@@ -257,11 +257,11 @@ final class SourcesListViewModelTests: XCTestCase {
             200
         )
         let vm = makeViewModel(feedType: nil)
-        await vm.load()
+        await vm.reload()
         XCTAssertTrue(vm.isFollowing(sourceId: "s1"))
 
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertTrue(vm.isFollowing(sourceId: "s1"))
         XCTAssertFalse(vm.isFollowing(sourceId: "s2"))
     }
@@ -274,7 +274,7 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertFalse(vm.isFollowing(sourceId: "s1"))
 
         await vm.toggleFollow(sourceId: "s1")
@@ -293,7 +293,7 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         CannedFeedURLProtocol.capturedURLs = []
 
         async let first: Void = vm.toggleFollow(sourceId: "s1")
@@ -313,7 +313,7 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.items.map(\.id), ["s1", "s2"])
 
         await vm.toggleFollow(sourceId: "s1")
@@ -336,7 +336,7 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/mute"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
 
         await vm.toggleMute(sourceId: "s1")
         XCTAssertTrue(vm.isMuted(sourceId: "s1"))
@@ -354,7 +354,7 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/t1/follow"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertTrue(vm.isFollowingTopic(topicId: "t1"))
 
         CannedFeedURLProtocol.capturedURLs = []
@@ -378,7 +378,7 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/t1/mute"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
 
         await vm.toggleMuteTopic(topicId: "t1")
         XCTAssertTrue(vm.isMutedTopic(topicId: "t1"))
@@ -403,7 +403,7 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/topics/t1/vote"] = (Data("{}".utf8), 204)
         let vm = makeViewModel(feedType: nil)
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
 
         await vm.vote(topicId: "t1", choice: .like)
         XCTAssertEqual(vm.myVotesByTopicId["t1"], .like)
@@ -421,7 +421,7 @@ final class SourcesListViewModelTests: XCTestCase {
 
     func testLoadWithNilUserIdTransitionsToLoaded() async {
         let vm = makeViewModel(userId: nil)
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded when userId is nil")
         }
@@ -439,11 +439,11 @@ final class SourcesListViewModelTests: XCTestCase {
             200
         )
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.items.count, 1)
 
         vm.scope = .all
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.items.count, 2)
     }
 
@@ -453,7 +453,7 @@ final class SourcesListViewModelTests: XCTestCase {
             200
         )
         let vm = makeViewModel(feedType: "article")
-        await vm.load()
+        await vm.reload()
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded")
         }
@@ -471,7 +471,7 @@ final class SourcesListViewModelTests: XCTestCase {
             200
         )
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         XCTAssertEqual(vm.items.count, 1)
 
         CannedFeedURLProtocol.handlers["/api/v1/users/user-abc/rss-feeds/following"] = (
@@ -485,7 +485,7 @@ final class SourcesListViewModelTests: XCTestCase {
     func testErrorTransitionsToErrorState() async {
         CannedFeedURLProtocol.handlers["/api/v1/users/user-abc/rss-feeds/following"] = (Data("{}".utf8), 401)
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         if case .error = vm.state {} else {
             XCTFail("Expected .error state")
         }

@@ -50,7 +50,7 @@ final class PostsListBoundedWindowTests: XCTestCase {
     func testDefaultSendsExplicitMonthAndSelecting30DaysKeepsDefault() async {
         CannedFeedURLProtocol.handlers[path] = (page(["a"], hasNext: false, cursor: nil), 200)
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         await vm.selectTimeRange(.last30Days)
         await vm.selectTimeRange(.last30Days)
 
@@ -88,7 +88,7 @@ final class PostsListBoundedWindowTests: XCTestCase {
             (page(["month"], hasNext: false, cursor: nil), 200, 0)
         ]
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         vm.savedPostIds = ["old"]
         vm.hiddenPostIds = ["old"]
         await vm.selectTimeRange(.lastYear)
@@ -106,7 +106,7 @@ final class PostsListBoundedWindowTests: XCTestCase {
     func testHasNextPageWithoutCursorIsTerminal() async {
         CannedFeedURLProtocol.handlers[path] = (page(["a"], hasNext: true, cursor: nil), 200)
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         XCTAssertFalse(vm.hasMore)
         await vm.loadNextPage()
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.count, 1)
@@ -118,15 +118,39 @@ final class PostsListBoundedWindowTests: XCTestCase {
             (page(["a", "q"], hasNext: false, cursor: nil), 200, 0)
         ]
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         await vm.loadNextPage()
         XCTAssertEqual(vm.items.map(\.id), ["z", "m", "a", "q"])
+    }
+
+    func testResetWhileReloadingDiscardsFirstPage() async throws {
+        CannedFeedURLProtocol.handlers[path] = (page(["a"], hasNext: true, cursor: "next"), 200)
+        let vm = makeViewModel()
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let request = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
+        let reload = Task { await vm.reload() }
+        do {
+            _ = try await request.wait()
+        } catch {
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await reload.value
+            throw error
+        }
+        XCTAssertTrue(vm.isLoading)
+        vm.reset()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await reload.value
+        if case .idle = vm.state {} else {
+            XCTFail("Expected .idle after reset")
+        }
+        XCTAssertTrue(vm.items.isEmpty)
+        XCTAssertFalse(vm.hasMore)
     }
 
     func testResetWhileContinuationInFlightDropsStalePageAndCursor() async throws {
         CannedFeedURLProtocol.handlers[path] = (page(["a"], hasNext: true, cursor: "c1"), 200)
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
 
         CannedFeedURLProtocol.handlers[path] = (page(["stale"], hasNext: true, cursor: "c2"), 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
@@ -161,7 +185,7 @@ final class PostsListBoundedWindowTests: XCTestCase {
             (page(["b"], hasNext: false, cursor: nil), 200, 0)
         ]
         let vm = makeViewModel()
-        await vm.load()
+        await vm.reload()
         await vm.loadNextPage()
         XCTAssertTrue(vm.hasPaginationError)
         XCTAssertEqual(vm.items.map(\.id), ["a"])

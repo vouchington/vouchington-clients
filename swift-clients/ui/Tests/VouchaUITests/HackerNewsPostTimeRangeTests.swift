@@ -18,7 +18,7 @@ final class HackerNewsPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
         registerPages()
         let model = try PostsListViewModel(client: makeClient(), feedType: "all", timeRange: .lastWeek)
         model.hackerNewsReferencesVisible = true
-        await model.load()
+        await model.reload()
         await model.loadNextPage()
         let earlierRequests = CannedFeedURLProtocol.capturedURLs.count
         model.hasHackerNewsReferences = true

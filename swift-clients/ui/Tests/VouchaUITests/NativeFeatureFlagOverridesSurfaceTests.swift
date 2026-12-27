@@ -3,6 +3,7 @@ import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+@testable import VouchaModels
 @testable import VouchaPersistence
 import XCTest
 
@@ -88,7 +89,10 @@ final class NativeFeatureFlagOverridesSurfaceTests: XCTestCase {
         XCTAssertNoThrow(try failedLoad.inspect().find(button: "Retry feature flags"))
 
         let state = FeatureFlagState(store: FailingFeatureFlagOverrideStore())
-        state.applyRemote(["fediverse": false])
+        XCTAssertTrue(state.applyPublicResponse(
+            FeatureFlagsResponse(flags: ["fediverse": false], overrides: nil),
+            for: state.beginPublicFetch()
+        ))
         let saveViewModel = makeViewModel(state: state)
         let failedSave = NativeFeatureFlagOverridesSurface(viewModel: saveViewModel)
         try failedSave.inspect().find(ViewType.Picker.self)
