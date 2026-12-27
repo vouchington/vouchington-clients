@@ -17,17 +17,19 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
     func testCombinedResultsOpenProfilesSourcesAndReadOnlyLists() async throws {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: client, isSignedIn: true)
-        var path: String?
-        let view = NativeSearchSurface(viewModel: model) { path = $0 }
+        let view = NativeSearchSurface(viewModel: model) { _ in XCTFail("Search must stay on its stack") }
         await model.search(query: "typed")
         XCTAssertEqual(model.searchSections.map { uiEnglish($0.title) }, ["People", "Sources", "Lists"])
         XCTAssertEqual(model.rows.first { $0.title == "Typed News" }?.detail, "https://news.example.com/feed.xml")
         XCTAssertNoThrow(try view.inspect().find(button: "People"))
 
-        try tapResult("typed_ada", in: view)
-        XCTAssertEqual(path, "/user/70000000-0000-7000-8000-000000001101")
-        try tapResult("Typed News", in: view)
-        XCTAssertEqual(path, "/source/typed-news")
+        let links = try view.inspect().findAll(ViewType.NavigationLink.self)
+        let matches = try links.map { try $0.value(NativeRouteMatch.self) }
+        XCTAssertEqual(matches.map(\.path), ["/user/70000000-0000-7000-8000-000000001101", "/source/typed-news"])
+        XCTAssertEqual(matches.first?.param("idOrUsername"), "70000000-0000-7000-8000-000000001101")
+        XCTAssertEqual(matches.last?.param("idOrSlug"), "typed-news")
+        let source = try XCTUnwrap(model.searchSections[1].rows.first)
+        XCTAssertNil(model.searchSections.first?.detailMatch(for: source))
         try tapResult("Typed lists", in: view)
         let list = try XCTUnwrap(model.openedSearchList)
         XCTAssertEqual(list.id, "70000000-0000-7000-8000-000000001102")
@@ -38,6 +40,20 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [search, itemsPath])
         XCTAssertNoThrow(try page.inspect().find(text: "Saved article"))
         XCTAssertThrowsError(try page.inspect().find(button: "Delete"))
+    }
+
+    func testSourceLinkKeepsGroupAndResultsWhenReturningToSearch() async throws {
+        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: makeClient())
+        model.searchGroup = .sources
+        await model.search(query: "typed")
+        let view = NativeSearchSurface(viewModel: model)
+        let link = try view.inspect().find(ViewType.NavigationLink.self)
+        let target = try link.value(NativeRouteMatch.self)
+        // The destination surface calls load again when a pushed detail is popped.
+        await model.load()
+        XCTAssertEqual(model.searchGroup, .sources)
+        XCTAssertEqual(try view.inspect().find(ViewType.NavigationLink.self).value(NativeRouteMatch.self), target)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.query), ["q=typed&limit=10&group=sources"])
     }
 
     func testSignedOutSearchOmitsPeopleEvenWhenReturned() async throws {

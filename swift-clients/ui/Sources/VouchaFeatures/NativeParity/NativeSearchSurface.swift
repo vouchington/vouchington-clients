@@ -116,6 +116,15 @@ struct NativeSearchSurface: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+                        } else if section.detailDestination != nil {
+                            ForEach(section.rows) { row in
+                                if let match = section.detailMatch(for: row) {
+                                    NavigationLink(value: match) { NativeSurfaceRow(row: row) }
+                                        .buttonStyle(.plain)
+                                } else {
+                                    NativeSurfaceRow(row: row)
+                                }
+                            }
                         } else {
                             NativeRowsSurface(
                                 rows: section.rows, state: .loaded, retry: nil, onNavigate: onNavigateToTargetPath

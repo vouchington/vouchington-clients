@@ -25,7 +25,8 @@ extension NativeRouteSurfaceViewModel {
                     id: $0.id, icon: "person", title: .verbatim($0.username),
                     detail: .message(.nativeSwiftProfileProfile), targetPath: "/user/\($0.id)"
                 )
-            }
+            },
+            detailDestination: .userProfile
         )
     }
 
@@ -41,7 +42,8 @@ extension NativeRouteSurfaceViewModel {
                         feedId: $0.id, topicId: $0.topic.id, topicSlug: $0.topic.slug
                     )
                 )
-            }
+            },
+            detailDestination: .sourceDetail
         )
     }
 
