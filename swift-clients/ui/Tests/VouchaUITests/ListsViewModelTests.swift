@@ -12,7 +12,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Self.itemsData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [
             "/api/v1/lists",
@@ -27,7 +27,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Self.itemsData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
         await viewModel.selectFilter(.watch)
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.path, "/api/v1/lists/list-1/items")
@@ -52,7 +52,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists"] = (Self.listsData, 200)
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Self.itemsData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
-        await viewModel.load()
+        await viewModel.reload()
 
         let sut = ListsView(viewModel: viewModel)
 
@@ -71,7 +71,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1-mcp/items"] = (Self.itemsData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
-        await viewModel.load()
+        await viewModel.reload()
         XCTAssertEqual(viewModel.selectedList?.id, "list-1-mcp")
 
         let staff = ListsView(viewModel: viewModel, isStaffViewer: true)
@@ -97,7 +97,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1-mcp"] = (patchData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
         XCTAssertNotNil(viewModel.selectedList?.provenance)
         XCTAssertNotNil(viewModel.selectedList?.staffProvenance)
 
@@ -218,7 +218,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Self.itemsData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
 
         let loadedLists = viewModel.lists
         let loadedItems = viewModel.items
@@ -247,7 +247,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Self.itemsData, 200)
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
 
         let loadedItems = viewModel.items
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Data("{}".utf8), 500)
@@ -278,7 +278,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Data("{}".utf8), 500)
         let viewModel = try ListsViewModel(client: makeClient())
 
-        await viewModel.load()
+        await viewModel.reload()
 
         if case .error = viewModel.itemState {
             CannedFeedURLProtocol.handlers["/api/v1/lists"] = (Self.createdListData, 200)
@@ -380,7 +380,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists"] = (Data("{}".utf8), 500)
         let loadErrorViewModel = try ListsViewModel(client: makeClient())
 
-        await loadErrorViewModel.load()
+        await loadErrorViewModel.reload()
 
         if case .error = loadErrorViewModel.state {
             XCTAssertTrue(loadErrorViewModel.lists.isEmpty)
@@ -392,7 +392,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Data("{}".utf8), 500)
         let itemErrorViewModel = try ListsViewModel(client: makeClient())
 
-        await itemErrorViewModel.load()
+        await itemErrorViewModel.reload()
 
         if case .error = itemErrorViewModel.itemState {
             XCTAssertTrue(itemErrorViewModel.items.isEmpty)
@@ -406,7 +406,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists"] = (Data("{}".utf8), 200)
         let loadErrorViewModel = try ListsViewModel(client: makeClient())
 
-        await loadErrorViewModel.load()
+        await loadErrorViewModel.reload()
 
         if case .error = loadErrorViewModel.state {
             XCTAssertTrue(loadErrorViewModel.lists.isEmpty)
@@ -418,7 +418,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (Data("{}".utf8), 200)
         let itemErrorViewModel = try ListsViewModel(client: makeClient())
 
-        await itemErrorViewModel.load()
+        await itemErrorViewModel.reload()
 
         if case .error = itemErrorViewModel.itemState {
             XCTAssertTrue(itemErrorViewModel.items.isEmpty)
@@ -429,7 +429,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1"] = (Data("{}".utf8), 200)
         let mutationErrorViewModel = try ListsViewModel(client: makeClient())
 
-        await mutationErrorViewModel.load()
+        await mutationErrorViewModel.reload()
         await mutationErrorViewModel.updateSelectedList(name: "Renamed", description: nil)
 
         if case .error = mutationErrorViewModel.state {
@@ -445,7 +445,7 @@ final class ListsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/lists/list-1"] = (Data("{}".utf8), 500)
         let failingViewModel = try ListsViewModel(client: makeClient())
 
-        await failingViewModel.load()
+        await failingViewModel.reload()
         await failingViewModel.updateSelectedList(name: "Renamed", description: "Updated")
 
         if case .error = failingViewModel.state {

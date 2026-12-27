@@ -47,7 +47,7 @@ final class HackerNewsFeedTests: XCTestCase {
             (JSONSerialization.data(withJSONObject: page), 200, 0)
         ]
         let viewModel = PostsListViewModel(client: client())
-        await viewModel.load()
+        await viewModel.reload()
         await viewModel.loadNextPage()
         XCTAssertEqual(viewModel.hackerNewsReferencesByPostId[firstId]?.storyCount, 9)
         XCTAssertNotNil(viewModel.hackerNewsReferencesByPostId["second"])

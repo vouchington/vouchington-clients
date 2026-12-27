@@ -81,10 +81,6 @@ public final class SourcesListViewModel {
         self.feedType = feedType
     }
 
-    public func load() async {
-        await loadCurrentScope()
-    }
-
     func reloadAfterCreation(shouldApply: () -> Bool) async {
         guard shouldApply() else { return }
         yourLoaded = false

@@ -4,15 +4,6 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
-    func loadRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
-        try await loadRows(
-            client: client,
-            after: nil,
-            tab: selectedTab,
-            revision: communityLoadRevision
-        ).items.map(\.row)
-    }
-
     func loadRows(
         client: APIClient,
         after: String?,

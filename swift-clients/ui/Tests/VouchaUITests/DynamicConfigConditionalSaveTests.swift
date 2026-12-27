@@ -2,6 +2,7 @@ import Foundation
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+@testable import VouchaModels
 @testable import VouchaPersistence
 import XCTest
 
@@ -86,7 +87,10 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         let featureFlags = makeFeatureFlags()
         let viewModel = makeViewModel(featureFlags: featureFlags)
         await viewModel.select("feature-flags")
-        featureFlags.applyRemote(["fediverse": false, "memberships": true])
+        XCTAssertTrue(featureFlags.applyPublicResponse(
+            FeatureFlagsResponse(flags: ["fediverse": false, "memberships": true], overrides: nil),
+            for: featureFlags.beginPublicFetch()
+        ))
 
         try await viewModel.saveBoolean(field: fediverse(viewModel), value: true)
 
@@ -97,7 +101,10 @@ final class DynamicConfigConditionalSaveTests: XCTestCase {
         let featureFlags = makeFeatureFlags()
         let viewModel = makeViewModel(featureFlags: featureFlags)
         await viewModel.select("feature-flags")
-        featureFlags.applyRemote(["fediverse": false])
+        XCTAssertTrue(featureFlags.applyPublicResponse(
+            FeatureFlagsResponse(flags: ["fediverse": false], overrides: nil),
+            for: featureFlags.beginPublicFetch()
+        ))
 
         try await viewModel.saveBoolean(field: fediverse(viewModel), value: true)
 

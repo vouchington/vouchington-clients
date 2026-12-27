@@ -12,7 +12,7 @@ final class NativeCommentThreadListRetentionTests: NativeRouteSurfaceViewModelTe
         CannedFeedURLProtocol.handlers["/api/v1/feeds/posts/any"] = try (threadPage(ids: [id], hidden: true), 200)
         CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 200)
         let model = try PostsListViewModel(client: makeClient())
-        await model.load()
+        await model.reload()
         XCTAssertEqual(model.items.map(\.id), [id])
         XCTAssertTrue(model.isHidden(postId: id))
         await model.toggleHide(postId: id)
