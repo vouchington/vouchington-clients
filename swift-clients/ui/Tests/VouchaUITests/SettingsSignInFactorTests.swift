@@ -191,4 +191,88 @@ final class SettingsSignInFactorTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(model.verificationProof)
         XCTAssertTrue(model.code.isEmpty)
     }
+
+    private var existingAppPage: Data {
+        Data("""
+        {"results":[{"id":"previous","name":"Previous","created_at":"2026-01-01T00:00:00Z"}],
+         "page_info":{"has_next_page":true,"end_cursor":"older"}}
+        """.utf8)
+    }
+
+    private func readyToVerify() async throws -> SignInFactorSettings {
+        let model = try XCTUnwrap(settings().signInFactors)
+        await start(model)
+        await confirmAccountChange(model.confirmation) { await model.confirmSetup() }
+        model.code = "123456"
+        return model
+    }
+
+    func testEnrollmentRetriesFailedInitialPageAndPreservesOtherAuthenticators() async throws {
+        let model = try await readyToVerify()
+        CannedFeedURLProtocol.handlers[apps] = (Data("{}".utf8), 500)
+        await model.loadMore(.authenticator)
+        XCTAssertNotNil(model[.authenticator].lastError)
+        CannedFeedURLProtocol.handlers[apps] = (existingAppPage, 200)
+
+        await model.verifySetup()
+
+        XCTAssertEqual(model[.authenticator].items.map(\.name), ["Fixture", "Previous"])
+        XCTAssertEqual(model[.authenticator].endCursor, "older")
+        XCTAssertTrue(model[.authenticator].hasMore)
+        XCTAssertNil(model[.authenticator].lastError)
+    }
+
+    func testEnrollmentPreservesLoadedContinuationWithoutFetchingAgain() async throws {
+        let model = try await readyToVerify()
+        CannedFeedURLProtocol.handlers[apps] = (existingAppPage, 200)
+        await model.loadMore(.authenticator)
+
+        await model.verifySetup()
+
+        let reads = CannedFeedURLProtocol.capturedRequests.filter { $0.method == "GET" && $0.url.path == apps }
+        XCTAssertEqual(reads.count, 1)
+        XCTAssertEqual(model[.authenticator].items.map(\.name), ["Fixture", "Previous"])
+        XCTAssertEqual(model[.authenticator].endCursor, "older")
+    }
+
+    func testRemovalAfterFailedEnrollmentRefreshRecoversInitialPage() async throws {
+        let model = try await readyToVerify()
+        CannedFeedURLProtocol.handlers[apps] = (Data("{}".utf8), 500)
+        await model.verifySetup()
+        let id = try XCTUnwrap(model[.authenticator].items.first?.id)
+        XCTAssertNotNil(model[.authenticator].lastError)
+        CannedFeedURLProtocol.handlers[apps] = (existingAppPage, 200)
+        CannedFeedURLProtocol.handlers["\(apps)/\(id)"] = (Data(), 204)
+
+        await confirmAccountChange(model.confirmation) { await model.remove(.authenticator, id: id) }
+
+        XCTAssertEqual(model[.authenticator].items.map(\.name), ["Previous"])
+        XCTAssertEqual(model[.authenticator].endCursor, "older")
+    }
+
+    func testEnrollmentRestartsPendingFirstPageAndIgnoresItsStaleCompletion() async throws {
+        let model = try await readyToVerify()
+        CannedFeedURLProtocol.suspendResponse(path: apps)
+        let first = Task { await model.loadMore(.authenticator) }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: apps)
+        XCTAssertTrue(pending)
+        CannedFeedURLProtocol.handlers[apps] = (existingAppPage, 200)
+
+        let verification = Task { await model.verifySetup() }
+        let restarted = await CannedFeedURLProtocol.waitForSuspendedResponse(
+            path: apps, minimumCount: 2, timeout: .seconds(5)
+        )
+        XCTAssertTrue(restarted)
+        if restarted {
+            CannedFeedURLProtocol.releaseNewestResponse(path: apps)
+            await verification.value
+        }
+        CannedFeedURLProtocol.releaseResponse(path: apps)
+        await first.value
+        await verification.value
+
+        XCTAssertEqual(model[.authenticator].items.map(\.name), ["Fixture", "Previous"])
+        XCTAssertEqual(model[.authenticator].endCursor, "older")
+        XCTAssertNil(model.setup)
+    }
 }

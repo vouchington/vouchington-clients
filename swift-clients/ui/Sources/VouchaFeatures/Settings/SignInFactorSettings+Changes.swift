@@ -63,6 +63,7 @@ extension SignInFactorSettings {
             self[.authenticator].replaceItems([response.authenticator] + self[.authenticator].items)
             cancelSetup()
             message = .extractedMyTotpManagerAuthenticatorAddedSuccessfully960de9d4
+            if !self[.authenticator].hasLoadedPage { await loadMore(.authenticator) }
         }
     }
 
@@ -80,6 +81,7 @@ extension SignInFactorSettings {
             self[kind].remove { $0.id == id }
             message = kind == .passkey ? .extractedMyPasskeyManagerPasskeyRemoved11097d9d :
                 .extractedMyTotpManagerAuthenticatorRemoved151cad93
+            if !self[kind].hasLoadedPage { await loadMore(kind) }
         }
     }
 
