@@ -179,7 +179,11 @@ The launch jobs skip the candidate pnpm install, and a passing launch shuts its 
 before job cleanup.
 Neither the iPhone legs nor the iPad job collect xcodebuild's verbose diagnostics. Each result
 summary is still required, and a failed launch still uploads that summary plus a short simulator
-log. Each iPhone leg requires exactly one passed, non-skipped test. The sign-in fixture accepts
+log. On the iPad News shard only, an XCTest main-thread responsiveness failure also triggers
+one best-effort, one-second host sample of that Simulator's Voucha process. Only the main-thread
+frame counts, symbols and image names go into the failure artifact. The test never waits for
+the observer. A missing sample is inconclusive if the app exits early or sampling is unavailable.
+Each iPhone leg requires exactly one passed, non-skipped test. The sign-in fixture accepts
 only the typed email, code, and verification token, then `SessionManager.refresh` reads the
 canonical identity fixture. That token stands in for the Turnstile widget the simulator cannot
 complete. The sign-in leg taps the hittable `signed-out-sign-in` control, the leading compact

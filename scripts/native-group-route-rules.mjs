@@ -62,7 +62,11 @@ export const routeRules = Object.freeze([
   },
   {
     groups: ['apple-apps'],
-    paths: ['scripts/ios-launch-spawn-gate.py', 'scripts/verify-ios-test-tar.py'],
+    paths: [
+      'scripts/ios-launch-spawn-gate.py',
+      'scripts/ipad-news-stall.py',
+      'scripts/verify-ios-test-tar.py',
+    ],
   },
   { groups: ['apple-apps', 'swift-periphery'], paths: ['scripts/resolve-swift-packages.sh'] },
   {
