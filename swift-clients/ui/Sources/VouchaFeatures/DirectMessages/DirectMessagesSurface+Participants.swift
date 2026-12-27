@@ -34,6 +34,7 @@ extension DirectMessagesSurface {
                     }
                     Spacer()
                     participantRemovalButton(userId: participant.userId)
+                        .disabled(viewModel.isChangingParticipants)
                 }
             }
             if viewModel.canAddParticipants {
@@ -81,6 +82,7 @@ extension DirectMessagesSurface {
                 Button(UiMessages.string(directMessageAddTitle(user), locale: nativeUiLocale)) {
                     Task { await viewModel.addParticipant(userId: user.id) }
                 }
+                .disabled(viewModel.isChangingParticipants)
             }
         }
     }

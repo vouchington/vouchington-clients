@@ -1,4 +1,6 @@
 import Foundation
+import Observation
+import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
 @testable import VouchaModels
@@ -7,6 +9,67 @@ import XCTest
 
 @MainActor
 final class DirectMessagesViewModelParticipantInboxTests: NativeRouteSurfaceViewModelTestCase {
+    func testTwoAdmittedAddsSendAndCommitRostersInOrder() async throws {
+        let path = "/api/v1/my/messages/conversation-1"
+        let roster = "\(path)/participants"
+        let first = DirectMessagesTestJSON.participantAdded
+        var next = try XCTUnwrap(JSONSerialization.jsonObject(with: first) as? [String: Any])
+        var member = try XCTUnwrap(next["participant"] as? [String: Any])
+        member["id"] = "participant-user-3"
+        member["user_id"] = "user-3"
+        member["username"] = "cam"
+        next["participant"] = member
+        next["participants"] = try XCTUnwrap(next["participants"] as? [[String: Any]]) + [member]
+        let second = try JSONSerialization.data(withJSONObject: next)
+        CannedFeedURLProtocol.queuedHandlers[roster] = [(first, 200, 0), (second, 200, 0)]
+        CannedFeedURLProtocol.handlers[path] = (
+            conversationEnvelope(title: "", updatedAt: "2026-01-03T00:00:00Z", usernames: nil), 200
+        )
+        let model = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
+        model.selectedConversationId = "conversation-1"
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let addBob = Task { await model.addParticipant(userId: "user-2") }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(pending)
+
+        let queued = expectation(description: "Second add admitted before the first roster returns")
+        withObservationTracking { _ = model.isChangingParticipants } onChange: { queued.fulfill() }
+        let addCam = Task { await model.addParticipant(userId: "user-3") }
+        let admissionTimeout: TimeInterval = 5
+        await fulfillment(of: [queued], timeout: admissionTimeout)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["POST"])
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        await addBob.value
+        await addCam.value
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["POST", "GET", "POST", "GET"])
+        XCTAssertEqual(model.participants.map(\.username), ["alice", "bob", "cam"])
+        XCTAssertEqual(model.conversations.first?.participantUsernames, ["bob", "cam"])
+        XCTAssertFalse(model.isChangingParticipants)
+    }
+
+    func testAddingDisablesOtherMembersUntilTheRosterIsCommitted() async throws {
+        let path = "/api/v1/my/messages/conversation-1"
+        let roster = "\(path)/participants"
+        CannedFeedURLProtocol.handlers[roster] = (DirectMessagesTestJSON.participantAdded, 200)
+        CannedFeedURLProtocol.handlers[path] = (
+            conversationEnvelope(title: "", updatedAt: "2026-01-03T00:00:00Z", usernames: nil), 200
+        )
+        let model = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
+        model.selectedConversationId = "conversation-1"
+        model.participantAddPolicy = .allMembers
+        model.participantUserResults = try [DirectMessagesTestJSON.decode(#"{"id":"user-3","username":"cam"}"#)]
+        let surface = DirectMessagesSurface(viewModel: model, routeMatch: nil)
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let add = Task { await model.addParticipant(userId: "user-2") }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(pending)
+        XCTAssertTrue(try surface.participantSection.inspect().find(button: "Add @cam").isDisabled())
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        await add.value
+        XCTAssertFalse(try surface.participantSection.inspect().find(button: "Add @cam").isDisabled())
+    }
+
     func testAddReplacesDepartedMemberInThreadAndHeaderEvenWhenMetadataRefreshFails() async throws {
         let response = ApiFixtureLoader.data("native.messages.participant-add.default")
         let detail = try JSONDecoder.vouchaFixtureDecoder.decode(

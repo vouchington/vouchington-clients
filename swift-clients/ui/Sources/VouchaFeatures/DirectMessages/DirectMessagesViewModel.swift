@@ -47,6 +47,7 @@ public final class DirectMessagesViewModel {
     private var pendingInboxReload = false
     var threadLoadGeneration = 0
     var participantRevision = 0
+    var participantMutations: [String: Task<Void, Never>] = [:]
     var loadingMoreMessageRequestKeys = Set<String>()
     var isCreatingConversation = false
     var nextUserSearchRequestID = 0
