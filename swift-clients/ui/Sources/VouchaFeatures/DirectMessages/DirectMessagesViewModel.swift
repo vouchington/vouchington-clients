@@ -29,7 +29,12 @@ public final class DirectMessagesViewModel {
     }
 
     public internal(set) var hasMoreMessages = true
-    public internal(set) var selectedConversationId: String?
+    public internal(set) var selectedConversationId: String? {
+        didSet {
+            if oldValue != selectedConversationId { selectionGeneration += 1 }
+        }
+    }
+
     public internal(set) var participantAddPolicy: ConversationParticipantAddPolicy = .ownerOnly
 
     public var isOwner: Bool {
@@ -46,6 +51,13 @@ public final class DirectMessagesViewModel {
     var messageCursor: String?
     private var pendingInboxReload = false
     var threadLoadGeneration = 0
+    private(set) var selectionGeneration = 0
+    enum RosterChange {
+        case active([String])
+        case left
+    }
+
+    var changedRostersDuringInboxLoad: [String: RosterChange] = [:]
     var participantRevision = 0
     var participantMutations: [String: Task<Void, Never>] = [:]
     var loadingMoreMessageRequestKeys = Set<String>()
@@ -85,17 +97,20 @@ public final class DirectMessagesViewModel {
 
     private func reloadInboxReplacingExistingConversations() async {
         pendingInboxReload = false
-        let existingPagination = conversationPagination
-        conversationPagination.reset()
-        await loadNextConversationPage()
+        var existingPagination = conversationPagination
+        // Keep the live rows available for roster changes until the replacement page arrives.
+        conversationPagination.reset(items: existingPagination.items)
+        await loadNextConversationPage(replacing: true)
         if case .error = state {
+            existingPagination.replaceItems(conversations)
             conversationPagination = existingPagination
         }
     }
 
-    private func loadNextConversationPage() async {
+    private func loadNextConversationPage(replacing: Bool = false) async {
         guard let request = conversationPagination.beginNextPage() else { return }
         defer {
+            changedRostersDuringInboxLoad.removeAll()
             if pendingInboxReload {
                 pendingInboxReload = false
                 Task { await reloadInboxReplacingExistingConversations() }
@@ -109,9 +124,18 @@ public final class DirectMessagesViewModel {
                 return
             }
             guard conversationPagination.isCurrent(request) else { return }
+            if replacing {
+                conversations = conversations.filter { changedRostersDuringInboxLoad[$0.id] != nil }
+            }
             conversationPagination.complete(
                 request,
-                items: page.results,
+                items: page.results.compactMap { row in
+                    switch changedRostersDuringInboxLoad[row.id] {
+                    case .left: nil
+                    case let .active(names): row.withParticipantUsernames(names)
+                    case nil: row
+                    }
+                },
                 endCursor: page.pageInfo.endCursor,
                 hasNextPage: page.pageInfo.hasNextPage
             )

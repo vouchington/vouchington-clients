@@ -25,12 +25,12 @@ extension DirectMessagesViewModel {
     /// after the prior roster and its inbox update have finished for this conversation.
     private func changeParticipants(_ change: @escaping @MainActor (String, Int) async -> Void) async {
         guard let id = selectedConversationId else { return }
-        let generation = threadLoadGeneration
+        let generation = selectionGeneration
         let epoch = client.sessionEpoch
         let previous = participantMutations[id]
         let current = Task {
             await previous?.value
-            guard selectedConversationId == id, threadLoadGeneration == generation,
+            guard selectedConversationId == id, selectionGeneration == generation,
                   client.sessionEpoch == epoch else { return }
             await change(id, generation)
         }
@@ -44,16 +44,13 @@ extension DirectMessagesViewModel {
             let response: ConversationParticipantResponse = try await client.send(
                 .addMyMessageConversationParticipant(conversationId: conversationId, userId: userId)
             )
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard selectedConversationId == conversationId, selectionGeneration == generation else { return }
             participantRevision += 1
             participants = response.participants
-            let names = otherUsernames(in: response.participants)
-            if let index = conversations.firstIndex(where: { $0.id == conversationId }) {
-                conversations[index].participantUsernames = names
-            }
+            let names = updateRosterNames(conversationId: conversationId)
             await reloadConversationInInbox(conversationId: conversationId, rosterNames: names)
         } catch {
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard selectedConversationId == conversationId, selectionGeneration == generation else { return }
             threadState = .error(vouchaError(from: error))
         }
     }
@@ -63,17 +60,19 @@ extension DirectMessagesViewModel {
             let _: EmptyResponse = try await client.send(
                 .removeMyMessageConversationParticipant(conversationId: conversationId, userId: userId)
             )
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard selectedConversationId == conversationId, selectionGeneration == generation else { return }
+            participantRevision += 1
             if userId == currentUserId {
+                if isLoadingConversations { changedRostersDuringInboxLoad[conversationId] = .left }
                 clearSelectedConversation()
                 removeConversationFromInbox(conversationId: conversationId)
                 return
             }
-            participantRevision += 1
             participants.removeAll { $0.userId == userId }
+            _ = updateRosterNames(conversationId: conversationId)
             await reloadConversationInInbox(conversationId: conversationId)
         } catch {
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation else { return }
+            guard selectedConversationId == conversationId, selectionGeneration == generation else { return }
             threadState = .error(vouchaError(from: error))
         }
     }
@@ -97,12 +96,21 @@ extension DirectMessagesViewModel {
 }
 
 private extension DirectMessagesViewModel {
+    func updateRosterNames(conversationId: String) -> [String] {
+        let names = otherUsernames(in: participants)
+        if isLoadingConversations { changedRostersDuringInboxLoad[conversationId] = .active(names) }
+        if let index = conversations.firstIndex(where: { $0.id == conversationId }) {
+            conversations[index].participantUsernames = names
+        }
+        return names
+    }
+
     func otherUsernames(in roster: [ConversationParticipant]) -> [String] {
         roster.filter { $0.userId != currentUserId }.compactMap(\.username).filter { !$0.isEmpty }
     }
 
     func reloadConversationInInbox(conversationId: String, rosterNames: [String]? = nil) async {
-        let generation = threadLoadGeneration
+        let generation = selectionGeneration
         let revision = participantRevision
         do {
             let response: DirectConversationResponse = try await client.send(.myMessageConversation(
@@ -119,7 +127,7 @@ private extension DirectMessagesViewModel {
                 let remaining = otherUsernames(in: page.results)
                 names = remaining.isEmpty ? response.conversation.participantUsernames : remaining
             }
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
+            guard selectedConversationId == conversationId, selectionGeneration == generation,
                   participantRevision == revision else { return }
             participantAddPolicy = response.conversation.participantAddPolicy ?? .ownerOnly
             let conversation = response.conversation.withParticipantUsernames(names)
@@ -130,7 +138,7 @@ private extension DirectMessagesViewModel {
             }
             conversations.sort { $0.updatedAt > $1.updatedAt }
         } catch {
-            guard selectedConversationId == conversationId, threadLoadGeneration == generation,
+            guard selectedConversationId == conversationId, selectionGeneration == generation,
                   participantRevision == revision else { return }
             threadState = .error(vouchaError(from: error))
         }

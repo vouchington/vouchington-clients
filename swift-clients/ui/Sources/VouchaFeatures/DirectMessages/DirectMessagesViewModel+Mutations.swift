@@ -76,9 +76,11 @@ public extension DirectMessagesViewModel {
                     messages.append(message)
                 }
             }
+            let revision = participantRevision
             await reloadInbox()
-            if shouldUpsertConversationFallback(conversationId: requestConversationId),
-               let conversation = try? await loadConversationFallback(conversationId: requestConversationId) {
+            if revision == participantRevision, shouldUpsertConversationFallback(conversationId: requestConversationId),
+               let conversation = try? await loadConversationFallback(conversationId: requestConversationId),
+               revision == participantRevision {
                 upsertConversationFallbackRowInInbox(conversation)
             }
             if selectedConversationId == requestConversationId {
