@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Maui.Controls;
+using Voucha.Client.Core.Localization;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core;
@@ -30,20 +31,17 @@ public sealed class FollowerDistributionRecipientAvatarTests
     var users = fixture.Results.Concat([
       new User("01900000-0000-7000-8000-000000000002", "bob", Name: "🌱 Bob", ProfileImageId: "legacy-only")
     ]).ToArray();
+    var friends = new FriendsService(users);
     using var state = new FollowerDistributionViewModel(
-        new FriendsService(users),
+        friends,
         new VouchaApiClient(new HttpClient()),
         FollowerDistributionTargetKind.Post,
         "post-1");
     state.SetAudience(true);
     const string viewerId = "01900000-0000-7000-8000-000000000099";
     var config = new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri(imageHost));
-    var page = new FollowerDistributionSendPage(state, viewerId, new SessionStore(), config);
-
     await state.SearchFollowersAsync(viewerId, "", TestContext.Current.CancellationToken);
-    typeof(FollowerDistributionSendPage)
-        .GetMethod("Refresh", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-        .Invoke(page, null);
+    var page = new FollowerDistributionSendPage(state, viewerId, new SessionStore(), config);
 
     var images = Descendants<Image>(page).Where(image => image.AutomationId == "follower-recipient-avatar-image").ToArray();
     Assert.Equal(2, images.Length);
@@ -75,6 +73,17 @@ public sealed class FollowerDistributionRecipientAvatarTests
     Assert.Same(existingRemoteAvatar, Assert.Single(
         Descendants<Image>(results), image => image.Source is UriImageSource));
     Assert.Equal(new[] { "friend-1" }, state.SelectedIds);
+
+    friends.Users = [follower with { ProfileImagePlacement = null }];
+    var more = Assert.Single(Descendants<Button>(page), button =>
+        button.Text == UiLocalization.English.Localize(UiMessageKey.NativeSwiftFollowerDistributionLoadMoreFollowers));
+    ((IButtonController)more).SendClicked();
+    Assert.False(more.IsVisible);
+    Assert.Same(selectedImage, Assert.Single(Descendants<Image>(selected)));
+    Assert.Null(selectedImage.Source);
+    Assert.Null(existingRemoteAvatar.Source);
+    Assert.Contains(Descendants<Label>(selected), label => label.Text == "Friendly User");
+    Assert.Equal(["friend-1"], state.SelectedIds);
   }
 
   private static IEnumerable<T> Descendants<T>(Element root) where T : Element =>
@@ -82,12 +91,14 @@ public sealed class FollowerDistributionRecipientAvatarTests
 
   private sealed class FriendsService(IReadOnlyList<User> users) : IFriendsService
   {
+    public IReadOnlyList<User> Users { get; set; } = users;
+
     public Task<UserFollowersResponse> FetchFollowersAsync(
         string userId,
         string? query = null,
         string? after = null,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(new UserFollowersResponse(users, new PageInfo(null, false, null)));
+        Task.FromResult(new UserFollowersResponse(Users, new PageInfo(after is null ? "next" : null, after is null, null)));
 
     public Task<UserFollowingResponse> FetchFollowingAsync(
         string userId,
