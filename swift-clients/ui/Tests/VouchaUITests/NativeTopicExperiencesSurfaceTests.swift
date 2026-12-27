@@ -51,6 +51,9 @@ final class NativeTopicExperiencesSurfaceTests: NativeRouteSurfaceViewModelTestC
 
         let view = try await surface().inspect()
 
+        XCTAssertNoThrow(try view.find(ViewType.TextField.self))
+        XCTAssertNoThrow(try view.find(text: "Hot"))
+        XCTAssertNoThrow(try view.find(text: "New"))
         XCTAssertNoThrow(try view.find(text: "No experiences found"))
         XCTAssertNoThrow(try view.find(text: "Try adjusting your search or filters"))
         XCTAssertThrowsError(try view.find(text: "Recent public outcomes"))

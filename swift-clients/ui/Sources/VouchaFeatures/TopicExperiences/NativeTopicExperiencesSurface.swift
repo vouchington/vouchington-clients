@@ -6,6 +6,8 @@ import VouchaModels
 
 /// The Experiences section of a topic: summary, time range, timeline and list, in the web's order.
 struct NativeTopicExperiencesSurface: View {
+    @Environment(\.locale)
+    private var locale
     @State
     var viewModel: NativeTopicExperiencesViewModel
     let topic: String
@@ -18,12 +20,34 @@ struct NativeTopicExperiencesSurface: View {
             } else {
                 TopicExperienceSummaryView(counts: viewModel.summary)
             }
+            filters
             PostTimeRangePicker(range: viewModel.timeRange, defaultRange: .allTime) { range in
                 Task { await viewModel.select(timeRange: range) }
             }
             list
         }
         .task(id: topic) { await viewModel.show(topic: topic) }
+    }
+
+    @ViewBuilder
+    private var filters: some View {
+        TextField(
+            UiMessages.string(.extractedPostsPostFiltersSearchByTextOrTopicA76eda0f, locale: locale),
+            text: $viewModel.searchText
+        )
+        .textFieldStyle(.roundedBorder)
+        .submitLabel(.search)
+        .onSubmit { Task { await viewModel.applyFilters(hot: viewModel.hot) } }
+        Picker(
+            UiMessages.string(.extractedSharedListFiltersSortList8d6c012f, locale: locale),
+            selection: Binding(get: { viewModel.hot }, set: { hot in
+                Task { await viewModel.applyFilters(hot: hot) }
+            })
+        ) {
+            Text(UiMessages.string(.extractedPostsPostFiltersNew18fdd549, locale: locale)).tag(false)
+            Text(UiMessages.string(.extractedPostsPostFiltersHot0ec53894, locale: locale)).tag(true)
+        }
+        .pickerStyle(.segmented)
     }
 
     @ViewBuilder

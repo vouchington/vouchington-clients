@@ -82,6 +82,14 @@ public partial class TopicExperiencesPage : ContentPage
   private async void OnRetrySummaryClicked(object? sender, EventArgs e) =>
       await RunAsync(() => viewModel.ReloadSummaryAsync());
 
+  private async void OnSearch(object? sender, EventArgs e) =>
+      await RunAsync(() => viewModel.ApplyFiltersAsync(viewModel.Hot));
+
+  private async void OnSortChanged(object? sender, ToggledEventArgs e)
+  {
+    if (e.Value != viewModel.Hot) await RunAsync(() => viewModel.ApplyFiltersAsync(e.Value));
+  }
+
   private async void OnTimeRangeSelected(object? sender, string value) =>
       await RunAsync(() => viewModel.SelectTimeRangeAsync(value));
 

@@ -27,6 +27,30 @@ final class NativeTopicExperiencesViewModelTests: NativeRouteSurfaceViewModelTes
         }
     }
 
+    func testSearchAndSortRestartPagingAndKeepFiltersOnContinuation() async throws {
+        TopicExperiencesStub.topic("alpha")
+        TopicExperiencesStub.summary("alpha", approved: 1)
+        CannedFeedURLProtocol.queuedHandlers[posts] = [
+            (TopicExperiencesStub.page(["old"], next: "old"), 200, 0),
+            (TopicExperiencesStub.page(["one"], next: "next"), 200, 0),
+            (TopicExperiencesStub.page(["two"]), 200, 0),
+            (TopicExperiencesStub.page(["new"]), 200, 0)
+        ]
+        let model = try NativeTopicExperiencesViewModel(client: makeClient())
+        await model.show(topic: "alpha")
+        model.searchText = " A&B "
+        await model.applyFilters(hot: true)
+        model.searchText = ""
+        await model.loadMore()
+        XCTAssertEqual(model.pagination.items.map(\.id), ["one", "two"])
+        await model.applyFilters(hot: true)
+        XCTAssertEqual(model.pagination.items.map(\.id), ["new"])
+        let urls = CannedFeedURLProtocol.capturedURLs.filter { $0.path == posts }
+        XCTAssertEqual(urls.map { query("q", in: $0) }, [nil, "A&B", "A&B", nil])
+        XCTAssertEqual(urls.map { query("sort", in: $0) }, ["new", "hot", "hot", "hot"])
+        XCTAssertEqual(urls.map { query("after", in: $0) }, [nil, nil, "next", nil])
+    }
+
     func testSummaryAndListFailApartAndEachCanBeRetried() async throws {
         TopicExperiencesStub.topic("alpha")
         TopicExperiencesStub.summary("alpha", approved: 1, status: 500)

@@ -13,6 +13,10 @@ final class NativeTopicExperiencesViewModel {
     private(set) var pagination = CursorPaginationState<TopicExperienceRow>()
     private(set) var timeRange: PostTimeRange
 
+    var searchText = ""
+    private(set) var hot = false
+    private var search = ""
+
     private let client: APIClient
     private var topic = ""
     private var topicId: String?
@@ -28,6 +32,9 @@ final class NativeTopicExperiencesViewModel {
     /// Loads what is not loaded yet. Another topic drops everything held for the last one.
     func show(topic: String) async {
         if topic != self.topic {
+            searchText = ""
+            search = ""
+            hot = false
             self.topic = topic
             topicId = nil
             summary = []
@@ -39,6 +46,15 @@ final class NativeTopicExperiencesViewModel {
         async let summaryLoad: Void = loadSummaryIfNeeded()
         async let listLoad: Void = load(firstPage)
         _ = await (summaryLoad, listLoad)
+    }
+
+    func applyFilters(hot: Bool) async {
+        let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text != search || hot != self.hot else { return }
+        search = text
+        self.hot = hot
+        resetList()
+        await loadMore()
     }
 
     func select(timeRange: PostTimeRange) async {
@@ -93,8 +109,9 @@ final class NativeTopicExperiencesViewModel {
             let id = try await resolvedTopicId()
             guard pagination.isCurrent(request) else { return }
             let query = NativePostBrowseQuery(
-                sort: "new", timeRange: timeRange.rawValue, topic: .experienceTopic(id),
-                hasHackerNewsReferences: false, postTypes: "experience", limit: 25
+                sort: hot ? "hot" : "new", timeRange: timeRange.rawValue, topic: .experienceTopic(id),
+                hasHackerNewsReferences: false, postTypes: "experience", search: search.isEmpty ? nil : search,
+                limit: 25
             )
             let page: TopicExperiencePage = try await client.nativeBrowsePosts(query, after: request.cursor)
             guard pagination.isCurrent(request) else { return }

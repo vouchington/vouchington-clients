@@ -30,6 +30,7 @@ public enum NativePostTopicFilter: Sendable {
 }
 
 public struct NativePostBrowseQuery: Sendable {
+    let search: String?
     let sort: String
     let timeRange: String
     let topic: NativePostTopicFilter?
@@ -44,8 +45,9 @@ public struct NativePostBrowseQuery: Sendable {
         sort: String, timeRange: String, topic: NativePostTopicFilter?,
         hasHackerNewsReferences: Bool, postTypes: String?,
         experienceTemplateKey: String? = nil, experienceResult: String? = nil,
-        experienceCreditScoreRange: String? = nil, limit: Int = 10
+        experienceCreditScoreRange: String? = nil, search: String? = nil, limit: Int = 10
     ) {
+        self.search = search
         self.sort = sort
         self.timeRange = timeRange
         self.topic = topic
@@ -62,6 +64,7 @@ public struct NativePostBrowseQuery: Sendable {
             .init(name: "limit", value: "\(limit)"), .init(name: "sort", value: sort),
             .init(name: "time_range", value: timeRange)
         ]
+        if let search { items.append(.init(name: "q", value: search)) }
         if let topic { items.append(topic.queryItem) }
         if hasHackerNewsReferences { items.append(.init(name: "has_hacker_news_references", value: "true")) }
         if let postTypes { items.append(.init(name: "post_types", value: postTypes)) }
