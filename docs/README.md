@@ -24,6 +24,7 @@
 - [Host locks](development/host-locks.md) covers concurrent builds and package-manager operations on a shared machine.
 - [Fresh account confirmation](development/fresh-account-confirmation.md) explains how native clients prove recent authentication.
 - [Member MCP facts](development/native-mcp-facts-inventory.md) maps the facts available through the native MCP integration.
+- [Native review reconciliation](development/native-review-reconciliation.md) distinguishes dispute and copyright review identities.
 - [Native media parity](development/native-media-parity.md) tracks how clients handle media across platforms.
 
 ## Swift clients
