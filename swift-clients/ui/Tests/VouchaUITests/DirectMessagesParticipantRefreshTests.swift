@@ -1,7 +1,9 @@
 import Foundation
 import Observation
+import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import VouchaTestSupport
 import XCTest
@@ -239,5 +241,99 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
         XCTAssertTrue(model.participants.isEmpty)
         XCTAssertEqual(model.conversations.first?.participantUsernames, ["former"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["POST"])
+    }
+
+    private func rosterPages() throws -> [Data] {
+        let raw = ApiFixtureLoader.data("native.messages.participants.default")
+        let page = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        let members = try XCTUnwrap(page["results"] as? [[String: Any]])
+        let first = try JSONSerialization.data(withJSONObject: [
+            "results": [members[1]], "page_info": ["has_next_page": true, "end_cursor": "opaque-next"]
+        ])
+        let second = try JSONSerialization.data(withJSONObject: [
+            "results": [members[0]], "page_info": ["has_next_page": false]
+        ])
+        return [first, second]
+    }
+
+    func testReopenedRemovalLoadsAllPagesBeforeMetadataEvenWithOldReadPending() async throws {
+        let model = try thread()
+        let deletion = "\(roster)/\(bob)"
+        CannedFeedURLProtocol.handlers[deletion] = (Data(), 204)
+        CannedFeedURLProtocol.suspendResponse(path: deletion)
+        let remove = Task { await model.removeParticipant(userId: bob) }
+        let deleting = await CannedFeedURLProtocol.waitForSuspendedResponse(path: deletion)
+        XCTAssertTrue(deleting)
+        model.clearSelectedConversation()
+        CannedFeedURLProtocol.handlers["\(path)/messages"] = (
+            Data(#"{"results":[],"page_info":{"has_next_page":false}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers[path] = (Data(), 500)
+        let pages = try rosterPages()
+        CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = nil
+        CannedFeedURLProtocol.queuedHandlers[roster] = [
+            (ApiFixtureLoader.data("native.messages.participants.default"), 200, 0),
+            (pages[0], 200, 0), (pages[1], 200, 0)
+        ]
+        CannedFeedURLProtocol.suspendResponse(path: roster)
+        let reopen = Task { await model.loadThread(conversationId: id) }
+        let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: roster)
+        XCTAssertTrue(pending)
+        CannedFeedURLProtocol.releaseResponse(path: deletion)
+        for _ in pages {
+            let waiting = await CannedFeedURLProtocol.waitForSuspendedResponse(
+                path: roster, minimumCount: 2, timeout: .seconds(5)
+            )
+            XCTAssertTrue(waiting)
+            guard waiting else { break }
+            CannedFeedURLProtocol.releaseNewestResponse(path: roster)
+        }
+        CannedFeedURLProtocol.releaseResponse(path: roster)
+        await remove.value
+        await reopen.value
+
+        XCTAssertTrue(model.isOwner)
+        XCTAssertEqual(model.participants.map(\.username), ["alice", "fixtureuser"])
+        XCTAssertEqual(model.conversations.first?.participantUsernames, ["alice"])
+        let queries = CannedFeedURLProtocol.capturedURLs.filter { $0.path == roster }.compactMap(\.query)
+        XCTAssertEqual(queries, ["after=opaque-next"])
+    }
+
+    func testFailedSecondPageKeepsFilteredRosterAndRetryNeverRepeatsRemoval() async throws {
+        let model = try thread()
+        await model.addParticipant(userId: bob)
+        let deletion = "\(roster)/\(bob)"
+        CannedFeedURLProtocol.handlers[deletion] = (Data(), 204)
+        CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = nil
+        let pages = try rosterPages()
+        CannedFeedURLProtocol.queuedHandlers[roster] = [
+            (pages[0], 200, 0), (Data(), 500, 0),
+            (pages[0], 200, 0), (pages[1], 200, 0)
+        ]
+        await model.removeParticipant(userId: bob)
+
+        XCTAssertTrue(model.participantLoadFailed)
+        XCTAssertEqual(model.participants.map(\.username), ["fixtureuser", "alice"])
+        XCTAssertTrue(model.isOwner)
+        let surface = DirectMessagesSurface(viewModel: model, routeMatch: nil)
+        let retryTitle = UiMessages.string(.nativeCommonRetry, locale: .english)
+        XCTAssertNoThrow(try surface.participantSection.inspect().find(button: retryTitle))
+        await model.retryParticipants()
+
+        XCTAssertFalse(model.participantLoadFailed)
+        XCTAssertEqual(model.participants.map(\.username), ["alice", "fixtureuser"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(deletion), 1)
+        XCTAssertThrowsError(try surface.participantSection.inspect().find(button: retryTitle))
+        guard case .loaded = model.threadState else { return XCTFail("Roster retry did not restore loaded state") }
+    }
+
+    func testRepeatedCursorFailsWithoutPublishingPartialRoster() async throws {
+        let model = try thread()
+        let page = try rosterPages()[0]
+        CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = (page, 200)
+        await model.loadParticipants(conversationId: id, generation: model.threadLoadGeneration)
+        XCTAssertTrue(model.participantLoadFailed)
+        XCTAssertTrue(model.participants.isEmpty)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(roster), 2)
     }
 }

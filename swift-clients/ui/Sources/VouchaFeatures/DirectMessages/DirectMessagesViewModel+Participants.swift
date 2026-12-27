@@ -46,6 +46,7 @@ extension DirectMessagesViewModel {
             // Navigation cancels queued actions, but a committed add still belongs to a reopened thread.
             guard isCurrentAccount, selectedConversationId == conversationId else { return }
             participantRevisions[conversationId, default: 0] += 1
+            participantLoadFailed = false
             participants = response.participants
             let names = updateRosterNames(conversationId: conversationId)
             await reloadConversationInInbox(conversationId: conversationId, rosterNames: names)
@@ -72,7 +73,7 @@ extension DirectMessagesViewModel {
             guard selectedConversationId == conversationId else { return }
             participants.removeAll { $0.userId == userId }
             _ = updateRosterNames(conversationId: conversationId)
-            await reloadConversationInInbox(conversationId: conversationId)
+            await loadParticipants(conversationId: conversationId, generation: threadLoadGeneration, refreshInbox: true)
         } catch {
             guard isCurrentAccount, selectedConversationId == conversationId,
                   selectionGeneration == generation else { return }
@@ -98,7 +99,7 @@ extension DirectMessagesViewModel {
     }
 }
 
-private extension DirectMessagesViewModel {
+extension DirectMessagesViewModel {
     func updateRosterNames(conversationId: String) -> [String] {
         let names = otherUsernames(in: participants)
         if isLoadingConversations { changedRostersDuringInboxLoad[conversationId] = .active(names) }
@@ -108,28 +109,18 @@ private extension DirectMessagesViewModel {
         return names
     }
 
-    func otherUsernames(in roster: [ConversationParticipant]) -> [String] {
+    private func otherUsernames(in roster: [ConversationParticipant]) -> [String] {
         roster.filter { $0.userId != currentUserId }.compactMap(\.username).filter { !$0.isEmpty }
     }
 
-    func reloadConversationInInbox(conversationId: String, rosterNames: [String]? = nil) async {
+    func reloadConversationInInbox(conversationId: String, rosterNames: [String]) async {
         let generation = selectionGeneration
         let revision = participantRevisions[conversationId]
         do {
             let response: DirectConversationResponse = try await sendForAccount(.myMessageConversation(
                 conversationId: conversationId
             ))
-            let names: [String]?
-            if let rosterNames {
-                // The add response contains every active member. A paginated GET could truncate it.
-                names = rosterNames
-            } else {
-                let page: Page<ConversationParticipant> = try await sendForAccount(
-                    .myMessageConversationParticipants(conversationId: conversationId)
-                )
-                let remaining = otherUsernames(in: page.results)
-                names = remaining.isEmpty ? response.conversation.participantUsernames : remaining
-            }
+            let names = rosterNames.isEmpty ? nil : rosterNames
             guard isCurrentAccount, selectedConversationId == conversationId, selectionGeneration == generation,
                   participantRevisions[conversationId] == revision else { return }
             participantAddPolicy = response.conversation.participantAddPolicy ?? .ownerOnly

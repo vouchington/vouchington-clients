@@ -142,10 +142,8 @@ private extension DirectMessagesViewModel {
         async let conversationResponse: DirectConversationResponse = sendForAccount(.myMessageConversation(
             conversationId: conversationId
         ))
-        async let participantPage: Page<ConversationParticipant> = sendForAccount(.myMessageConversationParticipants(
-            conversationId: conversationId
-        ))
-        let (conversation, participants) = try await (conversationResponse.conversation, participantPage.results)
+        async let roster = fetchParticipantRoster(conversationId: conversationId)
+        let (conversation, participants) = try await (conversationResponse.conversation, roster)
         let participantUsernames = participants
             .filter { $0.userId != currentUserId }
             .compactMap(\.username)

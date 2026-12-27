@@ -59,6 +59,7 @@ public final class DirectMessagesViewModel {
     }
 
     var changedRostersDuringInboxLoad: [String: RosterChange] = [:]
+    var participantLoadFailed = false
     var participantRevisions: [String: Int] = [:]
     var participantMutations: [String: Task<Void, Never>] = [:]
     var loadingMoreMessageRequestKeys = Set<String>()

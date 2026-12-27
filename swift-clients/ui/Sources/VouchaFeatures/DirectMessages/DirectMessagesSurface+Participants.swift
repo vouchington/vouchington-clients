@@ -37,6 +37,12 @@ extension DirectMessagesSurface {
                         .disabled(viewModel.isChangingParticipants)
                 }
             }
+            if viewModel.participantLoadFailed {
+                Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
+                    Task { await viewModel.retryParticipants() }
+                }
+                .disabled(viewModel.isChangingParticipants)
+            }
             if viewModel.canAddParticipants {
                 participantSearchControls
             }

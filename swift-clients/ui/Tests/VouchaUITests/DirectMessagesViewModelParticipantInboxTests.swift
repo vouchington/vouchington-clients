@@ -189,10 +189,11 @@ final class DirectMessagesViewModelParticipantInboxTests: NativeRouteSurfaceView
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["DELETE", "GET", "GET"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [
             "/api/v1/my/messages/conversation-1/participants/user-2",
-            "/api/v1/my/messages/conversation-1",
-            "/api/v1/my/messages/conversation-1/participants"
+            "/api/v1/my/messages/conversation-1/participants",
+            "/api/v1/my/messages/conversation-1"
         ])
-        XCTAssertTrue(viewModel.participants.isEmpty)
+        XCTAssertEqual(viewModel.participants.map(\.userId), ["user-1"])
+        XCTAssertTrue(viewModel.isOwner)
         XCTAssertNil(viewModel.conversations.first?.participantUsernames)
         XCTAssertEqual(viewModel.conversations.first?.updatedAt, DirectMessagesTestJSON.date("2026-01-04T00:00:00Z"))
         XCTAssertEqual(
