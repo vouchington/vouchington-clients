@@ -15,12 +15,44 @@ public sealed partial class DirectMessagesViewModel
     if (conversationLoading) rosterChangesDuringInboxLoad.Add(conversationId);
   }
 
-  private void ApplyLoadedRoster(
-      long revision, DirectConversation conversation, DirectMessageParticipantsResponse page)
+  // The server admits at most 50 participant records, even when a page contains just one.
+  private const int MaxParticipants = 50;
+
+  private async Task<IReadOnlyList<DirectMessageParticipant>?> ReadCompleteRosterAsync(
+      string conversationId, CancellationToken cancellationToken)
   {
-    if (revision != rosterRevision) return;
+    var generation = selectionGeneration;
+    var revision = rosterRevision;
+    var participants = new List<DirectMessageParticipant>();
+    var ids = new HashSet<string>(StringComparer.Ordinal);
+    var cursors = new HashSet<string>(StringComparer.Ordinal);
+    string? after = null;
+    for (var index = 0; index < MaxParticipants; index++)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      var page = await messagesService.FetchDirectConversationParticipantsAsync(conversationId, after, cancellationToken)
+          .ConfigureAwait(true);
+      if (!isCurrentMember() || generation != selectionGeneration || revision != rosterRevision) return null;
+      foreach (var participant in page.Results)
+      {
+        if (ids.Add(participant.Id)) participants.Add(participant);
+      }
+      if (participants.Count > MaxParticipants) break;
+      if (!page.PageInfo.HasMorePages) return participants;
+
+      after = page.PageInfo.EndCursor;
+      if (string.IsNullOrEmpty(after) || !cursors.Add(after)) break;
+    }
+    // An incomplete read must never replace a known roster.
+    throw new InvalidOperationException(localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed));
+  }
+
+  private void ApplyLoadedRoster(
+      long revision, DirectConversation conversation, IReadOnlyList<DirectMessageParticipant>? roster)
+  {
+    if (revision != rosterRevision || roster is null) return;
     ParticipantAddPolicy = conversation.ParticipantAddPolicy ?? "owner_only";
-    Participants = ParticipantRows(page.Results);
+    Participants = ParticipantRows(roster);
   }
 
   private DirectMessageParticipantRow[] ParticipantRows(IReadOnlyList<DirectMessageParticipant> roster)

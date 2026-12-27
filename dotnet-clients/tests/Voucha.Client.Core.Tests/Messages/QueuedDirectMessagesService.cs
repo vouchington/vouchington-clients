@@ -48,6 +48,7 @@ public sealed class QueuedDirectMessagesService : IDirectMessagesService
 
   public Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(
       string conversationId,
+      string? after,
       CancellationToken cancellationToken = default)
   {
     ParticipantRequests.Add(conversationId);

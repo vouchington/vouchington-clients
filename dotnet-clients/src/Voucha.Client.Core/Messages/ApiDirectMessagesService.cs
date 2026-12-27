@@ -36,8 +36,9 @@ public sealed class ApiDirectMessagesService : IDirectMessagesService
 
   public Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(
       string conversationId,
+      string? after,
       CancellationToken cancellationToken = default) =>
-      client.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
+      client.FetchDirectConversationParticipantsAsync(conversationId, after, cancellationToken);
 
   public Task<DirectMessageParticipantResponse> AddDirectConversationParticipantAsync(
       AddDirectConversationParticipantRequest request,

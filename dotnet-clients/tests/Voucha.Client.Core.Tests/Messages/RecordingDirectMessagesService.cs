@@ -10,6 +10,8 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
   public List<FetchDirectConversationMessagesRequest> MessageFetchRequests { get; } = [];
   public List<CreateDirectConversationRequest> CreateRequests { get; } = [];
   public List<SendDirectMessageRequest> SendRequests { get; } = [];
+  public List<string?> ParticipantCursors { get; } = [];
+  public Queue<DirectMessageParticipantsResponse> ParticipantPages { get; } = [];
   public List<string> ParticipantRequests { get; } = [];
   public List<AddDirectConversationParticipantRequest> AddRequests { get; } = [];
   public List<(string ConversationId, string UserId)> RemoveRequests { get; } = [];
@@ -124,9 +126,12 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
 
   public Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(
       string conversationId,
+      string? after,
       CancellationToken cancellationToken = default)
   {
     ParticipantRequests.Add(conversationId);
+    ParticipantCursors.Add(after);
+    if (ParticipantPages.TryDequeue(out var page)) return Task.FromResult(page);
     if (FetchDirectConversationParticipantsException is not null)
     {
       return Task.FromException<DirectMessageParticipantsResponse>(FetchDirectConversationParticipantsException);

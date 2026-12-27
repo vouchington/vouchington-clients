@@ -90,7 +90,7 @@ public sealed class ApiDirectMessagesServiceTests
         new FetchDirectConversationMessagesRequest("c1", "cursor-2", 4),
         TestContext.Current.CancellationToken);
     await service.SendDirectMessageAsync(new SendDirectMessageRequest("c1", "hello"), TestContext.Current.CancellationToken);
-    await service.FetchDirectConversationParticipantsAsync("c1", TestContext.Current.CancellationToken);
+    await service.FetchDirectConversationParticipantsAsync("c1", "opaque+/=", TestContext.Current.CancellationToken);
     await service.AddDirectConversationParticipantAsync(
         new AddDirectConversationParticipantRequest("c1", "u2"),
         TestContext.Current.CancellationToken);
@@ -106,7 +106,7 @@ public sealed class ApiDirectMessagesServiceTests
     Assert.Equal((HttpMethod.Post, "/api/v1/my/messages"), RequestAt(handler, 2));
     Assert.Equal((HttpMethod.Get, "/api/v1/my/messages/c1/messages?after=cursor-2&limit=4"), RequestAt(handler, 3));
     Assert.Equal((HttpMethod.Post, "/api/v1/my/messages/c1/messages"), RequestAt(handler, 4));
-    Assert.Equal((HttpMethod.Get, "/api/v1/my/messages/c1/participants"), RequestAt(handler, 5));
+    Assert.Equal((HttpMethod.Get, "/api/v1/my/messages/c1/participants?after=opaque%2B%2F%3D"), RequestAt(handler, 5));
     Assert.Equal((HttpMethod.Post, "/api/v1/my/messages/c1/participants"), RequestAt(handler, 6));
     Assert.Equal((HttpMethod.Delete, "/api/v1/my/messages/c1/participants/u2"), RequestAt(handler, 7));
     Assert.Equal((HttpMethod.Patch, "/api/v1/my/messages/c1"), RequestAt(handler, 8));

@@ -110,11 +110,13 @@ public sealed partial class DirectMessagesViewModel
   private async Task RefreshRosterAsync(
       string conversationId, long generation, DateTimeOffset? addedAt, CancellationToken cancellationToken)
   {
-    var roster = await messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken)
+    var roster = await ReadCompleteRosterAsync(conversationId, cancellationToken)
         .ConfigureAwait(true);
-    if (!isCurrentMember() || generation != selectionGeneration) return;
-    Participants = ParticipantRows(roster.Results);
-    PublishRosterTitle(conversationId, addedAt);
+    if (!isCurrentMember() || generation != selectionGeneration || roster is null) return;
+    Participants = ParticipantRows(roster);
+    var activity = addedAt ?? Conversations.FirstOrDefault(row => row.Id == conversationId)?.UpdatedAt
+        ?? roster.Max(participant => (DateTimeOffset?)participant.CreatedAt);
+    PublishRosterTitle(conversationId, activity);
     await RefreshParticipantMetadataAsync(conversationId, generation, cancellationToken).ConfigureAwait(true);
   }
 

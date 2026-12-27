@@ -55,6 +55,7 @@ public sealed class BlockingDirectMessagesService : IDirectMessagesService
 
   public Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(
       string conversationId,
+      string? after,
       CancellationToken cancellationToken = default) =>
       RecordParticipantFetch(conversationId).Task;
 

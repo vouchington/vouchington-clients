@@ -90,7 +90,7 @@ public sealed partial class VouchaApiClientTests
         "native.messages.policy.default");
 
     var participants = await client.FetchDirectConversationParticipantsAsync(
-        "00000000-0000-7000-8000-000000000101",
+        "00000000-0000-7000-8000-000000000101", null,
         TestContext.Current.CancellationToken);
     var added = await client.AddDirectConversationParticipantAsync(
         new AddDirectConversationParticipantRequest(

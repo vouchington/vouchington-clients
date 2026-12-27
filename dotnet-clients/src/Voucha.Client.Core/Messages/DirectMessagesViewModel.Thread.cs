@@ -28,7 +28,7 @@ public sealed partial class DirectMessagesViewModel
       var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
       var messagesTask = messagesService.FetchDirectConversationMessagesAsync(
           new FetchDirectConversationMessagesRequest(conversationId), cancellationToken);
-      var participantsTask = messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
+      var participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
       await Task.WhenAll(conversationTask, messagesTask, participantsTask).ConfigureAwait(true);
 
       if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))

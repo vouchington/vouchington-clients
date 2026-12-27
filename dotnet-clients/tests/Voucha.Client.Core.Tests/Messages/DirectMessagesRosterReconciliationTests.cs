@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Messages;
+using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
@@ -154,6 +155,101 @@ public sealed class DirectMessagesRosterReconciliationTests
     Assert.Equal(["c1", "c2", "c1"], service.ParticipantRequests);
     Assert.Equal("me", Assert.Single(model.Participants).UserId);
     Assert.Empty(model.Conversations);
+  }
+
+  [Fact]
+  public async Task EveryThreadAndPostRemovalReadFollowsOpaqueCursorsBeforeReplacingParticipants()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new RecordingDirectMessagesService
+    {
+      ParticipantResponse = new(Carol, [Owner, Alice, Bob, Carol]),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    service.ParticipantPages.Enqueue(new([Alice], new PageInfo("opaque+/=", true, null)));
+    service.ParticipantPages.Enqueue(new([Alice, Owner], End));
+    await model.SelectConversationAsync("c1", token);
+    Assert.Equal(["u2", "me"], model.Participants.Select(row => row.UserId));
+    Assert.True(model.IsOwner);
+
+    service.ParticipantPages.Enqueue(new([Owner], new PageInfo("next", false, null, true)));
+    service.ParticipantPages.Enqueue(new([Bob], End));
+    Assert.True(await model.SendMessageAsync("hello", token));
+    Assert.Equal(["me", "u3"], model.Participants.Select(row => row.UserId));
+
+    await model.AddParticipantAsync("u4", token);
+    service.ParticipantPages.Enqueue(new([Owner, Bob], new PageInfo("last", true, null)));
+    service.ParticipantPages.Enqueue(new([Carol], End));
+    await model.RemoveParticipantAsync("u2", token);
+    Assert.Equal(["me", "u3", "u4"], model.Participants.Select(row => row.UserId));
+    Assert.Equal("bob, carol", Assert.Single(model.Conversations).Title);
+    Assert.Equal([null, "opaque+/=", null, "next", null, "last"], service.ParticipantCursors);
+  }
+
+  [Theory]
+  [InlineData(null, 1)]
+  [InlineData("repeated", 2)]
+  public async Task BrokenContinuationDoesNotReplaceTheCompleteLocalRoster(string? cursor, int expectedPages)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new RecordingDirectMessagesService
+    {
+      ParticipantsResponse = new([Owner, Alice, Bob], End),
+      ConversationsResponse = Inbox(Start),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.LoadInboxAsync(token);
+    await model.SelectConversationAsync("c1", token);
+    service.ParticipantsResponse = new([Owner], new PageInfo(cursor, true, null));
+    await model.RemoveParticipantAsync("u2", token);
+    Assert.Equal(expectedPages + 1, service.ParticipantRequests.Count);
+    Assert.Equal(LoadState.Error, model.ThreadState);
+    Assert.Equal(["me", "u3"], model.Participants.Select(row => row.UserId));
+    Assert.Equal("bob", Assert.Single(model.Conversations).Title);
+  }
+
+  [Fact]
+  public async Task EndlessDistinctCursorsStopAtTheServerRosterBound()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new RecordingDirectMessagesService { ParticipantsResponse = new([Owner, Alice], End) };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.SelectConversationAsync("c1", token);
+    for (var i = 0; i < 51; i++)
+      service.ParticipantPages.Enqueue(new([Bob], new PageInfo($"cursor-{i}", true, null)));
+    await model.SelectConversationAsync("c1", token);
+    Assert.Single(service.ParticipantPages);
+    Assert.Equal(LoadState.Error, model.ThreadState);
+    Assert.Equal(["me", "u2"], model.Participants.Select(row => row.UserId));
+  }
+
+  [Fact]
+  public async Task ReopenedRemovalPublishesAllPagesBeforeFailedMetadataAndIgnoresDelayedInitialRead()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var removal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var stale = new TaskCompletionSource<DirectMessageParticipantsResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new RecordingDirectMessagesService { ParticipantsResponse = new([Owner, Alice], End), PendingRemoval = removal.Task };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.SelectConversationAsync("c1", token);
+    var remove = model.RemoveParticipantAsync("u2", token);
+    await model.SelectConversationAsync("c2", token);
+    service.PendingRoster = stale.Task;
+    var reopening = model.SelectConversationAsync("c1", token);
+    Assert.Empty(model.Participants);
+
+    service.ParticipantPages.Enqueue(new([Bob], new PageInfo("opaque+/=", true, null)));
+    service.ParticipantPages.Enqueue(new([Owner, Carol], End));
+    service.FetchDirectConversationException = new InvalidOperationException("offline");
+    removal.SetResult();
+    await remove.WaitAsync(token);
+    Assert.Equal("bob, carol", Assert.Single(model.Conversations).Title);
+    Assert.True(model.IsOwner);
+    stale.SetResult(new([Owner, Alice], new PageInfo("stale", true, null)));
+    await reopening.WaitAsync(token);
+    Assert.Equal(["u3", "me", "u4"], model.Participants.Select(row => row.UserId));
+    Assert.True(model.CanAddParticipants);
+    Assert.Equal([null, null, null, null, "opaque+/="], service.ParticipantCursors);
   }
 
   private static DirectConversationsResponse Inbox(DateTimeOffset at) =>
