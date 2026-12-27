@@ -87,6 +87,8 @@ public extension NativeCommentThreadViewModel {
 
     func invalidateSession() {
         sessionIsActive = false
+        reviewEdit = nil
+        reviewLinkedExperiences = []
         descendantPagination.reset()
         ancestorPagination.reset()
         resetCollapseRequests()

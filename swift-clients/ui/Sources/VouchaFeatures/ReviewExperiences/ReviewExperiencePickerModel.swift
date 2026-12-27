@@ -2,11 +2,13 @@ import Observation
 import VouchaAPI
 import VouchaModels
 
-/// The experiences a new review links to, chosen from the member's own.
+/// The experiences a review links to, chosen from the member's own.
 @Observable
 @MainActor
 final class ReviewExperiencePickerModel {
     private let client: APIClient?
+    let edit: ReviewExperienceEdit?
+    private let epoch: UInt64?
     let userId: String?
     var linkLimit: Int?
     private(set) var selected: [ReviewLinkedExperience] = []
@@ -18,23 +20,28 @@ final class ReviewExperiencePickerModel {
     private(set) var loadFailed = false
     private var generation = 0
 
-    init(client: APIClient?, userId: String?) {
+    init(client: APIClient?, userId: String?, edit: ReviewExperienceEdit? = nil) {
+        self.edit = edit
+        epoch = client?.sessionEpoch
+        selected = edit?.saved ?? []
         self.client = client
         self.userId = userId
     }
 
     var isAvailable: Bool {
-        client != nil && userId != nil
+        client != nil && userId != nil && client?.sessionEpoch == epoch
     }
 
     /// Chosen experiences first, so a choice stays listed while more pages arrive.
     var choices: [ReviewLinkedExperience] {
         var seen = Set<String>()
-        return (selected + candidates).filter { seen.insert($0.id).inserted }
+        return ((edit?.saved ?? []) + selected + candidates).filter { seen.insert($0.id).inserted }
     }
 
     var submittedIds: [String]? {
-        selected.isEmpty ? nil : selected.map(\.id)
+        let ids = selected.map(\.id)
+        if let edit { return Set(ids) == Set(edit.saved.map(\.id)) ? nil : ids }
+        return ids.isEmpty ? nil : ids
     }
 
     func isSelected(_ id: String) -> Bool {
@@ -42,7 +49,7 @@ final class ReviewExperiencePickerModel {
     }
 
     func canChange(_ id: String) -> Bool {
-        isSelected(id) || linkLimit.map { selected.count < $0 } ?? true
+        isSelected(id) || linkLimit.map { selected.count + (edit?.preservedCount ?? 0) < $0 } ?? true
     }
 
     func setSelected(_ experience: ReviewLinkedExperience, _ isOn: Bool) {
@@ -55,23 +62,26 @@ final class ReviewExperiencePickerModel {
     }
 
     func loadMore() async {
-        guard let client, let userId, !isLoading, hasMore else { return }
+        guard let client, let userId, let epoch, isAvailable, !isLoading, hasMore else { return }
         isLoading = true
         loadFailed = false
         let requested = generation
+        defer { if requested == generation { isLoading = false } }
         do {
-            // No choice is listed before the cap is read, so a selection cannot pass it.
             if linkLimit == nil {
-                let limits: ContentLimitsResponse = try await client.send(.contentLimits())
+                let limits: ContentLimitsResponse = try await client.send(
+                    .contentLimits(), expectedSessionEpoch: epoch
+                )
+                guard requested == generation, isAvailable else { return }
                 linkLimit = limits.reviewExperienceLinksMaxItems
             }
             let page: AuthorExperiencesPage = try await client.send(
-                .authorExperiences(creatorId: userId, after: cursor)
+                .authorExperiences(creatorId: userId, after: cursor), expectedSessionEpoch: epoch
             )
-            guard requested == generation else { return }
-            // A review links only experiences that share its anonymity, and native reviews are named.
+            guard requested == generation, isAvailable else { return }
             candidates += page.results.compactMap { result in
-                guard let post = page.posts[result.entityId], !post.isAnonymous else { return nil }
+                guard let post = page.posts[result.entityId],
+                      post.isAnonymous == (edit?.isAnonymous ?? false) else { return nil }
                 return ReviewLinkedExperience(
                     id: post.id,
                     title: post.title ?? "",
@@ -82,10 +92,9 @@ final class ReviewExperiencePickerModel {
             hasMore = page.pageInfo.hasNextPage
             hasLoaded = true
         } catch {
-            guard requested == generation else { return }
+            guard requested == generation, isAvailable else { return }
             loadFailed = !(error is CancellationError)
         }
-        isLoading = false
     }
 
     func reset() {

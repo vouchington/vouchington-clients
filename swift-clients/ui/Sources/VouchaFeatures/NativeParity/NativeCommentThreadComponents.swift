@@ -16,6 +16,7 @@ struct NativeCommentThreadComposerState: Identifiable {
     let id = UUID()
     let kind: Kind
     var markdown: String
+    var reviewExperiences: ReviewExperiencePickerModel?
     var reason: String = "spam"
     var note: String = ""
     var turnstileToken: String?
@@ -111,7 +112,13 @@ struct NativeCommentThreadComposerSheet: View {
             }
 
             if case .edit = composer.kind {
-                EmptyView()
+                if let picker = composer.reviewExperiences {
+                    ScrollView {
+                        NativeReviewExperiencePicker(model: picker)
+                            .disabled(isSaving)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             } else {
                 Button(UiMessages.string(
                     composer.turnstileToken == nil
@@ -149,8 +156,14 @@ struct NativeCommentThreadComposerSheet: View {
         }
     }
 
+    private var isSaving: Bool {
+        if case .loading = viewModel?.mutationState { return true }
+        return false
+    }
+
     private var submitDisabled: Bool {
-        switch composer.kind {
+        if isSaving { return true }
+        return switch composer.kind {
         case .reply, .edit:
             composer.markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .report:

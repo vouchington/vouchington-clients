@@ -78,6 +78,19 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
             ]
         )
     },
+    RegisteredFixture(id: "native.posts.review-editable-experiences") {
+        try assertFixtureCoversDTO(
+            $0, as: PostEnvelope.self,
+            ignoring: [
+                "author_aside.lingua_rs_detected_language", "communities", "election_vote",
+                "review_editable_linked_experiences.lingua_rs_detected_language",
+                "review_linked_experiences.lingua_rs_detected_language"
+            ]
+        )
+    },
+    RegisteredFixture(id: "native.posts.review-update-experiences") {
+        try assertFixtureCoversDTO($0, as: PostEnvelope.self)
+    },
     RegisteredFixture(id: "native.posts.review-linked-experiences") {
         try assertFixtureCoversDTO(
             $0,

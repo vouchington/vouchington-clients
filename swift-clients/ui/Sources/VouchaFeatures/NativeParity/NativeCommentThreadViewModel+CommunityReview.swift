@@ -17,7 +17,7 @@ extension NativeCommentThreadViewModel {
     /// A load that started during the save, or is still running, may hold the post from before it,
     /// so the thread is loaded again. Otherwise only the post is read.
     func refreshAfterEdit(client: APIClient, edit: Int, loads: Int) async {
-        guard edit == editSequence else { return }
+        guard sessionIsActive, client.sessionEpoch == threadEpoch, edit == editSequence else { return }
         if case .loading = threadState {
             await reloadCurrentThread()
         } else if loads != loadSequence {
@@ -30,11 +30,12 @@ extension NativeCommentThreadViewModel {
     /// An edit can leave a community post waiting, publish it, or remove it.
     private func rereadAfterEdit(client: APIClient, edit: Int) async {
         let loads = loadSequence
-        guard let postId = rootPost?.id else { return }
+        guard let postId = rootPost?.id, let threadEpoch else { return }
         let wasUnpublished = communityReviewState != nil
         do {
-            let detail: PostEnvelope = try await client.send(.post(idOrSlug: postId))
-            guard edit == editSequence, loads == loadSequence else { return }
+            let detail: PostEnvelope = try await client.send(.post(idOrSlug: postId), expectedSessionEpoch: threadEpoch)
+            guard sessionIsActive, client.sessionEpoch == threadEpoch, edit == editSequence,
+                  loads == loadSequence else { return }
             if detail.communityReviewState != nil {
                 showUnpublished(detail)
             } else if wasUnpublished {
@@ -42,9 +43,11 @@ extension NativeCommentThreadViewModel {
                 await loadPublishedDiscussion()
             } else {
                 rootPost = detail.post.withRenderedHtml(detail.html)
+                applyReviewLinks(detail)
             }
         } catch VouchaError.notFound {
-            guard edit == editSequence, loads == loadSequence else { return }
+            guard sessionIsActive, client.sessionEpoch == threadEpoch, edit == editSequence,
+                  loads == loadSequence else { return }
             removeRootPost()
         } catch {
             // The edit is saved and already on screen, so a failed read changes nothing.
@@ -53,6 +56,8 @@ extension NativeCommentThreadViewModel {
 
     func removeRootPost() {
         rootPost = nil
+        reviewEdit = nil
+        reviewLinkedExperiences = []
         communityReviewState = nil
         communityRejectionReason = nil
         clearDiscussion()
