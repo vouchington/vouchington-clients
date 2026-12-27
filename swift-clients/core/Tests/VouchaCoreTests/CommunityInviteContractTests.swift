@@ -21,6 +21,28 @@ final class CommunityInviteContractTests: XCTestCase {
         XCTAssertNil(object["code_hash"])
     }
 
+    func testRedemptionDecodesWithoutInvitedEmail() throws {
+        let data = Data("""
+        {
+          "community_invite": {
+            "id": "invite-1",
+            "community_id": "community-1",
+            "invited_user_id": null,
+            "invited_by_id": "moderator-1",
+            "accepted_at": "2026-07-02T00:00:00Z",
+            "accepted_by_id": "user-2",
+            "declined_at": null,
+            "revoked_at": null,
+            "created_at": "2026-07-01T00:00:00Z",
+            "__entity_type": "community_invite"
+          }
+        }
+        """.utf8)
+        let response = try JSONDecoder.vouchaFixtureDecoder.decode(CommunityInviteRedemptionResponse.self, from: data)
+        XCTAssertEqual(response.communityInvite.communityId, "community-1")
+        XCTAssertEqual(response.communityInvite.acceptedById, "user-2")
+    }
+
     func testCreatedResponseCarriesCodeOnlyOnCreationType() throws {
         let data = Data("""
         {

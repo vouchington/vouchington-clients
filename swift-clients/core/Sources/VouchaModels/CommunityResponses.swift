@@ -121,7 +121,7 @@ public struct CreatedCommunityInviteResponse: Codable, Sendable {
 }
 
 public struct CommunityInviteRedemptionResponse: Codable, Sendable {
-    public let communityInvite: CommunityInvite
+    public let communityInvite: RedeemedCommunityInvite
 }
 
 public struct CommunityBansResult: Codable, Identifiable, Sendable {
