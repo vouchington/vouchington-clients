@@ -26,7 +26,6 @@ public sealed class TopicExperiencesPageRenderingTests
     Assert.False(Named<Label>(page, "topic-experiences-empty-hint").IsVisible);
     var texts = Named<VerticalStackLayout>(page, "topic-experience-rows").GetVisualTreeDescendants()
         .OfType<Label>().Select(label => label.Text).ToArray();
-    // Compared by outcome: the sample's list order is not the server's (vouchington#10064).
     Assert.Equal(
         [
           ("Approved", "June 15, 2026"), ("Denied", "May 2026"),
@@ -39,6 +38,24 @@ public sealed class TopicExperiencesPageRenderingTests
     Assert.Equal(Color.FromArgb("#16A34A"), approved.BackgroundColor);
     ((IButtonController)approved).SendClicked();
     Assert.Equal(["/experience/experience-1111"], opened);
+  }
+
+  [Fact]
+  public async Task SearchAndSortStayAvailableWhenNoReportsMatch()
+  {
+    AccountTypeAuthorRenderingTests.InstallPageResources();
+    var page = await LoadAsync([],
+        """{"experience_summary":{"outcome_counts":{},"free_form_count":0}}""",
+        """{"results":[],"posts":{},"page_info":{"has_next_page":false}}""");
+    var model = Assert.IsType<TopicExperiencesViewModel>(page.BindingContext);
+
+    Named<SearchBar>(page, "topic-experience-search").Text = "bonus";
+    var sort = Named<Switch>(page, "topic-experience-hot");
+    Assert.False(sort.IsToggled);
+    sort.IsToggled = true;
+
+    Assert.Equal("bonus", model.SearchText);
+    Assert.True(model.Hot);
   }
 
   [Fact]

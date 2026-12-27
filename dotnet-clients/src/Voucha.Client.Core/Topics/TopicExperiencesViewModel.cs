@@ -137,7 +137,8 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
       var after = endCursor;
       var response = await client.FetchPostsAsync(
           new FetchPostsRequest(
-              PostTypes: "experience", ExperienceTopic: id, Sort: "new", After: after, Limit: PageSize,
+              Query: query, PostTypes: "experience", ExperienceTopic: id, Sort: Hot ? "hot" : "new",
+              After: after, Limit: PageSize,
               TimeRange: TimeRange.RequestValue),
           cancellationToken).ConfigureAwait(true);
       if (request != listRequest) return;
@@ -167,6 +168,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
 
   private void Reset()
   {
+    ResetFilters();
     topicId = null;
     summary = null;
     summaryRequest++;

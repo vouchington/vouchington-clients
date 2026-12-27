@@ -28,7 +28,6 @@ public sealed class TopicExperiencesViewModelTests
 
     Assert.Equal(["Free-form", "Approved", "Denied"], model.Counts.Select(count => count.Label));
     Assert.Equal(["1", "1", "1"], model.Counts.Select(count => count.Count));
-    // Compared by outcome: the sample's list order is not the server's (vouchington#10064).
     Assert.Equal(
         [
           ("Approved", "June 15, 2026"), ("Denied", "May 2026"),
@@ -41,6 +40,40 @@ public sealed class TopicExperiencesViewModelTests
         "/api/v1/posts?experience_topic=id-fixture-rewards-card&limit=25&post_types=experience&sort=new&time_range=all",
         Assert.Single(api.Requests, path => path.StartsWith("/api/v1/posts", StringComparison.Ordinal)));
     Assert.Equal(3, api.Requests.Count);
+  }
+
+  [Fact]
+  public async Task FiltersRestartPagingAndKeepTheSubmittedQueryUntilTheNextSearch()
+  {
+    var api = new TopicExperiencesStub();
+    api.Summary("alpha", NoReports);
+    api.Topic("alpha");
+    api.Page(TopicExperiencesStub.Feed(["old"], "old"));
+    api.Page(TopicExperiencesStub.Feed(["one"], "next"));
+    api.Page(TopicExperiencesStub.Feed(["two"]));
+    api.Page(TopicExperiencesStub.Feed(["new"]));
+    using var model = api.Model();
+    model.UseAccount("first");
+    await model.ShowAsync("alpha", Token);
+
+    model.SearchText = " A&B ";
+    await model.ApplyFiltersAsync(true, Token);
+    Assert.DoesNotContain("after=", api.Requests[^1], StringComparison.Ordinal);
+    Assert.Contains("q=A%26B", api.Requests[^1], StringComparison.Ordinal);
+    model.SearchText = " ";
+    await model.LoadMoreAsync(Token);
+    Assert.Contains("after=next", api.Requests[^1], StringComparison.Ordinal);
+    Assert.Contains("q=A%26B", api.Requests[^1], StringComparison.Ordinal);
+    Assert.Contains("sort=hot", api.Requests[^1], StringComparison.Ordinal);
+    Assert.Equal(["Title one", "Title two"], model.Rows.Select(row => row.Title));
+
+    await model.ApplyFiltersAsync(true, Token);
+    Assert.DoesNotContain("q=", api.Requests[^1], StringComparison.Ordinal);
+    Assert.Equal("Title new", Assert.Single(model.Rows).Title);
+    model.SearchText = "private draft";
+    model.UseAccount("second");
+    Assert.Null(model.SearchText);
+    Assert.False(model.Hot);
   }
 
   [Fact]

@@ -41,6 +41,15 @@
             <Label Text="{app:UiLocalizedValue Path=SummaryErrorMessage, Format=message:native.dotnet.profile.collectionError}" IsVisible="{Binding HasSummaryError}" TextColor="#991B1B" Style="{StaticResource Metadata}" />
             <Button AutomationId="topic-experience-summary-retry" Text="{DynamicResource native.common.retry}" IsVisible="{Binding HasSummaryError}" Clicked="OnRetrySummaryClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
 
+            <SearchBar AutomationId="topic-experience-search" Placeholder="{DynamicResource extracted.posts.postFilters.searchByTextOrTopic_a76eda0f}"
+                       Text="{Binding SearchText}" SearchButtonPressed="OnSearch" />
+            <HorizontalStackLayout Spacing="8">
+                <Label Text="{DynamicResource extracted.posts.postFilters.new_18fdd549}" VerticalOptions="Center" />
+                <Switch AutomationId="topic-experience-hot" IsToggled="{Binding Hot, Mode=OneWay}" Toggled="OnSortChanged"
+                        SemanticProperties.Description="{DynamicResource extracted.shared.listFilters.sortList_8d6c012f}"
+                        SemanticProperties.Hint="{DynamicResource extracted.posts.postFilters.hot_0ec53894}" />
+                <Label Text="{DynamicResource extracted.posts.postFilters.hot_0ec53894}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
             <controls:PostTimeRangePicker x:Name="TimeRangePicker" Selection="{Binding TimeRange}" RangeSelected="OnTimeRangeSelected" />
             <ActivityIndicator IsRunning="{Binding IsLoadingFirstPage}" IsVisible="{Binding IsLoadingFirstPage}" />
             <Label AutomationId="topic-experiences-empty" Text="{DynamicResource shared.topicExperiences.empty}" IsVisible="{Binding ShowsEmptyState}" Style="{StaticResource Body}" />
