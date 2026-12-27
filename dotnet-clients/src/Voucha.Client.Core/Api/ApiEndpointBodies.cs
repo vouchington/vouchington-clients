@@ -127,7 +127,11 @@ public sealed record UpdatePostBody(
     [property: JsonPropertyName("structured_data")] object? StructuredData = null,
     [property: JsonPropertyName("archive")] bool? Archive = null,
     [property: JsonPropertyName("slug")] string? Slug = null,
-    [property: JsonPropertyName("categories")] IReadOnlyList<PostCategoryInput>? Categories = null);
+    [property: JsonPropertyName("categories")] IReadOnlyList<PostCategoryInput>? Categories = null,
+    [property: JsonPropertyName("review_experience_ids")] IReadOnlyList<string>? ReviewExperienceIds = null)
+{
+  [JsonIgnore] internal long? ExpectedSessionEpoch { get; init; }
+}
 
 public sealed record AddPostRatingBody(
     [property: JsonPropertyName("topic_id")] string TopicId,

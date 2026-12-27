@@ -78,7 +78,12 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
       throw new TaskCanceledException();
     }
     var (status, body) = (LimitsStatus, Limits);
-    if (request.Method == HttpMethod.Post)
+    if (request.Method == HttpMethod.Patch)
+    {
+      Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+      (status, body) = (HttpStatusCode.OK, ApiFixtureLoader.LoadResponse("native.posts.review-update-experiences"));
+    }
+    else if (request.Method == HttpMethod.Post)
     {
       Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
       (status, body) = (HttpStatusCode.Created, """{"post":{"id":"review-1","post_type":"review"}}""");

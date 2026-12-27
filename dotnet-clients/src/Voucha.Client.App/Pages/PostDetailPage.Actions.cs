@@ -151,14 +151,16 @@ public partial class PostDetailPage
   {
     if (!await EnsureSignedInAsync()) return;
     var row = RowFrom(sender);
+    var experiences = binding.ViewModel.BeginReviewEdit(row.Id, sessionStore, serviceProvider.GetRequiredService<IUiLocalization>());
     var markdown = await ShowMarkdownEditorAsync(
         UiCopy.Localize(UiMessageKey.NativeSwiftCommonEdit),
         UiCopy.Localize(UiMessageKey.CommonSave),
-        row.BodyText);
+        row.BodyText,
+        experiences);
     if (string.IsNullOrWhiteSpace(markdown)) return;
     await RunMutationAsync(async () =>
     {
-      await binding.ViewModel.EditAsync(row.Id, markdown.Trim());
+      await binding.ViewModel.EditAsync(row.Id, markdown.Trim(), experiences);
       binding.RefreshRows();
     });
   }

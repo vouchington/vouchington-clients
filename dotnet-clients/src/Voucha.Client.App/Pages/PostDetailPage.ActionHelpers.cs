@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Posts;
 
 namespace Voucha.Client.App.Pages;
 
@@ -10,16 +11,30 @@ public partial class PostDetailPage
   private Task<bool> EnsureSignedInAsync() =>
       this.EnsureSignedInAsync(sessionStore, serviceProvider);
 
-  private Task<string?> ShowMarkdownEditorAsync(
+  private ReviewExperiencePickerViewModel? activeReviewEdit;
+
+  private async Task<string?> ShowMarkdownEditorAsync(
       string title,
       string accept,
-      string initialMarkdown) =>
-      NativeMarkdownEditorDialog.ShowAsync(
+      string initialMarkdown,
+      ReviewExperiencePickerViewModel? experiences = null)
+  {
+    activeReviewEdit = experiences;
+    try
+    {
+      return await NativeMarkdownEditorDialog.ShowAsync(
           Navigation,
           title,
           accept,
           initialMarkdown,
-          serviceProvider.GetRequiredService<VouchaApiClient>());
+          serviceProvider.GetRequiredService<VouchaApiClient>(),
+          experiences).ConfigureAwait(true);
+    }
+    finally
+    {
+      activeReviewEdit = null;
+    }
+  }
 
   private async Task<string?> GetTurnstileTokenAsync()
   {

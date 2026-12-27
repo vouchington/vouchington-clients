@@ -136,6 +136,8 @@ public partial class PostDetailPage : ContentPage
   {
     base.OnAppearing();
     AttachSessionChanged();
+    // Dismissing the modal can reactivate this page before the editor returns its selection.
+    if (activeReviewEdit?.IsAvailable == true) return;
     try
     {
       await binding.LoadAsync(string.IsNullOrWhiteSpace(focusedCommentId) ? null : focusedCommentId).ConfigureAwait(true);
