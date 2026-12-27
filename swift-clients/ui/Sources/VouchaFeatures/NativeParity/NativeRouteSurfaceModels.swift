@@ -11,7 +11,7 @@ struct NativeListResponse: Decodable {
 
 struct NativeNotificationsResponse: Decodable {
     let results: [NativeIdentifiedResult]
-    let pageInfo: Page<FixtureReference>.PageInfo?
+    let pageInfo: Page<NativeIdentifiedResult>.PageInfo?
     let notifications: [String: VouchaNotification]
     let hydration: NotificationHydration
 
@@ -22,7 +22,7 @@ struct NativeNotificationsResponse: Decodable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         results = try container.decode([NativeIdentifiedResult].self, forKey: .results)
-        pageInfo = try container.decodeIfPresent(Page<FixtureReference>.PageInfo.self, forKey: .pageInfo)
+        pageInfo = try container.decodeIfPresent(Page<NativeIdentifiedResult>.PageInfo.self, forKey: .pageInfo)
         notifications = try container.decode([String: VouchaNotification].self, forKey: .notifications)
         hydration = try NotificationHydration(from: decoder)
     }
@@ -30,7 +30,7 @@ struct NativeNotificationsResponse: Decodable {
 
 struct NativePostFeedResponse: Decodable {
     let results: [NativePostFeedResult]
-    let pageInfo: Page<FixtureReference>.PageInfo?
+    let pageInfo: Page<NativePostFeedResult>.PageInfo?
     let postHackerNewsReferences: [String: HackerNewsReferences]?
     let posts: [String: NativePostSummary]
 }

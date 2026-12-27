@@ -1,9 +1,5 @@
 import Foundation
 
-public struct FixtureReference: Codable, Identifiable, Sendable {
-    public let id: String
-}
-
 public struct Hostname: Codable, Identifiable, Sendable {
     public let entityType: String?
     public let id: String

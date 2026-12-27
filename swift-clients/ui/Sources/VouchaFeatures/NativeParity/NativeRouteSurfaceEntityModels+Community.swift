@@ -26,13 +26,13 @@ struct NativeCommunityMember: Decodable {
 
 struct NativeCommunityPostsResponse: Decodable {
     let results: [NativeGenericEntity]
-    let pageInfo: Page<FixtureReference>.PageInfo?
+    let pageInfo: Page<NativeGenericEntity>.PageInfo?
     let posts: [String: NativePostSummary]
     let postLinkEmbeds: [String: UrlEmbed]?
 
     init(
         results: [NativeGenericEntity],
-        pageInfo: Page<FixtureReference>.PageInfo? = nil,
+        pageInfo: Page<NativeGenericEntity>.PageInfo? = nil,
         posts: [String: NativePostSummary]
     ) {
         self.results = results

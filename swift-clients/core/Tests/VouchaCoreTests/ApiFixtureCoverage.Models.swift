@@ -1,6 +1,10 @@
 import Foundation
 import VouchaModels
 
+public struct FixtureReference: Codable, Identifiable, Sendable {
+    public let id: String
+}
+
 public struct ScoreVote: Codable, Sendable {
     public let entityType: String
     public let choice: ElectionVoteChoice
@@ -23,7 +27,7 @@ public struct HostnameTopUrl: Codable, Identifiable, Sendable {
 public struct NotificationsResponse: Codable, Sendable {
     public let notifications: [String: VouchaNotification]
     public let results: [NotificationResult]
-    public let pageInfo: Page<FixtureReference>.PageInfo
+    public let pageInfo: Page<NotificationResult>.PageInfo
     public let hydration: NotificationHydration
 
     private enum CodingKeys: String, CodingKey {
@@ -34,7 +38,7 @@ public struct NotificationsResponse: Codable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         notifications = try container.decode([String: VouchaNotification].self, forKey: .notifications)
         results = try container.decode([NotificationResult].self, forKey: .results)
-        pageInfo = try container.decode(Page<FixtureReference>.PageInfo.self, forKey: .pageInfo)
+        pageInfo = try container.decode(Page<NotificationResult>.PageInfo.self, forKey: .pageInfo)
         hydration = try NotificationHydration(from: decoder)
     }
 

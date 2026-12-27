@@ -4,7 +4,7 @@ import VouchaModels
 
 struct NativeRssFeedItemsResponse: Decodable {
     let results: [NativeRssFeedItemResult]
-    let pageInfo: Page<FixtureReference>.PageInfo?
+    let pageInfo: Page<NativeRssFeedItemResult>.PageInfo?
     let rssFeedItems: [String: NativeRssFeedItemSummary]
     let rssFeedItemHackerNewsReferences: [String: HackerNewsReferences]?
     let rssFeedItemEmbeds: [String: UrlEmbed]?
@@ -12,7 +12,7 @@ struct NativeRssFeedItemsResponse: Decodable {
 
 struct NativeRssFeedsPageResponse: Decodable {
     let results: [NativeRssFeedSummary]
-    let pageInfo: Page<FixtureReference>.PageInfo?
+    let pageInfo: Page<NativeRssFeedSummary>.PageInfo?
 }
 
 struct NativeRssFeedCrawlsResponse: Decodable {
