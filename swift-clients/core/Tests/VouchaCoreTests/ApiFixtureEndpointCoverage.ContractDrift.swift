@@ -1,6 +1,7 @@
 @testable import VouchaAPI
 
 let contractDriftFixtureEndpoints: [String: Endpoint] = [
+    "native.search.combined": .combinedSearch(query: "typed", limit: nil),
     "native.moderation.report-integrity.flag": .reportIntegrityFlag(id: "report-flag-1"),
     "native.moderation.report-integrity.penalties.review-due": .reportIntegrityPenaltiesReviewDue(),
     "native.moderation.report-integrity.penalties.review": .reviewReportIntegrityPenalty(
