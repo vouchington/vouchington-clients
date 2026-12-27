@@ -1,5 +1,6 @@
 import SwiftUI
 import VouchaAuth
+import VouchaCore
 import VouchaFeatures
 
 extension RootView {
@@ -18,6 +19,20 @@ extension RootView {
             .frame(width: 1, height: 1)
             .accessibilityIdentifier(Self.rootShellAccessibilityIdentifier)
             .allowsHitTesting(false)
+    }
+
+    private var signInSheet: some View {
+        SignInView(
+            signInService: viewModelFactory.makeSignInService(),
+            nativeOAuthAuthorizationCoordinator: viewModelFactory.nativeOAuthAuthorizationCoordinator,
+            uiLocale: viewModelFactory.uiLocaleController.locale,
+            onNavigateToTargetPath: { routeNativeTargetPath($0) },
+            initialEmail: signInLinkEmail,
+            initialCode: signInLinkCode,
+            initialOAuthMFAAttemptId: currentNativeOAuthMFAAttemptId,
+            initialTurnstileToken: SignInUITestingLaunch.turnstileToken,
+            onSuccess: { completeSignIn() }
+        )
     }
 
     #if os(macOS)
@@ -64,25 +79,20 @@ extension RootView {
                 }
             }
             .sheet(isPresented: $showingSignIn) {
-                SignInView(
-                    signInService: viewModelFactory.makeSignInService(),
-                    nativeOAuthAuthorizationCoordinator: viewModelFactory.nativeOAuthAuthorizationCoordinator,
-                    uiLocale: viewModelFactory.uiLocaleController.locale,
-                    onNavigateToTargetPath: { routeNativeTargetPath($0) },
-                    initialEmail: signInLinkEmail,
-                    initialCode: signInLinkCode,
-                    initialOAuthMFAAttemptId: currentNativeOAuthMFAAttemptId,
-                    initialTurnstileToken: SignInUITestingLaunch.turnstileToken,
-                    onSuccess: {
-                        completeSignIn()
-                    }
-                )
+                signInSheet
             }
             .background(alignment: .topLeading) { rootShellLaunchMarker }
         }
     #endif
 
     #if !os(macOS)
+        private func presentSignIn() {
+            showingSignIn = true
+            #if DEBUG && os(iOS)
+                VouchaLogger(category: "RootView").info("Sign-in button requested sheet")
+            #endif
+        }
+
         var iOSBody: some View {
             Group {
                 if horizontalSizeClass == .regular {
@@ -98,7 +108,7 @@ extension RootView {
                         playbackController: podcastPlaybackController,
                         onNavigateToTargetPath: { routeNativeTargetPath($0) },
                         customizeNavigation: { showingCustomizeNavigation = true },
-                        showSignIn: { showingSignIn = true }
+                        showSignIn: presentSignIn
                     )
                     .accessibilityIdentifier(Self.rootShellAccessibilityIdentifier)
                     .background(alignment: .topLeading) { rootShellLaunchMarker }
@@ -118,11 +128,9 @@ extension RootView {
                                 )
                             )
                         } actions: {
-                            Button(viewModelFactory.uiLocaleController.string(.nativeAuthSignIn)) {
-                                showingSignIn = true
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .accessibilityIdentifier(Self.signedOutSignInAccessibilityIdentifier)
+                            Button(viewModelFactory.uiLocaleController.string(.nativeAuthSignIn), action: presentSignIn)
+                                .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier(Self.signedOutSignInAccessibilityIdentifier)
                         }
                     }
                     .accessibilityIdentifier(Self.rootShellAccessibilityIdentifier)
@@ -140,7 +148,7 @@ extension RootView {
                                 playbackController: podcastPlaybackController,
                                 onNavigateToTargetPath: { routeNativeTargetPath($0) },
                                 customizeNavigation: { showingCustomizeNavigation = true },
-                                showSignIn: { showingSignIn = true }
+                                showSignIn: presentSignIn
                             )
                             .tabItem {
                                 Label(
@@ -181,19 +189,10 @@ extension RootView {
                 }
             }
             .sheet(isPresented: $showingSignIn) {
-                SignInView(
-                    signInService: viewModelFactory.makeSignInService(),
-                    nativeOAuthAuthorizationCoordinator: viewModelFactory.nativeOAuthAuthorizationCoordinator,
-                    uiLocale: viewModelFactory.uiLocaleController.locale,
-                    onNavigateToTargetPath: { routeNativeTargetPath($0) },
-                    initialEmail: signInLinkEmail,
-                    initialCode: signInLinkCode,
-                    initialOAuthMFAAttemptId: currentNativeOAuthMFAAttemptId,
-                    initialTurnstileToken: SignInUITestingLaunch.turnstileToken,
-                    onSuccess: {
-                        completeSignIn()
-                    }
-                )
+                signInSheet
+                #if DEBUG && os(iOS)
+                .onAppear { VouchaLogger(category: "RootView").info("Sign-in sheet appeared") }
+                #endif
             }
         }
     #endif
