@@ -9,6 +9,12 @@ public enum ModerationReportSort { Severity, MostReported, CreatedAtAsc, Created
 
 public enum ModerationReportResolution { Reviewed, Dismissed }
 
+public sealed record AuthoredContentPreview(
+    [property: JsonPropertyName("text")] string Text,
+    [property: JsonPropertyName("truncated")] bool Truncated,
+    [property: JsonPropertyName("declared_language")] string? DeclaredLanguage,
+    [property: JsonPropertyName("lingua_rs_detected_language")] string? LinguaRsDetectedLanguage);
+
 public sealed record ModerationReportJudgement(
     [property: JsonPropertyName("id"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string Id,
     [property: JsonPropertyName("recommended_action")] string RecommendedAction,

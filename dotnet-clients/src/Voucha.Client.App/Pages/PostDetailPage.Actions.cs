@@ -147,18 +147,23 @@ public partial class PostDetailPage
     await RunMutationAsync(() => binding.ViewModel.ReportAsync(row.Id, reason.Trim(), TrimmedText.NonEmpty(note)));
   }
 
-  private async void OnEditClicked(object? sender, EventArgs e)
+  private async void OnEditClicked(object? sender, EventArgs e) =>
+      await RunEditAsync(() => EditRowAsync(sender));
+
+  private async Task EditRowAsync(object? sender)
   {
     if (!await EnsureSignedInAsync()) return;
     var row = RowFrom(sender);
+    var experiences = binding.ViewModel.BeginReviewEdit(row.Id, sessionStore, serviceProvider.GetRequiredService<IUiLocalization>());
     var markdown = await ShowMarkdownEditorAsync(
         UiCopy.Localize(UiMessageKey.NativeSwiftCommonEdit),
         UiCopy.Localize(UiMessageKey.CommonSave),
-        row.BodyText);
+        row.BodyText,
+        experiences);
     if (string.IsNullOrWhiteSpace(markdown)) return;
     await RunMutationAsync(async () =>
     {
-      await binding.ViewModel.EditAsync(row.Id, markdown.Trim());
+      await binding.ViewModel.EditAsync(row.Id, markdown.Trim(), experiences);
       binding.RefreshRows();
     });
   }

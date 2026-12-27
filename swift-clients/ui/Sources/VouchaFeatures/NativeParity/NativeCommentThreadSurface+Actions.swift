@@ -22,6 +22,7 @@ extension NativeCommentThreadSurface {
     }
 
     func replaceCommentThreadModel(userId: String?, signedIn: Bool) {
+        composer = nil
         viewModel.invalidateSession()
         viewModel = NativeCommentThreadViewModel(
             client: client, rootPostId: viewModel.rootPostId,
@@ -87,7 +88,7 @@ extension NativeCommentThreadSurface {
             showSignIn()
             return
         }
-        composer = .init(kind: .edit(postId: post.id), markdown: post.markdown ?? "")
+        composer = viewModel.editComposer(for: post)
     }
 
     func startReport(post: Post) {
@@ -115,7 +116,12 @@ extension NativeCommentThreadSurface {
                 turnstileToken: composer.turnstileToken
             )
         case let .edit(postId):
-            await viewModel.edit(postId: postId, markdown: composer.markdown)
+            guard await viewModel.edit(
+                postId: postId,
+                markdown: composer.markdown,
+                reviewExperiences: composer.reviewExperiences,
+                expectedEpoch: composer.editEpoch
+            ) else { return }
         case let .report(postId):
             await viewModel.report(
                 postId: postId,

@@ -50,6 +50,11 @@ private let nativeCommentFixtureEndpoints: [String: Endpoint] = [
 
 private let nativeFeedFixtureEndpoints: [String: Endpoint] = [
     "native.posts.experience-referral": Endpoint.post(idOrSlug: "experience-with-referral"),
+    "native.posts.review-editable-experiences": Endpoint.post(idOrSlug: "70000000-0000-7000-8000-000000005605"),
+    "native.posts.review-update-experiences": Endpoint.updatePost(
+        postId: "70000000-0000-7000-8000-000000005605",
+        body: UpdatePostBody(markdown: "Here is how my application went.", reviewExperienceIds: [])
+    ),
     "native.posts.review-linked-experiences": Endpoint.post(idOrSlug: "review-with-linked-experiences"),
     "native.posts.hacker-news.detail": Endpoint.post(idOrSlug: "comment-root"),
     "native.posts.hacker-news.filtered": Endpoint.postsFeed(

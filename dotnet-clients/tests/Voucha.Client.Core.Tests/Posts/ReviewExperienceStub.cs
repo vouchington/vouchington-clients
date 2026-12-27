@@ -23,6 +23,8 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
   /// <summary>A request whose path ends with this times out the way HttpClient reports it.</summary>
   public string? TimeoutPath { get; set; }
 
+  public Task? PendingPatch { get; set; }
+
   public Task? PendingPage { get; set; }
 
   private SessionSnapshot current = new(new User("user-1", "user"));
@@ -78,7 +80,13 @@ internal sealed class ReviewExperienceStub : HttpMessageHandler, ISessionStore
       throw new TaskCanceledException();
     }
     var (status, body) = (LimitsStatus, Limits);
-    if (request.Method == HttpMethod.Post)
+    if (request.Method == HttpMethod.Patch)
+    {
+      Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+      if (PendingPatch is { } patch) await patch.WaitAsync(cancellationToken);
+      (status, body) = (HttpStatusCode.OK, ApiFixtureLoader.LoadResponse("native.posts.review-update-experiences"));
+    }
+    else if (request.Method == HttpMethod.Post)
     {
       Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
       (status, body) = (HttpStatusCode.Created, """{"post":{"id":"review-1","post_type":"review"}}""");

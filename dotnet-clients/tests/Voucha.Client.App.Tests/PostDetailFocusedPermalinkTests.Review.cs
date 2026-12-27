@@ -10,6 +10,35 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class PostDetailFocusedPermalinkTests
 {
+  [Fact]
+  public async Task StaleEditShowsTheMutationFailureAndAllowsAnotherEdit()
+  {
+    PrepareCollapseResources();
+    var page = new PostDetailPage();
+    var patch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var failures = new List<string>();
+    var opened = 0;
+
+    var saving = page.RunEditAsync(() => PostDetailPage.RunMutationAsync(() => patch.Task, message =>
+    {
+      failures.Add(message);
+      return Task.CompletedTask;
+    }));
+    await page.RunEditAsync(OpenEditor);
+    Assert.Equal(0, opened);
+    patch.SetException(new UnauthorizedAccessException("Session changed"));
+    await saving;
+    Assert.Equal("Session changed", Assert.Single(failures));
+    await page.RunEditAsync(OpenEditor);
+    Assert.Equal(1, opened);
+
+    Task OpenEditor()
+    {
+      opened++;
+      return Task.CompletedTask;
+    }
+  }
+
   [Theory]
   [InlineData("pending", true)]
   [InlineData("in_review", true)]

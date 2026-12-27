@@ -11,7 +11,11 @@ public static partial class VouchaApiEndpoints
       };
 
   public static ApiRequest UpdatePost(string postId, UpdatePostBody body) =>
-      new(HttpMethod.Patch, $"/api/v1/posts/{Path(postId)}") { Body = body };
+      new(HttpMethod.Patch, $"/api/v1/posts/{Path(postId)}")
+      {
+        Body = body ?? throw new ArgumentNullException(nameof(body)),
+        ExpectedSessionEpoch = body.ExpectedSessionEpoch,
+      };
 
   public static ApiRequest DeletePost(string postId) =>
       new(HttpMethod.Delete, $"/api/v1/posts/{Path(postId)}");

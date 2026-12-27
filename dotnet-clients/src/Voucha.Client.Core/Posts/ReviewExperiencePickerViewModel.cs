@@ -8,10 +8,10 @@ using Voucha.Client.Core.Localization;
 namespace Voucha.Client.Core.Posts;
 
 /// <summary>
-/// The experiences a new review links to, chosen from the member's own. Named and anonymous choices
+/// The experiences a review links to, chosen from the member's own. Named and anonymous choices
 /// are kept apart, because a review links only experiences that share its anonymity.
 /// </summary>
-public sealed class ReviewExperiencePickerViewModel(
+public sealed partial class ReviewExperiencePickerViewModel(
     IPostsService postsService,
     ISessionStore? sessionStore,
     IUiLocalization localization)
@@ -26,7 +26,7 @@ public sealed class ReviewExperiencePickerViewModel(
 
   public event EventHandler? Changed;
 
-  public bool IsAvailable => sessionStore?.Current.Identity is not null;
+  public bool IsAvailable => sessionStore?.Current.Identity is not null && IsCurrentEditor;
 
   public bool HasLoaded => pages.HasLoadedPage;
 
@@ -45,7 +45,7 @@ public sealed class ReviewExperiencePickerViewModel(
       viewer == sessionStore?.Current.MemberBinding && Selected.Count > 0 ? Selected.Select(option => option.Id).ToArray() : null;
 
   public IReadOnlyList<ReviewExperienceChoiceRow> Choices =>
-      viewer != sessionStore?.Current.MemberBinding ? [] : pages.Items.Select(option =>
+      !IsCurrentEditor || viewer != sessionStore?.Current.MemberBinding ? [] : pages.Items.Select(option =>
       {
         var chosen = Selected.Any(selected => selected.Id == option.Id);
         return new ReviewExperienceChoiceRow(
@@ -53,7 +53,7 @@ public sealed class ReviewExperiencePickerViewModel(
             localization.Resolve(ReviewLinkedExperienceRow.TitleText(option.Title)),
             ExperienceSeriesLinkRow.Direction(null, option.DetectedLanguage),
             chosen,
-            chosen || linkLimit is null || Selected.Count < linkLimit);
+            chosen || HasRoom);
       }).ToArray();
 
   public void SetSelected(string id, bool isSelected)
@@ -62,18 +62,18 @@ public sealed class ReviewExperiencePickerViewModel(
     var choice = pages.Items.FirstOrDefault(option => option.Id == id);
     if (choice is null || Selected.Contains(choice) == isSelected) return;
     if (!isSelected) Selected.Remove(choice);
-    else if (linkLimit is null || Selected.Count < linkLimit) Selected.Add(choice);
+    else if (HasRoom) Selected.Add(choice);
     Refresh();
   }
 
   public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
   {
     RefreshViewer();
-    if (viewer?.AccountId is not { } creator || pages.BeginNextPage() is not { } request) return;
+    if (!IsCurrentEditor || viewer?.AccountId is not { } creator || pages.BeginNextPage() is not { } request) return;
     Refresh();
     try
     {
-      // No choice is listed before the cap is read, so a selection cannot pass it.
+      // Read the cap before showing any new candidates.
       if (linkLimit is null)
       {
         var limit = await postsService.FetchReviewExperienceLinkLimitAsync(cancellationToken).ConfigureAwait(true);
@@ -109,7 +109,7 @@ public sealed class ReviewExperiencePickerViewModel(
   /// <summary>Another anonymity lists other experiences, so the pages start over.</summary>
   public void UseAudience(bool anonymous)
   {
-    if (anonymous == isAnonymous) return;
+    if (editing is not null || anonymous == isAnonymous) return;
     RefreshViewer();
     isAnonymous = anonymous;
     pages.Reset(Selected);
@@ -156,6 +156,7 @@ public sealed class ReviewExperiencePickerViewModel(
   {
     var current = sessionStore?.Current.MemberBinding;
     if (current == viewer) return;
+    author = null;
     viewer = current;
     linkLimit = null;
     Reset();

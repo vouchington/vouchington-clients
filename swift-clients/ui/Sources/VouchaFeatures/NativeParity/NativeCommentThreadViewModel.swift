@@ -45,6 +45,8 @@ public final class NativeCommentThreadViewModel {
     public internal(set) var ancestorState: LoadState = .idle
     public internal(set) var focusedState: LoadState = .idle
     public internal(set) var authorAside: PostAuthorAside?
+    var threadEpoch: UInt64?
+    var reviewEdit: ReviewExperienceEdit?
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
     public internal(set) var rootPost: Post?
     /// Community review hides voting, saving and discussion for both authors and moderators.
@@ -98,6 +100,7 @@ public final class NativeCommentThreadViewModel {
         isSignedIn: Bool? = nil
     ) {
         self.client = client
+        threadEpoch = client?.sessionEpoch
         rootIdOrSlug = rootPostId
         self.currentUserId = currentUserId
         self.isSignedIn = isSignedIn ?? (currentUserId != nil)

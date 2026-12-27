@@ -40,7 +40,10 @@ public sealed record PostResponse(
     [property: JsonPropertyName("community_review_state")] string? CommunityReviewState = null,
     [property: JsonPropertyName("experience_subject")] ExperienceSubject? ExperienceSubject = null,
     [property: JsonPropertyName("review_linked_experiences")] IReadOnlyList<ReviewLinkedExperience>? ReviewLinkedExperiences = null,
-    [property: JsonPropertyName("community_rejection_reason")] string? CommunityRejectionReason = null);
+    [property: JsonPropertyName("community_rejection_reason")] string? CommunityRejectionReason = null,
+    [property: JsonPropertyName("review_editable_linked_experiences")] IReadOnlyList<ReviewLinkedExperience>? ReviewEditableLinkedExperiences = null,
+    [property: JsonPropertyName("review_other_anonymity_experiences")] IReadOnlyList<ReviewLinkedExperience>? ReviewOtherAnonymityExperiences = null,
+    [property: JsonPropertyName("review_saved_experience_link_count")] int? ReviewSavedExperienceLinkCount = null);
 
 public sealed record PostMutationResponse(
     [property: JsonPropertyName("post")] Post Post,

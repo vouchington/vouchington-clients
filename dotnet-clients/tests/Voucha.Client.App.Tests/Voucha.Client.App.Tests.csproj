@@ -125,6 +125,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.StaffProvenance.cs" Link="Pages/ProfilePage.StaffProvenance.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostsPageBinding.cs" Link="Pages/PostsPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/LoadablePageBinding.cs" Link="Pages/LoadablePageBinding.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPage.Mutations.cs" Link="Pages/PostDetailPage.Mutations.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.cs" Link="Pages/PostDetailPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.Rows.cs" Link="Pages/PostDetailPageBinding.Rows.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.CommunityReview.cs" Link="Pages/PostDetailPageBinding.CommunityReview.cs" />
@@ -223,6 +224,7 @@
     <Compile Include="../../src/Voucha.Client.App/Controls/HybridPaginationControl.xaml.cs" Link="Controls/HybridPaginationControl.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ViewportPaginationTrigger.cs" Link="Controls/ViewportPaginationTrigger.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/NativeMarkdownEditorView.cs" Link="Controls/NativeMarkdownEditorView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/NativeMarkdownEditorDialog.cs" Link="Controls/NativeMarkdownEditorDialog.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/NativeMarkdownEditorView.Autocomplete.cs" Link="Controls/NativeMarkdownEditorView.Autocomplete.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/NativeMarkdownAutocompleteModels.cs" Link="Controls/NativeMarkdownAutocompleteModels.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/NativeHtmlContentView.cs" Link="Controls/NativeHtmlContentView.cs" />

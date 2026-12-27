@@ -303,7 +303,7 @@ public sealed partial class CommentThreadViewModelTests
 
   private sealed partial class RecordingPostsService : ICommentThreadService, IPostsService
   {
-    public PostResponse? RootResponse { get; init; }
+    public PostResponse? RootResponse { get; set; }
 
     public PostThreadResponse? DescendantsResponse { get; init; }
 

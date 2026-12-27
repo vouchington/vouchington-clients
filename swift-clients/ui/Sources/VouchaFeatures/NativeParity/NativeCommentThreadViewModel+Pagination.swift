@@ -56,7 +56,7 @@ extension NativeCommentThreadViewModel {
     func apply(detailResponse: PostEnvelope) {
         hackerNewsReferencesByPostId = detailResponse.postHackerNewsReferences ?? [:]
         authorAside = detailResponse.post.isAnonymous ? nil : detailResponse.authorAside
-        reviewLinkedExperiences = detailResponse.reviewLinkedExperiences ?? []
+        applyReviewLinks(detailResponse)
         rootPost = detailResponse.post.withRenderedHtml(detailResponse.html)
         communityReviewState = detailResponse.communityReviewState
         communityRejectionReason = communityReviewState?.isReadOnly == true ? detailResponse
@@ -90,6 +90,7 @@ extension NativeCommentThreadViewModel {
         postEmbedsByPostId = [:]
         hackerNewsReferencesByPostId = [:]
         reviewLinkedExperiences = []
+        reviewEdit = nil
         rssFeedItemEmbedsById = [:]
     }
 

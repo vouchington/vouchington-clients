@@ -9,6 +9,7 @@ public struct UpdatePostBody: Encodable, Sendable {
     public let experienceTemplateKey: ExperienceTemplateKey?
     public let structuredData: CreatePostJSONValue?
     public let categories: [PostCategoryInput]?
+    public let reviewExperienceIds: [String]?
     public let archive: Bool?
 
     public init(
@@ -20,6 +21,7 @@ public struct UpdatePostBody: Encodable, Sendable {
         experienceTemplateKey: ExperienceTemplateKey? = nil,
         structuredData: CreatePostJSONValue? = nil,
         categories: [PostCategoryInput]? = nil,
+        reviewExperienceIds: [String]? = nil,
         archive: Bool? = nil
     ) {
         self.title = title
@@ -30,6 +32,7 @@ public struct UpdatePostBody: Encodable, Sendable {
         self.experienceTemplateKey = experienceTemplateKey
         self.structuredData = structuredData
         self.categories = categories
+        self.reviewExperienceIds = reviewExperienceIds
         self.archive = archive
     }
 }

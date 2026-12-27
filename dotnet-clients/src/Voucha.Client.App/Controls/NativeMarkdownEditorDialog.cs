@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Posts;
 
 namespace Voucha.Client.App.Controls;
 
@@ -8,7 +9,7 @@ public sealed class NativeMarkdownEditorDialog : ContentPage
   private readonly TaskCompletionSource<string?> completion = new();
   private readonly NativeMarkdownEditorView editor;
 
-  private NativeMarkdownEditorDialog(string title, string accept, string initialMarkdown, VouchaApiClient apiClient)
+  internal NativeMarkdownEditorDialog(string title, string accept, string initialMarkdown, VouchaApiClient apiClient, ReviewExperiencePickerViewModel? experiences)
   {
     Title = title;
     editor = new NativeMarkdownEditorView
@@ -44,7 +45,14 @@ public sealed class NativeMarkdownEditorDialog : ContentPage
       RowSpacing = 16,
       Children =
       {
-        editor,
+        experiences is null ? editor : new ScrollView
+        {
+          Content = new VerticalStackLayout
+          {
+            Spacing = 16,
+            Children = { editor, new ReviewExperiencePickerView(experiences) },
+          },
+        },
         actions,
       },
     };
@@ -55,9 +63,10 @@ public sealed class NativeMarkdownEditorDialog : ContentPage
       string title,
       string accept,
       string initialMarkdown,
-      VouchaApiClient apiClient)
+      VouchaApiClient apiClient,
+      ReviewExperiencePickerViewModel? experiences = null)
   {
-    var dialog = new NativeMarkdownEditorDialog(title, accept, initialMarkdown, apiClient);
+    var dialog = new NativeMarkdownEditorDialog(title, accept, initialMarkdown, apiClient, experiences);
     await navigation.PushModalAsync(new NavigationPage(dialog)).ConfigureAwait(true);
     return await dialog.completion.Task.ConfigureAwait(true);
   }

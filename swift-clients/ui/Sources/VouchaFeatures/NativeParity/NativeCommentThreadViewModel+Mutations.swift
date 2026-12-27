@@ -38,8 +38,24 @@ public extension NativeCommentThreadViewModel {
         })
     }
 
-    func edit(postId: String, markdown: String) async {
-        guard let client else { return }
+    @discardableResult
+    internal func edit(
+        postId: String, markdown: String, reviewExperiences picker: ReviewExperiencePickerModel? = nil,
+        expectedEpoch: UInt64? = nil
+    ) async -> Bool {
+        guard let client, let threadEpoch, sessionIsActive, threadEpoch == client.sessionEpoch,
+              expectedEpoch == nil || expectedEpoch == threadEpoch else {
+            mutationState = .error(.sessionExpired)
+            return false
+        }
+        if let picker {
+            if case .loading = mutationState { return false }
+            guard let context = picker.edit, canEditLinks(context, postId: postId) else {
+                mutationState = .error(.notFound)
+                return false
+            }
+        }
+        let ids = picker?.submittedIds
         var saved = false
         editSequence += 1
         let edit = editSequence
@@ -47,15 +63,25 @@ public extension NativeCommentThreadViewModel {
         await mutate(operation: {
             let response: CommentThreadPostMutationResponse = try await client.send(.updatePost(
                 postId: postId,
-                body: UpdatePostBody(markdown: markdown)
-            ))
-            saved = true
+                body: UpdatePostBody(markdown: markdown, reviewExperienceIds: ids)
+            ), expectedSessionEpoch: threadEpoch)
+            guard sessionIsActive, threadEpoch == client.sessionEpoch, edit == editSequence else { return }
             let post = await renderedMutationPost(response.post, client: client)
+            guard sessionIsActive, threadEpoch == client.sessionEpoch, edit == editSequence else { return }
+            saved = true
             apply(mutationPost: post)
+            if ids != nil {
+                // Only a fresh detail read can supply reader-visible links and their series previews.
+                reviewLinkedExperiences = []
+                reviewEdit = nil
+            }
         })
-        if saved, postId == rootPost?.id, rootPost?.communityId != nil {
+        if sessionIsActive, threadEpoch != client.sessionEpoch { mutationState = .error(.sessionExpired) }
+        guard saved else { return false }
+        if postId == rootPost?.id, rootPost?.communityId != nil || ids != nil {
             await refreshAfterEdit(client: client, edit: edit, loads: loads)
         }
+        return true
     }
 
     func delete(postId: String) async {
