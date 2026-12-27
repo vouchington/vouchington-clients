@@ -41,6 +41,8 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
   public DirectMessageParticipantsResponse ParticipantsResponse { get; set; } =
       new([], new PageInfo(null, false, null));
 
+  public Task<DirectMessageParticipantResponse>? FirstAddition { get; init; }
+
   public DirectMessageParticipantResponse ParticipantResponse { get; set; } =
       new(new DirectMessageParticipant("p1", "c1", "u1", "member", Time()),
           [new DirectMessageParticipant("p1", "c1", "u1", "member", Time())]);
@@ -139,7 +141,7 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
       return Task.FromException<DirectMessageParticipantResponse>(AddDirectConversationParticipantException);
     }
 
-    return Task.FromResult(ParticipantResponse);
+    return AddRequests.Count == 1 && FirstAddition is not null ? FirstAddition : Task.FromResult(ParticipantResponse);
   }
 
   public Task RemoveDirectConversationParticipantAsync(

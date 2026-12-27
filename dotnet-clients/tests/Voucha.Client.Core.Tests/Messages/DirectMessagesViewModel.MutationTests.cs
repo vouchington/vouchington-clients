@@ -7,10 +7,40 @@ namespace Voucha.Client.Core.Tests.Messages;
 
 public sealed class DirectMessagesViewModelMutationTests
 {
+  [Fact]
+  public async Task SecondAdditionWaitsForTheFirstRosterBeforeSending()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var firstResponse = new TaskCompletionSource<DirectMessageParticipantResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var owner = Participant("p1", "c1", "me", "owner", "me");
+    var alice = Participant("p2", "c1", "u2", "member", "alice");
+    var bob = Participant("p3", "c1", "u3", "member", "bob");
+    var service = new RecordingDirectMessagesService
+    {
+      FirstAddition = firstResponse.Task,
+      ParticipantResponse = new DirectMessageParticipantResponse(bob, [owner, alice, bob]),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.SelectConversationAsync("c1", token);
+
+    var first = model.AddParticipantAsync("u2", token);
+    var second = model.AddParticipantAsync("u3", token);
+    Assert.Equal("u2", Assert.Single(service.AddRequests).UserId);
+    Assert.False(second.IsCompleted);
+    firstResponse.SetResult(new DirectMessageParticipantResponse(alice, [owner, alice]));
+    await Task.WhenAll(first, second).WaitAsync(token);
+
+    Assert.Equal(["u2", "u3"], service.AddRequests.Select(request => request.UserId));
+    Assert.Equal(["me", "u2", "u3"], model.Participants.Select(row => row.UserId));
+    Assert.Equal("alice, bob", Assert.Single(model.Conversations).Title);
+  }
+
   [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task ParticipantMutationsIgnoreStaleConversationChanges(bool fail)
+  [InlineData(false, false)]
+  [InlineData(false, true)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task ParticipantMutationsIgnoreStaleConversationChanges(bool fail, bool removeFirst)
   {
     var service = new BlockingDirectMessagesService();
     var viewModel = new DirectMessagesViewModel(service, "me");
@@ -23,34 +53,43 @@ public sealed class DirectMessagesViewModelMutationTests
         new DirectMessageParticipantsResponse([Participant("p1", "c1", "me", "owner", "me")], new PageInfo(null, false, null)));
     await firstLoad;
 
-    var add = viewModel.AddParticipantAsync("u2", TestContext.Current.CancellationToken);
-    var remove = viewModel.RemoveParticipantAsync("u2", TestContext.Current.CancellationToken);
+    var token = TestContext.Current.CancellationToken;
+    var first = removeFirst ? viewModel.RemoveParticipantAsync("u2", token) : viewModel.AddParticipantAsync("u2", token);
+    var queued = removeFirst ? viewModel.AddParticipantAsync("u2", token) : viewModel.RemoveParticipantAsync("u2", token);
     var policy = viewModel.UpdateParticipantAddPolicyAsync("all_members", TestContext.Current.CancellationToken);
     var secondLoad = viewModel.SelectConversationAsync("c2", TestContext.Current.CancellationToken);
 
     if (fail)
     {
-      service.FailAddParticipant("c1", new InvalidOperationException("add failed"));
-      service.FailRemoveParticipant("c1", new InvalidOperationException("remove failed"));
+      if (removeFirst) service.FailRemoveParticipant("c1", new InvalidOperationException("remove failed"));
+      else service.FailAddParticipant("c1", new InvalidOperationException("add failed"));
       service.FailPolicyUpdate("c1", new InvalidOperationException("policy failed"));
     }
     else
     {
       var added = Participant("p2", "c1", "u2", "member", "alice");
-      service.CompleteAddParticipant("c1", new DirectMessageParticipantResponse(added, [added]));
-      service.CompleteRemoveParticipant("c1");
+      if (removeFirst) service.CompleteRemoveParticipant("c1");
+      else service.CompleteAddParticipant("c1", new DirectMessageParticipantResponse(added, [added]));
       service.CompletePolicyUpdate("c1", new DirectConversationPolicyResponse("all_members"));
     }
 
-    await Task.WhenAll(add, remove, policy);
+    await Task.WhenAll(first, queued, policy).WaitAsync(token);
 
     Assert.Equal("c2", viewModel.SelectedConversationId);
     Assert.Empty(viewModel.Participants);
     Assert.Equal("owner_only", viewModel.ParticipantAddPolicy);
     Assert.Null(viewModel.ThreadErrorMessage);
     Assert.Equal(LoadState.Loading, viewModel.ThreadState);
-    Assert.Equal("c1", service.AddParticipantRequests[0].ConversationId);
-    Assert.Equal("c1", service.RemoveParticipantRequests[0].ConversationId);
+    if (removeFirst)
+    {
+      Assert.Equal("c1", Assert.Single(service.RemoveParticipantRequests).ConversationId);
+      Assert.Empty(service.AddParticipantRequests);
+    }
+    else
+    {
+      Assert.Equal("c1", Assert.Single(service.AddParticipantRequests).ConversationId);
+      Assert.Empty(service.RemoveParticipantRequests);
+    }
     Assert.Equal("c1", service.PolicyRequests[0].ConversationId);
 
     service.CompleteConversation("c2", new DirectConversationResponse(Conversation("c2", "Thread two", "Bob")));

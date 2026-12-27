@@ -6,10 +6,48 @@ namespace Voucha.Client.Core.Messages;
 
 public sealed partial class DirectMessagesViewModel
 {
-  public async Task AddParticipantAsync(string userId, CancellationToken cancellationToken = default)
+  private readonly Dictionary<string, Task> participantMutations = new(StringComparer.Ordinal);
+
+  public Task AddParticipantAsync(string userId, CancellationToken cancellationToken = default) =>
+      ChangeParticipantAsync(userId, AddParticipantCoreAsync, cancellationToken);
+
+  public Task RemoveParticipantAsync(string userId, CancellationToken cancellationToken = default) =>
+      ChangeParticipantAsync(userId, RemoveParticipantCoreAsync, cancellationToken);
+
+  // Responses contain unversioned snapshots. Start the next change only after applying the last one.
+  private async Task ChangeParticipantAsync(
+      string userId, Func<string, string, long, CancellationToken, Task> change, CancellationToken cancellationToken)
   {
     if (SelectedConversationId is not { Length: > 0 } conversationId || string.IsNullOrWhiteSpace(userId)) return;
     var generation = selectedConversationLoadGeneration;
+    var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    Task? previous;
+    lock (participantMutations)
+    {
+      previous = participantMutations.GetValueOrDefault(conversationId);
+      participantMutations[conversationId] = completed.Task;
+    }
+
+    try
+    {
+      if (previous is not null) await previous.ConfigureAwait(true);
+      cancellationToken.ThrowIfCancellationRequested();
+      if (!IsCurrentSelectedConversationLoad(conversationId, generation)) return;
+      await change(conversationId, userId, generation, cancellationToken).ConfigureAwait(true);
+    }
+    finally
+    {
+      lock (participantMutations)
+      {
+        if (participantMutations[conversationId] == completed.Task) participantMutations.Remove(conversationId);
+      }
+      completed.SetResult();
+    }
+  }
+
+  private async Task AddParticipantCoreAsync(
+      string conversationId, string userId, long generation, CancellationToken cancellationToken)
+  {
     try
     {
       var response = await messagesService.AddDirectConversationParticipantAsync(
@@ -46,14 +84,14 @@ public sealed partial class DirectMessagesViewModel
     }
   }
 
-  public async Task RemoveParticipantAsync(string userId, CancellationToken cancellationToken = default)
+  private async Task RemoveParticipantCoreAsync(
+      string conversationId, string userId, long generation, CancellationToken cancellationToken)
   {
-    if (SelectedConversationId is not { Length: > 0 } conversationId || string.IsNullOrWhiteSpace(userId)) return;
     try
     {
       await messagesService.RemoveDirectConversationParticipantAsync(conversationId, userId, cancellationToken)
           .ConfigureAwait(true);
-      if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
+      if (!IsCurrentSelectedConversationLoad(conversationId, generation))
       {
         return;
       }
@@ -66,11 +104,11 @@ public sealed partial class DirectMessagesViewModel
       }
 
       Participants = Participants.Where(row => row.UserId != userId).ToArray();
-      await ReloadConversationInboxRowAsync(conversationId, cancellationToken).ConfigureAwait(true);
+      await ReloadConversationInboxRowAsync(conversationId, generation, cancellationToken).ConfigureAwait(true);
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
+      if (!IsCurrentSelectedConversationLoad(conversationId, generation))
       {
         return;
       }
@@ -80,12 +118,12 @@ public sealed partial class DirectMessagesViewModel
     }
   }
 
-  private async Task ReloadConversationInboxRowAsync(string conversationId, CancellationToken cancellationToken)
+  private async Task ReloadConversationInboxRowAsync(string conversationId, long generation, CancellationToken cancellationToken)
   {
     var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
     var participantsTask = messagesService.FetchDirectConversationParticipantsAsync(conversationId, cancellationToken);
     await Task.WhenAll(conversationTask, participantsTask).ConfigureAwait(true);
-    if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
+    if (!IsCurrentSelectedConversationLoad(conversationId, generation))
     {
       return;
     }
