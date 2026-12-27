@@ -151,11 +151,18 @@ public final class FollowerDistributionViewModel {
                 .userFollowers(userId: userId, query: query, after: after, limit: 25)
             )
             guard generation == searchGeneration, !Task.isCancelled else { return }
-            recipients.append(contentsOf: page.results.filter { candidate in
-                !recipients.contains(where: { $0.id == candidate.id })
-            })
-            for recipient in page.results where selectedRecipientIds.contains(recipient.id) {
-                retainSelectedRecipient(recipient)
+            // Keep the first position, but never restore an older avatar when a recipient is deselected.
+            var indices = Dictionary(uniqueKeysWithValues: recipients.enumerated().map { ($0.element.id, $0.offset) })
+            for recipient in page.results {
+                if let index = indices[recipient.id] {
+                    recipients[index] = recipient
+                } else {
+                    indices[recipient.id] = recipients.count
+                    recipients.append(recipient)
+                }
+                if selectedRecipientIds.contains(recipient.id) {
+                    retainSelectedRecipient(recipient)
+                }
             }
             nextRecipientCursor = page.pageInfo.endCursor
             canLoadMoreRecipients = page.pageInfo.hasNextPage && page.pageInfo.endCursor != nil

@@ -83,7 +83,7 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
   {
     ArgumentNullException.ThrowIfNull(query);
     Error = null;
-    if (searchCancellation is not null) await searchCancellation.CancelAsync().ConfigureAwait(false);
+    if (searchCancellation is not null) await searchCancellation.CancelAsync().ConfigureAwait(true);
     searchCancellation?.Dispose();
     searchCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     var generation = ++searchGeneration;
@@ -163,11 +163,21 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
     Error = null;
     try
     {
-      if (after is null) await Task.Delay(SearchDebounce, cancellationToken).ConfigureAwait(false);
-      var response = await friends.FetchFollowersAsync(currentUserId, query, after, cancellationToken).ConfigureAwait(false);
+      if (after is null) await Task.Delay(SearchDebounce, cancellationToken).ConfigureAwait(true);
+      var response = await friends.FetchFollowersAsync(currentUserId, query, after, cancellationToken).ConfigureAwait(true);
       if (generation != searchGeneration) return;
       Error = null;
-      Followers = Followers.Concat(response.Results.Where(user => Followers.All(x => x.Id != user.Id))).ToArray();
+      // A repeated follower can have a revised or withheld placement. Keep the first position and latest data.
+      var refreshedSelection = false;
+      foreach (var user in response.Results)
+      {
+        if (!selectedIds.Contains(user.Id)) continue;
+        selectedRecipients[user.Id] = user;
+        refreshedSelection = true;
+      }
+      Followers = Followers.Concat(response.Results).GroupBy(user => user.Id, StringComparer.Ordinal)
+          .Select(group => group.Last()).ToArray();
+      if (refreshedSelection) OnPropertyChanged(nameof(SelectedRecipients));
       nextCursor = response.PageInfo.EndCursor;
       HasMore = response.PageInfo.HasNextPage && nextCursor is not null;
     }

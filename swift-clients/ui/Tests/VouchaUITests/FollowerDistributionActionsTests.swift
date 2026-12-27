@@ -159,6 +159,40 @@ final class FollowerDistributionActionsTests: XCTestCase {
         }
     }
 
+    func testWithheldAvatarOnLaterPageStaysHiddenAfterDeselection() async throws {
+        let fixture = ApiFixtureLoader.data("swift.users.followers.default")
+        var response = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        response["page_info"] = ["has_next_page": true, "end_cursor": "cursor-1"]
+        let first = try JSONSerialization.data(withJSONObject: response)
+        var users = try XCTUnwrap(response["results"] as? [[String: Any]])
+        users[0].removeValue(forKey: "profile_image_placement")
+        response["results"] = users
+        response["page_info"] = ["has_next_page": false]
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/users/viewer-1/users/followers"] = try [
+            (first, 200, 0),
+            (JSONSerialization.data(withJSONObject: response), 200, 0)
+        ]
+        let model = makeViewModel()
+        model.sendsToAllFollowers = false
+        let sheet = sendSheet(model)
+        try await ViewHosting.host(sheet) {
+            try sheet.inspect().find(ViewType.TextField.self).setInput("friend")
+            await waitUntil { model.canLoadMoreRecipients }
+            try sheet.inspect().find(ViewType.Toggle.self, containing: "Friendly User").tap()
+            let original = try XCTUnwrap(sheet.inspect().findAll(Avatar.self).first)
+            XCTAssertNotNil(try original.actualView().imageURL)
+            try sheet.inspect().find(button: "Load more followers").tap()
+            await waitUntil { !model.canLoadMoreRecipients }
+            let selected = try XCTUnwrap(sheet.inspect().findAll(Avatar.self).first)
+            XCTAssertNil(try selected.actualView().imageURL)
+            try sheet.inspect().find(ViewType.Toggle.self, containing: "Friendly User").tap()
+            XCTAssertTrue(model.selectedRecipientIds.isEmpty)
+            let avatars = try sheet.inspect().findAll(Avatar.self)
+            XCTAssertEqual(avatars.count, 1)
+            XCTAssertNil(try avatars[0].actualView().imageURL)
+        }
+    }
+
     func testRenderedRecipientListKeepsStableIdsAcrossSelectionChanges() async throws {
         let followersPath = "/api/v1/users/viewer-1/users/followers"
         let firstResponse = try followersPageWithPlacement(placeSecondUser: true)
@@ -300,13 +334,6 @@ final class FollowerDistributionActionsTests: XCTestCase {
             JSONSerialization.jsonObject(with: ApiFixtureLoader.data("swift.users.followers.default")) as? [String: Any]
         )
         var results = try XCTUnwrap(response["results"] as? [[String: Any]])
-        // The claimed fixture omits this optional field; exercise its positive path with a
-        // test-local descriptor while keeping the second result legacy-only.
-        results[0]["profile_image_placement"] = [
-            "image_id": "00000000-0000-7000-8000-000000000201",
-            "placement_id": "00000000-0000-7000-8000-000000000301",
-            "placement_revision": 2
-        ]
         if includeSecondUser {
             var secondUser: [String: Any] = [
                 "id": recipientId(2),

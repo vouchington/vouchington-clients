@@ -32,6 +32,12 @@ are relative to the pulled contract's `api-fixtures/v1/responses` directory.
 | Follower-distribution recipients         | `swift.users.followers.default.json`                                                                | `FollowerDistributionActionsTests`                                      | `FollowerDistributionRecipientAvatarTests`                          |
 | Sensitive review-queue images            | `native.moderation.review-queue.default.json`                                                       | `NativeReviewQueueMediaSurfaceTests`                                    | `ReviewQueuePageTests`                                              |
 
+When a follower appears again, the latest result replaces the earlier profile in both the
+search results and the selected recipients. The follower tests start with the placement in
+`swift.users.followers.default.json` and withhold it on a later page while retaining the image ID.
+They check that the old avatar disappears and stays gone after deselection. A filtered search
+that omits a selected follower keeps that selection.
+
 The review-queue fixture supplies direct `image_id`, `placement_id`, and `placement_revision`
 fields under `media_reveal.images`, rather than a nested `*_placement` object. Its reveal gate must
 remain effective before any placement image is mounted. Revealed images must use the current

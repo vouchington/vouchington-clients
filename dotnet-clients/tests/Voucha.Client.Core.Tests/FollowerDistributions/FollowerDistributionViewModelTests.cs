@@ -153,6 +153,28 @@ public sealed class FollowerDistributionViewModelTests
   }
 
   [Fact]
+  public async Task SearchRefreshesSelectedRecipientWithoutDroppingFilteredOutSelections()
+  {
+    var placement = new TopicImagePlacement("avatar", "placement", 1);
+    var first = new User("first", "first", ProfileImagePlacement: placement);
+    var second = new User("second", "second", ProfileImagePlacement: placement);
+    var updated = second with { ProfileImagePlacement = null };
+    var friends = new RetryingFriends(
+        Task.FromResult(new UserFollowersResponse([first, second], new PageInfo(null, false, null))),
+        Task.FromResult(new UserFollowersResponse([updated], new PageInfo(null, false, null))));
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    viewModel.SetAudience(true);
+
+    await viewModel.SearchFollowersAsync("owner", "", TestContext.Current.CancellationToken);
+    Assert.True(viewModel.ToggleSelection(first));
+    Assert.True(viewModel.ToggleSelection(second));
+    await viewModel.SearchFollowersAsync("owner", "second", TestContext.Current.CancellationToken);
+
+    Assert.Equal([first, updated], viewModel.SelectedRecipients);
+    Assert.Equal(updated, Assert.Single(viewModel.Followers));
+  }
+
+  [Fact]
   public async Task SearchReplacementPreservesSelectedRecipientsForReviewAndRemoval()
   {
     var retained = new User("user-1", "Retained recipient");
