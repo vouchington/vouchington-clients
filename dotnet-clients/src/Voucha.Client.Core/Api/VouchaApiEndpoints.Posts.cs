@@ -3,7 +3,12 @@ namespace Voucha.Client.Core.Api;
 public static partial class VouchaApiEndpoints
 {
   public static ApiRequest CreatePost(CreatePostBody body, string idempotencyKey) =>
-      new(HttpMethod.Post, "/api/v1/posts") { Body = body, Headers = IdempotencyHeader(idempotencyKey) };
+      new(HttpMethod.Post, "/api/v1/posts")
+      {
+        Body = body ?? throw new ArgumentNullException(nameof(body)),
+        ExpectedSessionEpoch = body.ExpectedSessionEpoch,
+        Headers = IdempotencyHeader(idempotencyKey),
+      };
 
   public static ApiRequest UpdatePost(string postId, UpdatePostBody body) =>
       new(HttpMethod.Patch, $"/api/v1/posts/{Path(postId)}") { Body = body };
@@ -52,7 +57,12 @@ public static partial class VouchaApiEndpoints
       new(HttpMethod.Put, $"/api/v1/posts/{Path(postId)}/images") { Body = body };
 
   public static ApiRequest CreateCommunityPost(string communityIdOrSlug, CreatePostBody body, string idempotencyKey) =>
-      new(HttpMethod.Post, $"/api/v1/communities/{Path(communityIdOrSlug)}/posts") { Body = body, Headers = IdempotencyHeader(idempotencyKey) };
+      new(HttpMethod.Post, $"/api/v1/communities/{Path(communityIdOrSlug)}/posts")
+      {
+        Body = body ?? throw new ArgumentNullException(nameof(body)),
+        ExpectedSessionEpoch = body.ExpectedSessionEpoch,
+        Headers = IdempotencyHeader(idempotencyKey),
+      };
 
   internal static IReadOnlyDictionary<string, string> IdempotencyHeader(string key) =>
       !string.IsNullOrWhiteSpace(key)

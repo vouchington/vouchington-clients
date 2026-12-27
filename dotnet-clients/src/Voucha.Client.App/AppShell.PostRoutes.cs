@@ -2,7 +2,7 @@ using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Posts;
-using System.Text.Json;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App;
 
@@ -36,7 +36,7 @@ public sealed partial class AppShell
             viewModel.ReviewTopicId = topicId;
             break;
           case PostComposeTypes.Experience when !string.IsNullOrWhiteSpace(topicId):
-            viewModel.StructuredDataJson = ExperienceTopicSeedJson(topicId);
+            _ = PageLoadGuard.RunAsync(() => viewModel.SeedExperienceTopicAsync(topicId));
             break;
           case PostComposeTypes.Discussion:
             viewModel.DiscussionCategoryTopicId = topicId;
@@ -87,7 +87,4 @@ public sealed partial class AppShell
       (value ?? "")
           .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
           .Take(20);
-
-  private static string ExperienceTopicSeedJson(string topicId) =>
-      JsonSerializer.Serialize(new { topic_ids = new[] { topicId } });
 }

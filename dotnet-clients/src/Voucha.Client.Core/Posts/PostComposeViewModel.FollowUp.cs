@@ -69,7 +69,7 @@ public sealed partial class PostComposeViewModel
 
   public void AttachFollowUpSession()
   {
-    if (!IsFollowUp || sessionStore is null) return;
+    if (sessionStore is null) return;
     followUpContext = SynchronizationContext.Current;
     followUpSession.TryAttach(sessionStore, FollowUpSessionChanged);
     RefreshFollowUpAccount();
@@ -104,11 +104,13 @@ public sealed partial class PostComposeViewModel
   private void RefreshFollowUpAccount()
   {
     var current = sessionStore?.Current.MemberBinding;
-    if (!IsFollowUp || followUpAccount == current) return;
+    var changed = current != experienceAccount;
+    experienceAccount = current;
+    if (IsFollowUp ? followUpAccount == current : !changed || !IsExperienceType) return;
     followUpGeneration++;
     followUpAccount = current;
     followUp = null;
-    followUpFailed = true;
+    followUpFailed = IsFollowUp;
     followUpPublished = false;
     contributionIdentity = new();
     EmailVerificationGate = new();

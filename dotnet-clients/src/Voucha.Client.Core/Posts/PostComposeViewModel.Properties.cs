@@ -10,7 +10,10 @@ public sealed partial class PostComposeViewModel
     set
     {
       if (IsFollowUp && value != PostComposeTypes.Experience) return;
+      if (IsPublishing || experiencePublished) return;
+      var wasExperience = IsExperienceType;
       if (!SetDraftProperty(ref postType, value)) return;
+      if (wasExperience) ResetExperience();
       OnPropertyChanged(nameof(IsLinkType));
       OnPropertyChanged(nameof(IsReviewType));
       OnPropertyChanged(nameof(IsExperienceType));
@@ -70,11 +73,14 @@ public sealed partial class PostComposeViewModel
     get => experienceTemplateKey;
     set
     {
-      if (SetDraftProperty(ref experienceTemplateKey, value)) OnPropertyChanged(nameof(ExperienceTemplateIndex));
+      if (IsPublishing || experiencePublished || (IsFollowUp && value != (followUp?.TemplateKey ?? ""))) return;
+      if (!SetDraftProperty(ref experienceTemplateKey, value)) return;
+      ReplaceFields();
+      OnPropertyChanged(nameof(ExperienceTemplateIndex));
     }
   }
 
-  public string StructuredDataJson { get => structuredDataJson; set => SetDraftProperty(ref structuredDataJson, value); }
+  internal string StructuredDataJson { get => structuredDataJson; set => SetDraftProperty(ref structuredDataJson, value); }
 
   public string HpWebsite { get => hpWebsite; set => SetDraftProperty(ref hpWebsite, value); }
 

@@ -30,6 +30,7 @@
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesLinksView.cs" Link="Controls/ExperienceSeriesLinksView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesPanelView.cs" Link="Controls/ExperienceSeriesPanelView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesRelationshipsView.cs" Link="Controls/ExperienceSeriesRelationshipsView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceEditorView.cs" Link="Controls/ExperienceEditorView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ReviewExperiencePickerView.cs" Link="Controls/ReviewExperiencePickerView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceReferralLinksView.cs" Link="Controls/ExperienceReferralLinksView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ReviewLinkedExperiencesView.cs" Link="Controls/ReviewLinkedExperiencesView.cs" />
@@ -250,6 +251,7 @@
     <Compile Include="../Voucha.Client.Core.Tests/Api/ContractPaths.cs" Link="TestSupport/ContractPaths.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/ModerationIntegrity/ModerationIntegrityTestService.cs" Link="TestSupport/ModerationIntegrityTestService.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/ModerationIntegrity/PenaltyReviewTestSupport.cs" Link="TestSupport/PenaltyReviewTestSupport.cs" />
+    <Compile Include="../Voucha.Client.Core.Tests/Api/RecordingHandler.cs" Link="TestSupport/RecordingHandler.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Api/ApiFixtureLoader.cs" Link="TestSupport/ApiFixtureLoader.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Posts/ReviewExperienceStub.cs" Link="TestSupport/ReviewExperienceStub.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Api/FixtureCoverageCandidate.cs" Link="TestSupport/FixtureCoverageCandidate.cs" />
