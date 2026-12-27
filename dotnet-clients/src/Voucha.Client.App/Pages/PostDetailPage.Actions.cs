@@ -147,7 +147,10 @@ public partial class PostDetailPage
     await RunMutationAsync(() => binding.ViewModel.ReportAsync(row.Id, reason.Trim(), TrimmedText.NonEmpty(note)));
   }
 
-  private async void OnEditClicked(object? sender, EventArgs e)
+  private async void OnEditClicked(object? sender, EventArgs e) =>
+      await RunEditAsync(() => EditRowAsync(sender));
+
+  private async Task EditRowAsync(object? sender)
   {
     if (!await EnsureSignedInAsync()) return;
     var row = RowFrom(sender);

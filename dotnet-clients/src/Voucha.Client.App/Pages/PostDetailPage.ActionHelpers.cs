@@ -64,21 +64,11 @@ public partial class PostDetailPage
   private void DetachSessionChanged() =>
       sessionChangedSubscription.TryDetach(sessionStore, sessionChangedHandler);
 
-  private async Task RunMutationAsync(Func<Task> mutation)
-  {
-    try
-    {
-      await mutation().ConfigureAwait(true);
-    }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
-    {
-      System.Diagnostics.Debug.WriteLine(ex);
-      await DisplayAlertAsync(
+  private Task RunMutationAsync(Func<Task> mutation) =>
+      RunMutationAsync(mutation, message => DisplayAlertAsync(
           UiCopy.Localize(UiMessageKey.NativeDotnetCsharpDialogsPostActionFailed),
-          ex.Message,
-          UiCopy.Localize(UiMessageKey.NativeDotnetCsharpOk));
-    }
-  }
+          message,
+          UiCopy.Localize(UiMessageKey.NativeDotnetCsharpOk)));
 
   private static string BuildQuoteMarkdown(PostDetailPageRow row)
   {

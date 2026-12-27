@@ -39,13 +39,11 @@ public sealed partial class CommentThreadViewModel
     FocusedComment = null;
   }
 
-  private int editSequence;
-
   // An edit can leave a community post waiting, publish it, or remove it. The saved text is shown first,
   // so a failed second read never looks like a lost edit.
-  private async Task RereadRootAfterEditAsync(Post saved, int generation, int edit, CancellationToken cancellationToken)
+  private async Task RereadRootAfterEditAsync(Post saved, int generation, CancellationToken cancellationToken)
   {
-    bool Superseded() => generation != loadGeneration || edit != editSequence;
+    bool Superseded() => generation != loadGeneration;
     if (Superseded() || rootPostResponse is not { } before) return;
     var wasUnpublished = IsRootUnpublished;
     rootPostResponse = before with

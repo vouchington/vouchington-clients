@@ -112,6 +112,37 @@ public sealed partial class CommentThreadViewModelTests
   }
 
   [Fact]
+  public async Task ConcurrentEditCannotSupersedeTheSavedReviewLinks()
+  {
+    var cancellation = TestContext.Current.CancellationToken;
+    var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var stub = new ReviewExperienceStub { PendingPatch = pending.Task };
+    var detail = EditableReview;
+    var reads = new RecordingPostsService { RootResponse = detail, DescendantsResponse = MakeThreadResponse() };
+    var model = new CommentThreadViewModel(reads, stub.Service(), detail.Post.Id, "user-1");
+    await model.LoadAsync(cancellation);
+    var picker = model.BeginReviewEdit(detail.Post.Id, stub, UiLocalization.English)!;
+    picker.SetSelected(Assert.Single(picker.Choices).Id, false);
+    var stale = model.BeginReviewEdit(detail.Post.Id, stub, UiLocalization.English)!;
+    reads.RootResponse = detail with { ReviewLinkedExperiences = [], ReviewEditableLinkedExperiences = [], ReviewSavedExperienceLinkCount = 0 };
+
+    var saving = model.EditAsync(detail.Post.Id, "Saved", picker, cancellation);
+    Assert.Single(stub.Bodies);
+    stub.PendingPatch = null;
+    await model.EditAsync(detail.Post.Id, "Concurrent", stale, cancellation);
+    pending.SetResult();
+    await saving;
+
+    Assert.Empty(model.ReviewLinkedExperiences!);
+    var refreshed = model.BeginReviewEdit(detail.Post.Id, stub, UiLocalization.English)!;
+    Assert.Empty(refreshed.Choices);
+    await model.EditAsync(detail.Post.Id, "Stale", stale, cancellation);
+    Assert.Single(stub.Bodies);
+    await model.EditAsync(detail.Post.Id, "Next", refreshed, cancellation);
+    Assert.Equal(2, stub.Bodies.Count);
+  }
+
+  [Fact]
   public async Task ReviewExperienceEditNeverUsesPublicLinksAsEditableSelections()
   {
     using var stub = new ReviewExperienceStub();

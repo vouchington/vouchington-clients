@@ -1,5 +1,4 @@
 using Voucha.Client.Core.Api;
-using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Contributions;
 using Voucha.Client.Core.Localization;
 
@@ -106,54 +105,6 @@ public sealed partial class CommentThreadViewModel
       };
       return false;
     }
-  }
-
-  public ReviewExperiencePickerViewModel? BeginReviewEdit(string postId, ISessionStore session, IUiLocalization labels)
-  {
-    ArgumentNullException.ThrowIfNull(session);
-    ArgumentNullException.ThrowIfNull(labels);
-    if (IsRootReadOnly || mutationPostsService is null || rootPostResponse is not
-      {
-        Post: { PostType: "review", CanEditContent: true, CreatedById: { } author } post,
-        ReviewEditableLinkedExperiences: not null, ReviewSavedExperienceLinkCount: not null
-      } review ||
-        post.Id != postId || author != currentUserId || author != session.Current.Identity?.Id) return null;
-    var picker = new ReviewExperiencePickerViewModel(mutationPostsService, session, labels);
-    picker.StartEdit(review);
-    return picker;
-  }
-
-  public Task EditAsync(string postId, string markdown, CancellationToken cancellationToken = default) =>
-      EditAsync(postId, markdown, null, cancellationToken);
-
-  public async Task EditAsync(
-      string postId, string markdown, ReviewExperiencePickerViewModel? experiences, CancellationToken cancellationToken = default)
-  {
-    if (IsRootReadOnly) return;
-    var posts = mutationPostsService ?? throw new InvalidOperationException("Editing requires a post mutation service.");
-    var body = experiences is null ? new UpdatePostBody(Markdown: markdown) : experiences.EditBody(rootPostResponse, postId, markdown);
-    if (body is null) return;
-    var generation = loadGeneration;
-    var edit = ++editSequence;
-    var updated = await posts.UpdatePostAsync(postId, body, cancellationToken).ConfigureAwait(true);
-    if (experiences is not null && (!experiences.IsAvailable || edit != editSequence)) return;
-    if (body.ReviewExperienceIds is not null && rootPostResponse is { } previous)
-    {
-      // The write omits the link sidecars. Never reuse stale selections if the detail read fails.
-      rootPostResponse = previous with
-      {
-        ReviewLinkedExperiences = null,
-        ReviewEditableLinkedExperiences = null,
-        ReviewSavedExperienceLinkCount = null,
-        ReviewOtherAnonymityExperiences = null,
-      };
-    }
-    if (generation == loadGeneration && RootPost is { CommunityId: not null } root && root.Id == postId)
-    {
-      await RereadRootAfterEditAsync(updated.Post, generation, edit, cancellationToken).ConfigureAwait(true);
-      return;
-    }
-    await ReloadAsync(cancellationToken).ConfigureAwait(true);
   }
 
   public async Task ReportAsync(
