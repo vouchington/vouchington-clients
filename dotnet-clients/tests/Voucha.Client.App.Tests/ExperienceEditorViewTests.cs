@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core;
@@ -50,6 +51,39 @@ public sealed class ExperienceEditorViewTests
     outcome.Text = "Worked";
     Assert.Equal("Worked", model.Fields.Get("outcome_text"));
     Assert.DoesNotContain(editor.Children, view => view is Editor);
+  }
+
+  [Fact]
+  public async Task TopicContinuationKeepsTheSearchAndOffersTheNextCard()
+  {
+    AccountTypeAuthorRenderingTests.InstallPageResources();
+    var fixture = ApiFixtureLoader.LoadResponse("native.topics.search.experience");
+    var first = JsonNode.Parse(fixture)!;
+    first["page_info"] = new JsonObject { ["end_cursor"] = "more", ["has_next_page"] = true };
+    using var handler = new RecordingHandler([
+        new(first.ToJsonString()),
+        new(fixture.Replace("000000005614", "000000005615", StringComparison.Ordinal)
+            .Replace("Fixture Rewards Card", "Next card", StringComparison.Ordinal)),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    using var model = new PostComposeViewModel(new ApiPostsService(client),
+        new AppConfig(http.BaseAddress, "site-key", true), sessionStore: new ConfirmationSessionStore(), experienceClient: client)
+    {
+      PostType = PostComposeTypes.Experience,
+      ExperienceTemplateKey = "credit_card",
+    };
+    var editor = new ExperienceEditorView(model);
+    await model.SearchExperienceTopicsAsync("card", TestContext.Current.CancellationToken);
+    var more = Assert.Single(editor.Children.OfType<Button>(), button => button.AutomationId == "experience-topics-more");
+    ((IButtonController)more).SendClicked();
+    Assert.Equal("/api/v1/topics?after=more&q=card", handler.PathAndQuery);
+    Assert.Equal("card", Assert.Single(editor.Children.OfType<SearchBar>()).Text);
+    Assert.DoesNotContain(editor.Children.OfType<Button>(), button => button.AutomationId == "experience-topics-more");
+    Assert.Contains(editor.Children.OfType<Button>(), button => button.Text == "Fixture Rewards Card");
+    var next = Assert.Single(editor.Children.OfType<Button>(), button => button.Text == "Next card");
+    ((IButtonController)next).SendClicked();
+    Assert.Equal("Next card", Assert.Single(model.Fields.Topics).Name);
   }
 
   [Fact]

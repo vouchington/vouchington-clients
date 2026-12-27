@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Pagination;
 
 namespace Voucha.Client.Core.Posts;
 
@@ -7,7 +8,8 @@ public sealed partial class PostComposeViewModel
   public async Task SeedExperienceTopicAsync(string topicId, CancellationToken cancellationToken = default)
   {
     if (experienceClient is null || !IsExperienceType || !Guid.TryParse(topicId, out _)) return;
-    var generation = ++topicGeneration;
+    ResetTopicSearch();
+    var generation = topicGeneration;
     try
     {
       var response = await experienceClient.FetchTopicAsync(topicId, cancellationToken).ConfigureAwait(true);
@@ -28,34 +30,67 @@ public sealed partial class PostComposeViewModel
     }
   }
 
-  public IReadOnlyList<Topic> TopicMatches { get; private set; } = [];
-  public bool NoMatchingTopics { get; private set; }
-  public bool TopicSearchFailed { get; private set; }
+  private readonly CursorPaginationState<Topic, string> topicPages = new(topic => topic.Id);
 
-  public async Task SearchExperienceTopicsAsync(string query, CancellationToken cancellationToken = default)
+  public string TopicQuery { get; private set; } = "";
+  public IReadOnlyList<Topic> TopicMatches => topicPages.Items.Where(IsSelectableTopic).ToArray();
+  public bool NoMatchingTopics => topicPages.HasLoadedPage && !topicPages.HasMore && TopicMatches.Count == 0;
+  public bool TopicSearchFailed { get; private set; }
+  public bool CanLoadMoreTopics => TopicQuery.Length > 0 && topicPages.HasMore && !topicPages.IsLoading;
+
+  private bool IsSelectableTopic(Topic topic) =>
+      Fields.Topics.All(item => item.Id != topic.Id) &&
+      (Fields.Topics.Count > 0 || Fields.Template.Length == 0 || topic.ExperienceTemplateKey == Fields.Template);
+
+  private void ResetTopicSearch()
   {
-    if (experienceClient is null || !IsExperienceType || IsPublishing) return;
-    var generation = ++topicGeneration;
-    NoMatchingTopics = TopicSearchFailed = false;
-    TopicMatches = [];
+    topicGeneration++;
+    topicPages.Reset();
+    TopicQuery = "";
+    TopicSearchFailed = false;
+  }
+
+  public Task SearchExperienceTopicsAsync(string? query, CancellationToken cancellationToken = default)
+  {
+    if (experienceClient is null || !IsExperienceType || IsPublishing || experiencePublished) return Task.CompletedTask;
+    ResetTopicSearch();
+    TopicQuery = query?.Trim() ?? "";
+    if (TopicQuery.Length != 0) return LoadMoreExperienceTopicsAsync(cancellationToken);
+    RefreshExperience();
+    return Task.CompletedTask;
+  }
+
+  public async Task LoadMoreExperienceTopicsAsync(CancellationToken cancellationToken = default)
+  {
+    var generation = topicGeneration;
+    bool Current() => generation == topicGeneration && experienceAccount == sessionStore?.Current.MemberBinding;
+    if (experienceClient is null || !IsExperienceType || IsPublishing || experiencePublished || !Current() ||
+        !CanLoadMoreTopics || topicPages.BeginNextPage() is not { } request) return;
+    TopicSearchFailed = false;
+    RefreshExperience();
     try
     {
-      if (string.IsNullOrWhiteSpace(query)) return;
-      var result = await experienceClient.SearchTopicsAsync(new(query.Trim()), cancellationToken).ConfigureAwait(true);
-      if (generation != topicGeneration || experienceAccount != sessionStore?.Current.MemberBinding) return;
-      TopicMatches = result.Results.Select(reference => result.Topics.GetValueOrDefault(reference.Id ?? ""))
-          .OfType<Topic>().Where(topic => Fields.Topics.All(item => item.Id != topic.Id) &&
-              (Fields.Topics.Count > 0 || Fields.Template.Length == 0 || topic.ExperienceTemplateKey == Fields.Template))
-          .ToArray();
-      NoMatchingTopics = TopicMatches.Count == 0;
+      while (Current())
+      {
+        var result = await experienceClient.SearchTopicsAsync(
+            new(TopicQuery, After: request.Cursor), cancellationToken).ConfigureAwait(true);
+        if (!Current()) return;
+        cancellationToken.ThrowIfCancellationRequested();
+        var matches = result.Results.Select(reference => result.Topics.GetValueOrDefault(reference.Id ?? ""))
+            .OfType<Topic>().Where(IsSelectableTopic);
+        topicPages.Complete(request, matches, result.PageInfo.EndCursor, result.PageInfo.HasMorePages);
+        if (topicPages.ContinueThroughEmptyPage() is not { } next) break;
+        request = next;
+      }
     }
-    catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or HttpRequestException or OperationCanceledException or InvalidOperationException)
+    catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or HttpRequestException
+        or OperationCanceledException or InvalidOperationException)
     {
-      if (generation == topicGeneration) TopicSearchFailed = true;
+      if (Current() && topicPages.Cancel(request)) TopicSearchFailed = !cancellationToken.IsCancellationRequested;
     }
     finally
     {
-      if (generation == topicGeneration) RefreshExperience();
+      if (Current()) RefreshExperience();
     }
   }
 }

@@ -98,18 +98,24 @@ public sealed class ExperienceEditorView : VerticalStackLayout
       if (topic == fields.Topics[0]) AddLabel(UiMessageKey.SharedExperienceTemplateFormAdditionalTopics);
     }
     if (fields.Topics.Count >= 5) return;
-    var search = new SearchBar { AutomationId = "experience-topics" };
+    var search = new SearchBar { AutomationId = "experience-topics", Text = model.TopicQuery };
     search.SearchButtonPressed += async (_, _) =>
         await PageLoadGuard.RunAsync(() => model.SearchExperienceTopicsAsync(search.Text)).ConfigureAwait(true);
     Children.Add(UiCopy.Bind(search, SearchBar.PlaceholderProperty, UiMessageKey.NavSearch));
     if (model.NoMatchingTopics) AddLabel(UiMessageKey.NativeSwiftRouteSurfaceNoResults);
     if (model.TopicSearchFailed) AddLabel(UiMessageKey.NativeDotnetCsharpActionFailed);
-    foreach (var topic in model.TopicMatches.Where(t => !fields.Topics.Contains(t)))
+    foreach (var topic in model.TopicMatches)
     {
       var add = new Button { Text = UiCopy.Resolve(UiText.Verbatim(topic.Name)) };
       add.Clicked += (_, _) => { fields.AddTopic(topic); Render(); };
       Children.Add(add);
     }
+    if (!model.CanLoadMoreTopics) return;
+    var more = new Button { AutomationId = "experience-topics-more" };
+    more.Clicked += async (_, _) =>
+        await PageLoadGuard.RunAsync(() => model.LoadMoreExperienceTopicsAsync()).ConfigureAwait(true);
+    Children.Add(UiCopy.Bind(more, Button.TextProperty,
+        model.TopicSearchFailed ? UiMessageKey.NativeCommonRetry : UiMessageKey.NativeSwiftCommonLoadMore));
   }
 
   private void AddPicker(ExperienceFields fields, ExperienceField input, IReadOnlyList<ExperienceOption> choices)

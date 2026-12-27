@@ -135,10 +135,8 @@ public sealed partial class PostComposeViewModel
   private void ReplaceFields()
   {
     profileGeneration++;
-    topicGeneration++;
+    ResetTopicSearch();
     IsProfileLoading = ProfileLoadFailed = SaveProfile = SaveApproval = false;
-    TopicMatches = [];
-    NoMatchingTopics = TopicSearchFailed = false;
     Fields.Changed -= ExperienceValuesChanged;
     Fields = new(SubmittedExperienceTemplate ?? "");
     Fields.Changed += ExperienceValuesChanged;

@@ -19,8 +19,8 @@ public static partial class VouchaApiEndpoints
         Body = body ?? new { },
       };
 
-  public static ApiRequest SearchTopics(string query, string? topicTypes = null, int? limit = null) =>
-      Get("/api/v1/topics", Query(("q", query), ("topic_types", topicTypes), ("limit", limit)));
+  public static ApiRequest SearchTopics(string query, string? topicTypes = null, int? limit = null, string? after = null) =>
+      Get("/api/v1/topics", Query(("q", query), ("topic_types", topicTypes), ("limit", limit), ("after", after)));
 
   public static ApiRequest Topic(string topicId) =>
       Get($"/api/v1/topics/{Path(topicId)}");
