@@ -57,6 +57,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["native.referral-links.user.public"] = VouchaApiEndpoints.UserReferralLinks("user-2"),
         ["native.referral-clicks.mine.default"] = VouchaApiEndpoints.MyReferralClicks(),
         ["web.topics.link-count.default"] = VouchaApiEndpoints.ReferralProgramsByLinkCount(5),
+        ["native.posts.experience-referral"] = VouchaApiEndpoints.Post("experience-with-referral"),
         ["web.referral-links.prioritized.default"] = VouchaApiEndpoints.PrioritizedReferralLinks("referral-program-1", true),
         ["web.admin.article-syncs.trigger.default"] = VouchaApiEndpoints.TriggerArticleSync(),
         ["web.admin.article-syncs.status.active"] = VouchaApiEndpoints.FetchArticleSyncStatus("job-1"),

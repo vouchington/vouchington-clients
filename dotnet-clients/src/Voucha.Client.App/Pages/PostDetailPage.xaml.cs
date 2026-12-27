@@ -5,6 +5,9 @@ using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.ExperienceSeries;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Fediverse;
+using Voucha.Client.Core.ReferralLinks;
+using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.FollowerDistributions;
@@ -46,6 +49,7 @@ public partial class PostDetailPage : ContentPage
     {
       if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
           or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
+      ShowExperienceReferrals();
       ShowSeries();
       ShowLinkedExperiences();
     };
@@ -55,6 +59,35 @@ public partial class PostDetailPage : ContentPage
   private (string? PostId, string? ViewerId, ExperienceSeriesNeighbors? Neighbors, bool? Follow, bool? FollowUp) seriesFor;
 
   private (IReadOnlyList<ReviewLinkedExperience>? Linked, string? Untitled) linkedExperiencesShown;
+
+  private (string Post, string Program, SessionSnapshot Viewer)? referralContext;
+
+  private void ShowExperienceReferrals()
+  {
+    var post = binding.ViewModel.IsRootReadOnly ? null : binding.RootRow?.Post;
+    if (!sessionChangedSubscription.IsAttached) return;
+    if (post?.ExperienceReferralProgramId is not { } program)
+    {
+      ClearExperienceReferrals();
+      return;
+    }
+
+    var context = (post.Id, program, sessionStore.Current);
+    if (referralContext == context) return;
+    ClearExperienceReferrals();
+    referralContext = context;
+    var panel = new ExperienceReferralLinksView(serviceProvider.GetRequiredService<ReferralLinksViewModel>(),
+        serviceProvider.GetRequiredService<INativeExternalBrowser>(), program);
+    ExperienceReferralsHost.Content = panel;
+    _ = PageLoadGuard.RunAsync(() => panel.LoadAsync());
+  }
+
+  private void ClearExperienceReferrals()
+  {
+    referralContext = null;
+    (ExperienceReferralsHost.Content as ExperienceReferralLinksView)?.Close();
+    ExperienceReferralsHost.Content = null;
+  }
 
   private void ShowLinkedExperiences()
   {
@@ -115,6 +148,7 @@ public partial class PostDetailPage : ContentPage
 
   protected override void OnDisappearing()
   {
+    ClearExperienceReferrals();
     DetachSessionChanged();
     base.OnDisappearing();
   }

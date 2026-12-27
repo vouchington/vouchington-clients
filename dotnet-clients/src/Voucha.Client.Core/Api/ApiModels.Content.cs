@@ -4,6 +4,13 @@ namespace Voucha.Client.Core.Api;
 
 #pragma warning disable CA1054, CA1056, CA1720
 
+public sealed record ExperienceReferralTopic(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("slug")] string? Slug,
+    [property: JsonPropertyName("topic_type")] string TopicType,
+    [property: JsonPropertyName("referral_program_id")] string? ReferralProgramId = null,
+    [property: JsonPropertyName("referral_program_slug")] string? ReferralProgramSlug = null);
+
 public sealed record Post(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("post_type")] string? PostType,
@@ -54,6 +61,16 @@ public sealed record Post(
     [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
     [property: JsonPropertyName("placeholder_state")] string? PlaceholderState = null)
 {
+  [JsonPropertyName("experience_referral_topics")]
+  public IReadOnlyList<ExperienceReferralTopic>? ExperienceReferralTopics { get; init; }
+
+  [JsonIgnore]
+  public string? ExperienceReferralProgramId => PostType == "experience"
+      ? ExperienceReferralTopics?.Select(topic =>
+          topic.TopicType == "referral_program" ? topic.Id : topic.ReferralProgramId)
+          .FirstOrDefault(id => !string.IsNullOrWhiteSpace(id))
+      : null;
+
   [JsonPropertyName("experience_template_key")]
   public string? ExperienceTemplateKey { get; init; }
 
