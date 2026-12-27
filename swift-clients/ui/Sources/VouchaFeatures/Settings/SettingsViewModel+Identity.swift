@@ -14,6 +14,12 @@ extension SettingsViewModel {
         // A load clears `identity` first, so compare with the last one shown.
         if let shownId = apiKeyRotationOwnerState.lastShownOwnerId, shownId != identity.id { deleteConfirmation = "" }
         apiKeyRotationOwnerState.lastShownOwnerId = identity.id
+        if self.identity?.id != identity.id || signInFactors?.isCurrent != true {
+            signInFactors?.invalidate()
+            if let client, let freshConfirmation {
+                signInFactors = SignInFactorSettings(client: client, confirmation: freshConfirmation)
+            }
+        }
         self.identity = identity
         confirmApiKeyRotationOwner(identity.id)
         username = identity.username ?? ""

@@ -108,6 +108,7 @@ extension NativeRouteDestinationSurface {
                     onNavigateToTargetPath: onNavigateToTargetPath,
                     onLogoutRequired: showSignIn
                 )
+                .id(currentUserId)
             case .household, .paymentCards, .pointValuations, .spendingCategories, .rewardsProgramStatuses,
                  .friendRecommendations:
                 EmptyView()

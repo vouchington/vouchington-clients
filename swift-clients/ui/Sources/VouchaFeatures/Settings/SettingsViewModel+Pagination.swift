@@ -112,6 +112,8 @@ extension SettingsViewModel {
         createdApiKeysDuringMainLoad = []
         credentialLoadGeneration += 1
         oauthGrantLoadGeneration += 1
+        signInFactors?.invalidate()
+        signInFactors = nil
         identity = nil
         apiKeyScopeSelection = ApiKeyScopeSelection(type: apiKeyType)
         credentialState = .idle

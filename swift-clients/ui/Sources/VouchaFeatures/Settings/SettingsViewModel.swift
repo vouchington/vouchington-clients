@@ -9,7 +9,6 @@ import VouchaModels
 @Observable
 @MainActor
 public final class SettingsViewModel {
-
     public internal(set) var state: LoadState = .idle
     public internal(set) var identity: PrivateUser?
     public internal(set) var profileLinks: [VouchaModels.ProfileLink] = []
@@ -105,6 +104,7 @@ public final class SettingsViewModel {
     public internal(set) var localLLMDraftEndpointID = UUID()
 
     let client: APIClient?
+    var signInFactors: SignInFactorSettings?
     let freshConfirmation: FreshAccountConfirmationViewModel?
     let onLogoutRequired: @MainActor () -> Void
     let localLLMSettingsStore: LocalLLMSettingsStore
@@ -165,10 +165,6 @@ public final class SettingsViewModel {
             NotificationCenter.default.removeObserver(blueskyResultObserver)
         }
     }
-
-    func waitForBlueskyLinkResultConsumption() async {
-        await blueskyResultTasks.wait()
-    }
 }
 
 public enum NativeBlueskyLinkState: Equatable, Sendable {
@@ -184,6 +180,10 @@ public enum NativeBlueskyLinkState: Equatable, Sendable {
 }
 
 extension SettingsViewModel {
+    func waitForBlueskyLinkResultConsumption() async {
+        await blueskyResultTasks.wait()
+    }
+
     func localized(_ key: UiMessageKey, parameters: [String: String] = [:]) -> String {
         if let uiLocaleController {
             return uiLocaleController.string(key, parameters: parameters)
