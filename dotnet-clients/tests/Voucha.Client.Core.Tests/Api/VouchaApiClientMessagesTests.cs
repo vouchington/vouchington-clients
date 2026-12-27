@@ -108,6 +108,8 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal(new TopicImagePlacement("00000000-0000-7000-8000-000000000211", "00000000-0000-7000-8000-000000000311", 3),
         participants.Results[1].ProfileImagePlacement);
     Assert.Equal("bob", added.Participant.Username);
+    Assert.Equal(["fixtureuser", "alice", "bob"], added.Participants.Select(person => person.Username));
+    Assert.Equal(added.Participant, added.Participants[^1]);
     Assert.Equal(new TopicImagePlacement("00000000-0000-7000-8000-000000000212", "00000000-0000-7000-8000-000000000312", 4),
         added.Participant.ProfileImagePlacement);
     Assert.Equal("owner_only", policy.ParticipantAddPolicy);

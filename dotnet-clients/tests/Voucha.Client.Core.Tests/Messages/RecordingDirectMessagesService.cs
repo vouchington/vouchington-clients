@@ -42,7 +42,8 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
       new([], new PageInfo(null, false, null));
 
   public DirectMessageParticipantResponse ParticipantResponse { get; set; } =
-      new(new DirectMessageParticipant("p1", "c1", "u1", "member", Time()));
+      new(new DirectMessageParticipant("p1", "c1", "u1", "member", Time()),
+          [new DirectMessageParticipant("p1", "c1", "u1", "member", Time())]);
 
   public DirectConversationPolicyResponse PolicyResponse { get; set; } =
       new("owner_only");

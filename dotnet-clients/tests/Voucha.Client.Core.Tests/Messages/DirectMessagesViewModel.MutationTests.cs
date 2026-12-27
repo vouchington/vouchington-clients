@@ -36,7 +36,8 @@ public sealed class DirectMessagesViewModelMutationTests
     }
     else
     {
-      service.CompleteAddParticipant("c1", new DirectMessageParticipantResponse(Participant("p2", "c1", "u2", "member", "alice")));
+      var added = Participant("p2", "c1", "u2", "member", "alice");
+      service.CompleteAddParticipant("c1", new DirectMessageParticipantResponse(added, [added]));
       service.CompleteRemoveParticipant("c1");
       service.CompletePolicyUpdate("c1", new DirectConversationPolicyResponse("all_members"));
     }

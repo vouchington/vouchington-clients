@@ -37,46 +37,43 @@ public sealed class DirectMessagesViewModelInboxMutationTests
     Assert.Equal([null, null], service.FetchRequests.Select(request => request.After));
   }
 
-  [Fact]
-  public async Task AddParticipantRefreshesInboxConversationRow()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task AddParticipantReplacesDepartedMemberInDetailAndInbox(bool metadataFails)
   {
+    var owner = Participant("p1", "c1", "me", "owner", "alice");
+    var departed = Participant("p3", "c1", "u3", "member", "carol");
+    var added = Participant("p2", "c1", "u2", "member", "bob");
     var service = new RecordingDirectMessagesService
     {
       ConversationsResponse = new DirectConversationsResponse(
-          [Conversation("c1", "")],
+          [Conversation("c1", "", "carol")],
           new PageInfo(null, false, null)),
-      ConversationResponse = new DirectConversationResponse(Conversation("c1", "")),
+      ConversationResponse = new DirectConversationResponse(Conversation("c1", "", "carol")),
       MessagesResponse = new DirectMessagesResponse([], new PageInfo(null, false, null)),
-      ParticipantsResponse = new DirectMessageParticipantsResponse(
-          [Participant("p1", "c1", "me", "owner", "alice")],
-          new PageInfo(null, false, null)),
-      ParticipantResponse = new DirectMessageParticipantResponse(Participant("p2", "c1", "u2", "member", "bob")),
+      ParticipantsResponse = new DirectMessageParticipantsResponse([owner, departed], new PageInfo(null, false, null)),
+      ParticipantResponse = new DirectMessageParticipantResponse(added, [owner, added]),
     };
     var viewModel = new DirectMessagesViewModel(service, "me");
     await viewModel.LoadInboxAsync(TestContext.Current.CancellationToken);
     await viewModel.SelectConversationAsync("c1", TestContext.Current.CancellationToken);
-    service.ConversationResponse = new DirectConversationResponse(new DirectConversation(
-        "c1",
-        "direct",
-        "",
-        Time(),
-        Time(10, 6, 0),
-        null,
-        [],
-        "all_members"));
-    service.ParticipantsResponse = new DirectMessageParticipantsResponse(
-        [Participant("p1", "c1", "me", "owner", "alice"), Participant("p2", "c1", "u2", "member", "bob")],
-        new PageInfo(null, false, null));
+    Assert.Equal("carol", Assert.Single(viewModel.Conversations).Title);
+    Assert.Equal(["me", "u3"], viewModel.Participants.Select(participant => participant.UserId));
+    service.ConversationResponse = new DirectConversationResponse(
+        Conversation("c1", "", "carol") with { UpdatedAt = Time(10, 6, 0), ParticipantAddPolicy = "all_members" });
+    if (metadataFails) service.FetchDirectConversationException = new InvalidOperationException("offline");
 
     await viewModel.AddParticipantAsync("u2", TestContext.Current.CancellationToken);
 
     var row = Assert.Single(viewModel.Conversations);
     Assert.Equal("bob", row.Title);
-    Assert.Equal(Time(10, 6, 0), row.UpdatedAt);
-    Assert.Equal("all_members", viewModel.ParticipantAddPolicy);
+    Assert.Equal(metadataFails ? added.CreatedAt : Time(10, 6, 0), row.UpdatedAt);
+    Assert.Equal(metadataFails ? "owner_only" : "all_members", viewModel.ParticipantAddPolicy);
     Assert.Equal(["me", "u2"], viewModel.Participants.Select(participant => participant.UserId));
+    Assert.True(viewModel.Participants[1].CanRemove);
     Assert.Equal(["c1", "c1"], service.ConversationRequests);
-    Assert.Equal(["c1", "c1"], service.ParticipantRequests);
+    Assert.Equal("c1", Assert.Single(service.ParticipantRequests));
   }
 
   [Fact]
