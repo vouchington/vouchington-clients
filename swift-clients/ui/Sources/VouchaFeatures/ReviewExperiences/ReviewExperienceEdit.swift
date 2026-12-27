@@ -29,6 +29,7 @@ extension NativeCommentThreadViewModel {
 
     func editComposer(for post: Post) -> NativeCommentThreadComposerState {
         var composer = NativeCommentThreadComposerState(kind: .edit(postId: post.id), markdown: post.markdown ?? "")
+        composer.editEpoch = threadEpoch
         if let edit = reviewEdit, canEditLinks(edit, postId: post.id) {
             composer.reviewExperiences = ReviewExperiencePickerModel(client: client, userId: currentUserId, edit: edit)
         }

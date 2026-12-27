@@ -16,6 +16,7 @@ struct NativeCommentThreadComposerState: Identifiable {
     let id = UUID()
     let kind: Kind
     var markdown: String
+    var editEpoch: UInt64?
     var reviewExperiences: ReviewExperiencePickerModel?
     var reason: String = "spam"
     var note: String = ""
@@ -77,7 +78,17 @@ struct NativeCommentThreadComposerSheet: View {
             Text(UiMessages.string(title, locale: nativeUiLocale))
                 .font(Typography.headline)
 
-            if let admissionErrorMessageKey {
+            if case .edit = composer.kind, let viewModel, viewModel.editorRequiresRefresh {
+                Text(UiMessages.string(.nativeSwiftModerationReportsReviewQueueUpdateFailed, locale: nativeUiLocale))
+                Button(UiMessages.string(.nativeSwiftModerationReportsReviewQueueRefresh, locale: nativeUiLocale)) {
+                    Task {
+                        if let refreshed = await viewModel.refreshEditor(composer) {
+                            composer.editEpoch = refreshed.editEpoch
+                            composer.reviewExperiences = refreshed.reviewExperiences
+                        }
+                    }
+                }
+            } else if let admissionErrorMessageKey {
                 Text(UiMessages.string(admissionErrorMessageKey, locale: nativeUiLocale))
                     .font(Typography.subheadline)
                     .foregroundStyle(Colors.secondaryLabel)
@@ -107,12 +118,12 @@ struct NativeCommentThreadComposerSheet: View {
                     axis: .vertical
                 )
                 .textFieldStyle(.roundedBorder)
-            } else {
+            } else if !hideStaleDraft {
                 NativeMarkdownEditor(client: client, markdown: $composer.markdown)
             }
 
             if case .edit = composer.kind {
-                if let picker = composer.reviewExperiences {
+                if !hideStaleDraft, let picker = composer.reviewExperiences {
                     ScrollView {
                         NativeReviewExperiencePicker(model: picker)
                             .disabled(isSaving)
@@ -146,8 +157,10 @@ struct NativeCommentThreadComposerSheet: View {
             turnstileChallenge(composer: $composer)
         }
     }
+}
 
-    private var title: UiMessageKey {
+private extension NativeCommentThreadComposerSheet {
+    var title: UiMessageKey {
         switch composer.kind {
         case .reply: .nativeSwiftCommentThreadActionRowReply
         case .edit: .nativeSwiftCommonSave
@@ -156,13 +169,19 @@ struct NativeCommentThreadComposerSheet: View {
         }
     }
 
-    private var isSaving: Bool {
+    var hideStaleDraft: Bool {
+        guard case .edit = composer.kind, let viewModel, let epoch = composer.editEpoch else { return false }
+        return !viewModel.sessionIsActive || viewModel.client?.sessionEpoch != epoch
+    }
+
+    var isSaving: Bool {
         if case .loading = viewModel?.mutationState { return true }
         return false
     }
 
-    private var submitDisabled: Bool {
+    var submitDisabled: Bool {
         if isSaving { return true }
+        if case .edit = composer.kind, viewModel?.editorRequiresRefresh == true { return true }
         return switch composer.kind {
         case .reply, .edit:
             composer.markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -173,9 +192,8 @@ struct NativeCommentThreadComposerSheet: View {
         }
     }
 
-    private var admissionErrorMessageKey: UiMessageKey? {
+    var admissionErrorMessageKey: UiMessageKey? {
         guard case let .error(.api(_, code)) = viewModel?.mutationState else { return nil }
         return NativeContributionAdmissionPresentation.messageKey(code)
     }
-
 }

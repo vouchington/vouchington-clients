@@ -38,17 +38,21 @@ public extension NativeCommentThreadViewModel {
         })
     }
 
-    func edit(postId: String, markdown: String) async {
-        await edit(postId: postId, markdown: markdown, reviewExperiences: nil)
-    }
-
-    internal func edit(postId: String, markdown: String, reviewExperiences picker: ReviewExperiencePickerModel?) async {
-        guard let client, let threadEpoch, sessionIsActive, threadEpoch == client.sessionEpoch else { return }
+    @discardableResult
+    internal func edit(
+        postId: String, markdown: String, reviewExperiences picker: ReviewExperiencePickerModel? = nil,
+        expectedEpoch: UInt64? = nil
+    ) async -> Bool {
+        guard let client, let threadEpoch, sessionIsActive, threadEpoch == client.sessionEpoch,
+              expectedEpoch == nil || expectedEpoch == threadEpoch else {
+            mutationState = .error(.sessionExpired)
+            return false
+        }
         if let picker {
-            if case .loading = mutationState { return }
+            if case .loading = mutationState { return false }
             guard let context = picker.edit, canEditLinks(context, postId: postId) else {
                 mutationState = .error(.notFound)
-                return
+                return false
             }
         }
         let ids = picker?.submittedIds
@@ -72,9 +76,12 @@ public extension NativeCommentThreadViewModel {
                 reviewEdit = nil
             }
         })
-        if saved, postId == rootPost?.id, rootPost?.communityId != nil || ids != nil {
+        if sessionIsActive, threadEpoch != client.sessionEpoch { mutationState = .error(.sessionExpired) }
+        guard saved else { return false }
+        if postId == rootPost?.id, rootPost?.communityId != nil || ids != nil {
             await refreshAfterEdit(client: client, edit: edit, loads: loads)
         }
+        return true
     }
 
     func delete(postId: String) async {

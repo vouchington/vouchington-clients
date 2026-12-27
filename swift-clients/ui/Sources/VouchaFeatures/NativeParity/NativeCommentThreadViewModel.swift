@@ -45,7 +45,7 @@ public final class NativeCommentThreadViewModel {
     public internal(set) var ancestorState: LoadState = .idle
     public internal(set) var focusedState: LoadState = .idle
     public internal(set) var authorAside: PostAuthorAside?
-    let threadEpoch: UInt64?
+    var threadEpoch: UInt64?
     var reviewEdit: ReviewExperienceEdit?
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
     public internal(set) var rootPost: Post?

@@ -116,11 +116,12 @@ extension NativeCommentThreadSurface {
                 turnstileToken: composer.turnstileToken
             )
         case let .edit(postId):
-            await viewModel.edit(
+            guard await viewModel.edit(
                 postId: postId,
                 markdown: composer.markdown,
-                reviewExperiences: composer.reviewExperiences
-            )
+                reviewExperiences: composer.reviewExperiences,
+                expectedEpoch: composer.editEpoch
+            ) else { return }
         case let .report(postId):
             await viewModel.report(
                 postId: postId,

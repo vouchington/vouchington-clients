@@ -3,6 +3,7 @@ import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import VouchaTestSupport
 import XCTest
@@ -149,7 +150,7 @@ final class ReviewExperienceEditTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(pending)
         model.invalidateSession()
         CannedFeedURLProtocol.releaseResponse(path: path)
-        await save.value
+        _ = await save.value
 
         XCTAssertNil(model.rootPost)
         XCTAssertNil(model.reviewEdit)
@@ -171,5 +172,89 @@ final class ReviewExperienceEditTests: NativeRouteSurfaceViewModelTestCase {
         await model.edit(postId: postId, markdown: composer.markdown, reviewExperiences: current)
         XCTAssertFalse(current.isAvailable)
         XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.isEmpty)
+    }
+
+    func testRejectedSaveKeepsEditorOpenAndOffersRefresh() async throws {
+        let model = try thread()
+        var composer = try model.editComposer(for: XCTUnwrap(model.rootPost))
+        composer.markdown = "Unsaved draft"
+        model.mutationState = .loaded
+        model.client?.fenceSessionRequests()
+        await model.edit(postId: postId, markdown: composer.markdown, reviewExperiences: composer.reviewExperiences)
+
+        XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.isEmpty)
+        guard case .error(.sessionExpired) = model.mutationState else {
+            return XCTFail("The caller would dismiss an unsaved draft")
+        }
+        let sheet = NativeCommentThreadComposerSheet(
+            composer: composer, showingTurnstile: .constant(false), viewModel: model, turnstileSiteKey: nil,
+            onSubmit: { _ in }, onCancel: {}, onCaptureTurnstile: { _ in }
+        )
+        let error = UiMessages.string(.nativeSwiftModerationReportsReviewQueueUpdateFailed, locale: .english)
+        let refresh = UiMessages.string(.nativeSwiftModerationReportsReviewQueueRefresh, locale: .english)
+        XCTAssertNoThrow(try sheet.inspect().find(text: error))
+        XCTAssertNoThrow(try sheet.inspect().find(button: refresh))
+        XCTAssertEqual(sheet.composer.markdown, "Unsaved draft")
+        XCTAssertThrowsError(try sheet.inspect().find(NativeMarkdownEditor.self))
+        XCTAssertThrowsError(try sheet.inspect().find(NativeReviewExperiencePicker.self))
+    }
+
+    func testRefreshKeepsMarkdownAndRequiresAnotherSaveWithTheNewPicker() async throws {
+        let model = try thread()
+        var draft = try model.editComposer(for: XCTUnwrap(model.rootPost))
+        draft.markdown = "Unsaved edits"
+        let before = try XCTUnwrap(draft.reviewExperiences)
+        try before.setSelected(XCTUnwrap(before.selected.first), false)
+        model.client?.fenceSessionRequests()
+        let saved = await model.edit(
+            postId: postId, markdown: draft.markdown, reviewExperiences: before, expectedEpoch: draft.editEpoch
+        )
+        XCTAssertFalse(saved)
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (PrivateUserTestFixture.identityEnvelope(), 200)
+        CannedFeedURLProtocol.handlers[path] = (detail, 200)
+
+        let updated = await model.refreshEditor(draft)
+        let refreshed = try XCTUnwrap(updated)
+        let picker = try XCTUnwrap(refreshed.reviewExperiences)
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "GET"])
+        XCTAssertEqual(refreshed.markdown, "Unsaved edits")
+        XCTAssertNotEqual(refreshed.editEpoch, draft.editEpoch)
+        XCTAssertFalse(picker === before)
+        XCTAssertEqual(picker.selected.map(\.title), ["Applied"])
+        XCTAssertFalse(model.editorRequiresRefresh)
+        let stale = await model.edit(postId: postId, markdown: draft.markdown, expectedEpoch: draft.editEpoch)
+        XCTAssertFalse(stale)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "GET"])
+        let committed = await model.edit(
+            postId: postId, markdown: refreshed.markdown, reviewExperiences: picker, expectedEpoch: refreshed.editEpoch
+        )
+        XCTAssertTrue(committed)
+        XCTAssertEqual(try patch()["markdown"] as? String, "Unsaved edits")
+        XCTAssertNil(try patch()["review_experience_ids"])
+    }
+
+    func testRefreshRejectsAnotherViewerOrRevokedPermissionWithoutRebindingTheEditor() async throws {
+        let model = try thread()
+        let draft = try model.editComposer(for: XCTUnwrap(model.rootPost))
+        let identity = "/api/v1/my/identity"
+        model.client?.fenceSessionRequests()
+        await model.edit(postId: postId, markdown: draft.markdown, expectedEpoch: draft.editEpoch)
+        CannedFeedURLProtocol.handlers[identity] = (PrivateUserTestFixture.identityEnvelope(id: "another"), 200)
+        let other = await model.refreshEditor(draft)
+        XCTAssertNil(other)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [identity])
+
+        CannedFeedURLProtocol.handlers[identity] = (PrivateUserTestFixture.identityEnvelope(), 200)
+        CannedFeedURLProtocol.handlers[path] = try (changedDetail {
+            var post = try XCTUnwrap($0["post"] as? [String: Any])
+            post["can_edit_content"] = false
+            $0["post"] = post
+        }, 200)
+        let revoked = await model.refreshEditor(draft)
+        XCTAssertNil(revoked)
+        XCTAssertTrue(model.editorRequiresRefresh)
+        XCTAssertEqual(model.threadEpoch, draft.editEpoch)
+        XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("PATCH"))
     }
 }
