@@ -37,7 +37,9 @@ internal static class NotificationModerationText
           input.PublicText(input.Notification.ModerationAppealId));
 
   public static NotificationText CommunityBan(NotificationRenderInput input) =>
-      Fixed(UiMessageKey.NotificationsKindCommunityBanTitle, UiMessageKey.NotificationsKindCommunityBanBody);
+      NotificationText.Of(
+          UiText.Localized(UiMessageKey.NotificationsKindCommunityBanTitle, ("community", input.CommunityName())),
+          UiText.Localized(UiMessageKey.NotificationsKindCommunityBanBody));
 
   private static NotificationText Fixed(UiMessageKey title, UiMessageKey body) =>
       NotificationText.Of(UiText.Localized(title), UiText.Localized(body));

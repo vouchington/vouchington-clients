@@ -9,6 +9,7 @@ public sealed class NotificationCommunityRenderTests
   private const string Community = "\"community_id\":\"c1\"";
 
   [Theory]
+  [InlineData("community_ban", "You have been banned from Gardeners", "A moderator banned you. You may file an appeal if you believe this was in error.")]
   [InlineData("community_application_approved", "Your application to Gardeners was approved", "You are now a member of Gardeners.")]
   [InlineData("community_ownership_received", "You now own Gardeners", "Ownership of Gardeners was transferred to you.")]
   [InlineData("community_ownership_transferred_away", "Ownership of Gardeners was transferred", "You transferred ownership of Gardeners.")]

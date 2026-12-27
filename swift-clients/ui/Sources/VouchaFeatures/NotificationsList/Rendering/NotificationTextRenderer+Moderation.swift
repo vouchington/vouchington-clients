@@ -49,9 +49,12 @@ extension NotificationTextRenderer {
         )
     }
 
-    static func communityBan() -> NotificationContent {
+    static func communityBan(_ context: NotificationTextContext) -> NotificationContent {
         NotificationContent(
-            title: .message(.notificationsKindCommunityBanTitle),
+            title: .message(
+                .notificationsKindCommunityBanTitle,
+                textParameters: ["community": context.communityName()]
+            ),
             body: .message(.notificationsKindCommunityBanBody)
         )
     }
