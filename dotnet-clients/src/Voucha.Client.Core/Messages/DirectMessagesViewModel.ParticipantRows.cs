@@ -63,6 +63,9 @@ public sealed partial class DirectMessagesViewModel
                 ? UiMessageKey.NativeDotnetCsharpCommunitiesLeave
                 : UiMessageKey.NativeDotnetCsharpCommunitiesRemove),
         localization,
-        participant.ProfileImagePlacement) { Username = participant.Username };
+        participant.ProfileImagePlacement)
+    {
+      Username = participant.Username,
+    };
   }
 }
