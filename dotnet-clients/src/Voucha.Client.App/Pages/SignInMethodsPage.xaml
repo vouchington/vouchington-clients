@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Voucha.Client.App.Pages.SignInMethodsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:app="clr-namespace:Voucha.Client.App"
+    xmlns:api="clr-namespace:Voucha.Client.Core.Api;assembly=Voucha.Client.Core"
+    xmlns:settings="clr-namespace:Voucha.Client.Core.Settings;assembly=Voucha.Client.Core"
+    x:DataType="settings:SignInMethodsViewModel">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label x:Name="Status" />
+            <VerticalStackLayout IsEnabled="{Binding CanAct}" Spacing="12">
+                <VerticalStackLayout IsVisible="{Binding CanStartSetup}" Spacing="8">
+                    <Entry Text="{Binding Name}" Placeholder="{DynamicResource extracted.totpManager.setupFlow.authenticatorNameOptional_4c1f1e74}" />
+                    <Button Text="{DynamicResource extracted.my.totpManager.addAuthenticator_5e75b362}" Clicked="OnStartClicked" />
+                </VerticalStackLayout>
+                <VerticalStackLayout IsVisible="{Binding IsEnrolling}" Spacing="8">
+                    <Label Text="{DynamicResource extracted.totpManager.setupFlow.orEnterThisCodeManually_bab8ed0c}" />
+                    <Label Text="{Binding Secret}" LineBreakMode="CharacterWrap" />
+                    <Button Text="{DynamicResource extracted.totpManager.authenticatorList.confirm_eebdd24a}" IsVisible="{Binding CanConfirmSetup}" Clicked="OnConfirmClicked" />
+                    <VerticalStackLayout IsVisible="{Binding CanEnterCode}" Spacing="8">
+                        <Label Text="{DynamicResource extracted.totpManager.setupFlow.enterThe6DigitCodeFrom_0fb3dfb0}" />
+                        <Entry Text="{Binding Code}" Keyboard="Numeric" MaxLength="6" IsPassword="True" />
+                        <Button Text="{DynamicResource extracted.totpManager.setupFlow.verifyAndSave_42090fcb}" Clicked="OnVerifyClicked" />
+                    </VerticalStackLayout>
+                    <Button Text="{DynamicResource common.cancel}" Clicked="OnCancelClicked" />
+                </VerticalStackLayout>
+                <Label Text="{DynamicResource extracted.memberships.benefitCatalog.none_0c11c1bb}" IsVisible="{Binding IsEmpty}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Methods}" Spacing="12">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="api:SignInMethod">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Name}" />
+                                <Label Text="{app:UiLocalizedValue Path=CreatedAt, Format=dateTime}" />
+                                <Button Text="{DynamicResource native.swift.common.remove}" CommandParameter="{Binding .}" Clicked="OnRemoveClicked" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Button Text="{DynamicResource native.swift.common.loadMore}" IsVisible="{Binding CanLoadMore}" Clicked="OnLoadMoreClicked" />
+                <Button Text="{DynamicResource native.common.retry}" IsVisible="{Binding LoadFailed}" Clicked="OnLoadMoreClicked" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

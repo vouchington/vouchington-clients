@@ -4,6 +4,7 @@ import VouchaModels
 import XCTest
 
 let nativeSessionFixtureCoverage: [RegisteredFixture] = nativeSessionBaseFixtureCoverage + nativeReAuthFixtureCoverage
+    + signInFactorFixtures
 
 private let nativeSessionBaseFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.auth.email-address.tokens") {

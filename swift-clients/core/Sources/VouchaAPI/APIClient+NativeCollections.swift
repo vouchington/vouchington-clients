@@ -90,9 +90,7 @@ public extension APIClient {
     }
 
     func accountConfirmationPasskeys(after: String? = nil) async throws -> Page<AccountConfirmationPasskey> {
-        var items = [URLQueryItem(name: "limit", value: "25")]
-        if let after { items.append(.init(name: "after", value: after)) }
-        return try await send(Endpoint(.GET, path: "/api/v1/auth/passkeys", queryItems: items))
+        try await send(.signInFactors(.passkey, after: after))
     }
 
     static func validRssFeedImportStatusURL(_ value: String, importId: String, baseURL: URL) -> Bool {

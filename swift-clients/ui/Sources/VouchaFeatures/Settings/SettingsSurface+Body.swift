@@ -74,6 +74,9 @@ extension SettingsSurface {
     private var allSettingsSections: some View {
         Group {
             identitySection
+            if let factors = viewModel.signInFactors {
+                SignInFactorSection(model: factors)
+            }
             oauthAccountsSection
             if fediverseEnabled {
                 blueskySection

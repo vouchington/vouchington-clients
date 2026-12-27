@@ -30,6 +30,12 @@ internal static partial class ApiFixtureCoverage
     registry["native.auth.re-auth.providers.authorization.github"] = typeof(BeginOAuthAuthorizationResponse);
     registry["native.auth.session.refresh.rotated"] = typeof(NativeSessionRefreshResponse);
     registry["native.bot-challenge.required"] = typeof(BotChallengeRequiredResponse);
+    registry["native.auth.totp.list"] = typeof(SignInMethodPage);
+    registry["native.auth.passkeys.list"] = typeof(SignInMethodPage);
+    registry["native.auth.totp.setup"] = typeof(AuthenticatorSetup);
+    registry["native.auth.totp.verify"] = typeof(VerifiedAuthenticator);
+    registry["native.auth.totp.remove.staff"] = typeof(JsonElement);
+    registry["native.auth.totp.remove.refused"] = typeof(JsonElement);
     return registry;
   }
 
@@ -55,6 +61,24 @@ internal static partial class ApiFixtureCoverage
         VouchaApiEndpoints.RefreshSession("fixture-previous-device-jwt", "fixture-previous-session-jwt");
     registry["native.bot-challenge.required"] =
         VouchaApiEndpoints.ShareRssFeedItemWithFollowers("00000000-0000-7000-8000-000000000743");
+    return registry.WithSignInMethodEndpoints();
+  }
+
+  private static Dictionary<string, ApiRequest> WithSignInMethodEndpoints(this Dictionary<string, ApiRequest> registry)
+  {
+    const string id = "70000000-0000-7000-8000-000000001045";
+    registry["native.auth.totp.list"] = VouchaApiEndpoints.SignInMethods(false);
+    registry["native.auth.passkeys.list"] = VouchaApiEndpoints.SignInMethods(true);
+    registry["native.auth.totp.setup"] =
+        VouchaApiEndpoints.StartAuthenticatorSetup("Fixture").ConfirmationFactory!("fixture-setup-proof");
+    registry["native.auth.totp.verify"] =
+        VouchaApiEndpoints.VerifyAuthenticatorSetup(id, "123456", new("fixture-verification-proof", () => true));
+    registry["native.auth.passkeys.remove"] = VouchaApiEndpoints.RemoveSignInMethod(
+        true, "70000000-0000-7000-8000-000000001046").ConfirmationFactory!("fixture-removal-proof");
+    var remove = VouchaApiEndpoints.RemoveSignInMethod(false, id).ConfirmationFactory!("fixture-removal-proof");
+    registry["native.auth.totp.remove"] = remove;
+    registry["native.auth.totp.remove.staff"] = remove;
+    registry["native.auth.totp.remove.refused"] = remove;
     return registry;
   }
 
