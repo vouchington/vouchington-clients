@@ -14,6 +14,14 @@ public sealed partial class ListsViewModel
     ErrorMessage = null;
     try
     {
+      if (PublicListId is { } id)
+      {
+        var response = await client.FetchListAsync(id, cancellationToken).ConfigureAwait(true);
+        SelectedList = ListSummaryRow.FromList(response.List, localization);
+        await LoadSelectedItemsAsync(cancellationToken).ConfigureAwait(true);
+        return;
+      }
+
       await LoadListsPageAsync(replace: true, cancellationToken).ConfigureAwait(true);
       var fallbackList = Lists.Count > 0 ? Lists[0] : null;
       SelectedList = SelectedList is { } selected

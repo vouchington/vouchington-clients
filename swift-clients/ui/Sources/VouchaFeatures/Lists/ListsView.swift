@@ -106,7 +106,7 @@ public struct ListsView: View {
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     mutationError
                     listPicker
-                    selectedListItems
+                    SelectedListItems(viewModel: viewModel, isStaffViewer: isStaffViewer)
                 }
             }
         }

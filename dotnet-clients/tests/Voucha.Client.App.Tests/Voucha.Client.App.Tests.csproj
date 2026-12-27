@@ -60,6 +60,10 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityActionPage.InviteCode.cs" Link="Pages/CommunityActionPage.InviteCode.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityActionPage.Loading.cs" Link="Pages/CommunityActionPage.Loading.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityActionPage.Turnstile.cs" Link="Pages/CommunityActionPage.Turnstile.cs" />
+    <MauiXaml Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.xaml" Link="Pages/OmnisearchPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.xaml.cs" Link="Pages/OmnisearchPage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPageBinding.cs" Link="Pages/OmnisearchPageBinding.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NativeReportPrompt.cs" Link="Pages/NativeReportPrompt.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml.cs" Link="Pages/ListsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPageBinding.cs" Link="Pages/ListsPageBinding.cs" />

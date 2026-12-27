@@ -1,6 +1,7 @@
 import SwiftUI
 import VouchaDesignSystem
 import VouchaLocalization
+import VouchaModels
 
 struct NativeSearchSurface: View {
     @Environment(\.locale) var nativeUiLocale
@@ -25,6 +26,8 @@ struct NativeSearchSurface: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             if viewModel.destination == .fediverseSearch {
                 providerFilters
+            } else {
+                groupFilters
             }
             HStack(spacing: Spacing.sm) {
                 TextField(UiMessages.string(.nativeSwiftCommonSearch, locale: nativeUiLocale), text: $query)
@@ -42,6 +45,33 @@ struct NativeSearchSurface: View {
             await viewModel.search(query: initialQuery)
         }
         .onDisappear { searchTask?.cancel() }
+        .sheet(item: $viewModel.openedSearchList) { list in
+            if let client = viewModel.client {
+                PublicSearchListView(client: client, list: list)
+            }
+        }
+    }
+
+    private var groupFilters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.sm) {
+                groupButton(nil)
+                ForEach(viewModel.searchGroups, id: \.self) { group in
+                    groupButton(group)
+                }
+            }
+        }
+    }
+
+    private func groupButton(_ group: OmnisearchGroup?) -> some View {
+        Button(UiMessages.string(group?.title ?? .nativeSwiftCommonAll, locale: nativeUiLocale)) {
+            guard group != viewModel.searchGroup else { return }
+            viewModel.searchGroup = group
+            performSearch()
+        }
+        .buttonStyle(.bordered)
+        .tint(group == viewModel.searchGroup ? Color.accentColor : Color.secondary)
+        .accessibilityAddTraits(group == viewModel.searchGroup ? .isSelected : [])
     }
 
     private var providerFilters: some View {
@@ -79,8 +109,26 @@ struct NativeSearchSurface: View {
                 ForEach(viewModel.searchSections) { section in
                     VStack(alignment: .leading, spacing: Spacing.sm) {
                         Text(UiMessages.string(section.title, locale: nativeUiLocale)).font(Typography.headline)
-                        LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                            ForEach(section.rows) { NativeSurfaceRow(row: $0) }
+                        if section.opensPublicList {
+                            ForEach(section.rows) { row in
+                                Button { viewModel.openedSearchList = row } label: {
+                                    NativeSurfaceRow(row: row)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        } else if section.detailDestination != nil {
+                            ForEach(section.rows) { row in
+                                if let match = section.detailMatch(for: row) {
+                                    NavigationLink(value: match) { NativeSurfaceRow(row: row) }
+                                        .buttonStyle(.plain)
+                                } else {
+                                    NativeSurfaceRow(row: row)
+                                }
+                            }
+                        } else {
+                            NativeRowsSurface(
+                                rows: section.rows, state: .loaded, retry: nil, onNavigate: onNavigateToTargetPath
+                            )
                         }
                     }
                 }

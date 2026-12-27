@@ -2,6 +2,9 @@ import VouchaAPI
 import VouchaModels
 
 let contractDriftFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.search.combined") {
+        try assertFixtureCoversDTO($0, as: OmnisearchResponse.self)
+    },
     RegisteredFixture(id: "native.moderation.report-integrity.flag") {
         try assertFixtureCoversDTO($0, as: ReportIntegrityFlagEnvelope.self)
     },

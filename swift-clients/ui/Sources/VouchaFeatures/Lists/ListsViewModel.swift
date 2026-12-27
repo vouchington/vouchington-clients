@@ -25,8 +25,14 @@ public final class ListsViewModel {
     public var selectedFilter: ListsItemFilter = .all
 
     let client: APIClient
+    let publicListId: String?
 
-    public init(client: APIClient) {
+    public convenience init(client: APIClient) {
+        self.init(client: client, publicListId: nil)
+    }
+
+    init(client: APIClient, publicListId: String?) {
+        self.publicListId = publicListId
         self.client = client
     }
 

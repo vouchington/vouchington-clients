@@ -4,8 +4,15 @@ namespace Voucha.Client.Core.Api;
 
 public static partial class VouchaApiEndpoints
 {
-  public static ApiRequest CombinedSearch(string query, int limit = 3) =>
-      Get("/api/v1/search", Query(("q", query), ("limit", limit)));
+  public static ApiRequest CombinedSearch(string query, int? limit = 3, CombinedSearchGroup? group = null) =>
+      Get("/api/v1/search", Query(("q", query), ("limit", limit), ("group", group switch
+      {
+        CombinedSearchGroup.People => "people",
+        CombinedSearchGroup.Sources => "sources",
+        CombinedSearchGroup.Lists => "lists",
+        null => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(group)),
+      })));
 
   public static ApiRequest SearchCommunities(string query, int? limit = null, string? memberId = null) =>
       Get("/api/v1/communities", Query(("q", query), ("limit", limit), ("member_id", memberId)));

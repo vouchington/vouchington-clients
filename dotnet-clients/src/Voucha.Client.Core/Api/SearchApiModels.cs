@@ -7,7 +7,29 @@ public sealed record CombinedSearchResponse(
     [property: JsonPropertyName("posts")] IReadOnlyList<CombinedSearchPost>? Posts,
     [property: JsonPropertyName("news")] IReadOnlyList<CombinedSearchNewsItem>? News,
     [property: JsonPropertyName("domains")] IReadOnlyList<CombinedSearchDomain>? Domains,
-    [property: JsonPropertyName("communities")] IReadOnlyList<CombinedSearchCommunity>? Communities);
+    [property: JsonPropertyName("communities")] IReadOnlyList<CombinedSearchCommunity>? Communities,
+    [property: JsonPropertyName("people")] IReadOnlyList<CombinedSearchPerson>? People = null,
+    [property: JsonPropertyName("sources")] IReadOnlyList<CombinedSearchSource>? Sources = null,
+    [property: JsonPropertyName("lists")] IReadOnlyList<CombinedSearchList>? Lists = null,
+    [property: JsonPropertyName("posts_page_info")] PageInfo? PostsPageInfo = null);
+
+public enum CombinedSearchGroup { People, Sources, Lists }
+
+public sealed record CombinedSearchPerson(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("username")] string Username);
+
+public sealed record CombinedSearchSource(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("title")] string? Title,
+    [property: JsonPropertyName("feed_type")] string FeedType,
+    [property: JsonPropertyName("home_page_url")] RssFeedUrl? HomePageUrl,
+    [property: JsonPropertyName("rss_feed_url")] RssFeedUrl RssFeedUrl,
+    [property: JsonPropertyName("topic")] CombinedSearchTopic Topic);
+
+public sealed record CombinedSearchList(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name);
 
 public sealed record CombinedSearchTopic(
     [property: JsonPropertyName("id")] string Id,

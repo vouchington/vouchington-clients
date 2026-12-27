@@ -18,6 +18,9 @@ public sealed class OmnisearchPageBinding : BindableObject
         .Any(item => item.Href == "/urls");
     viewModel.PropertyChanged += (_, e) =>
     {
+      if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OmnisearchViewModel.CanSearchPeople))
+        OnPropertyChanged(nameof(CanSearchPeople));
+
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OmnisearchViewModel.Query))
       {
         OnPropertyChanged(nameof(Query));
@@ -123,6 +126,8 @@ public sealed class OmnisearchPageBinding : BindableObject
   public bool CanClearSelectedHostnameVote => viewModel.CanClearSelectedHostnameVote;
 
   public bool CanTriggerSelectedUrlCrawl => viewModel.CanTriggerSelectedUrlCrawl;
+
+  public bool CanSearchPeople => viewModel.CanSearchPeople;
 
   public bool SupportsWebSearchNavigation => viewModel.SupportsWebSearchNavigation;
 

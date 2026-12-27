@@ -3,16 +3,19 @@ import VouchaCore
 import VouchaModels
 
 extension ListsViewModel {
+    private var itemListId: String? {
+        publicListId ?? selectedList?.id
+    }
+
     func loadItems(preserveItemsOnFailure: Bool = false) async {
         await loadItemsPage(reset: true, preserveItemsOnFailure: preserveItemsOnFailure)
     }
 
     func loadItemsPage(reset: Bool, preserveItemsOnFailure: Bool = true) async {
-        guard let selectedList else {
+        guard let requestListId = itemListId else {
             itemPagination.reset()
             return
         }
-        let requestListId = selectedList.id
         let requestFilter = selectedFilter
         let previousItems = items
         if reset {
@@ -54,6 +57,6 @@ extension ListsViewModel {
     }
 
     private func isCurrentItemRequest(listId: String, filter: ListsItemFilter) -> Bool {
-        selectedList?.id == listId && selectedFilter == filter
+        itemListId == listId && selectedFilter == filter
     }
 }

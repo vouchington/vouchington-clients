@@ -475,6 +475,7 @@ internal static partial class ApiFixtureCoverage
             "00000000-0000-7000-8000-000000000101",
             new UpdateDirectConversationParticipantPolicyBody("owner_only")),
         ["native.messages.user-search.default"] = VouchaApiEndpoints.SearchUsers("bo", limit: 10),
+        ["native.search.combined"] = VouchaApiEndpoints.CombinedSearch("typed", limit: null),
         ["native.hostname.default"] = VouchaApiEndpoints.Hostname("hostname-1"),
         ["native.hostnames.default"] = VouchaApiEndpoints.Hostnames("example"),
         ["native.url.default"] = VouchaApiEndpoints.Url("url-1"),

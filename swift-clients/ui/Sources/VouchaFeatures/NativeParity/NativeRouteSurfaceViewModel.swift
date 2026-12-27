@@ -101,6 +101,8 @@ public final class NativeRouteSurfaceViewModel {
     var moderationTransparencyContinuationToken = 0
     var fediverseInstanceItems: [FediverseInstanceListItem] = []
     var searchGeneration = 0
+    var searchGroup: OmnisearchGroup?
+    var openedSearchList: NativeRouteDestinationRow?
     var forwardPagination = CursorPaginationState<NativeForwardRow>()
     var crawlHistoryPagination = CursorPaginationState<NativeForwardRow>()
     var crawlHistoryPrefix: [NativeRouteDestinationRow] = []

@@ -12,6 +12,7 @@ namespace Voucha.Client.App.Pages;
 public partial class OmnisearchPage : ContentPage
 {
   private readonly OmnisearchViewModel viewModel;
+  private readonly Func<NativeRoutePath, Task>? openNativePath;
   private readonly ITurnstileTokenProvider turnstileTokenProvider;
   private readonly EmailVerificationRecoveryCoordinator emailRecovery;
   private readonly Func<FediverseProvider, string?, Task>? replaceFediverseRoute;
@@ -21,20 +22,22 @@ public partial class OmnisearchPage : ContentPage
       ITurnstileTokenProvider turnstileTokenProvider,
       EmailVerificationRecoveryCoordinator emailRecovery,
       NavigationIntentViewModel? navigationIntent,
-      Func<FediverseProvider, string?, Task>? replaceFediverseRoute = null)
+      Func<FediverseProvider, string?, Task>? replaceFediverseRoute = null,
+      Func<NativeRoutePath, Task>? openNativePath = null)
   {
     InitializeComponent();
+    SearchPeople.CommandParameter = CombinedSearchGroup.People;
+    SearchSources.CommandParameter = CombinedSearchGroup.Sources;
+    SearchLists.CommandParameter = CombinedSearchGroup.Lists;
     this.viewModel = viewModel;
+    this.openNativePath = openNativePath;
     this.turnstileTokenProvider = turnstileTokenProvider;
     this.emailRecovery = emailRecovery;
     this.replaceFediverseRoute = replaceFediverseRoute;
     BindingContext = new OmnisearchPageBinding(viewModel, navigationIntent?.Groups ?? []);
   }
 
-  private async void OnSearchButtonPressed(object? sender, EventArgs e)
-  {
-    await viewModel.SearchAsync();
-  }
+  private async void OnSearchButtonPressed(object? sender, EventArgs e) => await viewModel.SearchAsync();
 
   protected override async void OnAppearing()
   {
@@ -86,9 +89,10 @@ public partial class OmnisearchPage : ContentPage
     await SelectCheckedProviderAsync(FediverseProvider.Bluesky, e);
   }
 
-  private async void OnSearchSectionClicked(object? sender, EventArgs e)
+  private async void OnSearchGroupClicked(object? sender, EventArgs e)
   {
-    await viewModel.SearchAsync();
+    if (sender is Button { CommandParameter: CombinedSearchGroup group })
+      await viewModel.SearchGroupAsync(group);
   }
 
   private async void OnDomainsSectionClicked(object? sender, EventArgs e)
@@ -117,7 +121,10 @@ public partial class OmnisearchPage : ContentPage
           return;
         }
 
-        await viewModel.OpenRowAsync(row);
+        if (row.NativePath is { } path && openNativePath is not null)
+          await openNativePath(path);
+        else
+          await viewModel.OpenRowAsync(row);
       });
       return;
     }

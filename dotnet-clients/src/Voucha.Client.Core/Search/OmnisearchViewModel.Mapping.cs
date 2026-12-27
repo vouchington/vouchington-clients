@@ -1,6 +1,7 @@
 using System.Globalization;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Content;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
@@ -21,6 +22,7 @@ public sealed partial class OmnisearchViewModel
     return new[]
       {
         TopicsGroup(response, localization), PostsGroup(response, localization), NewsGroup(response, localization), DomainsGroup(response, localization), CommunitiesGroup(response, localization),
+        PeopleGroup(response, localization), SourcesGroup(response, localization), ListsGroup(response, localization),
       }
       .Where(group => group is not null)
       .Cast<OmnisearchResultGroup>()
@@ -186,9 +188,10 @@ public sealed record OmnisearchResultRow(
     Uri? ExternalUrl = null,
     bool HasAuthoredTitle = false,
     string? DeclaredLanguage = null,
-    string? DetectedLanguage = null)
+    string? DetectedLanguage = null,
+    NativeRoutePath? NativePath = null)
 {
-  public bool CanOpen => Route is not null || PrimaryAction is not null || ExternalUrl is not null;
+  public bool CanOpen => NativePath is not null || Route is not null || PrimaryAction is not null || ExternalUrl is not null;
   public string? TitleFlowDirection => HasAuthoredTitle
       ? AuthoredContentLanguage.Resolve(DeclaredLanguage, DetectedLanguage).Direction?.ToString()
       : null;

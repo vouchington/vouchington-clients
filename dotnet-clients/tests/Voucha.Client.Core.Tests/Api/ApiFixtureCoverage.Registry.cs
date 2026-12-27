@@ -268,6 +268,7 @@ internal static partial class ApiFixtureCoverage
     ["native.messages.participant-add.default"] = typeof(DirectMessageParticipantResponse),
     ["native.messages.policy.default"] = typeof(DirectConversationPolicyResponse),
     ["native.messages.user-search.default"] = typeof(UsersSearchResponse),
+    ["native.search.combined"] = typeof(CombinedSearchResponse),
     ["native.memberships.plans.default"] = typeof(MembershipPlansResponse),
     ["native.memberships.me.default"] = typeof(NativeMembershipOverview),
     ["native.memberships.grant.default"] = typeof(GrantMembershipResponse),

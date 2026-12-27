@@ -30,6 +30,24 @@ public sealed partial class ListsViewModelTests
   }
 
   [Fact]
+  public async Task PublicListOpensTheRequestedListAndItemsWithoutLoadingMyLists()
+  {
+    var handler = new RecordingHandler([
+        new RecordedResponse(UpdatedListJson),
+        new RecordedResponse(ApiFixtureLoader.LoadResponse("native.list-items.default")),
+    ]);
+    var client = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
+    using var model = new ListsViewModel(client, publicListId: "list-1");
+
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal("Renamed Queue", model.SelectedList?.Name);
+    Assert.Equal("list-item-1", model.Items[0].Id);
+    Assert.Equal(["/api/v1/lists/list-1", "/api/v1/lists/list-1/items?limit=25"],
+        handler.Requests.Select(request => request.PathAndQuery));
+  }
+
+  [Fact]
   public async Task LoadAsyncReconcilesSelectedListWithRefreshedRows()
   {
     var (viewModel, _) = CreateViewModel(

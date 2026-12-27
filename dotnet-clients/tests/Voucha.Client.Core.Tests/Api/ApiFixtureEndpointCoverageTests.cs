@@ -425,6 +425,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             "00000000-0000-7000-8000-000000000101",
             new UpdateDirectConversationParticipantPolicyBody("owner_only")),
         ["native.messages.user-search.default"] = VouchaApiEndpoints.SearchUsers("bo", limit: 10),
+        ["native.search.combined"] = VouchaApiEndpoints.CombinedSearch("typed", limit: null),
       };
 
   private static UpdateCommunityRequest ArchiveCommunityBody() => new(Archive: true);

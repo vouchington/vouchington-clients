@@ -25,8 +25,15 @@ extension ListsView {
             }
         }
     }
+}
 
-    var selectedListItems: some View {
+struct SelectedListItems: View {
+    @Environment(\.locale)
+    private var nativeUiLocale
+    let viewModel: ListsViewModel
+    let isStaffViewer: Bool
+
+    var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             if let selectedList = viewModel.selectedList,
                selectedList.provenance != nil || (isStaffViewer && selectedList.staffProvenance != nil) {
@@ -42,9 +49,7 @@ extension ListsView {
                 LoadingView(label: UiMessages.string(.nativeSwiftListsLoadingItems, locale: nativeUiLocale))
             case let .error(error):
                 ErrorStateView(error: error) {
-                    if let selected = viewModel.selectedList {
-                        await viewModel.selectList(selected)
-                    }
+                    await viewModel.loadItems()
                 }
             default:
                 if viewModel.items.isEmpty {

@@ -9,7 +9,7 @@
     x:DataType="pages:ListsPageBinding"
     Title="{DynamicResource native.swift.lists.lists}">
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="20" RowSpacing="14">
-        <HorizontalStackLayout Spacing="8">
+        <HorizontalStackLayout Spacing="8" IsVisible="{Binding ShowsLibrary}">
             <Entry
                 x:Name="ListNameEntry"
                 Placeholder="{DynamicResource native.dotnet.lists.name}"
@@ -35,18 +35,25 @@
                 <RoundRectangle CornerRadius="8" />
             </Border.StrokeShape>
             <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="10" ColumnSpacing="12">
+                <VerticalStackLayout IsVisible="{Binding IsPublicList}">
+                    <Label Text="{Binding SelectedList.Name}" Style="{StaticResource Headline}" />
+                    <Label Text="{Binding SelectedList.Description}" Style="{StaticResource Body}" />
+                </VerticalStackLayout>
                 <Entry
+                    IsVisible="{Binding ShowsLibrary}"
                     Grid.Row="0"
                     Grid.Column="0"
                     Text="{Binding SelectedListName, Mode=TwoWay}"
                     Placeholder="{DynamicResource native.dotnet.lists.selectedName}" />
                 <Button
+                    IsVisible="{Binding ShowsLibrary}"
                     Grid.RowSpan="2"
                     Grid.Column="1"
                     Text="{DynamicResource common.save}"
                     Clicked="OnSaveClicked"
                     IsEnabled="{Binding CanSaveSelectedList}" />
                 <Editor
+                    IsVisible="{Binding ShowsLibrary}"
                     Grid.Row="1"
                     Grid.Column="0"
                     Text="{Binding SelectedListDescription, Mode=TwoWay}"
@@ -81,8 +88,10 @@
             <Button Text="{DynamicResource native.dotnet.mediaPlayback.listen}" Clicked="OnListenClicked" />
         </HorizontalStackLayout>
 
-        <Grid Grid.Row="4" ColumnDefinitions="260,*" ColumnSpacing="16">
+        <Grid Grid.Row="4" ColumnDefinitions="Auto,*" ColumnSpacing="16">
             <CollectionView
+                WidthRequest="260"
+                IsVisible="{Binding ShowsLibrary}"
                 ItemsSource="{Binding Lists}"
                 SelectedItem="{Binding SelectedList, Mode=OneWay}"
                 SelectionMode="Single"
