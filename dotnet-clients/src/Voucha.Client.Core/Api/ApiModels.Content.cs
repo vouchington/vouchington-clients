@@ -65,7 +65,7 @@ public sealed record Post(
   public IReadOnlyList<ExperienceReferralTopic>? ExperienceReferralTopics { get; init; }
 
   [JsonIgnore]
-  public string? ExperienceReferralProgramId => PostType == "experience"
+  public string? ExperienceReferralProgramId => PostType == "experience" && DeletedAt is null && PlaceholderState is null
       ? ExperienceReferralTopics?.Select(topic =>
           topic.TopicType == "referral_program" ? topic.Id : topic.ReferralProgramId)
           .FirstOrDefault(id => !string.IsNullOrWhiteSpace(id))

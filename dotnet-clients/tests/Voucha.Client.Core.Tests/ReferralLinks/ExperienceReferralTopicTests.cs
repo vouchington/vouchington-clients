@@ -21,6 +21,8 @@ public sealed class ExperienceReferralTopicTests
     Assert.Equal("referral-program-1", (post with { ExperienceReferralTopics = [direct, linked] }).ExperienceReferralProgramId);
     Assert.Null((post with { ExperienceReferralTopics = [unrelated] }).ExperienceReferralProgramId);
     Assert.Null((post with { ExperienceReferralTopics = null }).ExperienceReferralProgramId);
+    Assert.Null((post with { DeletedAt = DateTimeOffset.UnixEpoch }).ExperienceReferralProgramId);
+    Assert.Null((post with { PlaceholderState = "deleted" }).ExperienceReferralProgramId);
     Assert.Null((post with { PostType = "discussion" }).ExperienceReferralProgramId);
   }
 }
