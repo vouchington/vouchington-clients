@@ -26,6 +26,38 @@ public sealed class CommunityAdministrationApiModelCoverageTests
   }
 
   [Fact]
+  public void RedemptionDecodesWithoutInvitedEmail()
+  {
+    var response = JsonSerializer.Deserialize<CommunityInviteRedemptionResponse>("""
+        {
+          "community_invite": {
+            "id": "invite-1",
+            "community_id": "community-1",
+            "invited_user_id": null,
+            "invited_by_id": "moderator-1",
+            "accepted_at": "2026-07-02T00:00:00Z",
+            "accepted_by_id": "user-2",
+            "declined_at": null,
+            "revoked_at": null,
+            "created_at": "2026-07-01T00:00:00Z",
+            "__entity_type": "community_invite"
+          }
+        }
+        """, VouchaApiJson.Options)!;
+    var invite = response.CommunityInvite;
+    Assert.Equal("community_invite", invite.EntityType);
+    Assert.Equal("invite-1", invite.Id);
+    Assert.Equal("community-1", invite.CommunityId);
+    Assert.Null(invite.InvitedUserId);
+    Assert.Equal("moderator-1", invite.InvitedById);
+    Assert.Equal("user-2", invite.AcceptedById);
+    Assert.Equal(DateTimeOffset.Parse("2026-07-02T00:00:00Z"), invite.AcceptedAt);
+    Assert.Null(invite.DeclinedAt);
+    Assert.Null(invite.RevokedAt);
+    Assert.Equal(DateTimeOffset.Parse("2026-07-01T00:00:00Z"), invite.CreatedAt);
+  }
+
+  [Fact]
   public void VacationDigestPreferenceEndpointAndResponseUseIndependentBoolean()
   {
     var request = VouchaApiEndpoints.SetSuppressCommunityDigestsWhileOnVacation("test community", true);

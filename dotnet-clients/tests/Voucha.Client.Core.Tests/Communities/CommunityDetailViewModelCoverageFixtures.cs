@@ -433,8 +433,8 @@ internal sealed partial class ScriptedCommunitiesService : ICommunitiesService
     MutationCalls.Add(("redeem", request.Code));
     return RedeemInviteFailure is not null
         ? Task.FromException<CommunityInviteRedemptionResponse>(RedeemInviteFailure)
-        : Task.FromResult(new CommunityInviteRedemptionResponse(new CommunityInvite(
-            "invite-1", "community-1", "user-1", null, "moderator-1",
+        : Task.FromResult(new CommunityInviteRedemptionResponse(new RedeemedCommunityInvite(
+            "invite-1", "community-1", "user-1", "moderator-1",
             DateTimeOffset.UnixEpoch, "user-1", null, null, DateTimeOffset.UnixEpoch)));
   }
 }
