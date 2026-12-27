@@ -1,4 +1,5 @@
 import SwiftUI
+import VouchaCore
 import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
@@ -13,7 +14,7 @@ extension RSSFeedListView {
            }) {
             let visiblePeers = related.pagination.items.filter { !viewModel.hiddenItemIds.contains($0.id) }
             Button {
-                related.isExpanded.toggle()
+                toggleRelatedArticles(related)
             } label: {
                 Label(
                     UiMessages.string(UiMessage(
@@ -29,6 +30,9 @@ extension RSSFeedListView {
             if related.isExpanded {
                 ForEach(visiblePeers) { peer in
                     rssFeedArticleCard(peer)
+                    #if DEBUG && os(iOS)
+                        .onAppear { VouchaLogger(category: "RSSFeedListView").info("Related article appeared") }
+                    #endif
                     if let embed = viewModel.embedsByItemId[peer.id] {
                         ProviderEmbedPreview(embed: embed)
                     }
@@ -52,6 +56,20 @@ extension RSSFeedListView {
                 }
             }
         }
+    }
+
+    private func toggleRelatedArticles(_ related: StoryRelatedArticles) {
+        related.isExpanded.toggle()
+        #if DEBUG && os(iOS)
+            let logger = VouchaLogger(category: "RSSFeedListView")
+            if viewModel.relatedArticles(rssFeedItemId: related.primaryItemId) !== related {
+                logger.info("Related articles button toggled a replaced story")
+            } else if related.isExpanded {
+                logger.info("Related articles button requested expansion")
+            } else {
+                logger.info("Related articles button requested collapse")
+            }
+        #endif
     }
 
     func rssFeedArticleCard(_ item: RssFeedItem) -> some View {
