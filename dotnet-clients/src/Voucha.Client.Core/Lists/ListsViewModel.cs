@@ -21,12 +21,16 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable, IUiL
   public ListsViewModel(
       VouchaApiClient client,
       IUiLocalization? localization = null,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      string? publicListId = null)
   {
+    PublicListId = publicListId;
     this.client = client ?? throw new ArgumentNullException(nameof(client));
     this.localization = localization ?? UiLocalization.English;
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
   }
+
+  public string? PublicListId { get; }
 
   public IReadOnlyList<ListSummaryRow> Lists
   {

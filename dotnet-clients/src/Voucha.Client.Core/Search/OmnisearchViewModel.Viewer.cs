@@ -11,7 +11,7 @@ public sealed partial class OmnisearchViewModel
 
   private void DispatchViewerStateChanged()
   {
-    if (syncContext is not null)
+    if (syncContext is not null && syncContext != SynchronizationContext.Current)
     {
       syncContext.Post(_ => NotifyViewerStateChanged(), null);
     }
@@ -23,6 +23,16 @@ public sealed partial class OmnisearchViewModel
 
   private void NotifyViewerStateChanged()
   {
+    OnPropertyChanged(nameof(CanSearchPeople));
+    if (SupportsWebSearchNavigation && ActiveSurface == OmnisearchWebSearchSurface.Search)
+    {
+      ++searchRequestId;
+      activeSearchCancellation?.Cancel();
+      remapGroups = null;
+      Groups = [];
+      IsLoading = false;
+      ErrorMessage = null;
+    }
     OnPropertyChanged(nameof(CanVoteSelectedHostname));
     OnPropertyChanged(nameof(CanClearSelectedHostnameVote));
     OnPropertyChanged(nameof(CanUseSelectedHostnameActions));

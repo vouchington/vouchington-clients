@@ -88,7 +88,8 @@ public static partial class NativeDeepLinkResolver
         NativeUserProfileRoutePaths.IsSupportedMatch(match);
     var isPublicLanding = destinationId == NativeRouteDestinationId.LandingPages &&
         LandingPagesDeepLinkPolicy.TryGetPublicTarget(match, out _, out _);
-    var visible = (isPublicProfile || isPublicLanding || IsVisible(intentId, requiresAuthentication, viewer)) &&
+    var isPublicList = destinationId == NativeRouteDestinationId.Lists && match.Template == "/list/:id";
+    var visible = (isPublicProfile || isPublicLanding || isPublicList || IsVisible(intentId, requiresAuthentication, viewer)) &&
         IsRouteVisible(destinationId, match, viewer);
     return new(NativeDeepLinkStatus.Included, pathAndQuery, entry, match, destinationId, intentId, requiresAuthentication, visible, null, viewer.IsAuthenticated);
   }

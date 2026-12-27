@@ -53,9 +53,10 @@ public sealed partial class VouchaApiClient
   public Task<CombinedSearchResponse> CombinedSearchAsync(
       string query,
       int limit = 10,
+      CombinedSearchGroup? group = null,
       CancellationToken cancellationToken = default) =>
       SendAsync<CombinedSearchResponse>(
-          VouchaApiEndpoints.CombinedSearch(query, limit),
+          VouchaApiEndpoints.CombinedSearch(query, limit, group),
           cancellationToken);
 
   public Task<FeatureFlagsResponse> FetchFeatureFlagsAsync(CancellationToken cancellationToken = default) =>

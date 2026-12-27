@@ -131,9 +131,12 @@ public sealed class ListsPageBinding : BindableObject
 
   public IReadOnlyList<ListItemRow> Items => viewModel.Items;
 
+  public bool IsPublicList => viewModel.PublicListId is not null;
+  public bool ShowsLibrary => !IsPublicList;
+
   public bool HasSelectedList => viewModel.HasSelectedList;
 
-  public bool CanSaveSelectedList => HasSelectedList && !string.IsNullOrWhiteSpace(SelectedListName);
+  public bool CanSaveSelectedList => ShowsLibrary && HasSelectedList && !string.IsNullOrWhiteSpace(SelectedListName);
 
   public string SelectedListName
   {

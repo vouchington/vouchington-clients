@@ -117,8 +117,9 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
       "Design",
       "CA1031:Do not catch general exception types",
       Justification = "Native search surfaces API failures in view state before MAUI async handlers observe them.")]
-  public async Task SearchAsync(CancellationToken cancellationToken = default)
+  private async Task RunSearchAsync(CombinedSearchGroup? group, CancellationToken cancellationToken)
   {
+    var requestId = ++searchRequestId;
     var trimmed = (Query ?? string.Empty).Trim();
     var previousCancellation = Interlocked.Exchange(ref activeSearchCancellation, null);
     if (previousCancellation is not null)
@@ -127,7 +128,8 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
       previousCancellation.Dispose();
     }
 
-    var requestId = ++searchRequestId;
+    if (requestId != searchRequestId) return;
+    remapGroups = null;
     if (trimmed.Length == 0)
     {
       Groups = [];
@@ -145,11 +147,12 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
 
     try
     {
-      var groups = mode == OmnisearchMode.Fediverse
+      var remap = mode == OmnisearchMode.Fediverse
           ? await SearchFediverseAsync(trimmed, requestCancellation.Token).ConfigureAwait(true)
-          : await SearchCombinedAsync(trimmed, requestCancellation.Token).ConfigureAwait(true);
+          : await SearchCombinedAsync(trimmed, group, requestCancellation.Token).ConfigureAwait(true);
       if (requestId != searchRequestId) return;
-      Groups = groups;
+      Groups = remap();
+      remapGroups = remap;
       ClearSelectedWebSearchState();
     }
     catch (OperationCanceledException)

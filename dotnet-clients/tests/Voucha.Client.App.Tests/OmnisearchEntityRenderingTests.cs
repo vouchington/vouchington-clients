@@ -1,0 +1,76 @@
+using System.Reflection;
+using System.Text.Json.Nodes;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Lists;
+using Voucha.Client.Core.Navigation;
+using Voucha.Client.Core.Search;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+public sealed partial class PublicEntityProvenanceRenderingTests
+{
+  [Fact]
+  public async Task OmnisearchRendersOnlyAvailableGroupsAndOpensTheirNativePaths()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var viewer = new MutableNavigationViewerProvider();
+    using var model = new OmnisearchViewModel(Client(Fixture("native.search.combined")), viewerProvider: viewer)
+    {
+      Query = "typed",
+    };
+    var paths = new List<string>();
+    var page = new OmnisearchPage(model, DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(),
+        Recovery(locale), null, openNativePath: path =>
+        {
+          paths.Add(path.Value);
+          return Task.CompletedTask;
+        });
+    var buttons = VisualTreeElements.Descendants<Button>(page)
+        .Where(button => button.CommandParameter is CombinedSearchGroup)
+        .ToDictionary(button => (CombinedSearchGroup)button.CommandParameter);
+    Assert.False(buttons[CombinedSearchGroup.People].IsVisible);
+    Assert.True(buttons[CombinedSearchGroup.Sources].IsVisible);
+    Assert.True(buttons[CombinedSearchGroup.Lists].IsVisible);
+
+    viewer.SetViewer(new NavigationViewer(true, []));
+    Assert.True(buttons[CombinedSearchGroup.People].IsVisible);
+    await model.SearchAsync(TestContext.Current.CancellationToken);
+    var collection = Assert.Single(VisualTreeElements.Descendants<CollectionView>(page),
+        view => ReferenceEquals(view.ItemsSource, model.Groups));
+    foreach (var group in model.Groups)
+    {
+      var content = Assert.IsType<VerticalStackLayout>(collection.ItemTemplate.CreateContent());
+      content.BindingContext = group;
+      Assert.Single(VisualTreeElements.Descendants<Button>(content)).SendClicked();
+    }
+    Assert.Equal(["/user/typed_ada", "/source/typed-news", "/list/70000000-0000-7000-8000-000000001102"], paths);
+  }
+
+  [Fact]
+  public async Task PublicListSearchDetailShowsItemsWithoutOwnerControls()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    var list = JsonNode.Parse(Fixture("native.lists.default"))!["lists"]!["list-1"]!.DeepClone();
+    list["visibility"] = "public";
+    var client = Client(new JsonObject { ["list"] = list }.ToJsonString(), Fixture("native.list-items.default"));
+    using var model = new ListsViewModel(client, publicListId: "list-1");
+    var page = new ListsPage(model, new AnonymousSessionStore());
+
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Reading Queue");
+    var binding = Assert.IsType<ListsPageBinding>(page.BindingContext);
+    Assert.False(binding.CanSaveSelectedList);
+    Assert.False(binding.ShowsLibrary);
+    Assert.Contains(VisualTreeElements.Descendants<CollectionView>(page),
+        collection => collection.IsVisible && ReferenceEquals(collection.ItemsSource, model.Items));
+  }
+}

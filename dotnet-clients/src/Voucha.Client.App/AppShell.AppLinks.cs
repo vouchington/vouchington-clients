@@ -155,7 +155,8 @@ public sealed partial class AppShell
       return postRoute;
     }
 
-    var directRoute = TryOpenTopicRouteAsync(resolution)
+    var directRoute = TryOpenListRouteAsync(resolution)
+        ?? TryOpenTopicRouteAsync(resolution)
         ?? TryOpenCommunityRouteAsync(resolution)
         ?? TryOpenUserAdminRouteAsync(resolution)
         ?? TryOpenUserProfileRouteAsync(resolution);
