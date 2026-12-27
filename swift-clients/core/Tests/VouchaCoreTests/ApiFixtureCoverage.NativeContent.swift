@@ -60,7 +60,7 @@ private func personalFeed(_ id: String, _ suffixes: [String]) -> RegisteredFixtu
 
 private let threadPrefix = "70000000-0000-7000-8000-0000000054"
 
-let nativeContentFixtureCoverage: [RegisteredFixture] = [
+let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixtureCoverage + [
     threadPage("native.comments.descendants.default", posts: ["01", "02", "03"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.short-continuation", posts: ["31", "34"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.empty-continuation", posts: ["33", "35"].map { threadPrefix + $0 }),

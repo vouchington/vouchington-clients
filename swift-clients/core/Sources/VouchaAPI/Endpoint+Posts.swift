@@ -10,12 +10,6 @@ public enum CreatePostJSONValue: Encodable, Sendable {
     case array([CreatePostJSONValue])
     case object([String: CreatePostJSONValue])
 
-    public static func parse(jsonString: String) throws -> CreatePostJSONValue {
-        let data = Data(jsonString.utf8)
-        let object = try JSONSerialization.jsonObject(with: data)
-        return try jsonValue(from: object)
-    }
-
     public func encode(to encoder: any Encoder) throws {
         switch self {
         case let .string(value):
@@ -63,6 +57,7 @@ extension Endpoint {
         images: [CreatePostImageInput]? = nil,
         experienceTemplateKey: ExperienceTemplateKey? = nil,
         structuredData: CreatePostJSONValue? = nil,
+        subjectIndividualId: String? = nil,
         declaredLanguage: String? = nil,
         turnstileToken: String? = nil,
         recaptchaToken: String? = nil,
@@ -95,7 +90,7 @@ extension Endpoint {
                 cfTurnstileResponse: turnstileToken,
                 recaptchaToken: recaptchaToken,
                 followUpToPostId: followUp?.postId,
-                subjectIndividualId: followUp?.subjectIndividualId
+                subjectIndividualId: followUp?.subjectIndividualId ?? subjectIndividualId
             )
         )
     }
@@ -120,6 +115,7 @@ public extension Endpoint {
         images: [CreatePostImageInput]? = nil,
         experienceTemplateKey: ExperienceTemplateKey? = nil,
         structuredData: CreatePostJSONValue? = nil,
+        subjectIndividualId: String? = nil,
         declaredLanguage: String? = nil,
         turnstileToken: String? = nil,
         recaptchaToken: String? = nil,
@@ -145,6 +141,7 @@ public extension Endpoint {
             images: images,
             experienceTemplateKey: experienceTemplateKey,
             structuredData: structuredData,
+            subjectIndividualId: subjectIndividualId,
             declaredLanguage: declaredLanguage,
             turnstileToken: turnstileToken,
             recaptchaToken: recaptchaToken,

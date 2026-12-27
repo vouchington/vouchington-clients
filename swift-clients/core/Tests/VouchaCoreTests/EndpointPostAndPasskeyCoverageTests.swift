@@ -6,9 +6,9 @@ import XCTest
 
 final class EndpointPostAndPasskeyCoverageTests: XCTestCase {
     func testCreatePostEncodesStructuredDataImagesAndTokens() throws {
-        let structured = try CreatePostJSONValue.parse(
-            jsonString: #"{"flag":true,"count":3,"ratio":1.5,"items":["one",null]}"#
-        )
+        let structured = CreatePostJSONValue.object([
+            "flag": .bool(true), "count": .integer(3), "ratio": .number(1.5), "items": .array([.string("one"), .null])
+        ])
         let endpoint = Endpoint.createPost(
             postType: .experience,
             title: "Native experience",

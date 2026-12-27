@@ -154,6 +154,9 @@ struct NativePostComposeSurface: View {
                 .foregroundStyle(Colors.secondaryLabel)
         }
 
+        ForEach(viewModel.profileFailures, id: \.self) { failure in
+            Text(UiMessages.string(failure, locale: nativeUiLocale)).foregroundStyle(Colors.negativeVote)
+        }
         if let publishedPostId = viewModel.publishedPostId {
             Text(UiMessages.string(
                 .nativeSwiftPostComposePublishedPost,

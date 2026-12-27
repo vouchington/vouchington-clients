@@ -32,10 +32,20 @@ public final class NativePostComposeViewModel {
     public var categoryDrafts: [NativePostComposeCategoryDraft] = []
     /// Nil writes a free-form experience.
     public var experienceTemplateKey: ExperienceTemplateKey? {
-        didSet { discardExperienceFieldError() }
+        didSet {
+            if oldValue != experienceTemplateKey, followUp == nil {
+                experience.switchFormat(to: experienceTemplateKey, profile: profileState.profile)
+            }
+            discardExperienceFieldError()
+        }
     }
 
-    public var experienceStructuredDataJSON = "" {
+    let composeEpoch: UInt64?
+    let hasExperienceAccount: Bool
+    var profileState = ExperienceProfileState()
+    var topicSearch = ExperienceTopicSearch()
+    var profileFailures: [UiMessageKey] = []
+    var experience = ExperienceDraft() {
         didSet { discardExperienceFieldError() }
     }
 
@@ -80,6 +90,8 @@ public final class NativePostComposeViewModel {
         currentUserId: String? = nil
     ) {
         self.client = client
+        composeEpoch = client?.sessionEpoch
+        hasExperienceAccount = currentUserId != nil
         reviewExperiences = ReviewExperiencePickerModel(client: client, userId: currentUserId)
         imageUploadService = client.map {
             ImageUploadService(client: $0, uploadProtocolClasses: imageUploadProtocolClasses)
@@ -92,11 +104,12 @@ public final class NativePostComposeViewModel {
             isAdministrator: isAdministrator
         )
         self.followUp = followUp
+        self.appAttestationService = appAttestationService ?? AppAttestationService.makeDefault(client: client)
         if let followUp {
             postType = .experience
             experienceTemplateKey = followUp.templateKey
+            profileState.selectedId = followUp.subjectIndividualId
         }
-        self.appAttestationService = appAttestationService ?? AppAttestationService.makeDefault(client: client)
     }
 
     public var canSubmit: Bool {
@@ -111,7 +124,7 @@ public final class NativePostComposeViewModel {
         case .review:
             hasCoreText && hasValidReviewRatings
         case .experience:
-            hasCoreText && parseStructuredData() != nil
+            hasCoreText && !profileState.loading && client?.sessionEpoch == composeEpoch && parseStructuredData() != nil
         case .story:
             false
         default:
@@ -160,6 +173,8 @@ public final class NativePostComposeViewModel {
         }
 
         // Freeze both proof variants before key allocation or attestation can suspend.
+        profileFailures = []
+        let profileUpdate = profileWrite
         let request = unkeyedEndpoint(turnstileToken: nil)
         let fallback = turnstileToken.map { unkeyedEndpoint(turnstileToken: $0) }
         let intent = canonicalIntent(for: request)
@@ -170,7 +185,8 @@ public final class NativePostComposeViewModel {
             client: client,
             attested: attested,
             turnstile: fallback?.withHeaders(headers),
-            canonicalIntent: intent
+            canonicalIntent: intent,
+            profileUpdate: profileUpdate
         )
     }
 }
