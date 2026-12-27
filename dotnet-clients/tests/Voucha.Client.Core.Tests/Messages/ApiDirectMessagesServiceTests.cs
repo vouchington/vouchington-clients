@@ -63,17 +63,7 @@ public sealed class ApiDirectMessagesServiceTests
             "page_info": { "end_cursor": null, "has_next_page": false, "start_cursor": null }
           }
           """),
-      new RecordedResponse("""
-          {
-            "participant": {
-              "id": "p2",
-              "conversation_id": "c1",
-              "user_id": "u2",
-              "role": "member",
-              "created_at": "2026-07-01T10:00:00Z"
-            }
-          }
-          """),
+      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.messages.participant-add.default")),
       new RecordedResponse("{}"),
       new RecordedResponse("""{"participant_add_policy":"all_members"}"""),
       new RecordedResponse("""
