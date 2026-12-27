@@ -45,7 +45,8 @@ extension NativeRouteDestinationSurface {
                 NativePostComposeSurface(
                     client: client,
                     turnstileSiteKey: resolvedTurnstileSiteKey,
-                    followUp: followUp
+                    followUp: followUp,
+                    currentUserId: currentUserId
                 )
             }
             .id("\(anchorId)|\(currentUserId ?? "")")

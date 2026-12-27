@@ -104,7 +104,15 @@ final class ExperienceSummaryTests: XCTestCase {
         })
         let templates = ExperienceTemplateText.templates
         let mapped = Array(templates.values.map(\.title)) + Array(ExperienceTemplateText.names.values)
-        XCTAssertEqual(Set(mapped.map(\.rawValue)), published)
+        let financeLabels: [UiMessageKey] = [
+            .sharedExperienceTemplateBonusAmount, .sharedExperienceTemplateBonusRequirements,
+            .sharedExperienceTemplateCardsOpened24m, .sharedExperienceTemplateCreditLimit,
+            .sharedExperienceTemplateDirectDepositSetup, .sharedExperienceTemplateExistingRelationship,
+            .sharedExperienceTemplateHardInquiries12m, .sharedExperienceTemplateIsBusinessApplication,
+            .sharedExperienceTemplateMinimumBalanceRequirement, .sharedExperienceTemplateStatedIncomeRange,
+            .sharedExperienceTemplateTotalCreditLimitAllCards, .sharedExperienceTemplateYearsOfCreditHistory
+        ]
+        XCTAssertEqual(Set((mapped + financeLabels).map(\.rawValue)), published)
 
         let used = templates.values.flatMap { template in
             template.attempts.flatMap { [$0.key] + Array($0.value) }

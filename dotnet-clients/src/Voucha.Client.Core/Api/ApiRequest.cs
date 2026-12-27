@@ -45,7 +45,7 @@ public sealed record ShowCommunityRequest(string Slug);
 
 public sealed record UpsertCommunityAiAgentRequest(string CommunitySlug, string AgentSlug, object? Body = null);
 
-public sealed record SearchTopicsRequest(string Query, string? TopicTypes = null, int? Limit = null);
+public sealed record SearchTopicsRequest(string Query, string? TopicTypes = null, int? Limit = null, string? After = null);
 
 public sealed record CreateTopicRequest(
     [property: JsonPropertyName("name")] string Name,

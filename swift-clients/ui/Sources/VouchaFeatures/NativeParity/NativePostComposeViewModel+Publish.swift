@@ -13,8 +13,14 @@ extension NativePostComposeViewModel {
         return endpoint.withHeaders(headers)
     }
 
-    func submit(client: APIClient, attested: Endpoint?, turnstile: Endpoint?, canonicalIntent: String) async {
-        guard let endpoint = attested ?? turnstile else {
+    func submit(
+        client: APIClient,
+        attested: Endpoint?,
+        turnstile: Endpoint?,
+        canonicalIntent: String,
+        profileUpdate: ExperienceProfileWrite?
+    ) async {
+        guard let composeEpoch, let endpoint = attested ?? turnstile else {
             recordDraft()
             state = .required(.turnstile)
             return
@@ -25,13 +31,13 @@ extension NativePostComposeViewModel {
                 turnstileToken = nil
             }, {
                 do {
-                    return try await client.send(endpoint)
+                    return try await client.send(endpoint, expectedSessionEpoch: composeEpoch)
                 } catch let error as VouchaError
                     where attested != nil && error.isRecoverableByTurnstileFallback {
                     if error.isAttestationKeyRejected {
                         appAttestationService?.forgetCachedKey()
                     }
-                    if let turnstile { return try await client.send(turnstile) }
+                    if let turnstile { return try await client.send(turnstile, expectedSessionEpoch: composeEpoch) }
                     recordDraft()
                     state = .required(.turnstile)
                     return nil
@@ -40,6 +46,8 @@ extension NativePostComposeViewModel {
             guard let response else { return }
             await contributionIdentity.complete(surface: "post", canonicalIntent: canonicalIntent)
             publishedPostId = response.post.id
+            profileFailures = await profileUpdate?
+                .save(client: client, epoch: composeEpoch, postId: response.post.id) ?? []
             if contributionCanonicalIntent == canonicalIntent {
                 resetFormAfterPublish()
             } else {

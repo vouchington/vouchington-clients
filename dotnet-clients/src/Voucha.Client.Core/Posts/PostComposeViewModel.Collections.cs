@@ -1,3 +1,6 @@
+using Voucha.Client.Core.Support;
+using Voucha.Client.Core.Api;
+
 namespace Voucha.Client.Core.Posts;
 
 public sealed partial class PostComposeViewModel
@@ -29,6 +32,17 @@ public sealed partial class PostComposeViewModel
 
   public void ResetDraft()
   {
+    if (IsPublishing) return;
+    if (experiencePublished)
+    {
+      experiencePublished = false;
+      LastResponse = null;
+      OnPropertyChanged(nameof(LastResponse));
+      OnPropertyChanged(nameof(HasPublished));
+      ErrorMessage = null;
+      State = LoadState.Idle;
+    }
+    ResetExperience();
     System.Threading.Interlocked.Increment(ref imageDraftGeneration);
     SetPendingLocalPreview(null, false);
     PostType = PostComposeTypes.Discussion;
@@ -65,4 +79,16 @@ public sealed partial class PostComposeViewModel
   private int ImageDraftGeneration => System.Threading.Volatile.Read(ref imageDraftGeneration);
 
   private bool IsCurrentImageDraftGeneration(int generation) => ImageDraftGeneration == generation;
+
+  private async Task CreateRelationsAsync(string postId, int generation, CancellationToken cancellationToken)
+  {
+    if (relationsService is null) return;
+    foreach (var url in EffectiveRelatedUrls())
+    {
+      if (!AcceptsFollowUpResult(generation)) return;
+      await relationsService.CreateAsync(
+          new CreateEntityRelationRequest("post", postId, "related", "url", url.Identifier),
+          cancellationToken).ConfigureAwait(true);
+    }
+  }
 }

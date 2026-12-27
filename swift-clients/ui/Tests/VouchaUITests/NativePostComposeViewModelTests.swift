@@ -80,13 +80,6 @@ final class NativePostComposeViewModelTests: XCTestCase {
         assertState(viewModel.state, .loaded)
     }
 
-    private static let experienceJSON = """
-    {
-        "topic_ids": ["11111111-1111-4111-8111-111111111111"],
-        "attempt": "apply", "result": "approved", "application_date": "2026-03-01"
-    }
-    """
-
     func testExperiencePublishSendsStructuredDataAndClearsFields() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/posts"] = (makePostEnvelope(id: "post-4"), 201)
         let viewModel = try NativePostComposeViewModel(client: makeClient())
@@ -94,15 +87,14 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.title = "Native experience"
         viewModel.bodyText = "Experience body"
         viewModel.experienceTemplateKey = .creditCard
-        viewModel.experienceStructuredDataJSON =
-            Self.experienceJSON
+        viewModel.experience = .example()
         viewModel.turnstileToken = "turnstile-token"
 
         await viewModel.publish()
 
         XCTAssertEqual(viewModel.publishedPostId, "post-4")
         XCTAssertNil(viewModel.experienceTemplateKey)
-        XCTAssertEqual(viewModel.experienceStructuredDataJSON, "")
+        XCTAssertTrue(viewModel.experience.topics.isEmpty)
         assertState(viewModel.state, .loaded)
     }
 
@@ -132,7 +124,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         experience.title = "Community experience"
         experience.bodyText = "Experience body"
         experience.experienceTemplateKey = .creditCard
-        experience.experienceStructuredDataJSON = Self.experienceJSON
+        experience.experience = .example()
 
         let reviewEndpoint = review.makeCreateEndpoint(turnstileToken: "turnstile", idempotencyKey: "review-key")
         let experienceEndpoint = experience.makeCreateEndpoint(
@@ -236,7 +228,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
 
         viewModel.postType = .experience
         viewModel.experienceTemplateKey = .creditCard
-        viewModel.experienceStructuredDataJSON = Self.experienceJSON
+        viewModel.experience = .example()
         XCTAssertTrue(viewModel.canSubmit)
 
         viewModel.postType = .story
@@ -343,7 +335,7 @@ final class NativePostComposeViewModelTests: XCTestCase {
         viewModel.postType = .experience
         viewModel.title = "Saved data"
         viewModel.experienceTemplateKey = .creditCard
-        viewModel.experienceStructuredDataJSON = Self.experienceJSON
+        viewModel.experience = .example()
         viewModel.saveDraft()
         XCTAssertEqual(
             viewModel.savedDrafts.first?.row,

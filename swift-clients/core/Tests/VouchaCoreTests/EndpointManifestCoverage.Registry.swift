@@ -40,6 +40,7 @@ enum EndpointManifestCoverage {
         topicClaimFixtureEndpoints,
         topicFollowContextFixtureEndpoints,
         topicExperienceFixtureEndpoints,
+        experienceProfileFixtureEndpoints,
         nativeSessionFixtureEndpoints,
         nativeContentFixtureEndpoints,
         topicRecommendationCreateFixtureEndpoints,

@@ -88,7 +88,22 @@ public sealed class ExperienceSummaryTests
         .Where(key => key.StartsWith("shared.experienceTemplate.", StringComparison.Ordinal) && key.Split('.').Length == 3);
     var templates = ExperienceTemplateTexts.Templates.Values;
     var mapped = templates.Select(template => template.Title).Concat(ExperienceTemplateTexts.Names.Values);
-    Assert.Equal(published.Order(), mapped.Select(key => key.Value).Distinct().Order());
+    UiMessageKey[] financeLabels =
+    [
+      UiMessageKey.SharedExperienceTemplateBonusAmount,
+      UiMessageKey.SharedExperienceTemplateBonusRequirements,
+      UiMessageKey.SharedExperienceTemplateCardsOpened24m,
+      UiMessageKey.SharedExperienceTemplateCreditLimit,
+      UiMessageKey.SharedExperienceTemplateDirectDepositSetup,
+      UiMessageKey.SharedExperienceTemplateExistingRelationship,
+      UiMessageKey.SharedExperienceTemplateHardInquiries12m,
+      UiMessageKey.SharedExperienceTemplateIsBusinessApplication,
+      UiMessageKey.SharedExperienceTemplateMinimumBalanceRequirement,
+      UiMessageKey.SharedExperienceTemplateStatedIncomeRange,
+      UiMessageKey.SharedExperienceTemplateTotalCreditLimitAllCards,
+      UiMessageKey.SharedExperienceTemplateYearsOfCreditHistory
+    ];
+    Assert.Equal(published.Order(), mapped.Concat(financeLabels).Select(key => key.Value).Distinct().Order());
 
     var used = templates.SelectMany(template => template.Attempts)
         .SelectMany(attempt => attempt.Value.Append(attempt.Key))

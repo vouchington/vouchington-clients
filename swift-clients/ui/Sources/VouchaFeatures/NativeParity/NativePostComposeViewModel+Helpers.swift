@@ -23,7 +23,7 @@ extension NativePostComposeViewModel {
             reviewTopicRatings.contains(where: \.hasContent) ||
             categoryDrafts.contains(where: { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) ||
             experienceTemplateKey != nil ||
-            !experienceStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            !experience.topics.isEmpty || !experience.outcomeText.isEmpty
     }
 
     var hasCoreText: Bool {
@@ -108,6 +108,7 @@ extension NativePostComposeViewModel {
                 images: imageInputs.isEmpty ? nil : imageInputs,
                 experienceTemplateKey: submittedExperienceTemplateKey,
                 structuredData: parseStructuredData(),
+                subjectIndividualId: profileState.selectedId,
                 turnstileToken: turnstileToken,
                 followUp: followUp,
                 idempotencyKey: idempotencyKey
@@ -136,9 +137,7 @@ extension NativePostComposeViewModel {
     }
 
     func parseStructuredData() -> CreatePostJSONValue? {
-        let trimmed = experienceStructuredDataJSON.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard ExperienceSubmission.accepts(trimmed, template: submittedExperienceTemplateKey) else { return nil }
-        return try? CreatePostJSONValue.parse(jsonString: trimmed)
+        experience.data(template: submittedExperienceTemplateKey)
     }
 
     private func makeReviewEndpoint(turnstileToken: String?, idempotencyKey: String) -> Endpoint {
@@ -169,7 +168,7 @@ extension NativePostComposeViewModel {
         reviewExperiences.reset()
         categoryDrafts = []
         experienceTemplateKey = followUp?.templateKey
-        experienceStructuredDataJSON = ""
+        resetExperience()
         resetImageFields()
     }
 }

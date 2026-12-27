@@ -79,10 +79,7 @@ final class ExperienceSeriesTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.experienceTemplateKey, .creditCard)
         viewModel.title = "Second attempt"
         viewModel.bodyText = "Body"
-        viewModel.experienceStructuredDataJSON = """
-        {"topic_ids":["11111111-1111-4111-8111-111111111111"],"attempt":"apply","result":"approved",
-        "application_date":"2026-03-01"}
-        """
+        viewModel.experience = .example()
         viewModel.turnstileToken = "turnstile-token"
         viewModel.experienceTemplateKey = .bankAccount
 

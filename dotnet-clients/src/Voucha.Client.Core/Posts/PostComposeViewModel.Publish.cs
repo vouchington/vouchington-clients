@@ -13,7 +13,7 @@ public sealed partial class PostComposeViewModel
     RefreshFollowUpAccount();
     var generation = followUpGeneration;
     // A published follow-up is final: another tap or a cleared form must not post it again.
-    if (IsPublishing || followUpPublished) return false;
+    if (IsPublishing || followUpPublished || experiencePublished) return false;
     if (IsFollowUp && !IsFollowUpReady) return false;
 
     var validation = Validation;
@@ -27,14 +27,15 @@ public sealed partial class PostComposeViewModel
     State = LoadState.Loading;
     ErrorMessage = null;
     var destinationIntent = IsCommunityPost ? $"community\u001f{CommunitySlug.Trim()}" : "global";
-    var canonicalIntent = $"{destinationIntent}\u001f{ContributionRequestIdentity.CanonicalIntent(BuildBody())}";
+    var currentBody = BuildBody();
+    var saves = CaptureProfileSaves(currentBody);
+    var canonicalIntent = $"{destinationIntent}\u001f{ContributionRequestIdentity.CanonicalIntent(currentBody)}";
     var idempotencyKey = contributionIdentity.KeyFor("post", canonicalIntent);
     try
     {
       var response = await EmailVerificationGate.RunAsync<PostMutationResponse?>(
           async () =>
           {
-            var currentBody = BuildBody();
             return IsCommunityPost
                 ? await postsService.CreateCommunityPostAsync(
                     CommunitySlug.Trim(),
@@ -56,10 +57,14 @@ public sealed partial class PostComposeViewModel
       if (response is null || !AcceptsFollowUpResult(generation)) return false;
       contributionIdentity.Complete("post", canonicalIntent);
       followUpPublished = IsFollowUp;
+      experiencePublished = currentBody.PostType == PostComposeTypes.Experience;
+      var warning = await SaveProfileAsync(saves, response.Post.Id, generation, cancellationToken).ConfigureAwait(true);
+      if (!AcceptsFollowUpResult(generation)) return false;
       LastResponse = response;
       OnPropertyChanged(nameof(LastResponse));
       OnPropertyChanged(nameof(HasPublished));
-      State = LoadState.Loaded;
+      if (warning is null) State = LoadState.Loaded;
+      else CompleteError(warning);
       try
       {
         await CreateRelationsAsync(response.Post.Id, generation, cancellationToken).ConfigureAwait(true);
@@ -127,20 +132,11 @@ public sealed partial class PostComposeViewModel
         HpPhone: TrimmedText.NonEmpty(HpPhone),
         Categories: EffectiveDiscussionCategories(),
         FollowUpToPostId: followUp?.PostId,
-        SubjectIndividualId: followUp?.SubjectIndividualId,
-        ReviewExperienceIds: IsReviewType ? ReviewExperiences.SubmittedIds : null);
-  }
-
-  private async Task CreateRelationsAsync(string postId, int generation, CancellationToken cancellationToken)
-  {
-    if (relationsService is null) return;
-    foreach (var url in EffectiveRelatedUrls())
+        SubjectIndividualId: IsFollowUp ? followUp?.SubjectIndividualId : IsExperienceType ? Subject?.IndividualId : null,
+        ReviewExperienceIds: IsReviewType ? ReviewExperiences.SubmittedIds : null)
     {
-      if (!AcceptsFollowUpResult(generation)) return;
-      await relationsService.CreateAsync(
-          new CreateEntityRelationRequest("post", postId, "related", "url", url.Identifier),
-          cancellationToken).ConfigureAwait(true);
-    }
+      ExpectedSessionEpoch = IsExperienceType ? experienceAccount?.Epoch : null,
+    };
   }
 
   private IReadOnlyList<PostComposeTopicRatingDraft> EffectiveReviewTopicRatings()

@@ -93,7 +93,10 @@ public sealed record CreatePostBody(
     [property: JsonPropertyName("categories")] IReadOnlyList<PostCategoryInput>? Categories = null,
     [property: JsonPropertyName("follow_up_to_post_id")] string? FollowUpToPostId = null,
     [property: JsonPropertyName("subject_individual_id")] string? SubjectIndividualId = null,
-    [property: JsonPropertyName("review_experience_ids")] IReadOnlyList<string>? ReviewExperienceIds = null);
+    [property: JsonPropertyName("review_experience_ids")] IReadOnlyList<string>? ReviewExperienceIds = null)
+{
+  [JsonIgnore] internal long? ExpectedSessionEpoch { get; init; }
+}
 
 public sealed record CreatePostImageInput(
     [property: JsonPropertyName("image_id")] string ImageId,

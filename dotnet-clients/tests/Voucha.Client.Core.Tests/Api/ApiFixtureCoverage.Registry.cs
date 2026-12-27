@@ -13,6 +13,13 @@ internal static partial class ApiFixtureCoverage
   /// <summary>Fixture id -> response DTO type used to decode + re-encode it.</summary>
   public static readonly IReadOnlyDictionary<string, Type> Registry = new Dictionary<string, Type>(StringComparer.Ordinal)
   {
+    ["native.my.experience-subjects"] = typeof(ExperienceSubjectsResponse),
+    ["native.my.financial-profile.self"] = typeof(ExperienceProfileResponse),
+    ["native.my.financial-profile.member"] = typeof(ExperienceProfileResponse),
+    ["native.my.financial-profile.update"] = typeof(ExperienceProfileResponse),
+    ["native.my.experience-profile-records.save"] = typeof(JsonElement),
+    ["native.posts.experience.create"] = typeof(PostMutationResponse),
+    ["native.topics.search.experience"] = typeof(TopicSearchResponse),
     ["native.communities.membership-cap.join.conflict"] = typeof(JsonElement),
     ["native.communities.moderator-cap.promotion.conflict"] = typeof(JsonElement),
     ["entity-provenance.communities"] = typeof(CommunitySearchResponse),

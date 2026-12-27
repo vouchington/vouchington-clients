@@ -473,6 +473,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
         .merging(topicClaimFixtureEndpoints) { _, replacement in replacement }
         .merging(topicFollowContextFixtureEndpoints) { _, replacement in replacement }
         .merging(topicExperienceFixtureEndpoints) { _, replacement in replacement }
+        .merging(experienceProfileFixtureEndpoints) { _, replacement in replacement }
         .merging(nativeSessionFixtureEndpoints) { _, replacement in replacement }
         .merging(topicRecommendationCreateFixtureEndpoints) { _, replacement in replacement }
 }

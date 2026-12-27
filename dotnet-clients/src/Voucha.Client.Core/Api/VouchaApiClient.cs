@@ -47,7 +47,7 @@ public sealed partial class VouchaApiClient
       SearchTopicsRequest request,
       CancellationToken cancellationToken = default) =>
       SendAsync<TopicSearchResponse>(
-          VouchaApiEndpoints.SearchTopics(Require(request).Query, request.TopicTypes, request.Limit),
+          VouchaApiEndpoints.SearchTopics(Require(request).Query, request.TopicTypes, request.Limit, request.After),
           cancellationToken);
 
   public Task<CombinedSearchResponse> CombinedSearchAsync(

@@ -57,12 +57,16 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
       TimeSpan? imageUploadPollInterval = null,
       int imageUploadPollAttempts = 30,
       IUiLocalization? localization = null,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      VouchaApiClient? experienceClient = null)
   {
     this.postsService = postsService ?? throw new ArgumentNullException(nameof(postsService));
     this.appConfig = appConfig ?? throw new ArgumentNullException(nameof(appConfig));
     this.relationsService = relationsService;
     this.sessionStore = sessionStore;
+    this.experienceClient = experienceClient;
+    experienceAccount = sessionStore?.Current.MemberBinding;
+    Fields.Changed += ExperienceValuesChanged;
     this.imageUploadService = imageUploadService;
     this.imageUploadPollInterval = imageUploadPollInterval ?? TimeSpan.FromSeconds(2);
     this.imageUploadPollAttempts = Math.Max(1, imageUploadPollAttempts);
@@ -78,6 +82,8 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
   {
     DetachFollowUpSession();
     followUpGeneration++;
+    profileGeneration++;
+    topicGeneration++;
     localeSubscription?.Dispose();
   }
 
@@ -88,6 +94,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
     OnPropertyChanged(nameof(ExperienceTemplateNames));
     OnPropertyChanged(nameof(ExperienceTemplateIndex));
     ReviewExperiences.Refresh();
+    RefreshExperience();
   }
 
   public IReadOnlyList<string> AvailablePostTypes =>

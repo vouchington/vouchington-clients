@@ -16,7 +16,8 @@ public sealed partial class PostComposeViewModel
   private PostComposeValidation Validate(bool requireCaptcha)
   {
     if (IsPublishing) return Invalid(UiMessageKey.NativeDotnetPostsPublishingInProgress);
-    if (followUpPublished) return Invalid(UiMessageKey.NativeDotnetPostComposePublished);
+    if (followUpPublished || experiencePublished) return Invalid(UiMessageKey.NativeDotnetPostComposePublished);
+    if (IsExperienceType && IsProfileLoading) return Invalid(UiMessageKey.SharedExperienceTemplateFormProfileLoading);
     if (IsUploadingImages) return Invalid(UiMessageKey.NativeDotnetPostsImageUploadInProgress);
     if (string.IsNullOrWhiteSpace(PostType)) return Invalid(UiMessageKey.NativeDotnetPostsChoosePostType);
     if (PostType is PostComposeTypes.Article or PostComposeTypes.Blog && !IsAdministrator)

@@ -203,11 +203,7 @@
                 IsEnabled="{Binding CanChooseTemplate}"
                 IsVisible="{Binding IsExperienceType}" />
 
-            <Editor
-                Placeholder="{DynamicResource native.dotnet.postCompose.structuredDataJson}"
-                Text="{Binding StructuredDataJson}"
-                MinimumHeightRequest="120"
-                IsVisible="{Binding IsExperienceType}" />
+            <ContentView x:Name="ExperienceHost" IsVisible="{Binding IsExperienceType}" />
 
             <Entry
                 Placeholder="{DynamicResource native.dotnet.postCompose.declaredLanguage}"

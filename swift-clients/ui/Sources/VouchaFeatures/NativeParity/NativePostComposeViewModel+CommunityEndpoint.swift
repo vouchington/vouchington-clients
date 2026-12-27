@@ -36,6 +36,7 @@ extension NativePostComposeViewModel {
                 images: imageInputs.isEmpty ? nil : imageInputs,
                 experienceTemplateKey: experienceTemplateKey,
                 structuredData: parseStructuredData(),
+                subjectIndividualId: profileState.selectedId,
                 turnstileToken: turnstileToken,
                 idempotencyKey: idempotencyKey
             )

@@ -2,7 +2,7 @@ import VouchaLocalization
 import VouchaModels
 
 /// Each template's name and the names of its attempts and results.
-struct ExperienceTemplateText {
+package struct ExperienceTemplateText {
     let title: UiMessageKey
     let template: ExperienceTemplateKey
 
@@ -15,7 +15,7 @@ struct ExperienceTemplateText {
     }
 
     /// The name of an attempt or a result. `sign_up_bonus` is both.
-    static func name(_ value: String?) -> UiVerbatimText? {
+    package static func name(_ value: String?) -> UiVerbatimText? {
         value.flatMap { names[$0] }.map { .message($0) }
     }
 

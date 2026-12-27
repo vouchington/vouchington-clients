@@ -27,6 +27,7 @@ public partial class PostComposePage : ContentPage
     this.emailRecovery = emailRecovery ?? throw new ArgumentNullException(nameof(emailRecovery));
     MarkdownEditor.ApiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
     BindingContext = viewModel;
+    ExperienceHost.Content = new ExperienceEditorView(viewModel);
     ReviewExperiencesHost.Content = new ReviewExperiencePickerView(viewModel.ReviewExperiences);
   }
 

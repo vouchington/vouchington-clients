@@ -16,6 +16,13 @@ public sealed partial class ApiFixtureEndpointCoverageTests
   private static IReadOnlyDictionary<string, ApiRequest> CreateCoreRegistry() =>
       new Dictionary<string, ApiRequest>(StringComparer.Ordinal)
       {
+        ["native.my.experience-subjects"] = VouchaApiEndpoints.ExperienceSubjects(),
+        ["native.my.financial-profile.self"] = VouchaApiEndpoints.ExperienceProfile(null),
+        ["native.my.financial-profile.member"] = VouchaApiEndpoints.ExperienceProfile(ExperienceFixtureRequests.Member),
+        ["native.my.financial-profile.update"] = ExperienceFixtureRequests.Update(),
+        ["native.my.experience-profile-records.save"] = VouchaApiEndpoints.SaveExperienceRecord(ExperienceFixtureRequests.Post),
+        ["native.posts.experience.create"] = ExperienceFixtureRequests.Create(),
+        ["native.topics.search.experience"] = VouchaApiEndpoints.SearchTopics("card"),
         ["native.communities.membership-cap.join.conflict"] = VouchaApiEndpoints.JoinCommunity("test-community"),
         ["native.communities.moderator-cap.promotion.conflict"] = VouchaApiEndpoints.UpdateCommunityMemberRole(
             "test-community", "00000000-0000-7000-8000-000000000904", new UpdateCommunityMemberRoleRequest("moderator")),

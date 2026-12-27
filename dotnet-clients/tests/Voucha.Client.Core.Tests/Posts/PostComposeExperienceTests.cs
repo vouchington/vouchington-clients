@@ -98,8 +98,7 @@ public sealed class PostComposeExperienceTests
           ["application_date"] = "2026-03-01",
           ["attempt"] = "apply",
           ["result"] = "approved",
-        });
-    model.ExperienceTemplateKey = template;
+        }, template);
 
     Assert.False(await model.PublishAsync(TestContext.Current.CancellationToken));
 
@@ -115,10 +114,11 @@ public sealed class PostComposeExperienceTests
 
   private static string Json(Dictionary<string, object> fields) => JsonSerializer.Serialize(fields);
 
-  private static PostComposeViewModel Composer(IPostsService service, Dictionary<string, object> fields)
+  private static PostComposeViewModel Composer(IPostsService service, Dictionary<string, object> fields, string template = "")
   {
     var model = new PostComposeViewModel(service, new AppConfig(new Uri("https://api.example.test"), "site-key", true));
     model.PostType = PostComposeTypes.Experience;
+    model.ExperienceTemplateKey = template;
     model.Title = "Title";
     model.Markdown = "Body";
     model.StructuredDataJson = Json(fields);
