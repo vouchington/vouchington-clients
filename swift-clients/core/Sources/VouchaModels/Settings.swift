@@ -117,11 +117,6 @@ public struct ApiKey: Codable, Identifiable, Sendable {
     public let updatedAt: Date
 }
 
-public struct ApiKeyCreationResponse: Codable, Sendable {
-    public let apiKey: ApiKey
-    public let rawKey: String
-}
-
 public struct WebPushSubscription: Codable, Identifiable, Sendable {
     public let id: String
     public let userId: String

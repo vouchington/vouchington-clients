@@ -158,21 +158,3 @@ public struct RssFeedImportStatus: Codable, Sendable, Equatable {
         self.pageInfo = pageInfo
     }
 }
-
-public struct ExportTopic: Codable, Sendable, Equatable {
-    public let name: String
-    public let slug: String
-    public let topicType: String
-    public init(name: String, slug: String, topicType: String) {
-        self.name = name
-        self.slug = slug
-        self.topicType = topicType
-    }
-}
-
-public struct TopicExportResponse: Codable, Sendable, Equatable {
-    public let results: [ExportTopic]
-    public init(results: [ExportTopic]) {
-        self.results = results
-    }
-}

@@ -100,18 +100,6 @@ public struct NotificationCommunity: Codable, Sendable {
     public let name: String
 }
 
-public struct NotificationResult: Codable, Identifiable, Sendable {
-    public let entityType: String?
-    public let id: String
-    @RequiredNullable
-    public var readAt: Date?
-
-    private enum CodingKeys: String, CodingKey {
-        case entityType = "__entityType"
-        case id, readAt
-    }
-}
-
 public enum NotificationTargetIntent: String, Codable, Sendable {
     case notificationsInbox = "notifications_inbox"
     case unknown

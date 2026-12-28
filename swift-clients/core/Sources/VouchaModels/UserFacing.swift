@@ -5,10 +5,6 @@ public struct FeatureFlagsResponse: Codable, Sendable {
     public let overrides: [String: Bool]?
 }
 
-public struct CaptchaConfigResponse: Codable, Sendable {
-    public let alwaysApprove: Bool
-}
-
 public struct HackerNewsConfigResponse: Codable, Sendable {
     public let referencesVisible: Bool
     public let postTimeRangeCap: String

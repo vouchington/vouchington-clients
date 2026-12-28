@@ -1,4 +1,9 @@
 import VouchaModels
+import VouchaTestSupport
+
+struct TopicExportResponse: Codable {
+    let results: [ExportTopic]
+}
 
 let nativeImportExportCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.import-export.rss-feeds.submit.default") {
