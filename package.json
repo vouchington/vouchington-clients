@@ -41,8 +41,8 @@
     "lint:swift": "bash swift-clients/tooling/harness.sh --checks fmt,lint,lint-tests",
     "prepare": "node scripts/prepare-hooks.mjs",
     "quality:check": "pnpm run lint",
-    "test:plan:dotnet": "no-mistakes tests plan dotnet --format commands --lock-timeout 300",
-    "test:plan:swift": "no-mistakes tests plan swift --format commands --lock-timeout 300",
+    "test:plan:dotnet": "no-mistakes tests plan dotnet --format commands --lock-timeout 300 --timeout 120",
+    "test:plan:swift": "no-mistakes tests plan swift --format commands --lock-timeout 300 --timeout 120",
     "test": "node --test tests/*.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='scripts/*.mjs' --test-coverage-include-all --test-coverage-lines=70 --test-coverage-branches=70 --test-coverage-functions=80 tests/*.test.mjs"
   },
