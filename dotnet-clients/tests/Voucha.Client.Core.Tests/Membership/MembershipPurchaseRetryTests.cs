@@ -71,4 +71,90 @@ public sealed class MembershipPurchaseRetryTests
       }
     }
   }
+
+  [Fact]
+  public async Task UnpaidStoreFailureKeepsTheKeyForOneExplicitRetryOnly()
+  {
+    var harness = Ready();
+    var session = harness.Session();
+    harness.Store.Launch = () => throw new MembershipStoreUnavailableException();
+    await Assert.ThrowsAsync<MembershipStoreUnavailableException>(() => Buy(harness, session));
+    Assert.Single(harness.Store.Launches);
+    Assert.Empty(await harness.Outbox.PendingAsync(TestContext.Current.CancellationToken));
+
+    harness.Store.Launch = null;
+    Assert.Equal("idem-1", (await Buy(harness, session)).IdempotencyKey);
+    Assert.Equal(2, harness.Store.Launches.Count);
+    harness.Transport.Submissions.Enqueue(new MembershipVerificationSubmissionResult(
+        MembershipVerificationKind.Created,
+        MembershipFixture.Decode<NativeMembershipVerificationResponse>("native.memberships.verification-status.verified.default")));
+    Assert.Equal("idem-2", (await Buy(harness, session)).IdempotencyKey);
+  }
+
+  [Fact]
+  public async Task AmbiguousStoreFailureCancellationAndSessionChangeCannotResumeTheAttempt()
+  {
+    Exception[] failures =
+    [
+      new HttpRequestException("unknown outcome"),
+      new OperationCanceledException(),
+      new MembershipStoreUnavailableException("unpaid"),
+    ];
+    foreach (var failure in failures)
+    {
+      var harness = Ready();
+      var session = harness.Session();
+      harness.Store.Launch = () => throw failure;
+      Assert.Same(failure, await Record.ExceptionAsync(() => Buy(harness, session)));
+      harness.Store.Launch = null;
+      if (failure is MembershipStoreUnavailableException) session = harness.Session();
+      Assert.Equal("idem-2", (await Buy(harness, session)).IdempotencyKey);
+    }
+  }
+
+  [Fact]
+  public async Task EarlierOutageCannotReviveAKeyAfterALaterExplicitPurchase()
+  {
+    var harness = Ready();
+    var session = harness.Session();
+    var first = new TaskCompletionSource<MembershipStorePurchase>(TaskCreationOptions.RunContinuationsAsynchronously);
+    harness.Store.Launch = () => first.Task;
+    var pending = Buy(harness, session);
+    Assert.Single(harness.Store.Launches);
+    harness.Store.Launch = null;
+    Assert.Equal("idem-2", (await Buy(harness, session)).IdempotencyKey);
+    first.SetException(new MembershipStoreUnavailableException());
+    await Assert.ThrowsAsync<MembershipStoreUnavailableException>(() => pending);
+
+    harness.Store.Launch = () => throw new OperationCanceledException();
+    await Assert.ThrowsAsync<OperationCanceledException>(() => Buy(harness, session));
+    Assert.Equal("idem-3", harness.Transport.IntentBodies.Last().IdempotencyKey);
+  }
+
+  [Fact]
+  public async Task ServerBackoffStopsImmediateRetryButKeepsTheUnpaidKey()
+  {
+    var harness = Ready();
+    var session = harness.Session();
+    harness.Transport.IntentErrors.Enqueue(new VouchaApiException(
+        HttpStatusCode.ServiceUnavailable, null, TimeSpan.FromSeconds(30)));
+    await Assert.ThrowsAsync<VouchaApiException>(() => Buy(harness, session));
+    Assert.Single(harness.Transport.IntentBodies);
+    Assert.Equal("idem-1", (await Buy(harness, session)).IdempotencyKey);
+  }
+
+  [Fact]
+  public async Task OnlyTimeoutAndTransientHttpFailuresReplayTheSameBodyOnce()
+  {
+    var harness = Ready();
+    harness.Transport.IntentErrors.Enqueue(new TaskCanceledException("timeout", new TimeoutException()));
+    harness.Transport.SubmitError = new VouchaApiException(HttpStatusCode.ServiceUnavailable, null);
+    var outcome = await Buy(harness, harness.Session());
+    Assert.Equal("verified", outcome.VerificationStatus);
+    Assert.Equal(2, harness.Transport.IntentBodies.Count);
+    Assert.Same(harness.Transport.IntentBodies[0], harness.Transport.IntentBodies[1]);
+    Assert.Equal(2, harness.Transport.VerificationBodies.Count);
+    Assert.Same(harness.Transport.VerificationBodies[0], harness.Transport.VerificationBodies[1]);
+    Assert.Single(harness.Store.Launches);
+  }
 }

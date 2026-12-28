@@ -18,7 +18,7 @@ internal sealed class Harness
 
   internal MembershipPurchaseSession Session() => new(Transport, Store, Outbox, Keys, Clock, AccountLifetime, Signals);
 
-  internal QueueKeys Keys { get; } = new(["idem-1", "idem-2"]);
+  internal QueueKeys Keys { get; } = new(["idem-1", "idem-2", "idem-3"]);
 
   internal ManualClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
 
@@ -164,11 +164,14 @@ internal sealed class RecordingStore : IMembershipStoreAdapter
 
   internal List<JsonElement> Launches { get; } = [];
 
+  internal Func<Task<MembershipStorePurchase>>? Launch { get; set; }
+
   internal Action? AfterPurchase { get; set; }
 
   public Task<MembershipStorePurchase> PurchaseAsync(JsonElement launch, CancellationToken cancellationToken)
   {
     Launches.Add(launch);
+    if (Launch is not null) return Launch();
     AfterPurchase?.Invoke();
     return Task.FromResult(new MembershipStorePurchase($"transaction-{Launches.Count}", Evidence));
   }

@@ -4,52 +4,6 @@ namespace Voucha.Client.Core.NativeBilling;
 
 public sealed partial class MembershipPurchaseSession
 {
-  [System.Diagnostics.CodeAnalysis.SuppressMessage(
-      "Design",
-      "CA1031:Do not catch general exception types",
-      Justification = "One intent retry covers any non-cancellation transport failure.")]
-  private async Task<MembershipIntentSubmission> CreateIntentAsync(
-      NativeMembershipIntentBody body,
-      CancellationToken cancellationToken)
-  {
-    try
-    {
-      return await transport.CreateIntentAsync(body, cancellationToken).ConfigureAwait(false);
-    }
-    catch (OperationCanceledException)
-    {
-      throw;
-    }
-    catch (Exception)
-    {
-      cancellationToken.ThrowIfCancellationRequested();
-      return await transport.CreateIntentAsync(body, cancellationToken).ConfigureAwait(false);
-    }
-  }
-
-  [System.Diagnostics.CodeAnalysis.SuppressMessage(
-      "Design",
-      "CA1031:Do not catch general exception types",
-      Justification = "One verification retry covers any non-cancellation transport failure.")]
-  private async Task<MembershipVerificationSubmissionResult> SubmitAsync(
-      NativeMembershipVerificationSubmission body,
-      CancellationToken cancellationToken)
-  {
-    try
-    {
-      return await transport.SubmitVerificationAsync(body, cancellationToken).ConfigureAwait(false);
-    }
-    catch (OperationCanceledException)
-    {
-      throw;
-    }
-    catch (Exception)
-    {
-      cancellationToken.ThrowIfCancellationRequested();
-      return await transport.SubmitVerificationAsync(body, cancellationToken).ConfigureAwait(false);
-    }
-  }
-
   private async Task<NativeMembershipVerification> ResolveAsync(
       MembershipVerificationSubmissionResult submitted,
       CancellationToken cancellationToken)

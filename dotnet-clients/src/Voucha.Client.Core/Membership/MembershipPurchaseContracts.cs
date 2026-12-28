@@ -57,6 +57,16 @@ public interface IMembershipPurchaseTransport
   Task<NativeMembershipOverview> MembershipAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>The store was unavailable and the adapter confirmed that no payment was made or is pending.</summary>
+public sealed class MembershipStoreUnavailableException : Exception
+{
+  public MembershipStoreUnavailableException() { }
+
+  public MembershipStoreUnavailableException(string message) : base(message) { }
+
+  public MembershipStoreUnavailableException(string message, Exception innerException) : base(message, innerException) { }
+}
+
 public interface IMembershipStoreAdapter
 {
   Task<MembershipStorePurchase> PurchaseAsync(JsonElement launch, CancellationToken cancellationToken);
