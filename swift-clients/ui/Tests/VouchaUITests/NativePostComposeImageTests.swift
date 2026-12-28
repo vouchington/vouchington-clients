@@ -205,14 +205,26 @@ final class NativePostComposeImageTests: XCTestCase {
             imageId: "racing-image",
             contentType: "image/png",
             uploadURL: XCTUnwrap(URL(string: "https://upload.example.test/racing-image.png")),
-            stateBody: #"{"upload_state":{"id":"racing-image","upload_status":"complete","upload_error":null,"ready":true,"blocked":false}}"#,
-            uploadStateDelay: 0.2
+            stateBody: #"{"upload_state":{"id":"racing-image","upload_status":"complete","upload_error":null,"ready":true,"blocked":false}}"#
         )
 
+        let path = "/api/v1/images/racing-image/upload-state"
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let request = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
         vm.startImageUploadBatch(from: [url])
         let uploadTask = try XCTUnwrap(vm.imageUploadTask)
+        do {
+            _ = try await request.wait()
+        } catch {
+            uploadTask.cancel()
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await uploadTask.value
+            throw error
+        }
         XCTAssertTrue(vm.isUploadingImages)
         vm.images.append(.init(imageId: "external-fill"))
+        CannedFeedURLProtocol.releaseResponse(path: path)
 
         await uploadTask.value
 
@@ -383,8 +395,7 @@ final class NativePostComposeImageTests: XCTestCase {
         completedImageId: String? = nil,
         contentType: String,
         uploadURL: URL,
-        stateBody: String,
-        uploadStateDelay: TimeInterval = 0
+        stateBody: String
     ) {
         CannedFeedURLProtocol.queuedHandlers["/api/v1/images/upload-url", default: []].append((
             Data("""
@@ -400,16 +411,9 @@ final class NativePostComposeImageTests: XCTestCase {
             200
         )
         let completedImageId = completedImageId ?? imageId
-        if uploadStateDelay > 0 {
-            CannedFeedURLProtocol.queuedHandlers["/api/v1/images/\(completedImageId)/upload-state"] = [
-                (Data(stateBody.utf8), 200, uploadStateDelay)
-            ]
-        } else {
-            CannedFeedURLProtocol.handlers["/api/v1/images/\(completedImageId)/upload-state"] = (
-                Data(stateBody.utf8),
-                200
-            )
-        }
+        CannedFeedURLProtocol.handlers["/api/v1/images/\(completedImageId)/upload-state"] = (
+            Data(stateBody.utf8), 200
+        )
     }
 
     private func makeImageFiles(count: Int, extension fileExtension: String) throws -> [URL] {
