@@ -68,7 +68,8 @@ public sealed class ContractPathsTests
     {
       var error = Assert.Throws<FileNotFoundException>(() => ContractPaths.ApiFixture(root, "manifest.json"));
       Assert.Equal(Path.Combine(root, "api-fixtures", "v1", "manifest.json"), error.FileName);
-      Assert.Contains("VOUCHA_CONTRACT_ROOT", error.Message, StringComparison.Ordinal);
+      Assert.Contains("unset VOUCHA_CONTRACT_ROOT", error.Message, StringComparison.Ordinal);
+      Assert.Contains("VOUCHA_CONTRACT_CACHE_DIR", error.Message, StringComparison.Ordinal);
       Assert.Contains("api-fixtures/v1/manifest.json", error.Message, StringComparison.Ordinal);
       Assert.Contains("pnpm run contracts:pull", error.Message, StringComparison.Ordinal);
 

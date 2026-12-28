@@ -4,8 +4,11 @@ internal static class ContractPaths
 {
   private const string ContractRootEnvironmentVariable = "VOUCHA_CONTRACT_ROOT";
 
-  private const string Recovery =
+  private const string Pull =
       $"Run `pnpm run contracts:pull` from the repository root and export its printed root as {ContractRootEnvironmentVariable}.";
+  private const string Recovery =
+      $"Restore the staged root or unset {ContractRootEnvironmentVariable} to use the pin. " +
+      "If the cache is incomplete, set VOUCHA_CONTRACT_CACHE_DIR to a new absolute directory. " + Pull;
 
   internal static string ApiFixturesV1Root(string? contractRoot) =>
       DataV1Root(contractRoot, "api-fixtures");
@@ -21,7 +24,7 @@ internal static class ContractPaths
     if (string.IsNullOrWhiteSpace(contractRoot))
     {
       throw new InvalidOperationException(
-          $"{ContractRootEnvironmentVariable} is required. {Recovery}");
+          $"{ContractRootEnvironmentVariable} is required. {Pull}");
     }
 
     var root = Path.GetFullPath(contractRoot);

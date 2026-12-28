@@ -111,10 +111,12 @@ public enum ContractRootError: Error, CustomStringConvertible {
     case symbolicLink(String)
 
     public var description: String {
-        let recovery = "Run `pnpm run contracts:pull` from the repository root and export its printed root as \(ContractRoot.environmentKey)."
+        let recovery = "Restore the staged root or unset VOUCHA_CONTRACT_ROOT to use the pin. " +
+            "If the cache is incomplete, set VOUCHA_CONTRACT_CACHE_DIR to a new absolute directory. " +
+            "Run `pnpm run contracts:pull` from the repository root and export its printed root as \(ContractRoot.environmentKey)."
         return switch self {
         case let .missingEnvironment(key):
-            "Missing required \(key). \(recovery)"
+            "Missing required \(key). Run `pnpm run contracts:pull` from the repository root and export its printed root as \(key)."
         case let .invalidRoot(path):
             "\(ContractRoot.environmentKey) must name an existing directory, got \(path). \(recovery)"
         case let .missingPath(path):
