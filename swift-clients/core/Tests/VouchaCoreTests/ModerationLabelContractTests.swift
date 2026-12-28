@@ -86,8 +86,11 @@ final class ModerationLabelContractTests: XCTestCase {
         )
         let deleted = try XCTUnwrap(reportPenalties.results.first { $0.createdById == nil })
         XCTAssertNil(deleted.createdById)
-        XCTAssertEqual(deleted.creatorUsername, "moderator")
+        XCTAssertNil(deleted.creatorUsername)
         XCTAssertNil(deleted.creatorDisplayName)
+        XCTAssertNil(deleted.creatorIsDeleted)
+        XCTAssertEqual(deleted.revokerUsername, "moderator")
+        XCTAssertEqual(deleted.revokerIsDeleted, false)
     }
 
     private func decode<T: Decodable>(_ id: String) throws -> T {

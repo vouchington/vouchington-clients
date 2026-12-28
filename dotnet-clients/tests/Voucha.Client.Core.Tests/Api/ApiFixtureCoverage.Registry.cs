@@ -220,6 +220,7 @@ internal static partial class ApiFixtureCoverage
     ["web.topics.link-count.default"] = typeof(TopicSearchResponse),
     ["swift.posts.feed.default"] = typeof(PostsFeedResponse),
     ["swift.notifications.default"] = typeof(NotificationsResponse),
+    ["native.notifications.topic-claims"] = typeof(NotificationsResponse),
     ["native.notifications.redirect-target.default"] = typeof(NotificationRedirectTargetResponse),
     ["swift.users.following.default"] = typeof(UserFollowingResponse),
     ["swift.users.followers.default"] = typeof(UserFollowersResponse),

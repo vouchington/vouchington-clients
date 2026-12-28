@@ -26,7 +26,8 @@ public sealed record TopicClaim(
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("topic_name"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string TopicName = "",
     [property: JsonPropertyName("claimant_username")] string? ClaimantUsername = null,
-    [property: JsonPropertyName("claimant_display_name")] string? ClaimantDisplayName = null);
+    [property: JsonPropertyName("claimant_display_name")] string? ClaimantDisplayName = null,
+    [property: JsonPropertyName("claimant_is_deleted")] bool? ClaimantIsDeleted = null);
 
 public sealed record TopicClaimPage(
     [property: JsonPropertyName("results")] IReadOnlyList<TopicClaim> Results,

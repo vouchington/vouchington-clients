@@ -75,7 +75,8 @@ public sealed record CopyrightStaffStaydownMatch(
     [property: JsonPropertyName("image_placement"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] CopyrightStaffImagePlacement? ImagePlacement,
     [property: JsonPropertyName("match_kind")] string MatchKind,
     [property: JsonPropertyName("hamming_distance")] int HammingDistance,
-    [property: JsonPropertyName("matched_at")] DateTimeOffset MatchedAt);
+    [property: JsonPropertyName("matched_at")] DateTimeOffset MatchedAt,
+    [property: JsonPropertyName("uploaded_by_is_deleted")] bool? UploadedByIsDeleted = null);
 
 public sealed record CopyrightStaffImagePlacement(
     [property: JsonPropertyName("image_id"), JsonRequired] string ImageId,

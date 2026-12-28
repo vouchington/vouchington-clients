@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Notifications;
 
@@ -32,6 +33,10 @@ internal static class NotificationRenderer
         ["user_warning"] = NotificationModerationText.UserWarning,
         ["moderation_appeal_resolved"] = NotificationModerationText.ModerationAppealResolved,
         ["community_ban"] = NotificationModerationText.CommunityBan,
+        ["community_application_received"] = NotificationCommunityText.ApplicationReceived,
+        ["topic_claim_verified"] = _ => NotificationText.TitleOnly(UiText.Localized(UiMessageKey.NotificationsKindTopicClaimVerifiedTitle)),
+        ["topic_claim_rejected"] = _ => NotificationText.TitleOnly(UiText.Localized(UiMessageKey.NotificationsKindTopicClaimRejectedTitle)),
+        ["topic_claim_revoked"] = _ => NotificationText.TitleOnly(UiText.Localized(UiMessageKey.NotificationsKindTopicClaimRevokedTitle)),
         ["community_application_approved"] = NotificationCommunityText.ApplicationApproved,
         ["community_application_rejected"] = NotificationCommunityText.ApplicationRejected,
         ["community_role_changed"] = NotificationCommunityText.RoleChanged,

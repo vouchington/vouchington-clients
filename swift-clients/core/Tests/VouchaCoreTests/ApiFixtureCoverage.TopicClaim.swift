@@ -6,6 +6,7 @@ struct TopicClaim: Codable, Identifiable {
     let topicName: String
     @RequiredNullable
     var claimantUsername: String?
+    let claimantIsDeleted: Bool
     @RequiredNullable
     var claimantDisplayName: String?
     let topicId: String
@@ -45,6 +46,7 @@ struct TopicClaim: Codable, Identifiable {
 
 struct PendingTopicClaimsResponse: Codable {
     let claims: [TopicClaim]
+    let pageInfo: Page<TopicClaim>.PageInfo
 }
 
 struct TopicClaimResponse: Codable {

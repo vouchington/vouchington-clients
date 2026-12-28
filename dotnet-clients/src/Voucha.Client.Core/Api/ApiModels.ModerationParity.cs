@@ -6,7 +6,8 @@ public sealed record ModerationActorSummary(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("username")] string? Username,
     [property: JsonPropertyName("verified_display_name")] string? VerifiedDisplayName,
-    [property: JsonPropertyName("profile_image_id")] string? ProfileImageId);
+    [property: JsonPropertyName("profile_image_id")] string? ProfileImageId,
+    [property: JsonPropertyName("is_deleted")] bool? IsDeleted = null);
 
 public sealed record ModerationAppealCommunitySummary(
     [property: JsonPropertyName("id")] string Id,

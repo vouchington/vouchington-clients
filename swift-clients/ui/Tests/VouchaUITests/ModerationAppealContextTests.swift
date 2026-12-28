@@ -46,7 +46,7 @@ final class ModerationAppealContextTests: XCTestCase {
     }
 
     private func decodeAppeal(targetContext: String) throws -> ModerationAppeal {
-        let staffContext = #"{"appellant":{"id":"user-1","username":"appellant","verified_display_name":"Appeal Appellant","profile_image_id":null},"original_decision":{"actor":{"id":"moderator-1","username":"original-moderator","verified_display_name":null,"profile_image_id":null},"internal_reason":"Original reason"}}"#
+        let staffContext = #"{"appellant":{"id":"user-1","username":"appellant","is_deleted":false,"verified_display_name":"Appeal Appellant","profile_image_id":null},"original_decision":{"actor":{"id":"moderator-1","username":"original-moderator","is_deleted":false,"verified_display_name":null,"profile_image_id":null},"internal_reason":"Original reason"}}"#
         let json = ModerationAppealsTestSupport.appeal()
             .replacingOccurrences(
                 of: #""is_overdue":true"#,

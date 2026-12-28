@@ -9,6 +9,9 @@ public enum NotificationTextRenderer {
     typealias Renderer = (NotificationTextContext) -> NotificationContent
 
     static let renderers: [NotificationKind: Renderer] = [
+        .topicClaimVerified: { _ in NotificationContent(title: .message(.notificationsKindTopicClaimVerifiedTitle)) },
+        .topicClaimRejected: { _ in NotificationContent(title: .message(.notificationsKindTopicClaimRejectedTitle)) },
+        .topicClaimRevoked: { _ in NotificationContent(title: .message(.notificationsKindTopicClaimRevokedTitle)) },
         .postNew: postNew,
         .postReply: postReply,
         .postManualSend: postManualSend,
@@ -30,6 +33,7 @@ public enum NotificationTextRenderer {
         .userWarning: userWarning,
         .moderationAppealResolved: moderationAppealResolved,
         .communityBan: communityBan,
+        .communityApplicationReceived: communityApplicationReceived,
         .communityApplicationApproved: communityApplicationApproved,
         .communityApplicationRejected: communityApplicationRejected,
         .communityRoleChanged: communityRoleChanged,

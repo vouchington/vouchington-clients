@@ -27,6 +27,7 @@ public enum ReviewDisputeResolutionAction: String, Codable, Sendable {
 
 public struct ReviewDisputeActorSummary: Codable, Sendable {
     public let id: String
+    public let isDeleted: Bool
     @RequiredNullable
     public var username: String?
     @RequiredNullable

@@ -71,7 +71,7 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest UpdateSpendingCategoryAttributes(string topicId, object body) =>
       new(HttpMethod.Patch, $"/api/v1/topics/{Path(topicId)}/spending-category") { Body = body };
 
-  public static ApiRequest Notifications(string? after = null, int limit = 20) =>
+  public static ApiRequest Notifications(string? after = null, int? limit = 20) =>
       Get("/api/v1/my/notifications", Query(("limit", limit), ("after", after)));
 
   public static ApiRequest GrowthMetrics(GrowthMetricsRange range = default) =>

@@ -2,6 +2,14 @@ import VouchaLocalization
 import VouchaModels
 
 extension NotificationTextRenderer {
+    static func communityApplicationReceived(_ context: NotificationTextContext) -> NotificationContent {
+        let community = ["community": context.communityName()]
+        return NotificationContent(
+            title: .message(.notificationsKindCommunityApplicationReceivedTitle, textParameters: community),
+            body: .message(.notificationsKindCommunityApplicationReceivedBody, textParameters: community)
+        )
+    }
+
     static func communityApplicationApproved(_ context: NotificationTextContext) -> NotificationContent {
         let community = ["community": context.communityName()]
         return NotificationContent(

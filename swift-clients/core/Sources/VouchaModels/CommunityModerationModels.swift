@@ -122,10 +122,13 @@ public struct CommunityModerationQueueEntry: Codable, Identifiable, Sendable {
     public var targetUserId: String?
     public let reporterUserId: String?
     public let reporterUsername: String?
+    public let reporterIsDeleted: Bool?
     public let reporterDisplayName: String?
     @RequiredNullable
     public var resolvedById: String?
     public let resolverUsername: String?
+    @RequiredNullable
+    public var resolverIsDeleted: Bool?
     public let resolverDisplayName: String?
     @RequiredNullable
     public var judgement: CommunityModerationQueueJudgement?

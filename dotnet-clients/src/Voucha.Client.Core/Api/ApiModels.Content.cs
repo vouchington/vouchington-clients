@@ -61,6 +61,9 @@ public sealed record Post(
     [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
     [property: JsonPropertyName("placeholder_state")] string? PlaceholderState = null)
 {
+  [JsonPropertyName("comment_fold_reason")]
+  public string? CommentFoldReason { get; init; }
+
   [JsonPropertyName("experience_referral_topics")]
   public IReadOnlyList<ExperienceReferralTopic>? ExperienceReferralTopics { get; init; }
 

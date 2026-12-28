@@ -30,6 +30,7 @@ struct UserModNote: Codable {
     let authorUserId: String
     @RequiredNullable
     var authorUsername: String?
+    let authorIsDeleted: Bool
     @RequiredNullable
     var authorDisplayName: String?
     @RequiredNullable

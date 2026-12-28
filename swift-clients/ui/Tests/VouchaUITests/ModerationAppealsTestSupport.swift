@@ -96,7 +96,7 @@ enum ModerationAppealsTestSupport {
                 ? object["public_response"] ?? NSNull() : NSNull()
             summary["appellant"] = object["appellant_user_id"] is NSNull ? NSNull() as Any : [
                 "id": object["appellant_user_id"] ?? "user-1", "username": "test-member",
-                "verified_display_name": NSNull(), "profile_image_id": NSNull()
+                "is_deleted": false, "verified_display_name": NSNull(), "profile_image_id": NSNull()
             ] as Any
             guard let encoded = try? JSONSerialization.data(withJSONObject: summary),
                   let text = String(data: encoded, encoding: .utf8)

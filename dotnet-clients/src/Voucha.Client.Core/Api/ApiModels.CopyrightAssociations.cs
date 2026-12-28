@@ -19,7 +19,8 @@ public sealed record CopyrightRepeatInfringerAccount(
     [property: JsonPropertyName("incident_id")] string IncidentId,
     [property: JsonPropertyName("is_operative")] bool IsOperative,
     [property: JsonPropertyName("open_review_id"), JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? OpenReviewId,
-    [property: JsonPropertyName("termination_in_effect")] bool TerminationInEffect);
+    [property: JsonPropertyName("termination_in_effect")] bool TerminationInEffect,
+    [property: JsonPropertyName("account_is_deleted")] bool? AccountIsDeleted = null);
 
 public sealed record CopyrightRepeatInfringerAccountsResponse(
     [property: JsonPropertyName("copyright_repeat_infringer_accounts")] IReadOnlyList<CopyrightRepeatInfringerAccount> Accounts);

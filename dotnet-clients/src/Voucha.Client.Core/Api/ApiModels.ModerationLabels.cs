@@ -15,7 +15,8 @@ public sealed record UserModerationNote(
     [property: JsonPropertyName("deleted_at")] DateTimeOffset? DeletedAt,
     [property: JsonPropertyName("author_username")] string? AuthorUsername,
     [property: JsonPropertyName("author_display_name")] string? AuthorDisplayName,
-    [property: JsonPropertyName("community_name")] string? CommunityName);
+    [property: JsonPropertyName("community_name")] string? CommunityName,
+    [property: JsonPropertyName("author_is_deleted")] bool? AuthorIsDeleted = null);
 
 public sealed record UserModerationNotesResponse(
     [property: JsonPropertyName("notes")] IReadOnlyList<UserModerationNote> Notes,
@@ -25,4 +26,5 @@ public sealed record UserModerationNoteResponse(
     [property: JsonPropertyName("note")] UserModerationNote Note);
 
 public sealed record PendingTopicClaimsResponse(
-    [property: JsonPropertyName("claims")] IReadOnlyList<TopicClaim> Claims);
+    [property: JsonPropertyName("claims")] IReadOnlyList<TopicClaim> Claims,
+    [property: JsonPropertyName("page_info")] PageInfo? PageInfo = null);

@@ -21,6 +21,7 @@ enum IntegrityTestSupport {
             "details": ["window_minutes": 30, "evidence": "captured"],
             "resolved_at": resolution == nil ? NSNull() : "2026-07-01T12:00:00.000Z" as Any,
             "resolved_by_id": resolution == nil ? NSNull() : "admin-1" as Any,
+            "resolver_is_deleted": resolution == nil ? NSNull() : false as Any,
             "resolver_username": NSNull(), "resolver_display_name": NSNull(),
             "resolution": resolution as Any? ?? NSNull()
         ])

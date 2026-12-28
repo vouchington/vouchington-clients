@@ -59,6 +59,7 @@ public struct CommunityBanEvasionContext: Codable, Sendable {
     public var sourceDisplayName: String?
     @RequiredNullable
     public var sourceUsername: String?
+    public let sourceIsDeleted: Bool
     public let score: Double
     public let flaggedAt: Date
 }

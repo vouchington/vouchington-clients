@@ -2,6 +2,7 @@ import Foundation
 
 public enum NotificationEntityType: String, Codable, Sendable {
     case post
+    case topicClaim = "topic_claim"
     case rssFeedItem = "rss_feed_item"
     case follow
     case referralSignup = "referral_signup"
@@ -13,6 +14,7 @@ public enum NotificationEntityType: String, Codable, Sendable {
     case modmail
     case communityBan = "community_ban"
     case moderationAppeal = "moderation_appeal"
+    case communityApplicationReceived = "community_application_received"
     case communityApplicationDecision = "community_application_decision"
     case communityRoleChange = "community_role_change"
     case communityOwnershipTransfer = "community_ownership_transfer"
@@ -34,9 +36,12 @@ public struct VouchaNotification: Codable, Identifiable, Sendable {
     public let entityType: NotificationEntityType
     public let kind: NotificationKind
     public let params: NotificationParams
-    public let postId: String?
-    public let rssFeedItemId: String?
-    public let actorUserId: String?
+    @TolerantNullable
+    public var postId: String?
+    @TolerantNullable
+    public var rssFeedItemId: String?
+    @TolerantNullable
+    public var actorUserId: String?
     @RequiredNullable
     public var sentById: String?
     @RequiredNullable
@@ -63,7 +68,8 @@ public struct VouchaNotification: Codable, Identifiable, Sendable {
     public var topPostId: String?
     @RequiredNullable
     public var eventKey: String?
-    public let targetPath: String?
+    @TolerantNullable
+    public var targetPath: String?
     @RequiredNullable
     public var targetEntity: NotificationTargetEntity?
     @RequiredNullable

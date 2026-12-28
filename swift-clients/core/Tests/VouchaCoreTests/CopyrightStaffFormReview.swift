@@ -55,6 +55,7 @@ public struct CopyrightRepeatInfringerAccount: Codable, Sendable {
     public let accountUserId: String
     @RequiredNullable
     public var accountUsername: String?
+    public let accountIsDeleted: Bool
     public let incidentId: String
     public let isOperative: Bool
     @RequiredNullable

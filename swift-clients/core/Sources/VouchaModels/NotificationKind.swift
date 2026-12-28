@@ -2,6 +2,9 @@ import Foundation
 
 /// The kind of a notification row; copy is rendered client-side from the kind and its params.
 public enum NotificationKind: String, Codable, Sendable, CaseIterable {
+    case topicClaimVerified = "topic_claim_verified"
+    case topicClaimRejected = "topic_claim_rejected"
+    case topicClaimRevoked = "topic_claim_revoked"
     case postNew = "post_new"
     case postReply = "post_reply"
     case postManualSend = "post_manual_send"
@@ -22,6 +25,7 @@ public enum NotificationKind: String, Codable, Sendable, CaseIterable {
     case communityBan = "community_ban"
     case directMessage = "direct_message"
     case modmail
+    case communityApplicationReceived = "community_application_received"
     case communityApplicationApproved = "community_application_approved"
     case communityApplicationRejected = "community_application_rejected"
     case communityRoleChanged = "community_role_changed"

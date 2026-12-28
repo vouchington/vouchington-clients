@@ -40,12 +40,31 @@ final class NotificationRowContentTests: XCTestCase {
             let content = viewModel.content(for: notification)
             return RenderedNotification(title: uiEnglish(content.title), body: content.body.map(uiEnglish))
         }
-        XCTAssertEqual(rendered.count, 3)
+        XCTAssertEqual(rendered.count, 4)
         XCTAssertEqual(rendered[0], RenderedNotification(title: "New discussion from @testuser", body: "Fixture post"))
         XCTAssertEqual(rendered[1].title, "Your application to Test Community was approved")
         XCTAssertEqual(rendered[1].body, "You are now a member of Test Community.")
-        XCTAssertEqual(rendered[2].title, "Your weekly community activity")
-        XCTAssertTrue(try XCTUnwrap(rendered[2].body).hasPrefix("1 community: 2 joined, 0 departed (net 2)"))
+        XCTAssertEqual(rendered[2].title, "New application to join Test Community")
+        XCTAssertEqual(rendered[2].body, "Review the applications for Test Community.")
+        XCTAssertEqual(rendered[3].title, "Your weekly community activity")
+        XCTAssertTrue(try XCTUnwrap(rendered[3].body).hasPrefix("1 community: 2 joined, 0 departed (net 2)"))
+    }
+
+    func testTopicClaimDecisionsRenderTheirLocalizedTitles() async {
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
+            ApiFixtureLoader.data("native.notifications.topic-claims"),
+            200
+        )
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        XCTAssertEqual(viewModel.items.map(\.entityType), [.topicClaim, .topicClaim, .topicClaim])
+        let rows = viewModel.items.map { viewModel.content(for: $0) }
+        XCTAssertEqual(rows.map { uiEnglish($0.title) }, [
+            "Your topic claim was verified",
+            "Your topic claim was rejected",
+            "Your topic claim was revoked"
+        ])
+        XCTAssertTrue(rows.allSatisfy { $0.body == nil })
     }
 
     func testEachRowRendersFromItsOwnPageHydrationAndResetClearsIt() async {

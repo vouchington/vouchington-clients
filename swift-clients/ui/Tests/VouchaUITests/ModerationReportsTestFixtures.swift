@@ -147,6 +147,7 @@ enum ModerationReportsTestFixtures {
             "source_user_id": "banned-user",
             "source_display_name": NSNull(),
             "source_username": "banned",
+            "source_is_deleted": false,
             "score": 0.85,
             "flagged_at": "2026-06-01T12:00:00.000Z"
         ]

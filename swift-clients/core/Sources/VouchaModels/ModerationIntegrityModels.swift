@@ -20,6 +20,8 @@ public struct ReportIntegrityFlag: Codable, Identifiable, Sendable {
     @RequiredNullable
     public var resolverUsername: String?
     @RequiredNullable
+    public var resolverIsDeleted: Bool?
+    @RequiredNullable
     public var resolverDisplayName: String?
     public let flagType: String
     public let reporterCount: Int
@@ -35,7 +37,7 @@ public struct ReportIntegrityFlag: Codable, Identifiable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, postId, reportedUserId, hostnameId, rssFeedItemId, flagType, reporterCount
-        case entityLabel, resolverUsername, resolverDisplayName, reportedUsername
+        case entityLabel, resolverUsername, resolverDisplayName, resolverIsDeleted, reportedUsername
         case newAccountReporterPct = "newAccountReporterPercent"
         case details, resolvedAt, resolvedById, resolution, createdAt
     }

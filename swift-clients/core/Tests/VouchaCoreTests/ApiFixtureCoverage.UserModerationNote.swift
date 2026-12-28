@@ -7,6 +7,7 @@ struct UserModerationNote: Codable, Identifiable {
     let authorUserId: String?
     @RequiredNullable
     var authorUsername: String?
+    let authorIsDeleted: Bool
     @RequiredNullable
     var authorDisplayName: String?
     let communityId: String?

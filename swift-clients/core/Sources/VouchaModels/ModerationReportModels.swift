@@ -68,10 +68,13 @@ public struct StaffModerationReport: Codable, Identifiable, Sendable {
     public let reportCountCapped: Bool?
     public let reporterUserId: String
     public let reporterUsername: String?
+    public let reporterIsDeleted: Bool
     @RequiredNullable
     public var reporterDisplayName: String?
     @RequiredNullable
     public var resolverUsername: String?
+    @RequiredNullable
+    public var resolverIsDeleted: Bool?
     @RequiredNullable
     public var resolverDisplayName: String?
     public let note: String?

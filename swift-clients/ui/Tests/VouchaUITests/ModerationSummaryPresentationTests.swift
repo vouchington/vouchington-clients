@@ -63,7 +63,7 @@ final class ModerationSummaryPresentationTests: XCTestCase {
         var object = try summaryObject()
         object["appellant"] = [
             "id": "00000000-0000-7000-8000-000000000999", "username": "   ",
-            "verified_display_name": "  ", "profile_image_id": NSNull()
+            "is_deleted": true, "verified_display_name": "  ", "profile_image_id": NSNull()
         ]
         let summary = try JSONDecoder.vouchaFixtureDecoder.decode(
             ModerationAppealSummary.self, from: JSONSerialization.data(withJSONObject: object)

@@ -40,7 +40,7 @@ enum ReviewDisputesTestSupport {
           "post_content":null,
           "staff_context":{
             "disputant":{
-              "id":"user-1","username":"issuer","verified_display_name":null,
+              "id":"user-1","username":"issuer","is_deleted":false,"verified_display_name":null,
               "profile_image_id":null
             },
             "review":{
@@ -108,7 +108,7 @@ enum ReviewDisputesTestSupport {
                 ? object["public_response"] ?? NSNull() : NSNull()
             summary["disputant"] = [
                 "id": object["disputant_user_id"] ?? "user-1", "username": "test-member",
-                "verified_display_name": NSNull(), "profile_image_id": NSNull()
+                "is_deleted": false, "verified_display_name": NSNull(), "profile_image_id": NSNull()
             ]
             summary["post_label"] = "Test review"
             summary["post_slug"] = "test-review"

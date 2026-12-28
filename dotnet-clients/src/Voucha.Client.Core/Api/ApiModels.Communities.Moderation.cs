@@ -36,7 +36,9 @@ public sealed record CommunityModerationQueueEntry(
     [property: JsonPropertyName("review_version"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? ReviewVersion = null,
     // Where a waiting link post points, read with ReviewVersion.
     [property: JsonPropertyName("link_url"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? LinkUrl = null,
-    [property: JsonPropertyName("author_sees_rejection_reason"), JsonRequired] bool AuthorSeesRejectionReason = false);
+    [property: JsonPropertyName("author_sees_rejection_reason"), JsonRequired] bool AuthorSeesRejectionReason = false,
+    [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null);
 
 public sealed record CommunityModerationQueueResponse(
     [property: JsonPropertyName("entries")] IReadOnlyList<CommunityModerationQueueEntry> Entries,
