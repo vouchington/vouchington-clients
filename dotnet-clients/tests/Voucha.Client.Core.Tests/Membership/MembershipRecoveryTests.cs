@@ -69,7 +69,7 @@ public sealed class MembershipRecoveryTests
     Assert.Empty(await staging.PendingAsync(token));
 
     harness.Transport.Submissions.Enqueue(Verified());
-    var outcome = Assert.Single(await harness.Session().RecoverAsync(token));
+    var outcome = await Assert.Single(await harness.Session().RecoverAsync(token)).Completion;
     Assert.False(outcome.SheetRequested);
     Assert.True(outcome.Replayed);
     Assert.Equal("verified", outcome.VerificationStatus);
@@ -119,7 +119,7 @@ public sealed class MembershipRecoveryTests
     var token = TestContext.Current.CancellationToken;
     await Assert.ThrowsAsync<IOException>(() => harness.PurchaseAsync(harness.Empty, token));
     harness.Storage.IgnoreRemoval = false;
-    Assert.Single(await harness.Session().RecoverAsync(token));
+    await Assert.Single(await harness.Session().RecoverAsync(token)).Completion;
     var bodies = harness.Transport.VerificationBodies;
     Assert.Equal(2, bodies.Count);
     Assert.Equal(JsonSerializer.Serialize(bodies[0]), JsonSerializer.Serialize(bodies[1]));
@@ -137,7 +137,9 @@ public sealed class MembershipRecoveryTests
     harness.Transport.Submissions.Enqueue(new(MembershipVerificationKind.Created,
         new(verified with { Provider = "microsoft_store" })));
     var token = TestContext.Current.CancellationToken;
-    await Assert.ThrowsAsync<InvalidDataException>(() => harness.Session().RecoverAsync(token));
+    var recovered = await harness.Session().RecoverAsync(token);
+    Assert.Equal("verified", (await recovered[0].Completion).VerificationStatus);
+    await Assert.ThrowsAsync<InvalidDataException>(() => recovered[1].Completion);
     Assert.Equal("idem-2", Assert.Single(await harness.Outbox.PendingAsync(token)).IdempotencyKey);
     Assert.Equal(1, harness.Transport.MembershipCalls);
   }
@@ -183,7 +185,7 @@ public sealed class MembershipRecoveryTests
     await Assert.ThrowsAsync<OperationCanceledException>(() => harness.PurchaseAsync(harness.Empty, token));
     var original = Assert.Single(harness.Transport.VerificationBodies);
     harness.Transport.Submissions.Enqueue(Verified());
-    Assert.Single(await harness.Session().RecoverAsync(token));
+    await Assert.Single(await harness.Session().RecoverAsync(token)).Completion;
     Assert.Equal(JsonSerializer.Serialize(original), JsonSerializer.Serialize(harness.Transport.VerificationBodies[1]));
     Assert.Empty(harness.Storage.Values);
   }
@@ -223,7 +225,8 @@ public sealed class MembershipRecoveryTests
     harness.Transport.Submissions.Enqueue(Verified());
     harness.Transport.OnVerification = () => Assert.Empty(harness.Storage.Values);
     harness.Transport.Statuses.Enqueue(new(Verified().Verification.Verification with { Id = pending.Verification.Id }));
-    var results = await harness.Session().RecoverAsync(TestContext.Current.CancellationToken);
+    var recovered = await harness.Session().RecoverAsync(TestContext.Current.CancellationToken);
+    var results = await Task.WhenAll(recovered.Select(item => item.Completion));
     Assert.Equal(["idem-1", "idem-2"], results.Select(result => result.IdempotencyKey));
     Assert.All(results, result => Assert.Equal("verified", result.VerificationStatus));
     Assert.Equal(2, harness.Transport.VerificationBodies.Count);
@@ -240,11 +243,38 @@ public sealed class MembershipRecoveryTests
     harness.Transport.Statuses.Enqueue(new(Verified().Verification.Verification with { Id = pending.Verification.Id }));
     harness.Transport.OfflineKey = "idem-2";
     var token = TestContext.Current.CancellationToken;
-    await Assert.ThrowsAsync<HttpRequestException>(() => harness.Session().RecoverAsync(token));
+    var recovered = await harness.Session().RecoverAsync(token);
+    await Assert.ThrowsAsync<HttpRequestException>(() => recovered[1].Completion);
+    Assert.Equal("verified", (await recovered[0].Completion).VerificationStatus);
     Assert.Equal(["idem-1", "idem-2", "idem-2"], harness.Transport.VerificationBodies.Select(body => body.IdempotencyKey));
     Assert.Equal("idem-2", Assert.Single(await harness.Outbox.PendingAsync(token)).IdempotencyKey);
     Assert.Empty(harness.Transport.Statuses);
     Assert.Equal(1, harness.Transport.MembershipCalls);
+  }
+
+  [Fact]
+  public async Task SubmissionErrorIsObservableWhileAnotherVerificationWaitsForTheAccount()
+  {
+    var harness = Apple();
+    await InterruptAsync(harness);
+    await InterruptAsync(harness);
+    var pending = MembershipFixture.Decode<NativeMembershipVerificationResponse>("native.memberships.verification.pending.default");
+    harness.Transport.Submissions.Enqueue(new(MembershipVerificationKind.Created, pending));
+    harness.Transport.Statuses.Enqueue(pending);
+    harness.Transport.OfflineKey = "idem-2";
+    using var account = new CancellationTokenSource();
+    harness.AccountLifetime = account.Token;
+    harness.Clock.HoldNext = token => Task.Delay(Timeout.InfiniteTimeSpan, token);
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+    timeout.CancelAfter(TimeSpan.FromSeconds(10));
+    var recovered = await harness.Session().RecoverAsync(timeout.Token);
+    Assert.Equal(["idem-1", "idem-2"], recovered.Select(item => item.IdempotencyKey));
+    await Assert.ThrowsAsync<HttpRequestException>(() => recovered[1].Completion);
+    Assert.False(recovered[0].Completion.IsCompleted);
+    account.Cancel();
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => recovered[0].Completion);
+    Assert.Equal("idem-2", Assert.Single(await harness.Outbox.PendingAsync(timeout.Token)).IdempotencyKey);
+    Assert.Equal(0, harness.Transport.MembershipCalls);
   }
 
   [Fact]
@@ -267,11 +297,12 @@ public sealed class MembershipRecoveryTests
     timeout.CancelAfter(TimeSpan.FromSeconds(10));
     var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     harness.Transport.OnMembership = () => refreshed.TrySetResult();
-    var recovery = harness.Session().RecoverAsync(timeout.Token);
+    var recovery = await harness.Session().RecoverAsync(timeout.Token);
     try
     {
       await refreshed.Task.WaitAsync(timeout.Token);
-      Assert.False(recovery.IsCompleted);
+      Assert.False(recovery[0].Completion.IsCompleted);
+      Assert.Equal("verified", (await recovery[1].Completion).VerificationStatus);
       Assert.Equal(1, harness.Transport.MembershipCalls);
     }
     finally
@@ -279,7 +310,7 @@ public sealed class MembershipRecoveryTests
       release.SetResult();
     }
 
-    var results = await recovery;
+    var results = await Task.WhenAll(recovery.Select(item => item.Completion));
     Assert.Equal(["idem-1", "idem-2"], results.Select(result => result.IdempotencyKey));
     Assert.All(results, result => Assert.Equal("verified", result.VerificationStatus));
     Assert.Equal(2, harness.Transport.MembershipCalls);

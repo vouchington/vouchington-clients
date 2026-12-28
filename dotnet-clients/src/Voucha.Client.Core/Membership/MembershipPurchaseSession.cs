@@ -104,7 +104,7 @@ public sealed partial class MembershipPurchaseSession
         reason: verification.ReasonCode, replayed: submitted.Replayed);
   }
 
-  public async Task<IReadOnlyList<MembershipPurchaseOutcome>> RecoverAsync(CancellationToken cancellationToken)
+  public async Task<IReadOnlyList<MembershipRecovery>> RecoverAsync(CancellationToken cancellationToken)
   {
     using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, cancellationToken);
     var token = lifetime.Token;
@@ -120,16 +120,20 @@ public sealed partial class MembershipPurchaseSession
       await ((Task)submission).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    var completions = submissions.Select((submission, index) =>
-        CompleteSavedAsync(saved[index].IdempotencyKey, submission, token));
-    return await Task.WhenAll(completions).ConfigureAwait(false);
+    return submissions.Select((submission, index) =>
+    {
+      var key = saved[index].IdempotencyKey;
+      return new MembershipRecovery(key, CompleteSavedAsync(key, submission, cancellationToken));
+    }).ToArray();
   }
 
   private async Task<MembershipPurchaseOutcome> CompleteSavedAsync(
       string key,
       Task<MembershipVerificationSubmissionResult> submission,
-      CancellationToken cancellationToken)
+      CancellationToken caller)
   {
+    using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, caller);
+    var cancellationToken = lifetime.Token;
     var acknowledged = await submission.ConfigureAwait(false);
     cancellationToken.ThrowIfCancellationRequested();
     var result = await ResolveAsync(acknowledged, cancellationToken).ConfigureAwait(false);

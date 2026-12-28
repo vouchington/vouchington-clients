@@ -39,6 +39,9 @@ public sealed record MembershipPurchaseOutcome(
     string? VerificationReason,
     bool Replayed);
 
+/// <summary>Observe each completion independently. Cancel the recovery or account token to stop tracking.</summary>
+public sealed record MembershipRecovery(string IdempotencyKey, Task<MembershipPurchaseOutcome> Completion);
+
 public interface IMembershipPurchaseTransport
 {
   Task<MembershipIntentSubmission> CreateIntentAsync(
