@@ -21,6 +21,11 @@
     <CodesignEntitlements Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
 
+  <!-- Opt in only for an explicitly configured Windows acceptance build. -->
+  <PropertyGroup Condition="'$(VouchaPasskeyRegistrationEnabled)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <DefineConstants>$(DefineConstants);VOUCHA_PASSKEY_REGISTRATION</DefineConstants>
+  </PropertyGroup>
+
   <Import Project="TurnstileSiteKey.targets" />
   <Import Project="SentryDsn.targets" />
 

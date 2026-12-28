@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
@@ -62,6 +63,40 @@ public sealed class SignInMethodsPageTests
     Assert.Contains(UiLocalization.English.Localize(status), VisualTreeElements.Descendants<Label>(page).Select(label => label.Text));
   }
 
+  [Theory]
+  [InlineData(false, true)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task OnlySupportedPasskeySettingsOfferRegistration(bool passkeys, bool supported)
+  {
+    AccountTypeAuthorRenderingTests.InstallPageResources();
+    using var http = Client("native.auth.passkeys.registration.options");
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation()), new Sessions(), passkeys);
+    var calls = 0;
+    Task<JsonElement> Register(PasskeyRegistrationOptions options, CancellationToken token)
+    {
+      token.ThrowIfCancellationRequested();
+      Assert.Equal("voucha.ai", options.Rp.Id);
+      calls++;
+      var fixture = ApiFixtureLoader.ManifestFixtures.Single(item => item.Id == "native.auth.passkeys.registration.verify");
+      return Task.FromResult(fixture.RequestBody!.Value.GetProperty("response"));
+    }
+    var page = new SignInMethodsPage(model, supported ? Register : null);
+    var setup = page.FindByName<VerticalStackLayout>("PasskeySetup");
+    Assert.Equal(passkeys && supported, setup.IsVisible);
+    if (!setup.IsVisible) return;
+
+    var input = Assert.Single(setup.Children.OfType<Entry>());
+    input.Text = "Device";
+    Assert.Equal("Device", model.Name);
+    ((IButtonController)Assert.Single(setup.Children.OfType<Button>())).SendClicked();
+    await Task.Yield();
+    Assert.Equal(1, calls);
+    Assert.Equal("Device", Assert.Single(model.Methods).Name);
+    Assert.Equal(string.Empty, input.Text);
+    Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389, model.Status);
+  }
+
   private static HttpClient Client(string fixture) =>
       new(new Handler(fixture)) { BaseAddress = new Uri("https://example.test") };
 
@@ -70,9 +105,12 @@ public sealed class SignInMethodsPageTests
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var denied = request.Method == HttpMethod.Delete;
+      var body = request.RequestUri?.AbsolutePath == "/api/v1/auth/passkeys/registration/verify"
+          ? "native.auth.passkeys.registration.verify"
+          : fixture;
       return Task.FromResult(new HttpResponseMessage(denied ? HttpStatusCode.Forbidden : HttpStatusCode.OK)
       {
-        Content = new StringContent(ApiFixtureLoader.LoadResponse(denied ? "native.auth.totp.remove.staff" : fixture)),
+        Content = new StringContent(ApiFixtureLoader.LoadResponse(denied ? "native.auth.totp.remove.staff" : body)),
       });
     }
   }
