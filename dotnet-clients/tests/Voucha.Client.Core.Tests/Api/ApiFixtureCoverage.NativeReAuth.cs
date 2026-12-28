@@ -32,6 +32,8 @@ internal static partial class ApiFixtureCoverage
     registry["native.bot-challenge.required"] = typeof(BotChallengeRequiredResponse);
     registry["native.auth.totp.list"] = typeof(SignInMethodPage);
     registry["native.auth.passkeys.list"] = typeof(SignInMethodPage);
+    registry["native.auth.passkeys.registration.options"] = typeof(PasskeyRegistrationOptionsResponse);
+    registry["native.auth.passkeys.registration.verify"] = typeof(VerifiedPasskey);
     registry["native.auth.totp.setup"] = typeof(AuthenticatorSetup);
     registry["native.auth.totp.verify"] = typeof(VerifiedAuthenticator);
     registry["native.auth.totp.remove.staff"] = typeof(JsonElement);
@@ -69,6 +71,12 @@ internal static partial class ApiFixtureCoverage
     const string id = "70000000-0000-7000-8000-000000001045";
     registry["native.auth.totp.list"] = VouchaApiEndpoints.SignInMethods(false);
     registry["native.auth.passkeys.list"] = VouchaApiEndpoints.SignInMethods(true);
+    registry["native.auth.passkeys.registration.options"] = VouchaApiEndpoints.PasskeyRegistrationOptions();
+    const string verify = "native.auth.passkeys.registration.verify";
+    var credential = ApiFixtureLoader.ManifestFixtures.Single(entry => entry.Id == verify)
+        .RequestBody!.Value.GetProperty("response");
+    registry[verify] = VouchaApiEndpoints.VerifyPasskeyRegistration("Device", credential)
+        .ConfirmationFactory!("fixture-registration-proof");
     registry["native.auth.totp.setup"] =
         VouchaApiEndpoints.StartAuthenticatorSetup("Fixture").ConfirmationFactory!("fixture-setup-proof");
     registry["native.auth.totp.verify"] =

@@ -12,6 +12,45 @@ namespace Voucha.Client.Core.Tests.Settings;
 public sealed class SignInMethodsTests
 {
   [Fact]
+  public async Task PasskeyRegistrationPromptsOnlyForVerificationAndNeverReusesARefusedProof()
+  {
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        Fixture("totp.remove.refused", HttpStatusCode.Forbidden),
+        Fixture("passkeys.registration.verify"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation(null, "refused", "accepted");
+    var api = new VouchaApiClient(http, confirmation);
+    var token = TestContext.Current.CancellationToken;
+    var challenge = await api.SendAsync<PasskeyRegistrationOptionsResponse>(VouchaApiEndpoints.PasskeyRegistrationOptions(), token);
+    Assert.Empty(confirmation.Prompts);
+    Assert.Equal("voucha.ai", challenge.Options.Rp.Id);
+    Assert.Equal([-8, -7, -257], challenge.Options.PubKeyCredParams.Select(parameter => parameter.Alg));
+
+    ApiRequest verify;
+    using (var document = JsonDocument.Parse("""{"id":"opaque","type":"public-key"}"""))
+    {
+      verify = VouchaApiEndpoints.VerifyPasskeyRegistration(null, document.RootElement);
+    }
+
+    await Assert.ThrowsAsync<AccountChangeNotSentException>(() => api.SendAsync<VerifiedPasskey>(verify, token));
+    Assert.Single(handler.Requests);
+    var refusal = await Assert.ThrowsAsync<VouchaApiException>(() => api.SendAsync<VerifiedPasskey>(verify, token));
+    Assert.Equal(HttpStatusCode.Forbidden, refusal.StatusCode);
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.Equal("refused", Field(handler.Requests[1], "re_auth_token"));
+
+    var result = await api.SendAsync<VerifiedPasskey>(verify, token);
+    Assert.Equal("Device", result.Passkey.Name);
+    Assert.Equal("accepted", Field(handler.Requests[2], "re_auth_token"));
+    using var body = JsonDocument.Parse(handler.Requests[2].Body!);
+    Assert.False(body.RootElement.TryGetProperty("name", out _));
+    Assert.Equal("opaque", body.RootElement.GetProperty("response").GetProperty("id").GetString());
+    Assert.All(confirmation.Prompts, prompt => Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerAddPasskeyFfc92f64, prompt));
+  }
+
+  [Fact]
   public async Task SetupAndVerificationRequireSeparateProofsAndEraseSetupMaterial()
   {
     using var handler = new RecordingHandler([Fixture("totp.setup"), Fixture("totp.verify")]);
