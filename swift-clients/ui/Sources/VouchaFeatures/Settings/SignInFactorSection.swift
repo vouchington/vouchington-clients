@@ -6,12 +6,16 @@ import VouchaModels
 struct SignInFactorSection: View {
     @Environment(\.locale)
     private var locale
-    @Bindable var model: SignInFactorSettings
+    @Bindable
+    var model: SignInFactorSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             if model.isCurrent {
                 factorList(.passkey, title: .extractedMyPasskeyManagerPasskeysC87ccdb4)
+                if model.createPasskey != nil {
+                    passkeyEnrollment
+                }
                 factorList(.authenticator, title: .extractedMyTotpManagerAuthenticatorAppsF06f5e1d)
                 if model.editing {
                     enrollment
@@ -20,7 +24,7 @@ struct SignInFactorSection: View {
                         model.message = nil
                         model.editing = true
                     }
-                    .disabled(model.busy)
+                    .disabled(model.addingPasskey || model.busy)
                 }
                 if model.busy { ProgressView() }
                 if let message = model.message {
@@ -46,7 +50,7 @@ struct SignInFactorSection: View {
                     Button(text(action), role: .destructive) {
                         Task { await model.remove(kind, id: factor.id) }
                     }
-                    .disabled(model.editing || model.busy)
+                    .disabled(model.editing || model.addingPasskey || model.busy)
                 }
                 .accessibilityElement(children: .contain)
             }
@@ -90,6 +94,27 @@ struct SignInFactorSection: View {
         .disabled(model.busy)
         Button(text(.commonCancel), role: .cancel) { model.cancelSetup() }
             .disabled(model.busy)
+    }
+
+    @ViewBuilder
+    private var passkeyEnrollment: some View {
+        if model.addingPasskey {
+            TextField(text(.extractedPasskeyManagerAddPasskeyFormPasskeyNameOptional0100d267), text: $model.name)
+                .disabled(model.busy)
+            Button(text(.extractedPasskeyManagerAddPasskeyFormCreatePasskeyFb92febd)) {
+                let fallback = text(.extractedMyPasskeyManagerMyPasskeyE8f5c02d)
+                Task { await model.addPasskey(defaultName: fallback) }
+            }
+            .disabled(model.busy)
+            Button(text(.commonCancel), role: .cancel) { model.cancelSetup() }
+                .disabled(model.busy)
+        } else {
+            Button(text(.extractedMyPasskeyManagerAddPasskeyFfc92f64)) {
+                model.message = nil
+                model.addingPasskey = true
+            }
+            .disabled(model.editing || model.busy)
+        }
     }
 
     private func text(_ key: UiMessageKey) -> String {
