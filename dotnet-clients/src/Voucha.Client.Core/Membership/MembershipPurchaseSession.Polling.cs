@@ -22,6 +22,7 @@ public sealed partial class MembershipPurchaseSession
     }
     catch (Exception)
     {
+      cancellationToken.ThrowIfCancellationRequested();
       return await transport.CreateIntentAsync(body, cancellationToken).ConfigureAwait(false);
     }
   }
@@ -44,6 +45,7 @@ public sealed partial class MembershipPurchaseSession
     }
     catch (Exception)
     {
+      cancellationToken.ThrowIfCancellationRequested();
       return await transport.SubmitVerificationAsync(body, cancellationToken).ConfigureAwait(false);
     }
   }
@@ -59,15 +61,21 @@ public sealed partial class MembershipPurchaseSession
       return initial;
     }
 
-    return await PollAsync(initial.Id, cancellationToken).ConfigureAwait(false);
+    return await PollAsync(initial, cancellationToken).ConfigureAwait(false);
   }
 
-  private async Task<NativeMembershipVerification> PollAsync(string id, CancellationToken cancellationToken)
+  private async Task<NativeMembershipVerification> PollAsync(NativeMembershipVerification initial, CancellationToken cancellationToken)
   {
     for (var attempt = 0; attempt < 8; attempt += 1)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      var status = (await transport.VerificationAsync(id, cancellationToken).ConfigureAwait(false)).Verification;
+      var status = (await transport.VerificationAsync(initial.Id, cancellationToken).ConfigureAwait(false)).Verification;
+      cancellationToken.ThrowIfCancellationRequested();
+      if (status.Id != initial.Id || status.Provider != initial.Provider)
+      {
+        throw new InvalidDataException("Unexpected membership verification status.");
+      }
+
       if (MembershipVerificationPolling.IsTerminal(status.Status, status.ReasonCode))
       {
         await RefreshMembershipAsync(cancellationToken).ConfigureAwait(false);

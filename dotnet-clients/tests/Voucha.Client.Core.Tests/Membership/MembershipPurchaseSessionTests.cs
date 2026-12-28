@@ -28,7 +28,7 @@ public sealed class MembershipPurchaseSessionTests
   {
     var harness = Harness.Created("native.memberships.purchase-intent.apple.default");
     harness.Transport.Submissions.Enqueue(Created("native.memberships.verification.pending.default"));
-    harness.Transport.Statuses.Enqueue(Verification("native.memberships.verification-status.verified.default"));
+    harness.Transport.Statuses.Enqueue(VerifiedAfterPending());
     var outcome = await harness.PurchaseAsync(harness.Empty, TestContext.Current.CancellationToken);
 
     Assert.True(outcome.SheetRequested);
@@ -42,7 +42,7 @@ public sealed class MembershipPurchaseSessionTests
     Assert.Equal("apple_app_store", body.Provider);
     Assert.Equal("fixture-signed-transaction", body.Evidence.GetProperty("signed_transaction").GetString());
     Assert.Equal("00000000-0000-7000-8000-000000000803", launch.GetProperty("app_account_token").GetString());
-    Assert.False(await harness.Outbox.ContainsAsync("idem-1", TestContext.Current.CancellationToken));
+    Assert.Empty(await harness.Outbox.PendingAsync(TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -78,7 +78,7 @@ public sealed class MembershipPurchaseSessionTests
     var replayed = await replay.PurchaseAsync(replay.Empty, TestContext.Current.CancellationToken);
     Assert.True(replayed.Replayed);
     Assert.Equal("verified", replayed.VerificationStatus);
-    Assert.False(await replay.Outbox.ContainsAsync("idem-1", TestContext.Current.CancellationToken));
+    Assert.Empty(await replay.Outbox.PendingAsync(TestContext.Current.CancellationToken));
 
     var retried = Harness.Created("native.memberships.purchase-intent.apple.default");
     retried.Transport.SubmitError = new InvalidOperationException("offline");
@@ -86,7 +86,7 @@ public sealed class MembershipPurchaseSessionTests
     var retriedOutcome = await retried.PurchaseAsync(retried.Empty, TestContext.Current.CancellationToken);
     Assert.Equal(["idem-1", "idem-1"], retried.Transport.VerificationBodies.Select(body => body.IdempotencyKey));
     Assert.Equal("verified", retriedOutcome.VerificationStatus);
-    Assert.False(await retried.Outbox.ContainsAsync("idem-1", TestContext.Current.CancellationToken));
+    Assert.Empty(await retried.Outbox.PendingAsync(TestContext.Current.CancellationToken));
   }
 
   [Fact]
@@ -104,7 +104,7 @@ public sealed class MembershipPurchaseSessionTests
   public async Task PollingWaitsForProcessingTimeBackoffAndForegroundRefresh()
   {
     var pending = Verification("native.memberships.verification-status.pending.default");
-    var verified = Verification("native.memberships.verification-status.verified.default");
+    var verified = VerifiedAfterPending();
     var harness = Harness.Created("native.memberships.purchase-intent.apple.default");
     harness.Transport.Submissions.Enqueue(new MembershipVerificationSubmissionResult(
         MembershipVerificationKind.Created,
@@ -169,7 +169,7 @@ public sealed class MembershipPurchaseSessionTests
     Assert.Equal(1, replay.Transport.MembershipCalls);
 
     var pending = Verification("native.memberships.verification-status.pending.default");
-    var verified = Verification("native.memberships.verification-status.verified.default");
+    var verified = VerifiedAfterPending();
     var interrupted = Harness.Created("native.memberships.purchase-intent.apple.default");
     interrupted.Transport.Submissions.Enqueue(new MembershipVerificationSubmissionResult(
         MembershipVerificationKind.Created,
@@ -192,7 +192,7 @@ public sealed class MembershipPurchaseSessionTests
     harness.Transport.SubmitError = new OperationCanceledException();
     await Assert.ThrowsAsync<OperationCanceledException>(() =>
         harness.PurchaseAsync(harness.Empty, cancellation.Token));
-    Assert.True(await harness.Outbox.ContainsAsync("idem-1", CancellationToken.None));
+    Assert.Equal("idem-1", Assert.Single(await harness.Outbox.PendingAsync(CancellationToken.None)).IdempotencyKey);
   }
 
   private static MembershipVerificationSubmissionResult Created(string name) =>
@@ -203,6 +203,14 @@ public sealed class MembershipPurchaseSessionTests
 
   private static NativeMembershipVerificationResponse Verification(string name) =>
       MembershipFixture.Decode<NativeMembershipVerificationResponse>(name);
+
+  private static NativeMembershipVerificationResponse VerifiedAfterPending()
+  {
+    // The standalone terminal fixture describes a different verification.
+    var verified = Verification("native.memberships.verification-status.verified.default");
+    var pending = Verification("native.memberships.verification-status.pending.default");
+    return new(verified.Verification with { Id = pending.Verification.Id });
+  }
 
   private static NativeMembershipVerificationResponse Pending(string reason)
   {
