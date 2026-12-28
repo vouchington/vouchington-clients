@@ -228,7 +228,9 @@ export async function assertNotificationControls(request, sessionId, options = {
   passed('days-mutation-persisted')
   await changeTime()
   passed('time-mutation-persisted')
-  await pick('timezone', 'notification-timezone', undefined, -32)
+  // The current zone is first. A single 32-point scroll sometimes closed on
+  // that same row (#991). Move several rows in one gesture since any new zone is valid.
+  await pick('timezone', 'notification-timezone', undefined, -96)
   passed('timezone-mutation-persisted')
   await toggle('moderation')
   await toggle('moderation')
