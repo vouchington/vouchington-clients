@@ -21,7 +21,11 @@ public sealed partial class ProfileViewModel
       case NativeUserProfileCollectionKind.TopicsFollowing:
         var topics = await profileCollectionsService!.FetchTopicsAsync(userId, after, cancellationToken).ConfigureAwait(true);
         if (!IsCurrent(version, scope)) return;
-        TopicItems = Merge(TopicItems, topics.Results.Select(ToTopicRow), append, row => row.Id);
+        var nextTopics = topics.Results.Select(ToTopicRow);
+        TopicItems = (append ? TopicItems.Concat(nextTopics) : nextTopics)
+            .GroupBy(row => row.Id, StringComparer.Ordinal)
+            .Select(group => group.Last())
+            .ToArray();
         collectionPageInfo = topics.PageInfo;
         break;
       case NativeUserProfileCollectionKind.UsersFollowing:

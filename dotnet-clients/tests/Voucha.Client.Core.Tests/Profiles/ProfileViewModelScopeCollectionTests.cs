@@ -360,13 +360,15 @@ public sealed partial class ProfileViewModelSafetyTests
   }
 
   [Fact]
-  public async Task FollowingTopicsScopeKeepsLogoPlacementFromPublicProfileFixture()
+  public async Task FollowingTopicsScopeKeepsLogoPlacementUntilWithheld()
   {
     var page = JsonSerializer.Deserialize<TopicFixturePage>(
         ApiFixtureLoader.LoadResponse("native.users.profile.topics-following.first-page"), VouchaApiJson.Options)!;
     var service = new RecordingProfileCollectionsService
     {
-      TopicsOverride = (_, _) => new ProfileCollectionPage<Topic>(page.Results, page.PageInfo),
+      TopicsOverride = (_, after) => after is null
+          ? new ProfileCollectionPage<Topic>(page.Results, page.PageInfo)
+          : new([Assert.Single(page.Results) with { LogoImagePlacement = null }], new PageInfo(null, false, after)),
     };
     var viewModel = NewViewModel(new User("user-2", "bob", "Hello"));
     viewModel.ConfigureProfileCollectionsService(service);
@@ -380,6 +382,11 @@ public sealed partial class ProfileViewModelSafetyTests
     Assert.Equal("00000000-0000-7000-8000-000000000306", row.LogoImagePlacement?.PlacementId);
     Assert.Equal(3, row.LogoImagePlacement?.PlacementRevision);
     Assert.Equal("00000000-0000-7000-8000-000000000205", row.LogoImagePlacement?.ImageId);
+
+    await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
+    var updated = Assert.Single(viewModel.TopicItems);
+    Assert.Equal(row.Id, updated.Id);
+    Assert.Null(updated.LogoImagePlacement);
   }
 
   private sealed record TopicFixturePage(

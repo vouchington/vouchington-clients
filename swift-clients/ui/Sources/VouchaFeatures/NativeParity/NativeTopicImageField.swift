@@ -47,7 +47,7 @@ struct NativeTopicImageField: View {
         client: APIClient?,
         isEditingDisabled: @escaping () -> Bool = { false },
         uploadProtocolClasses: [AnyClass]? = nil,
-        imageBaseURL: URL = AppConfig.shared.imageBaseURL,
+        imageBaseURL: URL? = nil,
         uploadState: NativeTopicImageFieldUploadState? = nil
     ) {
         self.title = title
@@ -56,7 +56,7 @@ struct NativeTopicImageField: View {
         _placement = placement
         self.isEditingDisabled = isEditingDisabled
         _uploadState = State(initialValue: uploadState ?? NativeTopicImageFieldUploadState())
-        self.imageBaseURL = imageBaseURL
+        self.imageBaseURL = imageBaseURL ?? client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
         imageUploadService = NativeTopicImageUploadService(client: client, uploadProtocolClasses: uploadProtocolClasses)
     }
 

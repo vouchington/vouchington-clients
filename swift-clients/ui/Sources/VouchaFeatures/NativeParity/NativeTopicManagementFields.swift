@@ -9,8 +9,6 @@ struct NativeTopicManagementAboutFields: View {
     @Bindable
     var viewModel: NativeTopicManagementViewModel
     let client: APIClient?
-    var logoUploadState = NativeTopicImageFieldUploadState()
-    var heroUploadState = NativeTopicImageFieldUploadState()
     var isImageEditingDisabled: () -> Bool = { false }
 
     var body: some View {
@@ -32,7 +30,7 @@ struct NativeTopicManagementAboutFields: View {
                 placement: $viewModel.logoImagePlacement,
                 client: client,
                 isEditingDisabled: isImageEditingDisabled,
-                uploadState: logoUploadState
+                uploadState: viewModel.logoUploadState
             )
             NativeTopicImageField(
                 title: .nativeSwiftTopicManagementFieldsHeroImage,
@@ -41,7 +39,7 @@ struct NativeTopicManagementAboutFields: View {
                 placement: $viewModel.heroImagePlacement,
                 client: client,
                 isEditingDisabled: isImageEditingDisabled,
-                uploadState: heroUploadState
+                uploadState: viewModel.heroUploadState
             )
         }
     }

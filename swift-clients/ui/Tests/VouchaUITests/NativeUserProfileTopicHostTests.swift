@@ -8,7 +8,7 @@ import XCTest
 
 @MainActor
 final class NativeUserProfileTopicHostTests: NativeRouteSurfaceViewModelTestCase {
-    func testProfileTopicLogoUsesActiveClientsImageHost() async throws {
+    func testProfileTopicLogoUsesActiveClientsImageHostUntilWithheld() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/users/alice"] = (
             ApiFixtureLoader.data("native.users.profile.default"), 200
         )
@@ -46,5 +46,20 @@ final class NativeUserProfileTopicHostTests: NativeRouteSurfaceViewModelTestCase
         )
         XCTAssertTrue(try image.accessibilityHidden())
         XCTAssertNoThrow(try row.find(text: "Test Topic"))
+
+        let data = ApiFixtureLoader.data("native.users.profile.topics-following.first-page")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var items = try XCTUnwrap(page["results"] as? [[String: Any]])
+        items[0]["logo_image_placement"] = NSNull()
+        page["results"] = items
+        page["page_info"] = ["has_next_page": false]
+        CannedFeedURLProtocol.handlers["/api/v1/users/user-abc/topics/following"] = try (
+            JSONSerialization.data(withJSONObject: page), 200
+        )
+        await viewModel.loadMoreUserProfileRows()
+
+        let updated = try surface.inspect().find(viewWithAccessibilityIdentifier: "public-profile-topic-row")
+        XCTAssertNoThrow(try updated.find(text: "Test Topic"))
+        XCTAssertTrue(updated.findAll(ViewType.View<AsyncImageView>.self).isEmpty)
     }
 }

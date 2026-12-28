@@ -159,6 +159,11 @@ extension NativeTopicManagementViewModel {
 
     func apply(topic: Topic) {
         self.topic = topic
+        // Saving can keep both image IDs while withholding their placements.
+        for upload in [logoUploadState, heroUploadState] {
+            upload.localPreviewData = nil
+            upload.previewImageId = nil
+        }
         name = topic.name
         slug = topic.slug
         markdown = topic.markdown ?? ""
