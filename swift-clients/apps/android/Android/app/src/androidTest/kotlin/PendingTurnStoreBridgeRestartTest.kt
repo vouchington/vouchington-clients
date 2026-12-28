@@ -5,11 +5,15 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.nio.charset.StandardCharsets
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Base64
 import java.util.Locale
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -64,6 +68,50 @@ class PendingTurnStoreBridgeRestartTest {
         PendingTurnStoreBridge.delete(ownerA, conversationA, bodyA)
         assertEmpty(ownerA)
         assertRecord(ownerB, conversationB, bodyB)
+    }
+
+    @Test fun loseOwnerKeyBeforeRestart() {
+        PendingTurnStoreBridge.save(ownerA, conversationA, bodyA)
+        assertRecord(ownerA, conversationA, bodyA)
+        assertRecord(ownerB, conversationB, bodyB)
+
+        // Remove only the synthetic owner's real Android Keystore entry, leaving the file intact.
+        val store = KeyStore.getInstance("AndroidKeyStore")
+        store.load(null)
+        assertTrue(store.containsAlias(ownerAlias()))
+        store.deleteEntry(ownerAlias())
+        assertFalse(store.containsAlias(ownerAlias()))
+    }
+
+    @Test fun requireDiscardAfterKeyLoss() {
+        val store = KeyStore.getInstance("AndroidKeyStore")
+        store.load(null)
+        assertFalse(store.containsAlias(ownerAlias()))
+        assertThrows(IllegalStateException::class.java) { PendingTurnStoreBridge.load(ownerA) }
+        assertThrows(IllegalStateException::class.java) {
+            PendingTurnStoreBridge.save(ownerA, conversationA, bodyA)
+        }
+        // Saving to a different conversation must not silently mint a replacement key either.
+        assertThrows(IllegalStateException::class.java) {
+            PendingTurnStoreBridge.save(ownerA, conversationB, bodyB)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            PendingTurnStoreBridge.delete(ownerA, conversationA, bodyA)
+        }
+        assertFalse(store.containsAlias(ownerAlias()))
+        assertThrows(IllegalStateException::class.java) { PendingTurnStoreBridge.load(ownerA) }
+        assertRecord(ownerB, conversationB, bodyB)
+
+        PendingTurnStoreBridge.discardOwner(ownerA)
+        assertEmpty(ownerA)
+        PendingTurnStoreBridge.save(ownerA, conversationA, bodyA)
+        assertRecord(ownerA, conversationA, bodyA)
+        assertRecord(ownerB, conversationB, bodyB)
+    }
+
+    private fun ownerAlias(): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(ownerA.toByteArray(StandardCharsets.UTF_8))
+        return "voucha-pending-v1-" + digest.joinToString("") { "%02x".format(it) } + "-key"
     }
 
     private fun ownerKey(userID: String): String {
