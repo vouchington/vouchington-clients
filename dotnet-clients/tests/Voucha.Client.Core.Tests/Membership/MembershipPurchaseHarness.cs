@@ -18,7 +18,7 @@ internal sealed class Harness
 
   internal MembershipPurchaseSession Session() => new(Transport, Store, Outbox, Keys, Clock, AccountLifetime, Signals);
 
-  internal QueueKeys Keys { get; } = new(["idem-1", "idem-2"]);
+  internal QueueKeys Keys { get; } = new(["idem-1", "idem-2", "idem-3"]);
 
   internal ManualClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
 
@@ -51,10 +51,10 @@ internal sealed class Harness
   internal Task<MembershipPurchaseOutcome> PurchaseAsync(
       NativeMembershipOverview overview,
       NativeMembershipStore surface,
-      CancellationToken cancellationToken)
+      CancellationToken cancellationToken,
+      MembershipPurchaseSession? session = null)
   {
-    var session = Session();
-    return session.PurchaseAsync(
+    return (session ?? Session()).PurchaseAsync(
         Transport.IntentProductId,
         Transport.IntentProvider,
         surface,
@@ -75,6 +75,10 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
   internal Queue<NativeMembershipOverview> Overviews { get; } = new();
 
   internal List<NativeMembershipVerificationSubmission> VerificationBodies { get; } = [];
+
+  internal List<NativeMembershipIntentBody> IntentBodies { get; } = [];
+
+  internal Queue<Exception> IntentErrors { get; } = new();
 
   internal string? OfflineKey { get; set; }
 
@@ -104,7 +108,8 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
       NativeMembershipIntentBody body,
       CancellationToken cancellationToken)
   {
-    _ = body;
+    IntentBodies.Add(body);
+    if (IntentErrors.TryDequeue(out var error)) throw error;
     return Task.FromResult(Intent);
   }
 
@@ -159,11 +164,14 @@ internal sealed class RecordingStore : IMembershipStoreAdapter
 
   internal List<JsonElement> Launches { get; } = [];
 
+  internal Func<Task<MembershipStorePurchase>>? Launch { get; set; }
+
   internal Action? AfterPurchase { get; set; }
 
   public Task<MembershipStorePurchase> PurchaseAsync(JsonElement launch, CancellationToken cancellationToken)
   {
     Launches.Add(launch);
+    if (Launch is not null) return Launch();
     AfterPurchase?.Invoke();
     return Task.FromResult(new MembershipStorePurchase($"transaction-{Launches.Count}", Evidence));
   }

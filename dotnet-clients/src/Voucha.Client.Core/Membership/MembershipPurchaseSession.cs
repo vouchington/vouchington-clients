@@ -52,55 +52,52 @@ public sealed partial class MembershipPurchaseSession
       return Outcome("", admitted);
     }
 
-    var key = keys.NextKey();
-    var intent = await CreateIntentAsync(
-        new NativeMembershipIntentBody(key, productId, provider),
-        token).ConfigureAwait(false);
+    var request = BeginAttempt(productId, provider, surface);
+    MembershipIntentSubmission intent;
+    try
+    {
+      intent = await SendWithRetryAsync(
+          () => transport.CreateIntentAsync(request, token), token).ConfigureAwait(false);
+    }
+    catch (Exception error) when (!token.IsCancellationRequested && MembershipTransportFailure.IsOutage(error))
+    {
+      RememberUnpaid(request, surface);
+      throw;
+    }
+
     token.ThrowIfCancellationRequested();
+    var key = request.IdempotencyKey;
     if (intent.Kind == MembershipIntentKind.Conflict)
     {
       var conflict = intent.Conflict ?? throw new InvalidOperationException("Conflict result is missing.");
       return Outcome(key, MembershipPurchaseRefusal.Conflict, conflict.EligibleAt, conflict.Management.Destination);
     }
 
-    var created = intent.Created ?? throw new InvalidOperationException("Created intent is missing.");
-    if (created.PurchaseIntent.ProductId != productId || created.PurchaseIntent.Provider != provider ||
-        string.IsNullOrWhiteSpace(created.PurchaseIntent.Id))
-    {
+    var created = intent.Created?.PurchaseIntent ?? throw new InvalidOperationException("Created intent is missing.");
+    if (created.ProductId != productId || created.Provider != provider || string.IsNullOrWhiteSpace(created.Id))
       throw new InvalidDataException("Unexpected membership purchase intent.");
-    }
 
-    return await FinishAsync(key, created, surface, products, overview, token).ConfigureAwait(false);
-  }
+    var refusal = NativeMembershipCatalog.Refusal(created, products, surface, overview);
+    if (refusal is not null) return Outcome(key, refusal);
 
-  private async Task<MembershipPurchaseOutcome> FinishAsync(
-      string key,
-      NativeMembershipPurchaseIntentResponse response,
-      NativeMembershipStore surface,
-      IReadOnlyList<MembershipCatalogProduct> products,
-      NativeMembershipOverview overview,
-      CancellationToken cancellationToken)
-  {
-    var intent = response.PurchaseIntent;
-    var refusal = NativeMembershipCatalog.Refusal(intent, products, surface, overview);
-    if (refusal is not null)
+    MembershipStorePurchase purchased;
+    try
     {
-      return Outcome(key, refusal);
+      purchased = await store.PurchaseAsync(created.Launch, token).ConfigureAwait(false);
+    }
+    catch (MembershipStoreUnavailableException) when (!token.IsCancellationRequested)
+    {
+      RememberUnpaid(request, surface);
+      throw;
     }
 
-    // The launch, including app_account_token, is forwarded unchanged.
-    var purchased = await store.PurchaseAsync(intent.Launch, cancellationToken).ConfigureAwait(false);
-    var body = new NativeMembershipVerificationSubmission(
-        purchased.Evidence,
-        key,
-        intent.Provider,
-        intent.Id);
+    var body = new NativeMembershipVerificationSubmission(purchased.Evidence, key, created.Provider, created.Id);
     // A completed store purchase belongs to this outbox even if sign-out raced the sheet.
     await outbox.SaveAsync(body).ConfigureAwait(false);
-    var submitted = await AcknowledgeAsync(body, cancellationToken).ConfigureAwait(false);
-    var verification = await ResolveAsync(submitted, cancellationToken).ConfigureAwait(false);
-    cancellationToken.ThrowIfCancellationRequested();
-    return Outcome(key, null, sheetRequested: true, status: verification.Status,
+    var submitted = await AcknowledgeAsync(body, token).ConfigureAwait(false);
+    var verification = await ResolveAsync(submitted, token).ConfigureAwait(false);
+    token.ThrowIfCancellationRequested();
+    return Outcome(body.IdempotencyKey, null, sheetRequested: true, status: verification.Status,
         reason: verification.ReasonCode, replayed: submitted.Replayed);
   }
 
@@ -146,7 +143,8 @@ public sealed partial class MembershipPurchaseSession
       CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var submitted = await SubmitAsync(body, cancellationToken).ConfigureAwait(false);
+    var submitted = await SendWithRetryAsync(
+        () => transport.SubmitVerificationAsync(body, cancellationToken), cancellationToken).ConfigureAwait(false);
     cancellationToken.ThrowIfCancellationRequested();
     if (submitted.Kind is not (MembershipVerificationKind.Created or MembershipVerificationKind.Replayed) ||
         submitted.Verification.Verification.Provider != body.Provider ||

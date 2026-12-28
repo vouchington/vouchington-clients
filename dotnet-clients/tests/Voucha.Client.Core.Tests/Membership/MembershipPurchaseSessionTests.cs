@@ -81,7 +81,7 @@ public sealed class MembershipPurchaseSessionTests
     Assert.Empty(await replay.Outbox.PendingAsync(TestContext.Current.CancellationToken));
 
     var retried = Harness.Created("native.memberships.purchase-intent.apple.default");
-    retried.Transport.SubmitError = new InvalidOperationException("offline");
+    retried.Transport.SubmitError = new HttpRequestException("offline");
     retried.Transport.Submissions.Enqueue(Created("native.memberships.verification-status.verified.default"));
     var retriedOutcome = await retried.PurchaseAsync(retried.Empty, TestContext.Current.CancellationToken);
     Assert.Equal(["idem-1", "idem-1"], retried.Transport.VerificationBodies.Select(body => body.IdempotencyKey));

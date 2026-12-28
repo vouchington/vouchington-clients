@@ -120,6 +120,9 @@ public sealed class ApiMembershipPurchaseTransport(VouchaApiClient client, long 
   private static VouchaApiDecodeException InvalidResponse(HttpResponseMessage response) =>
       new(response.StatusCode, "Invalid membership purchase response.");
 
-  private static VouchaApiException UnexpectedStatus(HttpResponseMessage response) =>
-      new(response.StatusCode, null, response.Headers.RetryAfter?.Delta);
+  private static VouchaApiException UnexpectedStatus(HttpResponseMessage response)
+  {
+    var retry = response.Headers.RetryAfter;
+    return new VouchaApiException(response.StatusCode, null, retry?.Delta ?? (retry?.Date - DateTimeOffset.UtcNow));
+  }
 }
