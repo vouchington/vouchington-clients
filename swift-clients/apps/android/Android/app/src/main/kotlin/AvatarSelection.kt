@@ -2,9 +2,12 @@ package voucha.android
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.util.Base64
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.SequenceInputStream
 import java.util.Collections
@@ -77,12 +80,47 @@ internal class AvatarSelection(private val limit: Int = 50 * 1024 * 1024) {
         val image = stream().use { BitmapFactory.decodeStream(it, null, options) } ?: return null
         try {
             if (maxOf(image.width, image.height) > 128) return null
-            val out = ByteArrayOutputStream()
-            if (!image.compress(Bitmap.CompressFormat.PNG, 100, out) || out.size() > CHUNK_SIZE) return null
-            return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            val oriented = orient(image)
+            try {
+                return encode(oriented)
+            } finally {
+                if (oriented !== image) oriented.recycle()
+            }
         } finally {
             image.recycle()
         }
+    }
+
+    private fun orient(image: Bitmap): Bitmap {
+        val orientation = try {
+            stream().use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }
+        } catch (_: IOException) {
+            return image
+        }
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(1f, -1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
+            else -> return image
+        }
+        return Bitmap.createBitmap(image, 0, 0, image.width, image.height, matrix, false)
+    }
+
+    private fun encode(image: Bitmap): String? {
+        val out = ByteArrayOutputStream()
+        if (!image.compress(Bitmap.CompressFormat.PNG, 100, out) || out.size() > CHUNK_SIZE) return null
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 }
 

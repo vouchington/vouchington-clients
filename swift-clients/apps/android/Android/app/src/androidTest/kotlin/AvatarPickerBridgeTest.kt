@@ -3,10 +3,12 @@ package voucha.android
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -45,6 +47,38 @@ class AvatarPickerBridgeTest {
         assertArrayEquals(bytes, Base64.decode(picker.readChunk("current", "0"), Base64.DEFAULT))
         picker.cancel("current")
         assertEquals("", picker.readChunk("current", "0"))
+    }
+
+    @Test fun orientedPreviewPreservesCameraBytes() {
+        val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val file = File.createTempFile("synthetic-avatar", ".jpg", cache)
+        try {
+            val image = Bitmap.createBitmap(96, 48, Bitmap.Config.ARGB_8888)
+            image.eraseColor(Color.BLUE)
+            for (x in 0 until 48) for (y in 0 until 48) image.setPixel(x, y, Color.RED)
+            file.outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.JPEG, 100, it)) }
+            image.recycle()
+            for (orientation in listOf(ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_FLIP_HORIZONTAL)) {
+                ExifInterface(file.path).apply {
+                    setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+                    saveAttributes()
+                }
+                val original = file.readBytes()
+                val selection = AvatarSelection()
+                val result = JSONObject(selection.read("image/jpeg", original.inputStream()) { false })
+                val png = Base64.decode(result.getString("preview"), Base64.DEFAULT)
+                val preview = requireNotNull(BitmapFactory.decodeByteArray(png, 0, png.size))
+                val rotated = orientation == ExifInterface.ORIENTATION_ROTATE_90
+                assertEquals(if (rotated) 48 else 96, preview.width)
+                assertEquals(if (rotated) 96 else 48, preview.height)
+                val pixel = preview.getPixel(12, 12)
+                assertEquals(rotated, Color.red(pixel) > Color.blue(pixel))
+                preview.recycle()
+                assertArrayEquals(original, Base64.decode(selection.chunk(0), Base64.DEFAULT))
+            }
+        } finally {
+            file.delete()
+        }
     }
 
     @Test fun invalidAndOversizedSelections() {
