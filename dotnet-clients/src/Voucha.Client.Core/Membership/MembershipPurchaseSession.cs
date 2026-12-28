@@ -59,7 +59,7 @@ public sealed partial class MembershipPurchaseSession
       intent = await SendWithRetryAsync(
           () => transport.CreateIntentAsync(request, token), token).ConfigureAwait(false);
     }
-    catch (Exception error) when (!token.IsCancellationRequested && IsOutage(error))
+    catch (Exception error) when (!token.IsCancellationRequested && MembershipTransportFailure.IsOutage(error))
     {
       RememberUnpaid(request, surface);
       throw;

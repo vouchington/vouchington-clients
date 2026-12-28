@@ -46,6 +46,7 @@ public sealed class MembershipPurchaseRetryTests
       new VouchaApiException(HttpStatusCode.Forbidden, null),
       new VouchaApiException(HttpStatusCode.TooManyRequests, null, TimeSpan.FromSeconds(20)),
       new VouchaApiDecodeException(HttpStatusCode.Created, "malformed"),
+      new HttpRequestException(HttpRequestError.SecureConnectionError),
       new InvalidOperationException("not a transport outage"),
       new OperationCanceledException(),
     ];

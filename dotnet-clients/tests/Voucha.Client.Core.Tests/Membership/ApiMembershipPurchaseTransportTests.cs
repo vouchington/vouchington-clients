@@ -153,6 +153,27 @@ public sealed class ApiMembershipPurchaseTransportTests
   }
 
   [Fact]
+  public async Task AbsoluteRetryAfterPreventsAnImmediateServerErrorReplay()
+  {
+    using var handler = new RetryLaterHandler();
+    using var http = new HttpClient(new EpochHandler(handler)) { BaseAddress = new Uri("https://example.test") };
+    var error = await Assert.ThrowsAsync<VouchaApiException>(() => Transport(http).CreateIntentAsync(
+        Request<NativeMembershipIntentBody>(Intent), TestContext.Current.CancellationToken));
+    Assert.True(error.RetryAfter > TimeSpan.Zero);
+    Assert.False(MembershipTransportFailure.CanRetryImmediately(error));
+  }
+
+  private sealed class RetryLaterHandler : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+      response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(DateTimeOffset.UtcNow.AddHours(1));
+      return Task.FromResult(response);
+    }
+  }
+
+  [Fact]
   public async Task StripeIsNeverPosted()
   {
     using var handler = Response(Intent);

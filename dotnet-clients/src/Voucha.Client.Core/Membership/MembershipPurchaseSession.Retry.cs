@@ -31,23 +31,13 @@ public sealed partial class MembershipPurchaseSession
     }
   }
 
-  private static bool IsOutage(Exception error) => error switch
-  {
-    VouchaApiDecodeException => false,
-    HttpRequestException { StatusCode: { } status } => (int)status is 500 or 502 or 503 or 504,
-    HttpRequestException request => request.HttpRequestError is HttpRequestError.Unknown or
-        HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.ResponseEnded,
-    TimeoutException or OperationCanceledException { InnerException: TimeoutException } => true,
-    _ => false,
-  };
-
   private static async Task<T> SendWithRetryAsync<T>(Func<Task<T>> send, CancellationToken cancellationToken)
   {
     try
     {
       return await send().ConfigureAwait(false);
     }
-    catch (Exception error) when (IsOutage(error) && error is not VouchaApiException { RetryAfter: not null })
+    catch (Exception error) when (MembershipTransportFailure.CanRetryImmediately(error))
     {
       cancellationToken.ThrowIfCancellationRequested();
       return await send().ConfigureAwait(false);
