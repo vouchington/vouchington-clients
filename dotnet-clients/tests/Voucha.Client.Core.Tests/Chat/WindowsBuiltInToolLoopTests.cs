@@ -180,6 +180,39 @@ public sealed class WindowsBuiltInToolLoopTests
     Assert.Equal(1, secondCall.Executions);
   }
 
+  [Theory]
+  [InlineData(false, false)]
+  [InlineData(false, true)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task PromptObservationCannotStartGenerationAfterOwnershipEnds(bool continuation, bool cancel)
+  {
+    using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+    var current = true;
+    var harness = new Harness
+    {
+      First = """{"call":{"id":"call-1","name":"read_post","arguments":{"id":"post"}}}""",
+      Second = """{"answer":"stale"}""",
+      Current = () => current,
+      ObserveFit = text =>
+      {
+        if (text.Contains("result:", StringComparison.Ordinal) == continuation)
+        {
+          if (cancel) source.Cancel();
+          else current = false;
+        }
+        return new WindowsBuiltInPromptObservation((ulong)text.Length, false, null);
+      },
+    };
+
+    if (continuation)
+      await Assert.ThrowsAsync<PossibleMcpToolSideEffectException>(() => harness.Run(source.Token));
+    else
+      await Assert.ThrowsAsync<OperationCanceledException>(() => harness.Run(source.Token));
+    Assert.Equal(continuation ? 1 : 0, harness.Executions);
+    Assert.Equal(continuation ? 1 : 0, harness.Generations);
+  }
+
   [Fact]
   public async Task AccountChangeBeforeDispatchCancelsAndAfterDispatchDoesNotResend()
   {
@@ -277,7 +310,9 @@ public sealed class WindowsBuiltInToolLoopTests
     public bool AdmitBeforeError { get; init; }
     public string? ContinuationPrompt { get; private set; }
 
-    public Task<WindowsBuiltInTurn> Run() => WindowsBuiltInToolLoop.RunAsync(
+    public Func<bool> Current { get; init; } = () => true;
+
+    public Task<WindowsBuiltInTurn> Run(CancellationToken? token = null) => WindowsBuiltInToolLoop.RunAsync(
         "user: hello",
         (text, _) =>
         {
@@ -304,8 +339,8 @@ public sealed class WindowsBuiltInToolLoopTests
           return Task.FromResult(new WindowsBuiltInToolOutput(Envelope, Receipt));
         },
         (_, _) => Task.CompletedTask,
-        () => Generations < CurrentUntilGeneration && Executions < CurrentUntilExecution,
+        () => Current() && Generations < CurrentUntilGeneration && Executions < CurrentUntilExecution,
         Used,
-        TestContext.Current.CancellationToken);
+        token ?? TestContext.Current.CancellationToken);
   }
 }
