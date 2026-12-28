@@ -6,18 +6,6 @@ public struct NativeMembershipOverview: Codable, Sendable {
     public let pending: NativeMembershipPending
     @RequiredNullable public var management: NativeMembershipManagement?
 
-    public init(
-        membership: NativeMembershipEntitlement? = nil,
-        sources: [NativeMembershipSource] = [],
-        pending: NativeMembershipPending = .empty,
-        management: NativeMembershipManagement? = nil
-    ) {
-        _membership = RequiredNullable(wrappedValue: membership)
-        self.sources = sources
-        self.pending = pending
-        _management = RequiredNullable(wrappedValue: management)
-    }
-
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         _membership = try container.decode(
@@ -69,13 +57,6 @@ public struct NativeMembershipEntitlement: Codable, Sendable {
     public let plan: String
     public let status: String
     public let cancelAtPeriodEnd: Bool?
-
-    public init(id: String? = nil, plan: String, status: String, cancelAtPeriodEnd: Bool? = nil) {
-        self.id = id
-        self.plan = plan
-        self.status = status
-        self.cancelAtPeriodEnd = cancelAtPeriodEnd
-    }
 }
 
 public struct NativeMembershipManagement: Codable, Sendable {

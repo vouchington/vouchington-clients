@@ -1,7 +1,7 @@
 import Foundation
 
 public enum MembershipPurchaseError: Error, Equatable {
-    case verificationDidNotFinish
+    case unexpectedResponse, conflictingEvidence
 }
 
 public enum MembershipIntentSubmission: Sendable {
@@ -50,6 +50,9 @@ public struct MembershipPurchaseOutcome: Equatable, Sendable {
 }
 
 public protocol MembershipPurchaseTransport: Sendable {
+    /// Identifies a verified account at one API origin, even across new cookie sessions.
+    var evidenceScope: String { get }
+    func checkSession() throws
     func createIntent(_ body: NativeMembershipIntentBody) async throws -> MembershipIntentSubmission
     func submitVerification(
         _ body: NativeMembershipVerificationSubmission
@@ -62,42 +65,60 @@ public protocol MembershipStoreAdapter: Sendable {
     func purchase(launch: DecodedJSONValue) async throws -> MembershipStorePurchase
 }
 
-public protocol MembershipEvidenceOutbox: Sendable {
-    func save(key: String, evidence: DecodedJSONValue) async
-    func remove(key: String) async
-    func contains(key: String) async -> Bool
-}
-
 public protocol MembershipIdempotencyKeys: Sendable {
     func next() -> String
 }
 
 public protocol MembershipPurchaseClock: Sendable {
-    var now: Date { get }
     func sleep(seconds: TimeInterval) async throws
 }
 
 public final class MembershipPurchaseSignals: @unchecked Sendable {
     private let lock = NSLock()
     private var refresh = false
+    private var sleepers: [UUID: Task<Void, Error>] = [:]
 
     public init() {}
 
     public func noteForeground() {
-        lock.lock()
-        refresh = true
-        lock.unlock()
+        let waiting = lock.withLock {
+            refresh = sleepers.isEmpty
+            let waiting = sleepers
+            sleepers.removeAll()
+            return waiting
+        }
+        for task in waiting.values {
+            task.cancel()
+        }
     }
 
     public func noteStoreUpdate() {
         noteForeground()
     }
 
-    func consumeRefresh() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        let value = refresh
-        refresh = false
-        return value
+    func wait(seconds: TimeInterval, clock: any MembershipPurchaseClock) async throws {
+        let id = UUID()
+        let task: Task<Void, Error>? = lock.withLock {
+            guard !refresh else {
+                refresh = false
+                return nil
+            }
+            let task = Task { try await clock.sleep(seconds: seconds) }
+            sleepers[id] = task
+            return task
+        }
+        guard let task else { return }
+        defer { _ = lock.withLock { sleepers.removeValue(forKey: id) } }
+        do {
+            try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        } catch is CancellationError {
+            // A signal cancels only the timer. Cancellation of the caller still ends polling.
+            try Task.checkCancellation()
+            if lock.withLock({ sleepers[id] != nil }) { throw CancellationError() }
+        }
     }
 }

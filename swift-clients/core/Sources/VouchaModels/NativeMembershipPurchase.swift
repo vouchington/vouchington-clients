@@ -10,20 +10,6 @@ public struct NativeMembershipPurchaseIntent: Codable, Sendable {
     public let productId: String
     public let provider: String
     public let replayed: Bool
-
-    public init(
-        id: String,
-        launch: DecodedJSONValue,
-        productId: String,
-        provider: String,
-        replayed: Bool
-    ) {
-        self.id = id
-        self.launch = launch
-        self.productId = productId
-        self.provider = provider
-        self.replayed = replayed
-    }
 }
 
 public struct NativeMembershipPurchaseConflict: Codable, Sendable {
@@ -57,7 +43,7 @@ public struct NativeMembershipIntentBody: Encodable, Equatable, Sendable {
     }
 }
 
-public struct NativeMembershipVerificationSubmission: Encodable, Sendable {
+public struct NativeMembershipVerificationSubmission: Codable, Sendable {
     public let evidence: DecodedJSONValue
     public let idempotencyKey: String
     public let provider: String

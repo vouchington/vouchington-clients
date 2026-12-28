@@ -9,6 +9,8 @@ protocol NativePendingStatePersisting: NativeOAuthSecureStatePersisting {}
     struct KeychainNativePendingState: NativePendingStatePersisting {
         let service: String
         let account: String
+        var accessGroup: String?
+        var useDataProtection = false
 
         func read() throws -> Data? {
             var query = baseQuery()
@@ -55,11 +57,16 @@ protocol NativePendingStatePersisting: NativeOAuthSecureStatePersisting {}
         }
 
         private func baseQuery() -> [CFString: Any] {
-            [
+            var query: [CFString: Any] = [
                 kSecClass: kSecClassGenericPassword,
                 kSecAttrService: service,
                 kSecAttrAccount: account
             ]
+            #if os(macOS)
+                if useDataProtection { query[kSecUseDataProtectionKeychain] = true }
+            #endif
+            if let accessGroup { query[kSecAttrAccessGroup] = accessGroup }
+            return query
         }
     }
 #else

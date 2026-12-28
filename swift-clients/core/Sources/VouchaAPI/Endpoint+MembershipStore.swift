@@ -1,21 +1,5 @@
 import Foundation
-
-private struct MembershipPurchaseIntentBody: Encodable {
-    let idempotencyKey: String
-    let productId: String
-    let provider: String
-}
-
-private struct MembershipVerificationEvidence: Encodable {
-    let signedTransaction: String
-}
-
-private struct MembershipVerificationBody: Encodable {
-    let evidence: MembershipVerificationEvidence
-    let idempotencyKey: String
-    let provider: String
-    let purchaseIntentId: String
-}
+import VouchaModels
 
 private struct EmptyJSONObjectBody: Encodable {}
 
@@ -45,38 +29,12 @@ public struct MembershipRefundBody: Encodable {
 }
 
 public extension Endpoint {
-    static func createMembershipPurchaseIntent(
-        idempotencyKey: String,
-        productId: String,
-        provider: String
-    ) -> Endpoint {
-        Endpoint(
-            .POST,
-            path: "/api/v1/membership-purchase-intents",
-            body: MembershipPurchaseIntentBody(
-                idempotencyKey: idempotencyKey,
-                productId: productId,
-                provider: provider
-            )
-        )
+    static func createMembershipPurchaseIntent(_ body: NativeMembershipIntentBody) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/membership-purchase-intents", body: body)
     }
 
-    static func createMembershipVerification(
-        signedTransaction: String,
-        idempotencyKey: String,
-        provider: String,
-        purchaseIntentId: String
-    ) -> Endpoint {
-        Endpoint(
-            .POST,
-            path: "/api/v1/membership-verifications",
-            body: MembershipVerificationBody(
-                evidence: MembershipVerificationEvidence(signedTransaction: signedTransaction),
-                idempotencyKey: idempotencyKey,
-                provider: provider,
-                purchaseIntentId: purchaseIntentId
-            )
-        )
+    static func createMembershipVerification(_ body: NativeMembershipVerificationSubmission) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/membership-verifications", body: body)
     }
 
     static func membershipVerification(id: String) -> Endpoint {
