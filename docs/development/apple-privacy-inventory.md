@@ -2,7 +2,8 @@
 
 Source inventory for the Swift iOS and macOS apps, reviewed on 2026-12-01 against
 `b06f7cd2`. The dependency pins below reflect `ca59b4a6`. Release archive and
-App Store Connect review are listed below.
+App Store Connect review are listed below. The Experience financial form and account-linked
+credit information were rechecked against `42ff76f9` on 2026-12-27.
 
 ## Required-reason APIs
 
@@ -61,8 +62,9 @@ review and resolved by the owner; the manifests do not silently answer them.
 - **Purchases and financial disclosures:** membership checkout and billing portal links
   remain server/web flows; no StoreKit integration was found. Confirm the selected
   storefront/distribution rules, payment-provider data access, purchase-history and
-  payment-data answers. Review dynamic MCP financial tools and any future credit-score
-  forms separately; a DTO alone is not evidence of a shipped native form.
+  payment-data answers. The Experience form submits credit-score and income
+  ranges. Review how posts and optional profile updates for a household member are
+  retained, displayed and deleted. Review dynamic MCP financial tools separately.
 - **Names, sessions, and other data:** determine whether display names contain legal
   names, how `st`/`dt` credentials and App Attest identifiers appear in store answers,
   whether retained server search/social-graph data requires additional categories,

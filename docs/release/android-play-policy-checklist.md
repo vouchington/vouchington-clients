@@ -1,7 +1,8 @@
 # Android Play Console policy checklist
 
-Draft for [#65](https://github.com/vouchington/vouchington-clients/issues/65), reviewed against
-source `8cd3ce2e4f29482443ea3ef53205550f79945fe6` and official guidance on 2026-10-21.
+Draft for [#65](https://github.com/vouchington/vouchington-clients/issues/65). The dependency,
+profile photo and telemetry inventory was checked against `42ff76f9` on 2026-12-27.
+The earlier policy review dates to 2026-10-21.
 This is a release preparation worksheet, not submitted declarations, a privacy certification, or
 release approval. Every unchecked item needs release-owner evidence. Recheck policy links and
 answers against the exact release candidate before entering anything in Play Console.
@@ -48,6 +49,12 @@ processing terms remain release-owner inputs; this checklist does not certify th
 
 - [ ] Release engineering: reconcile every active artifact for this package, including generated
       manifests and resolved dependencies, with the worksheet; retain artifact hashes and evidence.
+- [ ] Release engineering and privacy owner: check the signed Android artifact for Sentry
+      and first-party analytics. If enabled, document the actual diagnostics, product
+      interactions, recipients, purposes and identifiers. Reconcile account linkage while
+      signed in, installation identity before sign-in, rotation on account changes, and the
+      first-party nontracking decision with the implemented flows. Keep SDK metrics and
+      provider traffic separate from this check.
 - [ ] Backend/privacy owner: supply per-recipient data, purpose, retention, deletion and sharing
       determinations, including logs, Turnstile and model services. Record justification for each
       exception rather than assuming all third parties are service providers.

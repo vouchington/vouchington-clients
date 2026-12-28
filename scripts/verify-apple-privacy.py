@@ -14,6 +14,7 @@ APP_DATA = {
     "NSPrivacyCollectedDataTypeDeviceID": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),
     "NSPrivacyCollectedDataTypePhotosorVideos": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),
     "NSPrivacyCollectedDataTypeOtherUserContent": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),
+    "NSPrivacyCollectedDataTypeCreditInfo": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),
     "NSPrivacyCollectedDataTypeOtherFinancialInfo": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),
     "NSPrivacyCollectedDataTypeCrashData": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),
     "NSPrivacyCollectedDataTypePerformanceData": (True, ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]),

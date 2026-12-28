@@ -42,6 +42,30 @@ describe('Apple privacy release artifacts', () => {
     }
   })
 
+  it('rejects either app when its packaged manifest omits credit information', () => {
+    for (const platform of ['ios', 'macos']) {
+      const { directory, app } = makeArtifact(platform)
+      try {
+        const path = join(
+          app,
+          platform === 'macos' ? 'Contents/Resources' : '',
+          'PrivacyInfo.xcprivacy',
+        )
+        const rows = readFileSync(path, 'utf8').split('<dict>')
+        const kept = rows.filter(
+          row => !row.includes('<string>NSPrivacyCollectedDataTypeCreditInfo</string>'),
+        )
+        assert.equal(kept.length, rows.length - 1)
+        writeFileSync(path, kept.join('<dict>'))
+        const result = checkArtifact(app)
+        assert.notEqual(result.status, 0)
+        assert.match(result.stderr, /unexpected collected-data/u)
+      } finally {
+        rmSync(directory, { recursive: true, force: true })
+      }
+    }
+  })
+
   it('rejects unsupported artifacts, missing apps, and ambiguous archive contents', () => {
     for (const path of ['/tmp/Voucha.zip', '/tmp/Missing.app']) {
       assert.notEqual(
