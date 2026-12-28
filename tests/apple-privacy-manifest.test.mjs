@@ -59,7 +59,6 @@ const findRequiredReasonSymbols = source =>
 
 const expectedSymbols = {
   'swift-clients/apps/shared-app/ViewModelFactory.swift': ['UserDefaults'],
-  'swift-clients/core/Sources/VouchaCore/NativeBlueskyLinkPersistence.swift': ['UserDefaults'],
   'swift-clients/core/Sources/VouchaCore/NativeBlueskyLinkStore.swift': ['UserDefaults'],
   'swift-clients/core/Sources/VouchaAPI/MemberMCPClient.swift': ['systemUptime'],
   'swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeCommentThreadViewModel.swift': [

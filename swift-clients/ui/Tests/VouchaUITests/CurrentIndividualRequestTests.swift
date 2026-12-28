@@ -1,11 +1,12 @@
 import Foundation
 import VouchaAPI
 import VouchaCore
-@testable import VouchaFeatures
+import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
-final class HouseholdServiceCurrentIndividualTests: XCTestCase {
+final class CurrentIndividualRequestTests: XCTestCase {
     func testCurrentIndividualSendsLookupAndDecodesIdentity() async throws {
         CannedFeedURLProtocol.handlers = [
             "/api/v1/me/individual": (
@@ -24,7 +25,8 @@ final class HouseholdServiceCurrentIndividualTests: XCTestCase {
             protocolClasses: [CannedFeedURLProtocol.self]
         )
 
-        let individual = try await HouseholdService(client: client).currentIndividual()
+        let response: CurrentIndividualFixture<HouseholdIndividual> = try await client.send(.currentIndividual)
+        let individual = response.individual
 
         XCTAssertEqual(individual.id, "current-person")
         XCTAssertNil(individual.userId)

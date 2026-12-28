@@ -18,13 +18,6 @@ public final class NativeBlueskyLinkStore: @unchecked Sendable {
         )
     }
 
-    public convenience init(defaults: UserDefaults) {
-        self.init(
-            pendingState: UserDefaultsNativePendingState(key: "nativeBlueskyPendingLink", defaults: defaults),
-            resultDefaults: defaults
-        )
-    }
-
     init(pendingState: any NativePendingStatePersisting, resultDefaults: UserDefaults) {
         self.pendingState = pendingState
         self.resultDefaults = resultDefaults

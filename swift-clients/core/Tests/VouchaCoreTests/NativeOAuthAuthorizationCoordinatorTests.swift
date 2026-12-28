@@ -284,7 +284,7 @@ final class NativeOAuthAuthorizationCoordinatorTests: XCTestCase {
         ))
         expired.coordinator.synchronizeFromStore()
         XCTAssertEqual(expired.coordinator.result, .expired(provider: .facebook, purpose: .connect))
-        XCTAssertEqual(expired.store.pendingStatus(now: expired.now), .none)
+        XCTAssertEqual(try expired.store.snapshot(now: expired.now).pendingStatus, .none)
 
         let active = try makeFixture()
         let pending = try claim(
@@ -326,7 +326,7 @@ final class NativeOAuthAuthorizationCoordinatorTests: XCTestCase {
 
         try fixture.store.record(.connected(provider: .github))
         try fixture.store.clearPending()
-        XCTAssertEqual(fixture.store.result(), .connected(provider: .github))
+        XCTAssertEqual(try fixture.store.snapshot().result, .connected(provider: .github))
         try fixture.store.acknowledgeResult()
         try fixture.store.acknowledgeResult()
 

@@ -1,12 +1,13 @@
 import Foundation
 import VouchaAPI
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class HouseholdEndpointAndModelTests: XCTestCase {
     func testCurrentIndividualFixtureDecodesIdentityWithoutOptionalProfileFields() throws {
         let response = try makeVouchaDecoder().decode(
-            CurrentIndividualResponse.self,
+            CurrentIndividualFixture<HouseholdIndividual>.self,
             from: ApiFixtureLoader.data("native.me.individual")
         )
         XCTAssertEqual(response.individual.id, "00000000-0000-7000-8000-000000000301")

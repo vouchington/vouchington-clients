@@ -351,3 +351,11 @@ private actor ImportExportRecorder {
         )
     }
 }
+
+private extension ImportExportViewModel {
+    func importFileContents(_ text: String, format: SourceImportFileFormat) async {
+        await runOperation { viewModel, token in
+            await viewModel.performFileImport(text, format: format, token: token)
+        }
+    }
+}

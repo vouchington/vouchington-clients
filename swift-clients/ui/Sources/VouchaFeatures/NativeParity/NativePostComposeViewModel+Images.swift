@@ -97,27 +97,6 @@ extension NativePostComposeViewModel {
         }
     }
 
-    func uploadImages(from urls: [URL]) async {
-        guard !isUploadingImages, imageUploadTask == nil else { return }
-        guard !isLoading else {
-            imageUploadErrorMessage = .app(UiMessage(.nativeSwiftPostComposeImageWaitForPublishing))
-            return
-        }
-
-        guard let imageUploadService else {
-            imageUploadErrorMessage = .app(UiMessage(.nativeSwiftImageSelectionRequiresSignedInSession))
-            return
-        }
-
-        imageUploadErrorMessage = nil
-        imageUploadGeneration += 1
-        let generation = imageUploadGeneration
-        beginImageUploadBatch()
-        defer { endImageUploadBatch() }
-
-        await performImageUploads(from: urls, generation: generation, service: imageUploadService)
-    }
-
     private func performImageUploads(from urls: [URL], generation: Int, service: ImageUploadService) async {
         for url in urls {
             guard !Task.isCancelled, generation == imageUploadGeneration else { break }

@@ -25,13 +25,6 @@ public struct NativeRouteParityChecker: Sendable {
         }
     }
 
-    public func destinationIdentifier(for webPath: String) -> NativeRouteDestinationIdentifier? {
-        guard case let .included(destination, _, _) = resolution(for: webPath) else {
-            return nil
-        }
-        return destination
-    }
-
     private func matchingRoute(for webPath: String) -> (entry: NativeRouteCatalogEntry, match: NativeRouteMatch)? {
         for entry in entries {
             if let match = entry.match(webPath) {

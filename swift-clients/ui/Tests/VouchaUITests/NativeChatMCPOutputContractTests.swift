@@ -364,10 +364,10 @@ final class NativeChatMCPOutputContractTests: NativeRouteSurfaceViewModelTestCas
                 ),
                 isCurrent: { true },
                 validate: { name, arguments in try bridge.validate(name: name, rawArguments: arguments) },
-                execute: { name, arguments in
+                executeCall: { call in
                     try await bridge.execute(
-                        name: name,
-                        rawArguments: arguments,
+                        name: call.name,
+                        rawArguments: call.arguments,
                         session: session,
                         accountId: snapshot.accountId,
                         revision: snapshot.revision

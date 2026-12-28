@@ -54,12 +54,15 @@ final class NativeOAuthExpirationPersistenceTests: XCTestCase {
 
         XCTAssertThrowsError(try fixture.store.record(.connected(provider: .github)))
 
-        XCTAssertEqual(fixture.store.pending(now: fixture.initialNow)?.flowId, "callback-flow")
-        XCTAssertNil(fixture.store.result())
+        guard case let .active(pending) = try fixture.store.snapshot(now: fixture.initialNow).pendingStatus else {
+            return XCTFail("Expected an active authorization")
+        }
+        XCTAssertEqual(pending.flowId, "callback-flow")
+        XCTAssertNil(try fixture.store.snapshot().result)
         XCTAssertEqual(changeCount, 0)
 
         XCTAssertNoThrow(try fixture.store.record(.connected(provider: .github)))
-        XCTAssertEqual(fixture.store.result(), .connected(provider: .github))
+        XCTAssertEqual(try fixture.store.snapshot().result, .connected(provider: .github))
         XCTAssertEqual(changeCount, 1)
     }
 

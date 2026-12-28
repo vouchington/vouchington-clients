@@ -267,7 +267,7 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
         await viewModel.load()
 
         XCTAssertFalse(viewModel.canRevealMedia(postId: "sensitive"))
-        XCTAssertTrue(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNotNil(viewModel.cooldownRefetchTask)
         XCTAssertFalse(viewModel.actionsAreDisabled(for: "sensitive"))
     }
 
@@ -298,13 +298,13 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
         let delays = await sleepProbe.delays
         XCTAssertEqual(delays, [5_000_000_000, 5_000_000_000])
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(exposurePath), 2)
-        XCTAssertTrue(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNotNil(viewModel.cooldownRefetchTask)
 
         viewModel.cancelListOperations()
 
         let cancelledReplacementCooldown = await sleepProbe.waitForCancellationCount(2)
         XCTAssertTrue(cancelledReplacementCooldown)
-        XCTAssertFalse(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNil(viewModel.cooldownRefetchTask)
     }
 
     func testScheduledCooldownExpiryAcceptsRefetchAndUngatesReveals() async throws {
@@ -333,7 +333,7 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
         XCTAssertFalse(viewModel.exposureState?.inCooldown == true)
         XCTAssertFalse(viewModel.exposureIsStale)
         XCTAssertTrue(viewModel.canRevealMedia(postId: "sensitive"))
-        XCTAssertFalse(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNil(viewModel.cooldownRefetchTask)
     }
 
     func testFailedExpiryRefetchRemainsGated() async throws {
@@ -351,14 +351,20 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
             ),
             (Data("{}".utf8), 500, 0)
         ]
-        let viewModel = try makeViewModel()
+        let viewModel = try NativeReviewQueueViewModel(
+            client: makeClient(),
+            isSignedIn: true,
+            isAdministrator: true,
+            cooldownSleep: { _ in }
+        )
         await viewModel.load()
+        await viewModel.cooldownRefetchTask?.value
 
-        await viewModel.cooldownExpiryReached()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(exposurePath), 2)
 
         XCTAssertTrue(viewModel.exposureIsStale)
         XCTAssertFalse(viewModel.canRevealMedia(postId: "sensitive"))
-        XCTAssertFalse(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNil(viewModel.cooldownRefetchTask)
     }
 
     func testResumeRehydratesExposureAfterScheduledRefreshCancellation() async throws {
@@ -374,7 +380,7 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
         )
         let viewModel = try makeViewModel()
         await viewModel.load()
-        XCTAssertTrue(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNotNil(viewModel.cooldownRefetchTask)
 
         CannedFeedURLProtocol.suspendResponse(path: exposurePath)
         let inFlightRefetch = Task { await viewModel.refetchExposure() }
@@ -384,7 +390,7 @@ final class NativeReviewQueueExposureTests: NativeRouteSurfaceViewModelTestCase 
         XCTAssertTrue(didSuspend)
         viewModel.cancelListOperations()
         XCTAssertTrue(viewModel.exposureIsStale)
-        XCTAssertFalse(viewModel.hasScheduledCooldownRefetch)
+        XCTAssertNil(viewModel.cooldownRefetchTask)
         inFlightRefetch.cancel()
         CannedFeedURLProtocol.releaseResponse(path: exposurePath)
         await inFlightRefetch.value

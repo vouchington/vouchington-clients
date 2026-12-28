@@ -2,6 +2,7 @@ import Foundation
 @testable import VouchaAPI
 @testable import VouchaCore
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class NativeOAuthAuthorizationTests: XCTestCase {
@@ -16,7 +17,9 @@ final class NativeOAuthAuthorizationTests: XCTestCase {
             completionProofVerifier: "verifier",
             expiresAt: Date().addingTimeInterval(300)
         ))
-        let pending = try XCTUnwrap(store.pending())
+        guard case let .active(pending) = try store.snapshot().pendingStatus else {
+            return XCTFail("Expected an active authorization")
+        }
 
         try store.discardAuthorization()
 
@@ -33,7 +36,7 @@ final class NativeOAuthAuthorizationTests: XCTestCase {
             completionProofVerifier: "verifier",
             expiresAt: Date().addingTimeInterval(300)
         ))
-        XCTAssertEqual(store.result(), .connected(provider: .github))
+        XCTAssertEqual(try store.snapshot().result, .connected(provider: .github))
     }
 
     func testMFAAttemptIdIsDerivedOnlyFromMFARequiredResults() {
@@ -391,20 +394,20 @@ final class NativeOAuthAuthorizationTests: XCTestCase {
         let claimed = try XCTUnwrap(try store.claimCallback(for: callbackURL, now: now))
 
         let restoredStore = makeStore(defaults: defaults)
-        XCTAssertEqual(restoredStore.pending(now: now), claimed)
+        XCTAssertEqual(try restoredStore.snapshot(now: now).pendingStatus, .active(claimed))
         XCTAssertTrue(restoredStore.complete(claimed, with: .connected(provider: .github)))
         XCTAssertFalse(restoredStore.complete(claimed, with: .connected(provider: .github)))
 
         let completedStore = makeStore(defaults: defaults)
-        XCTAssertEqual(completedStore.result(), .connected(provider: .github))
-        XCTAssertNil(completedStore.pending(now: now))
+        XCTAssertEqual(try completedStore.snapshot().result, .connected(provider: .github))
+        XCTAssertEqual(try completedStore.snapshot(now: now).pendingStatus, .none)
         let replayURL = try XCTUnwrap(
             URL(string: "voucha://auth/oauth/callback?flow_id=flow-1&completion_token=replayed-token")
         )
         XCTAssertNil(try completedStore.claimCallback(for: replayURL, now: now))
 
         try completedStore.acknowledgeResult()
-        XCTAssertNil(makeStore(defaults: defaults).result())
+        XCTAssertNil(try makeStore(defaults: defaults).snapshot().result)
 
         XCTAssertTrue(completedStore.save(
             flowId: "expired-flow",
@@ -415,9 +418,8 @@ final class NativeOAuthAuthorizationTests: XCTestCase {
             now: now.addingTimeInterval(-2)
         ))
         let expiredStore = makeStore(defaults: defaults)
-        XCTAssertNil(expiredStore.pending(now: now))
         XCTAssertEqual(
-            expiredStore.pendingStatus(now: now),
+            try expiredStore.snapshot(now: now).pendingStatus,
             .expired(PendingNativeOAuthAuthorization(
                 flowId: "expired-flow",
                 provider: .facebook,
@@ -451,7 +453,10 @@ final class NativeOAuthAuthorizationTests: XCTestCase {
             ))
 
             let restored = NativeOAuthAuthorizationStore(secureState: persistence)
-            XCTAssertEqual(restored.pending(now: now)?.flowId, "durable-production-flow")
+            guard case let .active(pending) = try restored.snapshot(now: now).pendingStatus else {
+                return XCTFail("Expected an active authorization")
+            }
+            XCTAssertEqual(pending.flowId, "durable-production-flow")
         }
     #endif
 

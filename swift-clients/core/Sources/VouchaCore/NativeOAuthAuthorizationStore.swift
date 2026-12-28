@@ -58,21 +58,6 @@ public final class NativeOAuthAuthorizationStore: @unchecked Sendable {
         }
     }
 
-    public func pendingStatus(now: Date = Date()) -> PendingNativeOAuthAuthorizationStatus {
-        Self.lock.withLock { (try? pendingStatusUnlocked(now: now)) ?? .none }
-    }
-
-    public func pending(now: Date = Date()) -> PendingNativeOAuthAuthorization? {
-        if case let .active(pending) = pendingStatus(now: now) {
-            return pending
-        }
-        return nil
-    }
-
-    public func result() -> NativeOAuthAuthorizationResult? {
-        Self.lock.withLock { (try? readState())?.result }
-    }
-
     public func snapshot(now: Date = Date()) throws -> NativeOAuthAuthorizationSnapshot {
         try Self.lock.withLock {
             let state = try readState()

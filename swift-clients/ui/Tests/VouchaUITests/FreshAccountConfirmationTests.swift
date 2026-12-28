@@ -5,6 +5,7 @@ import VouchaAuth
 @testable import VouchaCore
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
