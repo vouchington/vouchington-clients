@@ -1,4 +1,5 @@
 import Foundation
+import VouchaModels
 
 public struct CopyrightStaffFormReview: Codable, Sendable {
     public let intakeId: String

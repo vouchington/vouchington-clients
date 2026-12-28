@@ -120,11 +120,6 @@ public struct ModerationAppealListResponse: Codable, Sendable {
     public let pageInfo: Page<ModerationAppealSummary>.PageInfo
 }
 
-public struct ModerationAppealSubmissionResponse: Codable, Sendable {
-    public let appeal: ModerationAppeal
-    public let isDuplicate: Bool
-}
-
 public struct ModerationAppealQueueResponse: Codable, Sendable {
     public let runId: String
     public let queued: Bool

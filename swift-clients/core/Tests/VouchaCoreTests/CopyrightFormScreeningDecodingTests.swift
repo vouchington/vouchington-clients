@@ -1,5 +1,4 @@
 import Foundation
-import VouchaModels
 import XCTest
 
 final class CopyrightFormScreeningDecodingTests: XCTestCase {
