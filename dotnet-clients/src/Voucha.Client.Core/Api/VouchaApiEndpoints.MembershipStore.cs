@@ -2,10 +2,10 @@ namespace Voucha.Client.Core.Api;
 
 public static partial class VouchaApiEndpoints
 {
-  public static ApiRequest CreateMembershipPurchaseIntent(MembershipPurchaseIntentBody body) =>
+  public static ApiRequest CreateMembershipPurchaseIntent(NativeMembershipIntentBody body) =>
       new(HttpMethod.Post, "/api/v1/membership-purchase-intents") { Body = body };
 
-  public static ApiRequest CreateMembershipVerification(MembershipVerificationBody body) =>
+  public static ApiRequest CreateMembershipVerification(NativeMembershipVerificationSubmission body) =>
       new(HttpMethod.Post, "/api/v1/membership-verifications") { Body = body };
 
   public static ApiRequest MembershipVerification(string verificationId) =>
