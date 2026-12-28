@@ -10,7 +10,7 @@ const pickers = {
   'notification-news-digest': ['news_digest_frequency', 'daily', 32],
   'notification-community-digest': ['community_digest_frequency', 'daily', 32],
   'notification-cadence': ['moderation_email_cadence', 'selected_days', -32],
-  'notification-timezone': ['moderation_email_timezone', 'Africa/Abidjan', -32],
+  'notification-timezone': ['moderation_email_timezone', 'Africa/Addis_Ababa', -96],
 }
 
 export function nativeSession(fault = {}, fixture = {}) {
@@ -145,7 +145,7 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (path === '/element/picker-done/click') {
       assert.ok(editor?.scrolled)
       const [field, selected] = pickers[editor.control]
-      if (fault.pickerDoesNotConfirm) {
+      if (fault.lostPickerScroll === field) {
         evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
       } else {
         evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
