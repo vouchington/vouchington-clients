@@ -12,42 +12,65 @@ namespace Voucha.Client.Core.Tests.Settings;
 public sealed class SignInMethodsTests
 {
   [Fact]
-  public async Task PasskeyRegistrationPromptsOnlyForVerificationAndNeverReusesARefusedProof()
+  public async Task PasskeyRegistrationConfirmsFirstAndNeverReplaysARefusedCredential()
   {
     using var handler = new RecordingHandler([
         Fixture("passkeys.registration.options"),
         Fixture("totp.remove.refused", HttpStatusCode.Forbidden),
+        Fixture("passkeys.registration.options"),
         Fixture("passkeys.registration.verify"),
     ]);
     using var http = Client(handler);
     var confirmation = new Confirmation(null, "refused", "accepted");
-    var api = new VouchaApiClient(http, confirmation);
-    var token = TestContext.Current.CancellationToken;
-    var challenge = await api.SendAsync<PasskeyRegistrationOptionsResponse>(VouchaApiEndpoints.PasskeyRegistrationOptions(), token);
-    Assert.Empty(confirmation.Prompts);
-    Assert.Equal("voucha.ai", challenge.Options.Rp.Id);
-    Assert.Equal([-8, -7, -257], challenge.Options.PubKeyCredParams.Select(parameter => parameter.Alg));
-
-    ApiRequest verify;
-    using (var document = JsonDocument.Parse("""{"id":"opaque","type":"public-key"}"""))
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    int ceremonies = 0;
+    Task<JsonElement> Register(PasskeyRegistrationOptions options, CancellationToken token)
     {
-      verify = VouchaApiEndpoints.VerifyPasskeyRegistration(null, document.RootElement);
+      token.ThrowIfCancellationRequested();
+      Assert.Equal("voucha.ai", options.Rp.Id);
+      Assert.Equal([-8, -7, -257], options.PubKeyCredParams.Select(parameter => parameter.Alg));
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = $"opaque-{++ceremonies}" }));
     }
 
-    await Assert.ThrowsAsync<AccountChangeNotSentException>(() => api.SendAsync<VerifiedPasskey>(verify, token));
-    Assert.Single(handler.Requests);
-    var refusal = await Assert.ThrowsAsync<VouchaApiException>(() => api.SendAsync<VerifiedPasskey>(verify, token));
-    Assert.Equal(HttpStatusCode.Forbidden, refusal.StatusCode);
+    await model.AddPasskeyAsync(Register);
+    Assert.Empty(handler.Requests);
+    Assert.Equal(0, ceremonies);
+    Assert.Equal(UiMessageKey.SharedReauthConfirmationCanceled, model.Status);
+    await model.AddPasskeyAsync(Register);
+    Assert.Equal(UiMessageKey.SharedReauthConfirmationExpired, model.Status);
+    Assert.Empty(model.Methods);
     Assert.Equal(2, handler.Requests.Count);
     Assert.Equal("refused", Field(handler.Requests[1], "re_auth_token"));
+    Assert.Equal(1, ceremonies);
 
-    var result = await api.SendAsync<VerifiedPasskey>(verify, token);
-    Assert.Equal("Device", result.Passkey.Name);
-    Assert.Equal("accepted", Field(handler.Requests[2], "re_auth_token"));
-    using var body = JsonDocument.Parse(handler.Requests[2].Body!);
+    await model.AddPasskeyAsync(Register);
+    Assert.Equal("Device", Assert.Single(model.Methods).Name);
+    Assert.Equal("accepted", Field(handler.Requests[3], "re_auth_token"));
+    using var body = JsonDocument.Parse(handler.Requests[3].Body!);
     Assert.False(body.RootElement.TryGetProperty("name", out _));
-    Assert.Equal("opaque", body.RootElement.GetProperty("response").GetProperty("id").GetString());
+    Assert.Equal("opaque-2", body.RootElement.GetProperty("response").GetProperty("id").GetString());
     Assert.All(confirmation.Prompts, prompt => Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerAddPasskeyFfc92f64, prompt));
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task PasskeyVerificationStopsOnSessionReplacementOrPlatformCancellation(bool replace)
+  {
+    using var handler = new RecordingHandler([Fixture("passkeys.registration.options")]);
+    using var http = Client(handler);
+    var sessions = new Sessions();
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation("proof")), sessions, true);
+    await model.AddPasskeyAsync((_, token) =>
+    {
+      if (!replace) throw new OperationCanceledException(token);
+      sessions.Replace();
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = "old" }));
+    });
+    Assert.Single(handler.Requests);
+    Assert.Empty(model.Methods);
+    if (replace) Assert.Null(model.Status);
+    else Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerPasskeyRegistrationWasCancelled230bcff5, model.Status);
   }
 
   [Fact]

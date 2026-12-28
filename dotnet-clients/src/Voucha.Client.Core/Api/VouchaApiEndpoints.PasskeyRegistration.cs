@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Auth;
 
 namespace Voucha.Client.Core.Api;
 
@@ -11,15 +11,13 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest PasskeyRegistrationOptions() =>
       new(HttpMethod.Post, $"{RegistrationPath}/options") { Body = new { } };
 
-  public static ApiRequest VerifyPasskeyRegistration(string? name, JsonElement response)
+  public static ApiRequest VerifyPasskeyRegistration(string? name, JsonElement response, AccountChangeProof proof)
   {
-    // The platform document can be disposed while the confirmation dialog is open.
-    var credential = response.Clone();
-    var request = new ApiRequest(HttpMethod.Post, $"{RegistrationPath}/verify")
+    ArgumentNullException.ThrowIfNull(proof);
+    return new ApiRequest(HttpMethod.Post, $"{RegistrationPath}/verify")
     {
-      ConfirmationDescription = UiMessageKey.ExtractedMyPasskeyManagerAddPasskeyFfc92f64,
+      Body = new RegistrationBody(name, response.Clone(), proof.Consume()),
     };
-    return request.ConfirmWith(null, proof => request with { Body = new RegistrationBody(name, credential, proof) });
   }
 
   private sealed record RegistrationBody(

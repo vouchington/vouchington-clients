@@ -13,6 +13,10 @@ public sealed partial class VouchaApiClient
 
   internal Func<bool> PinAccountSession() => accountChangeConfirmation.PinSession();
 
+  internal Task<AccountChangeProof> ConfirmPasskeyRegistrationAsync(CancellationToken cancellationToken) =>
+      accountChangeConfirmation.ConfirmAsync(
+          Localization.UiMessageKey.ExtractedMyPasskeyManagerAddPasskeyFfc92f64, cancellationToken);
+
   internal Task<AccountChangeProof> ConfirmAuthenticatorVerificationAsync(CancellationToken cancellationToken) =>
       accountChangeConfirmation.ConfirmAsync(
           Localization.UiMessageKey.ExtractedTotpManagerSetupFlowVerifyAndSave42090fcb, cancellationToken);

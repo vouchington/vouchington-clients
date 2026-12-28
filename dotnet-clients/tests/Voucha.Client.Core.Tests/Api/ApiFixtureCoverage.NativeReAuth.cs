@@ -75,8 +75,8 @@ internal static partial class ApiFixtureCoverage
     const string verify = "native.auth.passkeys.registration.verify";
     var credential = ApiFixtureLoader.ManifestFixtures.Single(entry => entry.Id == verify)
         .RequestBody!.Value.GetProperty("response");
-    registry[verify] = VouchaApiEndpoints.VerifyPasskeyRegistration("Device", credential)
-        .ConfirmationFactory!("fixture-registration-proof");
+    registry[verify] = VouchaApiEndpoints.VerifyPasskeyRegistration("Device", credential,
+        new("fixture-registration-proof", () => true));
     registry["native.auth.totp.setup"] =
         VouchaApiEndpoints.StartAuthenticatorSetup("Fixture").ConfirmationFactory!("fixture-setup-proof");
     registry["native.auth.totp.verify"] =
