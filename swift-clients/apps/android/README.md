@@ -39,7 +39,15 @@ localized recovery message and offers Retry to read the saved responses again. D
 responses requires confirmation for the current account and API endpoint. Cancel leaves the saved
 responses in place. Intentional sign-out stays blocked until the responses can be read or the
 confirmed deletion succeeds. The pinned native contract includes the copy from Vouchington #3304.
-Physical-device recovery and storage-failure evidence remain open under #363.
+
+The API 35 emulator checks a lower bound on encrypted storage. It saves two 128 KiB UTF-8
+requests for different conversations under one synthetic owner through the production bridge.
+After a force-stop, it compares both requests byte for byte. A passing run establishes that
+256 KiB of request data survived together on that emulator. The Android runtime artifact's
+`voucha-cookie-runtime.txt` records the combined restored byte count and each encrypted file's
+length alongside the build fingerprint. This sample establishes no maximum, API admission
+guarantee or physical-device capacity. Authenticated recovery and physical-device storage
+failures remain open under #363.
 
 See [Android integrity and sign-in](../../../docs/overview/architecture/android-integrity.md)
 for the verifier prerequisites and [Android release gates](https://github.com/vouchington/vouchington-clients/issues/67)

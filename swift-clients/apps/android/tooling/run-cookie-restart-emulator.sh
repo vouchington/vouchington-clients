@@ -178,6 +178,13 @@ run_method() {
     echo "Android encrypted storage restart phase failed: $test_case" >&2
     return 1
   fi
+  if [[ "$test_case" == PendingTurnStoreBridgeRestartTest#measureCapacityAfterRestart ]]; then
+    local sample
+    sample="$(sed -n 's/^INSTRUMENTATION_STATUS: pendingTurnSample=//p' <<<"$output")"
+    [[ "$sample" =~ ^restored=[0-9]+[[:space:]]encrypted=[0-9]+,[0-9]+$ ]] ||
+      fail "Missing Android pending-turn capacity measurement"
+    printf 'Android pending-turn sample (bytes): %s\n' "$sample" | tee -a "${RUNNER_TEMP:-/tmp}/voucha-cookie-runtime.txt"
+  fi
   printf 'Android encrypted storage restart phase passed: %s\n' "$test_case"
 }
 
@@ -204,6 +211,10 @@ run_method PendingTurnStoreBridgeRestartTest#readTargetedDeletionAfterRestart
 run_method PendingTurnStoreBridgeRestartTest#loseOwnerKeyBeforeRestart
 adb shell am force-stop "$app_id"
 run_method PendingTurnStoreBridgeRestartTest#requireDiscardAfterKeyLoss
+
+run_method PendingTurnStoreBridgeRestartTest#saveCapacitySample
+adb shell am force-stop "$app_id"
+run_method PendingTurnStoreBridgeRestartTest#measureCapacityAfterRestart
 
 run_method AvatarPickerBridgeTest#selectedBytesAndBoundedThumbnail
 run_method AvatarPickerBridgeTest#orientedPreviewPreservesCameraBytes

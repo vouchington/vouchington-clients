@@ -2,6 +2,7 @@ package voucha.android
 
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.nio.charset.StandardCharsets
@@ -10,6 +11,7 @@ import java.security.MessageDigest
 import java.util.Base64
 import java.util.Locale
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -109,9 +111,72 @@ class PendingTurnStoreBridgeRestartTest {
         assertRecord(ownerB, conversationB, bodyB)
     }
 
-    private fun ownerAlias(): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(ownerA.toByteArray(StandardCharsets.UTF_8))
-        return "voucha-pending-v1-" + digest.joinToString("") { "%02x".format(it) } + "-key"
+    @Test fun saveCapacitySample() {
+        val owner = ownerKey("synthetic-capacity-owner")
+        assertEmpty(owner)
+        for ((conversation, bytes) in capacitySample()) {
+            PendingTurnStoreBridge.save(owner, conversation, Base64.getEncoder().encodeToString(bytes))
+        }
+    }
+
+    @Test fun measureCapacityAfterRestart() {
+        val owner = ownerKey("synthetic-capacity-owner")
+        val expected = capacitySample().toMutableMap()
+        val restored = JSONArray(PendingTurnStoreBridge.load(owner))
+        assertEquals(expected.size, restored.length())
+        var total = 0
+        for (index in 0 until restored.length()) {
+            val entry = restored.getJSONObject(index)
+            val original = requireNotNull(expected.remove(entry.getString("conversationID")))
+            val actual = Base64.getDecoder().decode(entry.getString("body"))
+            assertEquals(sampleBytes, actual.size)
+            assertTrue(original.contentEquals(actual))
+            total += actual.size
+        }
+        assertTrue(expected.isEmpty())
+
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val prefix = ownerPrefix(owner)
+        val sizes = requireNotNull(instrumentation.targetContext.noBackupFilesDir.listFiles())
+            .filter { it.isFile && it.name.startsWith(prefix) && it.name.endsWith(".bin") }
+            .map { it.length() }.sorted()
+        assertEquals(restored.length(), sizes.size)
+        assertTrue(sizes.all { it > sampleBytes })
+        PendingTurnStoreBridge.discardOwner(owner)
+        assertEmpty(owner)
+        assertRecord(ownerA, conversationA, bodyA)
+        assertRecord(ownerB, conversationB, bodyB)
+        // Only the byte counts go to the host. Keep the serialized turns and paths on the emulator.
+        instrumentation.sendStatus(2, Bundle().apply {
+            putString("pendingTurnSample", "restored=$total encrypted=${sizes.joinToString(",")}")
+        })
+    }
+
+    // Fixed-size UTF-8 samples exercise the actual base64 and encrypted envelope overhead.
+    private fun capacitySample(): Map<String, ByteArray> = listOf(1, 2).associate { index ->
+        val conversation = "0198ffff-0000-7000-8000-00000000000$index"
+        val body = JSONObject()
+            .put("message", "Summarize the monthly transit expenses for route $index.")
+            .put("user_message_id", "0198ffff-0000-7001-8000-00000000000$index")
+            .put("assistant_message_id", "0198ffff-0000-7002-8000-00000000000$index")
+            .put("model_provider", "android_aicore")
+            .put("model_name", "android-aicore-system")
+            .put("assistant_content", "")
+        val line = "路線$index の利用記録を月別に集計し、平日と休日の交通費を比較しました。"
+        val suffix = "End of route $index."
+        val available = sampleBytes - body.toString().toByteArray().size - suffix.toByteArray().size
+        val width = line.toByteArray().size
+        val reply = line.repeat(available / width) + " ".repeat(available % width) + suffix
+        val bytes = body.put("assistant_content", reply).toString().toByteArray()
+        assertEquals(sampleBytes, bytes.size)
+        conversation to bytes
+    }
+
+    private fun ownerAlias(): String = ownerPrefix(ownerA) + "key"
+
+    private fun ownerPrefix(owner: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(owner.toByteArray(StandardCharsets.UTF_8))
+        return "voucha-pending-v1-" + digest.joinToString("") { "%02x".format(it) } + "-"
     }
 
     private fun ownerKey(userID: String): String {
@@ -150,6 +215,7 @@ class PendingTurnStoreBridgeRestartTest {
     private fun syntheticJSON(body: String): String = if (body == bodyA) jsonA else jsonB
 
     companion object {
+        private const val sampleBytes = 128 * 1024
         private const val conversationA = "synthetic-conversation-a"
         private const val conversationB = "synthetic-conversation-b"
         private const val jsonA = """{"message":"synthetic request A","user_message_id":"synthetic-user-a",""" +
