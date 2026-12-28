@@ -111,13 +111,14 @@ public enum ContractRootError: Error, CustomStringConvertible {
     case symbolicLink(String)
 
     public var description: String {
-        switch self {
+        let recovery = "Run `pnpm run contracts:pull` from the repository root and export its printed root as \(ContractRoot.environmentKey)."
+        return switch self {
         case let .missingEnvironment(key):
-            "Missing required \(key). Run `pnpm run contracts:pull` from the repository root and export its printed root as \(key)."
+            "Missing required \(key). \(recovery)"
         case let .invalidRoot(path):
-            "\(ContractRoot.environmentKey) must name an existing directory, got \(path)."
+            "\(ContractRoot.environmentKey) must name an existing directory, got \(path). \(recovery)"
         case let .missingPath(path):
-            "Vouchington contract root is missing required path \(path)."
+            "\(ContractRoot.environmentKey) is missing required path \(path). \(recovery)"
         case let .invalidFixturePath(path):
             "API fixture bodyFile must be a relative path beneath api-fixtures/v1, got \(path)."
         case let .invalidContractPath(path):

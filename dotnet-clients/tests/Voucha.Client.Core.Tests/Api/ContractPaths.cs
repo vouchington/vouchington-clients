@@ -4,8 +4,8 @@ internal static class ContractPaths
 {
   private const string ContractRootEnvironmentVariable = "VOUCHA_CONTRACT_ROOT";
 
-  internal static string ApiFixturesV1Root() =>
-      ApiFixturesV1Root(Environment.GetEnvironmentVariable(ContractRootEnvironmentVariable));
+  private const string Recovery =
+      $"Run `pnpm run contracts:pull` from the repository root and export its printed root as {ContractRootEnvironmentVariable}.";
 
   internal static string ApiFixturesV1Root(string? contractRoot) =>
       DataV1Root(contractRoot, "api-fixtures");
@@ -21,8 +21,7 @@ internal static class ContractPaths
     if (string.IsNullOrWhiteSpace(contractRoot))
     {
       throw new InvalidOperationException(
-          $"{ContractRootEnvironmentVariable} is required. Run `pnpm run contracts:pull` from the repository root " +
-          $"and export its printed root as {ContractRootEnvironmentVariable}.");
+          $"{ContractRootEnvironmentVariable} is required. {Recovery}");
     }
 
     var root = Path.GetFullPath(contractRoot);
@@ -30,7 +29,7 @@ internal static class ContractPaths
     if (!Directory.Exists(apiFixturesRoot))
     {
       throw new DirectoryNotFoundException(
-          $"{ContractRootEnvironmentVariable} must contain {directory}/v1: {root}");
+          $"{ContractRootEnvironmentVariable} must contain {directory}/v1: {root}. {Recovery}");
     }
 
     RejectSymbolicLink(root);
@@ -40,10 +39,17 @@ internal static class ContractPaths
   }
 
   internal static string ApiFixture(string relativePath) =>
-      ApiFixtureAtRoot(ApiFixturesV1Root(), relativePath);
+      ApiFixture(Environment.GetEnvironmentVariable(ContractRootEnvironmentVariable), relativePath);
 
-  internal static string ApiFixture(string contractRoot, string relativePath) =>
-      ApiFixtureAtRoot(ApiFixturesV1Root(contractRoot), relativePath);
+  internal static string ApiFixture(string? contractRoot, string relativePath)
+  {
+    var path = ApiFixtureAtRoot(ApiFixturesV1Root(contractRoot), relativePath);
+    if (relativePath == "manifest.json" && !File.Exists(path))
+    {
+      throw new FileNotFoundException($"Missing api-fixtures/v1/manifest.json at {path}. {Recovery}", path);
+    }
+    return path;
+  }
 
   internal static string ApiContract(string relativePath) =>
       ApiFixtureAtRoot(ApiContractsV1Root(), relativePath);
