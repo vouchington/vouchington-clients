@@ -10,7 +10,13 @@ internal sealed class Harness
 
   internal RecordingStore Store { get; } = new();
 
-  internal MemoryMembershipEvidenceOutbox Outbox { get; } = new();
+  internal TestEvidenceStorage Storage { get; } = new();
+
+  internal MembershipEvidenceOutbox Outbox => new(Storage, new Uri("https://voucha.test"), "member");
+
+  internal CancellationToken AccountLifetime { get; set; }
+
+  internal MembershipPurchaseSession Session() => new(Transport, Store, Outbox, Keys, Clock, AccountLifetime, Signals);
 
   internal QueueKeys Keys { get; } = new(["idem-1", "idem-2"]);
 
@@ -47,7 +53,7 @@ internal sealed class Harness
       NativeMembershipStore surface,
       CancellationToken cancellationToken)
   {
-    var session = new MembershipPurchaseSession(Transport, Store, Outbox, Keys, Clock, Signals);
+    var session = Session();
     return session.PurchaseAsync(
         Transport.IntentProductId,
         Transport.IntentProvider,

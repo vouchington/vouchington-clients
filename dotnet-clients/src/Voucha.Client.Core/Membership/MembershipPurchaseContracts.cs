@@ -64,13 +64,14 @@ public interface IMembershipStoreAdapter
   Task<MembershipStorePurchase> PurchaseAsync(JsonElement launch, CancellationToken cancellationToken);
 }
 
-public interface IMembershipEvidenceOutbox
+/// <summary>Encrypted platform storage. Missing values return null. Storage errors must propagate.</summary>
+public interface IMembershipEvidenceStorage
 {
-  Task SaveAsync(string key, JsonElement evidence, CancellationToken cancellationToken);
+  Task<string?> ReadAsync(string key);
 
-  Task RemoveAsync(string key, CancellationToken cancellationToken);
+  Task WriteAsync(string key, string value);
 
-  Task<bool> ContainsAsync(string key, CancellationToken cancellationToken);
+  void Remove(string key);
 }
 
 public interface IMembershipIdempotencyKeys

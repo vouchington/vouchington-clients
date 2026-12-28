@@ -21,6 +21,7 @@
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiSessionCookiePersistence.cs" Link="CatalystGuiSessionCookiePersistence.cs" />
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiFixtureHandler.cs" Link="CatalystGuiFixtureHandler.cs" />
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiAudit.cs" Link="CatalystGuiAudit.cs" />
+    <Compile Include="../../src/Voucha.Client.App/MauiMembershipEvidenceStorage.cs" Link="MauiMembershipEvidenceStorage.cs" />
     <Compile Include="../../src/Voucha.Client.App/MauiSecureSessionCookiePersistence.cs" Link="MauiSecureSessionCookiePersistence.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TurnstileChallengePage.xaml" Link="Pages/TurnstileChallengePage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TurnstileChallengePage.xaml.cs" Link="Pages/TurnstileChallengePage.xaml.cs" />
