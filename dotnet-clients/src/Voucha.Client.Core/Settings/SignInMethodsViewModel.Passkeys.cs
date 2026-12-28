@@ -41,7 +41,8 @@ public sealed partial class SignInMethodsViewModel
       };
       cancellation = UiMessageKey.ExtractedMyPasskeyManagerFailedToAddPasskeyAe611a4c;
       var result = await client.SendAsync<VerifiedPasskey>(request, token).ConfigureAwait(true);
-      if (!IsCurrent() || !sameSession()) return;
+      // Verification may refresh cookies. The member ID and epoch still guard the saved result.
+      if (!IsCurrent()) return;
       Name = string.Empty;
       page.ReplaceItems([result.Passkey, .. Methods]);
       Status = UiMessageKey.ExtractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389;

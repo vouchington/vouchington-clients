@@ -36,7 +36,11 @@ public extension FreshAccountConfirmationViewModel {
             .verifyPasskeyRegistration(name: name, proof: proof, response: credential),
             expectedSessionEpoch: expectedSessionEpoch
         )
-        try requireOwner()
+        // A successful verification can refresh cookies without changing the account epoch.
+        try Task.checkCancellation()
+        guard generation == attempt, client.sessionEpoch == expectedSessionEpoch else {
+            throw AccountConfirmationError.contextChanged
+        }
         return verified.passkey
     }
 }

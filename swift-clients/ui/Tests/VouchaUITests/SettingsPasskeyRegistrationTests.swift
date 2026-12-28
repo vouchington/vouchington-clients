@@ -58,6 +58,20 @@ final class SettingsPasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(options), 0)
     }
 
+    func testOverlongNameStopsBeforeConfirmation() async throws {
+        let model = try settings()
+        model.createPasskey = { _ in throw AccountConfirmationError.unavailableMethod }
+        model.addingPasskey = true
+        model.name = String(repeating: "a", count: 101)
+        let view = SignInFactorSection(model: model).environment(\.locale, Locale(identifier: "en"))
+        let create = UiMessages.string(.extractedPasskeyManagerAddPasskeyFormCreatePasskeyFb92febd, locale: .english)
+        try view.inspect().find(button: create).tap()
+        await waitForAccountConfirmationState { model.message != nil }
+        XCTAssertEqual(model.message, .extractedMyPasskeyManagerFailedToAddPasskeyAe611a4c)
+        XCTAssertFalse(model.confirmation.isPresented)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(options), 0)
+    }
+
     func testSupportedSettingsOpenFormAndPreserveExistingPasskeysOnSuccess() async throws {
         let model = try settings()
         model.createPasskey = { _ in ["rawId": .string("test")] }

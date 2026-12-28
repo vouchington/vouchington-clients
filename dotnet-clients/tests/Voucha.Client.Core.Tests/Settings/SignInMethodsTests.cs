@@ -12,6 +12,22 @@ namespace Voucha.Client.Core.Tests.Settings;
 public sealed class SignInMethodsTests
 {
   [Fact]
+  public async Task SuccessfulPasskeyVerificationSurvivesSameMemberCookieRotation()
+  {
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.verify"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("proof") { SameBinding = () => handler.Requests.Count < 2 };
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "opaque" })));
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.Equal("Device", Assert.Single(model.Methods).Name);
+    Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389, model.Status);
+  }
+
+  [Fact]
   public async Task InvalidLabelStopsBeforeConfirmationAndServerLimitStopsBeforeRegistration()
   {
     using var handler = new RecordingHandler([
@@ -293,7 +309,8 @@ public sealed class SignInMethodsTests
   {
     public List<UiMessageKey?> Prompts { get; } = [];
     public Action? OnPrompt { get; set; }
-    public Func<bool> PinSession() => () => true;
+    public Func<bool> SameBinding { get; init; } = () => true;
+    public Func<bool> PinSession() => SameBinding;
     public Task<AccountChangeProof> ConfirmAsync(UiMessageKey? description, CancellationToken cancellationToken)
     {
       var token = tokens[Prompts.Count];

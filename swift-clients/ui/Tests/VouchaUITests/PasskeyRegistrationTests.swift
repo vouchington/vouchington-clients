@@ -12,7 +12,9 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
     private let options = "/api/v1/auth/passkeys/registration/options"
     private let verify = "/api/v1/auth/passkeys/registration/verify"
 
-    private func registration() throws -> FreshAccountConfirmationViewModel {
+    private func registration(
+        cookies: HTTPCookieStorage? = URLSessionConfiguration.ephemeral.httpCookieStorage
+    ) throws -> FreshAccountConfirmationViewModel {
         CannedFeedURLProtocol.handlers[options] = (
             ApiFixtureLoader.data("native.auth.passkeys.registration.options"),
             200
@@ -21,7 +23,7 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
             ApiFixtureLoader.data("native.auth.passkeys.registration.verify"),
             200
         )
-        return try FreshAccountConfirmationViewModel(client: makeFreshAccountSettingsTestClient())
+        return try FreshAccountConfirmationViewModel(client: makeFreshAccountSettingsTestClient(cookieStorage: cookies))
     }
 
     func testConfirmationPrecedesOptionsAndProofOnlyGoesToVerification() async throws {
@@ -52,6 +54,46 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])
         XCTAssertEqual(json["re_auth_token"] as? String, "fresh-settings-proof")
         XCTAssertEqual(json["response"] as? [String: String], ["rawId": "synthetic"])
+    }
+
+    func testVerificationAcceptsSameAccountRotationButRejectsReplacement() async throws {
+        for replace in [false, true] {
+            let cookies = try XCTUnwrap(URLSessionConfiguration.ephemeral.httpCookieStorage)
+            let model = try registration(cookies: cookies)
+            let client = model.service.client
+            let epoch = client.sessionEpoch
+            let original = try XCTUnwrap(client.accountConfirmationContext())
+            CannedFeedURLProtocol.suspendResponse(path: verify)
+            let task = Task {
+                try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in
+                    ["rawId": "synthetic"]
+                }
+            }
+            await waitForAccountConfirmationState { model.methods != nil }
+            model.usingEmail = false
+            model.code = "123456"
+            await model.verifyCode()
+            let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: verify)
+            XCTAssertTrue(suspended)
+            if replace {
+                client.fenceSessionRequests()
+            } else {
+                for name in ["dt", "st"] {
+                    try cookies.setCookie(XCTUnwrap(HTTPCookie(properties: [
+                        .name: name, .value: "rotated-\(name)", .domain: "localhost", .path: "/"
+                    ])))
+                }
+                XCTAssertNotEqual(original, client.accountConfirmationContext())
+                XCTAssertEqual(epoch, client.sessionEpoch)
+            }
+            CannedFeedURLProtocol.releaseResponse(path: verify)
+            do {
+                let saved = try await task.value
+                XCTAssertFalse(replace)
+                XCTAssertEqual(saved.name, "Device")
+            } catch AccountConfirmationError.contextChanged where replace {
+            } catch is CancellationError where replace {}
+        }
     }
 
     func testCancelledConfirmationNeverBeginsRegistration() async throws {
