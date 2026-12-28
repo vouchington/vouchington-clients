@@ -45,13 +45,13 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         await viewModel.load()
 
         await viewModel.loadMoreUserProfileRows()
-        XCTAssertEqual(viewModel.userProfile.collection.count, 1)
+        XCTAssertEqual(viewModel.userProfile.collection.paginationItems.count, 1)
 
         CannedFeedURLProtocol.errors[path] = URLError(.cannotConnectToHost)
         await viewModel.loadMoreUserProfileRows()
         XCTAssertNotNil(viewModel.userProfile.appendError)
         XCTAssertEqual(viewModel.userProfile.header?.user.id, "user-abc")
-        XCTAssertEqual(viewModel.userProfile.collection.count, 1)
+        XCTAssertEqual(viewModel.userProfile.collection.paginationItems.count, 1)
 
         let surface = NativeUserProfileSurface(
             entry: route.entry,
@@ -88,7 +88,7 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         await first.value
         await duplicate.value
 
-        XCTAssertEqual(viewModel.userProfile.collection.count, 2)
+        XCTAssertEqual(viewModel.userProfile.collection.paginationItems.count, 2)
         XCTAssertFalse(viewModel.userProfile.pagination.hasMore)
     }
 
@@ -136,7 +136,7 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         try surface.inspect().find(button: "Try Again").tap()
         try await waitForEvent("the retried profile page") {
             viewModel.userProfile.appendError == nil
-                && viewModel.userProfile.collection.count == 2
+                && viewModel.userProfile.collection.paginationItems.count == 2
         }
 
         let continuationRequests = Array(
@@ -147,7 +147,7 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
             continuationRequests.compactMap { query($0, "after") },
             [expectedCursor, expectedCursor]
         )
-        XCTAssertEqual(viewModel.userProfile.collection.count, 2)
+        XCTAssertEqual(viewModel.userProfile.collection.paginationItems.count, 2)
     }
 
     func testEveryExplicitScopeLoadsItsExactFilterIntoTypedCollection() async throws {

@@ -58,8 +58,7 @@ final class PaymentCardsViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.cards.map(\.card.name), ["Freedom Unlimited", "Everyday Cash"])
         XCTAssertEqual(service.cardCursors.count, 1)
         service.pages = try [.success(page1())]
-        viewModel.hasNextPage = true
-        viewModel.endCursor = "cursor"
+        viewModel.pagination.restoreContinuation(endCursor: "cursor", hasMore: true)
         async let moreA: Void = viewModel.loadMore()
         async let moreB: Void = viewModel.loadMore()
         await moreA
@@ -73,8 +72,7 @@ final class PaymentCardsViewModelTests: XCTestCase {
         let service = ControlledPaymentCardServiceStub()
         let viewModel = PaymentCardsViewModel(service: service)
         viewModel.cards = firstPage.results
-        viewModel.hasNextPage = true
-        viewModel.endCursor = firstPage.pageInfo.endCursor
+        viewModel.pagination.restoreContinuation(endCursor: firstPage.pageInfo.endCursor, hasMore: true)
 
         let staleLoadMore = Task { await viewModel.loadMore() }
         await waitUntil { service.cardCursors.count == 1 }

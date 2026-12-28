@@ -27,13 +27,6 @@ public final class SourcesListViewModel {
     public internal(set) var myVotesByTopicId: [String: ElectionVoteChoice] = [:]
     var serverVotesByTopicId: [String: ElectionVoteChoice] = [:]
 
-    public var items: [RssFeedSource] {
-        switch scope {
-        case .your: yourSources
-        case .all: allSources
-        }
-    }
-
     public func isFollowing(sourceId: String) -> Bool {
         followedSourceIds.contains(sourceId)
     }

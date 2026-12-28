@@ -29,8 +29,4 @@ public struct PodcastChapter: Codable, Sendable {
 
 public struct PodcastChapterResponse: Codable, Sendable {
     public let chapters: [PodcastChapter]
-
-    public init(chapters: [PodcastChapter]) {
-        self.chapters = chapters
-    }
 }

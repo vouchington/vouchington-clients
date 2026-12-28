@@ -44,14 +44,8 @@ final class PaymentCardsViewModel {
     var mutationErrorMessage: UiVerbatimText?
 
     let service: any PaymentCardServicing
-    var endCursor: String? {
-        get { pagination.endCursor }
-        set { pagination.restoreContinuation(endCursor: newValue, hasMore: pagination.hasMore) }
-    }
-
     var hasNextPage: Bool {
-        get { pagination.hasMore }
-        set { pagination.restoreContinuation(endCursor: pagination.endCursor, hasMore: newValue) }
+        pagination.hasMore
     }
 
     private var deletedCardIds: Set<String> = []

@@ -60,7 +60,7 @@ final class NativeChatViewModelRegressionTests: NativeRouteSurfaceViewModelTestC
                 updatedAt: "2026-01-01T00:01:00Z"
             )
         ]
-        viewModel.listPageInfo = .init(hasNextPage: true, endCursor: "cursor-1")
+        viewModel.conversationPagination.restoreContinuation(endCursor: "cursor-1", hasMore: true)
 
         let first = Task { await viewModel.loadMoreConversations() }
         let second = Task { await viewModel.loadMoreConversations() }

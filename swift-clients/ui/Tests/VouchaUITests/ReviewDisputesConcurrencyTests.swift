@@ -12,8 +12,7 @@ final class ReviewDisputesConcurrencyTests: NativeRouteSurfaceViewModelTestCase 
     func testAmbiguousRefreshPreservesUnconfirmedLocalResponseAndClearsConfirmedEdit() async throws {
         let viewModel = try staffViewModel()
         let dispute = try decodeDispute(Support.dispute(publicResponse: "Server response"))
-        viewModel.disputes = [dispute]
-        viewModel.seedDrafts(from: [dispute])
+        viewModel.replace(with: dispute)
         viewModel.setPublicResponseDraft("Unsaved response", for: dispute)
         viewModel.ambiguousDisputeIds.insert(dispute.id)
         CannedFeedURLProtocol.handlers["/api/v1/disputes/dispute-1"] = (
@@ -74,8 +73,7 @@ final class ReviewDisputesConcurrencyTests: NativeRouteSurfaceViewModelTestCase 
     func testCardDisappearanceCancelsOwnedRerunPolling() async throws {
         let viewModel = try staffViewModel()
         let dispute = try decodeDispute(Support.dispute())
-        viewModel.disputes = [dispute]
-        viewModel.seedDrafts(from: [dispute])
+        viewModel.replace(with: dispute)
         CannedFeedURLProtocol.handlers["/api/v1/disputes/dispute-1/resolution-drafts"] = (
             Support.queued, 202
         )

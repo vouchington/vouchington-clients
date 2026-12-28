@@ -133,7 +133,6 @@ public struct NativeRouteDestinationView: View {
                     currentUserId: currentUserId,
                     nativeChatMCPSession: nativeChatMCPSession,
                     isAdministrator: isAdministrator,
-                    canOverrideFeatureFlags: canOverrideFeatureFlags,
                     isSiteModerator: isSiteModerator,
                     isCustomerSupport: isCustomerSupport,
                     canCastPublicVotes: canCastPublicVotes,

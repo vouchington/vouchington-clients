@@ -57,7 +57,7 @@ final class NativeUserProfileReferralLinksTests: NativeRouteSurfaceViewModelTest
     func testLoadMoreKeepsSingleRowWhenNoNextPage() async throws {
         let loaded = try await load(fixture: "native.referral-links.user.public")
         await loaded.viewModel.loadMoreUserProfileRows()
-        XCTAssertEqual(loaded.viewModel.userProfile.collection.count, 1)
+        XCTAssertEqual(loaded.viewModel.userProfile.collection.paginationItems.count, 1)
     }
 
     private struct Loaded {

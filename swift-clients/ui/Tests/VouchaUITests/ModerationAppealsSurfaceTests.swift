@@ -32,8 +32,7 @@ final class ModerationAppealsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let viewModel = ModerationAppealsViewModel(
             client: nil, isSignedIn: true, isAdministrator: false, isSiteModerator: true
         )
-        viewModel.appeals = [appeal]
-        viewModel.seedDrafts(from: [appeal])
+        viewModel.replace(with: appeal)
         let inspection = try ModerationAppealCard(viewModel: viewModel, appeal: appeal).inspect()
 
         XCTAssertNoThrow(try inspection.find(text: "Pending"))
@@ -78,15 +77,13 @@ final class ModerationAppealsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
             client: nil, isSignedIn: true, isAdministrator: true, isSiteModerator: false
         )
 
-        viewModel.appeals = [unsent]
-        viewModel.seedDrafts(from: [unsent])
+        viewModel.replace(with: unsent)
         let unsentInspection = try ModerationAppealCard(viewModel: viewModel, appeal: unsent).inspect()
         XCTAssertTrue(try unsentInspection.find(button: "Accept").isDisabled())
         XCTAssertTrue(try unsentInspection.find(button: "Reduce").isDisabled())
         XCTAssertTrue(try unsentInspection.find(button: "Deny").isDisabled())
 
-        viewModel.appeals = [sent]
-        viewModel.seedDrafts(from: [sent])
+        viewModel.replace(with: sent)
         let sentInspection = try ModerationAppealCard(viewModel: viewModel, appeal: sent).inspect()
         XCTAssertFalse(try sentInspection.find(button: "Accept").isDisabled())
         XCTAssertFalse(try sentInspection.find(button: "Reduce").isDisabled())
@@ -122,8 +119,7 @@ final class ModerationAppealsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let viewModel = ModerationAppealsViewModel(
             client: nil, isSignedIn: true, isAdministrator: true, isSiteModerator: false
         )
-        viewModel.appeals = [appeal]
-        viewModel.seedDrafts(from: [appeal])
+        viewModel.replace(with: appeal)
         let inspection = try ModerationAppealCard(viewModel: viewModel, appeal: appeal).inspect()
 
         XCTAssertNoThrow(try inspection.find(text: "Drafted"))
@@ -150,8 +146,7 @@ final class ModerationAppealsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let viewModel = ModerationAppealsViewModel(
             client: nil, isSignedIn: true, isAdministrator: true, isSiteModerator: false
         )
-        viewModel.appeals = [appeal]
-        viewModel.seedDrafts(from: [appeal])
+        viewModel.replace(with: appeal)
         let inspection = try ModerationAppealCard(viewModel: viewModel, appeal: appeal).inspect()
 
         for label in [
@@ -173,14 +168,13 @@ final class ModerationAppealsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let viewModel = ModerationAppealsViewModel(
             client: nil, isSignedIn: true, isAdministrator: true, isSiteModerator: false
         )
-        viewModel.appeals = [appeal]
-        viewModel.seedDrafts(from: [appeal])
+        viewModel.replace(with: appeal)
         let editor = try ModerationAppealCard(viewModel: viewModel, appeal: appeal)
             .inspect()
             .find(ViewType.TextEditor.self)
 
         try editor.setInput("Local edit")
-        viewModel.seedDrafts(from: [appeal])
+        viewModel.replace(with: appeal, preservingEditedDraft: true)
 
         XCTAssertEqual(viewModel.drafts[appeal.id], "Local edit")
     }

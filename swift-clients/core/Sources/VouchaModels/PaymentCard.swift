@@ -4,12 +4,6 @@ public struct PaymentCardTopic: Codable, Equatable, Identifiable, Sendable {
     public let id: String
     public let name: String
     public let slug: String
-
-    public init(id: String, name: String, slug: String) {
-        self.id = id
-        self.name = name
-        self.slug = slug
-    }
 }
 
 public struct PaymentCardParentSummary: Codable, Equatable, Identifiable, Sendable {
@@ -17,13 +11,6 @@ public struct PaymentCardParentSummary: Codable, Equatable, Identifiable, Sendab
     public let openedOn: LocalDate?
     public let closedOn: LocalDate?
     public let card: PaymentCardTopic
-
-    public init(id: String, openedOn: LocalDate?, closedOn: LocalDate?, card: PaymentCardTopic) {
-        self.id = id
-        self.openedOn = openedOn
-        self.closedOn = closedOn
-        self.card = card
-    }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)

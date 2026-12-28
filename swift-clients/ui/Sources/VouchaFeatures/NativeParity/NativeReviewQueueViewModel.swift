@@ -50,13 +50,7 @@ final class NativeReviewQueueViewModel {
     var state: NativeReviewQueueState
     var errorMessage: UiVerbatimText?
     var hasNextPage: Bool {
-        get { pagination.hasLoadedPage && pagination.hasMore }
-        set { pagination.restoreContinuation(endCursor: pagination.endCursor, hasMore: newValue) }
-    }
-
-    var endCursor: String? {
-        get { pagination.endCursor }
-        set { pagination.restoreContinuation(endCursor: newValue, hasMore: pagination.hasMore) }
+        pagination.hasLoadedPage && pagination.hasMore
     }
 
     var isListLoading = false

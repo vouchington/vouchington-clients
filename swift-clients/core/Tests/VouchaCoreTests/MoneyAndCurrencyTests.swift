@@ -59,7 +59,7 @@ final class MoneyAndCurrencyTests: XCTestCase {
 
     func testCurrencyFixtureAndEndpointUseCursorContract() throws {
         let page = try makeVouchaDecoder().decode(
-            CurrencyPage.self,
+            Page<VouchaModels.Currency>.self,
             from: ApiFixtureLoader.data("shared.currencies.list.default")
         )
         XCTAssertEqual(page.results.first, try Currency(code: "aud", minorUnitExponent: 2))

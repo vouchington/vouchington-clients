@@ -37,8 +37,7 @@ final class NativeReviewQueueSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let viewModel = NativeReviewQueueViewModel(client: nil, isSignedIn: true, isAdministrator: true)
         viewModel.items = try [NativeReviewQueueItem(post: decodedPost(), clearanceStatus: .rejected)]
         viewModel.state = .loaded
-        viewModel.hasNextPage = true
-        viewModel.endCursor = "post-1"
+        viewModel.pagination.restoreContinuation(endCursor: "post-1", hasMore: true)
         let createdAt = NativeReviewQueueRow.createdTimestamp(
             viewModel.items[0],
             locale: uiEnglishTestLocale,
@@ -90,8 +89,7 @@ final class NativeReviewQueueSurfaceTests: NativeRouteSurfaceViewModelTestCase {
     func testNonterminalDrainedPageShowsLoadMoreWithoutEmptyCopy() throws {
         let viewModel = NativeReviewQueueViewModel(client: nil, isSignedIn: true, isAdministrator: true)
         viewModel.state = .loaded
-        viewModel.hasNextPage = true
-        viewModel.endCursor = "opaque-next"
+        viewModel.pagination.restoreContinuation(endCursor: "opaque-next", hasMore: true)
 
         let inspection = try NativeReviewQueueSurface(viewModel: viewModel).inspect()
 
@@ -105,8 +103,7 @@ final class NativeReviewQueueSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let item = try NativeReviewQueueItem(post: decodedPost(status: "in_review"), clearanceStatus: .inReview)
         viewModel.items = [item]
         viewModel.state = .loaded
-        viewModel.hasNextPage = true
-        viewModel.endCursor = item.id
+        viewModel.pagination.restoreContinuation(endCursor: item.id, hasMore: true)
         viewModel.isListLoading = true
 
         var sut = NativeReviewQueueSurface(viewModel: viewModel)

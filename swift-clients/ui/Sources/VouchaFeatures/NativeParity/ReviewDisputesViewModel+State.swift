@@ -44,17 +44,6 @@ extension ReviewDisputesViewModel {
         }
     }
 
-    func seedDrafts(from disputes: [ReviewDispute]) {
-        for dispute in disputes {
-            if !locallyEditedPublicResponseIds.contains(dispute.id) {
-                publicResponseDrafts[dispute.id] = publicDraftSeed(for: dispute)
-            }
-            if annotationDrafts[dispute.id] == nil {
-                annotationDrafts[dispute.id] = ""
-            }
-        }
-    }
-
     func setPublicResponseDraft(_ draft: String, for dispute: ReviewDispute) {
         publicResponseDrafts[dispute.id] = draft
         if draft == publicDraftSeed(for: dispute) {

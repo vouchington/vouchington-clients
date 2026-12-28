@@ -251,8 +251,7 @@ final class PaymentCardsRouteAndSurfaceTests: XCTestCase {
         ])
         let viewModel = PaymentCardsViewModel(service: service)
         viewModel.cards = page.results
-        viewModel.hasNextPage = true
-        viewModel.endCursor = page.pageInfo.endCursor
+        viewModel.pagination.restoreContinuation(endCursor: page.pageInfo.endCursor, hasMore: true)
         await viewModel.loadMore()
         let sut = PaymentCardsSurface(viewModel: viewModel)
         let inspected = try sut.inspect()

@@ -56,18 +56,6 @@ enum NativeUserProfileCollection {
         }
     }
 
-    var count: Int {
-        switch self {
-        case .none: 0
-        case let .posts(items): items.count
-        case let .users(items): items.count
-        case let .topics(items): items.count
-        case let .sources(items): items.count
-        case let .communities(items): items.count
-        case let .referralLinks(items): items.count
-        }
-    }
-
     var paginationItems: [NativeUserProfilePaginationItem] {
         switch self {
         case .none: []
