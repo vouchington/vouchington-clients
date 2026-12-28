@@ -82,19 +82,6 @@ public struct CommunityModmailMessage: Codable, Identifiable, Sendable {
     public var deletedAt: Date?
 }
 
-public struct CommunitySavedReply: Codable, Identifiable, Sendable {
-    public let id: String
-    public let communityId: String
-    public let title: String
-    public let body: String
-    public let orderIndex: Int
-    public let createdById: String?
-    public let createdAt: Date
-    public let updatedAt: Date
-    @RequiredNullable
-    public var deletedAt: Date?
-}
-
 public struct CommunityModerationQueueClaim: Codable, Identifiable, Sendable {
     public let id: String
     public let communityId: String

@@ -1,10 +1,5 @@
 import Foundation
 
-public struct CommunityAiAgentEntitlement: Codable, Sendable {
-    public let allowed: Bool
-    public let reason: String?
-}
-
 /// The server may add actions, so an unrecognized raw value must decode and stay readable.
 public struct CommunityAutomodActionSetting: RawRepresentable, Codable, Hashable, Sendable {
     public let rawValue: String
@@ -25,19 +20,6 @@ public struct CommunityAutomodActionSetting: RawRepresentable, Codable, Hashable
     public var isSelectable: Bool {
         Self.selectable.contains(self)
     }
-}
-
-public struct CommunityAiAgent: Codable, Sendable {
-    public let slug: String
-    public let agentId: String
-    public let systemUserId: String
-    public let systemUsername: String
-    public let labelTopicSlugs: [String]
-    public let enabled: Bool
-    public let alwaysOn: Bool
-    public let enabledAt: Date?
-    public let enabledById: String?
-    public let entitlement: CommunityAiAgentEntitlement
 }
 
 public struct CommunityBan: Codable, Identifiable, Sendable {
