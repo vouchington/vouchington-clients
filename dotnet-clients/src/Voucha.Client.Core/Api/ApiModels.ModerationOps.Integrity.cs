@@ -23,7 +23,8 @@ public sealed record ReportIntegrityFlag(
     [property: JsonPropertyName("entity_label"), JsonRequired, JsonConverter(typeof(NonNullApiStringConverter))] string EntityLabel = "",
     [property: JsonPropertyName("reported_username")] string? ReportedUsername = null,
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
-    [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null);
+    [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null);
 
 public sealed record ReportIntegrityFlagsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<ReportIntegrityFlag> Results,
@@ -51,7 +52,10 @@ public sealed record ReportAbusePenalty(
     [property: JsonPropertyName("source_flag_type")] string? SourceFlagType = null,
     [property: JsonPropertyName("reviewed_by_id")] string? ReviewedById = null,
     [property: JsonPropertyName("reviewed_at")] DateTimeOffset? ReviewedAt = null,
-    [property: JsonPropertyName("review_due_at")] DateTimeOffset? ReviewDueAt = null);
+    [property: JsonPropertyName("review_due_at")] DateTimeOffset? ReviewDueAt = null,
+    [property: JsonPropertyName("creator_is_deleted")] bool? CreatorIsDeleted = null,
+    [property: JsonPropertyName("revoker_is_deleted")] bool? RevokerIsDeleted = null,
+    [property: JsonPropertyName("user_is_deleted")] bool? UserIsDeleted = null);
 
 public sealed record ReportIntegrityPenaltyResponse(
     [property: JsonPropertyName("flag")] ReportIntegrityFlag Flag,

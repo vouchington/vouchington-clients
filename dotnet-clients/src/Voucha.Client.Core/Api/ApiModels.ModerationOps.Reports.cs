@@ -33,7 +33,8 @@ public sealed record CommunityBanEvasionContext(
     [property: JsonPropertyName("source_username")] string? SourceUsername,
     [property: JsonPropertyName("score")] double Score,
     [property: JsonPropertyName("flagged_at")] DateTimeOffset FlaggedAt,
-    [property: JsonPropertyName("source_display_name")] string? SourceDisplayName = null);
+    [property: JsonPropertyName("source_display_name")] string? SourceDisplayName = null,
+    [property: JsonPropertyName("source_is_deleted")] bool? SourceIsDeleted = null);
 
 public sealed record StaffModerationReport(
     [property: JsonPropertyName("id")] string Id,
@@ -67,7 +68,9 @@ public sealed record StaffModerationReport(
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
     [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
     [property: JsonPropertyName("automatic_judgement_enabled"), JsonRequired] bool AutomaticJudgementEnabled = false,
-    [property: JsonPropertyName("report_count_capped")] bool ReportCountCapped = false);
+    [property: JsonPropertyName("report_count_capped")] bool ReportCountCapped = false,
+    [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null);
 
 public sealed record MemberModerationReport(
     [property: JsonPropertyName("id")] string Id,

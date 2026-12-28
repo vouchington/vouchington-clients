@@ -16,7 +16,9 @@ public sealed record ResolvedModerationReport(
     [property: JsonPropertyName("resolved_by_id")] string ResolvedById,
     [property: JsonPropertyName("reporter_display_name")] string? ReporterDisplayName = null,
     [property: JsonPropertyName("resolver_username")] string? ResolverUsername = null,
-    [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null);
+    [property: JsonPropertyName("resolver_display_name")] string? ResolverDisplayName = null,
+    [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null);
 
 public sealed record ModerationReportResolutionResponse(
     [property: JsonPropertyName("report")] ResolvedModerationReport Report);

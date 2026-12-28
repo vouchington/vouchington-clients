@@ -29,4 +29,5 @@ public sealed record UserModNote(
     [property: JsonPropertyName("community_id")] string? CommunityId,
     [property: JsonPropertyName("community_name")] string? CommunityName,
     [property: JsonPropertyName("body")] string Body,
-    [property: JsonPropertyName("deleted_at")] string? DeletedAt);
+    [property: JsonPropertyName("deleted_at")] string? DeletedAt,
+    [property: JsonPropertyName("author_is_deleted")] bool? AuthorIsDeleted = null);
