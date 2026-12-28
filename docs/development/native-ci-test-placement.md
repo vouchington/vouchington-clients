@@ -229,6 +229,12 @@ A failed shard uploads its own `ios-launch-diagnostics` or `ipad-launch-diagnost
 by run, attempt, group, and shard through the `ios-launch-diagnostics` action. A final step shuts the
 Simulator down.
 
+For an iPad root-shell failure, compare `ax-loading.log` with the runner session in the result
+bundle. Match the runner PID requesting automation mode, then check when SpringBoard posted
+`kAXAccessibilityLoaded` and when `testmanagerd` received it. XCTest requests loading after
+the runner connects, so the spawn gate cannot wait for that notification. Missing events alone
+are inconclusive because the Simulator may discard info-level logs.
+
 The Mac Catalyst GUI preflight is a separate `macos-latest` job. It builds
 the Debug MAUI app and runs independent root and notification sessions through pinned Appium Mac2.
 Both sessions use `--ui-testing-root-shell-smoke` and the canonical fixture transport. The
