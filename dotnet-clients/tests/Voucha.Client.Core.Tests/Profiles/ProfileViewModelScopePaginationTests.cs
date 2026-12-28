@@ -34,6 +34,31 @@ public sealed partial class ProfileViewModelSafetyTests
   }
 
   [Fact]
+  public async Task OverlappingProfilePagesRefreshThenWithholdInlinePlacement()
+  {
+    var posts = new RecordingPostsService
+    {
+      FetchPostsAsyncOverride = (call, request) =>
+      {
+        var post = new Post("post-1", "review", "Review", "Body", request.Creator)
+        {
+          Images = call == 3 ? null : [new PostImagePlacement("image", "placement", call, 0, "Caption")],
+        };
+        var page = SinglePostPage(post.Id, "review", request, call == 3 ? null : $"cursor-{call}", call != 3);
+        return Task.FromResult(page with { Posts = new Dictionary<string, Post> { [post.Id] = post } });
+      },
+    };
+    var viewModel = NewViewModel(new User("user-2", "bob", "Hello"), posts: posts);
+    await viewModel.LoadPublicScopeAsync("bob", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
+    Assert.Equal(1, Assert.Single(viewModel.HistoryItems).InlineImage?.PlacementRevision);
+
+    await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(2, Assert.Single(viewModel.HistoryItems).InlineImage?.PlacementRevision);
+    await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Null(Assert.Single(viewModel.HistoryItems).InlineImage);
+  }
+
+  [Fact]
   public async Task PostsScopeLoadsSelectedTypeAndAppendsStableCursorPage()
   {
     var posts = new RecordingPostsService
