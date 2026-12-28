@@ -278,6 +278,7 @@ internal static partial class ApiFixtureCoverage
         ["web.admin.valkey.flush.default"] = VouchaApiEndpoints.FlushValkey(new FlushValkeyBody("blooms")),
         ["swift.posts.feed.default"] = VouchaApiEndpoints.Posts(timeRange: null),
         ["swift.notifications.default"] = VouchaApiEndpoints.Notifications(),
+        ["native.notifications.topic-claims"] = VouchaApiEndpoints.Notifications(),
         ["native.notifications.redirect-target.default"] = VouchaApiEndpoints.NotificationRedirectTarget("notification-1"),
         ["swift.users.following.default"] = VouchaApiEndpoints.UserFollowing("user-abc"),
         ["native.users.profile.default"] = VouchaApiEndpoints.User("alice", true),

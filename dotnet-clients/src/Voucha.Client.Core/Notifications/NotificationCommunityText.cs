@@ -5,6 +5,12 @@ namespace Voucha.Client.Core.Notifications;
 /// <summary>Copy for community application, role, ownership and digest notifications.</summary>
 internal static class NotificationCommunityText
 {
+  public static NotificationText ApplicationReceived(NotificationRenderInput input) =>
+      WithCommunity(
+          input,
+          UiMessageKey.NotificationsKindCommunityApplicationReceivedTitle,
+          UiMessageKey.NotificationsKindCommunityApplicationReceivedBody);
+
   public static NotificationText ApplicationApproved(NotificationRenderInput input) =>
       WithCommunity(
           input,

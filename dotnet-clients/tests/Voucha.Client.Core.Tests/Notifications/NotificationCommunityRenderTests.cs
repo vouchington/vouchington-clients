@@ -11,11 +11,21 @@ public sealed class NotificationCommunityRenderTests
   [Theory]
   [InlineData("community_ban", "You have been banned from Gardeners", "A moderator banned you. You may file an appeal if you believe this was in error.")]
   [InlineData("community_application_approved", "Your application to Gardeners was approved", "You are now a member of Gardeners.")]
+  [InlineData("community_application_received", "New application to join Gardeners", "Review the applications for Gardeners.")]
   [InlineData("community_ownership_received", "You now own Gardeners", "Ownership of Gardeners was transferred to you.")]
   [InlineData("community_ownership_transferred_away", "Ownership of Gardeners was transferred", "You transferred ownership of Gardeners.")]
   public void CommunityKindsNameTheCommunity(string kind, string title, string body)
   {
     Assert.Equal((title, body), Render(kind, Community, Communities));
+  }
+
+  [Theory]
+  [InlineData("topic_claim_verified", "Your topic claim was verified")]
+  [InlineData("topic_claim_rejected", "Your topic claim was rejected")]
+  [InlineData("topic_claim_revoked", "Your topic claim was revoked")]
+  public void TopicClaimDecisionsUseDistinctTitlesWithoutABody(string kind, string title)
+  {
+    Assert.Equal((title, ""), Render(kind));
   }
 
   [Theory]
