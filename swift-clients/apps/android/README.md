@@ -41,7 +41,9 @@ responses in place. Intentional sign-out stays blocked until the responses can b
 confirmed deletion succeeds. The pinned native contract includes the copy from Vouchington #3304.
 Physical-device recovery and storage-failure evidence remain open under #363.
 
-Play Integrity, Play Store signing, and release packaging remain tracked by #6620.
+See [Android integrity and sign-in](../../../docs/overview/architecture/android-integrity.md)
+for the verifier prerequisites and [Android release gates](https://github.com/vouchington/vouchington-clients/issues/67)
+for Play signing and packaging.
 
 ## Checks
 
