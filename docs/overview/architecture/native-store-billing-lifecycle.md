@@ -39,8 +39,9 @@ The lifecycle fixture is the contract example: `membership` is null, a revoked S
 not effective, an Apple Pro source is active at the store but `is_effective` is false until
 `2027-01-01`, one grant is pending, one automatic refund is pending, a Play verification is
 `conflict` with `competing_direct_source`, and a Microsoft verification is `rejected` with
-`wrong_account`. The screen shows free or the last effective plan, the future switch, the pending
-refund, and the two verification outcomes together.
+`wrong_account`. A second Play verification is `rejected` with `provider_unavailable`. The screen
+shows free or the last effective plan, the future switch, the pending refund, and all three
+verification outcomes together.
 
 | Screen state                                 | Contract source                                                                                                                       |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
