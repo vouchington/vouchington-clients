@@ -21,6 +21,10 @@ The published Apple verification request in `api-fixtures/v1/manifest.json` is
 The request schema `MembershipVerificationRequestBody` types `evidence` as an open object. Play and
 Microsoft do not have published verification request fixtures. That gap is an open decision.
 
+The accepted submission and the verified status example describe different verification IDs.
+A scripted test that advances one submission through both states must keep the ID returned by the
+POST when serving the status GET. Decode the original response fixtures independently as well.
+
 ## Evidence required for #89
 
 Unit tests use fixtures and store doubles. Integration tests run the shared session against a scripted
@@ -39,3 +43,20 @@ green unit run.
 
 StoreKit Testing in Xcode, Play test tracks, and the Microsoft Store sandbox are the sandbox tools.
 This decision records no sandbox run.
+
+## Apple staging gate
+
+Before enabling `apple_app_store_enabled` in production, record the
+[staging checks for Apple's server library 4.x](https://github.com/vouchington/vouchington-clients/issues/89#issuecomment-8099734445).
+The first check requires App Store Connect access and a server API key. It can run before a signed
+client is available.
+
+- Send Apple's test notification to `/api/v1/memberships/apple-app-store/notifications` and confirm
+  the staging server verifies its signature.
+- Make a sandbox purchase in the signed app. Confirm the server verifies the transaction and the
+  resulting membership appears in `GET /api/v1/memberships/me`.
+- Exercise a sandbox renewal and a refund. Confirm the backend retrieves transaction history and
+  subscription status from Apple, then check the membership projection after each change.
+
+Record the staging build and the outcome of each check without including credentials, signed
+transactions or purchase tokens.
