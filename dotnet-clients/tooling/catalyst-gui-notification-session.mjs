@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
+import { notificationCommand } from './catalyst-gui-deadline.mjs'
 
 const headingId = 'notification-preferences-heading'
 const fieldNames = {
@@ -20,7 +21,8 @@ export async function assertNotificationControls(request, sessionId, options = {
   assert.ok(typeof options.username === 'string' && options.username.length > 0, 'fixture username is required')
   const now = options.now ?? Date.now
   const sleep = options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
-  const deadline = now() + (options.timeoutMs ?? 170_000)
+  // The hosted five-minute step also starts two Mac2 sessions and checks the root shell.
+  const deadline = now() + (options.timeoutMs ?? 190_000)
   let phase = 'readiness'
   let phaseDeadline = Math.min(deadline, now() + 75_000)
   let operationDeadline = deadline
@@ -39,8 +41,8 @@ export async function assertNotificationControls(request, sessionId, options = {
     assertDeadline()
     const remaining = Math.min(deadline, phaseDeadline, operationDeadline) - now()
     if (remaining <= 0) throw new Error(`notification ${phase} request deadline expired`)
-    const response = await request(method, `/session/${sessionId}${path}`, body, {
-      signal: AbortSignal.timeout(Math.max(1, Math.ceil(remaining))),
+    const response = await notificationCommand(request, method, `/session/${sessionId}${path}`, body, {
+      remaining, phase, checks,
     })
     assertDeadline()
     if (response?.value?.error) throw new Error(`Mac2 ${response.value.error}: ${response.value.message ?? path}`)
@@ -211,7 +213,8 @@ export async function assertNotificationControls(request, sessionId, options = {
   patchCount = 0
   await exposeHeading()
   passed('heading-exposed')
-  beginPhase('mutations', 130_000)
+  // Mac2 needed 128s just to reach the timezone click in job 161784337219.
+  beginPhase('mutations', 165_000)
   await toggle('engagement')
   passed('engagement-mutation-persisted')
   await pick('news', 'notification-news-digest', 'daily', scrollUp)

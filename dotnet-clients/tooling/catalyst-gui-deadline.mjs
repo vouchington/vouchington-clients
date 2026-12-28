@@ -40,3 +40,16 @@ export function createDeadline(budgetMs, now = () => performance.now(), describe
   }
   return { remaining, run, pause, signal: controller.signal }
 }
+
+// Report the last completed check without logging the request body or session id.
+export async function notificationCommand(request, method, path, body, { remaining, phase, checks }) {
+  const signal = AbortSignal.timeout(Math.max(1, Math.ceil(remaining)))
+  try {
+    return await request(method, path, body, { signal })
+  } catch (cause) {
+    if (!signal.aborted) throw cause
+    const action = body?.script ?? path.split('/').at(-1)
+    const last = checks.at(-1)?.name ?? 'startup'
+    throw new Error(`notification ${phase} deadline expired during ${action} after ${last}`, { cause })
+  }
+}
