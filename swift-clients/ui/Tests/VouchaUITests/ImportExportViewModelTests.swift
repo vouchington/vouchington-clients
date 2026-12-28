@@ -150,7 +150,7 @@ final class ImportExportViewModelTests: XCTestCase {
     }
 
     func testFailedNewSourceSubmissionCannotResumeStaleBatch() async {
-        let staleSummary = RssFeedImportSummary(
+        let staleSummary = RssFeedImportSummary.fixture(
             id: "stale-batch",
             totalRows: 1,
             completedRows: 0,
@@ -168,7 +168,7 @@ final class ImportExportViewModelTests: XCTestCase {
         let viewModel = ImportExportViewModel(route: .sources(initialExportFilter: nil), service: service)
         viewModel.batchId = staleSummary.id
         viewModel.sourceSummary = staleSummary
-        viewModel.results = [ImportResult(input: "old", status: .pending)]
+        viewModel.results = [ImportResult.fixture(input: "old", status: .pending)]
         viewModel.inputText = "https://example.test/new-feed.xml"
 
         await viewModel.importText()
@@ -296,7 +296,7 @@ private actor ImportExportRecorder {
         topicSubmitCount += 1
         topicNames = names
         return TopicImportResponse(results: names.enumerated().map { index, name in
-            ImportResult(input: name, status: index == 0 ? .followed : .recommendationCreated)
+            ImportResult.fixture(input: name, status: index == 0 ? .followed : .recommendationCreated)
         })
     }
 
@@ -313,11 +313,11 @@ private actor ImportExportRecorder {
         case .failure: throw URLError(.cannotConnectToHost)
         case .retrying:
             return RssFeedImportStatus(import: summary(completed: 0, failed: 0, pending: 2), rows: [
-                ImportResult(input: "https://example.test/feed.xml", status: .pending, error: "Retrying")
+                ImportResult.fixture(input: "https://example.test/feed.xml", status: .pending, error: "Retrying")
             ])
         case .progressed:
             return RssFeedImportStatus(import: summary(completed: 1, failed: 0, pending: 1), rows: [
-                ImportResult(input: "https://example.test/feed.xml", status: .followed)
+                ImportResult.fixture(input: "https://example.test/feed.xml", status: .followed)
             ])
         case .mismatchedTerminal:
             return RssFeedImportStatus(
@@ -328,8 +328,8 @@ private actor ImportExportRecorder {
             return RssFeedImportStatus(import: summary(completed: 0, failed: 0, pending: 0), rows: [])
         case .partial:
             return RssFeedImportStatus(import: summary(completed: 1, failed: 1, pending: 0), rows: [
-                ImportResult(input: "https://example.test/feed.xml", status: .followed),
-                ImportResult(input: "https://invalid.example.test/feed.xml", status: .error, error: "No feed")
+                ImportResult.fixture(input: "https://example.test/feed.xml", status: .followed),
+                ImportResult.fixture(input: "https://invalid.example.test/feed.xml", status: .error, error: "No feed")
             ])
         }
     }
@@ -340,7 +340,7 @@ private actor ImportExportRecorder {
         failed: Int,
         pending: Int
     ) -> RssFeedImportSummary {
-        RssFeedImportSummary(
+        RssFeedImportSummary.fixture(
             id: id,
             totalRows: 2,
             completedRows: completed,

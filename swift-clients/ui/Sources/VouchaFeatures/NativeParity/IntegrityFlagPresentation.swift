@@ -2,25 +2,11 @@ import Foundation
 import VouchaLocalization
 import VouchaModels
 
-struct IntegrityTarget {
-    let id: String
-    let path: String?
-}
-
-func reportIntegrityTarget(_ flag: ReportIntegrityFlag) -> IntegrityTarget {
-    if let id = flag.postId {
-        return .init(id: id, path: nil)
-    }
-    if let id = flag.reportedUserId {
-        return .init(id: id, path: "/user/\(id)")
-    }
-    if let id = flag.hostnameId {
-        return .init(id: id, path: "/domain/\(id)")
-    }
-    if let id = flag.rssFeedItemId {
-        return .init(id: id, path: nil)
-    }
-    return .init(id: flag.id, path: nil)
+func reportIntegrityTargetPath(_ flag: ReportIntegrityFlag) -> String? {
+    guard flag.postId == nil else { return nil }
+    if let id = flag.reportedUserId { return "/user/\(id)" }
+    if let id = flag.hostnameId { return "/domain/\(id)" }
+    return nil
 }
 
 func integrityDetails(_ details: [String: DecodedJSONValue], locale: Locale) -> [String] {

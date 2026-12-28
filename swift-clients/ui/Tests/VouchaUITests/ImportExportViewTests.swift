@@ -57,9 +57,9 @@ final class ImportExportViewTests: NativeRouteSurfaceViewModelTestCase {
     func testTopicPartialOutcomesAndSingleFlightControlsRender() throws {
         let viewModel = makeViewModel(route: .topics)
         viewModel.results = [
-            ImportResult(input: "Travel", status: .followed),
-            ImportResult(input: "Local News", status: .recommendationCreated),
-            ImportResult(input: "Missing", status: .error, error: "Topic not found")
+            ImportResult.fixture(input: "Travel", status: .followed),
+            ImportResult.fixture(input: "Local News", status: .recommendationCreated),
+            ImportResult.fixture(input: "Missing", status: .error, error: "Topic not found")
         ]
         viewModel.isWorking = true
         let view = ImportExportView(route: .topics, viewModel: viewModel)
@@ -74,10 +74,10 @@ final class ImportExportViewTests: NativeRouteSurfaceViewModelTestCase {
     func testResultRowsGiveDuplicateIdlessOutcomesStableUniqueIdentities() {
         let viewModel = makeViewModel(route: .topics)
         viewModel.results = [
-            ImportResult(input: "Travel", status: .followed),
-            ImportResult(input: "Travel", status: .alreadyFollowing),
-            ImportResult(input: "Local News", status: .recommendationCreated),
-            ImportResult(id: "backend-row", input: "Source", status: .pending)
+            ImportResult.fixture(input: "Travel", status: .followed),
+            ImportResult.fixture(input: "Travel", status: .alreadyFollowing),
+            ImportResult.fixture(input: "Local News", status: .recommendationCreated),
+            ImportResult.fixture(id: "backend-row", input: "Source", status: .pending)
         ]
 
         let initialIdentities = viewModel.resultRows.map(\.id)
@@ -90,10 +90,10 @@ final class ImportExportViewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(Set(initialIdentities).count, initialIdentities.count)
 
         viewModel.results = [
-            ImportResult(input: "Travel", status: .error, error: "Changed"),
-            ImportResult(input: "Travel", status: .followed),
-            ImportResult(input: "Local News", status: .error),
-            ImportResult(id: "backend-row", input: "Source", status: .followed)
+            ImportResult.fixture(input: "Travel", status: .error, error: "Changed"),
+            ImportResult.fixture(input: "Travel", status: .followed),
+            ImportResult.fixture(input: "Local News", status: .error),
+            ImportResult.fixture(id: "backend-row", input: "Source", status: .followed)
         ]
         XCTAssertEqual(viewModel.resultRows.map(\.id), initialIdentities)
     }
@@ -210,7 +210,7 @@ final class ImportExportViewTests: NativeRouteSurfaceViewModelTestCase {
         let route = ImportExportRoute.sources(initialExportFilter: nil)
         let model = makeViewModel(route: route)
         for error in ["", " \t\n"] {
-            model.results = [ImportResult(
+            model.results = [ImportResult.fixture(
                 input: "https://example.test/feed.xml", status: .pending,
                 error: error, errorCode: .importFailed
             )]
@@ -233,7 +233,7 @@ final class ImportExportViewTests: NativeRouteSurfaceViewModelTestCase {
         viewModel.sourceSummary = summary(pending: 1)
         viewModel.batchId = "70000000-0000-7000-8000-000000000001"
         viewModel.results = [
-            ImportResult(input: "https://example.test/feed.xml", status: .pending, error: "Temporary failure")
+            ImportResult.fixture(input: "https://example.test/feed.xml", status: .pending, error: "Temporary failure")
         ]
         viewModel.isMonitoring = true
 
@@ -274,7 +274,7 @@ final class ImportExportViewTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func summary(pending: Int) -> RssFeedImportSummary {
-        RssFeedImportSummary(
+        RssFeedImportSummary.fixture(
             id: "70000000-0000-7000-8000-000000000001",
             totalRows: 1,
             completedRows: 0,
@@ -330,13 +330,13 @@ private actor RenderedStatusRecorder {
         waiters.forEach { $0.resume() }
         await withCheckedContinuation { responseContinuation = $0 }
         return RssFeedImportStatus(import: summary(), rows: [
-            ImportResult(input: "https://example.test/feed.xml", status: .followed),
-            ImportResult(input: "https://invalid.example.test/feed.xml", status: .error, error: "No feed")
+            ImportResult.fixture(input: "https://example.test/feed.xml", status: .followed),
+            ImportResult.fixture(input: "https://invalid.example.test/feed.xml", status: .error, error: "No feed")
         ])
     }
 
     private func summary() -> RssFeedImportSummary {
-        RssFeedImportSummary(
+        RssFeedImportSummary.fixture(
             id: Self.batchId,
             totalRows: 2,
             completedRows: 1,

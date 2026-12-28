@@ -37,30 +37,6 @@ public struct RssFeedItemDataModel: Codable, Sendable {
     public let description: String?
     public let guid: String?
 
-    public init(
-        title: String?,
-        link: String?,
-        mediaType: String?,
-        enclosureURL: String?,
-        enclosureType: String?,
-        durationSeconds: Int?,
-        thumbnailURL: String?,
-        videoID: String?,
-        videoPlatform: String?
-    ) {
-        self.title = title
-        self.link = link
-        self.mediaType = mediaType
-        self.enclosureURL = enclosureURL
-        self.enclosureType = enclosureType
-        self.durationSeconds = durationSeconds
-        self.thumbnailURL = thumbnailURL
-        self.videoID = videoID
-        self.videoPlatform = videoPlatform
-        description = nil
-        guid = nil
-    }
-
     private enum CodingKeys: String, CodingKey {
         case title
         case link
@@ -106,15 +82,5 @@ public struct RssFeedItemURLModel: Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
         case id, url, canonicalUrlId, hostname, pathname, searchParams
-    }
-
-    public init(url: String) {
-        entityType = nil
-        id = nil
-        self.url = url
-        canonicalUrlId = nil
-        hostname = nil
-        pathname = nil
-        searchParams = nil
     }
 }

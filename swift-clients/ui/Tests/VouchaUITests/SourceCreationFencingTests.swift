@@ -21,7 +21,7 @@ private final class CreationGate {
     }
 
     func release(url: String = "/api/v1/my/import/rss-feeds/id") {
-        continuation?.resume(returning: .init(import: .init(
+        continuation?.resume(returning: .init(import: .fixture(
             id: "id", totalRows: 1, completedRows: 0, failedRows: 0, pendingRows: 1,
             completedAt: nil, createdAt: Date()
         ), statusUrl: url))
@@ -62,7 +62,7 @@ final class SourceCreationFencingTests: XCTestCase {
     func testInvalidAcceptanceNeverPollsOrReposts() async throws {
         let model = try SourceCreationViewModel(service: .init(
             create: { _ in .init(
-                import: .init(
+                import: .fixture(
                     id: "id",
                     totalRows: 1,
                     completedRows: 0,

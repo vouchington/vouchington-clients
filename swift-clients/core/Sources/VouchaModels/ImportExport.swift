@@ -75,31 +75,10 @@ public struct ImportResult: Codable, Identifiable, Sendable, Equatable {
         status == .pending &&
             (error?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false || errorCode != nil)
     }
-
-    public init(
-        id: String? = nil,
-        input: String,
-        status: ImportResultStatus,
-        error: String? = nil,
-        entityId: String? = nil,
-        recommendationPostId: String? = nil,
-        errorCode: RssFeedImportErrorCode? = nil,
-        topicSlug: String? = nil
-    ) {
-        self.id = id
-        self.input = input
-        self.status = status
-        self.error = error
-        self.entityId = entityId
-        self.recommendationPostId = recommendationPostId
-        self.errorCode = errorCode
-        self.topicSlug = topicSlug
-    }
 }
 
 public struct TopicImportResponse: Codable, Sendable, Equatable {
     public let results: [ImportResult]
-
 }
 
 public struct RssFeedImportSummary: Codable, Sendable, Equatable {
@@ -111,32 +90,11 @@ public struct RssFeedImportSummary: Codable, Sendable, Equatable {
     public let pendingRows: Int
     public let completedAt: Date?
     public let createdAt: Date
-
-    public init(
-        id: String,
-        totalRows: Int,
-        completedRows: Int,
-        skippedRows: Int = 0,
-        failedRows: Int,
-        pendingRows: Int,
-        completedAt: Date?,
-        createdAt: Date
-    ) {
-        self.id = id
-        self.totalRows = totalRows
-        self.completedRows = completedRows
-        self.skippedRows = skippedRows
-        self.failedRows = failedRows
-        self.pendingRows = pendingRows
-        self.completedAt = completedAt
-        self.createdAt = createdAt
-    }
 }
 
 public struct RssFeedImportSubmission: Codable, Sendable, Equatable {
     public let `import`: RssFeedImportSummary
     public let statusUrl: String
-
 }
 
 public struct RssFeedImportStatus: Codable, Sendable, Equatable {

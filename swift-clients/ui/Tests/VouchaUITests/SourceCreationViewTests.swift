@@ -24,10 +24,10 @@ private final class CreationReadGate {
     }
 
     func release() {
-        continuation?.resume(returning: .init(import: .init(
+        continuation?.resume(returning: .init(import: .fixture(
             id: "id", totalRows: 1, completedRows: 1, failedRows: 0, pendingRows: 0,
             completedAt: nil, createdAt: Date()
-        ), rows: [.init(input: "feed", status: .sourceCreated, entityId: "feed")]))
+        ), rows: [.fixture(input: "feed", status: .sourceCreated, entityId: "feed")]))
         continuation = nil
     }
 }
@@ -36,7 +36,7 @@ private final class CreationReadGate {
 final class SourceCreationViewTests: XCTestCase {
     func testRenderedCreateProgressStopAndRetryControls() async throws {
         let gate = CreationReadGate()
-        let accepted = RssFeedImportSubmission(import: .init(
+        let accepted = RssFeedImportSubmission(import: .fixture(
             id: "id", totalRows: 1, completedRows: 0, failedRows: 0, pendingRows: 1,
             completedAt: nil, createdAt: Date()
         ), statusUrl: "/api/v1/my/import/rss-feeds/id")
@@ -75,7 +75,7 @@ final class SourceCreationViewTests: XCTestCase {
         var account = "a"
         let model = try SourceCreationViewModel(service: .init(
             create: { _ in .init(
-                import: .init(
+                import: .fixture(
                     id: "id",
                     totalRows: 1,
                     completedRows: 0,

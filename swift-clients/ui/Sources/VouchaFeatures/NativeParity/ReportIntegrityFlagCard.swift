@@ -15,11 +15,10 @@ struct ReportIntegrityFlagCard: View {
     private var showsDetail = false
 
     var body: some View {
-        let target = reportIntegrityTarget(flag)
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Label(flagTypeText, systemImage: "flag.2.crossed")
                 .font(Typography.headline)
-            targetRow(target)
+            targetRow
             LabeledContent(
                 text(.nativeSwiftIntegrityReporterCount),
                 value: UiMessages.number(flag.reporterCount, locale: nativeUiLocale)
@@ -65,12 +64,12 @@ struct ReportIntegrityFlagCard: View {
     }
 
     @ViewBuilder
-    private func targetRow(_ target: IntegrityTarget) -> some View {
-        if let path = target.path {
-            Button(targetText(target)) { onNavigate(path) }
-                .accessibilityLabel(text(.nativeSwiftIntegrityOpenTarget, parameters: ["target": targetText(target)]))
+    private var targetRow: some View {
+        if let path = reportIntegrityTargetPath(flag) {
+            Button(targetText) { onNavigate(path) }
+                .accessibilityLabel(text(.nativeSwiftIntegrityOpenTarget, parameters: ["target": targetText]))
         } else {
-            LabeledContent(text(.nativeSwiftIntegrityTarget), value: targetText(target))
+            LabeledContent(text(.nativeSwiftIntegrityTarget), value: targetText)
         }
     }
 
@@ -122,7 +121,7 @@ struct ReportIntegrityFlagCard: View {
         }
     }
 
-    private func targetText(_: IntegrityTarget) -> String {
+    private var targetText: String {
         UiMessages.string(.verbatim(flag.entityLabel), locale: nativeUiLocale)
     }
 

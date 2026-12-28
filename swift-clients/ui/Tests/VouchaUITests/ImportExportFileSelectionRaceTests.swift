@@ -70,7 +70,7 @@ private actor SelectedFileSubmissionRecorder {
     }
 
     private func summary() -> RssFeedImportSummary {
-        RssFeedImportSummary(
+        RssFeedImportSummary.fixture(
             id: "70000000-0000-7000-8000-000000000001",
             totalRows: 1,
             completedRows: 1,

@@ -3,13 +3,8 @@ import Foundation
     import FoundationNetworking
 #endif
 
-public extension APIClient {
-    /// Clears the cookie jar used by this client's transports and persists the cleared state.
-    func clearSessionCookiesChecked() throws {
-        try cookieCoordinator.clear(persist: checkedClearPersistence)
-    }
-
-    internal static func cookieSessionConfiguration(
+extension APIClient {
+    static func cookieSessionConfiguration(
         _ provided: URLSessionConfiguration?, cookieStorage: HTTPCookieStorage
     ) -> URLSessionConfiguration {
         if let provided {

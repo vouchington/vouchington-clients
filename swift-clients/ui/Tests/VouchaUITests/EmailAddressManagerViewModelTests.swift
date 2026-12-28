@@ -119,7 +119,7 @@ final class EmailAddressManagerViewModelTests: XCTestCase {
         )
         let view = EmailVerificationRecoverySheet(client: client, broker: broker) {}
         let manager = try view.inspect().find(EmailAddressManager.self).actualView()
-        XCTAssertTrue(manager.broker === broker)
+        XCTAssertTrue(manager.viewModel.freshConfirmation.broker === broker)
     }
 
     func testRecoveryModifierPreservesContentWhileDismissed() throws {

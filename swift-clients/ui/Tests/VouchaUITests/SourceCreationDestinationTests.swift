@@ -25,7 +25,7 @@ private actor DestinationScript {
 
     func status() -> RssFeedImportStatus {
         .init(import: destinationSummary(pending: 0), rows: [
-            .init(input: "feed", status: .sourceCreated, entityId: entityId, topicSlug: slug)
+            .fixture(input: "feed", status: .sourceCreated, entityId: entityId, topicSlug: slug)
         ])
     }
 
@@ -37,7 +37,7 @@ private actor DestinationScript {
 }
 
 private func destinationSummary(pending: Int) -> RssFeedImportSummary {
-    .init(
+    .fixture(
         id: "batch",
         totalRows: 1,
         completedRows: pending == 0 ? 1 : 0,

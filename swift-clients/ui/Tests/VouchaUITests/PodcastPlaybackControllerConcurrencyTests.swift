@@ -55,7 +55,7 @@ final class PodcastPlaybackControllerConcurrencyTests: XCTestCase {
             rssFeedId: "feed-1",
             title: "Episode \(id)",
             link: "https://example.com/\(id)",
-            url: .init(url: "https://example.com/\(id)"),
+            url: .fixture(url: "https://example.com/\(id)"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],
@@ -68,7 +68,9 @@ final class PodcastPlaybackControllerConcurrencyTests: XCTestCase {
                 durationSeconds: 1_800,
                 thumbnailURL: thumbnailURL ?? "https://example.com/\(id).jpg",
                 videoID: nil,
-                videoPlatform: nil
+                videoPlatform: nil,
+                description: nil,
+                guid: nil
             ),
             rssFeed: .init(
                 id: "feed-1",

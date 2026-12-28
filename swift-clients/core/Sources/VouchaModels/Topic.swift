@@ -41,56 +41,6 @@ public struct Topic: Codable, Identifiable, Sendable {
     public let provenance: PublicContentProvenance?
     public let staffProvenance: StaffContentProvenance?
 
-    public init(
-        id: String,
-        name: String,
-        slug: String,
-        markdown: String?,
-        topicType: String,
-        aliases: [String]? = nil,
-        allowReviews: Bool? = nil,
-        noindex: Bool? = nil,
-        hostnameId: String? = nil,
-        hostname: TopicHostname? = nil,
-        logoImageId: String? = nil,
-        heroImageId: String? = nil,
-        logoImagePlacement: ImagePlacement? = nil,
-        heroImagePlacement: ImagePlacement? = nil,
-        createdAt: Date,
-        createdBy: PublicUser? = nil,
-        updatedBy: PublicUser? = nil,
-        election: TopicElection? = nil,
-        provenance: PublicContentProvenance? = nil,
-        staffProvenance: StaffContentProvenance? = nil
-    ) {
-        entityType = nil
-        self.id = id
-        self.name = name
-        self.slug = slug
-        self.markdown = markdown
-        self.topicType = topicType
-        self.aliases = aliases
-        self.allowReviews = allowReviews
-        self.noindex = noindex
-        self.hostnameId = hostnameId
-        self.hostname = hostname
-        self.logoImageId = logoImageId
-        self.heroImageId = heroImageId
-        self.logoImagePlacement = logoImagePlacement
-        self.heroImagePlacement = heroImagePlacement
-        homepageUrlId = nil
-        linguaRsDetectedLanguage = nil
-        referralProgramId = nil
-        referralProgramSlug = nil
-        rewardsProgramId = nil
-        self.createdAt = createdAt
-        self.createdBy = createdBy
-        self.updatedBy = updatedBy
-        self.election = election
-        self.provenance = provenance
-        self.staffProvenance = staffProvenance
-    }
-
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
         case id, name, slug, markdown, topicType, experienceTemplateKey, defaultSubpage, aliases, hostnameId, hostname

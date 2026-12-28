@@ -114,15 +114,14 @@ final class IntegritySurfacesTests: XCTestCase {
 
     func testReportTargetPresentationCoversEverySupportedTarget() throws {
         let targets = try [
-            reportIntegrityTarget(IntegrityTestSupport.reportFlag()),
-            reportIntegrityTarget(IntegrityTestSupport.reportFlag(postId: nil, userId: "user-1")),
-            reportIntegrityTarget(IntegrityTestSupport.reportFlag(postId: nil, hostnameId: "domain-1")),
-            reportIntegrityTarget(IntegrityTestSupport.reportFlag(postId: nil, rssFeedItemId: "rss-1")),
-            reportIntegrityTarget(IntegrityTestSupport.reportFlag(postId: nil))
+            reportIntegrityTargetPath(IntegrityTestSupport.reportFlag()),
+            reportIntegrityTargetPath(IntegrityTestSupport.reportFlag(postId: nil, userId: "user-1")),
+            reportIntegrityTargetPath(IntegrityTestSupport.reportFlag(postId: nil, hostnameId: "domain-1")),
+            reportIntegrityTargetPath(IntegrityTestSupport.reportFlag(postId: nil, rssFeedItemId: "rss-1")),
+            reportIntegrityTargetPath(IntegrityTestSupport.reportFlag(postId: nil))
         ]
 
-        XCTAssertEqual(targets.map(\.id), ["post-1", "user-1", "domain-1", "rss-1", "report-1"])
-        XCTAssertEqual(targets.map(\.path), [
+        XCTAssertEqual(targets, [
             nil,
             "/user/user-1",
             "/domain/domain-1",

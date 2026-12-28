@@ -8,8 +8,7 @@ public struct EmailAddressManager: View {
     @Environment(\.locale)
     var nativeUiLocale
     @State
-    private var viewModel: EmailAddressManagerViewModel
-    let broker: NativeOAuthAuthorizationCoordinator?
+    private(set) var viewModel: EmailAddressManagerViewModel
     private let recoveryMode: Bool
     private let onVerified: () -> Void
 
@@ -25,7 +24,6 @@ public struct EmailAddressManager: View {
             broker: broker,
             googleAssertion: googleAssertion
         ))
-        self.broker = broker
         self.recoveryMode = recoveryMode
         self.onVerified = onVerified
     }

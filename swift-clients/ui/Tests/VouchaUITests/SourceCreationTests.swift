@@ -33,7 +33,7 @@ private actor SourceCreationScript {
 }
 
 private func summary(pending: Int, failed: Int = 0) -> RssFeedImportSummary {
-    .init(
+    .fixture(
         id: "import-1",
         totalRows: 1,
         completedRows: pending == 0 && failed == 0 ? 1 : 0,
@@ -46,7 +46,7 @@ private func summary(pending: Int, failed: Int = 0) -> RssFeedImportSummary {
 
 private func status(_ state: ImportResultStatus, pending: Int, failed: Int = 0) -> RssFeedImportStatus {
     .init(import: summary(pending: pending, failed: failed), rows: [
-        .init(
+        .fixture(
             input: "https://example.com/feed",
             status: state,
             entityId: state == .sourceCreated ? "feed-1" : nil,
@@ -120,7 +120,7 @@ final class SourceCreationTests: XCTestCase {
     }
 
     func testMismatchedStatusIdentityRemainsRetryable() async {
-        let wrong = RssFeedImportStatus(import: .init(
+        let wrong = RssFeedImportStatus(import: .fixture(
             id: "wrong", totalRows: 1, completedRows: 0, failedRows: 0, pendingRows: 1,
             completedAt: nil, createdAt: Date()
         ), rows: [])
@@ -141,10 +141,10 @@ final class SourceCreationTests: XCTestCase {
     }
 
     func testAlreadyFollowingSkippedRowCompletesWithoutAnotherCreate() async {
-        let existing = RssFeedImportStatus(import: .init(
+        let existing = RssFeedImportStatus(import: .fixture(
             id: "import-1", totalRows: 1, completedRows: 0, skippedRows: 1,
             failedRows: 0, pendingRows: 0, completedAt: Date(), createdAt: Date()
-        ), rows: [.init(input: "https://example.com/feed", status: .alreadyFollowing, entityId: "feed-1")])
+        ), rows: [.fixture(input: "https://example.com/feed", status: .alreadyFollowing, entityId: "feed-1")])
         let script = SourceCreationScript([existing])
         let model = model(script)
         await model.create()
