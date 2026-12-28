@@ -85,6 +85,20 @@ final class ApiFixtureLoaderTests: XCTestCase {
         }
     }
 
+    func testFixtureLoaderReportsHowToReplaceAnIncompleteContract() throws {
+        let root = try makeFixtureRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = root.appendingPathComponent("api-fixtures/v1/manifest.json")
+        try FileManager.default.removeItem(at: manifest)
+
+        XCTAssertThrowsError(try ApiFixtureLoader.fixtureURL("manifest.json", root: root)) { error in
+            let message = String(describing: error)
+            XCTAssertTrue(message.contains("api-fixtures/v1/manifest.json"), message)
+            XCTAssertTrue(message.contains("unset VOUCHA_CONTRACT_ROOT"), message)
+            XCTAssertTrue(message.contains("pnpm run contracts:pull"), message)
+        }
+    }
+
     func testContractRootRejectsSymbolicLinkedRequiredPath() throws {
         let root = try makeFixtureRoot()
         defer { try? FileManager.default.removeItem(at: root) }
