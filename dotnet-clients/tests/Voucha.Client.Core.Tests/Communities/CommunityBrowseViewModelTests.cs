@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Support;
@@ -103,6 +104,41 @@ public sealed class CommunityBrowseViewModelTests
     Assert.Equal(LoadState.Idle, viewModel.State);
     Assert.False(viewModel.HasError);
     Assert.Empty(viewModel.Results);
+  }
+
+  [Fact]
+  public async Task OlderSearchCannotRestoreWithheldCommunityAvatar()
+  {
+    var fixture = ApiFixtureLoader.LoadResponse("web.communities.search.default");
+    var latest = JsonNode.Parse(fixture)!;
+    latest["communities"]!["community-1"]!["profile_image_placement"] = null;
+    using var handler = new OverlappingSearchHandler(fixture, latest.ToJsonString());
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new CommunityBrowseViewModel(new ApiCommunitiesService(new VouchaApiClient(client)));
+    var token = TestContext.Current.CancellationToken;
+    var older = model.SearchAsync(token);
+    await handler.Started.Task.WaitAsync(token);
+    await model.SearchAsync(token);
+    Assert.Null(Assert.Single(model.Results).ProfileImagePlacement);
+
+    handler.Resume.SetResult();
+    await older;
+
+    Assert.Null(Assert.Single(model.Results).ProfileImagePlacement);
+    Assert.Equal(LoadState.Loaded, model.State);
+  }
+
+  private sealed class OverlappingSearchHandler(string first, string next) : HttpMessageHandler
+  {
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var older = Started.TrySetResult();
+      if (older) await Resume.Task.WaitAsync(cancellationToken);
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(older ? first : next) };
+    }
   }
 
   private static (CommunityBrowseViewModel ViewModel, RecordingHandler Handler) CreateViewModel(RecordingHandler handler)

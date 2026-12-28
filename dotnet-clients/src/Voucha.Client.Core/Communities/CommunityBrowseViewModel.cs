@@ -8,6 +8,7 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
 {
   private readonly ICommunitiesService service;
   private readonly IUiLocalization localization;
+  private int searchVersion;
   private string query = "";
   private IReadOnlyList<CommunityBrowseRow> results = [];
   private LoadState state = LoadState.Idle;
@@ -60,11 +61,13 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
 
   public async Task SearchAsync(CancellationToken cancellationToken = default)
   {
+    var version = ++searchVersion;
     State = LoadState.Loading;
     ErrorMessage = null;
     try
     {
       var response = await service.SearchAsync(query.Trim(), 25, cancellationToken).ConfigureAwait(true);
+      if (version != searchVersion) return;
       Results = response.Results
           .Select(reference =>
           {
@@ -85,23 +88,14 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (version == searchVersion) State = LoadState.Idle;
     }
-    catch (Exception ex) when (HandleLoadException(ex))
+    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
+      if (version != searchVersion) return;
+      ErrorMessage = ex.Message;
+      State = LoadState.Error;
     }
-  }
-
-  private bool HandleLoadException(Exception ex)
-  {
-    if (ex is not (VouchaApiException or HttpRequestException or InvalidOperationException))
-    {
-      return false;
-    }
-
-    ErrorMessage = ex.Message;
-    State = LoadState.Error;
-    return true;
   }
 }
 

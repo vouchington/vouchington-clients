@@ -33,7 +33,7 @@ public struct SettingsSurface: View {
 
     public init(
         viewModel: SettingsViewModel,
-        imageBaseURL: URL = AppConfig.shared.imageBaseURL,
+        imageBaseURL: URL? = nil,
         fediverseEnabled: Bool = false,
         focusedSection: SettingsSurfaceFocusedSection? = nil,
         notificationSettingsViewModel: NotificationSettingsViewModel? = nil,
@@ -46,7 +46,7 @@ public struct SettingsSurface: View {
             initialValue: notificationSettingsViewModel ?? NotificationSettingsViewModel(client: viewModel.client)
         )
         _notificationA11yActivator = State(initialValue: a11yActivator)
-        self.imageBaseURL = imageBaseURL
+        self.imageBaseURL = imageBaseURL ?? viewModel.client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
         self.fediverseEnabled = fediverseEnabled
         self.focusedSection = focusedSection
         self.notificationActivationToken = notificationActivationToken

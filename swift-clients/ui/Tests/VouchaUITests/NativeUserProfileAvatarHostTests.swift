@@ -1,9 +1,10 @@
 import Foundation
 import ViewInspector
-import VouchaAPI
+@testable import VouchaAPI
 import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
+import VouchaModels
 import XCTest
 
 @MainActor
@@ -50,8 +51,54 @@ final class NativeUserProfileAvatarHostTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertEqual(anonymousAvatar.username, "")
     }
 
+    func testOverlappingRelationshipPageHidesWithheldAvatar() async throws {
+        for scope in ["following", "followers"] {
+            let data = ApiFixtureLoader.data("swift.users.\(scope).default")
+            var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            page["page_info"] = ["has_next_page": true, "end_cursor": "cursor"]
+            let first = try JSONSerialization.data(withJSONObject: page)
+            var users = try XCTUnwrap(page["results"] as? [[String: Any]])
+            users[0]["profile_image_placement"] = NSNull()
+            page["results"] = users
+            page["page_info"] = ["has_next_page": false]
+            CannedFeedURLProtocol.queuedHandlers["/api/v1/users/user-abc/users/\(scope)"] = try [
+                (first, 200, 0), (JSONSerialization.data(withJSONObject: page), 200, 0)
+            ]
+            let surface = try await loadSurface(
+                imageHost: "https://images.test", path: "/user/alice/users/\(scope)", mutate: { _ in }
+            )
+            func avatar() throws -> Avatar {
+                try surface.inspect().find(viewWithAccessibilityIdentifier: "public-profile-user-row")
+                    .find(Avatar.self).actualView()
+            }
+            XCTAssertEqual(try avatar().imageURL, "https://images.test\(placementPath)?w=96")
+            await surface.viewModel.loadMoreUserProfileRows()
+            XCTAssertNil(try avatar().imageURL)
+            XCTAssertEqual(try avatar().username, "Friendly User")
+        }
+    }
+
+    func testSettingsAvatarUsesIdentityClientsImageHost() throws {
+        let config = try AppConfig(
+            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
+            imageBaseURL: XCTUnwrap(URL(string: "https://settings-images.test"))
+        )
+        let client = APIClient(config: config, cookieStorage: HTTPCookieStorage(), bootstrapSession: false)
+        let model = SettingsViewModel(client: client)
+        model.identity = try APIClient.makeDecoder().decode(
+            IdentityResponse.self, from: ApiFixtureLoader.data("swift.my.identity.default")
+        ).identity
+        model.profileImageId = try XCTUnwrap(model.identity?.profileImageId)
+        let settings = SettingsSurface(viewModel: model)
+        let avatar = try settings.identitySection.inspect().find(Avatar.self).actualView()
+        XCTAssertEqual(avatar.imageURL, "https://settings-images.test\(placementPath)?w=96")
+        model.profileImageId = ""
+        XCTAssertNil(try settings.identitySection.inspect().find(Avatar.self).actualView().imageURL)
+    }
+
     private func loadSurface(
         imageHost: String,
+        path: String = "/user/alice",
         mutate: (inout [String: Any]) -> Void
     ) async throws -> NativeUserProfileSurface {
         var root = try XCTUnwrap(JSONSerialization.jsonObject(
@@ -71,7 +118,7 @@ final class NativeUserProfileAvatarHostTests: NativeRouteSurfaceViewModelTestCas
             cookieStorage: HTTPCookieStorage(),
             protocolClasses: [CannedFeedURLProtocol.self]
         )
-        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/user/alice"))
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
         let viewModel = NativeRouteSurfaceViewModel(entry: route.entry, client: client, routeMatch: route.match)
         await viewModel.load()
         return NativeUserProfileSurface(

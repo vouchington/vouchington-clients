@@ -69,6 +69,8 @@ final class CommunityBrowseViewModel {
                 endCursor: response.pageInfo.endCursor,
                 hasNextPage: response.pageInfo.hasNextPage
             ) else { return }
+            let latest = Dictionary(newRows.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+            pagination.replaceItems(pagination.items.map { latest[$0.id] ?? $0 })
             state = .loaded
         } catch let error as VouchaError {
             guard pagination.fail(request, error: error) else { return }

@@ -30,9 +30,9 @@ public final class FriendRecommendationsViewModel {
     let client: APIClient
     private let config: AppConfig
 
-    public init(client: APIClient, config: AppConfig = .shared) {
+    public init(client: APIClient, config: AppConfig? = nil) {
         self.client = client
-        self.config = config
+        self.config = config ?? AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL)
     }
 
     public var recommendations: [FriendRecommendation] {

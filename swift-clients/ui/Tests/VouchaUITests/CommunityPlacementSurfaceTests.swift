@@ -72,6 +72,33 @@ final class CommunityPlacementSurfaceTests: NativeRouteSurfaceViewModelTestCase 
         )
     }
 
+    func testOverlappingCommunitySearchPageDropsWithheldAvatar() async throws {
+        let fixture = ApiFixtureLoader.data("web.communities.show.default")
+        let detail = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        var community = try XCTUnwrap(detail["community"] as? [String: Any])
+        let id = try XCTUnwrap(community["id"] as? String)
+        var page: [String: Any] = [
+            "communities": [id: community],
+            "results": [["__entity_type": "community", "id": id]],
+            "page_info": ["has_next_page": true, "end_cursor": "cursor"]
+        ]
+        let first = try JSONSerialization.data(withJSONObject: page)
+        community["profile_image_placement"] = NSNull()
+        page["communities"] = [id: community]
+        page["page_info"] = ["has_next_page": false]
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/communities"] = try [
+            (first, 200, 0), (JSONSerialization.data(withJSONObject: page), 200, 0)
+        ]
+        let model = try CommunityBrowseViewModel(client: makeClient())
+        let surface = CommunityBrowseSurface(viewModel: model)
+        await model.load()
+        XCTAssertNotNil(try surface.inspect().find(CommunityPlacementAvatar.self).actualView().url)
+
+        await model.loadNextPage()
+        XCTAssertEqual(model.rows.map(\.title), ["Test Community"])
+        XCTAssertNil(try surface.inspect().find(CommunityPlacementAvatar.self).actualView().url)
+    }
+
     func testMissingProfilePlacementShowsOnlyAccessibleCommunityContextFallback() throws {
         let avatar = CommunityPlacementAvatar(placement: nil)
         let inspection = try avatar.inspect()
