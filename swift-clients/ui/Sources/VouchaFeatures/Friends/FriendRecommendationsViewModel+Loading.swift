@@ -28,6 +28,9 @@ public extension FriendRecommendationsViewModel {
             )
             guard pagination.isCurrent(request) else { return }
             let hiddenIds = Set(tombstones.keys)
+            for item in response.results where response.users[item.id] == nil {
+                users.removeValue(forKey: item.id)
+            }
             users.merge(response.users) { _, incoming in incoming }
             let visible = response.results.filter { !hiddenIds.contains($0.id) }
             guard pagination.complete(
@@ -36,6 +39,10 @@ public extension FriendRecommendationsViewModel {
                 endCursor: response.pageInfo.endCursor,
                 hasNextPage: response.pageInfo.hasNextPage
             ) else { return }
+            if append {
+                let latest = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+                pagination.replaceItems(recommendations.map { latest[$0.id] ?? $0 })
+            }
             if clearSucceededTombstones {
                 tombstones = tombstones.filter { $0.value.status == .pending }
             }

@@ -9,6 +9,30 @@ namespace Voucha.Client.Core.Tests.Friends;
 
 public sealed partial class FriendRecommendationsViewModelTests
 {
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RepeatedRecommendationWithoutUserDropsHydratedAvatar(bool reload)
+  {
+    var response = JsonSerializer.Deserialize<FriendRecommendationsResponse>(
+        ApiFixtureLoader.LoadResponse("native.friend-recommendations.default"), VouchaApiJson.Options)!;
+    var missing = response with
+    {
+      Users = new Dictionary<string, User>(),
+      Results = [Assert.Single(response.Results) with { ProviderFriendName = "Current fallback" }],
+    };
+    var model = new FriendRecommendationsViewModel(new RecordingRecommendationService(response, missing));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.NotNull(Assert.Single(model.Items).ProfileImagePlacement);
+
+    if (reload) await model.ReloadAsync(TestContext.Current.CancellationToken);
+    else await model.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    var row = Assert.Single(model.Items);
+    Assert.Null(row.ProfileImagePlacement);
+    Assert.Equal("Current fallback", row.PrimaryLabel);
+  }
+
   [Fact]
   public async Task LoadAsyncKeepsHydratedPlacementFromRecommendationFixture()
   {

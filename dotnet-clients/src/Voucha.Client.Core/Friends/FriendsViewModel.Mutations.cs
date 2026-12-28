@@ -119,7 +119,7 @@ public sealed partial class FriendsViewModel
   {
     if (StringComparer.Ordinal.Equals(mutationUserId, currentUserId))
     {
-      ApplyOptimisticFollowChange(row, !attemptedFollowing);
+      ApplyOptimisticFollowChange(localFollowRows.GetValueOrDefault(row.Id, row), !attemptedFollowing);
     }
     if (requestId != mutationRequestId) return;
     ErrorMessage = message;

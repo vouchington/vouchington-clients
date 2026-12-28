@@ -41,7 +41,9 @@ public sealed partial class CommunityDetailViewModel
           return CommunityMemberRow.FromMember(member, user, localization);
         })
         .ToArray();
-    Members = append ? AppendUnique(Members, rows, row => row.Id) : rows;
+    Members = append
+        ? Members.Concat(rows).GroupBy(row => row.Id).Select(group => group.Last()).ToArray()
+        : rows;
   }
 
   private void ApplyPosts(CommunityPostsResponse response, bool append = false)

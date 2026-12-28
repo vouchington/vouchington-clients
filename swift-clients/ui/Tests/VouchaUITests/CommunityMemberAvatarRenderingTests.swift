@@ -9,6 +9,35 @@ import XCTest
 
 @MainActor
 final class CommunityMemberAvatarRenderingTests: NativeRouteSurfaceViewModelTestCase {
+    func testOverlappingMemberPageDropsAvatarWhenUserIsOmitted() async throws {
+        let client = try memberClient()
+        let model = CommunityDetailViewModel(client: client, slug: "builders", initialTab: .members)
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("web.communities.members.default")
+        ) as? [String: Any])
+        page["page_info"] = ["has_next_page": true, "end_cursor": "more"]
+        let initial = try JSONSerialization.data(withJSONObject: page)
+        page["page_info"] = ["has_next_page": false]
+        page["users"] = [:]
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/communities/builders/members"] = try [
+            (initial, 200, 0), (JSONSerialization.data(withJSONObject: page), 200, 0)
+        ]
+        let first = try await model.loadInitialRows(
+            client: client,
+            tab: .members,
+            revision: model.communityLoadRevision
+        )
+        XCTAssertNotNil(try XCTUnwrap(first.first).avatarURL)
+
+        await model.loadMoreRows()
+
+        XCTAssertEqual(model.summary.rows.count, 1)
+        let member = try XCTUnwrap(model.summary.rows.first)
+        XCTAssertNil(member.avatarURL)
+        XCTAssertEqual(member.title, "Unknown user")
+        XCTAssertThrowsError(try NativeSurfaceRow(row: member).inspect().find(ViewType.View<AsyncImageView>.self))
+    }
+
     func testCommunityMemberRowsUseCanonicalPlacementAndIgnoreLegacyImageIds() async throws {
         let fixture = ApiFixtureLoader.data("web.communities.members.default")
         CannedFeedURLProtocol.handlers["/api/v1/communities/builders/members"] = (fixture, 200)

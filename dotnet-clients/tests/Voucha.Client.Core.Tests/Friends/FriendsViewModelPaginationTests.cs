@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Friends;
 using Voucha.Client.Core.Support;
@@ -7,6 +9,54 @@ namespace Voucha.Client.Core.Tests.Friends;
 
 public sealed partial class FriendsViewModelTests
 {
+  [Fact]
+  public async Task RepeatedFollowerWithoutPlacementRefreshesBothCachedTabs()
+  {
+    var response = JsonSerializer.Deserialize<UserFollowingResponse>(
+        ApiFixtureLoader.LoadResponse("swift.users.following.default"), VouchaApiJson.Options)!;
+    var service = new RecordingFriendsService(following: response);
+    var user = Assert.Single(response.Results);
+    service.FollowersResponses.Enqueue(CreateFollowersResponse(new PageInfo("more", true, null), user));
+    service.FollowersResponses.Enqueue(CreateFollowersResponse(
+        new PageInfo(null, false, "more"), user with { ProfileImagePlacement = null }));
+    var model = new FriendsViewModel(service, "owner");
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(token);
+    await model.SelectTabAsync(FriendsTab.Followers, token);
+    Assert.NotNull(Assert.Single(model.Items).ProfileImagePlacement);
+    await model.LoadMoreAsync(token);
+    Assert.Null(Assert.Single(model.Items).ProfileImagePlacement);
+    await model.SelectTabAsync(FriendsTab.Following, token);
+    var friend = Assert.Single(model.Items);
+    Assert.True(friend.IsFollowing);
+    Assert.Null(friend.ProfileImagePlacement);
+  }
+
+  [Fact]
+  public async Task FailedUnfollowRestoresLatestAvatarVisibility()
+  {
+    var response = JsonSerializer.Deserialize<UserFollowingResponse>(
+        ApiFixtureLoader.LoadResponse("swift.users.following.default"), VouchaApiJson.Options)!;
+    var user = Assert.Single(response.Results);
+    var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new RecordingFriendsService(response, CreateFollowersResponse(user with { ProfileImagePlacement = null }))
+    {
+      FollowCompletions = new Dictionary<string, TaskCompletionSource> { [user.Id] = pending },
+    };
+    var model = new FriendsViewModel(service, "owner");
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(token);
+    var mutation = model.ToggleFollowAsync(Assert.Single(model.Items), token);
+    await model.SelectTabAsync(FriendsTab.Followers, token);
+    pending.SetException(new InvalidOperationException("Rejected"));
+    await mutation;
+
+    await model.SelectTabAsync(FriendsTab.Following, token);
+    var restored = Assert.Single(model.Items);
+    Assert.True(restored.IsFollowing);
+    Assert.Null(restored.ProfileImagePlacement);
+  }
+
   [Fact]
   public async Task LoadAsyncFetchesFirstFollowingPage()
   {

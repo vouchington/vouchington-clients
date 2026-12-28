@@ -37,8 +37,8 @@ extension FriendsListViewModel {
     private func rollbackFollowToggle(userId: String, wasFollowing: Bool, removedUser: PublicUser?) {
         if wasFollowing {
             followingIds.insert(userId)
-            if let removedUser {
-                followingPagination.replaceItems(following + [removedUser])
+            if let restored = followers.first(where: { $0.id == userId }) ?? removedUser {
+                followingPagination.replaceItems(following + [restored])
             }
         } else {
             followingIds.remove(userId)

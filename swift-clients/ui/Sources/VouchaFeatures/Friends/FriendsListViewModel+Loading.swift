@@ -62,13 +62,17 @@ extension FriendsListViewModel {
             ) else { return }
             followingIds.formUnion(users.map(\.id))
         case .followers:
-            followersPagination.complete(
+            guard followersPagination.complete(
                 request,
                 items: users,
                 endCursor: pageInfo.endCursor,
                 hasNextPage: pageInfo.hasNextPage
-            )
+            ) else { return }
         }
+        // A newer representation of a mutual friend can withdraw the other tab's avatar.
+        let latest = Dictionary(users.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        followingPagination.replaceItems(following.map { latest[$0.id] ?? $0 })
+        followersPagination.replaceItems(followers.map { latest[$0.id] ?? $0 })
     }
 
     private func fail(_ request: CursorPageRequest, for tab: FriendsTab, error: VouchaError) {

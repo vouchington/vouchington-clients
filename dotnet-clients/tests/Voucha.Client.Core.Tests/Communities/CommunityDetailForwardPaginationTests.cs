@@ -10,6 +10,24 @@ namespace Voucha.Client.Core.Tests.Communities;
 
 public sealed class CommunityDetailForwardPaginationTests
 {
+  [Fact]
+  public async Task RepeatedMemberWithoutUserDropsPriorAvatar()
+  {
+    var service = new ScriptedCommunitiesService();
+    const CommunityDetailSurfaceSection section = CommunityDetailSurfaceSection.Members;
+    var pages = await CreatePagesAsync(service, section);
+    var next = (CommunityMembersResponse)pages.Continuation;
+    SeedBootstrap(service, section, pages with { Continuation = next with { Users = new Dictionary<string, PublicUser>() } });
+    var model = new CommunityDetailViewModel(service, new TestSessionStore(SessionSnapshotForTests.Authenticated));
+    await model.LoadSurfaceAsync("community-1", section, TestContext.Current.CancellationToken);
+    Assert.NotNull(Assert.Single(model.Members).ProfileImagePlacement);
+
+    await model.LoadMoreCommunityListAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal([pages.FirstId, pages.NextId], model.Members.Select(member => member.Id));
+    Assert.Null(model.Members[0].ProfileImagePlacement);
+  }
+
   public static TheoryData<CommunityDetailSurfaceSection> Sections => new()
   {
     CommunityDetailSurfaceSection.Members,

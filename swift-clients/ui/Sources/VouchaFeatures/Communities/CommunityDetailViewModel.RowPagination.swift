@@ -67,6 +67,11 @@ extension CommunityDetailViewModel {
             endCursor: page.endCursor,
             hasNextPage: page.hasMore
         ) else { return false }
+        if selectedTab == .members, !replacingEmbeds {
+            // The cursor keeps the first position. Refresh its identity and avatar from this page.
+            let latest = Dictionary(page.items.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+            rowPagination.replaceItems(rowPagination.items.map { latest[$0.id] ?? $0 })
+        }
         if replacingEmbeds {
             if let postEmbeds = page.postEmbedsByPostId { postEmbedsByPostId = postEmbeds }
             if let itemEmbeds = page.rssFeedItemEmbedsById { rssFeedItemEmbedsById = itemEmbeds }
