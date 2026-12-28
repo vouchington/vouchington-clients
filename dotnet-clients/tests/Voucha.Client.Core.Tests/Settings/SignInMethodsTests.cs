@@ -12,6 +12,25 @@ namespace Voucha.Client.Core.Tests.Settings;
 public sealed class SignInMethodsTests
 {
   [Fact]
+  public async Task InvalidLabelStopsBeforeConfirmationAndServerLimitStopsBeforeRegistration()
+  {
+    using var handler = new RecordingHandler([
+        new RecordedResponse("""{"code":"PASSKEY_LIMIT_REACHED","message":"Limit"}""", HttpStatusCode.BadRequest),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("proof");
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    model.Name = new string('a', 101);
+    await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected registration"));
+    Assert.Empty(confirmation.Prompts);
+    Assert.Empty(handler.Requests);
+    model.Name = new string('a', 100);
+    await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected registration"));
+    Assert.Single(handler.Requests);
+    Assert.Equal(UiMessageKey.SettingsPasskeyLimit, model.Status);
+  }
+
+  [Fact]
   public async Task PasskeyRegistrationConfirmsFirstAndNeverReplaysARefusedCredential()
   {
     using var handler = new RecordingHandler([

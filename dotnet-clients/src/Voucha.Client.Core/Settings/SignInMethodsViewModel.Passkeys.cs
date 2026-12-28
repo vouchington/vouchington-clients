@@ -13,6 +13,11 @@ public sealed partial class SignInMethodsViewModel
     if (!Passkeys || !CanAct) return;
     var token = lifetime.Token;
     var label = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
+    if (label is { Length: > 100 })
+    {
+      Status = UiMessageKey.ExtractedMyPasskeyManagerFailedToAddPasskeyAe611a4c;
+      return;
+    }
     var sameSession = client.PinAccountSession();
     var cancellation = UiMessageKey.SharedReauthConfirmationCanceled;
     SetBusy(true);
@@ -48,9 +53,12 @@ public sealed partial class SignInMethodsViewModel
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException or IOException or JsonException)
     {
       if (IsCurrent() && sameSession())
-        Status = ex is VouchaApiException { IsMfaReauthRequired: true }
-            ? UiMessageKey.SharedReauthConfirmationExpired
-            : UiMessageKey.ExtractedMyPasskeyManagerFailedToAddPasskeyAe611a4c;
+        Status = ex switch
+        {
+          VouchaApiException { IsMfaReauthRequired: true } => UiMessageKey.SharedReauthConfirmationExpired,
+          VouchaApiException { ErrorCode: "PASSKEY_LIMIT_REACHED" } => UiMessageKey.SettingsPasskeyLimit,
+          _ => UiMessageKey.ExtractedMyPasskeyManagerFailedToAddPasskeyAe611a4c,
+        };
     }
     finally
     {
