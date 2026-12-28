@@ -68,7 +68,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
 
         await successViewModel.toggleMute(sourceId: "s1")
         XCTAssertFalse(successViewModel.isFollowing(sourceId: "s1"))
-        XCTAssertTrue(successViewModel.items.isEmpty)
+        XCTAssertTrue(successViewModel.yourSources.isEmpty)
         XCTAssertTrue(successViewModel.isMuted(sourceId: "s1"))
 
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/mute"] = (Data("{}".utf8), 500)
@@ -77,7 +77,7 @@ final class SourcesListViewModelMuteTests: XCTestCase {
 
         await rollbackViewModel.toggleMute(sourceId: "s1")
         XCTAssertTrue(rollbackViewModel.isFollowing(sourceId: "s1"))
-        XCTAssertEqual(rollbackViewModel.items.map(\.id), ["s1"])
+        XCTAssertEqual(rollbackViewModel.yourSources.map(\.id), ["s1"])
         XCTAssertFalse(rollbackViewModel.isMuted(sourceId: "s1"))
     }
 

@@ -82,7 +82,7 @@ final class SourcesListViewModelTests: XCTestCase {
         if case .idle = vm.state {} else {
             XCTFail("Expected .idle state")
         }
-        XCTAssertTrue(vm.items.isEmpty)
+        XCTAssertTrue(vm.yourSources.isEmpty)
         XCTAssertEqual(vm.scope, .your)
     }
 
@@ -121,7 +121,7 @@ final class SourcesListViewModelTests: XCTestCase {
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded")
         }
-        XCTAssertEqual(vm.items.count, 2)
+        XCTAssertEqual(vm.yourSources.count, 2)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.path, "/api/v1/users/user-abc/rss-feeds/following")
     }
 
@@ -136,7 +136,7 @@ final class SourcesListViewModelTests: XCTestCase {
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded")
         }
-        XCTAssertEqual(vm.items.count, 1)
+        XCTAssertEqual(vm.allSources.count, 1)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.path, "/api/v1/rss-feeds")
     }
 
@@ -314,10 +314,10 @@ final class SourcesListViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/s1/follow"] = (Data("{}".utf8), 204)
         let vm = makeViewModel()
         await vm.reload()
-        XCTAssertEqual(vm.items.map(\.id), ["s1", "s2"])
+        XCTAssertEqual(vm.yourSources.map(\.id), ["s1", "s2"])
 
         await vm.toggleFollow(sourceId: "s1")
-        XCTAssertEqual(vm.items.map(\.id), ["s2"])
+        XCTAssertEqual(vm.yourSources.map(\.id), ["s2"])
         XCTAssertFalse(vm.isFollowing(sourceId: "s1"))
     }
 
@@ -425,7 +425,7 @@ final class SourcesListViewModelTests: XCTestCase {
         if case .loaded = vm.state {} else {
             XCTFail("Expected .loaded when userId is nil")
         }
-        XCTAssertTrue(vm.items.isEmpty)
+        XCTAssertTrue(vm.yourSources.isEmpty)
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
     }
 
@@ -440,11 +440,11 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel()
         await vm.reload()
-        XCTAssertEqual(vm.items.count, 1)
+        XCTAssertEqual(vm.yourSources.count, 1)
 
         vm.scope = .all
         await vm.reload()
-        XCTAssertEqual(vm.items.count, 2)
+        XCTAssertEqual(vm.allSources.count, 2)
     }
 
     func testYourSourcesPassesFeedTypeToServer() async {
@@ -461,8 +461,8 @@ final class SourcesListViewModelTests: XCTestCase {
             URLComponents(url: $0, resolvingAgainstBaseURL: false)
         }
         XCTAssertEqual(components?.queryItems?.first(where: { $0.name == "feed_type" })?.value, "article")
-        XCTAssertEqual(vm.items.count, 1)
-        XCTAssertEqual(vm.items.first?.feedType, "article")
+        XCTAssertEqual(vm.yourSources.count, 1)
+        XCTAssertEqual(vm.yourSources.first?.feedType, "article")
     }
 
     func testReloadClearsAndRefetches() async {
@@ -472,14 +472,14 @@ final class SourcesListViewModelTests: XCTestCase {
         )
         let vm = makeViewModel()
         await vm.reload()
-        XCTAssertEqual(vm.items.count, 1)
+        XCTAssertEqual(vm.yourSources.count, 1)
 
         CannedFeedURLProtocol.handlers["/api/v1/users/user-abc/rss-feeds/following"] = (
             makeSourcesPage(ids: ["s2", "s3"]),
             200
         )
         await vm.reload()
-        XCTAssertEqual(vm.items.count, 2)
+        XCTAssertEqual(vm.yourSources.count, 2)
     }
 
     func testErrorTransitionsToErrorState() async {

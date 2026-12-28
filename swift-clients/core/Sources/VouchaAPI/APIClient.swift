@@ -141,7 +141,7 @@ extension APIClient {
             let code = payload?.code
             if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
                 || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
-                throw CommunityBanLiftFailure(statusCode: status, code: code ?? "", cap: payload?.cap)
+                throw CommunityBanLiftFailure(statusCode: status, cap: payload?.cap)
             }
             try EmailCodeRecentlySent.check(response: http, code: code)
             try StructuredDataFieldFailure.check(statusCode: status, code: code, field: payload?.field)

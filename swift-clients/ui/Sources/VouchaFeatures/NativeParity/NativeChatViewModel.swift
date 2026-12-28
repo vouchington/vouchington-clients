@@ -126,10 +126,6 @@ final class NativeChatViewModel {
         detailPageInfo?.hasNextPage == true && !isLoadingOlderMessages
     }
 
-    var isLoadingMoreConversations: Bool {
-        conversationPagination.isLoading && conversationPagination.hasLoadedPage
-    }
-
     func load() async {
         await loadInitialConversation(initialConversationId)
     }

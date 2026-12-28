@@ -1,11 +1,6 @@
 public struct StoryMemberPage: Codable, Sendable {
     public let itemIds: [String]
     public let pageInfo: Page<RssFeedItem>.PageInfo
-
-    public init(itemIds: [String], pageInfo: Page<RssFeedItem>.PageInfo) {
-        self.itemIds = itemIds
-        self.pageInfo = pageInfo
-    }
 }
 
 public struct StoryPageResponse: Codable, Sendable {

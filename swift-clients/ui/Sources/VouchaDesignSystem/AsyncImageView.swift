@@ -2,12 +2,10 @@ import SwiftUI
 import VouchaCore
 
 public struct AsyncImageView: View {
-    public let urlString: String?
     public let resolvedURLString: String?
     public let contentMode: ContentMode
 
     public init(urlString: String?, baseURL: URL = AppConfig.shared.baseURL, contentMode: ContentMode = .fill) {
-        self.urlString = urlString
         resolvedURLString = VouchaURLResolver.absoluteString(for: urlString, relativeTo: baseURL)
         self.contentMode = contentMode
     }

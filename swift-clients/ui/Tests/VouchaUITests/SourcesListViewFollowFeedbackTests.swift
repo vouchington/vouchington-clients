@@ -69,7 +69,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
 
         await viewModel.toggleFollow(sourceId: "s1")
 
-        XCTAssertEqual(viewModel.items.map(\.id), ["s2"])
+        XCTAssertEqual(viewModel.yourSources.map(\.id), ["s2"])
         XCTAssertFalse(viewModel.isFollowing(sourceId: "s1"))
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.path, "/api/v1/bookmarks/rss_feed/s1/follow")
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.last, "DELETE")
@@ -87,7 +87,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
 
         await viewModel.toggleFollow(sourceId: "s1")
 
-        XCTAssertEqual(viewModel.items.map(\.id), ["s1", "s2"])
+        XCTAssertEqual(viewModel.yourSources.map(\.id), ["s1", "s2"])
         XCTAssertTrue(viewModel.isFollowing(sourceId: "s1"))
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.path, "/api/v1/bookmarks/rss_feed/s1/follow")
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.last, "DELETE")
@@ -125,7 +125,7 @@ final class SourcesListViewFollowFeedbackTests: XCTestCase {
 
         await viewModel.toggleFollow(sourceId: "s2")
 
-        XCTAssertEqual(viewModel.items.map(\.id), ["s1", "s2", "s3"])
+        XCTAssertEqual(viewModel.yourSources.map(\.id), ["s1", "s2", "s3"])
         XCTAssertEqual(viewModel.statusMessage, .message(.nativeSwiftSourcesUnableToUnfollowSource))
     }
 

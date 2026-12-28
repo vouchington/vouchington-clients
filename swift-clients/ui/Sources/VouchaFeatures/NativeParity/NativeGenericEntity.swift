@@ -71,45 +71,22 @@ struct NativeGenericEntity: Decodable {
         logoImagePlacement = try container.decodeIfPresent(ImagePlacement.self, forKey: .logoImagePlacement)
     }
 
-    init(id: String) {
-        self.id = id
-        slug = nil
-        provenance = nil
-        staffProvenance = nil
-        name = nil
-        title = nil
-        username = nil
-        subject = nil
-        status = nil
-        postType = nil
-        topicType = nil
-        feedType = nil
-        pathname = nil
-        hostname = nil
-        url = nil
-        description = nil
-        summary = nil
-        declaredLanguage = nil
-        linguaRsDetectedLanguage = nil
-        logoImagePlacement = nil
-    }
-
     init(
         id: String,
-        slug: String?,
-        name: String?,
-        title: String?,
-        username: String?,
-        subject: String?,
-        status: String?,
-        postType: String?,
-        topicType: String?,
-        feedType: String?,
-        pathname: String?,
-        hostname: NativeGenericHostname?,
-        url: String?,
-        description: String?,
-        summary: String?,
+        slug: String? = nil,
+        name: String? = nil,
+        title: String? = nil,
+        username: String? = nil,
+        subject: String? = nil,
+        status: String? = nil,
+        postType: String? = nil,
+        topicType: String? = nil,
+        feedType: String? = nil,
+        pathname: String? = nil,
+        hostname: NativeGenericHostname? = nil,
+        url: String? = nil,
+        description: String? = nil,
+        summary: String? = nil,
         declaredLanguage: String? = nil,
         linguaRsDetectedLanguage: String? = nil,
         provenance: PublicContentProvenance? = nil,

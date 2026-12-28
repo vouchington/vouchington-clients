@@ -36,12 +36,6 @@ extension ModerationAppealsViewModel {
         }
     }
 
-    func seedDrafts(from appeals: [ModerationAppeal]) {
-        for appeal in appeals where !locallyEditedDraftAppealIds.contains(appeal.id) {
-            drafts[appeal.id] = draftSeed(for: appeal)
-        }
-    }
-
     func setDraft(_ draft: String, for appeal: ModerationAppeal) {
         drafts[appeal.id] = draft
         if draft == draftSeed(for: appeal) {

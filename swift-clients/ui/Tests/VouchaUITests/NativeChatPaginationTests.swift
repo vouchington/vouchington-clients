@@ -47,7 +47,7 @@ final class NativeChatPaginationTests: NativeRouteSurfaceViewModelTestCase {
         let path = "/api/v1/my/conversations"
         CannedFeedURLProtocol.handlers[path] = (Self.conversationPageWithDuplicates, 200)
         let viewModel = try makeViewModel()
-        viewModel.listPageInfo = .init(hasNextPage: true, endCursor: "older-conversations")
+        viewModel.conversationPagination.restoreContinuation(endCursor: "older-conversations", hasMore: true)
 
         await viewModel.loadMoreConversations()
 
@@ -83,13 +83,13 @@ final class NativeChatPaginationTests: NativeRouteSurfaceViewModelTestCase {
         }
 
         let viewModel = try makeViewModel()
-        viewModel.listPageInfo = .init(hasNextPage: true, endCursor: "stale-cursor")
+        viewModel.conversationPagination.restoreContinuation(endCursor: "stale-cursor", hasMore: true)
 
         let staleBarrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
         stalePage = Task { await viewModel.loadMoreConversations() }
         let staleRequest = try await staleBarrier.wait()
         XCTAssertEqual(staleRequest.url.query, "limit=50&after=stale-cursor")
-        XCTAssertTrue(viewModel.isLoadingMoreConversations)
+        XCTAssertTrue(viewModel.conversationPagination.isLoading && viewModel.conversationPagination.hasLoadedPage)
 
         let refreshBarrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
         refresh = Task { await viewModel.loadConversations(reset: true) }
@@ -98,25 +98,25 @@ final class NativeChatPaginationTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.releaseNewestResponse(path: path)
         await refresh?.value
         XCTAssertEqual(viewModel.conversations.map(\.id), ["conversation-1"])
-        XCTAssertFalse(viewModel.isLoadingMoreConversations)
+        XCTAssertFalse(viewModel.conversationPagination.isLoading && viewModel.conversationPagination.hasLoadedPage)
         XCTAssertTrue(viewModel.canLoadMoreConversations)
 
         let currentBarrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
         currentPage = Task { await viewModel.loadMoreConversations() }
         let currentRequest = try await currentBarrier.wait()
         XCTAssertEqual(currentRequest.url.query, "limit=50&after=refresh-cursor")
-        XCTAssertTrue(viewModel.isLoadingMoreConversations)
+        XCTAssertTrue(viewModel.conversationPagination.isLoading && viewModel.conversationPagination.hasLoadedPage)
         XCTAssertFalse(viewModel.canLoadMoreConversations)
 
         CannedFeedURLProtocol.releaseOldestResponse(path: path)
         await stalePage?.value
-        XCTAssertTrue(viewModel.isLoadingMoreConversations)
+        XCTAssertTrue(viewModel.conversationPagination.isLoading && viewModel.conversationPagination.hasLoadedPage)
         XCTAssertEqual(viewModel.conversations.map(\.id), ["conversation-1"])
 
         CannedFeedURLProtocol.releaseOldestResponse(path: path)
         await currentPage?.value
         XCTAssertEqual(viewModel.conversations.map(\.id), ["conversation-1", "conversation-2"])
-        XCTAssertFalse(viewModel.isLoadingMoreConversations)
+        XCTAssertFalse(viewModel.conversationPagination.isLoading && viewModel.conversationPagination.hasLoadedPage)
         XCTAssertFalse(viewModel.canLoadMoreConversations)
     }
 

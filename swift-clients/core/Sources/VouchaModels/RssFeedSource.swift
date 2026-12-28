@@ -99,10 +99,6 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
 
     public struct SourceHostname: Codable, Sendable {
         public let hostname: String
-
-        public init(hostname: String) {
-            self.hostname = hostname
-        }
     }
 
     public struct PodcastShowInfo: Codable, Sendable {

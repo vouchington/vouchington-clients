@@ -35,8 +35,7 @@ final class NativeReviewQueueViewModelTests: NativeRouteSurfaceViewModelTestCase
         let missingClient = NativeReviewQueueViewModel(client: nil, isSignedIn: true, isAdministrator: true)
         let administrator = NativeReviewQueueViewModel(client: client, isSignedIn: true, isAdministrator: true)
         for viewModel in [signedOut, member, missingClient, administrator] {
-            viewModel.hasNextPage = true
-            viewModel.endCursor = "opaque-cursor"
+            viewModel.pagination.restoreContinuation(endCursor: "opaque-cursor", hasMore: true)
         }
 
         await signedOut.load()
@@ -102,7 +101,7 @@ final class NativeReviewQueueViewModelTests: NativeRouteSurfaceViewModelTestCase
 
         XCTAssertEqual(viewModel.items.map(\.id), ["new"])
         XCTAssertFalse(viewModel.hasNextPage)
-        XCTAssertNil(viewModel.endCursor)
+        XCTAssertNil(viewModel.pagination.endCursor)
         XCTAssertEqual(viewModel.state, .loaded)
     }
 
@@ -192,7 +191,7 @@ final class NativeReviewQueueViewModelTests: NativeRouteSurfaceViewModelTestCase
         XCTAssertTrue(viewModel.items.isEmpty)
         XCTAssertEqual(viewModel.state, .loaded)
         XCTAssertTrue(viewModel.canLoadMore)
-        XCTAssertEqual(viewModel.endCursor, "opaque-next")
+        XCTAssertEqual(viewModel.pagination.endCursor, "opaque-next")
 
         await viewModel.loadMore()
 
@@ -220,7 +219,7 @@ final class NativeReviewQueueViewModelTests: NativeRouteSurfaceViewModelTestCase
         XCTAssertTrue(viewModel.items.isEmpty)
         XCTAssertEqual(viewModel.state, .loaded)
         XCTAssertTrue(viewModel.canLoadMore)
-        XCTAssertEqual(viewModel.endCursor, "filtered-next")
+        XCTAssertEqual(viewModel.pagination.endCursor, "filtered-next")
     }
 
     func testMutationFailureRecoversAndPreservesRow() async throws {
@@ -335,7 +334,7 @@ final class NativeReviewQueueViewModelTests: NativeRouteSurfaceViewModelTestCase
         XCTAssertEqual(administrator.state, .loaded)
         XCTAssertEqual(administrator.items.map(\.id), ["kept"])
         XCTAssertTrue(administrator.hasNextPage)
-        XCTAssertEqual(administrator.endCursor, "kept")
+        XCTAssertEqual(administrator.pagination.endCursor, "kept")
     }
 
     private func queueData(posts: [String], hasNextPage: Bool = false, endCursor: String? = nil) -> Data {

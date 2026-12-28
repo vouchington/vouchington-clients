@@ -49,13 +49,12 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
     func testDraftStatePreservesLocalEditsAndReplacesRowsBySelectedStatus() throws {
         let viewModel = try staffViewModel()
         let original = try decodeDispute(Support.dispute())
-        viewModel.disputes = [original]
-        viewModel.seedDrafts(from: [original])
+        viewModel.replace(with: original)
         viewModel.setPublicResponseDraft("Local edit", for: original)
         viewModel.setAnnotationDraft("Keep annotation", for: original)
 
         let refreshed = try decodeDispute(Support.dispute(aiPublicResponse: "New AI draft"))
-        viewModel.seedDrafts(from: [refreshed])
+        viewModel.replaceWithTargetedOutcome(refreshed, preservingUnconfirmedPublicDraft: true)
         XCTAssertEqual(viewModel.publicDraft(for: refreshed), "Local edit")
         XCTAssertEqual(viewModel.annotationDraft(for: refreshed), "Keep annotation")
 

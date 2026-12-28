@@ -14,7 +14,6 @@ struct NativeRouteDestinationSurface: View {
     let currentUserId: String?
     let nativeChatMCPSession: NativeChatMCPAgentSession?
     let isAdministrator: Bool
-    let canOverrideFeatureFlags: Bool
     let isSiteModerator: Bool
     let isCustomerSupport: Bool
     let canCastPublicVotes: Bool
@@ -129,7 +128,6 @@ extension NativeRouteDestinationSurface {
         currentUserId: String? = nil,
         nativeChatMCPSession: NativeChatMCPAgentSession? = nil,
         isAdministrator: Bool = false,
-        canOverrideFeatureFlags: Bool = false,
         isSiteModerator: Bool = false,
         isCustomerSupport: Bool = false,
         canCastPublicVotes: Bool = false,
@@ -151,7 +149,6 @@ extension NativeRouteDestinationSurface {
         self.currentUserId = currentUserId
         self.nativeChatMCPSession = nativeChatMCPSession
         self.isAdministrator = isAdministrator
-        self.canOverrideFeatureFlags = canOverrideFeatureFlags
         self.isSiteModerator = isSiteModerator
         self.isCustomerSupport = isCustomerSupport
         self.canCastPublicVotes = canCastPublicVotes

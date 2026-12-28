@@ -145,9 +145,9 @@ final class SourceCreationDismissalTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func observeItems(_ list: SourcesListViewModel, completion: XCTestExpectation) {
-        withObservationTracking { _ = list.items } onChange: {
+        withObservationTracking { _ = list.yourSources } onChange: {
             Task { @MainActor in
-                if list.items.isEmpty { self.observeItems(list, completion: completion) }
+                if list.yourSources.isEmpty { self.observeItems(list, completion: completion) }
                 else { completion.fulfill() }
             }
         }

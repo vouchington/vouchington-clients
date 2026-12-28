@@ -51,8 +51,7 @@ final class ReviewDisputesSurfaceTests: XCTestCase {
         let viewModel = ReviewDisputesViewModel(
             client: nil, isSignedIn: true, isAdministrator: false, isSiteModerator: true
         )
-        viewModel.disputes = [dispute]
-        viewModel.seedDrafts(from: [dispute])
+        viewModel.replace(with: dispute)
 
         let inspection = try ReviewDisputeCard(viewModel: viewModel, dispute: dispute).inspect()
         for text in [
@@ -76,8 +75,7 @@ final class ReviewDisputesSurfaceTests: XCTestCase {
         let viewModel = ReviewDisputesViewModel(
             client: nil, isSignedIn: true, isAdministrator: true, isSiteModerator: false
         )
-        viewModel.disputes = [dispute]
-        viewModel.seedDrafts(from: [dispute])
+        viewModel.replace(with: dispute)
         let inspection = try ReviewDisputeCard(viewModel: viewModel, dispute: dispute).inspect()
 
         XCTAssertNoThrow(try inspection.find(text: "The published rating uses the wrong total."))
