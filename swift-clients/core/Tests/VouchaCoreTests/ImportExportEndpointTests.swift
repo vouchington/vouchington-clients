@@ -2,6 +2,7 @@ import Foundation
 @testable import VouchaAPI
 import VouchaCore
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class ImportExportEndpointTests: XCTestCase {

@@ -122,10 +122,6 @@ public struct ClientGeneratedChatTurn: Codable, Sendable {
     public let assistantMessageId: String
 }
 
-public struct ChatErrorResponse: Codable, Sendable {
-    public let message: String
-}
-
 public struct ClientGeneratedChatResponse: Codable, Sendable {
     public let userMessage: ChatMessage
     public let assistantMessage: ChatMessage

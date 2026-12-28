@@ -31,35 +31,6 @@ public struct LandingPageListResponse: Codable, Sendable {
     public let pageInfo: Page<LandingPageSummary>.PageInfo
 }
 
-/// GET /api/v1/my/landing-pages — bounded by a create-time `MAX_LANDING_PAGES` cap, so it returns
-/// a plain results array with no page_info (unlike the cursor-paginated admin listing above).
-public struct MyLandingPageListResponse: Codable, Sendable {
-    public let results: [LandingPageSummary]
-}
-
-public struct LandingPageDetailResponse: Codable, Sendable {
-    public let itemLimit: Int
-    public let landingPage: LandingPageDetail
-}
-
-public struct LandingPageSummaryResponse: Codable, Sendable {
-    public let itemLimit: Int
-    public let landingPage: LandingPageSummary
-}
-
-public struct LandingPageCandidatesResponse: Codable, Sendable {
-    public let pageInfo: LandingPageCandidatePageInfo
-    public let itemLimit: Int
-    public let candidates: LandingPageCandidates
-}
-
-public struct LandingPageCandidates: Codable, Sendable {
-    public let canCreateLandingPages: Bool
-    public let profileLinks: [ProfileLink]
-    public let reviews: [LandingPageReview]
-    public let referralLinks: [LandingPageReferralLink]
-}
-
 public struct LandingPageDetail: Codable, Identifiable, Sendable {
     public let id: String
     public let userId: String

@@ -24,6 +24,31 @@ public struct HostnameTopUrl: Codable, Identifiable, Sendable {
     public let url: String
 }
 
+public struct ApiKeyCreationResponse: Codable, Sendable {
+    public let apiKey: ApiKey
+    public let rawKey: String
+}
+
+public struct ChatErrorResponse: Codable, Sendable {
+    public let message: String
+}
+
+public struct CaptchaConfigResponse: Codable, Sendable {
+    public let alwaysApprove: Bool
+}
+
+public struct NotificationResult: Codable, Identifiable, Sendable {
+    public let entityType: String?
+    public let id: String
+    @RequiredNullable
+    public var readAt: Date?
+
+    private enum CodingKeys: String, CodingKey {
+        case entityType = "__entityType"
+        case id, readAt
+    }
+}
+
 public struct NotificationsResponse: Codable, Sendable {
     public let notifications: [String: VouchaNotification]
     public let results: [NotificationResult]
