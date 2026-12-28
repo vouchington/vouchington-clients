@@ -392,6 +392,23 @@ public sealed partial class ProfileViewModelSafetyTests
     Assert.Null(updated.LogoImagePlacement);
   }
 
+  [Fact]
+  public async Task CommunityScopeDropsPlacementWhenMembershipPageWithholdsIt()
+  {
+    var community = JsonSerializer.Deserialize<CommunityResponse>(
+        ApiFixtureLoader.LoadResponse("web.communities.show.default"), VouchaApiJson.Options)!.Community;
+    var service = new RecordingProfileCollectionsService { CommunityOverride = community, HasNextPage = true };
+    var model = NewViewModel(new User("user-2", "bob", "Hello"));
+    model.ConfigureProfileCollectionsService(service);
+    await model.LoadPublicScopeAsync("bob",
+        new NativeUserProfileScope(NativeUserProfileSection.Communities, NativeUserProfileCollectionKind.CommunitiesMember),
+        TestContext.Current.CancellationToken);
+    Assert.NotNull(Assert.Single(model.CommunityItems).ProfileImagePlacement);
+    service.CommunityOverride = community with { ProfileImagePlacement = null };
+    await model.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Null(Assert.Single(model.CommunityItems).ProfileImagePlacement);
+  }
+
   private sealed record TopicFixturePage(
       [property: JsonPropertyName("results")] IReadOnlyList<Topic> Results,
       [property: JsonPropertyName("page_info")] PageInfo PageInfo);
@@ -419,6 +436,7 @@ public sealed partial class ProfileViewModelSafetyTests
     public Exception? Failure { get; set; }
     public bool HasNextPage { get; set; }
     public bool IncludeProvenance { get; init; }
+    public Community? CommunityOverride { get; set; }
     public User? FriendOverride { get; set; }
     public Func<int, string?, ProfileCollectionPage<Topic>>? TopicsOverride { get; init; }
 
@@ -451,7 +469,7 @@ public sealed partial class ProfileViewModelSafetyTests
             StaffProvenance: IncludeProvenance ? new StaffContentProvenance("mcp") : null));
 
     public Task<ProfileCollectionPage<Community>> FetchCommunitiesAsync(string userId, string? after, CancellationToken cancellationToken = default) =>
-        Result("communities", after, new Community(
+        Result("communities", after, CommunityOverride ?? new Community(
             "community-1", "Community", "community", null, "public", "public", null,
             null, null, false, false, "user-1", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow,
             Provenance: IncludeProvenance ? new PublicContentProvenance("mcp", null) : null,

@@ -78,6 +78,34 @@ final class NativeUserProfileAvatarHostTests: NativeRouteSurfaceViewModelTestCas
         }
     }
 
+    func testCommunityMembershipRefreshKeepsTheNameAndRemovesAWithheldAvatar() async throws {
+        let data = ApiFixtureLoader.data("native.users.profile.communities-member.first-page")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let detail = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("web.communities.show.default")
+        ) as? [String: Any])
+        var community = try XCTUnwrap(detail["community"] as? [String: Any])
+        page["results"] = [community]
+        let first = try JSONSerialization.data(withJSONObject: page)
+        community["profile_image_placement"] = NSNull()
+        page["results"] = [community]
+        page["page_info"] = ["has_next_page": false]
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/users/user-abc/communities/member"] = try [
+            (first, 200, 0), (JSONSerialization.data(withJSONObject: page), 200, 0)
+        ]
+        let surface = try await loadSurface(
+            imageHost: "https://images.test", path: "/user/alice/communities/member", mutate: { _ in }
+        )
+        let avatar = try surface.inspect().find(CommunityPlacementAvatar.self).actualView()
+        XCTAssertEqual(
+            avatar.url,
+            "https://images.test/images/placements/00000000-0000-7000-8000-000000000304/2/00000000-0000-7000-8000-000000000203?w=96"
+        )
+        await surface.viewModel.loadMoreUserProfileRows()
+        XCTAssertNil(try surface.inspect().find(CommunityPlacementAvatar.self).actualView().url)
+        XCTAssertNoThrow(try surface.inspect().find(text: "Test Community"))
+    }
+
     func testSettingsAvatarUsesIdentityClientsImageHost() throws {
         let config = try AppConfig(
             baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),

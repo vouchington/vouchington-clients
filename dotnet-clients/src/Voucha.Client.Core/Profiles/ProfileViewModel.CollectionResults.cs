@@ -49,7 +49,7 @@ public sealed partial class ProfileViewModel
       case NativeUserProfileCollectionKind.CommunitiesMember:
         var communities = await profileCollectionsService!.FetchCommunitiesAsync(userId, after, cancellationToken).ConfigureAwait(true);
         if (!IsCurrent(version, scope)) return;
-        CommunityItems = Merge(CommunityItems, communities.Results.Select(ToCommunityRow), append, row => row.Id);
+        CommunityItems = MergeLatest(CommunityItems, communities.Results.Select(ToCommunityRow), append, row => row.Id);
         collectionPageInfo = communities.PageInfo;
         break;
       case NativeUserProfileCollectionKind.ReferralLinks:
@@ -123,5 +123,6 @@ public sealed partial class ProfileViewModel
       community.Provenance,
       localization,
       community.StaffProvenance,
-      currentViewerIsStaff);
+      currentViewerIsStaff,
+      community.ProfileImagePlacement);
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
@@ -19,6 +20,8 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
+    Application.Current!.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
+        new AppConfig(new Uri("https://api.test")), 96);
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var handler = new FollowContextHandler(
         Fixture("web.topics.show.default"), Fixture("native.topics.follow-context.lower-bound-page"));
@@ -50,13 +53,54 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Equal("Keep looking", action.Text);
   }
 
-  private sealed class FollowContextHandler(string topic, string followContext) : HttpMessageHandler
+  [Theory]
+  [InlineData("https://images.test")]
+  [InlineData("https://replacement-images.test")]
+  public async Task TopicFollowerAndVoteAvatarsFollowTheLatestPlacement(string host)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    var config = new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri(host));
+    Application.Current!.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(config, 96);
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var first = JsonNode.Parse(Fixture("native.topics.follow-context.lower-bound-page"))!;
+    var user = JsonNode.Parse(Fixture("swift.users.followers.default"))!["results"]![0]!;
+    first["following_topic_followers"]!["users"] = new JsonArray(user.DeepClone());
+    first["positive_by_following"] = new JsonObject { ["total"] = 1, ["users"] = new JsonArray(user.DeepClone()) };
+    var after = JsonNode.Parse(Fixture("native.topics.follow-context.continuation-page"))!;
+    user["profile_image_placement"] = null;
+    after["following_topic_followers"]!["users"] = new JsonArray(user.DeepClone());
+    var handler = new FollowContextHandler(Fixture("web.topics.show.default"), first.ToJsonString(), after.ToJsonString());
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new TopicDetailViewModel(new ApiTopicsService(new VouchaApiClient(client)));
+    var page = new TopicDetailPage(model, new MutableStaffSessionStore(), "test-topic", Recovery(locale), config);
+    Image[] Avatars() => VisualTreeElements.Descendants<Image>(page)
+        .Where(image => image.AutomationId == "topic-follower-avatar").ToArray();
+    await model.Followers.LoadAsync("topic-1", "viewer", TestContext.Current.CancellationToken);
+    Assert.Equal(2, Avatars().Length);
+    Assert.All(Avatars(), image =>
+    {
+      Assert.False(AutomationProperties.GetIsInAccessibleTree(image));
+      Assert.Equal(new Uri($"{host}/images/placements/00000000-0000-7000-8000-000000000301/2/00000000-0000-7000-8000-000000000201?w=96"),
+          Assert.IsType<UriImageSource>(image.Source).Uri);
+    });
+
+    await model.Followers.ContinueAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(2, Avatars().Length);
+    Assert.All(Avatars(), image => Assert.Null(image.Source));
+    Assert.Equal(2, VisualTreeElements.Descendants<Button>(page).Count(button =>
+        button.Text == "Friendly User" && button.CommandParameter as string == "/user/friend"));
+  }
+
+  private sealed class FollowContextHandler(string topic, string followContext, string? continuation = null) : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
         Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
           Content = new StringContent(
-              request.RequestUri!.AbsolutePath.EndsWith("/follow-context", StringComparison.Ordinal) ? followContext : topic,
+              !request.RequestUri!.AbsolutePath.EndsWith("/follow-context", StringComparison.Ordinal) ? topic :
+              string.IsNullOrEmpty(request.RequestUri.Query) ? followContext : continuation ?? followContext,
               Encoding.UTF8,
               "application/json"),
           RequestMessage = request,

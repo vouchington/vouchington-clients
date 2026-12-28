@@ -90,6 +90,9 @@ public struct TopicFollowerPreviewState: Sendable {
             negative = response.negativeByFollowing
             return
         }
+        // Keep vote membership and totals from the first page, but honor newer user placements.
+        positive = positive?.refreshingUsers(from: page.users)
+        negative = negative?.refreshingUsers(from: page.users)
         let merged = Self.merging(users, page.users)
         // Suffix totals are never summed; the largest observation is still a lower bound.
         total = max(total, page.total, merged.count)
