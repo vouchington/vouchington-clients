@@ -3,11 +3,6 @@ using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.NativeBilling;
 
-public enum MembershipPurchaseError
-{
-  VerificationDidNotFinish,
-}
-
 public enum MembershipIntentKind
 {
   Created,
@@ -43,6 +38,9 @@ public sealed record MembershipPurchaseOutcome(
     string? VerificationStatus,
     string? VerificationReason,
     bool Replayed);
+
+/// <summary>Observe each completion independently. Cancel the recovery or account token to stop tracking.</summary>
+public sealed record MembershipRecovery(string IdempotencyKey, Task<MembershipPurchaseOutcome> Completion);
 
 public interface IMembershipPurchaseTransport
 {
@@ -88,26 +86,15 @@ public interface IMembershipPurchaseClock
 
 public sealed class MembershipPurchaseSignals
 {
-  private readonly Lock gate = new();
-  private bool refresh;
+  private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+  internal Task NextUpdate => Volatile.Read(ref next).Task;
 
   public void NoteForeground()
   {
-    lock (gate)
-    {
-      refresh = true;
-    }
+    var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    Interlocked.Exchange(ref next, updated).TrySetResult();
   }
 
   public void NoteStoreUpdate() => NoteForeground();
-
-  internal bool ConsumeRefresh()
-  {
-    lock (gate)
-    {
-      var value = refresh;
-      refresh = false;
-      return value;
-    }
-  }
 }

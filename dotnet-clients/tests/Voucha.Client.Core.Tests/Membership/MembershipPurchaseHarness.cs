@@ -76,11 +76,15 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
 
   internal List<NativeMembershipVerificationSubmission> VerificationBodies { get; } = [];
 
+  internal string? OfflineKey { get; set; }
+
   internal Exception? SubmitError { get; set; }
 
   internal Exception? MembershipError { get; set; }
 
   internal int MembershipCalls { get; private set; }
+
+  internal Action? OnMembership { get; set; }
 
   internal Action? OnVerification { get; set; }
 
@@ -109,6 +113,11 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
       CancellationToken cancellationToken)
   {
     VerificationBodies.Add(body);
+    if (body.IdempotencyKey == OfflineKey)
+    {
+      throw new HttpRequestException("Offline");
+    }
+
     submitCount += 1;
     if (submitCount == 1 && SubmitError is not null)
     {
@@ -131,6 +140,7 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
   public Task<NativeMembershipOverview> MembershipAsync(CancellationToken cancellationToken)
   {
     MembershipCalls += 1;
+    OnMembership?.Invoke();
     if (MembershipError is not null)
     {
       throw MembershipError;
@@ -180,6 +190,8 @@ internal sealed class QueueKeys : IMembershipIdempotencyKeys
 
 internal sealed class ManualClock : IMembershipPurchaseClock
 {
+  internal Func<CancellationToken, Task>? HoldNext { get; set; }
+
   internal List<TimeSpan> Sleeps { get; } = [];
 
   internal ManualClock(DateTimeOffset now)
@@ -192,6 +204,12 @@ internal sealed class ManualClock : IMembershipPurchaseClock
   public Task SleepAsync(TimeSpan delay, CancellationToken cancellationToken)
   {
     Sleeps.Add(delay);
+    if (HoldNext is { } hold)
+    {
+      HoldNext = null;
+      return hold(cancellationToken);
+    }
+
     Now += delay;
     return Task.CompletedTask;
   }

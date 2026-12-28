@@ -61,17 +61,39 @@ public sealed partial class MembershipPurchaseSession
       return initial;
     }
 
-    return await PollAsync(initial, cancellationToken).ConfigureAwait(false);
+    return await PollAsync(initial.Id, initial.Provider, cancellationToken).ConfigureAwait(false);
   }
 
-  private async Task<NativeMembershipVerification> PollAsync(NativeMembershipVerification initial, CancellationToken cancellationToken)
+  /// <summary>Resume an accepted verification only if the current account still reports it as pending.</summary>
+  public async Task<NativeMembershipVerification?> ResumePendingAsync(string id, CancellationToken cancellationToken)
   {
-    for (var attempt = 0; attempt < 8; attempt += 1)
+    ArgumentException.ThrowIfNullOrWhiteSpace(id);
+    using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, cancellationToken);
+    var token = lifetime.Token;
+    token.ThrowIfCancellationRequested();
+    var current = await transport.MembershipAsync(token).ConfigureAwait(false);
+    token.ThrowIfCancellationRequested();
+    var pending = current.Pending.Verifications.SingleOrDefault(item => item.Id == id);
+    if (pending is null || MembershipVerificationPolling.IsTerminal(pending.Status, pending.ReasonCode))
+    {
+      return null;
+    }
+
+    var result = await PollAsync(id, pending.Provider, token).ConfigureAwait(false);
+    token.ThrowIfCancellationRequested();
+    return result;
+  }
+
+  private async Task<NativeMembershipVerification> PollAsync(string id, string provider, CancellationToken cancellationToken)
+  {
+    var attempt = 0;
+    while (true)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      var status = (await transport.VerificationAsync(initial.Id, cancellationToken).ConfigureAwait(false)).Verification;
+      var update = signals.NextUpdate;
+      var status = (await transport.VerificationAsync(id, cancellationToken).ConfigureAwait(false)).Verification;
       cancellationToken.ThrowIfCancellationRequested();
-      if (status.Id != initial.Id || status.Provider != initial.Provider)
+      if (status.Id != id || status.Provider != provider)
       {
         throw new InvalidDataException("Unexpected membership verification status.");
       }
@@ -82,22 +104,32 @@ public sealed partial class MembershipPurchaseSession
         return status;
       }
 
-      if (attempt == 7)
+      var delay = MembershipVerificationPolling.Delay(attempt);
+      attempt = Math.Min(attempt + 1, MembershipVerificationPolling.LastStep);
+      if (!update.IsCompleted)
       {
-        break;
-      }
-
-      var delay = signals.ConsumeRefresh()
-          ? TimeSpan.Zero
-          : MembershipVerificationPolling.Delay(attempt);
-      if (delay > TimeSpan.Zero)
-      {
-        await clock.SleepAsync(delay, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        await WaitForUpdateAsync(update, delay, cancellationToken).ConfigureAwait(false);
       }
     }
+  }
 
-    throw new InvalidOperationException(MembershipPurchaseError.VerificationDidNotFinish.ToString());
+  private async Task WaitForUpdateAsync(Task update, TimeSpan delay, CancellationToken cancellationToken)
+  {
+    using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    var sleep = clock.SleepAsync(delay, timer.Token);
+    if (await Task.WhenAny(sleep, update).ConfigureAwait(false) == update)
+    {
+      await timer.CancelAsync().ConfigureAwait(false);
+    }
+
+    try
+    {
+      await sleep.ConfigureAwait(false);
+    }
+    catch (OperationCanceledException) when (timer.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+    {
+      // A foreground or store signal retired the delay. The next read still uses the account token.
+    }
   }
 
   private async Task RefreshMembershipAsync(CancellationToken cancellationToken)

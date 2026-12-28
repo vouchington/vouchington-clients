@@ -97,25 +97,52 @@ public sealed partial class MembershipPurchaseSession
         intent.Id);
     // A completed store purchase belongs to this outbox even if sign-out raced the sheet.
     await outbox.SaveAsync(body).ConfigureAwait(false);
-    return await VerifyAsync(body, true, cancellationToken).ConfigureAwait(false);
+    var submitted = await AcknowledgeAsync(body, cancellationToken).ConfigureAwait(false);
+    var verification = await ResolveAsync(submitted, cancellationToken).ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    return Outcome(key, null, sheetRequested: true, status: verification.Status,
+        reason: verification.ReasonCode, replayed: submitted.Replayed);
   }
 
-  public async Task<IReadOnlyList<MembershipPurchaseOutcome>> RecoverAsync(CancellationToken cancellationToken)
+  public async Task<IReadOnlyList<MembershipRecovery>> RecoverAsync(CancellationToken cancellationToken)
   {
     using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, cancellationToken);
     var token = lifetime.Token;
-    var outcomes = new List<MembershipPurchaseOutcome>();
-    foreach (var body in await outbox.PendingAsync(token).ConfigureAwait(false))
+    var saved = await outbox.PendingAsync(token).ConfigureAwait(false);
+    // Serialize submissions, but let each accepted payment finish independently.
+    var submissions = new List<Task<MembershipVerificationSubmissionResult>>(saved.Count);
+    foreach (var body in saved)
     {
-      outcomes.Add(await VerifyAsync(body, false, token).ConfigureAwait(false));
+      var submission = AcknowledgeAsync(body, token);
+      submissions.Add(submission);
+      // Wait for settlement only. CompleteSavedAsync observes the result or exception for
+      // every task, so a failed submission cannot skip another payment's status reads.
+      await ((Task)submission).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    return outcomes;
+    return submissions.Select((submission, index) =>
+    {
+      var key = saved[index].IdempotencyKey;
+      return new MembershipRecovery(key, CompleteSavedAsync(key, submission, cancellationToken));
+    }).ToArray();
   }
 
-  private async Task<MembershipPurchaseOutcome> VerifyAsync(
+  private async Task<MembershipPurchaseOutcome> CompleteSavedAsync(
+      string key,
+      Task<MembershipVerificationSubmissionResult> submission,
+      CancellationToken caller)
+  {
+    using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, caller);
+    var cancellationToken = lifetime.Token;
+    var acknowledged = await submission.ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    var result = await ResolveAsync(acknowledged, cancellationToken).ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    return Outcome(key, null, status: result.Status, reason: result.ReasonCode, replayed: acknowledged.Replayed);
+  }
+
+  private async Task<MembershipVerificationSubmissionResult> AcknowledgeAsync(
       NativeMembershipVerificationSubmission body,
-      bool sheetRequested,
       CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -130,15 +157,7 @@ public sealed partial class MembershipPurchaseSession
 
     await outbox.RemoveAsync(body.IdempotencyKey).ConfigureAwait(false);
     cancellationToken.ThrowIfCancellationRequested();
-    var verification = await ResolveAsync(submitted, cancellationToken).ConfigureAwait(false);
-    cancellationToken.ThrowIfCancellationRequested();
-    return Outcome(
-        body.IdempotencyKey,
-        refusal: null,
-        sheetRequested: sheetRequested,
-        status: verification.Status,
-        reason: verification.ReasonCode,
-        replayed: submitted.Replayed);
+    return submitted;
   }
 
   private static MembershipPurchaseOutcome Outcome(

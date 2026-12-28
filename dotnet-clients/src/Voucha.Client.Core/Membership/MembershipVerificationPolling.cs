@@ -12,9 +12,7 @@ public static class MembershipVerificationPolling
     return status is "verified" or "conflict" or "rejected";
   }
 
-  public static TimeSpan Delay(int attempt)
-  {
-    TimeSpan[] schedule =
+  private static readonly TimeSpan[] Schedule =
     [
       TimeSpan.FromSeconds(1),
       TimeSpan.FromSeconds(2),
@@ -22,7 +20,11 @@ public static class MembershipVerificationPolling
       TimeSpan.FromSeconds(8),
       TimeSpan.FromSeconds(15),
     ];
-    var index = Math.Clamp(attempt, 0, schedule.Length - 1);
-    return schedule[index];
+
+  internal static int LastStep => Schedule.Length - 1;
+
+  public static TimeSpan Delay(int attempt)
+  {
+    return Schedule[Math.Clamp(attempt, 0, LastStep)];
   }
 }
