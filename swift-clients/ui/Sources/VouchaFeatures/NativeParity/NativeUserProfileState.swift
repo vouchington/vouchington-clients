@@ -87,7 +87,7 @@ enum NativeUserProfileCollection {
         case let (.users(current), .users(items)): .users(Self.mergeLatest(current, items))
         case let (.topics(current), .topics(items)): .topics(Self.mergeLatest(current, items))
         case let (.sources(current), .sources(items)): .sources(Self.merge(current, items))
-        case let (.communities(current), .communities(items)): .communities(Self.merge(current, items))
+        case let (.communities(current), .communities(items)): .communities(Self.mergeLatest(current, items))
         case let (.referralLinks(current), .referralLinks(items)): .referralLinks(Self.merge(current, items))
         case (.none, _): next
         default: next

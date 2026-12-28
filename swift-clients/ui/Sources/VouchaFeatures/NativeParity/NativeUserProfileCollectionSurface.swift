@@ -110,7 +110,9 @@ extension NativeUserProfileSurface {
         case let .communities(communities):
             ForEach(communities) { community in
                 Button { onNavigate(NativeUserProfileNavigationTarget.community(community)) } label: {
-                    NativeUserProfileCommunityRow(community: community, isStaffViewer: isStaffViewer)
+                    NativeUserProfileCommunityRow(
+                        community: community, isStaffViewer: isStaffViewer, imageConfig: profileImageConfig
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("public-profile-community-row")
@@ -170,10 +172,11 @@ private struct NativeUserProfileCommunityRow: View {
     private var nativeUiLocale
     let community: Community
     let isStaffViewer: Bool
+    let imageConfig: AppConfig
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
-            Image(systemName: "person.3")
+            CommunityPlacementAvatar(placement: community.profileImagePlacement, imageConfig: imageConfig)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(community.name).font(Typography.subheadline).fontWeight(.semibold)
                 ProvenanceBadge(

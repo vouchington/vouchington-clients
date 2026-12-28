@@ -24,6 +24,12 @@ public struct UserTrustContext: Codable, Sendable {
 public struct UserTrustContextGroup: Codable, Sendable {
     public let total: Int
     public let users: [PublicUser]
+
+    package func refreshingUsers(from page: [PublicUser]) -> Self {
+        Self(total: total, users: users.map { voter in
+            page.last { $0.id == voter.id } ?? voter
+        })
+    }
 }
 
 public struct UserProfileMetrics: Codable, Sendable {

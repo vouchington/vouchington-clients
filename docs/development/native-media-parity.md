@@ -32,6 +32,19 @@ are relative to the pulled contract's `api-fixtures/v1/responses` directory.
 | Follower-distribution recipients         | `swift.users.followers.default.json`                                                                | `FollowerDistributionActionsTests`                                      | `FollowerDistributionRecipientAvatarTests`                          |
 | Sensitive review-queue images            | `native.moderation.review-queue.default.json`                                                       | `NativeReviewQueueMediaSurfaceTests`                                    | `ReviewQueuePageTests`                                              |
 
+Profile community memberships use the same community placement as browse. The membership
+fixture `native.users.profile.communities-member.first-page.json` has no photo. The Swift
+`NativeUserProfileAvatarHostTests` combine its page with the community in
+`web.communities.show.default.json`. On .NET, `ProfileViewModelScopeCollectionTests` check
+the populated community and the same ID with its placement withheld. The
+`ProfileTopicImageRenderingTests` check the membership row's image, name and navigation.
+
+Topic followers and voters use public users from the same producer projection.
+`NativeTopicFollowContextTests` and `TopicFollowersRenderingTests` use the user from
+`swift.users.followers.default.json` in the topic context. The vote counts and membership stay
+as reported on the first page. A later follower page can withdraw the avatar from both rows.
+The user's name and profile link remain available.
+
 When a follower appears again, the latest result replaces the earlier profile in both the
 search results and the selected recipients. The follower tests start with the placement in
 `swift.users.followers.default.json` and withhold it on a later page while retaining the image ID.

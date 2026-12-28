@@ -9,6 +9,16 @@
     xmlns:topics="clr-namespace:Voucha.Client.Core.Topics;assembly=Voucha.Client.Core"
     x:DataType="topics:TopicDetailViewModel"
     Title="{DynamicResource native.swift.topicRecommendation.topic}">
+    <ContentPage.Resources>
+        <DataTemplate x:Key="TopicFollowerTemplate" x:DataType="topics:TopicFollowerRow">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Image AutomationId="topic-follower-avatar" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"
+                       Source="{Binding ProfileImagePlacement, Converter={StaticResource ProfilePlacementImageSource96}}"
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Button Grid.Column="1" Text="{Binding DisplayName}" CommandParameter="{Binding TargetPath}" Clicked="OnTopicFollowerClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
+            </Grid>
+        </DataTemplate>
+    </ContentPage.Resources>
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="14">
             <Image x:Name="TopicLogoImage" AutomationId="topic-logo-image" WidthRequest="144" HeightRequest="144" HorizontalOptions="Start" Aspect="AspectFill" IsVisible="False" SemanticProperties.Description="{Binding Topic.Name}" />
@@ -76,13 +86,8 @@
                                     <Label Text="{Binding Title}" />
                                     <Label Text="{Binding CountLabel}" Style="{StaticResource Metadata}" />
                                 </HorizontalStackLayout>
-                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Users}">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="topics:TopicFollowerRow">
-                                            <Button Text="{Binding DisplayName}" CommandParameter="{Binding TargetPath}" Clicked="OnTopicFollowerClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </VerticalStackLayout>
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Users}"
+                                                     BindableLayout.ItemTemplate="{StaticResource TopicFollowerTemplate}" />
                                 <Label Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding OverflowLabel}" IsVisible="{Binding HasOverflow}" Style="{StaticResource Metadata}" />
                             </VerticalStackLayout>
@@ -93,13 +98,8 @@
                     <Label AutomationId="topic-followers-heading" Text="{DynamicResource extracted.topics.topicFollowContext.followThisTopic_5b12931d}" />
                     <Label AutomationId="topic-followers-count" Text="{Binding Followers.CountLabel}" IsVisible="{Binding Followers.HasCount}" Style="{StaticResource Metadata}" />
                 </HorizontalStackLayout>
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Followers.Users}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="topics:TopicFollowerRow">
-                            <Button Text="{Binding DisplayName}" CommandParameter="{Binding TargetPath}" Clicked="OnTopicFollowerClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Followers.Users}"
+                                     BindableLayout.ItemTemplate="{StaticResource TopicFollowerTemplate}" />
                 <Label AutomationId="topic-followers-no-matches" Text="{DynamicResource extracted.topics.topicFollowerSection.noMatchesYet}" IsVisible="{Binding Followers.HasNoMatchesYet}" Style="{StaticResource Metadata}" />
                 <Label AutomationId="topic-followers-none" Text="{DynamicResource extracted.topics.topicFollowContext.noFollowedUsersFollowThisTopic_25a8aed7}" IsVisible="{Binding Followers.HasNoFollowers}" Style="{StaticResource Metadata}" />
                 <Label AutomationId="topic-followers-overflow" Text="{Binding Followers.FollowerOverflowLabel}" IsVisible="{Binding Followers.HasFollowerOverflow}" Style="{StaticResource Metadata}" />

@@ -122,8 +122,16 @@ public sealed partial class TopicFollowersViewModel : ObservableObject
       Users = rows;
       return;
     }
+    positive = RefreshVoters(positive, page.Users);
+    negative = RefreshVoters(negative, page.Users);
     // Suffix totals are never summed; the largest observation is still a lower bound.
     total = Math.Max(Math.Max(total, page.Total), rows.Count);
     Users = rows.Take(PreviewSize).ToList();
   }
+
+  private static TopicFollowVoteUsers? RefreshVoters(TopicFollowVoteUsers? group, IReadOnlyList<PublicUser> users) =>
+      group is null ? null : group with
+      {
+        Users = group.Users.Select(voter => users.LastOrDefault(user => user.Id == voter.Id) ?? voter).ToArray(),
+      };
 }

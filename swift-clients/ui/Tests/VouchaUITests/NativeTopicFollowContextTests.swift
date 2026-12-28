@@ -2,6 +2,7 @@ import Foundation
 import ViewInspector
 @testable import VouchaAPI
 import VouchaCore
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaLocalization
 import XCTest
@@ -64,6 +65,44 @@ final class NativeTopicFollowContextTests: NativeRouteSurfaceViewModelTestCase {
         ))
         XCTAssertNoThrow(try section.inspect().find(text: "ada"))
         XCTAssertNoThrow(try section.inspect().find(button: "Keep looking"))
+    }
+
+    func testLaterFollowerPageWithholdsAvatarFromBothFollowerAndVoteRows() async throws {
+        let data = ApiFixtureLoader.data("swift.users.followers.default")
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var people = try XCTUnwrap(fixture["results"] as? [[String: Any]])
+        let empty: [String: Any] = ["users": [], "total": 0]
+        let first: [String: Any] = [
+            "positive_by_following": ["users": people, "total": 1],
+            "negative_by_following": empty,
+            "following_topic_followers": [
+                "users": people, "total": 1, "total_is_exact": false, "next_cursor": "next"
+            ]
+        ]
+        people[0]["profile_image_placement"] = NSNull()
+        let next: [String: Any] = [
+            "positive_by_following": empty, "negative_by_following": empty,
+            "following_topic_followers": [
+                "users": people, "total": 1, "total_is_exact": false, "next_cursor": NSNull()
+            ]
+        ]
+        CannedFeedURLProtocol.queuedHandlers[path] = try [
+            (JSONSerialization.data(withJSONObject: first), 200, 0),
+            (JSONSerialization.data(withJSONObject: next), 200, 0)
+        ]
+        let rendered = try await section()
+        let before = try rendered.inspect().findAll(Avatar.self)
+        XCTAssertEqual(before.count, 2)
+        for avatar in before {
+            XCTAssertNotNil(try avatar.actualView().imageURL)
+        }
+        await rendered.viewModel.keepLooking()
+        let after = try rendered.inspect().findAll(Avatar.self)
+        XCTAssertEqual(after.count, 2)
+        for avatar in after {
+            XCTAssertNil(try avatar.actualView().imageURL)
+            XCTAssertEqual(try avatar.actualView().username, "Friendly User")
+        }
     }
 
     func testSectionRendersExactCountWithoutContinuation() async throws {

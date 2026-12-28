@@ -4,6 +4,7 @@ using Voucha.Client.App.Pages;
 using Voucha.Client.App.Support;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Topics;
 using Xunit;
@@ -51,6 +52,34 @@ public sealed class ProfileTopicImageRenderingTests
 
     Assert.Null(image.Source);
     Assert.Equal("Following topic", navigation.Text);
+  }
+
+  [Theory]
+  [InlineData("https://images.test")]
+  [InlineData("https://replacement-images.test")]
+  public void CommunityMembershipRowClearsReusedImageAndPreservesNavigation(string imageHost)
+  {
+    InstallPageResources(imageHost);
+    var page = new ProfilePage();
+    var collection = Assert.Single(Descendants<CollectionView>(page), view =>
+        view.AutomationId == "profile-community-collection");
+    var row = Assert.IsType<VerticalStackLayout>(collection.ItemTemplate.CreateContent());
+    var community = new CommunityBrowseRow("one", "Builders", "builders", 0, 0, false,
+        ProfileImagePlacement: new TopicImagePlacement("image", "placement", 2));
+    row.BindingContext = community;
+    var image = Assert.Single(Descendants<Image>(row));
+    Assert.Equal(new Uri($"{imageHost}/images/placements/placement/2/image?w=96"),
+        Assert.IsType<UriImageSource>(image.Source).Uri);
+    Assert.False(AutomationProperties.GetIsInAccessibleTree(image));
+
+    var withheld = community with { ProfileImagePlacement = null };
+    row.BindingContext = withheld;
+
+    Assert.Null(image.Source);
+    Assert.False(image.IsVisible);
+    var button = Assert.Single(Descendants<Button>(row));
+    Assert.Equal("Builders", button.Text);
+    Assert.Same(withheld, button.CommandParameter);
   }
 
   private static TopicRow TopicRow(TopicImagePlacement? placement, bool includeProvenance = false, bool isStaffViewer = false) => new(

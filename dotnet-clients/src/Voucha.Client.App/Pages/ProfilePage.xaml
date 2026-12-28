@@ -379,11 +379,17 @@
                 <CollectionView.EmptyView><Label Text="{DynamicResource native.swift.profile.emptySectionMessage}" Style="{StaticResource Metadata}" /></CollectionView.EmptyView>
             </CollectionView>
 
-            <CollectionView ItemsSource="{Binding CommunityItems}" SelectionMode="None" IsVisible="{Binding IsCommunitiesScope}">
+            <CollectionView AutomationId="profile-community-collection" ItemsSource="{Binding CommunityItems}" SelectionMode="None" IsVisible="{Binding IsCommunitiesScope}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="communities:CommunityBrowseRow">
                         <VerticalStackLayout>
-                            <Button Text="{Binding Name}" CommandParameter="{Binding .}" Clicked="OnProfileCommunityClicked" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <Image WidthRequest="40" HeightRequest="40" Aspect="AspectFill"
+                                       IsVisible="{Binding HasProfileImage}"
+                                       Source="{Binding ProfileImagePlacement, Converter={StaticResource ProfilePlacementImageSource96}}"
+                                       AutomationProperties.IsInAccessibleTree="False" />
+                                <Button Grid.Column="1" Text="{Binding Name}" CommandParameter="{Binding .}" Clicked="OnProfileCommunityClicked" />
+                            </Grid>
                             <Label Text="{Binding LocalizedProvenanceLabel}" IsVisible="{Binding HasProvenance}" Style="{StaticResource Metadata}" />
                             <Label Text="{Binding StaffChannelLabel}" IsVisible="{Binding HasStaffChannel}" Style="{StaticResource Metadata}" />
                         </VerticalStackLayout>
