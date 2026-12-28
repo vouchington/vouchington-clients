@@ -69,6 +69,8 @@ public extension NativeCommentThreadViewModel {
                 request, items: page, endCursor: response.pageInfo.endCursor,
                 hasNextPage: response.pageInfo.hasNextPage
             )
+            refreshLoadedComments(from: page)
+            descendantPosts = descendantPagination.items
             var known = Set(descendantPosts.map(\.id))
             descendantPosts.append(contentsOf: page.filter { known.insert($0.id).inserted })
             descendantPagination.replaceItems(descendantPosts)

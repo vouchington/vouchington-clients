@@ -71,6 +71,30 @@ public sealed class PostsListViewModelTests
   }
 
   [Fact]
+  public async Task DuplicateOnlyPageRevokesImageWithoutInterruptingContinuation()
+  {
+    var post = new Post("post-1", "review", "Card review", "Body", "user-1")
+    {
+      Images = [new PostImagePlacement("image", "placement", 1, 0, "Caption")],
+    };
+    var service = new SequencePostsService(
+        MakeResponse(post, 3, 4, 1, new PageInfo("next", true, null)),
+        MakeResponse(post with { Images = [] }, pageInfo: new PageInfo("more", true, null)),
+        MakeResponse(new Post("post-2", "review", "Second", "Body", "user-1")));
+    using var viewModel = new PostsListViewModel(service);
+    await viewModel.LoadFeedAsync(cancellationToken: TestContext.Current.CancellationToken);
+    Assert.Equal("placement", Assert.Single(viewModel.Items).InlineImage?.PlacementId);
+    await viewModel.VotePostAsync(viewModel.Items[0], ElectionVoteChoice.Like, TestContext.Current.CancellationToken);
+
+    await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(["post-1", "post-2"], viewModel.Items.Select(item => item.Id));
+    Assert.Null(viewModel.Items[0].InlineImage);
+    Assert.Equal(ElectionVoteChoice.Like, viewModel.Items[0].CurrentVoteChoice);
+    Assert.False(viewModel.HasMore);
+  }
+
+  [Fact]
   public async Task VotePostAsyncKeepsTheSameChoiceUntilAnExplicitClear()
   {
     var service = new RecordingPostsService

@@ -138,6 +138,67 @@ final class CommentThreadPostImagesTests: XCTestCase {
         XCTAssertEqual(model.rootPost?.images?.count, 0)
     }
 
+    func testOverlappingFeedPageRevokesThumbnailEvenWhenEarlierVoteRollsBack() async throws {
+        CannedFeedURLProtocol.reset()
+        defer { CannedFeedURLProtocol.reset() }
+        let client = try APIClient(
+            config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://api.example"))),
+            cookieStorage: HTTPCookieStorage(),
+            protocolClasses: [CannedFeedURLProtocol.self]
+        )
+        let model = PostsListViewModel(client: client)
+        let path = "/api/v1/feeds/posts/any"
+        CannedFeedURLProtocol.queuedHandlers[path] = try [
+            (feedPage(includeImages: true, next: "continue"), 200, 0),
+            (feedPage(includeImages: false, next: "after-overlap"), 200, 0),
+            (feedPage(includeImages: false, next: nil, id: "next-post"), 200, 0)
+        ]
+        await model.reload()
+        let initial = try XCTUnwrap(model.items.first)
+        XCTAssertNoThrow(try PostCard(post: initial).inspect().find(ViewType.View<AsyncImageView>.self))
+        let vote = "/api/v1/posts/\(initial.id)/vote"
+        CannedFeedURLProtocol.handlers[vote] = (Data("{}".utf8), 500)
+        CannedFeedURLProtocol.suspendResponse(path: vote)
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: vote, method: "PUT")
+        let task = Task { await model.vote(postId: initial.id, choice: .like) }
+        defer { CannedFeedURLProtocol.releaseResponse(path: vote) }
+        _ = try await barrier.wait()
+        await model.loadNextPage()
+        XCTAssertEqual(model.items.map(\.id), [initial.id, "next-post"])
+        XCTAssertEqual(model.items.first?.election?.votesCountUp, 5)
+        XCTAssertNil(model.items.first?.images?.first)
+        CannedFeedURLProtocol.releaseResponse(path: vote)
+        await task.value
+        let refreshed = try XCTUnwrap(model.items.first)
+        XCTAssertEqual(refreshed.election?.votesCountUp, 4)
+        XCTAssertThrowsError(try PostCard(post: refreshed).inspect().find(ViewType.View<AsyncImageView>.self))
+    }
+
+    func testOverlappingProfilePostKeepsOrderAndClearsWithheldImage() throws {
+        let original = try fixturePost()
+        let second = try fixturePost(changes: ["id": "second"])
+        let current = NativeUserProfileCollection.posts([.root(original), .root(second)])
+        let updated = try fixturePost(changes: ["images": []])
+        guard case let .posts(rows) = current.appending(.posts([.root(updated)])) else {
+            return XCTFail("Expected posts")
+        }
+        XCTAssertEqual(rows.map(\.id), [original.id, second.id])
+        XCTAssertThrowsError(try PostCard(post: rows[0].post).inspect().find(ViewType.View<AsyncImageView>.self))
+        XCTAssertNoThrow(try PostCard(post: rows[1].post).inspect().find(ViewType.View<AsyncImageView>.self))
+    }
+
+    private func feedPage(includeImages: Bool, next: String?, id: String = "root") throws -> Data {
+        let detail = try JSONSerialization.jsonObject(
+            with: fixturePostData(changes: ["id": id], includeImages: includeImages)
+        ) as? [String: Any]
+        let post = try XCTUnwrap(detail?["post"] as? [String: Any])
+        return try JSONSerialization.data(withJSONObject: [
+            "results": [["entity_id": id]], "posts": [id: post], "posts_metrics": [:],
+            "page_info": ["has_next_page": next != nil, "end_cursor": next as Any] as [String: Any],
+            "post_elections": [id: ["votes_score_net": 3, "votes_count_up": 4, "votes_count_down": 1]]
+        ] as [String: Any])
+    }
+
     private func fixturePost(
         changes: [String: Any] = [:], includeImages: Bool = true, invalidPlacement: Bool = false
     ) throws -> Post {

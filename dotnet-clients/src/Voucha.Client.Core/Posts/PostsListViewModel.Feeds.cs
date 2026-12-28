@@ -107,7 +107,7 @@ public sealed partial class PostsListViewModel
     else requestedCursors.Add(after);
     Items = after is null
         ? rows
-        : Items.Concat(rows).DistinctBy(row => row.Id, StringComparer.Ordinal).ToArray();
+        : PostRow.AppendPage(Items, rows);
     var next = response.PageInfo.EndCursor;
     endCursor = next;
     // A missing or already requested cursor cannot advance, so the list ends there.

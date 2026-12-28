@@ -49,7 +49,10 @@ extension PostsListViewModel {
     }
 
     private func restoreVote(postId: String, previousPost: Post?) {
-        guard let previousPost else { return }
-        pagination.replaceItems(pagination.items.map { $0.id == postId ? previousPost : $0 })
+        guard let election = previousPost?.election else { return }
+        pagination.replaceItems(pagination.items.map { post in
+            guard post.id == postId else { return post }
+            return post.hydrated(renderedHtml: nil, metrics: nil, election: election, voteChoice: nil)
+        })
     }
 }

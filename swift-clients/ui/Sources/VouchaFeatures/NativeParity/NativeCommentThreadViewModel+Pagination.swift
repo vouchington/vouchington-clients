@@ -100,6 +100,7 @@ extension NativeCommentThreadViewModel {
             descendantsResponse.posts[$0.entityId]?.withRenderedHtml(descendantsResponse.markdownToHtml?[$0.entityId])
         }
         mergeThreadMetadata(from: descendantsResponse)
+        refreshLoadedComments(from: page)
         descendantPagination.complete(
             request,
             items: page,
@@ -107,6 +108,18 @@ extension NativeCommentThreadViewModel {
             hasNextPage: descendantsResponse.pageInfo.hasNextPage
         )
         descendantPosts = descendantPagination.items
+    }
+
+    /// A comment can already be present via a permalink or a separately expanded subtree.
+    /// Keep the row position and any local vote while replacing the server's author snapshot.
+    func refreshLoadedComments(from page: [Post]) {
+        guard !page.isEmpty, !descendantPagination.items.isEmpty else { return }
+        let snapshots = Dictionary(page.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let refreshed = descendantPagination.items.map { existing in
+            guard let next = snapshots[existing.id] else { return existing }
+            return next.hydrated(renderedHtml: nil, metrics: nil, election: existing.election, voteChoice: nil)
+        }
+        descendantPagination.replaceItems(refreshed)
     }
 
     func apply(ancestorsResponse: PostThreadEnvelope, request: CursorPageRequest) {

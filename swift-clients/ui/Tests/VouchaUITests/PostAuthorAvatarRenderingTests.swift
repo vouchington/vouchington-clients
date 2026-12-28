@@ -40,6 +40,33 @@ final class PostAuthorAvatarRenderingTests: XCTestCase {
         try assertPlacement(in: commentView)
     }
 
+    func testRepeatedCommentWithoutPlacementRevokesRenderedAvatar() throws {
+        let data = ApiFixtureLoader.data("native.comments.descendants.default")
+        let model = NativeCommentThreadViewModel(client: nil, rootPostId: CommentFixture.root)
+        let initial = try fixtureDecoder().decode(PostThreadEnvelope.self, from: data)
+        let first = try XCTUnwrap(model.descendantPagination.beginNextPage())
+        model.apply(descendantsResponse: initial, request: first)
+        let original = try XCTUnwrap(model.descendantPosts.first { $0.id == CommentFixture.a })
+        try assertPlacement(in: nodeView(for: original))
+
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var posts = try XCTUnwrap(object["posts"] as? [String: [String: Any]])
+        var author = try XCTUnwrap(posts[CommentFixture.a]?["created_by"] as? [String: Any])
+        author.removeValue(forKey: "profile_image_placement")
+        posts[CommentFixture.a]?["created_by"] = author
+        object["posts"] = posts
+        let next = try fixtureDecoder().decode(
+            PostThreadEnvelope.self, from: JSONSerialization.data(withJSONObject: object)
+        )
+        model.descendantPagination.restoreContinuation(endCursor: "next", hasMore: true)
+        let continuation = try XCTUnwrap(model.descendantPagination.beginNextPage())
+        model.apply(descendantsResponse: next, request: continuation)
+
+        let updated = try XCTUnwrap(model.descendantPosts.first { $0.id == CommentFixture.a })
+        XCTAssertEqual(updated.createdBy?.username, original.createdBy?.username)
+        XCTAssertTrue(try nodeView(for: updated).inspect().findAll(ViewType.View<AsyncImageView>.self).isEmpty)
+    }
+
     func testAnonymousAndDeletedCommentAuthorsNeverRenderPlacementImages() throws {
         var object = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("native.comments.descendants.default")

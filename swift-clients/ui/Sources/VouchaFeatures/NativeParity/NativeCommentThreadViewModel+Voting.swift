@@ -58,9 +58,9 @@ extension NativeCommentThreadViewModel {
         ))
     }
 
-    private func restoreVote(postId _: String, previousPost: Post?) {
-        guard let previousPost else { return }
-        replace(post: previousPost)
+    private func restoreVote(postId: String, previousPost: Post?) {
+        guard let current = post(with: postId), let election = previousPost?.election else { return }
+        replace(post: current.hydrated(renderedHtml: nil, metrics: nil, election: election, voteChoice: nil))
     }
 
     private func post(with postId: String) -> Post? {

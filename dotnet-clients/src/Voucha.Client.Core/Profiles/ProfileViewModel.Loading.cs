@@ -169,7 +169,7 @@ public sealed partial class ProfileViewModel
           })
           .ToArray();
       HistoryItems = append
-          ? HistoryItems.Concat(rows).DistinctBy(row => row.Id, StringComparer.Ordinal).ToArray()
+          ? PostRow.AppendPage(HistoryItems, rows)
           : rows;
       historyPageInfo = response.PageInfo;
       OnPropertyChanged(nameof(CanLoadMore));

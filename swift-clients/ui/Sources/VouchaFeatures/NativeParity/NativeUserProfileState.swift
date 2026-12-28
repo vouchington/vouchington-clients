@@ -82,7 +82,8 @@ enum NativeUserProfileCollection {
 
     func appending(_ next: NativeUserProfileCollection) -> NativeUserProfileCollection {
         switch (self, next) {
-        case let (.posts(current), .posts(items)): .posts(Self.merge(current, items))
+        case let (.posts(current), .posts(items)):
+            .posts(Self.mergePosts(current, items))
         case let (.users(current), .users(items)): .users(Self.merge(current, items))
         case let (.topics(current), .topics(items)): .topics(Self.merge(current, items))
         case let (.sources(current), .sources(items)): .sources(Self.merge(current, items))
@@ -91,6 +92,13 @@ enum NativeUserProfileCollection {
         case (.none, _): next
         default: next
         }
+    }
+
+    private static func mergePosts(
+        _ current: [NativeUserProfilePostRow], _ next: [NativeUserProfilePostRow]
+    ) -> [NativeUserProfilePostRow] {
+        let refreshed = Dictionary(next.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return merge(current.map { refreshed[$0.id] ?? $0 }, next)
     }
 
     private static func merge<T: Identifiable>(_ current: [T], _ next: [T]) -> [T] where T.ID: Hashable {

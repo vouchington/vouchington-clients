@@ -26,37 +26,7 @@ extension PostsListViewModel {
             let endpoint = feedEndpoint(after: request.cursor)
             let page: PostsPage = try await client.send(endpoint)
             guard pagination.isCurrent(request) else { return false }
-            let listed = Set(items.map(\.id))
-            var sharers: [String: String] = [:]
-            var seen = listed
-            let newItems = page.results.compactMap { result -> Post? in
-                guard let id = result.entityId ?? result.id, let base = page.posts[id] else { return nil }
-                if seen.insert(base.id).inserted {
-                    sharers[base.id] = result.sharedById.flatMap { page.users?[$0]?.username }
-                }
-                let post = base.hydrated(
-                    renderedHtml: page.markdownToHtml?[base.id],
-                    metrics: page.postsMetrics[base.id],
-                    election: page.postElections[base.id],
-                    voteChoice: page.electionVotes?[base.id]?.choice
-                )
-                if let myVote = post.election?.myVote {
-                    myVotesByPostId[base.id] = myVote
-                }
-                applyBookmarkState(for: base.id, from: page.bookmarks)
-                return post
-            }
-            // A missing or already requested cursor cannot advance, so the list ends there.
-            let endCursor = page.pageInfo.endCursor
-            let advances = endCursor.map { $0 != request.cursor && !requestedCursors.contains($0) } ?? false
-            guard pagination.complete(
-                request,
-                items: newItems,
-                endCursor: endCursor,
-                hasNextPage: page.pageInfo.hasNextPage && advances
-            ) else { return false }
-            recordSidecars(of: page, cursor: request.cursor, sharers: sharers)
-            return true
+            return apply(page, to: request)
         } catch {
             if Task.isCancelled {
                 pagination.cancel(request)
@@ -66,6 +36,51 @@ extension PostsListViewModel {
             }
             return false
         }
+    }
+
+    private func apply(_ page: PostsPage, to request: CursorPageRequest) -> Bool {
+        let listed = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        var sharers: [String: String] = [:]
+        var seen = Set(listed.keys)
+        var refreshed: [String: Post] = [:]
+        let newItems = page.results.compactMap { result -> Post? in
+            guard let id = result.entityId ?? result.id, let base = page.posts[id] else { return nil }
+            if seen.insert(base.id).inserted {
+                sharers[base.id] = result.sharedById.flatMap { page.users?[$0]?.username }
+            }
+            let previous = listed[base.id]
+            let post = base.hydrated(
+                renderedHtml: page.markdownToHtml?[base.id],
+                metrics: page.postsMetrics[base.id],
+                election: previous?.election ?? page.postElections[base.id],
+                voteChoice: previous?.election == nil ? page.electionVotes?[base.id]?.choice : nil
+            )
+            if previous != nil {
+                refreshed[base.id] = post
+                return nil
+            }
+            if let myVote = post.election?.myVote {
+                myVotesByPostId[base.id] = myVote
+            }
+            applyBookmarkState(for: base.id, from: page.bookmarks)
+            return post
+        }
+        // A missing or already requested cursor cannot advance, so the list ends there.
+        let endCursor = page.pageInfo.endCursor
+        let advances = endCursor.map { $0 != request.cursor && !requestedCursors.contains($0) } ?? false
+        guard pagination.complete(
+            request,
+            items: newItems,
+            endCursor: endCursor,
+            hasNextPage: page.pageInfo.hasNextPage && advances
+        ) else { return false }
+        // An overlap can revoke a placement without adding a row. Keep cursor accounting
+        // based on additions and update content at the post's original position.
+        if !refreshed.isEmpty {
+            pagination.replaceItems(items.map { refreshed[$0.id] ?? $0 })
+        }
+        recordSidecars(of: page, cursor: request.cursor, sharers: sharers)
+        return true
     }
 
     private func recordSidecars(of page: PostsPage, cursor: String?, sharers: [String: String]) {
