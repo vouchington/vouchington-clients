@@ -319,7 +319,7 @@ echo "dotnet-clients harness"
 echo "----------------------"
 
 restore_succeeded=true
-if contains restore || contains fmt; then
+if contains restore || contains fmt || contains build; then
   run_check "restore" pnpm exec vouchington with-host-lock --name host-package-manager --timeout-seconds 300 --command-timeout-seconds 0 -- "$VOUCHA_DOTNET_HOST" restore --locked-mode -p:Configuration=Release "$SOLUTION"
   [[ "${CHECK_STATUSES[0]}" -eq 0 ]] || restore_succeeded=false
 fi
@@ -352,12 +352,17 @@ if contains resx-path; then
 fi
 
 if contains build; then
-  if [[ ! -f "$ROOT_DIR/dotnet-clients/src/Voucha.Client.Core/Localization/Generated/UiMessageKey.g.cs" ]]; then
-    echo "Error: generated native localization is missing. Run 'pnpm run contracts:pull' from the repository root." >&2
-    exit 1
+  if [[ "$restore_succeeded" == true ]]; then
+    if [[ ! -f "$ROOT_DIR/dotnet-clients/src/Voucha.Client.Core/Localization/Generated/UiMessageKey.g.cs" ]]; then
+      echo "Error: generated native localization is missing. Run 'pnpm run contracts:pull' from the repository root." >&2
+      exit 1
+    fi
+    run_check "build" "$SCRIPT_DIR/with-build-lock.sh" "$VOUCHA_DOTNET_HOST" build "$SOLUTION" --configuration Release --no-restore -p:UseSharedCompilation=false -nodeReuse:false
+    run_check "nsdepcop" "$SCRIPT_DIR/with-build-lock.sh" bash "$SCRIPT_DIR/fixtures/nsdepcop/check.sh"
+  else
+    echo "  build and nsdepcop - (skipped: restore failed; resolve the restore diagnostics and rerun)"
+    SKIPPED=$((SKIPPED + 2))
   fi
-  run_check "build" "$SCRIPT_DIR/with-build-lock.sh" "$VOUCHA_DOTNET_HOST" build "$SOLUTION" --configuration Release --no-restore -p:UseSharedCompilation=false -nodeReuse:false
-  run_check "nsdepcop" "$SCRIPT_DIR/with-build-lock.sh" bash "$SCRIPT_DIR/fixtures/nsdepcop/check.sh"
 fi
 
 echo "----------------------"

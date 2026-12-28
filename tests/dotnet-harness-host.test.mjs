@@ -236,9 +236,14 @@ async function setupCheckHarness(t, { restoreStatus = 0, formatStatus = 0 } = {}
   const generated = join(root, 'dotnet-clients/src/Voucha.Client.Core/Localization/Generated')
   await mkdir(generated, { recursive: true })
   await writeFile(join(generated, 'UiMessageKey.g.cs'), '')
-  for (const name of ['resx-apostrophe-path.sh', 'with-build-lock.sh']) {
-    await writeExecutable(join(tooling, name), '#!/bin/bash\nexit 0\n')
-  }
+  await writeExecutable(join(tooling, 'resx-apostrophe-path.sh'), '#!/bin/bash\nexit 0\n')
+  await writeExecutable(
+    join(tooling, 'with-build-lock.sh'),
+    `#!/bin/bash
+if [[ "$1" == bash ]]; then echo nsdepcop >> "$HARNESS_TEST_LOG"; exit 0; fi
+exec "$@"
+`,
+  )
   await writeExecutable(
     join(root, 'mise-bin/pnpm'),
     `#!/bin/bash
@@ -256,6 +261,11 @@ case "$1" in
     echo restore >> "$HARNESS_TEST_LOG"
     if [[ "$HARNESS_RESTORE_STATUS" != 0 ]]; then echo 'restore dependency unavailable' >&2; exit "$HARNESS_RESTORE_STATUS"; fi
     touch "$HARNESS_TEST_ASSETS"
+    ;;
+  build)
+    echo build >> "$HARNESS_TEST_LOG"
+    [[ -f "$HARNESS_TEST_ASSETS" ]] || { echo 'missing restore assets' >&2; exit 42; }
+    [[ " $* " == *' --no-restore '* ]] || exit 43
     ;;
   format)
     echo format >> "$HARNESS_TEST_LOG"
@@ -283,17 +293,31 @@ esac
   }
 }
 
-for (const args of [[], ['--checks', 'fmt'], ['--checks', 'fmt,restore']]) {
-  test(`restores fresh assets once before formatting for ${args.join(' ') || 'default checks'}`, async t => {
+for (const [args, expected] of [
+  [[], ['restore', 'format', 'build', 'nsdepcop']],
+  [
+    ['--checks', 'fmt'],
+    ['restore', 'format'],
+  ],
+  [
+    ['--checks', 'fmt,restore'],
+    ['restore', 'format'],
+  ],
+  [
+    ['--checks', 'build'],
+    ['restore', 'build', 'nsdepcop'],
+  ],
+]) {
+  test(`restores fresh assets once for ${args.join(' ') || 'default checks'}`, async t => {
     const fixture = await setupCheckHarness(t)
     const result = await fixture.run(args)
-    assert.deepEqual(await fixture.commands(), ['restore', 'format'])
+    assert.deepEqual(await fixture.commands(), expected)
     assert.match(result.stdout, /failed: 0/u)
   })
 }
 
-for (const args of [[], ['--checks', 'fmt']]) {
-  test(`failed restore preserves diagnostics and skips formatting for ${args.join(' ') || 'default checks'}`, async t => {
+for (const args of [[], ['--checks', 'fmt'], ['--checks', 'build']]) {
+  test(`failed restore preserves diagnostics and skips dependent checks for ${args.join(' ') || 'default checks'}`, async t => {
     const fixture = await setupCheckHarness(t, { restoreStatus: 17 })
     await assert.rejects(
       () => fixture.run(args),
@@ -301,7 +325,8 @@ for (const args of [[], ['--checks', 'fmt']]) {
         assert.equal(error.code, 1)
         assert.match(error.stdout, /restore \| check-failure \| 17 \|/u)
         assert.match(error.stdout, /restore dependency unavailable/u)
-        assert.match(error.stdout, /fmt.*skipped.*restore/u)
+        if (args[1] !== 'build') assert.match(error.stdout, /fmt.*skipped.*restore/u)
+        if (args[1] !== 'fmt') assert.match(error.stdout, /build.*skipped.*restore/u)
         assert.doesNotMatch(error.stdout, /missing restore assets/u)
         return true
       },

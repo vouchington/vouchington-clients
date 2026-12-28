@@ -15,6 +15,11 @@ pnpm run test:plan:swift --base origin/main --head HEAD
 pnpm run test:plan:dotnet --base origin/main --head HEAD
 ```
 
+Pass the flags directly after the script name. An extra `--` reaches the planner and makes it
+reject `--base` as an unexpected argument. For a fresh .NET checkout, run
+`./dotnet-clients/tooling/harness.sh --checks restore` before a planned portable test command
+that uses `--no-restore`.
+
 Pass one or more `--changed-file <path>` arguments instead of `--base`/`--head` when planning an
 uncommitted edit. The planner emits the canonical client harness commands; run those commands from
 this checkout so its host-lock and coverage policies apply. Android host plans emit

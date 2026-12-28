@@ -47,7 +47,6 @@ mise exec -- ./dotnet-clients/tooling/harness.sh
 For individual checks, run from the repository root:
 
 ```sh
-mise exec -- dotnet restore --locked-mode dotnet-clients/Voucha.DotNet.sln
 mise exec -- ./dotnet-clients/tooling/harness.sh --checks build
 mise exec -- dotnet test dotnet-clients/Voucha.DotNet.sln --configuration Release --no-build
 mise exec -- dotnet format dotnet-clients/Voucha.DotNet.sln --verify-no-changes --no-restore
@@ -58,10 +57,11 @@ mise exec -- ./dotnet-clients/tooling/harness.sh --checks resx-path
 
 The harness restores the portable solution in locked mode, verifies formatting, runs the ast-grep
 presentation and Core-boundary scans, proves generated RESX satellite resources still load when the
-MSBuild artifacts path contains an apostrophe, and builds in Release. Selecting `--checks fmt`
-also restores first, so it works in a fresh worktree. Restore runs once when both checks are
-selected; a failed restore skips formatting and reports the original restore diagnostics. It ignores
-an ambient `ArtifactsPath` so concurrent worktrees keep build outputs isolated, including when the checkout
+MSBuild artifacts path contains an apostrophe, and builds in Release. Selecting `--checks fmt` or
+`--checks build` restores once in locked mode, even when you select both. If restore fails, the
+harness skips formatting, the build and its NsDepCop probe and reports the restore diagnostics.
+It ignores an ambient `ArtifactsPath` so concurrent worktrees keep build outputs isolated,
+including when the checkout
 path contains spaces or apostrophes. Full portable tests, rendered MAUI page tests, and MAUI smoke
 builds remain in CI. The rendered page tests require the pinned MAUI workload, run separately from
 the portable solution, and do not require the exact Xcode version used by the Mac Catalyst smoke
