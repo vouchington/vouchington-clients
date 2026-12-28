@@ -14,18 +14,6 @@ public struct HackerNewsConfigResponse: Codable, Sendable {
     public let postTimeRangeCap: String
 }
 
-public struct CommunityMembership: Decodable, Identifiable, Sendable {
-    public let id: String
-    public let communityId: String
-    public let userId: String
-    public let role: String
-    public let approvedById: String?
-    public let createdAt: Date
-    public let updatedAt: Date
-    public let removedAt: Date?
-    public let removedById: String?
-}
-
 public struct ReferralClickLogResult: Codable, Identifiable, Sendable {
     public let id: String
 }
@@ -138,17 +126,6 @@ public struct ReferralProgramValidationInfoResponse: Codable, Sendable {
 public struct ReferralProgramValidationInfo: Codable, Sendable {
     public let userHelpText: String?
     public let exampleUrls: [String]
-}
-
-public struct TopicRecommendationsResponse: Codable, Sendable {
-    public let results: [NativeTopicRecommendation]
-    public let pageInfo: Page<NativeTopicRecommendation>.PageInfo?
-}
-
-public struct NativeTopicRecommendation: Codable, Identifiable, Sendable {
-    public let id: String
-    public let title: String?
-    public let markdown: String?
 }
 
 public struct EntityBookmarksResponse: Codable, Sendable {

@@ -30,15 +30,6 @@ public struct RssFeedCrawl: Codable, Identifiable, Sendable {
     public let createdAt: Date?
 }
 
-public struct RssFeedCrawlsResponse: Codable, Sendable {
-    public let results: [RssFeedCrawl]
-    public let pageInfo: Page<RssFeedCrawl>.PageInfo
-}
-
-public struct RssFeedCrawlResponse: Codable, Sendable {
-    public let crawl: RssFeedCrawl
-}
-
 public struct ViewUrl: Codable, Sendable {
     public let url: String
 }

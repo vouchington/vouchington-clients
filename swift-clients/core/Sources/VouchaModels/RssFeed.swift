@@ -1,18 +1,5 @@
 import Foundation
 
-public struct RssFeed: Codable, Identifiable, Sendable {
-    public let id: String
-    public let topicId: String?
-    public let rssFeedUrl: String
-    public let title: String?
-    public let lastCrawledAt: Date?
-    public let enabled: Bool
-    public let discoverable: Bool
-    public let publisherType: TopicReference?
-    public let provenance: PublicContentProvenance?
-    public let staffProvenance: StaffContentProvenance?
-}
-
 struct EmbeddedRssFeedSidecar: Decodable {
     let entityType: String?
     let id: String
