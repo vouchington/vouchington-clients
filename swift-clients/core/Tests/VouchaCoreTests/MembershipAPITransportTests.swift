@@ -14,6 +14,7 @@ final class MembershipAPITransportTests: XCTestCase {
     private let storage = MembershipEvidenceStorageDouble()
     private let store = MembershipRecordingStore()
     private let key = "00000000-0000-7000-8000-000000000803"
+    private let nextKey = "00000000-0000-7000-8000-000000000804"
     private let verificationId = "00000000-0000-7000-8000-000000000807"
 
     override func tearDown() {
@@ -40,7 +41,7 @@ final class MembershipAPITransportTests: XCTestCase {
         return MembershipPurchaseSession(
             transport: transport, store: store,
             outbox: MembershipEvidenceOutbox(storage: storage),
-            keys: MembershipQueueKeys(values: [key]), clock: MembershipManualClock(now: Date())
+            keys: MembershipQueueKeys(values: [key, nextKey]), clock: MembershipManualClock(now: Date())
         )
     }
 
@@ -61,6 +62,123 @@ final class MembershipAPITransportTests: XCTestCase {
 
     private func fixture(_ name: String, _ status: Int = 200) throws -> Reply {
         try Reply(status: status, body: nativeMembershipFixture("native.memberships.\(name).default"))
+    }
+
+    func testRepeatedIntentOutageKeepsTheOriginalKeyOnExplicitRetry() async throws {
+        let unavailable = Reply(status: 503, body: Data("{}".utf8))
+        let api = try client([identity(), unavailable, unavailable, fixture("purchase-intent.conflict", 409)])
+        let active = try await session(api)
+        do {
+            _ = try await start(active)
+            XCTFail("Intent failed twice")
+        } catch VouchaError.api(503, _) {}
+        XCTAssertEqual(wire.captured.count, 3)
+        let outcome = try await start(active)
+        XCTAssertEqual(outcome.refusal, .conflict)
+        let sent = try wire.captured.dropFirst().map { request in
+            try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: String]
+        }
+        XCTAssertEqual(sent.compactMap { $0?["idempotency_key"] }, [key, key, key])
+        XCTAssertTrue(store.launches.isEmpty)
+    }
+
+    func testRetryAfterPreventsImmediateRetryWithoutLosingTheIntentKey() async throws {
+        let unavailable = Reply(status: 503, body: Data("{}".utf8), headers: ["Retry-After": "60"])
+        let api = try client([identity(), unavailable, fixture("purchase-intent.conflict", 409)])
+        let active = try await session(api)
+        do {
+            _ = try await start(active)
+            XCTFail("Server requested a delay")
+        } catch MembershipPurchaseError.retryLater(503, "60") {}
+        XCTAssertEqual(wire.captured.count, 2)
+        let outcome = try await start(active)
+        XCTAssertEqual(outcome.idempotencyKey, key)
+        XCTAssertEqual(outcome.refusal, .conflict)
+        XCTAssertTrue(store.launches.isEmpty)
+    }
+
+    func testDefinitivelyUnpaidLaunchCanReuseTheAttempt() async throws {
+        try await assertRetryAfterStoreError(MembershipPurchaseError.storeUnavailableBeforePayment, expectedKey: key)
+    }
+
+    func testCancelledStoreLaunchDiscardsTheAttempt() async throws {
+        try await assertRetryAfterStoreError(CancellationError(), expectedKey: nextKey)
+    }
+
+    func testUncertainStoreOutcomeDiscardsTheAttempt() async throws {
+        try await assertRetryAfterStoreError(URLError(.networkConnectionLost), expectedKey: nextKey)
+    }
+
+    private func assertRetryAfterStoreError(_ failure: Error, expectedKey: String) async throws {
+        let api = try client([
+            identity(),
+            fixture("purchase-intent.apple", 201),
+            fixture("purchase-intent.conflict", 409)
+        ])
+        let active = try await session(api)
+        store.onLaunch = { throw failure }
+        do {
+            _ = try await start(active)
+            XCTFail("Store launch failed")
+        } catch {
+            XCTAssertEqual(wire.captured.count, 2)
+        }
+        let outcome = try await start(active)
+        XCTAssertEqual(outcome.refusal, .conflict)
+        XCTAssertEqual(outcome.idempotencyKey, expectedKey)
+        XCTAssertEqual(store.launches.count, 1)
+    }
+
+    func testDelayedPaymentAfterSessionSwitchStaysInOriginalOutbox() async throws {
+        let api = try client([identity(), fixture("purchase-intent.apple", 201), identity("user-2")])
+        let active = try await session(api)
+        store.onLaunch = { api.fenceSessionRequests() }
+        do {
+            _ = try await start(active)
+            XCTFail("The payment belongs to the earlier session")
+        } catch is CancellationError {}
+        let other = try await session(api, user: "user-2")
+        XCTAssertTrue(try other.recoverPendingEvidence().isEmpty)
+        let pending = try MembershipEvidenceOutbox(storage: storage).pending(scope: active.transport.evidenceScope)
+        XCTAssertEqual(pending.map(\.idempotencyKey), [key])
+        XCTAssertEqual(wire.captured.count, 3)
+    }
+
+    func testBlankIntentIDDoesNotLaunchTheSheet() async throws {
+        let intent = try fixture("purchase-intent.apple")
+        let body = String(decoding: intent.body, as: UTF8.self).replacingOccurrences(of: key, with: " ")
+        let api = try client([identity(), Reply(status: 201, body: Data(body.utf8))])
+        do {
+            _ = try await start(session(api))
+            XCTFail("Blank intent")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        XCTAssertTrue(store.launches.isEmpty)
+        XCTAssertEqual(wire.captured.count, 2)
+    }
+
+    func testInvalidAcknowledgementsKeepEvidenceWithoutPolling() async throws {
+        let pending = try fixture("verification.pending")
+        let body = String(decoding: pending.body, as: UTF8.self)
+        let blank = body.replacingOccurrences(of: verificationId, with: " ")
+        let unknown = body.replacingOccurrences(of: #""pending""#, with: #""unknown""#)
+        let api = try client([
+            identity(), fixture("purchase-intent.apple", 201),
+            Reply(status: 202, body: Data(blank.utf8)), Reply(status: 200, body: Data(unknown.utf8))
+        ])
+        let active = try await session(api)
+        do {
+            _ = try await start(active)
+            XCTFail("Blank verification ID")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        let retry = try XCTUnwrap(active.recoverPendingEvidence().first)
+        do {
+            _ = try await retry.completion.value
+            XCTFail("Unknown verification status")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        let retained = try MembershipEvidenceOutbox(storage: storage).pending(scope: active.transport.evidenceScope)
+        XCTAssertEqual(retained.map(\.idempotencyKey), [key])
+        XCTAssertEqual(wire.captured.count, 4)
+        XCTAssertEqual(store.launches.count, 1)
     }
 
     func testLostSubmissionRestartsOnlyForMatchingAccountAndReplaysOriginalRequest() async throws {
@@ -227,7 +345,8 @@ final class MembershipAPITransportTests: XCTestCase {
 
     func testVerificationRefusalIsNotRetriedAndLeavesTheOriginalEvidence() async throws {
         let api = try client([
-            identity(), fixture("purchase-intent.apple", 201), Reply(status: 403, body: Data("{}".utf8))
+            identity(), fixture("purchase-intent.apple", 201), Reply(status: 403, body: Data("{}".utf8)),
+            fixture("purchase-intent.conflict", 409)
         ])
         let active = try await session(api)
         do {
@@ -237,6 +356,8 @@ final class MembershipAPITransportTests: XCTestCase {
         XCTAssertEqual(wire.captured.count, 3)
         let pending = try MembershipEvidenceOutbox(storage: storage).pending(scope: active.transport.evidenceScope)
         XCTAssertEqual(pending.map(\.idempotencyKey), [key])
+        let subsequent = try await start(active)
+        XCTAssertEqual(subsequent.idempotencyKey, nextKey)
     }
 
     func testPendingStatusDoesNotHideOtherSubmissionsOrTheirFailures() async throws {

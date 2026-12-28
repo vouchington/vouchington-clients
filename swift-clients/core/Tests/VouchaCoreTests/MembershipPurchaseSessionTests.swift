@@ -6,7 +6,26 @@ final class MembershipPurchaseSessionTests: XCTestCase {
     func testStoreUpdateInterruptsAnAlreadySleepingPoll() async throws {
         let signals = MembershipPurchaseSignals()
         let clock = MembershipSignallingClock(signals: signals)
-        try await signals.wait(seconds: 15, clock: clock)
+        let revision = signals.revision
+        try await signals.wait(after: revision, seconds: 15, clock: clock)
+        // A second payment's read started before the same signal and finished after it.
+        let other = MembershipManualClock(now: Date())
+        try await signals.wait(after: revision, seconds: 15, clock: other)
+        XCTAssertTrue(other.sleeps.isEmpty)
+        try await signals.wait(after: signals.revision, seconds: 15, clock: other)
+        XCTAssertEqual(other.sleeps, [15])
+    }
+
+    func testAccountChangeDuringTerminalReadSuppressesMembershipRefresh() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
+        harness.transport.statuses = try [verification("native.memberships.verification-status.verified.default")]
+        harness.transport.onVerification = { harness.transport.isCurrent = false }
+        do {
+            _ = try await harness.purchase(overview: harness.empty)
+            XCTFail("A terminal result from a previous session must not be returned")
+        } catch is CancellationError {}
+        XCTAssertEqual(harness.transport.membershipCalls, 0)
     }
 
     func testConflictDoesNotOpenASheetOrPortal() async throws {
@@ -180,7 +199,10 @@ private final class Harness {
 
 private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked Sendable {
     let evidenceScope = "test-account"
-    func checkSession() throws {}
+    var isCurrent = true
+    func checkSession() throws {
+        if !isCurrent { throw CancellationError() }
+    }
 
     var intent: MembershipIntentSubmission
     var submissions: [MembershipVerificationSubmissionResult] = []
@@ -249,9 +271,11 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
 
 final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendable {
     private(set) var launches: [DecodedJSONValue] = []
+    var onLaunch: () throws -> Void = {}
 
     func purchase(launch: DecodedJSONValue) async throws -> MembershipStorePurchase {
         launches.append(launch)
+        try onLaunch()
         let evidence = try JSONDecoder().decode(
             DecodedJSONValue.self,
             from: Data(#"{"signed_transaction":"fixture-signed-transaction"}"#.utf8)

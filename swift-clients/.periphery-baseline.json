@@ -205,7 +205,6 @@
       "s:9VouchaAPI9APIClientC17membershipRequest33_DB8DCC7DE320F495B9DEE34747BD1A50LL_5epoch10Foundation4DataV4data_So17NSHTTPURLResponseC4httptAA8EndpointV_s6UInt64VtYaKF",
       "s:9VouchaAPI9APIClientC18contributionStatus6actionAA012ContributionE8ResponseVSSSg_tYaKF",
       "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore",
-      "s:e:s:12VouchaModels25MembershipPurchaseSessionV12createIntent33_0BBC6B46B3446A6C9B8DBDCD78718D75LL3key9productId8providerAA0cG10SubmissionOSS_S2StYaKF-VouchaModels",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2id8providerAA06NativeC12VerificationVSS_SStYaKF-VouchaModels",
       "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures",
       "s:s22KeyedDecodingContainerV12VouchaModelsE6decode_6forKeyAC16TolerantNullableVyqd__GAHm_xtKSeRd__SERd__s8SendableRd__lF"
@@ -367,7 +366,6 @@
       "s:12VouchaModels36NativeMembershipVerificationResponseV",
       "s:12VouchaModels38MembershipVerificationSubmissionResultO",
       "s:12VouchaModels38NativeMembershipPurchaseIntentResponseV",
-      "s:e:s:12VouchaModels25MembershipPurchaseSessionV12createIntent33_0BBC6B46B3446A6C9B8DBDCD78718D75LL3key9productId8providerAA0cG10SubmissionOSS_S2StYaKF-VouchaModels"
     ],
     "RecommendedTopicsSort types the recommended topics catalog route used by contract tests.": [
       "s:12VouchaModels21RecommendedTopicsSortO"
