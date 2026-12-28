@@ -122,7 +122,7 @@ extension DirectMessagesViewModel {
 
     func fetchParticipantRoster(conversationId: String) async throws -> [ConversationParticipant] {
         var result = [ConversationParticipant]()
-        var seen = Set<String>()
+        var positions = [String: Int]()
         var cursors = Set<String>()
         var after: String?
         // Messaging bounds a conversation to 50 participant rows, even with one row per page.
@@ -131,7 +131,15 @@ extension DirectMessagesViewModel {
             let page: Page<ConversationParticipant> = try await sendForAccount(
                 .myMessageConversationParticipants(conversationId: conversationId, after: after)
             )
-            result += page.results.filter { seen.insert($0.id).inserted }
+            // An overlapping page can withdraw an avatar. Keep the position but refresh the row.
+            for participant in page.results {
+                if let position = positions[participant.id] {
+                    result[position] = participant
+                } else {
+                    positions[participant.id] = result.count
+                    result.append(participant)
+                }
+            }
             guard page.pageInfo.hasNextPage else { return result }
             guard let next = page.pageInfo.endCursor, !next.isEmpty, cursors.insert(next).inserted else { break }
             after = next
