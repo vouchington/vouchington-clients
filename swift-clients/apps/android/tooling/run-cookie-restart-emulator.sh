@@ -180,6 +180,10 @@ run_method PendingTurnStoreBridgeRestartTest#deleteOnlyMatchingOwnerRecord
 adb shell am force-stop "$app_id"
 run_method PendingTurnStoreBridgeRestartTest#readTargetedDeletionAfterRestart
 
+run_method PendingTurnStoreBridgeRestartTest#loseOwnerKeyBeforeRestart
+adb shell am force-stop "$app_id"
+run_method PendingTurnStoreBridgeRestartTest#requireDiscardAfterKeyLoss
+
 run_method AvatarPickerBridgeTest#selectedBytesAndBoundedThumbnail
 run_method AvatarPickerBridgeTest#orientedPreviewPreservesCameraBytes
 run_method AvatarPickerBridgeTest#invalidAndOversizedSelections
