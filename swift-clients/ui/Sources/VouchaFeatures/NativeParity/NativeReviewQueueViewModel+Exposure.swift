@@ -79,11 +79,6 @@ extension NativeReviewQueueViewModel {
         }
     }
 
-    func cooldownExpiryReached() async {
-        cancelScheduledCooldownRefetch()
-        await refetchExposure()
-    }
-
     private func acceptExposure(_ exposure: ModerationExposureState) {
         exposureState = exposure
         exposureIsStale = false

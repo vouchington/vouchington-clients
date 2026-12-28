@@ -5,24 +5,6 @@ import Foundation
 
 protocol NativePendingStatePersisting: NativeOAuthSecureStatePersisting {}
 
-struct UserDefaultsNativePendingState: NativePendingStatePersisting, @unchecked Sendable {
-    let key: String
-    let defaults: UserDefaults
-
-    func read() -> Data? {
-        defaults.data(forKey: key)
-    }
-
-    func write(_ data: Data) -> Bool {
-        defaults.set(data, forKey: key)
-        return true
-    }
-
-    func delete() throws {
-        defaults.removeObject(forKey: key)
-    }
-}
-
 #if canImport(Security)
     struct KeychainNativePendingState: NativePendingStatePersisting {
         let service: String

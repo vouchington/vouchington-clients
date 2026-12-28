@@ -1,8 +1,9 @@
 import VouchaModels
+import VouchaTestSupport
 
 let householdFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.me.individual") {
-        try assertFixtureCoversDTO($0, as: CurrentIndividualResponse.self)
+        try assertFixtureCoversDTO($0, as: CurrentIndividualFixture<HouseholdIndividual>.self)
     },
     RegisteredFixture(id: "native.households.empty") {
         try assertFixtureCoversDTO($0, as: HouseholdPage.self)

@@ -12,13 +12,7 @@
       "s:10VouchaCore19SentryOutboundEventV9ipAddressSSSgvp",
       "s:10VouchaCore21LocalLLMSettingsStoreC4save_7apiKeysSbAA0C16LLMConfigurationV_SDy10Foundation4UUIDVSSGtYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC5clearSbyYaF",
-      "s:10VouchaCore22NativeBlueskyLinkStoreC8defaultsACSo14NSUserDefaultsC_tcfc",
       "s:10VouchaCore27InMemoryLocalLLMSecretStoreC",
-      "s:10VouchaCore29NativeOAuthAuthorizationStoreC13pendingStatus3nowAA07PendingcdeH0O10Foundation4DateV_tF",
-      "s:10VouchaCore29NativeOAuthAuthorizationStoreC6resultAA0cdE6ResultOSgyF",
-      "s:10VouchaCore29NativeOAuthAuthorizationStoreC7pending3nowAA07PendingcdE0VSg10Foundation4DateV_tF",
-      "s:10VouchaCore30UserDefaultsNativePendingStateV",
-      "s:10VouchaCore31OpenAICompatibleResponsesClientV34generateAssistantResponseWithTools7request9isCurrent8validate7executeSSSgAA19LocalLLMToolRequestV_SbyYaYbXEySS_SStYaYbKXES2S_SStYaYbKXEtYaKF",
       "s:12VouchaModels10TopicAliasV2id5alias7topicIdACSS_S2SSgtcfc",
       "s:12VouchaModels12ImportResultV2id5input6status5error8entityId018recommendationPostJ00H4Code9topicSlugACSSSg_SSAA0cD6StatusOA3lA07RssFeedc5ErrorM0OSgALtcfc",
       "s:12VouchaModels12RssFeedTopicV2id4name4slug9topicType9createdBy07updatedL0ACSS_S2SSgSSAA10PublicUserVSgAMtcfc",
@@ -58,7 +52,6 @@
       "s:12VouchaModels24NativeMembershipOverviewV10membership7sources7pending10managementAcA0cD11EntitlementVSg_SayAA0cD6SourceVGAA0cD7PendingVAA0cD10ManagementVSgtcfc",
       "s:12VouchaModels24NativeMembershipStoreRowV",
       "s:12VouchaModels24RewardsProgramStatusPageV7results8pageInfoACSayAA0cdE0VG_AA0F0V0fI0VyAG_Gtcfc",
-      "s:12VouchaModels25CurrentIndividualResponseV",
       "s:12VouchaModels25FediverseInstanceListItemV13topicElectionAA05TopicH0VSgvp",
       "s:12VouchaModels25MembershipIdempotencyKeysP",
       "s:12VouchaModels25MembershipPurchaseOutcomeV",
@@ -85,7 +78,6 @@
       "s:12VouchaModels9HouseholdV2id7ownerId9createdAt07updatedH0ACSS_SS10Foundation4DateVSgAJtcfc",
       "s:14VouchaFeatures10AppSectionO5title5usingSS0A12Localization18UiLocaleControllerC_tF",
       "s:14VouchaFeatures15IntegrityTargetV2idSSvp",
-      "s:14VouchaFeatures16HouseholdServiceC17currentIndividual0A6Models0cF0VyYaKF",
       "s:14VouchaFeatures16HouseholdSurfaceV9viewModelAcA0c4ViewF0C_tcfc",
       "s:14VouchaFeatures16ImportExportViewV5route9viewModelAcA0cD5RouteO_AA0cdeH0Ctcfc",
       "s:14VouchaFeatures17SettingsViewModelC12portalNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
@@ -95,26 +87,17 @@
       "s:14VouchaFeatures17SettingsViewModelC18purchaseMembership7priceIdySS_tYaF",
       "s:14VouchaFeatures17SettingsViewModelC20openMembershipPortalyyYaF",
       "s:14VouchaFeatures17SettingsViewModelC35waitForBlueskyLinkResultConsumptionyyYaF",
-      "s:14VouchaFeatures18NativeRouteCatalogO15excludedEntriesSayAA0cdE5EntryVGvpZ",
-      "s:14VouchaFeatures18NativeRouteCatalogO15includedEntriesSayAA0cdE5EntryVGvpZ",
       "s:14VouchaFeatures19EmailAddressManagerV6broker0A4Auth35NativeOAuthAuthorizationCoordinatorCSgvp",
       "s:14VouchaFeatures20MemberAppealsSurfaceV9viewModel16turnstileSiteKeyAcA0cd4ViewG0C_SSSgtcfc",
       "s:14VouchaFeatures20NativeChatMCPReceiptV8envelopeSSvp",
-      "s:14VouchaFeatures21ImportExportViewModelC18importFileContents_6formatySS_AA06SourcecH6FormatOtYaF",
       "s:14VouchaFeatures21ReviewDisputesSurfaceV9viewModelAcA0cd4ViewG0C_tcfc",
       "s:14VouchaFeatures22BlueskyLinkResultTasksC4waityyYaF",
       "s:14VouchaFeatures22ReportIntegritySurfaceV9viewModel18pendingPenaltyFlag10onNavigateAcA0cd4ViewG0C_0A6Models0cdJ0VSgySSctcfc",
-      "s:14VouchaFeatures23NativeChatMCPToolBridgeV7execute4name12rawArguments7session9accountId8revision15beforeAdmission9onStartedS2S_SSAA0cD15MCPAgentSessionCSSSiyyKScMYccSgyyScMYccSgtYaKF",
-      "s:14VouchaFeatures23NativeRouteCatalogEntryV22exclusionAuditMetadataAA0cd9ExclusionhI0VSgvp",
       "s:14VouchaFeatures24ModerationAppealsSurfaceV9viewModelAcA0cd4ViewG0C_tcfc",
       "s:14VouchaFeatures24ModerationReportsSurfaceV9viewModel10isSignedIn10onNavigate08showSignJ0AcA0cd4ViewG0C_SbySScyyctcfc",
       "s:14VouchaFeatures24NativeChatProfileBioFactV9profileIdSSvp",
-      "s:14VouchaFeatures24NativeRouteParityCheckerV21destinationIdentifier3forAA0cd11DestinationH0OSgSS_tF",
       "s:14VouchaFeatures25PodcastPlaybackControllerC26drainPersistenceOperationsyyYaF",
       "s:14VouchaFeatures26NativeDynamicConfigSurfaceV9viewModelAcA0cde4ViewH0C_tcfc",
-      "s:14VouchaFeatures26NativePostComposeViewModelC12uploadImages4fromySay10Foundation3URLVG_tYaF",
-      "s:14VouchaFeatures26NativeReviewQueueViewModelC21cooldownExpiryReachedyyYaF",
-      "s:14VouchaFeatures26NativeReviewQueueViewModelC27hasScheduledCooldownRefetchSbvp",
       "s:14VouchaFeatures27HouseholdInvitationsSurfaceV9viewModel10onAcceptedAcA0cd4ViewG0C_yyYactcfc",
       "s:14VouchaFeatures27NativeReferralProgramChoiceV4slugSSvp",
       "s:14VouchaFeatures27PersistenceOperationTrackerC5drainyyYaF",
@@ -270,11 +253,6 @@
     ]
   },
   "reasons": {
-    "Awaitable or envelope-only form of an operation that production starts another way. Unit tests drive the live behaviour through it.": [
-      "s:14VouchaFeatures21ImportExportViewModelC18importFileContents_6formatySS_AA06SourcecH6FormatOtYaF",
-      "s:14VouchaFeatures23NativeChatMCPToolBridgeV7execute4name12rawArguments7session9accountId8revision15beforeAdmission9onStartedS2S_SSAA0cD15MCPAgentSessionCSSSiyyKScMYccSgyyScMYccSgtYaKF",
-      "s:14VouchaFeatures26NativePostComposeViewModelC12uploadImages4fromySay10Foundation3URLVG_tYaF"
-    ],
     "Constructor for release certificate pins. PublicKeyPinningPolicy.vouchaDefault ships none yet, so production does not call it.": [
       "s:9VouchaAPI12PublicKeyPinV13normalizeHost33_88EF51F093FCC10589B9499717FE4AFBLLyS2SFZ",
       "s:9VouchaAPI12PublicKeyPinV4host16spkiSha256Base645labelACSS_S2Stcfc"
@@ -443,7 +421,6 @@
       "s:12VouchaModels24NativeMembershipOverviewV10membership7sources7pending10managementAcA0cD11EntitlementVSg_SayAA0cD6SourceVGAA0cD7PendingVAA0cD10ManagementVSgtcfc",
       "s:12VouchaModels24NativeMembershipStoreRowV",
       "s:12VouchaModels24RewardsProgramStatusPageV7results8pageInfoACSayAA0cdE0VG_AA0F0V0fI0VyAG_Gtcfc",
-      "s:12VouchaModels25CurrentIndividualResponseV",
       "s:12VouchaModels25FediverseInstanceListItemV13topicElectionAA05TopicH0VSgvp",
       "s:12VouchaModels25MembershipIdempotencyKeysP",
       "s:12VouchaModels25MembershipPurchaseOutcomeV",
@@ -495,14 +472,7 @@
       "s:10VouchaAuth21KeychainCookieStorageC8clearAllyyF",
       "s:10VouchaCore21LocalLLMSettingsStoreC4save_7apiKeysSbAA0C16LLMConfigurationV_SDy10Foundation4UUIDVSSGtYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC5clearSbyYaF",
-      "s:10VouchaCore22NativeBlueskyLinkStoreC8defaultsACSo14NSUserDefaultsC_tcfc",
       "s:10VouchaCore27InMemoryLocalLLMSecretStoreC",
-      "s:10VouchaCore29NativeOAuthAuthorizationStoreC13pendingStatus3nowAA07PendingcdeH0O10Foundation4DateV_tF",
-      "s:10VouchaCore29NativeOAuthAuthorizationStoreC6resultAA0cdE6ResultOSgyF",
-      "s:10VouchaCore29NativeOAuthAuthorizationStoreC7pending3nowAA07PendingcdE0VSg10Foundation4DateV_tF",
-      "s:10VouchaCore30UserDefaultsNativePendingStateV",
-      "s:10VouchaCore31OpenAICompatibleResponsesClientV34generateAssistantResponseWithTools7request9isCurrent8validate7executeSSSgAA19LocalLLMToolRequestV_SbyYaYbXEySS_SStYaYbKXES2S_SStYaYbKXEtYaKF",
-      "s:14VouchaFeatures16HouseholdServiceC17currentIndividual0A6Models0cF0VyYaKF",
       "s:14VouchaFeatures17SettingsViewModelC12portalNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
       "s:14VouchaFeatures17SettingsViewModelC14checkoutNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
       "s:14VouchaFeatures17SettingsViewModelC16cancelMembershipyyYaF",
@@ -533,12 +503,6 @@
       "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore",
       "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures"
     ],
-    "Route catalog contract tests read the catalog through this accessor; app routing matches paths with resolution and matchingRoute.": [
-      "s:14VouchaFeatures18NativeRouteCatalogO15excludedEntriesSayAA0cdE5EntryVGvpZ",
-      "s:14VouchaFeatures18NativeRouteCatalogO15includedEntriesSayAA0cdE5EntryVGvpZ",
-      "s:14VouchaFeatures23NativeRouteCatalogEntryV22exclusionAuditMetadataAA0cd9ExclusionhI0VSgvp",
-      "s:14VouchaFeatures24NativeRouteParityCheckerV21destinationIdentifier3forAA0cd11DestinationH0OSgSS_tF"
-    ],
     "Shared Apple app wiring includes platform-specific callbacks and SwiftUI entry points. Verify across macOS and iOS before removal.": [
       "s:6Voucha16AppLaunchContentV26fediverseUITestingArgumentSSvpZ",
       "s:6Voucha16AppLaunchContentV37notificationSettingsUITestingArgumentSSvpZ",
@@ -558,8 +522,6 @@
       "s:14VouchaFeatures17SettingsViewModelC35waitForBlueskyLinkResultConsumptionyyYaF",
       "s:14VouchaFeatures22BlueskyLinkResultTasksC4waityyYaF",
       "s:14VouchaFeatures25PodcastPlaybackControllerC26drainPersistenceOperationsyyYaF",
-      "s:14VouchaFeatures26NativeReviewQueueViewModelC21cooldownExpiryReachedyyYaF",
-      "s:14VouchaFeatures26NativeReviewQueueViewModelC27hasScheduledCooldownRefetchSbvp",
       "s:14VouchaFeatures27PersistenceOperationTrackerC5drainyyYaF"
     ]
   }

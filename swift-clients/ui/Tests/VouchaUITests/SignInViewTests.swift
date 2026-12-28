@@ -3,6 +3,7 @@ import ViewInspector
 @testable import VouchaAuth
 @testable import VouchaCore
 @testable import VouchaFeatures
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -411,7 +412,7 @@ final class SignInViewTests: NativeRouteSurfaceViewModelTestCase {
             finalizing,
             with: .authenticated(provider: .github)
         ))
-        XCTAssertNil(fixture.coordinator.store.result())
+        XCTAssertNil(try fixture.coordinator.store.snapshot().result)
         let restarted = NativeOAuthAuthorizationCoordinator(
             client: fixture.coordinator.client,
             sessionManager: fixture.coordinator.sessionManager,

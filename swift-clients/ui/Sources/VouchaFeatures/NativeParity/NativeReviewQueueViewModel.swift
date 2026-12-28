@@ -120,10 +120,6 @@ final class NativeReviewQueueViewModel {
         isListLoading || inFlightPostIds.contains(postId)
     }
 
-    var hasScheduledCooldownRefetch: Bool {
-        cooldownRefetchTask != nil
-    }
-
     var isAuthorized: Bool {
         isSignedIn && isAdministrator && client != nil
     }

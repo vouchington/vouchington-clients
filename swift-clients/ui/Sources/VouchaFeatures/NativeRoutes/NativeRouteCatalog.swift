@@ -37,11 +37,6 @@ public struct NativeRouteCatalogEntry: Hashable, Sendable {
         return destination
     }
 
-    public var exclusionAuditMetadata: NativeRouteExclusionAuditMetadata? {
-        guard case let .excluded(metadata) = kind else { return nil }
-        return metadata
-    }
-
     public var auditFamily: String {
         switch kind {
         case let .included(destination):
@@ -101,26 +96,6 @@ public enum NativeRouteCatalog {
             + NativeRouteCatalogStaff.entries
             + NativeRouteCatalogAccount.entries
             + NativeRouteCatalogExcluded.entries
-
-    public static var includedEntries: [NativeRouteCatalogEntry] {
-        entries.filter {
-            if case .included = $0.kind {
-                true
-            } else {
-                false
-            }
-        }
-    }
-
-    public static var excludedEntries: [NativeRouteCatalogEntry] {
-        entries.filter {
-            if case .excluded = $0.kind {
-                true
-            } else {
-                false
-            }
-        }
-    }
 
     public static func matchingRoute(
         for webPath: String

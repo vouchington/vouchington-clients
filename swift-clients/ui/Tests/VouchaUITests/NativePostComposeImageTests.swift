@@ -209,15 +209,8 @@ final class NativePostComposeImageTests: XCTestCase {
             uploadStateDelay: 0.2
         )
 
-        let uploadTask = Task {
-            await vm.uploadImages(from: [url])
-        }
-        for _ in 0 ..< 100 {
-            if vm.isUploadingImages {
-                break
-            }
-            await Task.yield()
-        }
+        vm.startImageUploadBatch(from: [url])
+        let uploadTask = try XCTUnwrap(vm.imageUploadTask)
         XCTAssertTrue(vm.isUploadingImages)
         vm.images.append(.init(imageId: "external-fill"))
 

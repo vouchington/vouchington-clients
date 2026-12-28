@@ -61,18 +61,6 @@ public extension OpenAICompatibleResponsesClient {
         request: LocalLLMToolRequest,
         isCurrent: @Sendable () async -> Bool,
         validate: @Sendable (String, String) async throws -> Void = { _, _ in },
-        execute: @Sendable (String, String) async throws -> String
-    ) async throws -> String? {
-        try await generateAssistantResponseWithTools(
-            request: request, isCurrent: isCurrent, validate: validate
-        ) { call in try await execute(call.name, call.arguments) }
-    }
-
-    /// Same loop, but each call reaches the executor with the provider-issued call identity.
-    func generateAssistantResponseWithTools(
-        request: LocalLLMToolRequest,
-        isCurrent: @Sendable () async -> Bool,
-        validate: @Sendable (String, String) async throws -> Void = { _, _ in },
         executeCall: @Sendable (LocalLLMFunctionCall) async throws -> String
     ) async throws -> String? {
         guard let url = request.endpoint.responsesURL else { throw LocalLLMError.invalidEndpoint }

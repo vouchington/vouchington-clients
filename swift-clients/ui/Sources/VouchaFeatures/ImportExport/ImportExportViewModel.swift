@@ -103,12 +103,6 @@ public final class ImportExportViewModel {
         }
     }
 
-    public func importFileContents(_ text: String, format: SourceImportFileFormat) async {
-        await runOperation { viewModel, token in
-            await viewModel.performFileImport(text, format: format, token: token)
-        }
-    }
-
     public func selectImportFile(_ url: URL) {
         stopMonitoring()
         startOperation(replacingCurrent: true) { viewModel, token in
