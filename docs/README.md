@@ -34,6 +34,7 @@
 - [Swift prerequisites and status](../swift-clients/reference-readme-status.md) lists platform support and required tools.
 - [Swift quality harness](../swift-clients/reference-readme-code-quality-harness.md) covers linting, builds, and tests.
 - [Swift test authoring](../.agents/skills/swift-test-authoring/SKILL.md) covers test layout, coverage, and test doubles.
+- [Android integrity and sign-in](overview/architecture/android-integrity.md) describes verifier ownership and failure handling.
 - [Android workspace](../swift-clients/apps/android/README.md) covers the Swift Android host and SDK setup.
 - [macOS app-shell flows](development/macos-app-shell-flows.md) explains navigation and shell flows on macOS.
 - [Sign-in and News UI flows](development/native-core-ui-flows.md) describes the shared flows exercised by native tests.
