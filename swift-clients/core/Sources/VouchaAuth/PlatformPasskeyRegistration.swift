@@ -8,12 +8,21 @@
     @available(iOS 17.4, *)
     public final class PlatformPasskeyRegistration: NSObject, ASAuthorizationControllerDelegate,
         ASAuthorizationControllerPresentationContextProviding {
-        private let anchor: ASPresentationAnchor
+        private let anchor: @Sendable () -> ASPresentationAnchor
+        private let present: @MainActor (PlatformPasskeyRegistration, ASAuthorizationController) -> Void
         private var continuation: CheckedContinuation<DecodedJSONObject, Error>?
         private var controller: ASAuthorizationController?
 
-        public init(anchor: ASPresentationAnchor) {
+        public convenience init(anchor: ASPresentationAnchor) {
+            self.init(anchor: { anchor }, present: { _, controller in controller.performRequests() })
+        }
+
+        init(
+            anchor: @escaping @Sendable () -> ASPresentationAnchor,
+            present: @escaping @MainActor (PlatformPasskeyRegistration, ASAuthorizationController) -> Void
+        ) {
             self.anchor = anchor
+            self.present = present
         }
 
         public func create(_ options: PasskeyRegistrationOptions) async throws -> DecodedJSONObject {
@@ -32,7 +41,7 @@
             return try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation {
                     continuation = $0
-                    controller.performRequests()
+                    present(self, controller)
                 }
             } onCancel: {
                 Task { @MainActor in
@@ -73,29 +82,35 @@
         }
 
         public nonisolated func presentationAnchor(for _: ASAuthorizationController) -> ASPresentationAnchor {
-            anchor
+            anchor()
         }
 
         public nonisolated func authorizationController(
             controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization
         ) {
+            let credential = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration
+            complete(controller, credential: credential)
+        }
+
+        nonisolated func complete(
+            _ controller: ASAuthorizationController,
+            credential: PlatformRegistrationCredential?
+        ) {
+            let result = Result {
+                guard let credential else { throw AccountRegistrationError.invalidResponse }
+                return try Self.response(
+                    id: credential.credentialID,
+                    attestation: credential.rawAttestationObject,
+                    clientData: credential.rawClientDataJSON
+                )
+            }
             Task { @MainActor in
                 guard self.controller === controller else { return }
-                guard let result = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration
-                else {
-                    finish(.failure(AccountRegistrationError.invalidResponse))
-                    return
-                }
-                finish(Result {
-                    try Self.response(
-                        id: result.credentialID, attestation: result.rawAttestationObject,
-                        clientData: result.rawClientDataJSON
-                    )
-                })
+                finish(result)
             }
         }
 
-        static func response(id: Data, attestation: Data?, clientData: Data) throws -> DecodedJSONObject {
+        nonisolated static func response(id: Data, attestation: Data?, clientData: Data) throws -> DecodedJSONObject {
             guard !id.isEmpty, let attestation, !attestation.isEmpty, !clientData.isEmpty else {
                 throw AccountRegistrationError.invalidResponse
             }
@@ -130,7 +145,16 @@
         }
     }
 
-    private enum AccountRegistrationError: Error {
+    /// AuthenticationServices constructs the credential. Only the attested bytes cross this boundary.
+    protocol PlatformRegistrationCredential {
+        var credentialID: Data { get }
+        var rawAttestationObject: Data? { get }
+        var rawClientDataJSON: Data { get }
+    }
+
+    extension ASAuthorizationPlatformPublicKeyCredentialRegistration: PlatformRegistrationCredential {}
+
+    enum AccountRegistrationError: Error {
         case inProgress, unsupportedOptions, invalidResponse
     }
 #endif
