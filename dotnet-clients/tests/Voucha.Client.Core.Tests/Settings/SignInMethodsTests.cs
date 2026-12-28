@@ -12,6 +12,103 @@ namespace Voucha.Client.Core.Tests.Settings;
 public sealed class SignInMethodsTests
 {
   [Fact]
+  public async Task SuccessfulPasskeyVerificationSurvivesSameMemberCookieRotation()
+  {
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.verify"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("proof") { SameBinding = () => handler.Requests.Count < 2 };
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "opaque" })));
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.Equal("Device", Assert.Single(model.Methods).Name);
+    Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389, model.Status);
+  }
+
+  [Fact]
+  public async Task InvalidLabelStopsBeforeConfirmationAndServerLimitStopsBeforeRegistration()
+  {
+    using var handler = new RecordingHandler([
+        new RecordedResponse("""{"code":"PASSKEY_LIMIT_REACHED","message":"Limit"}""", HttpStatusCode.BadRequest),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("proof");
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    model.Name = new string('a', 101);
+    await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected registration"));
+    Assert.Empty(confirmation.Prompts);
+    Assert.Empty(handler.Requests);
+    model.Name = new string('a', 100);
+    await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected registration"));
+    Assert.Single(handler.Requests);
+    Assert.Equal(UiMessageKey.SettingsPasskeyLimit, model.Status);
+  }
+
+  [Fact]
+  public async Task PasskeyRegistrationConfirmsFirstAndNeverReplaysARefusedCredential()
+  {
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        Fixture("totp.remove.refused", HttpStatusCode.Forbidden),
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.verify"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation(null, "refused", "accepted");
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    int ceremonies = 0;
+    Task<JsonElement> Register(PasskeyRegistrationOptions options, CancellationToken token)
+    {
+      token.ThrowIfCancellationRequested();
+      Assert.Equal("voucha.ai", options.Rp.Id);
+      Assert.Equal([-8, -7, -257], options.PubKeyCredParams.Select(parameter => parameter.Alg));
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = $"opaque-{++ceremonies}" }));
+    }
+
+    await model.AddPasskeyAsync(Register);
+    Assert.Empty(handler.Requests);
+    Assert.Equal(0, ceremonies);
+    Assert.Equal(UiMessageKey.SharedReauthConfirmationCanceled, model.Status);
+    await model.AddPasskeyAsync(Register);
+    Assert.Equal(UiMessageKey.SharedReauthConfirmationExpired, model.Status);
+    Assert.Empty(model.Methods);
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.Equal("refused", Field(handler.Requests[1], "re_auth_token"));
+    Assert.Equal(1, ceremonies);
+
+    await model.AddPasskeyAsync(Register);
+    Assert.Equal("Device", Assert.Single(model.Methods).Name);
+    Assert.Equal("accepted", Field(handler.Requests[3], "re_auth_token"));
+    using var body = JsonDocument.Parse(handler.Requests[3].Body!);
+    Assert.False(body.RootElement.TryGetProperty("name", out _));
+    Assert.Equal("opaque-2", body.RootElement.GetProperty("response").GetProperty("id").GetString());
+    Assert.All(confirmation.Prompts, prompt => Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerAddPasskeyFfc92f64, prompt));
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task PasskeyVerificationStopsOnSessionReplacementOrPlatformCancellation(bool replace)
+  {
+    using var handler = new RecordingHandler([Fixture("passkeys.registration.options")]);
+    using var http = Client(handler);
+    var sessions = new Sessions();
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation("proof")), sessions, true);
+    await model.AddPasskeyAsync((_, token) =>
+    {
+      if (!replace) throw new OperationCanceledException(token);
+      sessions.Replace();
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = "old" }));
+    });
+    Assert.Single(handler.Requests);
+    Assert.Empty(model.Methods);
+    if (replace) Assert.Null(model.Status);
+    else Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerPasskeyRegistrationWasCancelled230bcff5, model.Status);
+  }
+
+  [Fact]
   public async Task SetupAndVerificationRequireSeparateProofsAndEraseSetupMaterial()
   {
     using var handler = new RecordingHandler([Fixture("totp.setup"), Fixture("totp.verify")]);
@@ -212,7 +309,8 @@ public sealed class SignInMethodsTests
   {
     public List<UiMessageKey?> Prompts { get; } = [];
     public Action? OnPrompt { get; set; }
-    public Func<bool> PinSession() => () => true;
+    public Func<bool> SameBinding { get; init; } = () => true;
+    public Func<bool> PinSession() => SameBinding;
     public Task<AccountChangeProof> ConfirmAsync(UiMessageKey? description, CancellationToken cancellationToken)
     {
       var token = tokens[Prompts.Count];

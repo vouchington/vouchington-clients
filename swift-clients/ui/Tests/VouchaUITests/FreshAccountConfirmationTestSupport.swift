@@ -6,8 +6,10 @@ import VouchaCore
 import XCTest
 
 @MainActor
-func makeFreshAccountSettingsTestClient() throws -> APIClient {
-    let cookies = try XCTUnwrap(URLSessionConfiguration.ephemeral.httpCookieStorage)
+func makeFreshAccountSettingsTestClient(
+    cookieStorage: HTTPCookieStorage? = URLSessionConfiguration.ephemeral.httpCookieStorage
+) throws -> APIClient {
+    let cookies = try XCTUnwrap(cookieStorage)
     for name in ["dt", "st"] {
         try cookies.setCookie(XCTUnwrap(HTTPCookie(properties: [
             .name: name, .value: "settings-\(name)", .domain: "localhost", .path: "/"

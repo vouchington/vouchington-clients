@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Settings;
@@ -9,12 +10,16 @@ namespace Voucha.Client.App.Pages;
 public partial class SignInMethodsPage : ContentPage
 {
   private readonly SignInMethodsViewModel viewModel;
+  private readonly Func<PasskeyRegistrationOptions, CancellationToken, Task<JsonElement>>? register;
   private bool started;
 
-  public SignInMethodsPage(SignInMethodsViewModel viewModel)
+  public SignInMethodsPage(SignInMethodsViewModel viewModel,
+      Func<PasskeyRegistrationOptions, CancellationToken, Task<JsonElement>>? register = null)
   {
     InitializeComponent();
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+    this.register = viewModel.Passkeys ? register : null;
+    PasskeySetup.IsVisible = this.register is not null;
     SetDynamicResource(TitleProperty, viewModel.Passkeys
         ? UiMessageKey.ExtractedMyPasskeyManagerPasskeysC87ccdb4.Value
         : UiMessageKey.ExtractedMyTotpManagerAuthenticatorAppsF06f5e1d.Value);
@@ -62,6 +67,11 @@ public partial class SignInMethodsPage : ContentPage
   private async void OnConfirmClicked(object? sender, EventArgs args) => await viewModel.ConfirmSetupAsync();
   private async void OnVerifyClicked(object? sender, EventArgs args) => await viewModel.VerifyAsync();
   private void OnCancelClicked(object? sender, EventArgs args) => viewModel.CancelSetup();
+
+  private async void OnAddPasskeyClicked(object? sender, EventArgs args)
+  {
+    if (register is not null) await viewModel.AddPasskeyAsync(register);
+  }
 
   private async void OnRemoveClicked(object? sender, EventArgs args)
   {

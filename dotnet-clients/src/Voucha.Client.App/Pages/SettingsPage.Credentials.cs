@@ -16,7 +16,16 @@ public partial class SettingsPage
     var methods = new SignInMethodsViewModel(signInClient, sessionStore, passkeys);
     try
     {
-      await Navigation.PushAsync(new SignInMethodsPage(methods));
+      Func<PasskeyRegistrationOptions, CancellationToken, Task<System.Text.Json.JsonElement>>? register = null;
+#if WINDOWS
+      if (passkeys && sessionStore.Current.Identity?.Id is { Length: > 0 } accountId &&
+          serviceProvider.GetService(typeof(Voucha.Client.Core.Auth.IPasskeyAssertionProvider))
+              is PlatformPasskeyAssertionProvider { CanRegister: true } provider)
+      {
+        register = (options, token) => provider.RegisterAsync(accountId, options, token);
+      }
+#endif
+      await Navigation.PushAsync(new SignInMethodsPage(methods, register));
     }
     catch
     {

@@ -67,7 +67,7 @@ extension SignInFactorSettings {
     }
 
     func remove(_ kind: SignInFactorKind, id: String) async {
-        guard !editing, self[kind].items.contains(where: { $0.id == id }) else { return }
+        guard !editing, !addingPasskey, self[kind].items.contains(where: { $0.id == id }) else { return }
         let failure: UiMessageKey = kind == .passkey ? .extractedMyPasskeyManagerFailedToRemovePasskey5c94cb38 :
             .extractedMyTotpManagerFailedToRemoveAuthenticator07cfc08f
         await change(failure: failure) { token in
@@ -84,7 +84,7 @@ extension SignInFactorSettings {
         }
     }
 
-    private func change(failure: UiMessageKey, operation body: (UUID) async throws -> Void) async {
+    func change(failure: UiMessageKey, operation body: (UUID) async throws -> Void) async {
         guard !busy, isCurrent else { return }
         let token = UUID()
         operation = token

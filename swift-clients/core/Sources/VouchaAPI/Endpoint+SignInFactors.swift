@@ -33,3 +33,32 @@ private extension SignInFactorKind {
         }
     }
 }
+
+private struct PasskeyRegistrationBody<Response: Encodable & Sendable>: Encodable {
+    let name: String?
+    let proof: String
+    let response: Response
+
+    private enum CodingKeys: String, CodingKey {
+        case name
+        case proof = "re_auth_token"
+        case response
+    }
+}
+
+public extension Endpoint {
+    static var passkeyRegistrationOptions: Endpoint {
+        Endpoint(.POST, path: "/api/v1/auth/passkeys/registration/options", body: [String: String]())
+    }
+
+    static func verifyPasskeyRegistration(
+        name: String?, proof: String, response: some Encodable & Sendable
+    ) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/auth/passkeys/registration/verify",
+            body: PasskeyRegistrationBody(name: name, proof: proof, response: response),
+            bodyKeyEncodingStrategy: .useDefaultKeys
+        )
+    }
+}

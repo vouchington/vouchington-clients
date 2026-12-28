@@ -17,7 +17,7 @@ internal static class WindowsPasskeyAssertion
     }
 
     Marshal.ThrowExceptionForHR(native.NewCancellationId(out var cancellationId));
-    using var memory = new NativeMemory();
+    using var memory = new PasskeyMemory();
     var clientData = new ClientData
     {
       Version = 1,
@@ -74,15 +74,6 @@ internal static class WindowsPasskeyAssertion
     }
   }
 
-  private static byte[] Read(nint pointer, uint length)
-  {
-    if (length > 1_048_576 || (length > 0 && pointer == 0))
-      throw new InvalidOperationException("Windows returned invalid passkey data.");
-    var bytes = new byte[checked((int)length)];
-    if (bytes.Length > 0) Marshal.Copy(pointer, bytes, 0, bytes.Length);
-    return bytes;
-  }
-
   private static void ThrowForResult(int result)
   {
     switch (unchecked((uint)result))
@@ -99,33 +90,6 @@ internal static class WindowsPasskeyAssertion
         throw new InvalidOperationException("No matching passkey is available. Set up Windows Hello or connect your security key.");
       default:
         throw new InvalidOperationException("Windows passkey sign-in failed.", Marshal.GetExceptionForHR(result));
-    }
-  }
-
-  private sealed class NativeMemory : IDisposable
-  {
-    private readonly List<nint> allocations = [];
-    internal nint Allocate(int length)
-    {
-      var pointer = Marshal.AllocHGlobal(Math.Max(length, 1));
-      allocations.Add(pointer);
-      return pointer;
-    }
-    internal nint Bytes(byte[] bytes)
-    {
-      var pointer = Allocate(bytes.Length);
-      Marshal.Copy(bytes, 0, pointer, bytes.Length);
-      return pointer;
-    }
-    internal nint Text(string value)
-    {
-      var pointer = Marshal.StringToHGlobalUni(value);
-      allocations.Add(pointer);
-      return pointer;
-    }
-    public void Dispose()
-    {
-      foreach (var pointer in allocations) Marshal.FreeHGlobal(pointer);
     }
   }
 }

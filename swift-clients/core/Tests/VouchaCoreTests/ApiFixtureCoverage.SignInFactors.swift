@@ -4,6 +4,18 @@ import VouchaModels
 import XCTest
 
 let signInFactorFixtures: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.auth.passkeys.registration.options") {
+        let data = ApiFixtureLoader.data($0)
+        let result = try makeVouchaDecoder().decode(PasskeyRegistrationOptionsResponse.self, from: data)
+        // A snake-case round trip would mask accidental changes to the WebAuthn keys.
+        XCTAssertEqual(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(result)) as? NSDictionary,
+            try JSONSerialization.jsonObject(with: data) as? NSDictionary
+        )
+    },
+    RegisteredFixture(id: "native.auth.passkeys.registration.verify") {
+        try assertFixtureCoversDTO($0, as: PasskeyRegistrationVerification.self)
+    },
     RegisteredFixture(id: "native.auth.passkeys.list") {
         try assertFixtureCoversDTO($0, as: Page<SignInFactor>.self)
     },

@@ -16,6 +16,9 @@ final class SignInFactorSettings {
     private var active = true
     var operation: UUID?
     var awaitingConfirmation = false
+    var createPasskey: PasskeyCreator?
+    var registrationTask: Task<SignInFactor, Error>?
+    var addingPasskey = false
     var editing = false
     var name = ""
     var code = ""
@@ -28,6 +31,7 @@ final class SignInFactorSettings {
         self.client = client
         self.confirmation = confirmation
         epoch = client.sessionEpoch
+        createPasskey = Self.platformCreator(baseURL: client.baseURL)
     }
 
     var isCurrent: Bool {
@@ -87,6 +91,9 @@ final class SignInFactorSettings {
     }
 
     func cancelSetup() {
+        registrationTask?.cancel()
+        registrationTask = nil
+        addingPasskey = false
         if awaitingConfirmation { confirmation.cancel() }
         awaitingConfirmation = false
         operation = nil
