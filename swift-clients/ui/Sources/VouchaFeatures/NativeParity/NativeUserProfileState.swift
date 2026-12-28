@@ -84,8 +84,8 @@ enum NativeUserProfileCollection {
         switch (self, next) {
         case let (.posts(current), .posts(items)):
             .posts(Self.mergePosts(current, items))
-        case let (.users(current), .users(items)): .users(Self.merge(current, items))
-        case let (.topics(current), .topics(items)): .topics(Self.mergeTopics(current, items))
+        case let (.users(current), .users(items)): .users(Self.mergeLatest(current, items))
+        case let (.topics(current), .topics(items)): .topics(Self.mergeLatest(current, items))
         case let (.sources(current), .sources(items)): .sources(Self.merge(current, items))
         case let (.communities(current), .communities(items)): .communities(Self.merge(current, items))
         case let (.referralLinks(current), .referralLinks(items)): .referralLinks(Self.merge(current, items))
@@ -101,7 +101,7 @@ enum NativeUserProfileCollection {
         return merge(current.map { refreshed[$0.id] ?? $0 }, next)
     }
 
-    private static func mergeTopics(_ current: [Topic], _ next: [Topic]) -> [Topic] {
+    private static func mergeLatest<T: Identifiable>(_ current: [T], _ next: [T]) -> [T] {
         let latest = Dictionary(next.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         return merge(current, next).map { latest[$0.id] ?? $0 }
     }

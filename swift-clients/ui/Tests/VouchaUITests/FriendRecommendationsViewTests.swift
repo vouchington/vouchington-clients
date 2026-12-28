@@ -1,5 +1,6 @@
 import Foundation
 import ViewInspector
+import VouchaAPI
 import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
@@ -18,10 +19,21 @@ final class FriendRecommendationsViewTests: NativeRouteSurfaceViewModelTestCase 
         CannedFeedURLProtocol.queuedHandlers[recommendationsPath] = try [
             (fixture, 200, 0), (JSONSerialization.data(withJSONObject: next), 200, 0)
         ]
-        let model = try FriendRecommendationsViewModel(client: makeClient())
+        let config = try AppConfig(
+            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
+            imageBaseURL: XCTUnwrap(URL(string: "https://images.self-hosted.test"))
+        )
+        let client = APIClient(
+            config: config, cookieStorage: HTTPCookieStorage(), protocolClasses: [CannedFeedURLProtocol.self]
+        )
+        let model = FriendRecommendationsViewModel(client: client)
         await model.load()
         let loaded = try XCTUnwrap(model.recommendations.first)
-        XCTAssertNotNil(model.avatarURL(for: loaded))
+        let first = FriendRecommendationsView(viewModel: model, onNavigateToTargetPath: { _ in })
+        XCTAssertEqual(
+            try first.inspect().find(Avatar.self).actualView().imageURL,
+            "https://images.self-hosted.test/images/placements/00000000-0000-7000-8000-000000000301/2/00000000-0000-7000-8000-000000000201?w=96"
+        )
         await model.loadMore()
         XCTAssertNil(model.user(for: loaded))
         let view = FriendRecommendationsView(viewModel: model, onNavigateToTargetPath: { _ in })

@@ -319,11 +319,11 @@ public sealed partial class ProfileViewModelSafetyTests
   }
 
   [Fact]
-  public async Task FollowingScopeKeepsPlacementFromPublicUserFixture()
+  public async Task FollowingScopeKeepsPlacementUntilWithheld()
   {
     var response = JsonSerializer.Deserialize<UserFollowingResponse>(
         ApiFixtureLoader.LoadResponse("swift.users.following.default"), VouchaApiJson.Options)!;
-    var service = new RecordingProfileCollectionsService { FriendOverride = Assert.Single(response.Results) };
+    var service = new RecordingProfileCollectionsService { FriendOverride = Assert.Single(response.Results), HasNextPage = true };
     var viewModel = NewViewModel(new User("user-2", "bob", "Hello"));
     viewModel.ConfigureProfileCollectionsService(service);
 
@@ -333,6 +333,9 @@ public sealed partial class ProfileViewModelSafetyTests
         TestContext.Current.CancellationToken);
 
     Assert.Equal("00000000-0000-7000-8000-000000000301", Assert.Single(viewModel.FriendItems).ProfileImagePlacement?.PlacementId);
+    service.FriendOverride = Assert.Single(response.Results) with { ProfileImagePlacement = null };
+    await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Null(Assert.Single(viewModel.FriendItems).ProfileImagePlacement);
   }
 
   [Fact]
@@ -416,7 +419,7 @@ public sealed partial class ProfileViewModelSafetyTests
     public Exception? Failure { get; set; }
     public bool HasNextPage { get; set; }
     public bool IncludeProvenance { get; init; }
-    public User? FriendOverride { get; init; }
+    public User? FriendOverride { get; set; }
     public Func<int, string?, ProfileCollectionPage<Topic>>? TopicsOverride { get; init; }
 
     public Task<ProfileCollectionPage<Topic>> FetchTopicsAsync(

@@ -21,11 +21,7 @@ public sealed partial class ProfileViewModel
       case NativeUserProfileCollectionKind.TopicsFollowing:
         var topics = await profileCollectionsService!.FetchTopicsAsync(userId, after, cancellationToken).ConfigureAwait(true);
         if (!IsCurrent(version, scope)) return;
-        var nextTopics = topics.Results.Select(ToTopicRow);
-        TopicItems = (append ? TopicItems.Concat(nextTopics) : nextTopics)
-            .GroupBy(row => row.Id, StringComparer.Ordinal)
-            .Select(group => group.Last())
-            .ToArray();
+        TopicItems = MergeLatest(TopicItems, topics.Results.Select(ToTopicRow), append, row => row.Id);
         collectionPageInfo = topics.PageInfo;
         break;
       case NativeUserProfileCollectionKind.UsersFollowing:
@@ -34,7 +30,7 @@ public sealed partial class ProfileViewModel
             ? await profileCollectionsService!.FetchFollowingAsync(userId, after, cancellationToken).ConfigureAwait(true)
             : await profileCollectionsService!.FetchFollowersAsync(userId, after, cancellationToken).ConfigureAwait(true);
         if (!IsCurrent(version, scope)) return;
-        FriendItems = Merge(
+        FriendItems = MergeLatest(
             FriendItems,
             users.Results.Select(user => ToFriendRow(user, scope.Collection == NativeUserProfileCollectionKind.UsersFollowing)),
             append,
@@ -70,6 +66,16 @@ public sealed partial class ProfileViewModel
 
   private bool IsCurrent(int version, NativeUserProfileScope scope) =>
       version == collectionLoadVersion && scope == ProfileScope;
+
+  private static T[] MergeLatest<T>(
+      IReadOnlyList<T> current,
+      IEnumerable<T> next,
+      bool append,
+      Func<T, string> id) =>
+      (append ? current.Concat(next) : next)
+          .GroupBy(id, StringComparer.Ordinal)
+          .Select(group => group.Last())
+          .ToArray();
 
   private static T[] Merge<T>(
       IReadOnlyList<T> current,

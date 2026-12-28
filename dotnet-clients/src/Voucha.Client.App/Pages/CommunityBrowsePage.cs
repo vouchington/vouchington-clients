@@ -125,7 +125,7 @@ public sealed class CommunityBrowsePage : ContentPage
     var requestedAsStaff = IsStaffViewer();
     viewModel.Query = queryEntry.Text ?? string.Empty;
     await viewModel.SearchAsync().ConfigureAwait(true);
-    if (viewModel.State == LoadState.Loaded) lastSearchWasStaff = requestedAsStaff;
+    if (viewModel.State == LoadState.Loaded && requestedAsStaff == IsStaffViewer()) lastSearchWasStaff = requestedAsStaff;
     Render();
   }
 
