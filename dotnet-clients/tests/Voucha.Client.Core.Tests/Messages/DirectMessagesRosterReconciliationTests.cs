@@ -158,6 +158,24 @@ public sealed class DirectMessagesRosterReconciliationTests
   }
 
   [Fact]
+  public async Task OverlappingRosterPageClearsWithheldAvatarInPlace()
+  {
+    var service = new RecordingDirectMessagesService();
+    using var model = new DirectMessagesViewModel(service, "me");
+    var visible = Alice with { ProfileImageId = "avatar", ProfileImagePlacement = new("avatar", "placement", 3) };
+    service.ParticipantPages.Enqueue(new([visible], new PageInfo("opaque+/=", true, null)));
+    service.ParticipantPages.Enqueue(new([Owner, visible with { ProfileImagePlacement = null }], End));
+
+    await model.SelectConversationAsync("c1", TestContext.Current.CancellationToken);
+
+    Assert.Equal(["u2", "me"], model.Participants.Select(row => row.UserId));
+    Assert.True(model.IsOwner);
+    Assert.Null(model.Participants[0].ProfileImagePlacement);
+    Assert.False(model.Participants[0].HasProfileImage);
+    Assert.True(model.Participants[0].CanRemove);
+  }
+
+  [Fact]
   public async Task EveryThreadAndPostRemovalReadFollowsOpaqueCursorsBeforeReplacingParticipants()
   {
     var token = TestContext.Current.CancellationToken;

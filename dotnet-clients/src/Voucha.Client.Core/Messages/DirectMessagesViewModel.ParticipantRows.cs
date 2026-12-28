@@ -24,7 +24,7 @@ public sealed partial class DirectMessagesViewModel
     var generation = selectionGeneration;
     var revision = rosterRevision;
     var participants = new List<DirectMessageParticipant>();
-    var ids = new HashSet<string>(StringComparer.Ordinal);
+    var positions = new Dictionary<string, int>(StringComparer.Ordinal);
     var cursors = new HashSet<string>(StringComparer.Ordinal);
     string? after = null;
     for (var index = 0; index < MaxParticipants; index++)
@@ -35,7 +35,16 @@ public sealed partial class DirectMessagesViewModel
       if (!isCurrentMember() || generation != selectionGeneration || revision != rosterRevision) return null;
       foreach (var participant in page.Results)
       {
-        if (ids.Add(participant.Id)) participants.Add(participant);
+        // An overlapping page can withdraw an avatar. Keep the position but refresh the row.
+        if (positions.TryGetValue(participant.Id, out var position))
+        {
+          participants[position] = participant;
+        }
+        else
+        {
+          positions.Add(participant.Id, participants.Count);
+          participants.Add(participant);
+        }
       }
       if (participants.Count > MaxParticipants) break;
       if (!page.PageInfo.HasMorePages) return participants;

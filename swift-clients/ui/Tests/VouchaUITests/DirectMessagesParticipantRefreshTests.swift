@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import ViewInspector
 @testable import VouchaAPI
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaLocalization
 import VouchaModels
@@ -254,6 +255,28 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
             "results": [members[0]], "page_info": ["has_next_page": false]
         ])
         return [first, second]
+    }
+
+    func testOverlappingRosterPageClearsWithheldAvatarInPlace() async throws {
+        let model = try thread()
+        let pages = try rosterPages()
+        let raw = ApiFixtureLoader.data("native.messages.participants.default")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        var members = try XCTUnwrap(page["results"] as? [[String: Any]])
+        XCTAssertNotNil(members[1].removeValue(forKey: "profile_image_placement"))
+        page["results"] = members
+        CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = nil
+        CannedFeedURLProtocol.queuedHandlers[roster] = try [
+            (pages[0], 200, 0), (JSONSerialization.data(withJSONObject: page), 200, 0)
+        ]
+        await model.loadParticipants(conversationId: id, generation: model.threadLoadGeneration)
+
+        XCTAssertEqual(model.participants.map(\.username), ["alice", "fixtureuser"])
+        XCTAssertTrue(model.isOwner)
+        let surface = DirectMessagesSurface(viewModel: model, routeMatch: nil)
+        let avatars = try surface.participantSection.inspect().findAll(Avatar.self)
+        XCTAssertNil(try XCTUnwrap(avatars.first).actualView().imageURL)
+        XCTAssertNoThrow(try surface.participantSection.inspect().find(text: "@alice"))
     }
 
     func testReopenedRemovalLoadsAllPagesBeforeMetadataEvenWithOldReadPending() async throws {
