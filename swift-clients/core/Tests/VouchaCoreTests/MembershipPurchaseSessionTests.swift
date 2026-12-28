@@ -1,8 +1,14 @@
 import Foundation
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 final class MembershipPurchaseSessionTests: XCTestCase {
+    func testStoreUpdateInterruptsAnAlreadySleepingPoll() async throws {
+        let signals = MembershipPurchaseSignals()
+        let clock = MembershipSignallingClock(signals: signals)
+        try await signals.wait(seconds: 15, clock: clock)
+    }
+
     func testConflictDoesNotOpenASheetOrPortal() async throws {
         let conflict = try makeVouchaDecoder().decode(
             NativeMembershipPurchaseConflict.self,
@@ -32,7 +38,8 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertEqual(body.idempotencyKey, "idem-1")
         XCTAssertEqual(body.purchaseIntentId, "00000000-0000-7000-8000-000000000803")
         XCTAssertEqual(body.provider, "apple_app_store")
-        let stored = await harness.outbox.contains(key: "idem-1")
+        let stored = try harness.outbox.pending(scope: harness.transport.evidenceScope)
+            .contains { $0.idempotencyKey == "idem-1" }
         XCTAssertFalse(stored)
         let launch = try JSONEncoder().encode(harness.store.launches[0])
         XCTAssertTrue(String(decoding: launch, as: UTF8.self).contains("00000000-0000-7000-8000-000000000803"))
@@ -66,7 +73,8 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         let replayed = try await replay.purchase(overview: replay.empty)
         XCTAssertTrue(replayed.replayed)
         XCTAssertEqual(replayed.verificationStatus, "verified")
-        let replayStored = await replay.outbox.contains(key: "idem-1")
+        let replayStored = try replay.outbox.pending(scope: replay.transport.evidenceScope)
+            .contains { $0.idempotencyKey == "idem-1" }
         XCTAssertFalse(replayStored)
 
         let retried = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
@@ -76,7 +84,8 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         let retriedOutcome = try await retried.purchase(overview: retried.empty)
         XCTAssertEqual(retried.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-1"])
         XCTAssertEqual(retriedOutcome.verificationStatus, "verified")
-        let retriedStored = await retried.outbox.contains(key: "idem-1")
+        let retriedStored = try retried.outbox.pending(scope: retried.transport.evidenceScope)
+            .contains { $0.idempotencyKey == "idem-1" }
         XCTAssertFalse(retriedStored)
     }
 
@@ -85,9 +94,9 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         let verified = try verification("native.memberships.verification-status.verified.default")
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         harness.transport.submissions = [.created(pending)]
-        harness.transport.statuses = [pending, pending, pending, pending, pending, verified]
+        harness.transport.statuses = Array(repeating: pending, count: 9) + [verified]
         let outcome = try await harness.purchase(overview: harness.empty)
-        XCTAssertEqual(harness.clock.sleeps, [1, 2, 4, 8, 15])
+        XCTAssertEqual(harness.clock.sleeps, [1, 2, 4, 8, 15, 15, 15, 15, 15])
         XCTAssertEqual(outcome.verificationStatus, "verified")
 
         let scheduled = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
@@ -126,10 +135,14 @@ final class MembershipPurchaseSessionTests: XCTestCase {
 
 private final class Harness {
     let transport: ScriptedTransport
-    let store = RecordingStore()
-    let outbox = MemoryMembershipEvidenceOutbox()
-    let keys = QueueKeys(values: ["idem-1", "idem-2"])
-    let clock = ManualClock(now: Date(timeIntervalSince1970: 0))
+    let store = MembershipRecordingStore()
+    let storage = MembershipEvidenceStorageDouble()
+    var outbox: MembershipEvidenceOutbox {
+        MembershipEvidenceOutbox(storage: storage)
+    }
+
+    let keys = MembershipQueueKeys(values: ["idem-1", "idem-2"])
+    let clock = MembershipManualClock(now: Date(timeIntervalSince1970: 0))
     let signals = MembershipPurchaseSignals()
     let empty: NativeMembershipOverview
     let products: [MembershipCatalogProduct]
@@ -166,6 +179,9 @@ private final class Harness {
 }
 
 private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked Sendable {
+    let evidenceScope = "test-account"
+    func checkSession() throws {}
+
     var intent: MembershipIntentSubmission
     var submissions: [MembershipVerificationSubmissionResult] = []
     var statuses: [NativeMembershipVerificationResponse] = []
@@ -211,10 +227,15 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
         return submissions.removeFirst()
     }
 
-    func verification(id _: String) async throws -> NativeMembershipVerificationResponse {
+    func verification(id: String) async throws -> NativeMembershipVerificationResponse {
         onVerification()
         onVerification = {}
-        return statuses.removeFirst()
+        // The published status fixtures represent separate purchases. Model one evolving record here.
+        let status = statuses.removeFirst().verification
+        return NativeMembershipVerificationResponse(verification: NativeMembershipVerification(
+            createdAt: status.createdAt, id: id, provider: status.provider,
+            reasonCode: status.reasonCode, status: status.status
+        ))
     }
 
     func membership() async throws -> NativeMembershipOverview {
@@ -226,7 +247,7 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
     }
 }
 
-private final class RecordingStore: MembershipStoreAdapter, @unchecked Sendable {
+final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendable {
     private(set) var launches: [DecodedJSONValue] = []
 
     func purchase(launch: DecodedJSONValue) async throws -> MembershipStorePurchase {
@@ -239,7 +260,7 @@ private final class RecordingStore: MembershipStoreAdapter, @unchecked Sendable 
     }
 }
 
-private final class QueueKeys: MembershipIdempotencyKeys, @unchecked Sendable {
+final class MembershipQueueKeys: MembershipIdempotencyKeys, @unchecked Sendable {
     var values: [String]
     private(set) var issued: [String] = []
 
@@ -254,7 +275,7 @@ private final class QueueKeys: MembershipIdempotencyKeys, @unchecked Sendable {
     }
 }
 
-private final class ManualClock: MembershipPurchaseClock, @unchecked Sendable {
+final class MembershipManualClock: MembershipPurchaseClock, @unchecked Sendable {
     var now: Date
     private(set) var sleeps: [TimeInterval] = []
 
@@ -282,4 +303,14 @@ private func pendingVerification(reason: String) throws -> NativeMembershipVerif
     )","status":"pending"}}
     """
     return try makeVouchaDecoder().decode(NativeMembershipVerificationResponse.self, from: Data(body.utf8))
+}
+
+private struct MembershipSignallingClock: MembershipPurchaseClock {
+    let signals: MembershipPurchaseSignals
+
+    func sleep(seconds _: TimeInterval) async throws {
+        signals.noteStoreUpdate()
+        try Task.checkCancellation()
+        XCTFail("The store update must cancel the active wait")
+    }
 }

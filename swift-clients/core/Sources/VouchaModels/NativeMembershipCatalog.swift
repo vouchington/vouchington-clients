@@ -90,9 +90,9 @@ public enum NativeMembershipCatalog {
             return refusal
         }
         let launch = intent.launch
-        if membershipLaunchString(launch, "kind") == "stripe_checkout" {
-            return .stripeCheckout
-        }
+        let kind = membershipLaunchString(launch, "kind")
+        if kind == "stripe_checkout" { return .stripeCheckout }
+        guard kind == intent.provider else { return .noStoreRow }
         let row = rows(in: products, for: store).first { $0.canonicalProductId == intent.productId }
         if store == .googlePlay, let row, !playLaunchMatches(row, launch) {
             return .playLaunchMismatch
