@@ -60,7 +60,9 @@ final class NativeTopicHeldImageUploadTests: NativeRouteSurfaceViewModelTestCase
 
     func testMountedTopicUploadCannotStartWhileSaveRequestIsHeld() async throws {
         let path = "/api/v1/topics"
-        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("web.topics.mutation.default"), 201)
+        let topic = ApiFixtureLoader.data("web.topics.mutation.default")
+        CannedFeedURLProtocol.handlers[path] = (topic, 201)
+        CannedFeedURLProtocol.handlers["/api/v1/topics/topic-1"] = (topic, 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let url = FileManager.default.temporaryDirectory
@@ -89,9 +91,12 @@ final class NativeTopicHeldImageUploadTests: NativeRouteSurfaceViewModelTestCase
                     .allSatisfy { $0.url.path != "/api/v1/images/upload-url" })
             } catch {
                 CannedFeedURLProtocol.releaseResponse(path: path)
+                try await waitForEvent("the topic creation task to finish") { !operationState.isSavePending }
                 throw error
             }
             CannedFeedURLProtocol.releaseResponse(path: path)
+            try await waitForEvent("the topic creation task to finish") { !operationState.isSavePending }
+            XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["POST", "PATCH"])
         }
     }
 
