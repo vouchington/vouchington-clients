@@ -51,34 +51,3 @@ public struct CommunityAgentPromptPageInfo: Codable, Sendable {
     @RequiredNullable
     public var endCursor: String?
 }
-
-public enum CommunityAgentPromptHistoryAction: String, Codable, Sendable {
-    case created
-    case updated
-    case deleted
-    case allocated
-    case deallocated
-    case deactivated
-}
-
-public struct CommunityAgentPromptHistoryChangedBy: Codable, Sendable {
-    public let id: String
-    public let username: String?
-}
-
-public struct CommunityAgentPromptFieldChange: Codable, Sendable {
-    public let previous: DecodedJSONValue
-    public let next: DecodedJSONValue
-}
-
-public struct CommunityAgentPromptHistoryEntry: Codable, Identifiable, Sendable {
-    public let id: String
-    public let agentPromptId: String
-    public let communityId: String
-    public let action: CommunityAgentPromptHistoryAction
-    public let changedBy: CommunityAgentPromptHistoryChangedBy?
-    public let previousFields: [String: DecodedJSONValue]
-    public let nextFields: [String: DecodedJSONValue]
-    public let changedFields: [String: CommunityAgentPromptFieldChange]
-    public let createdAt: Date
-}

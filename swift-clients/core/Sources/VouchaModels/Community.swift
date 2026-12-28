@@ -145,20 +145,6 @@ public struct CommunityApplication: Codable, Identifiable, Sendable {
     }
 }
 
-public struct CommunityPostReview: Codable, Sendable {
-    public let communityId: String
-    public let postId: String
-    public let submittedById: String?
-    public let createdAt: Date
-    public let reviewedAt: Date?
-    public let reviewedById: String?
-    public let approvedAt: Date?
-    public let rejectedAt: Date?
-    public let rejectionReason: String?
-    public let unpublishedAt: Date?
-    public let unpublishedById: String?
-}
-
 public struct CommunityPinnedPost: Codable, Sendable {
     public let entityType: String?
     public let communityId: String

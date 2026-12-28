@@ -82,13 +82,6 @@ public enum CommunityAutomodFeedbackAction: String, Codable, Sendable {
     case labelOnly = "label_only"
 }
 
-public struct CommunityAutomodFeedbackInput: Codable, Sendable {
-    public let outcome: CommunityAutomodFeedbackOutcome
-    public let action: CommunityAutomodFeedbackAction
-    public let reasonCode: String?
-    public let note: String?
-}
-
 public struct CommunityAutomodSimulationResult: Codable, Sendable {
     public let postId: String
     public let title: String

@@ -144,7 +144,3 @@ public struct CommunityRestrictionsResponse: Codable, Sendable {
     public let pageInfo: Page<CommunityRestrictionsResult>.PageInfo
     public let communityRestrictions: [String: CommunityRestriction]
 }
-
-public struct ActivateCommunityRestrictionsResponse: Codable, Sendable {
-    public let communityRestrictions: [String: CommunityRestriction]
-}
