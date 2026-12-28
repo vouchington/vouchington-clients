@@ -68,7 +68,10 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
     assert.equal(wheels.length, 4)
     for (const wheel of wheels) {
       const next = session.calls.indexOf(wheel) + 1
-      assert.equal(session.calls[next].body.script, 'macos: scroll')
+      assert.equal(
+        session.calls[next].body.script,
+        wheel === wheels.at(-1) ? 'macos: swipe' : 'macos: scroll',
+      )
       assert.equal(session.calls[next + 1].body.using, 'predicate string')
       assert.ok(session.calls[next + 2].url.endsWith('/picker-done/click'))
     }
