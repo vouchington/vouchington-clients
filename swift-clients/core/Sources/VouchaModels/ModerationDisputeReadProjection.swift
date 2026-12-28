@@ -91,10 +91,6 @@ public enum ModerationDisputeReadProjection: Codable, Identifiable, Sendable {
     }
 }
 
-public struct ModerationDisputeReadResponse: Codable, Sendable {
-    public let dispute: ModerationDisputeReadProjection
-}
-
 private enum ProtectedDisputeField: String, CodingKey {
     case hasDraft
     case disputantUserId, claimText, recommendedAction

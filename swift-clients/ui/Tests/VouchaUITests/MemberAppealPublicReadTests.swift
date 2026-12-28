@@ -79,7 +79,7 @@ final class MemberAppealPublicReadTests: NativeRouteSurfaceViewModelTestCase {
 
     func testCanonicalSentCardRendersPublicResponseWithoutStaffControls() throws {
         let response = try JSONDecoder.vouchaFixtureDecoder.decode(
-            MemberAppealReadResponse.self,
+            MemberAppealFixture<ModerationAppealReadProjection>.self,
             from: ApiFixtureLoader.data("native.moderation.appeals.detail.member.sent")
         )
         let inspection = try MemberAppealTrackingCard(appeal: response.appeal).inspect()

@@ -1,4 +1,5 @@
 import Foundation
+import VouchaModels
 
 public struct CopyrightStaffQueueResponse: Codable, Sendable {
     public let copyrightNotices: [CopyrightStaffQueueCase]
