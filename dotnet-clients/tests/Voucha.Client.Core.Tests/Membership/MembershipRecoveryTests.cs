@@ -230,6 +230,62 @@ public sealed class MembershipRecoveryTests
   }
 
   [Fact]
+  public async Task LaterSubmissionFailureStillFinishesAnEarlierPendingVerification()
+  {
+    var harness = Apple();
+    await InterruptAsync(harness);
+    await InterruptAsync(harness);
+    var pending = MembershipFixture.Decode<NativeMembershipVerificationResponse>("native.memberships.verification.pending.default");
+    harness.Transport.Submissions.Enqueue(new(MembershipVerificationKind.Created, pending));
+    harness.Transport.Statuses.Enqueue(new(Verified().Verification.Verification with { Id = pending.Verification.Id }));
+    harness.Transport.OfflineKey = "idem-2";
+    var token = TestContext.Current.CancellationToken;
+    await Assert.ThrowsAsync<HttpRequestException>(() => harness.Session().RecoverAsync(token));
+    Assert.Equal(["idem-1", "idem-2", "idem-2"], harness.Transport.VerificationBodies.Select(body => body.IdempotencyKey));
+    Assert.Equal("idem-2", Assert.Single(await harness.Outbox.PendingAsync(token)).IdempotencyKey);
+    Assert.Empty(harness.Transport.Statuses);
+    Assert.Equal(1, harness.Transport.MembershipCalls);
+  }
+
+  [Fact]
+  public async Task AnotherPendingVerificationCanFinishWhileTheFirstIsAsleep()
+  {
+    var harness = Apple();
+    await InterruptAsync(harness);
+    await InterruptAsync(harness);
+    var first = MembershipFixture.Decode<NativeMembershipVerificationResponse>("native.memberships.verification.pending.default");
+    var second = Verified().Verification;
+    harness.Transport.Submissions.Enqueue(new(MembershipVerificationKind.Created, first));
+    harness.Transport.Submissions.Enqueue(new(MembershipVerificationKind.Created,
+        new(second.Verification with { Status = "pending" })));
+    harness.Transport.Statuses.Enqueue(first);
+    harness.Transport.Statuses.Enqueue(second);
+    harness.Transport.Statuses.Enqueue(new(second.Verification with { Id = first.Verification.Id }));
+    var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    harness.Clock.HoldNext = token => release.Task.WaitAsync(token);
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+    timeout.CancelAfter(TimeSpan.FromSeconds(10));
+    var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    harness.Transport.OnMembership = () => refreshed.TrySetResult();
+    var recovery = harness.Session().RecoverAsync(timeout.Token);
+    try
+    {
+      await refreshed.Task.WaitAsync(timeout.Token);
+      Assert.False(recovery.IsCompleted);
+      Assert.Equal(1, harness.Transport.MembershipCalls);
+    }
+    finally
+    {
+      release.SetResult();
+    }
+
+    var results = await recovery;
+    Assert.Equal(["idem-1", "idem-2"], results.Select(result => result.IdempotencyKey));
+    Assert.All(results, result => Assert.Equal("verified", result.VerificationStatus));
+    Assert.Equal(2, harness.Transport.MembershipCalls);
+  }
+
+  [Fact]
   public async Task AnotherVerificationCannotCompletePolling()
   {
     var harness = Apple();

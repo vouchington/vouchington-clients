@@ -108,35 +108,33 @@ public sealed partial class MembershipPurchaseSession
   {
     using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, cancellationToken);
     var token = lifetime.Token;
-    // An accepted but pending verification must not hold up other unsent payments.
-    var outcomes = new List<MembershipPurchaseOutcome>();
-    var pending = new List<(int Index, NativeMembershipVerification Verification)>();
-    foreach (var body in await outbox.PendingAsync(token).ConfigureAwait(false))
+    var saved = await outbox.PendingAsync(token).ConfigureAwait(false);
+    // Serialize submissions, but let each accepted payment finish independently.
+    var submissions = new List<Task<MembershipVerificationSubmissionResult>>(saved.Count);
+    foreach (var body in saved)
     {
-      var acknowledged = await AcknowledgeAsync(body, token).ConfigureAwait(false);
-      var verification = acknowledged.Verification.Verification;
-      if (MembershipVerificationPolling.IsTerminal(verification.Status, verification.ReasonCode))
-      {
-        await RefreshMembershipAsync(token).ConfigureAwait(false);
-        token.ThrowIfCancellationRequested();
-      }
-      else
-      {
-        pending.Add((outcomes.Count, verification));
-      }
-
-      outcomes.Add(Outcome(body.IdempotencyKey, null, status: verification.Status,
-          reason: verification.ReasonCode, replayed: acknowledged.Replayed));
+      var submission = AcknowledgeAsync(body, token);
+      submissions.Add(submission);
+      // Wait for settlement only. CompleteSavedAsync observes the result or exception for
+      // every task, so a failed submission cannot skip another payment's status reads.
+      await ((Task)submission).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    foreach (var (index, verification) in pending)
-    {
-      var result = await PollAsync(verification.Id, verification.Provider, token).ConfigureAwait(false);
-      token.ThrowIfCancellationRequested();
-      outcomes[index] = outcomes[index] with { VerificationStatus = result.Status, VerificationReason = result.ReasonCode };
-    }
+    var completions = submissions.Select((submission, index) =>
+        CompleteSavedAsync(saved[index].IdempotencyKey, submission, token));
+    return await Task.WhenAll(completions).ConfigureAwait(false);
+  }
 
-    return outcomes;
+  private async Task<MembershipPurchaseOutcome> CompleteSavedAsync(
+      string key,
+      Task<MembershipVerificationSubmissionResult> submission,
+      CancellationToken cancellationToken)
+  {
+    var acknowledged = await submission.ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    var result = await ResolveAsync(acknowledged, cancellationToken).ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    return Outcome(key, null, status: result.Status, reason: result.ReasonCode, replayed: acknowledged.Replayed);
   }
 
   private async Task<MembershipVerificationSubmissionResult> AcknowledgeAsync(
