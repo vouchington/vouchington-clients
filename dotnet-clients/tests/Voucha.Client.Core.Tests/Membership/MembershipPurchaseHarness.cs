@@ -51,10 +51,10 @@ internal sealed class Harness
   internal Task<MembershipPurchaseOutcome> PurchaseAsync(
       NativeMembershipOverview overview,
       NativeMembershipStore surface,
-      CancellationToken cancellationToken)
+      CancellationToken cancellationToken,
+      MembershipPurchaseSession? session = null)
   {
-    var session = Session();
-    return session.PurchaseAsync(
+    return (session ?? Session()).PurchaseAsync(
         Transport.IntentProductId,
         Transport.IntentProvider,
         surface,
@@ -75,6 +75,10 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
   internal Queue<NativeMembershipOverview> Overviews { get; } = new();
 
   internal List<NativeMembershipVerificationSubmission> VerificationBodies { get; } = [];
+
+  internal List<NativeMembershipIntentBody> IntentBodies { get; } = [];
+
+  internal Queue<Exception> IntentErrors { get; } = new();
 
   internal string? OfflineKey { get; set; }
 
@@ -104,7 +108,8 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
       NativeMembershipIntentBody body,
       CancellationToken cancellationToken)
   {
-    _ = body;
+    IntentBodies.Add(body);
+    if (IntentErrors.TryDequeue(out var error)) throw error;
     return Task.FromResult(Intent);
   }
 
