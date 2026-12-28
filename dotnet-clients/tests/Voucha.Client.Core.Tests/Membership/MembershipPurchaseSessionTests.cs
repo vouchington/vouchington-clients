@@ -142,21 +142,87 @@ public sealed class MembershipPurchaseSessionTests
   }
 
   [Fact]
-  public async Task PollingStopsAfterEightUnfinishedAttempts()
+  public async Task DelayedVerificationKeepsPollingAtTheCappedInterval()
+  {
+    var harness = PendingHarness(10);
+    var result = await harness.PurchaseAsync(harness.Empty, TestContext.Current.CancellationToken);
+    Assert.Equal("verified", result.VerificationStatus);
+    Assert.Equal(
+        new[] { 1, 2, 4, 8, 15, 15, 15, 15, 15, 15 }.Select(seconds => TimeSpan.FromSeconds(seconds)),
+        harness.Clock.Sleeps);
+    Assert.Single(harness.Transport.VerificationBodies);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task UpdateInterruptsAnActiveDelayAndTheFollowingDelayStillRuns(bool foreground)
+  {
+    var harness = PendingHarness(2);
+    var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var interrupted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    harness.Clock.HoldNext = async token =>
+    {
+      entered.SetResult();
+      try
+      {
+        await Task.Delay(Timeout.InfiniteTimeSpan, token);
+      }
+      finally
+      {
+        interrupted.SetResult();
+      }
+    };
+
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+    timeout.CancelAfter(TimeSpan.FromSeconds(10));
+    var purchase = harness.PurchaseAsync(harness.Empty, timeout.Token);
+    await entered.Task.WaitAsync(timeout.Token);
+    if (foreground)
+    {
+      harness.Signals.NoteForeground();
+    }
+    else
+    {
+      harness.Signals.NoteStoreUpdate();
+    }
+
+    Assert.Equal("verified", (await purchase).VerificationStatus);
+    Assert.True(interrupted.Task.IsCompletedSuccessfully);
+    Assert.Equal([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)], harness.Clock.Sleeps);
+    Assert.Single(harness.Transport.VerificationBodies);
+  }
+
+  [Fact]
+  public async Task EndingTheAccountDuringADelayStopsAllFurtherReads()
+  {
+    var harness = PendingHarness(1);
+    using var account = new CancellationTokenSource();
+    harness.AccountLifetime = account.Token;
+    harness.Clock.HoldNext = token =>
+    {
+      account.Cancel();
+      return Task.FromCanceled(token);
+    };
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        harness.PurchaseAsync(harness.Empty, TestContext.Current.CancellationToken));
+    Assert.Single(harness.Transport.Statuses);
+    Assert.Equal(0, harness.Transport.MembershipCalls);
+  }
+
+  private static Harness PendingHarness(int count)
   {
     var pending = Verification("native.memberships.verification-status.pending.default");
     var harness = Harness.Created("native.memberships.purchase-intent.apple.default");
     harness.Transport.Submissions.Enqueue(new MembershipVerificationSubmissionResult(
-        MembershipVerificationKind.Created,
-        pending));
-    for (var index = 0; index < 8; index += 1)
+        MembershipVerificationKind.Created, pending));
+    for (var index = 0; index < count; index++)
     {
       harness.Transport.Statuses.Enqueue(pending);
     }
 
-    var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-        harness.PurchaseAsync(harness.Empty, TestContext.Current.CancellationToken));
-    Assert.Equal(nameof(MembershipPurchaseError.VerificationDidNotFinish), error.Message);
+    harness.Transport.Statuses.Enqueue(VerifiedAfterPending());
+    return harness;
   }
 
   [Fact]

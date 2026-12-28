@@ -180,6 +180,8 @@ internal sealed class QueueKeys : IMembershipIdempotencyKeys
 
 internal sealed class ManualClock : IMembershipPurchaseClock
 {
+  internal Func<CancellationToken, Task>? HoldNext { get; set; }
+
   internal List<TimeSpan> Sleeps { get; } = [];
 
   internal ManualClock(DateTimeOffset now)
@@ -192,6 +194,12 @@ internal sealed class ManualClock : IMembershipPurchaseClock
   public Task SleepAsync(TimeSpan delay, CancellationToken cancellationToken)
   {
     Sleeps.Add(delay);
+    if (HoldNext is { } hold)
+    {
+      HoldNext = null;
+      return hold(cancellationToken);
+    }
+
     Now += delay;
     return Task.CompletedTask;
   }

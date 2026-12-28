@@ -66,9 +66,11 @@ public sealed partial class MembershipPurchaseSession
 
   private async Task<NativeMembershipVerification> PollAsync(NativeMembershipVerification initial, CancellationToken cancellationToken)
   {
-    for (var attempt = 0; attempt < 8; attempt += 1)
+    var attempt = 0;
+    while (true)
     {
       cancellationToken.ThrowIfCancellationRequested();
+      var update = signals.NextUpdate;
       var status = (await transport.VerificationAsync(initial.Id, cancellationToken).ConfigureAwait(false)).Verification;
       cancellationToken.ThrowIfCancellationRequested();
       if (status.Id != initial.Id || status.Provider != initial.Provider)
@@ -82,22 +84,32 @@ public sealed partial class MembershipPurchaseSession
         return status;
       }
 
-      if (attempt == 7)
+      var delay = MembershipVerificationPolling.Delay(attempt);
+      attempt = Math.Min(attempt + 1, MembershipVerificationPolling.LastStep);
+      if (!update.IsCompleted)
       {
-        break;
-      }
-
-      var delay = signals.ConsumeRefresh()
-          ? TimeSpan.Zero
-          : MembershipVerificationPolling.Delay(attempt);
-      if (delay > TimeSpan.Zero)
-      {
-        await clock.SleepAsync(delay, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        await WaitForUpdateAsync(update, delay, cancellationToken).ConfigureAwait(false);
       }
     }
+  }
 
-    throw new InvalidOperationException(MembershipPurchaseError.VerificationDidNotFinish.ToString());
+  private async Task WaitForUpdateAsync(Task update, TimeSpan delay, CancellationToken cancellationToken)
+  {
+    using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    var sleep = clock.SleepAsync(delay, timer.Token);
+    if (await Task.WhenAny(sleep, update).ConfigureAwait(false) == update)
+    {
+      await timer.CancelAsync().ConfigureAwait(false);
+    }
+
+    try
+    {
+      await sleep.ConfigureAwait(false);
+    }
+    catch (OperationCanceledException) when (timer.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+    {
+      // A foreground or store signal retired the delay. The next read still uses the account token.
+    }
   }
 
   private async Task RefreshMembershipAsync(CancellationToken cancellationToken)
