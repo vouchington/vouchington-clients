@@ -12,7 +12,7 @@ final class SourceCreationDismissalTests: NativeRouteSurfaceViewModelTestCase {
     private let listPath = "/api/v1/users/account/rss-feeds/following"
 
     private func registerCreation(pending: Bool = false, outcome: ImportResultStatus = .sourceCreated) throws {
-        let summary = RssFeedImportSummary(
+        let summary = RssFeedImportSummary.fixture(
             id: "batch",
             totalRows: 1,
             completedRows: pending || outcome == .skipped ? 0 : 1,
@@ -31,7 +31,7 @@ final class SourceCreationDismissalTests: NativeRouteSurfaceViewModelTestCase {
         )
         CannedFeedURLProtocol.handlers["/api/v1/my/import/rss-feeds/batch"] = try (
             APIClient.makeEncoder().encode(RssFeedImportStatus(import: summary, rows: [
-                .init(input: "feed", status: outcome, entityId: "feed", topicSlug: "created-source")
+                .fixture(input: "feed", status: outcome, entityId: "feed", topicSlug: "created-source")
             ])), 200
         )
     }

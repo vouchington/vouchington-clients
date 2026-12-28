@@ -11,23 +11,6 @@ public struct RssFeedTopic: Codable, Identifiable, Sendable {
         case id, name, slug, topicType, createdBy, updatedBy
     }
 
-    public init(
-        id: String,
-        name: String,
-        slug: String?,
-        topicType: String,
-        createdBy: PublicUser? = nil,
-        updatedBy: PublicUser? = nil
-    ) {
-        self.id = id
-        self.name = name
-        self.slug = slug
-        self.topicType = topicType
-        self.createdBy = createdBy
-        self.updatedBy = updatedBy
-        encodedFields = [:]
-    }
-
     public init(from decoder: any Decoder) throws {
         let rawContainer = try decoder.container(keyedBy: RssFeedTopicCodingKey.self)
         var fields: [String: DecodedJSONValue] = [:]
@@ -46,17 +29,6 @@ public struct RssFeedTopic: Codable, Identifiable, Sendable {
     }
 
     public func encode(to encoder: any Encoder) throws {
-        if encodedFields.isEmpty {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(id, forKey: .id)
-            try container.encode(name, forKey: .name)
-            try container.encodeIfPresent(slug, forKey: .slug)
-            try container.encode(topicType, forKey: .topicType)
-            try container.encodeIfPresent(createdBy, forKey: .createdBy)
-            try container.encodeIfPresent(updatedBy, forKey: .updatedBy)
-            return
-        }
-
         var container = encoder.container(keyedBy: RssFeedTopicCodingKey.self)
         for (key, value) in encodedFields {
             try container.encode(value, forKey: RssFeedTopicCodingKey(stringValue: key))

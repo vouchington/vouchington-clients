@@ -12,7 +12,7 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
             rssFeedId: "feed-1",
             title: "Episode 1",
             link: "https://example.com/item-1",
-            url: .init(url: "https://example.com/item-1"),
+            url: .fixture(url: "https://example.com/item-1"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
@@ -25,7 +25,9 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
                 durationSeconds: 600,
                 thumbnailURL: nil,
                 videoID: nil,
-                videoPlatform: nil
+                videoPlatform: nil,
+                description: nil,
+                guid: nil
             ),
             rssFeed: nil,
             mediaContent: .init(
@@ -53,7 +55,7 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
             rssFeedId: "feed-2",
             title: "Video 2",
             link: link,
-            url: link.map { .init(url: $0) },
+            url: link.map { .fixture(url: $0) },
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
@@ -66,7 +68,9 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
                 durationSeconds: nil,
                 thumbnailURL: nil,
                 videoID: videoID,
-                videoPlatform: videoPlatform
+                videoPlatform: videoPlatform,
+                description: nil,
+                guid: nil
             ),
             rssFeed: nil,
             mediaContent: mediaURL.map {

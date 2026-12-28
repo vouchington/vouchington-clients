@@ -251,44 +251,32 @@ final class TopicDecodingTests: XCTestCase {
         XCTAssertEqual(topic.election?.myVote, .like)
     }
 
-    func testTopicInitializerDefaultsElectionToNil() {
-        let topic = Topic(
-            id: "topic-2",
-            name: "News",
-            slug: "news",
-            markdown: nil,
-            topicType: "topic",
-            hostnameId: nil,
-            logoImageId: nil,
-            createdAt: Date(timeIntervalSince1970: 0)
-        )
-
+    func testTopicWithoutElectionDecodesNil() throws {
+        let topic = try makeVouchaDecoder().decode(Topic.self, from: topicData(election: nil))
         XCTAssertEqual(topic.slug, "news")
         XCTAssertNil(topic.election)
     }
 
-    func testTopicInitializerPreservesElection() {
-        let election = TopicElection(
-            votesScoreNet: 9,
-            votesCountUp: 12,
-            votesCountDown: 3,
-            myVote: .dislike
-        )
-        let topic = Topic(
-            id: "topic-3",
-            name: "Video",
-            slug: "video",
-            markdown: "Native video",
-            topicType: "topic",
-            hostnameId: "host-1",
-            logoImageId: "logo-1",
-            createdAt: Date(timeIntervalSince1970: 0),
-            election: election
-        )
+    func testTopicPreservesDislikedElection() throws {
+        let data = try topicData(election: [
+            "votes_score_net": 9, "votes_count_up": 12, "votes_count_down": 3, "my_vote": "dislike"
+        ])
+        let topic = try makeVouchaDecoder().decode(Topic.self, from: data)
 
         XCTAssertEqual(topic.election?.votesScoreNet, 9)
         XCTAssertEqual(topic.election?.votesCountUp, 12)
         XCTAssertEqual(topic.election?.votesCountDown, 3)
         XCTAssertEqual(topic.election?.myVote, .dislike)
+    }
+
+    private func topicData(election: [String: Any]?) throws -> Data {
+        var fields: [String: Any] = [
+            "id": "topic-2", "name": "News", "slug": "news", "topic_type": "topic",
+            "hostname_id": NSNull(), "hostname": NSNull(), "logo_image_id": NSNull(),
+            "hero_image_id": NSNull(), "homepage_url_id": NSNull(), "lingua_rs_detected_language": NSNull(),
+            "referral_program_id": NSNull(), "referral_program_slug": NSNull(), "rewards_program_id": NSNull()
+        ]
+        fields["election"] = election
+        return try JSONSerialization.data(withJSONObject: fields)
     }
 }

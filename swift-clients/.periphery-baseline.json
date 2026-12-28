@@ -13,11 +13,6 @@
       "s:10VouchaCore21LocalLLMSettingsStoreC4save_7apiKeysSbAA0C16LLMConfigurationV_SDy10Foundation4UUIDVSSGtYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC5clearSbyYaF",
       "s:10VouchaCore27InMemoryLocalLLMSecretStoreC",
-      "s:12VouchaModels12ImportResultV2id5input6status5error8entityId018recommendationPostJ00H4Code9topicSlugACSSSg_SSAA0cD6StatusOA3lA07RssFeedc5ErrorM0OSgALtcfc",
-      "s:12VouchaModels12RssFeedTopicV2id4name4slug9topicType9createdBy07updatedL0ACSS_S2SSgSSAA10PublicUserVSgAMtcfc",
-      "s:12VouchaModels19RssFeedItemURLModelV3urlACSS_tcfc",
-      "s:12VouchaModels20RssFeedImportSummaryV2id9totalRows09completedI007skippedI006failedI007pendingI00J2At07createdN0ACSS_S5i10Foundation4DateVSgANtcfc",
-      "s:12VouchaModels20RssFeedItemDataModelV5title4link9mediaType12enclosureURL0lK015durationSeconds09thumbnailM07videoID0Q8PlatformACSSSg_A4MSiSgA3Mtcfc",
       "s:12VouchaModels21NativeMembershipStoreO",
       "s:12VouchaModels21RecommendedTopicsSortO",
       "s:12VouchaModels22MembershipStoreAdapterP",
@@ -40,16 +35,12 @@
       "s:12VouchaModels29MembershipVerificationPollingO",
       "s:12VouchaModels30MemoryMembershipEvidenceOutboxC",
       "s:12VouchaModels30NativeMembershipPurchaseIntentV2id6launch9productId8provider8replayedACSS_AA16DecodedJSONValueOS2SSbtcfc",
-      "s:12VouchaModels31MembershipPortalSessionResponseV",
       "s:12VouchaModels32NativeMembershipPurchaseConflictV",
-      "s:12VouchaModels33MembershipCheckoutSessionResponseV",
       "s:12VouchaModels36NativeMembershipVerificationResponseV",
       "s:12VouchaModels38MembershipVerificationSubmissionResultO",
       "s:12VouchaModels38NativeMembershipPurchaseIntentResponseV",
       "s:12VouchaModels38NativeMembershipVerificationSubmissionV",
-      "s:12VouchaModels5TopicV2id4name4slug8markdown9topicType7aliases12allowReviews7noindex10hostnameId0N009logoImageO004heroqO00pQ9Placement0rqS09createdAt0T2By07updatedV08election10provenance15staffProvenanceACSS_S3SSgSSSaySSGSgSbSgA_AxA0C8HostnameVSgA2xA0qS0VSgA5_10Foundation4DateVAA10PublicUserVSgA11_AA0C8ElectionVSgAA23PublicContentProvenanceVSgAA22StaffContentProvenanceVSgtcfc",
       "s:14VouchaFeatures10AppSectionO5title5usingSS0A12Localization18UiLocaleControllerC_tF",
-      "s:14VouchaFeatures15IntegrityTargetV2idSSvp",
       "s:14VouchaFeatures16HouseholdSurfaceV9viewModelAcA0c4ViewF0C_tcfc",
       "s:14VouchaFeatures16ImportExportViewV5route9viewModelAcA0cD5RouteO_AA0cdeH0Ctcfc",
       "s:14VouchaFeatures17SettingsViewModelC12portalNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
@@ -59,7 +50,6 @@
       "s:14VouchaFeatures17SettingsViewModelC18purchaseMembership7priceIdySS_tYaF",
       "s:14VouchaFeatures17SettingsViewModelC20openMembershipPortalyyYaF",
       "s:14VouchaFeatures17SettingsViewModelC35waitForBlueskyLinkResultConsumptionyyYaF",
-      "s:14VouchaFeatures19EmailAddressManagerV6broker0A4Auth35NativeOAuthAuthorizationCoordinatorCSgvp",
       "s:14VouchaFeatures20MemberAppealsSurfaceV9viewModel16turnstileSiteKeyAcA0cd4ViewG0C_SSSgtcfc",
       "s:14VouchaFeatures20NativeChatMCPReceiptV8envelopeSSvp",
       "s:14VouchaFeatures21ReviewDisputesSurfaceV9viewModelAcA0cd4ViewG0C_tcfc",
@@ -216,7 +206,6 @@
       "s:9VouchaAPI8EndpointV9webSearch5query5limitACSS_SiSgtFZ",
       "s:9VouchaAPI9APIClientC13deleteRssFeed03rssF2IdAA0eF15DeletionOutcomeOSS_tYaKF",
       "s:9VouchaAPI9APIClientC18contributionStatus6actionAA012ContributionE8ResponseVSSSg_tYaKF",
-      "s:9VouchaAPI9APIClientC26clearSessionCookiesCheckedyyKF",
       "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV12createIntent33_0BBC6B46B3446A6C9B8DBDCD78718D75LL3key9productId8providerAA0cG10SubmissionOSS_S2StYaKF-VouchaModels",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2idAA06NativeC12VerificationVSS_tYaKF-VouchaModels",
@@ -229,7 +218,7 @@
       "s:9VouchaAPI12PublicKeyPinV13normalizeHost33_88EF51F093FCC10589B9499717FE4AFBLLyS2SFZ",
       "s:9VouchaAPI12PublicKeyPinV4host16spkiSha256Base645labelACSS_S2Stcfc"
     ],
-    "Existing route catalog definitions include contract-tested routes and entries awaiting a native caller audit.": [
+    "Typed API routes and request bodies keep the shared endpoint catalog and contract tests aligned even when the app has no caller.": [
       "s:9VouchaAPI12ListPostBody33_5BBC328FACB089C2C91FB4A48B1507D4LLV",
       "s:9VouchaAPI14PostRatingBody33_B0FFA2BDF53F4D160ADE685E8725B107LLV",
       "s:9VouchaAPI17PortalSessionBody33_10C40914C11F5AC25B19ED873C599CD0LLV",
@@ -237,16 +226,11 @@
       "s:9VouchaAPI18RefreshSessionBody33_634DE459AD84EE4169CFFCB88162BEDALLV",
       "s:9VouchaAPI18VerifyEmailOTPBody33_EE50959B08563EE73DC26A6959EFABE3LLV",
       "s:9VouchaAPI19CheckoutSessionBody33_10C40914C11F5AC25B19ED873C599CD0LLV",
-      "s:9VouchaAPI19EmptyJSONObjectBody33_4398A8FAB02E6659588E278B8182423ELLV",
       "s:9VouchaAPI19ListRssFeedItemBody33_5BBC328FACB089C2C91FB4A48B1507D4LLV",
       "s:9VouchaAPI19RequestEmailOTPBody33_EE50959B08563EE73DC26A6959EFABE3LLV",
-      "s:9VouchaAPI20MembershipRefundBodyV",
       "s:9VouchaAPI20UpdatePostRatingBody33_B0FFA2BDF53F4D160ADE685E8725B107LLV",
       "s:9VouchaAPI22UserModerationNoteBody33_3CFA29214918ECE2827B058185F57790LLV",
-      "s:9VouchaAPI25MembershipGrantRevokeBody33_6D0F58840E602FB670A5A79D45A241CDLLV",
       "s:9VouchaAPI26CreatePushSubscriptionBody33_10C40914C11F5AC25B19ED873C599CD0LLV",
-      "s:9VouchaAPI26MembershipVerificationBody33_4398A8FAB02E6659588E278B8182423ELLV",
-      "s:9VouchaAPI28MembershipPurchaseIntentBody33_4398A8FAB02E6659588E278B8182423ELLV",
       "s:9VouchaAPI29CommunityPostTypeSettingsBody021_0163F7FF3CAAF8CAD6B4H10AE94D4A0C5LLV",
       "s:9VouchaAPI33CommunityApplicationQuestionInputV8question9fieldType7options8requiredACSS_0A6Models0cde5FieldI0OSaySSGSgSbSgtcfc",
       "s:9VouchaAPI33CommunityApplicationQuestionsBody33_4824602E29A57A523BEDED278172BF2CLLV",
@@ -303,10 +287,7 @@
       "s:9VouchaAPI8EndpointV21communitySavedReplies8idOrSlug5after5limitACSS_SSSgSiSgtFZ",
       "s:9VouchaAPI8EndpointV21markRssFeedItemUnread03rssfG2IdACSS_tFZ",
       "s:9VouchaAPI8EndpointV21removeListRssFeedItem6listId03rssghJ0ACSS_SStFZ",
-      "s:9VouchaAPI8EndpointV21revokeMembershipGrant7grantId6reasonACSS_SStFZ",
       "s:9VouchaAPI8EndpointV21userModerationContext0D2IdACSS_tFZ",
-      "s:9VouchaAPI8EndpointV22createMembershipRefundyAcA0eF4BodyVFZ",
-      "s:9VouchaAPI8EndpointV22membershipVerification2idACSS_tFZ",
       "s:9VouchaAPI8EndpointV23beginBlueskyAccountLink6handleACSS_tFZ",
       "s:9VouchaAPI8EndpointV24createMyPushSubscription8endpoint6p256dh4auth16expirationTimeMs9userAgentACSS_S2SSiSgSSSgtFZ",
       "s:9VouchaAPI8EndpointV24createUserModerationNote6userId4body09communityI0ACSS_S2SSgtFZ",
@@ -319,9 +300,6 @@
       "s:9VouchaAPI8EndpointV26spendingCategoryAttributes7topicIdACSS_tFZ",
       "s:9VouchaAPI8EndpointV27communityAgentPromptHistory8idOrSlug8promptId6beforeACSS_SSSgAHtFZ",
       "s:9VouchaAPI8EndpointV27referralProgramsByLinkCount5limit5afterACSi_SSSgtFZ",
-      "s:9VouchaAPI8EndpointV28createMembershipVerification17signedTransaction14idempotencyKey8provider16purchaseIntentIdACSS_S3StFZ",
-      "s:9VouchaAPI8EndpointV28microsoftStoreServiceTicketsACvpZ",
-      "s:9VouchaAPI8EndpointV30createMembershipPurchaseIntent14idempotencyKey9productId8providerACSS_S2StFZ",
       "s:9VouchaAPI8EndpointV30deEscalateCommunityPendingPost8idOrSlug6postIdACSS_SStFZ",
       "s:9VouchaAPI8EndpointV31updateCommunityPostTypeSettings8idOrSlug22shouldAllowReviewPosts0lm10ExperienceO0ACSS_S2btFZ",
       "s:9VouchaAPI8EndpointV32copyrightRepeatInfringerAccounts8noticeIdACSS_tFZ",
@@ -336,31 +314,46 @@
       "s:9VouchaAPI8EndpointV9userUsers0D2Id8listType5limitACSS_SSSitFZ",
       "s:9VouchaAPI8EndpointV9webSearch5query5limitACSS_SiSgtFZ"
     ],
-    "Existing storage is initialized or assigned on macOS. Verify reads through other platforms, observation and serialization before removal.": [
+    "Membership grant, refund and store routes retain the producer contract. Purchase adapters await the #88 decisions and #89 rollout.": [
+      "s:9VouchaAPI19EmptyJSONObjectBody33_4398A8FAB02E6659588E278B8182423ELLV",
+      "s:9VouchaAPI20MembershipRefundBodyV",
+      "s:9VouchaAPI25MembershipGrantRevokeBody33_6D0F58840E602FB670A5A79D45A241CDLLV",
+      "s:9VouchaAPI26MembershipVerificationBody33_4398A8FAB02E6659588E278B8182423ELLV",
+      "s:9VouchaAPI28MembershipPurchaseIntentBody33_4398A8FAB02E6659588E278B8182423ELLV",
+      "s:9VouchaAPI8EndpointV21revokeMembershipGrant7grantId6reasonACSS_SStFZ",
+      "s:9VouchaAPI8EndpointV22createMembershipRefundyAcA0eF4BodyVFZ",
+      "s:9VouchaAPI8EndpointV22membershipVerification2idACSS_tFZ",
+      "s:9VouchaAPI8EndpointV28createMembershipVerification17signedTransaction14idempotencyKey8provider16purchaseIntentIdACSS_S3StFZ",
+      "s:9VouchaAPI8EndpointV28microsoftStoreServiceTicketsACvpZ",
+      "s:9VouchaAPI8EndpointV30createMembershipPurchaseIntent14idempotencyKey9productId8providerACSS_S2StFZ"
+    ],
+    "Sentry launch and redaction tests assert the account and scrubbed fields, including the absence of private attributes.": [
       "s:10VouchaCore16SentryLaunchPlanV9accountIdSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV11queryStringSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV4bodySSSgvp",
       "s:10VouchaCore19SentryOutboundEventV5emailSSSgvp",
       "s:10VouchaCore19SentryOutboundEventV8usernameSSSgvp",
-      "s:10VouchaCore19SentryOutboundEventV9ipAddressSSSgvp",
-      "s:14VouchaFeatures15IntegrityTargetV2idSSvp",
-      "s:14VouchaFeatures19EmailAddressManagerV6broker0A4Auth35NativeOAuthAuthorizationCoordinatorCSgvp",
+      "s:10VouchaCore19SentryOutboundEventV9ipAddressSSSgvp"
+    ],
+    "The referral picker tags each choice with the full Hashable value. Its slug participates in synthesized equality.": [
+      "s:14VouchaFeatures27NativeReferralProgramChoiceV4slugSSvp"
+    ],
+    "MCP tests verify the validated envelope and profile identity. The UI renders only the permitted presentation fields.": [
       "s:14VouchaFeatures20NativeChatMCPReceiptV8envelopeSSvp",
-      "s:14VouchaFeatures24NativeChatProfileBioFactV9profileIdSSvp",
-      "s:14VouchaFeatures27NativeReferralProgramChoiceV4slugSSvp",
-      "s:14VouchaFeatures32NativeChatMCPSessionBoundServiceC11remoteCloseScTyyts5NeverOGSgvp",
-      "s:9VouchaAPI12PublicKeyPinV5labelSSvp",
+      "s:14VouchaFeatures24NativeChatProfileBioFactV9profileIdSSvp"
+    ],
+    "Session tests await the last bounded remote close to verify disconnect completion.": [
+      "s:14VouchaFeatures32NativeChatMCPSessionBoundServiceC11remoteCloseScTyyts5NeverOGSgvp"
+    ],
+    "The required pin label identifies release pins and participates in synthesized equality.": [
+      "s:9VouchaAPI12PublicKeyPinV5labelSSvp"
+    ],
+    "Contribution failures retain the response and retry metadata for the typed API error contract.": [
       "s:9VouchaAPI28ContributionAdmissionFailureV10retryAfterSdSgvp",
       "s:9VouchaAPI28ContributionAdmissionFailureV12responseBody10Foundation4DataVvp"
     ],
-    "Existing wire DTOs and members carry API or fixture contracts. Check decoding and the non-macOS consumers before removal.": [
-      "s:12VouchaModels12ImportResultV2id5input6status5error8entityId018recommendationPostJ00H4Code9topicSlugACSSSg_SSAA0cD6StatusOA3lA07RssFeedc5ErrorM0OSgALtcfc",
-      "s:12VouchaModels12RssFeedTopicV2id4name4slug9topicType9createdBy07updatedL0ACSS_S2SSgSSAA10PublicUserVSgAMtcfc",
-      "s:12VouchaModels19RssFeedItemURLModelV3urlACSS_tcfc",
-      "s:12VouchaModels20RssFeedImportSummaryV2id9totalRows09completedI007skippedI006failedI007pendingI00J2At07createdN0ACSS_S5i10Foundation4DateVSgANtcfc",
-      "s:12VouchaModels20RssFeedItemDataModelV5title4link9mediaType12enclosureURL0lK015durationSeconds09thumbnailM07videoID0Q8PlatformACSSSg_A4MSiSgA3Mtcfc",
+    "The store catalog and shared purchase state machine are exercised with fixtures. Store adapters await #88 and #89.": [
       "s:12VouchaModels21NativeMembershipStoreO",
-      "s:12VouchaModels21RecommendedTopicsSortO",
       "s:12VouchaModels22MembershipStoreAdapterP",
       "s:12VouchaModels22membershipLaunchString33_779770302CF05E73E41F0ECC46CEEAC5LLySSSgAA16DecodedJSONValueO_SStF",
       "s:12VouchaModels23MembershipPurchaseClockP",
@@ -381,16 +374,18 @@
       "s:12VouchaModels29MembershipVerificationPollingO",
       "s:12VouchaModels30MemoryMembershipEvidenceOutboxC",
       "s:12VouchaModels30NativeMembershipPurchaseIntentV2id6launch9productId8provider8replayedACSS_AA16DecodedJSONValueOS2SSbtcfc",
-      "s:12VouchaModels31MembershipPortalSessionResponseV",
       "s:12VouchaModels32NativeMembershipPurchaseConflictV",
-      "s:12VouchaModels33MembershipCheckoutSessionResponseV",
       "s:12VouchaModels36NativeMembershipVerificationResponseV",
       "s:12VouchaModels38MembershipVerificationSubmissionResultO",
       "s:12VouchaModels38NativeMembershipPurchaseIntentResponseV",
       "s:12VouchaModels38NativeMembershipVerificationSubmissionV",
-      "s:12VouchaModels5TopicV2id4name4slug8markdown9topicType7aliases12allowReviews7noindex10hostnameId0N009logoImageO004heroqO00pQ9Placement0rqS09createdAt0T2By07updatedV08election10provenance15staffProvenanceACSS_S3SSgSSSaySSGSgSbSgA_AxA0C8HostnameVSgA2xA0qS0VSgA5_10Foundation4DateVAA10PublicUserVSgA11_AA0C8ElectionVSgAA23PublicContentProvenanceVSgAA22StaffContentProvenanceVSgtcfc",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV12createIntent33_0BBC6B46B3446A6C9B8DBDCD78718D75LL3key9productId8providerAA0cG10SubmissionOSS_S2StYaKF-VouchaModels",
-      "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2idAA06NativeC12VerificationVSS_tYaKF-VouchaModels",
+      "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2idAA06NativeC12VerificationVSS_tYaKF-VouchaModels"
+    ],
+    "RecommendedTopicsSort types the recommended topics catalog route used by contract tests.": [
+      "s:12VouchaModels21RecommendedTopicsSortO"
+    ],
+    "Synthesized Decodable code uses this keyed overload for omitted optional wire fields.": [
       "s:s22KeyedDecodingContainerV12VouchaModelsE6decode_6forKeyAC16TolerantNullableVyqd__GAHm_xtKSeRd__SERd__s8SendableRd__lF"
     ],
     "Initializer that injects a view model. UI tests host the view with a prepared view model through it.": [
@@ -412,17 +407,24 @@
     "Only the iOS tab bar (apps/shared-app/RootView+Platform.swift) calls it; the macOS Periphery scan cannot see it.": [
       "s:14VouchaFeatures10AppSectionO5title5usingSS0A12Localization18UiLocaleControllerC_tF"
     ],
-    "Present before the production usage gate. Audit the other platform and test consumers before removing these declarations in the #823 ratchet.": [
-      "s:10VouchaAuth21KeychainCookieStorageC8clearAllyyF",
+    "Keychain integration tests exercise explicit cookie deletion and verify both memory and persisted state.": [
+      "s:10VouchaAuth21KeychainCookieStorageC8clearAllyyF"
+    ],
+    "The local LLM persistence tests cover credential replacement, clearing and migration. Platforms without Security use the in-memory store.": [
       "s:10VouchaCore21LocalLLMSettingsStoreC4save_7apiKeysSbAA0C16LLMConfigurationV_SDy10Foundation4UUIDVSSGtYaF",
       "s:10VouchaCore21LocalLLMSettingsStoreC5clearSbyYaF",
       "s:10VouchaCore27InMemoryLocalLLMSecretStoreC",
+      "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore"
+    ],
+    "Membership tests exercise cancellation and the disabled checkout and portal paths while native purchase controls await #89.": [
       "s:14VouchaFeatures17SettingsViewModelC12portalNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
       "s:14VouchaFeatures17SettingsViewModelC14checkoutNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
       "s:14VouchaFeatures17SettingsViewModelC16cancelMembershipyyYaF",
       "s:14VouchaFeatures17SettingsViewModelC16reloadMembershipyyYaKF",
       "s:14VouchaFeatures17SettingsViewModelC18purchaseMembership7priceIdySS_tYaF",
-      "s:14VouchaFeatures17SettingsViewModelC20openMembershipPortalyyYaF",
+      "s:14VouchaFeatures17SettingsViewModelC20openMembershipPortalyyYaF"
+    ],
+    "VouchaPersistence provides the CacheStore boundary required by swift-clients/AGENTS.md. Tests cover expiry, disk storage and invalidation.": [
       "s:17VouchaPersistence10CacheStoreP10invalidate3keyySS_tYaF",
       "s:17VouchaPersistence10CacheStoreP13invalidateAllyyYaF",
       "s:17VouchaPersistence10CacheStoreP3get3key4typeqd__SgSS_qd__mtYaSeRd__SERd__s8SendableRd__lF",
@@ -436,21 +438,20 @@
       "s:17VouchaPersistence20MemoryDiskCacheStoreC7decoder33_8E1670BA1756DE6397F38F1CC9D2F339LL10Foundation11JSONDecoderCvp",
       "s:17VouchaPersistence20MemoryDiskCacheStoreC7encoder33_8E1670BA1756DE6397F38F1CC9D2F339LL10Foundation11JSONEncoderCvp",
       "s:17VouchaPersistence20MemoryDiskCacheStoreC7safeKey33_8E1670BA1756DE6397F38F1CC9D2F339LLyS2SF",
-      "s:17VouchaPersistence20MemoryDiskCacheStoreC9isExpired33_8E1670BA1756DE6397F38F1CC9D2F339LLySbAC5EntryAELLVF",
+      "s:17VouchaPersistence20MemoryDiskCacheStoreC9isExpired33_8E1670BA1756DE6397F38F1CC9D2F339LLySbAC5EntryAELLVF"
+    ],
+    "API tests cover RSS deletion acceptance and conflict handling and the contribution admission status request and response.": [
       "s:9VouchaAPI22RssFeedDeletionOutcomeO",
       "s:9VouchaAPI23RssFeedDeletionConflict33_52E2B816C9E32EE4ECE455E1A6BAF47ALLV",
       "s:9VouchaAPI25RssFeedDeletionAcceptance33_52E2B816C9E32EE4ECE455E1A6BAF47ALLV",
       "s:9VouchaAPI26ContributionStatusResponseV",
       "s:9VouchaAPI9APIClientC13deleteRssFeed03rssF2IdAA0eF15DeletionOutcomeOSS_tYaKF",
       "s:9VouchaAPI9APIClientC18contributionStatus6actionAA012ContributionE8ResponseVSSSg_tYaKF",
-      "s:9VouchaAPI9APIClientC26clearSessionCookiesCheckedyyKF",
-      "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore",
       "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures"
     ],
-    "Shared Apple app wiring includes platform-specific callbacks and SwiftUI entry points. Verify across macOS and iOS before removal.": [
+    "iOS navigation and debug-only launch controls compile outside the macOS production scan.": [
       "s:6Voucha16AppLaunchContentV26fediverseUITestingArgumentSSvpZ",
       "s:6Voucha16AppLaunchContentV37notificationSettingsUITestingArgumentSSvpZ",
-      "s:6Voucha16ViewModelFactoryC10cacheStore0A11Persistence05CacheF0_pvp",
       "s:6Voucha17SectionDetailViewV13iOSSubsection0A8Features18VerticalSubsectionOSgvp",
       "s:6Voucha17SectionDetailViewV19selectIOSSubsectionyy0A8Features18VerticalSubsectionOF",
       "s:6Voucha21SignInUITestingLaunchO14launchArgumentSSvpZ",
@@ -458,6 +459,9 @@
       "s:6Voucha8RootViewV16nativeRouteEntry3for0A8Features06Nativee7CatalogF0VSgAF10AppSectionO_tF",
       "s:6Voucha8RootViewV16nativeRouteMatch3for0A8Features06NativeeF0VSgAF10AppSectionO_tF",
       "s:6Voucha8RootViewV16nativeRouteQuery3forSSSg0A8Features10AppSectionO_tF"
+    ],
+    "ViewModelFactory owns the CacheStore instance at the app composition boundary required by swift-clients/AGENTS.md.": [
+      "s:6Voucha16ViewModelFactoryC10cacheStore0A11Persistence05CacheF0_pvp"
     ],
     "Test isolation seam: UI tests clear the process-wide LocalizationValueCache.shared overlay between cases. Production never calls it.": [
       "s:18VouchaLocalization0B10ValueCacheC5resetyyF"

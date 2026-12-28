@@ -1,6 +1,7 @@
 import Foundation
 @testable import VouchaFeatures
 import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -26,7 +27,7 @@ final class NativeEntityDetailPathTests: XCTestCase {
         }
     }
 
-    func testProfileTopicsUseCanonicalSpecialOrdinaryEscapedPaths() {
+    func testProfileTopicsUseCanonicalSpecialOrdinaryEscapedPaths() throws {
         let cases: [(String, String, String)] = [
             ("topic", "topic slug", "/topic/topic%20slug"),
             ("rss_feed", "source/slug", "/source/source%2Fslug"),
@@ -35,14 +36,13 @@ final class NativeEntityDetailPathTests: XCTestCase {
         ]
 
         for (topicType, slug, expected) in cases {
-            let topic = Topic(
-                id: "topic-1",
-                name: "Topic",
-                slug: slug,
-                markdown: nil,
-                topicType: topicType,
-                createdAt: .distantPast
-            )
+            let data = try JSONSerialization.data(withJSONObject: [
+                "id": "topic-1", "name": "Topic", "slug": slug, "topic_type": topicType,
+                "hostname_id": NSNull(), "hostname": NSNull(), "logo_image_id": NSNull(),
+                "hero_image_id": NSNull(), "homepage_url_id": NSNull(), "lingua_rs_detected_language": NSNull(),
+                "referral_program_id": NSNull(), "referral_program_slug": NSNull(), "rewards_program_id": NSNull()
+            ])
+            let topic = try JSONDecoder.vouchaFixtureDecoder.decode(Topic.self, from: data)
             XCTAssertEqual(NativeUserProfileNavigationTarget.topic(topic), expected)
         }
         XCTAssertEqual(
@@ -51,7 +51,7 @@ final class NativeEntityDetailPathTests: XCTestCase {
         )
     }
 
-    func testProfileSourcesUseTopicSlugThenTopicIdThenFeedId() {
+    func testProfileSourcesUseTopicSlugThenTopicIdThenFeedId() throws {
         let cases: [(String?, String?, String)] = [
             ("topic slug", "topic-id", "/source/topic%20slug"),
             (nil, "topic/id", "/source/topic%2Fid"),
@@ -59,8 +59,12 @@ final class NativeEntityDetailPathTests: XCTestCase {
         ]
 
         for (slug, topicId, expected) in cases {
-            let topic = topicId.map {
-                RssFeedTopic(id: $0, name: "Topic", slug: slug, topicType: "rss_feed")
+            let topic = try topicId.map { id in
+                var fields = ["id": id, "name": "Topic", "topic_type": "rss_feed"]
+                fields["slug"] = slug
+                return try JSONDecoder.vouchaFixtureDecoder.decode(
+                    RssFeedTopic.self, from: JSONSerialization.data(withJSONObject: fields)
+                )
             }
             let source = RssFeedSource(
                 id: "feed id",

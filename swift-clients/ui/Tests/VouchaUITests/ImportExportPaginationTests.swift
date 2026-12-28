@@ -87,7 +87,7 @@ final class ImportExportPaginationTests: XCTestCase {
         await fulfillment(of: [requested], timeout: 2)
         model.cancelOperations()
         model.batchId = "replacement"
-        model.sourceSummary = RssFeedImportSummary(
+        model.sourceSummary = RssFeedImportSummary.fixture(
             id: "replacement", totalRows: 1, completedRows: 1, failedRows: 0, pendingRows: 0,
             completedAt: Date(timeIntervalSince1970: 1), createdAt: Date(timeIntervalSince1970: 0)
         )
@@ -174,7 +174,7 @@ final class ImportExportPaginationTests: XCTestCase {
 
     func testForeignOrRegressingLaterPageDoesNotPublishMixedSnapshot() async {
         for foreign in [true, false] {
-            let invalid = RssFeedImportSummary(
+            let invalid = RssFeedImportSummary.fixture(
                 id: foreign ? "foreign" : "batch", totalRows: 2,
                 completedRows: 0, failedRows: 0, pendingRows: 2, completedAt: nil,
                 createdAt: Date(timeIntervalSince1970: 0)
@@ -196,7 +196,7 @@ final class ImportExportPaginationTests: XCTestCase {
 
     func testTypedValidationErrorsRefreshWithAppLocaleAndClearDuringHeldRetry() async throws {
         for failure in ["cursor", "foreign", "regression"] {
-            let invalidSummary = RssFeedImportSummary(
+            let invalidSummary = RssFeedImportSummary.fixture(
                 id: failure == "foreign" ? "foreign" : "batch", totalRows: 2,
                 completedRows: failure == "regression" ? 0 : 2, failedRows: 0,
                 pendingRows: failure == "regression" ? 2 : 0, completedAt: nil,
@@ -281,7 +281,7 @@ final class ImportExportPaginationTests: XCTestCase {
     }
 
     private func terminalRejectionSteps(validationFailure: Bool) -> [SourcePageRecorder.Step] {
-        let staleTerminal = RssFeedImportSummary(
+        let staleTerminal = RssFeedImportSummary.fixture(
             id: "batch", totalRows: 2, completedRows: 1, failedRows: 0, pendingRows: 0,
             completedAt: Date(timeIntervalSince1970: 1), createdAt: Date(timeIntervalSince1970: 0)
         )
@@ -366,11 +366,11 @@ private actor SourcePageRecorder {
 }
 
 private func row(_ id: String, _ status: ImportResultStatus) -> ImportResult {
-    ImportResult(id: id, input: "https://example.test/\(id)", status: status)
+    ImportResult.fixture(id: id, input: "https://example.test/\(id)", status: status)
 }
 
 private func summary(terminal: Bool) -> RssFeedImportSummary {
-    RssFeedImportSummary(
+    RssFeedImportSummary.fixture(
         id: "batch", totalRows: 2, completedRows: terminal ? 2 : 0, failedRows: 0,
         pendingRows: terminal ? 0 : 2, completedAt: terminal ? Date(timeIntervalSince1970: 1) : nil,
         createdAt: Date(timeIntervalSince1970: 0)

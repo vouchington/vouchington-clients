@@ -42,8 +42,8 @@ final class ImportExportTopicRetryViewTests: XCTestCase {
         let service = ImportExportService(
             importTopics: { names in
                 TopicImportResponse(results: [
-                    ImportResult(input: names[0], status: .followed),
-                    ImportResult(input: names[1], status: .error, error: "Topic not found")
+                    ImportResult.fixture(input: names[0], status: .followed),
+                    ImportResult.fixture(input: names[1], status: .error, error: "Topic not found")
                 ])
             },
             importSources: { _ in throw URLError(.badServerResponse) },
@@ -93,8 +93,8 @@ private actor TopicRetryRecorder {
             throw URLError(.cannotConnectToHost)
         }
         return TopicImportResponse(results: [
-            ImportResult(input: names[0], status: .followed),
-            ImportResult(input: names[1], status: .recommendationCreated)
+            ImportResult.fixture(input: names[0], status: .followed),
+            ImportResult.fixture(input: names[1], status: .recommendationCreated)
         ])
     }
 }

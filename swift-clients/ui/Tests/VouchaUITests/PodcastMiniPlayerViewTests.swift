@@ -34,7 +34,7 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
             rssFeedId: "feed-1",
             title: "Episode \(id)",
             link: "https://example.com/\(id)",
-            url: .init(url: "https://example.com/\(id)"),
+            url: .fixture(url: "https://example.com/\(id)"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],

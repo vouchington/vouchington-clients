@@ -144,7 +144,7 @@ private actor DelayedImportExportRecorder {
             cancelledTopicImportCount += 1
             throw error
         }
-        return TopicImportResponse(results: [ImportResult(input: names[0], status: .followed)])
+        return TopicImportResponse(results: [ImportResult.fixture(input: names[0], status: .followed)])
     }
 
     func waitForTopicImportStart(timeout: Duration = .seconds(2)) async throws {
@@ -208,7 +208,7 @@ private actor DelayedImportExportRecorder {
     }
 
     private func summary() -> RssFeedImportSummary {
-        RssFeedImportSummary(
+        RssFeedImportSummary.fixture(
             id: "70000000-0000-7000-8000-000000000001",
             totalRows: 1,
             completedRows: 0,
