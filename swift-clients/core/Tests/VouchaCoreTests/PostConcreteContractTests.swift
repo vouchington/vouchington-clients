@@ -1,4 +1,4 @@
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 final class PostConcreteContractTests: XCTestCase {
@@ -52,7 +52,7 @@ final class PostConcreteContractTests: XCTestCase {
         XCTAssertEqual(
             labeled.results.first?.provenance,
             PublicContentProvenance(via: "mcp", app: PublicProvenanceApp(
-                kind: "verified", clientId: "agent-1", clientName: "Example"
+                kind: "verified", key: nil, hostname: nil, clientId: "agent-1", clientName: "Example"
             ))
         )
         XCTAssertNil(unlabeled.results.first?.provenance)

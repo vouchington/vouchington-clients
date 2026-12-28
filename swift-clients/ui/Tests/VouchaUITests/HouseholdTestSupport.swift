@@ -1,7 +1,7 @@
 import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -78,7 +78,7 @@ enum HouseholdTestError: Error {
 let householdTestDate = Date(timeIntervalSince1970: 1_700_000_000)
 
 func makeHousehold(id: String, ownerId: String) -> Household {
-    Household(id: id, ownerId: ownerId, updatedAt: householdTestDate)
+    Household(id: id, ownerId: ownerId, createdAt: nil, updatedAt: householdTestDate)
 }
 
 func makeHouseholdMembership(
@@ -91,7 +91,12 @@ func makeHouseholdMembership(
     HouseholdMembership(
         id: id,
         householdId: householdId,
-        individual: HouseholdIndividual(id: "individual-\(id)", username: username, updatedAt: householdTestDate),
+        individual: HouseholdIndividual(
+            id: "individual-\(id)",
+            userId: nil,
+            username: username,
+            updatedAt: householdTestDate
+        ),
         relationship: relationship,
         updatedAt: householdTestDate,
         financialAccessGranted: financialAccessGranted

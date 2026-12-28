@@ -13,21 +13,16 @@ public struct ImageUploadTarget: Decodable, Sendable {
     public let contentType: String
     public let expiresAt: Date?
 
-    public init(imageId: String, uploadUrl: URL, contentType: String, expiresAt: Date? = nil) {
-        self.imageId = imageId
-        self.uploadUrl = uploadUrl
-        self.contentType = contentType
-        self.expiresAt = expiresAt
-    }
-
     private enum CodingKeys: String, CodingKey {
         case imageId
         case uploadUrl
         case contentType
         case expiresAt
     }
+}
 
-    public init(from decoder: any Decoder) throws {
+public extension ImageUploadTarget {
+    init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         imageId = try container.decode(String.self, forKey: .imageId)
         uploadUrl = try container.decode(URL.self, forKey: .uploadUrl)

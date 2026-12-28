@@ -4,12 +4,6 @@ public struct SpendingCategoryTopicSummary: Codable, Equatable, Identifiable, Se
     public let id: String
     public let name: String
     public let slug: String
-
-    public init(id: String, name: String, slug: String) {
-        self.id = id
-        self.name = name
-        self.slug = slug
-    }
 }
 
 public enum SpendingFrequency: String, Codable, Equatable, Sendable, CaseIterable {
@@ -31,28 +25,10 @@ public struct SpendingCategory: Codable, Equatable, Identifiable, Sendable {
     public let ownerType: SpendingCategoryOwnerType
     public let canManage: Bool
     public let spendingCategory: SpendingCategoryTopicSummary
+}
 
-    public init(
-        id: String,
-        spendingCategoryId: String,
-        amount: Money,
-        spendingFrequency: SpendingFrequency,
-        note: String?,
-        ownerType: SpendingCategoryOwnerType,
-        canManage: Bool = true,
-        spendingCategory: SpendingCategoryTopicSummary
-    ) {
-        self.id = id
-        self.spendingCategoryId = spendingCategoryId
-        self.amount = amount
-        self.spendingFrequency = spendingFrequency
-        self.note = note
-        self.ownerType = ownerType
-        self.canManage = canManage
-        self.spendingCategory = spendingCategory
-    }
-
-    public init(from decoder: any Decoder) throws {
+public extension SpendingCategory {
+    init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         spendingCategoryId = try container.decode(String.self, forKey: .spendingCategoryId)
@@ -64,7 +40,7 @@ public struct SpendingCategory: Codable, Equatable, Identifiable, Sendable {
         spendingCategory = try container.decode(SpendingCategoryTopicSummary.self, forKey: .spendingCategory)
     }
 
-    public func encode(to encoder: any Encoder) throws {
+    func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(spendingCategoryId, forKey: .spendingCategoryId)
@@ -85,12 +61,9 @@ public struct SpendingCategory: Codable, Equatable, Identifiable, Sendable {
 public struct SpendingCategoryPage: Codable, Sendable {
     public let results: [SpendingCategory]
     public let pageInfo: Page<SpendingCategory>.PageInfo
+}
 
-    public init(results: [SpendingCategory], pageInfo: Page<SpendingCategory>.PageInfo = .init(hasNextPage: false)) {
-        self.results = results
-        self.pageInfo = pageInfo
-    }
-
+extension SpendingCategoryPage {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         results = try container.decode([SpendingCategory].self, forKey: .results)

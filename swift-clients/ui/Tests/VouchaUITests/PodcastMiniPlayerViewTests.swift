@@ -5,7 +5,7 @@ import VouchaAuth
 import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -76,7 +76,7 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
             endSeconds: endSeconds,
             title: title,
             url: nil,
-            imageURL: nil,
+            imageUrl: nil,
             isVisible: isVisible
         )
     }

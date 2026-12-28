@@ -1,7 +1,7 @@
 import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 final class PointValuationDraftTests: XCTestCase {

@@ -1,7 +1,7 @@
 import Foundation
 @testable import VouchaAPI
 @testable import VouchaCore
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 final class ImageUploadServiceTests: XCTestCase {

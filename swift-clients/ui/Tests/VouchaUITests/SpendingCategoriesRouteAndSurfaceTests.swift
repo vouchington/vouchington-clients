@@ -2,7 +2,7 @@ import SwiftUI
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -50,7 +50,7 @@ final class SpendingCategoriesRouteAndSurfaceTests: XCTestCase {
 @MainActor
 private final class SpendingCategoryRouteStub: SpendingCategoryServicing {
     func categories(after _: String?) async throws -> SpendingCategoryPage {
-        .init(results: [])
+        .init(results: [], pageInfo: .init(hasNextPage: false))
     }
 
     func searchTopics(query _: String) async throws -> [TopicSearchResult] {

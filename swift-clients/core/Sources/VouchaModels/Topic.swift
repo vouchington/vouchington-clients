@@ -168,33 +168,15 @@ public struct TopicAdditionalHostname: Codable, Identifiable, Sendable {
     public var id: String {
         hostnameId
     }
-
-    public init(id: String, hostname: String, topicId: String? = nil, createdAt: Date? = nil) {
-        hostnameId = id
-        self.hostname = hostname
-        self.topicId = topicId
-        self.createdAt = createdAt
-    }
 }
 
 public struct TopicAlias: Codable, Identifiable, Sendable, Equatable {
     public let id: String
     public let alias: String
     public let topicId: String?
-
-    public init(id: String, alias: String, topicId: String?) {
-        self.id = id
-        self.alias = alias
-        self.topicId = topicId
-    }
 }
 
 public struct TopicAdditionalHostnamesResponse: Codable, Sendable {
     public let results: [TopicAdditionalHostname]
     public let pageInfo: Page<TopicAdditionalHostname>.PageInfo
-
-    public init(results: [TopicAdditionalHostname], pageInfo: Page<TopicAdditionalHostname>.PageInfo) {
-        self.results = results
-        self.pageInfo = pageInfo
-    }
 }

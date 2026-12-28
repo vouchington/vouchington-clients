@@ -3,7 +3,7 @@ import SwiftUI
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -208,7 +208,7 @@ private final class RewardsProgramStatusRenderedServiceStub: RewardsProgramStatu
     }
 
     func statuses(after _: String?) async throws -> RewardsProgramStatusPage {
-        .init(results: [])
+        .init(results: [], pageInfo: .init(hasNextPage: false))
     }
 
     func searchStatuses(query _: String) async throws -> [TopicSearchResult] {

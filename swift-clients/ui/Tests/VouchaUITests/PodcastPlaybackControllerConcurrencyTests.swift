@@ -3,7 +3,7 @@ import VouchaAPI
 import VouchaAuth
 import VouchaCore
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 private final class DetachedReleaseBox<Value>: @unchecked Sendable {

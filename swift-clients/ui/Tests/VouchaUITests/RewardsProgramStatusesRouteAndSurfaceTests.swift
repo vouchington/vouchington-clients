@@ -2,7 +2,7 @@ import SwiftUI
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -89,7 +89,7 @@ final class RewardsProgramStatusesRouteAndSurfaceTests: XCTestCase {
 @MainActor
 private final class RewardsProgramStatusRouteServiceStub: RewardsProgramStatusServicing {
     func statuses(after _: String?) async throws -> RewardsProgramStatusPage {
-        .init(results: [])
+        .init(results: [], pageInfo: .init(hasNextPage: false))
     }
 
     func searchStatuses(query _: String) async throws -> [TopicSearchResult] {

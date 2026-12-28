@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import ViewInspector
 @testable import VouchaDesignSystem
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -29,15 +29,27 @@ final class PostCardTests: XCTestCase {
             for: PublicContentProvenance(via: "mcp", app: nil), locale: locale
         )
         let known = ProvenanceBadge.label(for: PublicContentProvenance(
-            via: "mcp", app: PublicProvenanceApp(kind: "known", key: "private-key")
+            via: "mcp", app: PublicProvenanceApp(
+                kind: "known",
+                key: "private-key",
+                hostname: nil,
+                clientId: nil,
+                clientName: nil
+            )
         ), locale: locale)
         let verified = ProvenanceBadge.label(for: PublicContentProvenance(
             via: "api", app: PublicProvenanceApp(
-                kind: "verified", clientId: "client-1", clientName: "Example App"
+                kind: "verified", key: nil, hostname: nil, clientId: "client-1", clientName: "Example App"
             )
         ), locale: locale)
         let hostname = ProvenanceBadge.label(for: PublicContentProvenance(
-            via: "api", app: PublicProvenanceApp(kind: "hostname", hostname: "example.test")
+            via: "api", app: PublicProvenanceApp(
+                kind: "hostname",
+                key: nil,
+                hostname: "example.test",
+                clientId: nil,
+                clientName: nil
+            )
         ), locale: locale)
 
         XCTAssertEqual(known, channel)

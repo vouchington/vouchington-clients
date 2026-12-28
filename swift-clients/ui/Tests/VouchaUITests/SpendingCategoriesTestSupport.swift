@@ -1,7 +1,7 @@
 import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 
 enum SpendingCategoryTestError: Error {
     case expected
@@ -36,7 +36,7 @@ final class SpendingServiceStub: SpendingCategoryServicing {
     }
 
     func categories(after _: String?) async throws -> SpendingCategoryPage {
-        guard !pages.isEmpty else { return .init(results: []) }
+        guard !pages.isEmpty else { return .init(results: [], pageInfo: .init(hasNextPage: false)) }
         return try pages.removeFirst().get()
     }
 

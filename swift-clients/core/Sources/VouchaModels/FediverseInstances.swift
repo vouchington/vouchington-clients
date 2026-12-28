@@ -21,19 +21,11 @@ public struct HostnameElection: Codable, Sendable {
     public let votesScoreNet: Double
     public let votesCountUp: Int
     public let votesCountDown: Int
-
-    public init(id: String, votesScoreNet: Double, votesCountUp: Int, votesCountDown: Int) {
-        self.id = id
-        self.votesScoreNet = votesScoreNet
-        self.votesCountUp = votesCountUp
-        self.votesCountDown = votesCountDown
-    }
 }
 
 public struct FediverseInstanceListItem: Identifiable, Sendable {
     public let topic: Topic
     public let instance: FediverseInstanceAttributes
-    public let topicElection: TopicElection?
     public let hostnameElection: HostnameElection?
 
     public var id: String {
@@ -56,7 +48,6 @@ public struct FediverseInstancesResponse: Codable, Sendable {
             return FediverseInstanceListItem(
                 topic: topic,
                 instance: instance,
-                topicElection: topicElections[result.id],
                 hostnameElection: topic.hostnameId.flatMap { hostnameElections[$0] }
             )
         }

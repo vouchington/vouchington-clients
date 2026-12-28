@@ -97,7 +97,12 @@ final class EndpointTopicParityTests: XCTestCase {
     }
 
     func testTopicAdditionalHostnamesResponseMemberwiseInitializer() {
-        let hostname = TopicAdditionalHostname(id: "host-2", hostname: "second.example.com", topicId: "topic-1")
+        let hostname = TopicAdditionalHostname(
+            hostnameId: "host-2",
+            hostname: "second.example.com",
+            topicId: "topic-1",
+            createdAt: nil
+        )
         let pageInfo = Page<TopicAdditionalHostname>.PageInfo(hasNextPage: true, endCursor: "cursor-2")
 
         let response = TopicAdditionalHostnamesResponse(results: [hostname], pageInfo: pageInfo)

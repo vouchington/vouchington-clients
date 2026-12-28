@@ -1,6 +1,6 @@
 import Foundation
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -8,7 +8,13 @@ final class PostRenderedHtmlProvenanceTests: XCTestCase {
     func testRenderingAndHydrationRetainTrustedProvenance() {
         let provenance = PublicContentProvenance(
             via: "api",
-            app: PublicProvenanceApp(kind: "hostname", hostname: "example.test")
+            app: PublicProvenanceApp(
+                kind: "hostname",
+                key: nil,
+                hostname: "example.test",
+                clientId: nil,
+                clientName: nil
+            )
         )
         let post = makePost(provenance: provenance)
 
@@ -29,7 +35,13 @@ final class PostRenderedHtmlProvenanceTests: XCTestCase {
     func testCommentMutationReconstructionRetainsProvenance() {
         let provenance = PublicContentProvenance(
             via: "mcp",
-            app: PublicProvenanceApp(kind: "verified", clientName: "Example client")
+            app: PublicProvenanceApp(
+                kind: "verified",
+                key: nil,
+                hostname: nil,
+                clientId: nil,
+                clientName: "Example client"
+            )
         )
         let viewModel = NativeCommentThreadViewModel(client: nil, rootPostId: "post-1")
         let existing = makePost(provenance: provenance)

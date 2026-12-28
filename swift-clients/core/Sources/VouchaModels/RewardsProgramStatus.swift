@@ -6,22 +6,10 @@ public struct RewardsProgramStatus: Codable, Equatable, Identifiable, Sendable {
     public let since: LocalDate?
     public let until: LocalDate?
     public let rewardsProgramStatus: RewardsProgramSummary
+}
 
-    public init(
-        id: String,
-        rewardsProgramStatusId: String,
-        since: LocalDate? = nil,
-        until: LocalDate? = nil,
-        rewardsProgramStatus: RewardsProgramSummary
-    ) {
-        self.id = id
-        self.rewardsProgramStatusId = rewardsProgramStatusId
-        self.since = since
-        self.until = until
-        self.rewardsProgramStatus = rewardsProgramStatus
-    }
-
-    public init(from decoder: any Decoder) throws {
+public extension RewardsProgramStatus {
+    init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         rewardsProgramStatusId = try container.decode(String.self, forKey: .rewardsProgramStatusId)
@@ -30,7 +18,7 @@ public struct RewardsProgramStatus: Codable, Equatable, Identifiable, Sendable {
         rewardsProgramStatus = try container.decode(RewardsProgramSummary.self, forKey: .rewardsProgramStatus)
     }
 
-    public func encode(to encoder: any Encoder) throws {
+    func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(rewardsProgramStatusId, forKey: .rewardsProgramStatusId)
@@ -50,15 +38,9 @@ public struct RewardsProgramStatus: Codable, Equatable, Identifiable, Sendable {
 public struct RewardsProgramStatusPage: Codable, Sendable {
     public let results: [RewardsProgramStatus]
     public let pageInfo: Page<RewardsProgramStatus>.PageInfo
+}
 
-    public init(
-        results: [RewardsProgramStatus],
-        pageInfo: Page<RewardsProgramStatus>.PageInfo = .init(hasNextPage: false)
-    ) {
-        self.results = results
-        self.pageInfo = pageInfo
-    }
-
+extension RewardsProgramStatusPage {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         results = try container.decode([RewardsProgramStatus].self, forKey: .results)

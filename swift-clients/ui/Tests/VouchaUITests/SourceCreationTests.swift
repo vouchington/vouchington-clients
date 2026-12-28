@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import ViewInspector
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 private actor SourceCreationScript {

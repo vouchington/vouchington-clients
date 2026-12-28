@@ -125,12 +125,6 @@ public struct OAuthAccountInfo: Codable, Equatable, Sendable {
     public let id: String
     public let name: String?
     public let emailAddress: String?
-
-    public init(id: String, name: String?, emailAddress: String?) {
-        self.id = id
-        self.name = name
-        self.emailAddress = emailAddress
-    }
 }
 
 /// AT Protocol account linking (Phase D) has no numeric provider ID or email — identity is the

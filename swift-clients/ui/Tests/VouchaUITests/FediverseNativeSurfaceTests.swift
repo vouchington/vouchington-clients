@@ -2,7 +2,7 @@ import Foundation
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor

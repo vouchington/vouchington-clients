@@ -1,6 +1,6 @@
 import Foundation
 import VouchaAPI
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 final class SpendingCategoryEndpointAndModelTests: XCTestCase {
@@ -44,6 +44,7 @@ final class SpendingCategoryEndpointAndModelTests: XCTestCase {
             spendingFrequency: .monthly,
             note: nil,
             ownerType: .individual,
+            canManage: true,
             spendingCategory: .init(id: "topic-1", name: "Dining", slug: "dining")
         )
 
