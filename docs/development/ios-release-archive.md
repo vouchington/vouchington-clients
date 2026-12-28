@@ -32,3 +32,11 @@ signed IPA and a TestFlight upload still need the Apple team, signing assets,
 and App Store Connect access tracked by
 [#72](https://github.com/vouchington/vouchington-clients/issues/72) and
 [#70](https://github.com/vouchington/vouchington-clients/issues/70).
+
+## Archived configuration
+
+The unsigned job compiles the app's Swift `AppConfig` and Turnstile policy on the host.
+It checks the archived Info.plist and resolves the production API URL and the explicit
+example site key with an empty runtime environment. Both raw and resolved values must
+match. The check does not launch the archived binary. A release owner still needs to
+supply the approved public key and verify that build before distribution.
