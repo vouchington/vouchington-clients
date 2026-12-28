@@ -21,11 +21,6 @@
     <CodesignEntitlements Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
 
-  <!-- .NET 10 names the Mac bundle after ApplicationTitle. CI and tooling find Voucha.app, so keep the file name. -->
-  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
-    <_AppBundleName>Voucha</_AppBundleName>
-  </PropertyGroup>
-
   <PropertyGroup>
     <VouchaApiBaseUrl Condition="'$(VouchaApiBaseUrl)' == ''">$(VOUCHA_API_BASE_URL)</VouchaApiBaseUrl>
     <VouchaApiBaseUrl Condition="'$(VouchaApiBaseUrl)' == ''">https://voucha.ai</VouchaApiBaseUrl>

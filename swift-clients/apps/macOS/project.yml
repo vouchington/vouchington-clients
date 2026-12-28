@@ -35,6 +35,7 @@ packages:
 targets:
   Voucha:
     type: application
+    productName: Vouchington
     platform: macOS
     deploymentTarget: '14.4'
     sources:
@@ -98,7 +99,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ai.voucha.macos
-        PRODUCT_NAME: Voucha
+        PRODUCT_NAME: Vouchington
+        PRODUCT_MODULE_NAME: Voucha
         INFOPLIST_FILE: Info.plist
         CODE_SIGN_ENTITLEMENTS: Voucha.entitlements
     preBuildScripts:

@@ -18,6 +18,8 @@ checksum, and upload checks. The workflow fails if the first two components exce
 and 2-digit limits. This counter is specific to the macOS workflow; rerunning an older run
 does not imply a globally increasing build number. The CI artifact is
 named `macos-unsigned-ci-*` and the image is `Voucha-UNSIGNED-CI.dmg`.
+The image contains `Vouchington.app`. Its executable is `Vouchington`, while the Swift module
+and Xcode scheme remain `Voucha`.
 
 This artifact is build evidence only. It has no Developer ID signature or notarization ticket.
 Xcode may leave an ad hoc linker signature on the executable even when code signing is disabled;

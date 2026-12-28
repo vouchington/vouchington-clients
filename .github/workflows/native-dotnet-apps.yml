@@ -400,12 +400,12 @@ jobs:
           diagnostics="${{ runner.temp }}/catalyst-gui-diagnostics"
           mkdir -p "$diagnostics"
           find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name '*.app' >"$diagnostics/apps.txt" || true
-          app="$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Voucha.app' -print -quit)"
+          app="$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Vouchington.app' -print -quit)"
           if [[ -z "$app" || ! -d "$app" ]]; then
             echo "::error::Debug Mac Catalyst app was not built"
             exit 1
           fi
-          test "$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Voucha.app' | wc -l | tr -d ' ')" -eq 1
+          test "$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Vouchington.app' | wc -l | tr -d ' ')" -eq 1
           staged="$PWD/$app/Contents/Resources/preflight-contract"
           node dotnet-clients/tooling/catalyst-gui-preflight.mjs --stage-fixture "$staged"
           codesign --force --sign - "$PWD/$app"
@@ -427,9 +427,9 @@ jobs:
           CATALYST_NATIVE_REVISION: ${{ inputs.revision-sha }}
         run: |
           set -euo pipefail
-          app="$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Voucha.app' -print -quit)"
+          app="$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Vouchington.app' -print -quit)"
           test -n "$app" && test -d "$app"
-          test "$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Voucha.app' | wc -l | tr -d ' ')" -eq 1
+          test "$(find dotnet-clients/src/Voucha.Client.App/bin/Debug -type d -name 'Vouchington.app' | wc -l | tr -d ' ')" -eq 1
           staged="$PWD/$app/Contents/Resources/auth-news-contract"
           node dotnet-clients/tooling/catalyst-gui-auth-news.mjs --stage-fixture "$staged"
           codesign --force --sign - "$PWD/$app"

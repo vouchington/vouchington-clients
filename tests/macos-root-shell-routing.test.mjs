@@ -112,7 +112,7 @@ test('macOS app smoke launches the root shell, sidebar feeds, and email sign-in'
     macJob,
     /-destination 'platform=macOS' build[\s\S]*CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""/u,
   )
-  assert.match(launch, /rm -rf "\$XCODE_DERIVED_DATA\/Build\/Products\/Debug\/Voucha\.app"/u)
+  assert.match(launch, /rm -rf "\$XCODE_DERIVED_DATA\/Build\/Products\/Debug\/Vouchington\.app"/u)
   assert.match(
     launch,
     /CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS="\$PWD\/swift-clients\/apps\/macOS\/VouchaLaunchSmoke\.entitlements"/u,

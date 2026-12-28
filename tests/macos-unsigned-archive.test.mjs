@@ -28,17 +28,23 @@ test('unsigned macOS archive stays arm64 and keeps the packaging checks', () => 
   assert.match(archive, /-destination 'generic\/platform=macOS'/u)
   assert.match(archive, /archive ARCHS=arm64 EXCLUDED_ARCHS=x86_64 /u)
   assert.match(archive, /CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""/u)
-  assert.match(archive, /lipo -archs "\$app\/Contents\/MacOS\/Voucha"\)" = arm64/u)
+  assert.match(archive, /lipo -archs "\$app\/Contents\/MacOS\/Vouchington"\)" = arm64/u)
   assert.match(exported, /UnsignedExportOptions\.plist/u)
   assert.match(
     exported,
     /CFBundleIdentifier' "\$app\/Contents\/Info\.plist"\)" = ai\.voucha\.macos/u,
   )
-  assert.match(exported, /lipo -archs "\$app\/Contents\/MacOS\/Voucha"\)" = arm64/u)
+  assert.match(exported, /lipo -archs "\$app\/Contents\/MacOS\/Vouchington"\)" = arm64/u)
   assert.match(exported, /Signature=adhoc/u)
   assert.match(exported, /TeamIdentifier=not set/u)
   assert.match(exported, /code object is not signed at all/u)
-  assert.match(image, /hdiutil create/u)
+  assert.match(archive, /Products\/Applications\/Vouchington\.app"/u)
+  assert.match(exported, /unsigned-export\/Vouchington\.app"/u)
+  assert.match(
+    image,
+    /hdiutil create .* -srcfolder "\$RUNNER_TEMP\/unsigned-export\/Vouchington\.app"/u,
+  )
+  assert.match(image, /Vouchington\.app\.dSYM\/Contents\/Resources\/DWARF\/Vouchington"/u)
   assert.match(image, /hdiutil verify/u)
   assert.match(image, /shasum -a 256/u)
   assert.match(job, /retention-days: 7/u)

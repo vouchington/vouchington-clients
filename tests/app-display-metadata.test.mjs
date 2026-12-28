@@ -77,7 +77,9 @@ describe('in-app display metadata', () => {
     assert.equal(plistElement(plist, 'CFBundleName'), '<string>Vouchington</string>')
     assert.match(project, /CFBundleDisplayName: Vouchington/u)
     assert.match(project, /CFBundleName: Vouchington/u)
-    assert.match(project, /PRODUCT_NAME: Voucha$/mu)
+    assert.match(project, /productName: Vouchington$/mu)
+    assert.match(project, /PRODUCT_NAME: Vouchington$/mu)
+    assert.match(project, /PRODUCT_MODULE_NAME: Voucha$/mu)
     assert.doesNotMatch(plist, /<key>UILaunchScreen<\/key>/u)
     assert.doesNotMatch(plist, /<key>UISupportedInterfaceOrientations/u)
     assert.doesNotMatch(project, /UILaunchScreen:/u)
@@ -96,7 +98,7 @@ describe('in-app display metadata', () => {
     }
   })
 
-  it('names the .NET and Android apps without renaming the Mac bundle', () => {
+  it('lets Mac Catalyst use the application title for the bundle and keeps the Android label', () => {
     const csproj = readRepoFile('dotnet-clients/src/Voucha.Client.App/Voucha.Client.App.csproj')
     const catalyst = readRepoFile(
       'dotnet-clients/src/Voucha.Client.App/Platforms/MacCatalyst/Info.plist',
@@ -109,7 +111,7 @@ describe('in-app display metadata', () => {
     )
 
     assert.match(csproj, /<ApplicationTitle>Vouchington<\/ApplicationTitle>/u)
-    assert.match(csproj, /<_AppBundleName>Voucha<\/_AppBundleName>/u)
+    assert.doesNotMatch(csproj, /<_AppBundleName\b/u)
     assert.equal(plistElement(catalyst, 'CFBundleName'), '<string>Vouchington</string>')
     assert.match(appx, /<DisplayName>Vouchington<\/DisplayName>/u)
     assert.match(appx, /DisplayName="Vouchington"/u)
