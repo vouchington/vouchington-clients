@@ -252,7 +252,7 @@ it('never schedules a negative delay after an evidence read crosses its poll dea
 
 for (const [phase, matches, duration] of [
   ['readiness', call => call.url.endsWith('/element'), 75_001],
-  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 130_001],
+  ['mutations', call => /notification-engagement-\d+\/click$/u.test(call.url), 165_001],
   ['departure', call => call.body?.args?.[0]?.url === 'voucha://my/preferences', 10_001],
   [
     'return',
@@ -321,6 +321,111 @@ it('does not send another gesture while persisted controls still reject events',
   await assert.rejects(session.run(), /applied notification controls did not settle/u)
   assert.equal(session.evidence.patches.length, 1)
   assert.equal(session.calls.filter(call => call.url.endsWith('/click')).length, 1)
+})
+
+it('names the stalled Mac2 command and last completed check', async t => {
+  const session = nativeSession()
+  const controller = new AbortController()
+  const cause = new Error('Mac2 timed out')
+  t.mock.method(AbortSignal, 'timeout', () => controller.signal)
+  await assert.rejects(
+    assertNotificationControls(
+      async (...args) => {
+        if (args[1].endsWith('/click')) {
+          controller.abort(cause)
+          args[3].signal.throwIfAborted()
+        }
+        return session.request(...args)
+      },
+      'native',
+      {
+        readEvidence: session.readEvidence,
+        expectedAnnouncement: 'Notification settings opened',
+        username: 'alice',
+      },
+    ),
+    {
+      message: 'notification mutations deadline expired during click after heading-exposed',
+      cause,
+    },
+  )
+  assert.equal(session.evidence.patches.length, 0)
+})
+
+it('allows the hosted time editor latency without dropping the timezone or return checks', async () => {
+  const session = nativeSession()
+  // Job 161784337219 up to the timezone lookup, then the remaining requests
+  // from job 161781223290. The driver resolves identity in one attribute read.
+  const durations = [
+    4310,
+    2626 + 2677,
+    93,
+    2829,
+    3610,
+    2429,
+    4203,
+    4091,
+    1272,
+    2873,
+    1682,
+    4762,
+    3585,
+    3423,
+    1391,
+    2677,
+    1663,
+    4531,
+    4146,
+    3979,
+    2873,
+    1591,
+    2750,
+    1501,
+    4577,
+    4780,
+    3699,
+    4966,
+    10968,
+    6125,
+    13081,
+    8791,
+    6212,
+    4989,
+    2677,
+    1318,
+    3646,
+    1189,
+    3689,
+    2860,
+    2147,
+    2275,
+    1916,
+    99,
+    39,
+    2854,
+  ]
+  let clock = 0
+  const checks = await assertNotificationControls(
+    async (...args) => {
+      const response = await session.request(...args)
+      clock += durations[session.calls.length - 1]
+      return response
+    },
+    'native',
+    {
+      now: () => clock,
+      sleep: async ms => {
+        clock += ms
+      },
+      readEvidence: session.readEvidence,
+      expectedAnnouncement: 'Notification settings opened',
+      username: 'alice',
+    },
+  )
+  assert.equal(session.calls.length, durations.length)
+  assert.equal(session.evidence.patches.length, 9)
+  assert.equal(checks.length, 10)
+  assert.ok(clock < 190_000)
 })
 
 it('finishes within the shared session budget at the observed 3-second native call cost', async () => {
