@@ -203,6 +203,11 @@ not configure an installed app. The Release runtime also rejects a missing or te
 production site key stays outside this repository, and this does not introduce a packaging or
 signing pipeline.
 
+`TurnstileReleaseMetadataTests` imports the MAUI project's metadata declarations into a
+portable test executable, builds it in Debug and Release, then calls `AppConfig.FromAssembly`
+with no runtime overrides. It uses a synthetic API host and example Release key. The release
+owner still needs to verify the approved inputs against the Windows app itself.
+
 `VOUCHA_SENTRY_DSN` overrides the packaged `VouchaSentryDsn` assembly metadata. Both Debug and
 Release leave that value empty, and an empty value does not start Sentry, does not fail the
 Release build, and does not send events. A configured DSN reports crashes and performance with
