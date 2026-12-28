@@ -59,7 +59,7 @@ struct AndroidProfileView: View {
         if let selection = model.selection {
             if let data = selection.preview, let image = thumbnail(data) {
                 image.resizable().scaledToFit().frame(width: 128, height: 128)
-                    .accessibilityLabel(message(.nativeSwiftRouteMetadataMainProfileSettingsProfileImageTitle))
+                    .accessibilityLabel(avatarLabel)
             } else {
                 Text(message(.nativeSwiftMarkdownEditorPreviewUnavailable))
             }
@@ -67,7 +67,7 @@ struct AndroidProfileView: View {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit().frame(width: 128, height: 128)
-                        .accessibilityLabel(message(.nativeSwiftRouteMetadataMainProfileSettingsProfileImageTitle))
+                        .accessibilityLabel(avatarLabel)
                 } else if phase.error != nil {
                     Text(message(.nativeSwiftMarkdownEditorPreviewUnavailable))
                 } else {
@@ -76,6 +76,10 @@ struct AndroidProfileView: View {
             }
             .id(url)
         }
+    }
+
+    private var avatarLabel: Text {
+        Text(message(.nativeSwiftRouteMetadataMainProfileSettingsProfileImageTitle))
     }
 
     private func thumbnail(_ data: Data) -> Image? {
