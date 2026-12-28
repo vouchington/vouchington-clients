@@ -169,6 +169,7 @@ public struct CopyrightStaffStaydownMatch: Codable, Sendable {
     public let uploadedById: String
     @RequiredNullable
     public var uploadedByUsername: String?
+    public let uploadedByIsDeleted: Bool
     @RequiredNullable
     public var imagePlacement: ImagePlacement?
     public let matchKind: String

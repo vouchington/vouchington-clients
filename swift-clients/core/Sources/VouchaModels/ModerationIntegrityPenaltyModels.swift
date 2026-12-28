@@ -7,6 +7,7 @@ public enum IntegrityPenaltyStatus: String, Codable, CaseIterable, Sendable {
 public struct ReportIntegrityPenalty: Codable, Identifiable, Sendable {
     public let id: String
     public let userId: String
+    public let userIsDeleted: Bool
     public let reason: String
     @RequiredNullable
     public var sourceFlagType: String?
@@ -25,9 +26,13 @@ public struct ReportIntegrityPenalty: Codable, Identifiable, Sendable {
     @RequiredNullable
     public var creatorUsername: String?
     @RequiredNullable
+    public var creatorIsDeleted: Bool?
+    @RequiredNullable
     public var revokerDisplayName: String?
     @RequiredNullable
     public var revokerUsername: String?
+    @RequiredNullable
+    public var revokerIsDeleted: Bool?
     public let sourceFlagId: String?
     @RequiredNullable
     public var createdById: String?

@@ -2,6 +2,7 @@ import Foundation
 
 public struct ModerationActorSummary: Codable, Sendable {
     public let id: String
+    public let isDeleted: Bool
     @RequiredNullable
     public var username: String?
     @RequiredNullable

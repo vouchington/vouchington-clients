@@ -66,7 +66,7 @@ final class NotificationsListViewModelTests: XCTestCase {
         }
         XCTAssertEqual(
             vm.items.map(\.entityType),
-            [.post, .communityApplicationDecision, .communityActivityDigest]
+            [.post, .communityApplicationDecision, .communityApplicationReceived, .communityActivityDigest]
         )
         XCTAssertFalse(vm.hasMore)
     }

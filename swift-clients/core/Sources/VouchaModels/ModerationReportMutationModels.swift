@@ -69,6 +69,8 @@ public struct ModerationReportResolutionResponse: Codable, Sendable {
         public var resolverDisplayName: String?
         @TolerantNullable
         public var resolverUsername: String?
+        public let reporterIsDeleted: Bool
+        public let resolverIsDeleted: Bool
         public let reporterUserId: String
         public let entityType: String
         public let entityId: String
