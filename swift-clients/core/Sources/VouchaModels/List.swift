@@ -112,14 +112,6 @@ public struct ListResponse: Codable, Sendable {
     public let list: UserList
 }
 
-public struct ListItemResponse: Codable, Sendable {
-    public let listItem: ListItem
-}
-
-public struct ListsContainingResponse: Codable, Sendable {
-    public let listIds: [String]
-}
-
 public struct ImportCommunityListResponse: Codable, Sendable {
     public let posts: Int
     public let items: Int
