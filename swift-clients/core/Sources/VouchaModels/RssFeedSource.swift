@@ -104,10 +104,6 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
     public struct PodcastShowInfo: Codable, Sendable {
         /// Proxied cover art URL; nil when no itunes:image is present.
         public let coverArtUrl: String?
-
-        public init(coverArtUrl: String?) {
-            self.coverArtUrl = coverArtUrl
-        }
     }
 
     public init(

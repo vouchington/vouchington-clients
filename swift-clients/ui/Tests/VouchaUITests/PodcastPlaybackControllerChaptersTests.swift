@@ -3,7 +3,7 @@ import VouchaAPI
 import VouchaAuth
 import VouchaCore
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -248,7 +248,7 @@ final class PodcastPlaybackControllerChaptersTests: XCTestCase {
                 endSeconds: 30,
                 title: "Stale",
                 url: nil,
-                imageURL: nil,
+                imageUrl: nil,
                 isVisible: true
             )
         ]

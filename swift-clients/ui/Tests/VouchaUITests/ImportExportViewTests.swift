@@ -4,7 +4,7 @@ import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
 import VouchaLocalization
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor

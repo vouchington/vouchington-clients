@@ -4,12 +4,6 @@ public struct RewardsProgramSummary: Codable, Equatable, Identifiable, Sendable 
     public let id: String
     public let name: String
     public let slug: String
-
-    public init(id: String, name: String, slug: String) {
-        self.id = id
-        self.name = name
-        self.slug = slug
-    }
 }
 
 public struct PointValuation: Codable, Equatable, Identifiable, Sendable {
@@ -20,22 +14,10 @@ public struct PointValuation: Codable, Equatable, Identifiable, Sendable {
     public let valuePerPoint: ScaledMoney
     public let note: String?
     public let rewardsProgram: RewardsProgramSummary
+}
 
-    public init(
-        id: String,
-        rewardsProgramId: String,
-        valuePerPoint: ScaledMoney,
-        note: String?,
-        rewardsProgram: RewardsProgramSummary
-    ) {
-        self.id = id
-        self.rewardsProgramId = rewardsProgramId
-        self.valuePerPoint = valuePerPoint
-        self.note = note
-        self.rewardsProgram = rewardsProgram
-    }
-
-    public init(from decoder: any Decoder) throws {
+public extension PointValuation {
+    init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         rewardsProgramId = try container.decode(String.self, forKey: .rewardsProgramId)
@@ -44,7 +26,7 @@ public struct PointValuation: Codable, Equatable, Identifiable, Sendable {
         rewardsProgram = try container.decode(RewardsProgramSummary.self, forKey: .rewardsProgram)
     }
 
-    public func encode(to encoder: any Encoder) throws {
+    func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(rewardsProgramId, forKey: .rewardsProgramId)
@@ -61,15 +43,9 @@ public struct PointValuation: Codable, Equatable, Identifiable, Sendable {
 public struct PointValuationPage: Codable, Sendable {
     public let results: [PointValuation]
     public let pageInfo: Page<PointValuation>.PageInfo
+}
 
-    public init(
-        results: [PointValuation],
-        pageInfo: Page<PointValuation>.PageInfo = .init(hasNextPage: false)
-    ) {
-        self.results = results
-        self.pageInfo = pageInfo
-    }
-
+extension PointValuationPage {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         results = try container.decode([PointValuation].self, forKey: .results)

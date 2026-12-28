@@ -21,13 +21,6 @@ public struct RssFeedItemMediaContent: Codable, Sendable {
     public let type: String?
     public let medium: String?
     public let duration: Int?
-
-    public init(url: String?, type: String?, medium: String?, duration: Int?) {
-        self.url = url
-        self.type = type
-        self.medium = medium
-        self.duration = duration
-    }
 }
 
 public struct RssFeedItemDataModel: Codable, Sendable {

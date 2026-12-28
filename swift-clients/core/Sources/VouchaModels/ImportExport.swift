@@ -99,9 +99,7 @@ public struct ImportResult: Codable, Identifiable, Sendable, Equatable {
 
 public struct TopicImportResponse: Codable, Sendable, Equatable {
     public let results: [ImportResult]
-    public init(results: [ImportResult]) {
-        self.results = results
-    }
+
 }
 
 public struct RssFeedImportSummary: Codable, Sendable, Equatable {
@@ -138,10 +136,7 @@ public struct RssFeedImportSummary: Codable, Sendable, Equatable {
 public struct RssFeedImportSubmission: Codable, Sendable, Equatable {
     public let `import`: RssFeedImportSummary
     public let statusUrl: String
-    public init(import summary: RssFeedImportSummary, statusUrl: String) {
-        self.import = summary
-        self.statusUrl = statusUrl
-    }
+
 }
 
 public struct RssFeedImportStatus: Codable, Sendable, Equatable {

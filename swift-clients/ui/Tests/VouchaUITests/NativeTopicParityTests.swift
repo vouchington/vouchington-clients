@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import ViewInspector
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -131,7 +131,7 @@ final class NativeTopicParityTests: NativeRouteSurfaceViewModelTestCase {
         try viewModel.apply(topic: Self.topicModel(name: "Managed Topic"))
         viewModel.additionalHostname = "news.example.com"
         viewModel.additionalHostnames = [
-            TopicAdditionalHostname(id: "host-1", hostname: "news.example.com", topicId: "topic-1")
+            .init(hostnameId: "host-1", hostname: "news.example.com", topicId: "topic-1", createdAt: nil)
         ]
         viewModel.aliasDraft = "alias"
         viewModel.aliasesPagination.reset(items: [
@@ -273,7 +273,7 @@ final class NativeTopicParityTests: NativeRouteSurfaceViewModelTestCase {
     func testTopicAdditionalHostnameInitializerProvidesStableId() {
         let createdAt = Date(timeIntervalSince1970: 1_764_195_200)
         let hostname = TopicAdditionalHostname(
-            id: "host-1",
+            hostnameId: "host-1",
             hostname: "example.com",
             topicId: "topic-1",
             createdAt: createdAt

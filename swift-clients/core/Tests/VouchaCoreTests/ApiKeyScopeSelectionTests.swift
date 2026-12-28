@@ -1,5 +1,5 @@
 import Foundation
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 final class ApiKeyScopeSelectionTests: XCTestCase {

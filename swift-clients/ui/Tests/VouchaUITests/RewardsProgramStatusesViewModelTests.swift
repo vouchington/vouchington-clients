@@ -1,7 +1,7 @@
 import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -70,7 +70,7 @@ final class RewardsProgramStatusesViewModelTests: XCTestCase {
             pages: [
                 .success(.init(results: [first], pageInfo: .init(hasNextPage: true, endCursor: "next"))),
                 .failure(StatusTestError.failed),
-                .success(.init(results: [second]))
+                .success(.init(results: [second], pageInfo: .init(hasNextPage: false)))
             ]
         )
         let viewModel = RewardsProgramStatusesViewModel(service: service)
@@ -93,7 +93,7 @@ final class RewardsProgramStatusesViewModelTests: XCTestCase {
             .failure(CancellationError()),
             .success(.init(results: [first], pageInfo: .init(hasNextPage: true, endCursor: "next"))),
             .failure(CancellationError()),
-            .success(.init(results: [second]))
+            .success(.init(results: [second], pageInfo: .init(hasNextPage: false)))
         ])
         let viewModel = RewardsProgramStatusesViewModel(service: service)
 
@@ -188,12 +188,12 @@ final class RewardsProgramStatusesViewModelTests: XCTestCase {
         await waitUntil { service.cursors.count == 1 }
         let created = await viewModel.create(rewardsProgramStatusId: "topic-1")
         XCTAssertTrue(created)
-        service.resumeNextStatusRequest(with: .success(.init(results: [original])))
+        service.resumeNextStatusRequest(with: .success(.init(results: [original], pageInfo: .init(hasNextPage: false))))
         await staleRefresh.value
         XCTAssertEqual(viewModel.statuses.map(\.id), ["entry-1", original.id])
 
         service.suspendStatusRequests = false
-        service.pages = [.success(.init(results: [original]))]
+        service.pages = [.success(.init(results: [original], pageInfo: .init(hasNextPage: false)))]
         await viewModel.load()
         XCTAssertEqual(viewModel.statuses.map(\.id), [original.id])
     }
@@ -213,12 +213,12 @@ final class RewardsProgramStatusesViewModelTests: XCTestCase {
             status: original, draft: RewardsProgramStatusDraft(since: LocalDate("2026-02-01"))
         )
         XCTAssertTrue(saved)
-        service.resumeNextStatusRequest(with: .success(.init(results: [original])))
+        service.resumeNextStatusRequest(with: .success(.init(results: [original], pageInfo: .init(hasNextPage: false))))
         await staleRefresh.value
         XCTAssertEqual(viewModel.statuses.first?.since?.description, "2026-02-01")
 
         service.suspendStatusRequests = false
-        service.pages = [.success(.init(results: [server]))]
+        service.pages = [.success(.init(results: [server], pageInfo: .init(hasNextPage: false)))]
         await viewModel.load()
         XCTAssertEqual(viewModel.statuses.first?.since?.description, "2026-03-01")
     }
@@ -234,12 +234,12 @@ final class RewardsProgramStatusesViewModelTests: XCTestCase {
         await waitUntil { service.cursors.count == 1 }
         let deleted = await viewModel.delete(original)
         XCTAssertTrue(deleted)
-        service.resumeNextStatusRequest(with: .success(.init(results: [original])))
+        service.resumeNextStatusRequest(with: .success(.init(results: [original], pageInfo: .init(hasNextPage: false))))
         await staleRefresh.value
         XCTAssertTrue(viewModel.statuses.isEmpty)
 
         service.suspendStatusRequests = false
-        service.pages = [.success(.init(results: [original]))]
+        service.pages = [.success(.init(results: [original], pageInfo: .init(hasNextPage: false)))]
         await viewModel.load()
         XCTAssertEqual(viewModel.statuses.map(\.id), [original.id])
     }
@@ -317,7 +317,7 @@ private final class RewardsProgramStatusServiceStub: RewardsProgramStatusServici
         if suspendStatusRequests {
             return try await withCheckedThrowingContinuation { statusContinuations.append($0) }
         }
-        guard !pages.isEmpty else { return .init(results: []) }
+        guard !pages.isEmpty else { return .init(results: [], pageInfo: .init(hasNextPage: false)) }
         return try pages.removeFirst().get()
     }
 
@@ -336,6 +336,8 @@ private final class RewardsProgramStatusServiceStub: RewardsProgramStatusServici
         return RewardsProgramStatus(
             id: "entry-\(createCalls)",
             rewardsProgramStatusId: body.rewardsProgramStatusId,
+            since: nil,
+            until: nil,
             rewardsProgramStatus: .init(id: body.rewardsProgramStatusId, name: "Gold", slug: "gold")
         )
     }

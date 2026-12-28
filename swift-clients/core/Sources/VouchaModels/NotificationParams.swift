@@ -31,26 +31,24 @@ public enum NotificationParamValue: Codable, Sendable, Equatable {
 /// so lookups accept the snake_case wire name and its camelCase form.
 public struct NotificationParams: Codable, Sendable, Equatable {
     public let values: [String: NotificationParamValue]
+}
 
-    public init(_ values: [String: NotificationParamValue] = [:]) {
-        self.values = values
-    }
-
-    public init(from decoder: any Decoder) throws {
+public extension NotificationParams {
+    init(from decoder: any Decoder) throws {
         values = try decoder.singleValueContainer().decode([String: NotificationParamValue].self)
     }
 
-    public func encode(to encoder: any Encoder) throws {
+    func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(values)
     }
 
-    public subscript(name: String) -> NotificationParamValue? {
+    subscript(name: String) -> NotificationParamValue? {
         values[name] ?? values[Self.camelCased(name)]
     }
 
     /// A numeric param, or 0 when absent or not a number (mirrors `Number(params.x ?? 0)`).
-    public func number(_ name: String) -> Double {
+    func number(_ name: String) -> Double {
         switch self[name] {
         case let .number(value): value
         case let .string(value): Double(value) ?? 0
@@ -59,11 +57,11 @@ public struct NotificationParams: Codable, Sendable, Equatable {
         }
     }
 
-    public func string(_ name: String) -> String? {
+    func string(_ name: String) -> String? {
         if case let .string(value) = self[name] { value } else { nil }
     }
 
-    public func bool(_ name: String) -> Bool {
+    func bool(_ name: String) -> Bool {
         if case .bool(true) = self[name] { true } else { false }
     }
 

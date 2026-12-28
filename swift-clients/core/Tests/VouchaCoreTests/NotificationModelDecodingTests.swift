@@ -98,14 +98,14 @@ final class NotificationParamsTests: XCTestCase {
     }
 
     func testLookupsAcceptSnakeAndCamelKeys() {
-        let camel = NotificationParams(["referralCount": .number(2)])
-        let snake = NotificationParams(["referral_count": .number(5)])
+        let camel = NotificationParams(values: ["referralCount": .number(2)])
+        let snake = NotificationParams(values: ["referral_count": .number(5)])
         XCTAssertEqual(camel.number("referral_count"), 2)
         XCTAssertEqual(snake.number("referral_count"), 5)
     }
 
     func testCoercionsMirrorTheWebNumberSemantics() {
-        let params = NotificationParams([
+        let params = NotificationParams(values: [
             "flag": .bool(true), "off": .bool(false), "bad": .string("abc"), "text": .string("x")
         ])
         XCTAssertEqual(params.number("flag"), 1)
@@ -117,11 +117,11 @@ final class NotificationParamsTests: XCTestCase {
         XCTAssertFalse(params.bool("text"))
         XCTAssertFalse(params.bool("off"))
         XCTAssertFalse(params.bool("missing"))
-        XCTAssertEqual(NotificationParams()["_"], nil)
+        XCTAssertEqual(NotificationParams(values: [:])["_"], nil)
     }
 
     func testEncodesBackToWireValues() throws {
-        let params = NotificationParams(["a": .string("s"), "b": .number(2), "c": .bool(true)])
+        let params = NotificationParams(values: ["a": .string("s"), "b": .number(2), "c": .bool(true)])
         let data = try JSONEncoder().encode(params)
         XCTAssertEqual(try decode(String(decoding: data, as: UTF8.self)), params)
     }

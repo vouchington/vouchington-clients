@@ -36,21 +36,10 @@ public struct CredentialScope: Codable, Identifiable, Sendable {
     public var id: String {
         scope
     }
+}
 
-    public init(
-        scope: String, resource: String, action: ScopeAction, audience: ScopeAudience,
-        requires: String?, descriptionKey: ScopeDescriptionKey?, surfaces: [ScopeSurface]
-    ) {
-        self.scope = scope
-        self.resource = resource
-        self.action = action
-        self.audience = audience
-        self.requires = requires
-        self.descriptionKey = descriptionKey
-        self.surfaces = surfaces
-    }
-
-    public init(from decoder: any Decoder) throws {
+public extension CredentialScope {
+    init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         scope = try container.decode(String.self, forKey: .scope)
         resource = try container.decode(String.self, forKey: .resource)
@@ -62,7 +51,7 @@ public struct CredentialScope: Codable, Identifiable, Sendable {
         surfaces = try container.decode([ScopeSurface].self, forKey: .surfaces)
     }
 
-    public func encode(to encoder: any Encoder) throws {
+    func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(scope, forKey: .scope)
         try container.encode(resource, forKey: .resource)

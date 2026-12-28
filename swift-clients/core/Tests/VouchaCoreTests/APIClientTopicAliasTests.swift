@@ -1,7 +1,7 @@
 import Foundation
 @testable import VouchaAPI
 @testable import VouchaCore
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 private let topicID = "70000000-0000-7000-8000-000000005170"

@@ -1,6 +1,6 @@
 import Foundation
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor

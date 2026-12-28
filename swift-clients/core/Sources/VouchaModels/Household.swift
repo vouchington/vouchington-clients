@@ -6,13 +6,6 @@ public struct Household: Codable, Identifiable, Hashable, Sendable {
     public let createdAt: Date?
     public let updatedAt: Date
 
-    public init(id: String, ownerId: String, createdAt: Date? = nil, updatedAt: Date) {
-        self.id = id
-        self.ownerId = ownerId
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
-    }
-
     private enum CodingKeys: String, CodingKey {
         case id, createdAt, updatedAt
         case ownerId = "ownerUserId"
@@ -61,13 +54,6 @@ public struct HouseholdIndividual: Codable, Identifiable, Hashable, Sendable {
     public let userId: String?
     public let username: String?
     public let updatedAt: Date
-
-    public init(id: String, userId: String? = nil, username: String? = nil, updatedAt: Date) {
-        self.id = id
-        self.userId = userId
-        self.username = username
-        self.updatedAt = updatedAt
-    }
 }
 
 public typealias HouseholdPage = Page<Household>

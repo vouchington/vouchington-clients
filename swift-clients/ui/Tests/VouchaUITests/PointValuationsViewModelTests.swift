@@ -1,7 +1,7 @@
 import Foundation
 import VouchaAPI
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -12,7 +12,7 @@ final class PointValuationsViewModelTests: XCTestCase {
         let service = PointValuationServiceStub(
             pages: [
                 .init(results: [first], pageInfo: .init(hasNextPage: true, endCursor: "next")),
-                .init(results: [first, second])
+                .init(results: [first, second], pageInfo: .init(hasNextPage: false))
             ],
             created: valuation(id: "c", name: "Created", value: 3)
         )
@@ -106,7 +106,7 @@ final class PointValuationsViewModelTests: XCTestCase {
     func testFailedDeleteRestoresLocalUpdateAcrossStaleRefresh() async {
         let original = valuation(id: "a", name: "Alpha", value: 1)
         let locallyUpdated = valuation(id: "a", name: "Alpha", value: 2)
-        let stalePage = PointValuationPage(results: [original])
+        let stalePage = PointValuationPage(results: [original], pageInfo: .init(hasNextPage: false))
         let service = PointValuationServiceStub(
             pages: [stalePage, stalePage],
             updated: locallyUpdated
@@ -189,7 +189,7 @@ private final class PointValuationServiceStub: PointValuationServicing {
 
     func valuations(after: String?) async throws -> PointValuationPage {
         cursors.append(after)
-        guard !pages.isEmpty else { return .init(results: []) }
+        guard !pages.isEmpty else { return .init(results: [], pageInfo: .init(hasNextPage: false)) }
         return pages.removeFirst()
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 import UniformTypeIdentifiers
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import VouchaTestSupport
 import XCTest
 
