@@ -78,7 +78,7 @@ test_id="$("$aapt" dump badging "$apk_dir/app-debug-androidTest.apk" | sed -n "s
   echo "Unexpected Android app or test package identity" >&2
   exit 1
 }
-avd_name="voucha-cookie-restart-${GITHUB_RUN_ID:-local}"
+avd_name="voucha-cookie-restart-${GITHUB_RUN_ID:-local}-$$"
 emulator_pid=
 emulator_log="${RUNNER_TEMP:-/tmp}/voucha-cookie-emulator.log"
 # shellcheck source=swift-clients/apps/android/tooling/stop-owned-emulator.sh
@@ -91,7 +91,10 @@ trap cookie_emulator_cleanup EXIT
 }
 script_dir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 emulator_binary="$(bash "$script_dir/resolve-emulator-binary.sh")"
-echo no | avdmanager create avd --force -n "$avd_name" -k 'system-images;android-35;google_apis;x86_64'
+devices="$(adb devices | awk 'NR > 1 && NF { print $1 }')"
+[[ -z "$devices" ]] ||
+  fail "The disposable Android test requires an empty device list"
+echo no | avdmanager create avd -n "$avd_name" -k 'system-images;android-35;google_apis;x86_64'
 echo 'Android AVD creation completed; probing the selected SDK emulator executable'
 emulator_version="$(bash "$script_dir/probe-emulator-version.sh" "$emulator_binary" \
   "${RUNNER_TEMP:-/tmp}/voucha-cookie-emulator-failure-tail.log")"
@@ -142,16 +145,30 @@ native_bridge="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
   exit 1
 }
 
-adb install -r "$apk_dir/app-debug.apk"
-adb install -r "$apk_dir/app-debug-androidTest.apk"
+serial="$(adb get-serialno | tr -d '\r')"
+[[ "$serial" =~ ^emulator-[0-9]+$ ]] || fail "Expected the disposable Android emulator"
+export ANDROID_SERIAL="$serial"
+running_avd="$(adb emu avd name | tr -d '\r' | sed -n '1p')"
+[[ "$running_avd" == "$avd_name" ]] ||
+  fail "Unexpected Android virtual device"
+adb install "$apk_dir/app-debug.apk"
+adb install "$apk_dir/app-debug-androidTest.apk"
 adb shell pm path "$app_id" | grep -q '^package:'
 adb shell pm list instrumentation | grep -Fq "$test_id/androidx.test.runner.AndroidJUnitRunner (target=$app_id)"
+
+invoke_method() {
+  if [[ "$1" == AvatarPickerSystemTest#* ]]; then
+    adb shell am instrument -w -r -e class "voucha.android.$1" -e vouchaDisposableAvd true \
+      "$test_id/androidx.test.runner.AndroidJUnitRunner"
+  else
+    bash "$script_dir/invoke-cookie-instrumentation.sh" "$test_id" "$1"
+  fi
+}
 
 run_method() {
   local test_case="$1"
   local output
-  if ! output="$(bash "$script_dir/invoke-cookie-instrumentation.sh" "$test_id" \
-    "$test_case" | tr -d '\r')"; then
+  if ! output="$(invoke_method "$test_case" | tr -d '\r')"; then
     printf '%s\n' "$output" >&2
     echo "Android instrumentation did not complete: $test_case" >&2
     return 1
@@ -163,6 +180,10 @@ run_method() {
   fi
   printf 'Android encrypted storage restart phase passed: %s\n' "$test_case"
 }
+
+adb shell wm dismiss-keyguard
+run_method AvatarPickerSystemTest#systemBackCompletesTheAttachedPicker
+adb shell am force-stop "$app_id"
 
 run_method CookieSnapshotBridgeRestartTest#seedCheckedEntries
 adb shell am force-stop "$app_id"
