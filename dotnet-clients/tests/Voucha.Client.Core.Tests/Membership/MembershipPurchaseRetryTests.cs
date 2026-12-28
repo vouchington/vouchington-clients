@@ -47,6 +47,7 @@ public sealed class MembershipPurchaseRetryTests
       new VouchaApiException(HttpStatusCode.TooManyRequests, null, TimeSpan.FromSeconds(20)),
       new VouchaApiDecodeException(HttpStatusCode.Created, "malformed"),
       new HttpRequestException(HttpRequestError.SecureConnectionError),
+      new HttpIOException(HttpRequestError.InvalidResponse),
       new InvalidOperationException("not a transport outage"),
       new OperationCanceledException(),
     ];
@@ -71,6 +72,23 @@ public sealed class MembershipPurchaseRetryTests
         Assert.Equal("idem-2", (await Buy(harness, session)).IdempotencyKey);
       }
     }
+  }
+
+  [Fact]
+  public async Task InterruptedResponseStreamsRetryWithoutChangingThePurchaseKey()
+  {
+    var harness = Ready();
+    var session = harness.Session();
+    harness.Transport.IntentErrors.Enqueue(new HttpIOException(HttpRequestError.ResponseEnded));
+    harness.Transport.IntentErrors.Enqueue(new HttpIOException(HttpRequestError.ConnectionError));
+    await Assert.ThrowsAsync<HttpIOException>(() => Buy(harness, session));
+    Assert.Empty(harness.Store.Launches);
+    Assert.Equal(2, harness.Transport.IntentBodies.Count);
+
+    harness.Transport.SubmitError = new HttpIOException(HttpRequestError.ResponseEnded);
+    Assert.Equal("idem-1", (await Buy(harness, session)).IdempotencyKey);
+    Assert.Equal(["idem-1", "idem-1"], harness.Transport.VerificationBodies.Select(body => body.IdempotencyKey));
+    Assert.Single(harness.Store.Launches);
   }
 
   [Fact]

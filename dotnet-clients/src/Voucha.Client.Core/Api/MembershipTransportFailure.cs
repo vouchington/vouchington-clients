@@ -8,6 +8,7 @@ internal static class MembershipTransportFailure
     HttpRequestException { StatusCode: { } status } => (int)status is 500 or 502 or 503 or 504,
     HttpRequestException request => request.HttpRequestError is HttpRequestError.Unknown or
         HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.ResponseEnded,
+    HttpIOException stream => stream.HttpRequestError is HttpRequestError.ResponseEnded or HttpRequestError.ConnectionError,
     TimeoutException or OperationCanceledException { InnerException: TimeoutException } => true,
     _ => false,
   };
