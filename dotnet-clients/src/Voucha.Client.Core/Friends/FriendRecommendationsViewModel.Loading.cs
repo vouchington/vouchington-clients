@@ -18,6 +18,11 @@ public sealed partial class FriendRecommendationsViewModel
     {
       var response = await service.FetchAsync(after, 25, cancellationToken).ConfigureAwait(true);
       if (requestId != loadRequestId) return;
+      if (replace) users.Clear();
+      foreach (var item in response.Results)
+      {
+        if (!response.Users.ContainsKey(item.Id)) users.Remove(item.Id);
+      }
       MergeUsers(response.Users);
       var visible = response.Results
           .Where(item => !tombstones.ContainsKey(item.Id));
@@ -57,8 +62,7 @@ public sealed partial class FriendRecommendationsViewModel
   private static FriendRecommendation[] Deduplicate(
       IEnumerable<FriendRecommendation> values)
   {
-    var seen = new HashSet<string>(StringComparer.Ordinal);
-    return values.Where(value => seen.Add(value.Id)).ToArray();
+    return values.GroupBy(value => value.Id).Select(group => group.Last()).ToArray();
   }
 
   private void ClearConfirmedTombstones()

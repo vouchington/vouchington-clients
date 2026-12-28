@@ -35,7 +35,7 @@ public sealed partial class FriendsViewModel
       var page = await LoadTabPageAsync(SelectedTab, userId, null, cancellationToken)
           .ConfigureAwait(true);
       if (requestId != loadRequestId) return;
-      ApplyTabCache(SelectedTab, page);
+      AcceptFriendsPage(page);
       State = LoadState.Loaded;
     }
     catch (OperationCanceledException)
@@ -73,9 +73,7 @@ public sealed partial class FriendsViewModel
       var page = await LoadTabPageAsync(SelectedTab, userId, cached.Cursor, cancellationToken)
           .ConfigureAwait(true);
       if (requestId != loadRequestId) return;
-      ApplyTabCache(
-          SelectedTab,
-          page.WithRows([.. cached.Rows, .. page.Rows]));
+      AcceptFriendsPage(page, cached.Rows);
       State = LoadState.Loaded;
     }
     catch (OperationCanceledException)

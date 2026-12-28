@@ -9,6 +9,76 @@ import XCTest
 
 @MainActor
 final class FriendsAvatarPlacementTests: NativeRouteSurfaceViewModelTestCase {
+    func testRepeatedFriendReplacesAvatarAcrossBothCachedTabs() async throws {
+        let config = try AppConfig(
+            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
+            imageBaseURL: XCTUnwrap(URL(string: "https://images.example")),
+            turnstileSiteKey: "test"
+        )
+        let client = APIClient(
+            config: config,
+            cookieStorage: HTTPCookieStorage(),
+            protocolClasses: [CannedFeedURLProtocol.self]
+        )
+        let model = FriendsListViewModel(client: client, userId: "owner", config: config)
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("swift.users.following.default")
+        ) as? [String: Any])
+        page["page_info"] = ["has_next_page": true, "end_cursor": "more"]
+        let initial = try JSONSerialization.data(withJSONObject: page)
+        var users = try XCTUnwrap(page["results"] as? [[String: Any]])
+        users[0]["profile_image_placement"] = NSNull()
+        page["results"] = users
+        page["page_info"] = ["has_next_page": false]
+        CannedFeedURLProtocol.handlers["/api/v1/users/owner/users/following"] = (initial, 200)
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/users/owner/users/followers"] = try [
+            (initial, 200, 0), (JSONSerialization.data(withJSONObject: page), 200, 0)
+        ]
+        await model.load()
+        model.tab = .followers
+        await model.load()
+        XCTAssertNotNil(try XCTUnwrap(model.items.first).profileImagePlacement)
+        await model.loadMore()
+
+        for tab in [FriendsTab.followers, .following] {
+            model.tab = tab
+            XCTAssertEqual(model.items.count, 1)
+            let friend = try XCTUnwrap(model.items.first)
+            XCTAssertTrue(model.isFollowing(userId: friend.id))
+            let row = try FriendsListView(viewModel: model).inspect().find(UserRow.self).actualView()
+            XCTAssertNil(try row.inspect().find(Avatar.self).actualView().imageURL)
+        }
+    }
+
+    func testFailedUnfollowRestoresLatestAvatarVisibility() async throws {
+        let model = try FriendsListViewModel(client: makeClient(), userId: "owner", config: .shared)
+        let initial = ApiFixtureLoader.data("swift.users.following.default")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: initial) as? [String: Any])
+        var users = try XCTUnwrap(page["results"] as? [[String: Any]])
+        users[0]["profile_image_placement"] = NSNull()
+        page["results"] = users
+        let path = "/api/v1/bookmarks/user/friend-1/follow"
+        CannedFeedURLProtocol.handlers = try [
+            "/api/v1/users/owner/users/following": (initial, 200),
+            "/api/v1/users/owner/users/followers": (JSONSerialization.data(withJSONObject: page), 200),
+            path: (Data("{}".utf8), 500)
+        ]
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        await model.load()
+        XCTAssertNotNil(try XCTUnwrap(model.items.first).profileImagePlacement)
+        let unfollow = Task { await model.toggleFollow(userId: "friend-1") }
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path) else {
+            return XCTFail("Missing unfollow request")
+        }
+        model.tab = .followers
+        await model.load()
+        CannedFeedURLProtocol.releaseOldestResponse(path: path)
+        await unfollow.value
+
+        XCTAssertTrue(model.isFollowing(userId: "friend-1"))
+        XCTAssertNil(try XCTUnwrap(model.following.first).profileImagePlacement)
+    }
+
     func testAvatarURLRequiresReturnedPlacementDescriptor() throws {
         let config = try AppConfig(
             baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),

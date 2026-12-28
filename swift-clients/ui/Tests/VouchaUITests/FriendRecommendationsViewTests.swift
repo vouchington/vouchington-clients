@@ -9,6 +9,26 @@ import XCTest
 
 @MainActor
 final class FriendRecommendationsViewTests: NativeRouteSurfaceViewModelTestCase {
+    func testRepeatedRecommendationWithoutUserDropsHydratedAvatar() async throws {
+        let fixture = ApiFixtureLoader.data("native.friend-recommendations.default")
+        var next = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        next["users"] = [:]
+        next["results"] = [recommendation(id: "user-1", provider: "github", name: "Current fallback")]
+        next["page_info"] = ["has_next_page": false]
+        CannedFeedURLProtocol.queuedHandlers[recommendationsPath] = try [
+            (fixture, 200, 0), (JSONSerialization.data(withJSONObject: next), 200, 0)
+        ]
+        let model = try FriendRecommendationsViewModel(client: makeClient())
+        await model.load()
+        let loaded = try XCTUnwrap(model.recommendations.first)
+        XCTAssertNotNil(model.avatarURL(for: loaded))
+        await model.loadMore()
+        XCTAssertNil(model.user(for: loaded))
+        let view = FriendRecommendationsView(viewModel: model, onNavigateToTargetPath: { _ in })
+        XCTAssertNoThrow(try view.inspect().find(text: "Current fallback"))
+        XCTAssertThrowsError(try view.inspect().find(Avatar.self))
+    }
+
     func testSignedOutRoutePromptsForSignIn() throws {
         var didRequestSignIn = false
         let surface = FriendRecommendationsRouteSurface(
