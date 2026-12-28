@@ -54,8 +54,8 @@ describe('Mac Catalyst GUI preflight', () => {
     assert.match(job, /runs-on: macos-latest/u)
     assert.match(job, /timeout-minutes: 30/u)
     assert.match(job, /--configuration Debug --framework net10\.0-maccatalyst/u)
-    assert.match(job, /name 'Voucha\.app'/u)
-    assert.match(job, /name 'Voucha\.app' \| wc -l \| tr -d ' '\)" -eq 1/u)
+    assert.match(job, /name 'Vouchington\.app'/u)
+    assert.match(job, /name 'Vouchington\.app' \| wc -l \| tr -d ' '\)" -eq 1/u)
     assert.doesNotMatch(job, /Restore NuGet packages|Save NuGet packages/u)
     assert.match(
       job,
