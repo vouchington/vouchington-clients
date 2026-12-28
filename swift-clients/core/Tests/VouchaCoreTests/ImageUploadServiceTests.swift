@@ -12,6 +12,17 @@ final class ImageUploadServiceTests: XCTestCase {
         ImageUploadURLProtocol.capturedRequests = []
     }
 
+    func testStaleAvatarCannotRequestUploadWithReplacementSession() async throws {
+        let client = try makeClient()
+        let service = ImageUploadService(client: client, expectedSessionEpoch: client.sessionEpoch)
+        client.fenceSessionRequests()
+        do {
+            _ = try await service.uploadImage(data: Data([1]), contentType: "image/jpeg")
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+        XCTAssertTrue(ImageUploadURLProtocol.capturedRequests.isEmpty)
+    }
+
     func testTopicUploadsShareOnlyTheDefaultCookieFreeSession() {
         let session = NativeTopicImageUploadService(client: nil).session
         XCTAssertTrue(session === NativeTopicImageUploadService(client: nil).session)

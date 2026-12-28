@@ -64,6 +64,13 @@ exercise withheld placement and missing-user cases.
 | Topic logo/hero field | `NativeTopicLogoLocalPreviewTests`, `NativeTopicHeldImageUploadTests` | `TopicLogoLocalPreviewTests`                                           |
 | Post compose          | `NativePostComposePendingImagePreviewTests`                           | `PostComposeLocalPreviewPageTests`                                     |
 
+On Android, signed-in **Profile** uses the system picker for one image. The picker holds the
+original bytes in memory and makes a bounded PNG thumbnail. A decode failure shows the localized
+preview fallback. Save uploads the original file, then applies the returned image ID to the
+identity. `AndroidAvatarTests` covers selection, save and session changes. `AvatarPickerBridgeTest`
+covers the native stream, thumbnail and cancellation paths. Real picker and visible preview
+acceptance still require an Android device or emulator.
+
 Selected bytes and bounded thumbnails belong to the owning UI session. Replacement, cancellation,
 navigation and session teardown must clear them and prevent late completion from restoring them.
 Unavailable or malformed bytes retain the existing localized, accessible fallback. A successful

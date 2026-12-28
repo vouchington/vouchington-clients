@@ -3,6 +3,7 @@ import VouchaLocalization
 
 enum ContentTab: String, Hashable {
     case chat
+    case profile
     case settings
 }
 
@@ -51,6 +52,18 @@ struct ContentView: View {
                     }
                     .tabItem { Text(message(.nativeSwiftAndroidChat)) }
                     .tag(ContentTab.chat)
+
+                    if let userID = account.session.currentUserId, let epoch = account.session.publishedSessionEpoch {
+                        NavigationStack {
+                            AndroidProfileView(
+                                client: account.apiClient, config: account.config, userID: userID, epoch: epoch
+                            )
+                            .id(epoch)
+                            .navigationTitle(message(.nativeSwiftProfileProfile))
+                        }
+                        .tabItem { Text(message(.nativeSwiftProfileProfile)) }
+                        .tag(ContentTab.profile)
+                    }
 
                     NavigationStack {
                         AndroidSettingsView(

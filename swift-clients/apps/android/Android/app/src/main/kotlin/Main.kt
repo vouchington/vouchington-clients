@@ -60,6 +60,7 @@ open class MainActivity: AppCompatActivity {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         logger.info("starting activity")
+        AvatarPickerBridge.attach(this)
         UIApplication.launch(this)
         enableEdgeToEdge()
 

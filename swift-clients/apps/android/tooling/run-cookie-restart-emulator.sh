@@ -179,3 +179,8 @@ adb shell am force-stop "$app_id"
 run_method PendingTurnStoreBridgeRestartTest#deleteOnlyMatchingOwnerRecord
 adb shell am force-stop "$app_id"
 run_method PendingTurnStoreBridgeRestartTest#readTargetedDeletionAfterRestart
+
+run_method AvatarPickerBridgeTest#selectedBytesAndBoundedThumbnail
+run_method AvatarPickerBridgeTest#orientedPreviewPreservesCameraBytes
+run_method AvatarPickerBridgeTest#invalidAndOversizedSelections
+run_method AvatarPickerBridgeTest#cancelAndDetachDiscardLateResults
