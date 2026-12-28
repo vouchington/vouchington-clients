@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Voucha.Client.Core;
 using Xunit;
 
@@ -6,6 +7,7 @@ namespace Voucha.Client.Core.Tests;
 
 public sealed class TurnstileReleaseMetadataTests
 {
+  private const string TestApiBaseUrl = "https://release-config.example.invalid";
   private const string ReleaseSiteKey = "0x4AAAAAAAAexample";
 
   [Fact]
@@ -34,9 +36,6 @@ public sealed class TurnstileReleaseMetadataTests
               <Compile Include="Program.cs" />
             </ItemGroup>
             <Import Project="{targets}" />
-            <ItemGroup>
-              <AssemblyMetadata Include="VOUCHA_TURNSTILE_SITE_KEY" Value="$(VouchaTurnstileSiteKey)" />
-            </ItemGroup>
           </Project>
           """);
 
@@ -62,11 +61,12 @@ public sealed class TurnstileReleaseMetadataTests
   {
     var result = Build(root, configuration, siteKey);
     Assert.True(result.ExitCode == 0, result.Output);
-    var assemblyInfo = Directory.GetFiles(Path.Combine(root, "obj"), "*.AssemblyInfo.cs", SearchOption.AllDirectories)
-        .Single(path => File.ReadAllText(path).Contains("VOUCHA_TURNSTILE_SITE_KEY", StringComparison.Ordinal));
-    var text = File.ReadAllText(assemblyInfo);
-    Assert.Contains("VOUCHA_TURNSTILE_SITE_KEY", text, StringComparison.Ordinal);
-    Assert.Contains($"\"{expected}\"", text, StringComparison.Ordinal);
+    var path = Path.Combine(root, "bin", configuration, "net10.0", "TurnstileMetadata.dll");
+    var assembly = Assembly.Load(File.ReadAllBytes(path));
+    var config = AppConfig.FromAssembly(assembly, new Dictionary<string, string?>());
+    Assert.Equal(new Uri(TestApiBaseUrl), config.ApiBaseUrl);
+    Assert.True(string.Equals(expected, config.TurnstileSiteKey, StringComparison.Ordinal),
+        "The runtime did not resolve the packaged Turnstile site key.");
   }
 
   private static (int ExitCode, string Output) Build(string root, string configuration, string? siteKey)
@@ -87,7 +87,11 @@ public sealed class TurnstileReleaseMetadataTests
       RedirectStandardError = true,
       UseShellExecute = false,
     };
+    start.Environment.Remove("VOUCHA_TURNSTILE_SITE_KEY");
+    start.Environment.Remove("NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY");
+    start.Environment.Remove("VouchaTurnstileSiteKey");
     start.ArgumentList.Add("build");
+    start.ArgumentList.Add($"-p:VouchaApiBaseUrl={TestApiBaseUrl}");
     start.ArgumentList.Add("TurnstileMetadata.csproj");
     start.ArgumentList.Add("--configuration");
     start.ArgumentList.Add(configuration);
