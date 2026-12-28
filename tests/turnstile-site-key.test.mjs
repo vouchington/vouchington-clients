@@ -75,7 +75,17 @@ test('Release archives and MAUI builds pass an explicit non-test site key', () =
   for (const workflow of [ios, macos]) {
     assert.match(workflow, /release_site_key=0x4AAAAAAAAexample/u)
     assert.match(workflow, /VOUCHA_TURNSTILE_SITE_KEY="\$release_site_key"/u)
-    assert.match(workflow, /Print :VOUCHA_TURNSTILE_SITE_KEY/u)
+    assert.ok(
+      workflow.includes(
+        'xcrun swiftc -O swift-clients/core/Sources/VouchaCore/{AppConfig,TurnstileSiteKeyPolicy}.swift',
+      ),
+    )
+    const plist = workflow === ios ? 'Info.plist' : 'Contents/Info.plist'
+    assert.ok(
+      workflow.includes(
+        `EXPECTED_TURNSTILE_SITE_KEY="$release_site_key" "$RUNNER_TEMP/verify-archive-config" "$app/${plist}"`,
+      ),
+    )
   }
   assert.equal(contracts.split('-p:VouchaTurnstileSiteKey=0x4AAAAAAAAexample').length - 1, 2)
   const debugBuild = stepBlock(contracts, 'Build the Debug app and the Mac2 host')

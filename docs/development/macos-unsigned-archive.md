@@ -3,7 +3,7 @@
 `release-macos-unsigned.yml` runs by manual dispatch and on pull requests that change a packaging input: the macOS
 `Info.plist`, `project.yml`, entitlements, privacy manifest, export options, or `Resources/`; the
 `core` and `ui` package manifests and `Package.resolved` files; `generate.sh`; the Turnstile
-release-key tooling; this workflow; or the Sentry symbol workflow. Ordinary Swift source changes
+release-key tooling and configuration resolver; this workflow; or the Sentry symbol workflow. Ordinary Swift source changes
 skip it because the macOS app smoke build in `native-apple-apps.yml` covers them. It has no
 release-tag or merge-queue trigger, and the required checks are `validate` and `Tests`, so skipping
 it never blocks a merge.
@@ -31,3 +31,11 @@ and submission with the corresponding accounts and app records.
 Apple documents [Copy App as an unsigned macOS export](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases)
 and [DMG as a direct-distribution container](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution).
 The exact export method is listed by `xcodebuild -help` on the selected Xcode installation.
+
+## Archived configuration
+
+The unsigned job compiles the app's Swift `AppConfig` and Turnstile policy on the host.
+It checks the archived Info.plist and resolves the production API URL and the explicit
+example site key with an empty runtime environment. Both raw and resolved values must
+match. The check does not launch the archived binary. A release owner still needs to
+supply the approved public key and verify that build before distribution.
