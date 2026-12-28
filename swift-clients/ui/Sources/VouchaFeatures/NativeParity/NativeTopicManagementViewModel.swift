@@ -51,8 +51,16 @@ final class NativeTopicManagementViewModel {
 
     let client: APIClient?
     let routeMatch: NativeRouteMatch?
+    let logoUploadState: NativeTopicImageFieldUploadState
+    let heroUploadState: NativeTopicImageFieldUploadState
 
-    init(client: APIClient?, routeMatch: NativeRouteMatch?, accountId: String? = nil) {
+    init(
+        client: APIClient?, routeMatch: NativeRouteMatch?, accountId: String? = nil,
+        logoUploadState: NativeTopicImageFieldUploadState? = nil,
+        heroUploadState: NativeTopicImageFieldUploadState? = nil
+    ) {
+        self.logoUploadState = logoUploadState ?? NativeTopicImageFieldUploadState()
+        self.heroUploadState = heroUploadState ?? NativeTopicImageFieldUploadState()
         mergeAccountId = accountId
         self.client = client
         self.routeMatch = routeMatch
@@ -122,7 +130,9 @@ final class NativeTopicManagementViewModel {
             await mergeTopic()
         }
     }
+}
 
+extension NativeTopicManagementViewModel {
     func addAlias() async {
         guard let client, let topicIdentifier else { return }
         let trimmed = aliasDraft.trimmed

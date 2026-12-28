@@ -16,10 +16,6 @@ struct NativeTopicManagementSurface: View {
     @State
     private var viewModel: NativeTopicManagementViewModel
     @State
-    private var logoUploadState: NativeTopicImageFieldUploadState
-    @State
-    private var heroUploadState: NativeTopicImageFieldUploadState
-    @State
     private var operationState: NativeTopicManagementOperationState
     private let client: APIClient?
     private let accountId: String?
@@ -37,10 +33,10 @@ struct NativeTopicManagementSurface: View {
         _viewModel = State(initialValue: NativeTopicManagementViewModel(
             client: client,
             routeMatch: routeMatch,
-            accountId: accountId
+            accountId: accountId,
+            logoUploadState: logoUploadState,
+            heroUploadState: heroUploadState
         ))
-        _logoUploadState = State(initialValue: logoUploadState ?? NativeTopicImageFieldUploadState())
-        _heroUploadState = State(initialValue: heroUploadState ?? NativeTopicImageFieldUploadState())
         _operationState = State(initialValue: operationState ?? NativeTopicManagementOperationState())
     }
 
@@ -54,14 +50,12 @@ struct NativeTopicManagementSurface: View {
             case .create:
                 NativeTopicManagementAboutFields(
                     viewModel: bindableModel, client: client,
-                    logoUploadState: logoUploadState, heroUploadState: heroUploadState,
                     isImageEditingDisabled: { operationState.isSavePending || bindableModel.isLoading }
                 )
                 NativeTopicManagementBehaviorFields(viewModel: bindableModel)
             case .about:
                 NativeTopicManagementAboutFields(
                     viewModel: bindableModel, client: client,
-                    logoUploadState: logoUploadState, heroUploadState: heroUploadState,
                     isImageEditingDisabled: { operationState.isSavePending || bindableModel.isLoading }
                 )
             case .behavior:
@@ -100,8 +94,7 @@ struct NativeTopicManagementSurface: View {
     }
 
     private var isImageUploadPending: Bool {
-        logoUploadState.isUploading || logoUploadState.uploadTask != nil
-            || heroUploadState.isUploading || heroUploadState.uploadTask != nil
+        [viewModel.logoUploadState, viewModel.heroUploadState].contains { $0.isUploading || $0.uploadTask != nil }
     }
 
     private func header(viewModel: NativeTopicManagementViewModel) -> some View {

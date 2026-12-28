@@ -2,7 +2,9 @@ import Foundation
 import Observation
 import SwiftUI
 import ViewInspector
+import VouchaAPI
 import VouchaCore
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaModels
 import VouchaTestSupport
@@ -103,6 +105,59 @@ final class NativeTopicHeldImageUploadTests: NativeRouteSurfaceViewModelTestCase
         XCTAssertEqual(topic.logoImagePlacement?.placementRevision, 3)
         XCTAssertEqual(topic.heroImagePlacement?.placementId, "00000000-0000-7000-8000-000000000307")
         XCTAssertEqual(topic.heroImagePlacement?.placementRevision, 4)
+    }
+
+    func testTopicSettingsUseActiveImageHostForLogoAndHero() throws {
+        let config = try AppConfig(
+            baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
+            imageBaseURL: XCTUnwrap(URL(string: "https://images.self-hosted.test"))
+        )
+        let client = APIClient(
+            config: config, cookieStorage: HTTPCookieStorage(), protocolClasses: [CannedFeedURLProtocol.self]
+        )
+        let model = NativeTopicManagementViewModel(client: client, routeMatch: nil)
+        let topic = try JSONDecoder.vouchaFixtureDecoder.decode(
+            TopicEnvelope.self, from: ApiFixtureLoader.data("web.topics.mutation.default")
+        ).topic
+        model.apply(topic: topic)
+        let fields = NativeTopicManagementAboutFields(viewModel: model, client: client)
+        let images = try fields.inspect().findAll(ViewType.View<AsyncImageView>.self)
+        XCTAssertEqual(try images.map { try $0.actualView().resolvedURLString }, [
+            config.imageURL(for: topic.logoImagePlacement, width: 96),
+            config.imageURL(for: topic.heroImagePlacement, width: 96)
+        ])
+    }
+
+    func testTopicSaveClearsBothLocalPreviewsWhenPlacementsAreWithheld() async throws {
+        let data = ApiFixtureLoader.data("web.topics.mutation.default")
+        let response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var topic = try XCTUnwrap(response["topic"] as? [String: Any])
+        topic["logo_image_placement"] = NSNull()
+        topic["hero_image_placement"] = NSNull()
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/topics/topic-1"] = try [
+            (Data(), 422, 0),
+            (JSONSerialization.data(withJSONObject: ["topic": topic]), 200, 0)
+        ]
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/topic-1/settings/about"))
+        let client = try makeClient()
+        let model = NativeTopicManagementViewModel(client: client, routeMatch: route.match)
+        let fields = NativeTopicManagementAboutFields(viewModel: model, client: client)
+        model.logoImageId = try XCTUnwrap(topic["logo_image_id"] as? String)
+        model.heroImageId = try XCTUnwrap(topic["hero_image_id"] as? String)
+        model.logoUploadState.previewImageId = model.logoImageId
+        model.heroUploadState.previewImageId = model.heroImageId
+        model.logoUploadState.localPreviewData = Data([1])
+        model.heroUploadState.localPreviewData = Data([2])
+        XCTAssertEqual(try fields.inspect().findAll(ViewType.View<LocalImagePreview>.self).count, 2)
+
+        await model.save()
+        XCTAssertNil(model.topic)
+        XCTAssertEqual(try fields.inspect().findAll(ViewType.View<LocalImagePreview>.self).count, 2)
+
+        await model.save()
+        XCTAssertEqual(model.topic?.id, "topic-1")
+        XCTAssertTrue(try fields.inspect().findAll(ViewType.View<LocalImagePreview>.self).isEmpty)
+        XCTAssertTrue(try fields.inspect().findAll(ViewType.View<AsyncImageView>.self).isEmpty)
     }
 
     func testManualImageIdEditInvalidatesHeldTopicUploadAndPreview() async throws {
