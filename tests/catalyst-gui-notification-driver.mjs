@@ -10,7 +10,17 @@ const pickers = {
   'notification-news-digest': ['news_digest_frequency', 'daily', 32],
   'notification-community-digest': ['community_digest_frequency', 'daily', 32],
   'notification-cadence': ['moderation_email_cadence', 'selected_days', -32],
-  'notification-timezone': ['moderation_email_timezone', 'Africa/Addis_Ababa', -96],
+  'notification-timezone': ['moderation_email_timezone', 'Africa/Addis_Ababa'],
+}
+
+function assertWheelGesture(control, script, args) {
+  if (control === 'notification-timezone') {
+    assert.equal(script, 'macos: swipe')
+    assert.deepEqual(args, { elementId: 'picker-wheel', direction: 'up' })
+  } else {
+    assert.equal(script, 'macos: scroll')
+    assert.deepEqual(args, { elementId: 'picker-wheel', deltaX: 0, deltaY: pickers[control][2] })
+  }
 }
 
 export function nativeSession(fault = {}, fixture = {}) {
@@ -201,13 +211,9 @@ export function nativeSession(fault = {}, fixture = {}) {
     }
     if (path === '/execute/sync') {
       const args = body.args[0]
-      if (body.script === 'macos: scroll') {
+      if (['macos: scroll', 'macos: swipe'].includes(body.script)) {
         assert.ok(Object.hasOwn(pickers, editor?.control))
-        assert.deepEqual(args, {
-          elementId: 'picker-wheel',
-          deltaX: 0,
-          deltaY: pickers[editor.control][2],
-        })
+        assertWheelGesture(editor.control, body.script, args)
         editor.scrolled = true
         if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
         return { value: null }

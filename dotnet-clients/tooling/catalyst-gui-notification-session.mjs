@@ -144,12 +144,14 @@ export async function assertNotificationControls(request, sessionId, options = {
     // after event release; do not snapshot a transitioning control to poll it.
     await waitControls()
   }
-  const pick = async (field, controlId, expected, deltaY) => {
+  const scrollUp = { script: 'scroll', deltaX: 0, deltaY: 32 }
+  const scrollDown = { script: 'scroll', deltaX: 0, deltaY: -32 }
+  const pick = async (field, controlId, expected, { script, ...gesture }) => {
     const control = await find(controlId)
     await mutate(field, expected, async () => {
       await click(control)
       const wheel = await find('XCUIElementTypePickerWheel', null, 'class name')
-      await execute('scroll', { elementId: wheel, deltaX: 0, deltaY })
+      await execute(script, { elementId: wheel, ...gesture })
       // Resolve only the first matching button. Extra all-elements and
       // displayed queries on the open MAUI sheet exhausted the hosted step.
       const done = await find("amType == 'XCUIElementTypeButton' AND label == 'Done'", null, 'predicate string')
@@ -212,14 +214,14 @@ export async function assertNotificationControls(request, sessionId, options = {
   beginPhase('mutations', 130_000)
   await toggle('engagement')
   passed('engagement-mutation-persisted')
-  await pick('news', 'notification-news-digest', 'daily', 32)
+  await pick('news', 'notification-news-digest', 'daily', scrollUp)
   passed('news-digest-mutation-persisted')
-  await pick('community', 'notification-community-digest', 'daily', 32)
+  await pick('community', 'notification-community-digest', 'daily', scrollUp)
   passed('community-digest-mutation-persisted')
   if (!state.is_moderation_emails_enabled) await toggle('moderation')
   await find('notification-moderation-schedule')
   assert.equal(state[fieldNames.cadence], 'daily', 'fixture must start at daily cadence')
-  await pick('cadence', 'notification-cadence', 'selected_days', -32)
+  await pick('cadence', 'notification-cadence', 'selected_days', scrollDown)
   passed('cadence-mutation-persisted')
   const saturday = await find('notification-day-6')
   assert.ok(!state[fieldNames.days].includes(6), 'fixture must start with Saturday unselected')
@@ -228,9 +230,9 @@ export async function assertNotificationControls(request, sessionId, options = {
   passed('days-mutation-persisted')
   await changeTime()
   passed('time-mutation-persisted')
-  // The current zone is first. A single 32-point scroll sometimes closed on
-  // that same row (#991). Move several rows in one gesture since any new zone is valid.
-  await pick('timezone', 'notification-timezone', undefined, -96)
+  // The saved zone is first. Mac2 scroll events sometimes left it selected
+  // at both -32 and -96 (#991). Swipe the wheel once since any new zone is valid.
+  await pick('timezone', 'notification-timezone', undefined, { script: 'swipe', direction: 'up' })
   passed('timezone-mutation-persisted')
   await toggle('moderation')
   await toggle('moderation')
