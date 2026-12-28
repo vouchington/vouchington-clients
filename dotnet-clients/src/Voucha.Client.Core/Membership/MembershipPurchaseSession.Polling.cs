@@ -61,19 +61,39 @@ public sealed partial class MembershipPurchaseSession
       return initial;
     }
 
-    return await PollAsync(initial, cancellationToken).ConfigureAwait(false);
+    return await PollAsync(initial.Id, initial.Provider, cancellationToken).ConfigureAwait(false);
   }
 
-  private async Task<NativeMembershipVerification> PollAsync(NativeMembershipVerification initial, CancellationToken cancellationToken)
+  /// <summary>Resume an accepted verification only if the current account still reports it as pending.</summary>
+  public async Task<NativeMembershipVerification?> ResumePendingAsync(string id, CancellationToken cancellationToken)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(id);
+    using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, cancellationToken);
+    var token = lifetime.Token;
+    token.ThrowIfCancellationRequested();
+    var current = await transport.MembershipAsync(token).ConfigureAwait(false);
+    token.ThrowIfCancellationRequested();
+    var pending = current.Pending.Verifications.SingleOrDefault(item => item.Id == id);
+    if (pending is null || MembershipVerificationPolling.IsTerminal(pending.Status, pending.ReasonCode))
+    {
+      return null;
+    }
+
+    var result = await PollAsync(id, pending.Provider, token).ConfigureAwait(false);
+    token.ThrowIfCancellationRequested();
+    return result;
+  }
+
+  private async Task<NativeMembershipVerification> PollAsync(string id, string provider, CancellationToken cancellationToken)
   {
     var attempt = 0;
     while (true)
     {
       cancellationToken.ThrowIfCancellationRequested();
       var update = signals.NextUpdate;
-      var status = (await transport.VerificationAsync(initial.Id, cancellationToken).ConfigureAwait(false)).Verification;
+      var status = (await transport.VerificationAsync(id, cancellationToken).ConfigureAwait(false)).Verification;
       cancellationToken.ThrowIfCancellationRequested();
-      if (status.Id != initial.Id || status.Provider != initial.Provider)
+      if (status.Id != id || status.Provider != provider)
       {
         throw new InvalidDataException("Unexpected membership verification status.");
       }

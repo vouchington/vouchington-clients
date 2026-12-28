@@ -97,25 +97,50 @@ public sealed partial class MembershipPurchaseSession
         intent.Id);
     // A completed store purchase belongs to this outbox even if sign-out raced the sheet.
     await outbox.SaveAsync(body).ConfigureAwait(false);
-    return await VerifyAsync(body, true, cancellationToken).ConfigureAwait(false);
+    var submitted = await AcknowledgeAsync(body, cancellationToken).ConfigureAwait(false);
+    var verification = await ResolveAsync(submitted, cancellationToken).ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    return Outcome(key, null, sheetRequested: true, status: verification.Status,
+        reason: verification.ReasonCode, replayed: submitted.Replayed);
   }
 
   public async Task<IReadOnlyList<MembershipPurchaseOutcome>> RecoverAsync(CancellationToken cancellationToken)
   {
     using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(accountLifetime, cancellationToken);
     var token = lifetime.Token;
+    // An accepted but pending verification must not hold up other unsent payments.
     var outcomes = new List<MembershipPurchaseOutcome>();
+    var pending = new List<(int Index, NativeMembershipVerification Verification)>();
     foreach (var body in await outbox.PendingAsync(token).ConfigureAwait(false))
     {
-      outcomes.Add(await VerifyAsync(body, false, token).ConfigureAwait(false));
+      var acknowledged = await AcknowledgeAsync(body, token).ConfigureAwait(false);
+      var verification = acknowledged.Verification.Verification;
+      if (MembershipVerificationPolling.IsTerminal(verification.Status, verification.ReasonCode))
+      {
+        await RefreshMembershipAsync(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+      }
+      else
+      {
+        pending.Add((outcomes.Count, verification));
+      }
+
+      outcomes.Add(Outcome(body.IdempotencyKey, null, status: verification.Status,
+          reason: verification.ReasonCode, replayed: acknowledged.Replayed));
+    }
+
+    foreach (var (index, verification) in pending)
+    {
+      var result = await PollAsync(verification.Id, verification.Provider, token).ConfigureAwait(false);
+      token.ThrowIfCancellationRequested();
+      outcomes[index] = outcomes[index] with { VerificationStatus = result.Status, VerificationReason = result.ReasonCode };
     }
 
     return outcomes;
   }
 
-  private async Task<MembershipPurchaseOutcome> VerifyAsync(
+  private async Task<MembershipVerificationSubmissionResult> AcknowledgeAsync(
       NativeMembershipVerificationSubmission body,
-      bool sheetRequested,
       CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -130,15 +155,7 @@ public sealed partial class MembershipPurchaseSession
 
     await outbox.RemoveAsync(body.IdempotencyKey).ConfigureAwait(false);
     cancellationToken.ThrowIfCancellationRequested();
-    var verification = await ResolveAsync(submitted, cancellationToken).ConfigureAwait(false);
-    cancellationToken.ThrowIfCancellationRequested();
-    return Outcome(
-        body.IdempotencyKey,
-        refusal: null,
-        sheetRequested: sheetRequested,
-        status: verification.Status,
-        reason: verification.ReasonCode,
-        replayed: submitted.Replayed);
+    return submitted;
   }
 
   private static MembershipPurchaseOutcome Outcome(

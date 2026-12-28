@@ -189,6 +189,47 @@ public sealed class MembershipRecoveryTests
   }
 
   [Fact]
+  public async Task AcceptedVerificationResumesFromCurrentMembershipWithoutPaymentOrResubmission()
+  {
+    var harness = Apple();
+    var token = TestContext.Current.CancellationToken;
+    var session = harness.Session();
+    var verified = Verified().Verification;
+    var id = verified.Verification.Id;
+    Assert.Null(await session.ResumePendingAsync(id, token));
+    var overview = harness.Empty;
+    var pending = new NativeMembershipPendingVerification(id, "apple_app_store", null, "pending");
+    harness.Transport.Overviews.Enqueue(overview with
+    {
+      Pending = overview.Pending with { Verifications = [pending, pending with { Id = "done", Status = "verified" }] },
+    });
+    Assert.Null(await session.ResumePendingAsync("done", token));
+    harness.Transport.Statuses.Enqueue(verified);
+    Assert.Equal(verified.Verification, await session.ResumePendingAsync(id, token));
+    Assert.Equal(4, harness.Transport.MembershipCalls);
+    Assert.Empty(harness.Transport.VerificationBodies);
+    Assert.Empty(harness.Store.Launches);
+    Assert.Empty(harness.Keys.Issued);
+  }
+
+  [Fact]
+  public async Task PendingStatusDoesNotDelayAnotherUnsentSubmission()
+  {
+    var harness = Apple();
+    await InterruptAsync(harness);
+    await InterruptAsync(harness);
+    var pending = MembershipFixture.Decode<NativeMembershipVerificationResponse>("native.memberships.verification.pending.default");
+    harness.Transport.Submissions.Enqueue(new(MembershipVerificationKind.Created, pending));
+    harness.Transport.Submissions.Enqueue(Verified());
+    harness.Transport.OnVerification = () => Assert.Empty(harness.Storage.Values);
+    harness.Transport.Statuses.Enqueue(new(Verified().Verification.Verification with { Id = pending.Verification.Id }));
+    var results = await harness.Session().RecoverAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(["idem-1", "idem-2"], results.Select(result => result.IdempotencyKey));
+    Assert.All(results, result => Assert.Equal("verified", result.VerificationStatus));
+    Assert.Equal(2, harness.Transport.VerificationBodies.Count);
+  }
+
+  [Fact]
   public async Task AnotherVerificationCannotCompletePolling()
   {
     var harness = Apple();
