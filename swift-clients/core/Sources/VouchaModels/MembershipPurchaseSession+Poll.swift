@@ -19,14 +19,17 @@ extension MembershipPurchaseSession {
     }
 
     /// After acceptance the server owns recovery, including after a relaunch on another device.
-    public func resumePendingVerifications() async throws {
+    /// Callers observe and cancel each status task independently.
+    public func resumePendingVerifications() async throws -> [
+        (verificationId: String, completion: Task<NativeMembershipVerification, Error>)
+    ] {
         try transport.checkSession()
         let pending = try await transport.membership().pending.verifications
-        for item in pending where !MembershipVerificationPolling.isTerminal(
-            status: item.status, reasonCode: item.reasonCode
-        ) {
-            try transport.checkSession()
-            _ = try await poll(id: item.id, provider: item.provider)
+        try transport.checkSession()
+        return pending.filter {
+            !MembershipVerificationPolling.isTerminal(status: $0.status, reasonCode: $0.reasonCode)
+        }.map { item in
+            (item.id, Task { try await poll(id: item.id, provider: item.provider) })
         }
     }
 

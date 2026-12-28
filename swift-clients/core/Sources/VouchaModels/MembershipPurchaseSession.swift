@@ -97,32 +97,20 @@ public struct MembershipPurchaseSession: Sendable {
         return try await resolve(accepted, body: saved, sheetRequested: true)
     }
 
-    /// Signed-in callers can resume an interrupted submission without purchasing again.
-    public func recoverPendingEvidence() async throws -> [MembershipPurchaseOutcome] {
+    /// Each payment has its own completion. Callers own and cancel the tasks on dismissal.
+    public func recoverPendingEvidence() throws -> [
+        (idempotencyKey: String, completion: Task<MembershipPurchaseOutcome, Error>)
+    ] {
         try transport.checkSession()
-        var submitted: [(NativeMembershipVerificationSubmission, MembershipVerificationSubmissionResult)] = []
-        var firstFailure: Error?
-        // A pending purchase can stay pending for days. Submit the other records before polling.
-        for body in try outbox.pending(scope: transport.evidenceScope) {
-            try transport.checkSession()
-            do {
-                let result = try await deliver(body)
-                submitted.append((body, result))
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                if firstFailure == nil { firstFailure = error }
-            }
+        let pending = try outbox.pending(scope: transport.evidenceScope)
+        try transport.checkSession()
+        return pending.map { body in
+            (body.idempotencyKey, Task {
+                let submitted = try await deliver(body)
+                return try await resolve(submitted, body: body, sheetRequested: false)
+            })
         }
-        if let firstFailure { throw firstFailure }
-        var outcomes: [MembershipPurchaseOutcome] = []
-        for (body, result) in submitted {
-            let outcome = try await resolve(result, body: body, sheetRequested: false)
-            outcomes.append(outcome)
-        }
-        return outcomes
     }
-
 }
 
 extension MembershipPurchaseSession {

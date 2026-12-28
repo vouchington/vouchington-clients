@@ -83,18 +83,18 @@ final class MembershipAPITransportTests: XCTestCase {
         }
         api.fenceSessionRequests()
         let other = try await session(api, user: "user-2")
-        let unrelated = try await other.recoverPendingEvidence()
+        let unrelated = try other.recoverPendingEvidence()
         XCTAssertTrue(unrelated.isEmpty)
         api.fenceSessionRequests()
         let resumed = try await session(api)
-        let results = try await resumed.recoverPendingEvidence()
-        let result = try XCTUnwrap(results.first)
+        let results = try resumed.recoverPendingEvidence()
+        let result = try await XCTUnwrap(results.first).completion.value
         XCTAssertFalse(result.sheetRequested)
         XCTAssertTrue(result.replayed)
         XCTAssertEqual(result.verificationStatus, "verified")
         XCTAssertEqual(result.idempotencyKey, key)
         XCTAssertEqual(store.launches.count, 1)
-        let cleared = try await resumed.recoverPendingEvidence()
+        let cleared = try resumed.recoverPendingEvidence()
         XCTAssertTrue(cleared.isEmpty)
         let requests = wire.captured
         XCTAssertEqual(requests.compactMap(\.url?.lastPathComponent), [
@@ -157,7 +157,7 @@ final class MembershipAPITransportTests: XCTestCase {
             _ = try await start(active)
             XCTFail("The unmodified status fixture belongs to another verification")
         } catch MembershipPurchaseError.unexpectedResponse {}
-        let pending = try await active.recoverPendingEvidence()
+        let pending = try active.recoverPendingEvidence()
         XCTAssertTrue(pending.isEmpty)
         XCTAssertEqual(wire.captured.count, 4)
         XCTAssertEqual(wire.captured.last?.url?.lastPathComponent, verificationId)
@@ -183,20 +183,45 @@ final class MembershipAPITransportTests: XCTestCase {
         XCTAssertTrue(try outbox.pending(scope: "user").isEmpty)
     }
 
-    func testRelaunchFindsAcceptedPendingVerificationWithoutAnOutboxRecord() async throws {
+    func testRelaunchChecksLaterVerificationsWhileTheFirstIsStillPending() async throws {
         let overview = Data("""
         {"membership":null,"pending":{"grants":0,"switches":[],"financial_operations":[],"verifications":[
+          {"id":"\(verificationId)","status":"pending","reason_code":"purchase_pending","provider":"apple_app_store"},
           {"id":"00000000-0000-7000-8000-000000000808","status":"pending","reason_code":null,"provider":"apple_app_store"}
         ]}}
         """.utf8)
-        let api = try client([
-            identity(), Reply(status: 200, body: overview), fixture("verification-status.verified"), fixture("me")
-        ])
+        let api = try client([])
+        let owner = identity()
+        let verified = try fixture("verification-status.verified")
+        let me = try fixture("me")
+        let held = expectation(description: "First status request is in flight")
+        let id = verificationId
+        wire.handler = { request, index in
+            switch request.url?.lastPathComponent {
+            case "identity": return owner
+            case "me": return index == 2 ? Reply(status: 200, body: overview) : me
+            case id:
+                held.fulfill()
+                return nil
+            default: return verified
+            }
+        }
         let active = try await session(api)
-        try await active.resumePendingVerifications()
-        XCTAssertEqual(wire.captured.compactMap(\.url?.lastPathComponent), [
-            "identity", "me", "00000000-0000-7000-8000-000000000808", "me"
-        ])
+        let pending = try await active.resumePendingVerifications()
+        defer { for item in pending {
+            item.completion.cancel()
+        } }
+        await fulfillment(of: [held], timeout: 5)
+        XCTAssertEqual(pending.count, 2)
+        let item = try XCTUnwrap(pending.last)
+        let status = try await item.completion.value
+        XCTAssertEqual(item.verificationId, status.id)
+        XCTAssertEqual(status.status, "verified")
+        XCTAssertEqual(wire.captured.filter { $0.url?.lastPathComponent == "me" }.count, 2)
+        let advanced = String(decoding: verified.body, as: UTF8.self)
+            .replacingOccurrences(of: "00000000-0000-7000-8000-000000000808", with: id)
+        wire.release(Reply(status: 200, body: Data(advanced.utf8)))
+        _ = try await pending[0].completion.value
         XCTAssertTrue(store.launches.isEmpty)
     }
 
@@ -212,6 +237,61 @@ final class MembershipAPITransportTests: XCTestCase {
         XCTAssertEqual(wire.captured.count, 3)
         let pending = try MembershipEvidenceOutbox(storage: storage).pending(scope: active.transport.evidenceScope)
         XCTAssertEqual(pending.map(\.idempotencyKey), [key])
+    }
+
+    func testPendingStatusDoesNotHideOtherSubmissionsOrTheirFailures() async throws {
+        let api = try client([])
+        let owner = identity()
+        let accepted = try fixture("verification.pending", 202)
+        let verified = try fixture("verification-status.verified")
+        let me = try fixture("me")
+        let held = expectation(description: "First payment is still pending")
+        let id = verificationId
+        wire.handler = { [weak wire] request, index in
+            switch request.url?.lastPathComponent {
+            case "identity": return owner
+            case "me": return me
+            case id:
+                held.fulfill()
+                return nil
+            default:
+                let data = wire?.captured[index - 1].httpBody ?? Data()
+                let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+                switch body?["idempotency_key"] as? String {
+                case "pending": return accepted
+                case "verified": return verified
+                default: return Reply(status: 403, body: Data("{}".utf8))
+                }
+            }
+        }
+        let active = try await session(api)
+        let scope = active.transport.evidenceScope
+        let outbox = MembershipEvidenceOutbox(storage: storage)
+        for key in ["pending", "failure", "verified"] {
+            let body = NativeMembershipVerificationSubmission(
+                evidence: .string("example"), idempotencyKey: key,
+                provider: "apple_app_store", purchaseIntentId: key
+            )
+            _ = try outbox.save(body, transaction: key, scope: scope)
+        }
+        let results = try active.recoverPendingEvidence()
+        defer { for result in results {
+            result.completion.cancel()
+        } }
+        XCTAssertEqual(results.map(\.idempotencyKey), ["pending", "failure", "verified"])
+        await fulfillment(of: [held], timeout: 5)
+        do {
+            _ = try await results[1].completion.value
+            XCTFail("A refused submission must be visible immediately")
+        } catch VouchaError.forbidden {}
+        let outcome = try await results[2].completion.value
+        XCTAssertEqual(outcome.verificationStatus, "verified")
+        XCTAssertEqual(try outbox.pending(scope: scope).map(\.idempotencyKey), ["failure"])
+        let advanced = String(decoding: verified.body, as: UTF8.self)
+            .replacingOccurrences(of: "00000000-0000-7000-8000-000000000808", with: id)
+        wire.release(Reply(status: 200, body: Data(advanced.utf8)))
+        _ = try await results[0].completion.value
+        XCTAssertTrue(store.launches.isEmpty)
     }
 
     func testStoreServiceAndGrantRoutes() {
