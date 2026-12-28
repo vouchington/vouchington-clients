@@ -11,6 +11,33 @@ final class ContractRootTests: XCTestCase {
         }
     }
 
+    func testInvalidRootExplainsHowToStopReusingIt() {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertThrowsError(try ContractRoot.url(environment: ["VOUCHA_CONTRACT_ROOT": missing.path])) { error in
+            let diagnostic = String(describing: error)
+            XCTAssertTrue(diagnostic.contains("unset VOUCHA_CONTRACT_ROOT"), diagnostic)
+            XCTAssertTrue(diagnostic.contains("pnpm run contracts:pull"), diagnostic)
+        }
+    }
+
+    func testMissingManifestIdentifiesTheContractRootAndRecoveryCommand() throws {
+        let root = try makeContractRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = "api-fixtures/v1/manifest.json"
+        try FileManager.default.removeItem(at: root.appendingPathComponent(path))
+
+        XCTAssertThrowsError(try ContractRoot.url(
+            environment: ["VOUCHA_CONTRACT_ROOT": root.path],
+            requiredPaths: [path]
+        )) { error in
+            let diagnostic = String(describing: error)
+            XCTAssertTrue(diagnostic.contains(path), diagnostic)
+            XCTAssertTrue(diagnostic.contains("unset VOUCHA_CONTRACT_ROOT"), diagnostic)
+            XCTAssertTrue(diagnostic.contains("VOUCHA_CONTRACT_CACHE_DIR"), diagnostic)
+            XCTAssertTrue(diagnostic.contains("pnpm run contracts:pull"), diagnostic)
+        }
+    }
+
     func testFixtureURLRejectsEscapePathsAndSymbolicLinks() throws {
         let root = try makeContractRoot()
         defer { try? FileManager.default.removeItem(at: root) }

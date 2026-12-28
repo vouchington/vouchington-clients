@@ -61,6 +61,28 @@ public sealed class ContractPathsTests
   }
 
   [Fact]
+  public void MissingManifestIdentifiesTheContractRootAndRecoveryCommand()
+  {
+    var root = FixtureRoot();
+    try
+    {
+      var error = Assert.Throws<FileNotFoundException>(() => ContractPaths.ApiFixture(root, "manifest.json"));
+      Assert.Equal(Path.Combine(root, "api-fixtures", "v1", "manifest.json"), error.FileName);
+      Assert.Contains("unset VOUCHA_CONTRACT_ROOT", error.Message, StringComparison.Ordinal);
+      Assert.Contains("VOUCHA_CONTRACT_CACHE_DIR", error.Message, StringComparison.Ordinal);
+      Assert.Contains("api-fixtures/v1/manifest.json", error.Message, StringComparison.Ordinal);
+      Assert.Contains("pnpm run contracts:pull", error.Message, StringComparison.Ordinal);
+
+      File.WriteAllText(error.FileName!, "{}");
+      Assert.Equal(error.FileName, ContractPaths.ApiFixture(root, "manifest.json"));
+    }
+    finally
+    {
+      Directory.Delete(root, recursive: true);
+    }
+  }
+
+  [Fact]
   public void ApiFixtureAllowsMissingIntermediateDirectoriesForTheReaderToReport()
   {
     var root = FixtureRoot();
