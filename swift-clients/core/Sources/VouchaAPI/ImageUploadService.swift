@@ -5,29 +5,11 @@ import Foundation
 import VouchaCore
 import VouchaModels
 
-public enum ImageUploadServiceError: LocalizedError, Sendable {
-    case timeout(imageId: String)
-    case uploadFailed(statusCode: Int)
-    case invalidUploadURL
-
-    public var errorDescription: String? {
-        switch self {
-        case .timeout:
-            "Image upload timed out."
-        case let .uploadFailed(statusCode):
-            statusCode == 0
-                ? "Image upload failed."
-                : "Image upload failed with status code \(statusCode)."
-        case .invalidUploadURL:
-            "Invalid image upload URL."
-        }
-    }
-}
-
 public actor ImageUploadService {
     private static let localUploadHosts: Set<String> = ["localhost", "127.0.0.1", "::1"]
 
     private let client: APIClient
+    private let expectedSessionEpoch: UInt64?
     private let uploadSession: URLSession
     private let pollIntervalNanoseconds: UInt64
     private let timeoutNanoseconds: UInt64
@@ -49,11 +31,13 @@ public actor ImageUploadService {
 
     public init(
         client: APIClient,
+        expectedSessionEpoch: UInt64? = nil,
         uploadProtocolClasses: [AnyClass]? = nil,
         pollInterval: TimeInterval = 2,
         timeout: TimeInterval = 60
     ) {
         self.client = client
+        self.expectedSessionEpoch = expectedSessionEpoch
 
         uploadSession = Self.uploadSession(protocolClasses: uploadProtocolClasses)
         pollIntervalNanoseconds = max(0, UInt64(pollInterval * 1_000_000_000))
@@ -61,15 +45,25 @@ public actor ImageUploadService {
     }
 
     public func uploadImage(data: Data, contentType: String) async throws -> ImageUploadState {
-        let request: ImageUploadTargetResponse = try await client.send(
+        let request: ImageUploadTargetResponse = try await send(
             .requestImageUploadURL(contentType: contentType, contentLength: data.count)
         )
 
+        try Task.checkCancellation()
+        if let expectedSessionEpoch, expectedSessionEpoch != client.sessionEpoch { throw CancellationError() }
         try await Self.upload(data: data, to: request.upload, session: uploadSession)
 
         let deadline = DispatchTime.now().uptimeNanoseconds + timeoutNanoseconds
         let completion = try await completeImageUpload(imageId: request.upload.imageId, deadline: deadline)
         return try await pollUntilTerminalState(imageId: completion.image.id, deadline: deadline)
+    }
+
+    private func send<T: Decodable & Sendable>(_ endpoint: Endpoint) async throws -> T {
+        try Task.checkCancellation()
+        if let expectedSessionEpoch {
+            return try await client.send(endpoint, expectedSessionEpoch: expectedSessionEpoch)
+        }
+        return try await client.send(endpoint)
     }
 
     static func upload(data: Data, to upload: ImageUploadTarget, session: URLSession) async throws {
@@ -106,7 +100,7 @@ public actor ImageUploadService {
         while true {
             try Task.checkCancellation()
             do {
-                return try await client.send(.completeImageUpload(imageId: imageId))
+                return try await send(.completeImageUpload(imageId: imageId))
             } catch {
                 try await retryAfterTransientFailure(error, imageId: imageId, deadline: deadline)
             }
@@ -117,7 +111,7 @@ public actor ImageUploadService {
         while true {
             try Task.checkCancellation()
             do {
-                let response: ImageUploadStateResponse = try await client.send(.imageUploadState(imageId: imageId))
+                let response: ImageUploadStateResponse = try await send(.imageUploadState(imageId: imageId))
                 let state = response.uploadState
                 if state.ready || state.blocked || state.uploadStatus == .complete || state.uploadStatus == .failed {
                     return state
@@ -154,7 +148,10 @@ public actor ImageUploadService {
         }
     }
 
-    private func isRetryableUploadError(_ error: Error) -> Bool {
+}
+
+private extension ImageUploadService {
+    func isRetryableUploadError(_ error: Error) -> Bool {
         switch error {
         case is CancellationError:
             false
@@ -177,7 +174,7 @@ public actor ImageUploadService {
         }
     }
 
-    private func isRetryable(_ error: URLError) -> Bool {
+    func isRetryable(_ error: URLError) -> Bool {
         switch error.code {
         case .timedOut,
              .networkConnectionLost,
@@ -191,7 +188,7 @@ public actor ImageUploadService {
         }
     }
 
-    private func isRetryable(_ statusCode: Int) -> Bool {
+    func isRetryable(_ statusCode: Int) -> Bool {
         statusCode == 408 || statusCode == 425 || statusCode == 429 || (500 ... 599).contains(statusCode)
     }
 }
