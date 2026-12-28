@@ -2,6 +2,12 @@ import Foundation
 
 public enum MembershipPurchaseError: Error, Equatable {
     case unexpectedResponse, conflictingEvidence
+
+    /// The adapter guarantees the store could not start payment. Cancellation and unknown results must not use this.
+    case storeUnavailableBeforePayment
+
+    /// The server has specified when to retry. Surface the hint without immediately repeating a request.
+    case retryLater(statusCode: Int, retryAfter: String)
 }
 
 public enum MembershipIntentSubmission: Sendable {
@@ -75,14 +81,18 @@ public protocol MembershipPurchaseClock: Sendable {
 
 public final class MembershipPurchaseSignals: @unchecked Sendable {
     private let lock = NSLock()
-    private var refresh = false
+    private var generation: UInt64 = 0
+    var revision: UInt64 {
+        lock.withLock { generation }
+    }
+
     private var sleepers: [UUID: Task<Void, Error>] = [:]
 
     public init() {}
 
     public func noteForeground() {
         let waiting = lock.withLock {
-            refresh = sleepers.isEmpty
+            generation &+= 1
             let waiting = sleepers
             sleepers.removeAll()
             return waiting
@@ -96,13 +106,10 @@ public final class MembershipPurchaseSignals: @unchecked Sendable {
         noteForeground()
     }
 
-    func wait(seconds: TimeInterval, clock: any MembershipPurchaseClock) async throws {
+    func wait(after revision: UInt64, seconds: TimeInterval, clock: any MembershipPurchaseClock) async throws {
         let id = UUID()
         let task: Task<Void, Error>? = lock.withLock {
-            guard !refresh else {
-                refresh = false
-                return nil
-            }
+            guard generation == revision else { return nil }
             let task = Task { try await clock.sleep(seconds: seconds) }
             sleepers[id] = task
             return task

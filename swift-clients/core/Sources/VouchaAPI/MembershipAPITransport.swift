@@ -87,6 +87,9 @@ private extension APIClient {
         )
         guard sessionEpoch == epoch else { throw CancellationError() }
         guard let http = response as? HTTPURLResponse else { throw MembershipPurchaseError.unexpectedResponse }
+        if (500 ... 599).contains(http.statusCode), let hint = http.value(forHTTPHeaderField: "Retry-After") {
+            throw MembershipPurchaseError.retryLater(statusCode: http.statusCode, retryAfter: hint)
+        }
         if http.statusCode != 409 { try validate(response: response, data: data) }
         return (data, http)
     }
