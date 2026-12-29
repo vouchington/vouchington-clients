@@ -17,16 +17,38 @@ public sealed class CommunitySeriesTests
   public async Task PostsLinkToSiblingsByIdWithoutRevealingRejectedOrSingleEntryPreviews()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
-    _ = new Application();
+    var shell = new AppShell();
+    var app = new SeriesApplication(shell);
+    ((Microsoft.Maui.IApplication)app).CreateWindow(null!);
+    Assert.Same(shell, Shell.Current);
     var service = DispatchProxy.Create<ICommunitiesService, SeriesService>();
     var model = new CommunityDetailViewModel(service, new AnonymousSessionStore());
-    await model.LoadAsync("community-1", TestContext.Current.CancellationToken);
+    var page = new CommunityPostsPage(model, new AnonymousSessionStore());
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.Posts, TestContext.Current.CancellationToken);
     Assert.Equal(3, model.Posts.Count);
-    var page = new CommunityDetailPage(model, new AnonymousSessionStore());
-    var links = Assert.Single(VisualTreeElements.Descendants<ExperienceSeriesLinksView>(page));
+    var collection = Assert.IsType<CollectionView>(typeof(CommunitySectionPage)
+        .GetField("rowsView", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
+    var rows = Assert.IsAssignableFrom<IReadOnlyList<CommunitySummaryRow>>(collection.ItemsSource);
+    var row = Assert.IsType<VerticalStackLayout>(collection.ItemTemplate!.CreateContent());
+    row.BindingContext = rows.Single(item => item.Id == "one");
+    var links = Assert.Single(VisualTreeElements.Descendants<ExperienceSeriesLinksView>(row));
+    Assert.True(links.IsVisible);
     Assert.Contains(VisualTreeElements.Descendants<Label>(links), label => label.Text == "Current");
-    Assert.Equal("Next experience", Assert.Single(VisualTreeElements.Descendants<Button>(links)).Text);
-    Assert.Equal("/experience/two", Assert.Single(links.Rows!, row => row.IsLink).Path);
+    var next = Assert.Single(VisualTreeElements.Descendants<Button>(links));
+    Assert.Equal("Next experience", next.Text);
+    ((IButtonController)next).SendClicked();
+    Assert.Equal("/experience/two", shell.LastOpenedPath);
+    foreach (var id in new[] { "removed", "only" })
+    {
+      row.BindingContext = rows.Single(item => item.Id == id);
+      Assert.False(links.IsVisible);
+      Assert.Empty(links.Children);
+    }
+  }
+
+  private sealed class SeriesApplication(AppShell shell) : Application
+  {
+    protected override Window CreateWindow(Microsoft.Maui.IActivationState? activationState) => new(shell);
   }
 
   public class SeriesService : CommunityServiceProxy

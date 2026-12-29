@@ -1,4 +1,3 @@
-using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
@@ -21,7 +20,6 @@ public sealed partial class CommunityDetailPage
       var staffChannel = row.StaffChannelLabel(sessionStore.Current.Identity?.Roles?.Any(role =>
           role is "administrator" or "moderator") == true);
       if (staffChannel is not null) content.Add(new Label { Text = staffChannel, FontSize = 12 });
-      if (row.SeriesLatest is { Count: > 0 } latest) content.Add(new ExperienceSeriesLinksView { Rows = latest });
       if (row.EmbedPreview is { } preview)
       {
         if (preview.ThumbnailUrl is { } thumbnail) content.Add(new Image { HeightRequest = 160, Aspect = Aspect.AspectFit, Source = thumbnail });
