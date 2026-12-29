@@ -35,19 +35,17 @@ public sealed partial class CommunityDetailViewModel
     }
 
     var isCurrentSection = CaptureSectionContext();
+    var member = sessionStore?.Current.MemberBinding;
     try
     {
-      var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, false, cancellationToken).ConfigureAwait(true);
-      if (!isCurrentSection()) return;
-      if (revision == Volatile.Read(ref modmailRefreshRevision))
+      var response = await LoadOrdinaryModmailMessagesAsync(idOrSlug, threadId, revision, cancellationToken).ConfigureAwait(true);
+      if (!isCurrentSection() || member != sessionStore?.Current.MemberBinding || cancellationToken.IsCancellationRequested) return;
+      if (response is not null && revision == Volatile.Read(ref modmailRefreshRevision))
       {
         modmailThreadSurfaceId = threadId;
         ApplyModmailMessages(response);
       }
       await LoadModmailThreadHeaderAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
-    }
-    catch (Exception ex) when (revision != Volatile.Read(ref modmailRefreshRevision) && IsModmailFailure(ex))
-    {
     }
     catch (OperationCanceledException)
     {
@@ -55,6 +53,20 @@ public sealed partial class CommunityDetailViewModel
     }
     catch (Exception ex) when (!isCurrentSection() || HandleLoadException(ex))
     {
+    }
+  }
+
+  private async Task<CommunityModmailMessageListResponse?> LoadOrdinaryModmailMessagesAsync(
+      string idOrSlug, string threadId, int revision, CancellationToken cancellationToken)
+  {
+    try
+    {
+      return await service.FetchModmailMessagesAsync(idOrSlug, threadId, false, cancellationToken).ConfigureAwait(true);
+    }
+    catch (Exception ex) when (revision != Volatile.Read(ref modmailRefreshRevision) && IsModmailFailure(ex))
+    {
+      // The primary read owns messages but this load still owns the thread header.
+      return null;
     }
   }
 
@@ -87,10 +99,12 @@ public sealed partial class CommunityDetailViewModel
       CancellationToken cancellationToken)
   {
     var revision = Volatile.Read(ref communityListRevision);
+    var member = sessionStore?.Current.MemberBinding;
     try
     {
       var thread = await service.FetchModmailThreadAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
-      if (thread is null || revision != Volatile.Read(ref communityListRevision)) return;
+      if (thread is null || revision != Volatile.Read(ref communityListRevision) ||
+          member != sessionStore?.Current.MemberBinding || cancellationToken.IsCancellationRequested) return;
       ResolvedModmailId = thread.ResolvedAt is null ? null : threadId;
       var viewerId = sessionStore?.Current.Identity?.Id;
       var isModerator = IsMemberModmailRoute

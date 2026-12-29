@@ -117,7 +117,37 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
     }
 
     func testLateReloadKeepsPrimaryMessagesAndAppliesCommunityDetail() async throws {
+        try await checkLateReload(fails: false)
+    }
+
+    func testDelayedHeaderIsDiscardedWhenTheSessionChanges() async throws {
+        let client = try makeClient()
+        let model = CommunityDetailViewModel(
+            client: client, slug: "builders", initialTab: .modmail, modmailThreadId: "thread-1"
+        )
+        let path = "/api/v1/communities/builders/modmail/thread-1"
+        CannedFeedURLProtocol.handlers["\(path)/messages"] = (Self.messages, 200)
+        CannedFeedURLProtocol.handlers[path] = (try fixture("web.communities.modmail-thread.default"), 200)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let load = Task { try await model.loadModmailRows(client: client) }
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path) else { return XCTFail("Missing header") }
+        client.fenceSessionRequests()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let rows = try await load.value
+        XCTAssertTrue(rows.isEmpty)
+        XCTAssertNil(model.modmailThreadHeader)
+    }
+
+    func testFailedLateReloadStillFetchesHeaderAfterPrimaryRecovery() async throws {
+        try await checkLateReload(fails: true)
+    }
+
+    private func checkLateReload(fails: Bool) async throws {
         registerCommunityAdminFixtures()
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/modmail/thread-1"] = (
+            try fixture("web.communities.modmail-thread.default"), 200
+        )
         let model = try CommunityDetailViewModel(
             client: makeClient(), slug: "builders", initialTab: .modmail, modmailThreadId: "thread-1"
         )
@@ -127,7 +157,7 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let sending = Task { await model.sendModmailMessage(conversationId: "thread-1", text: "Please review") }
         guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path) else { return XCTFail("Missing send") }
-        CannedFeedURLProtocol.handlers[path] = (
+        CannedFeedURLProtocol.handlers[path] = fails ? (Data("{}".utf8), 503) : (
             Data(#"{"results":[],"page_info":{"has_next_page":false,"end_cursor":null}}"#.utf8), 200
         )
         let reload = Task { await model.load() }
@@ -145,6 +175,7 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertEqual(model.modmailRowIds, ["message-1"])
         CannedFeedURLProtocol.releaseResponse(path: path)
         await reload.value
+        XCTAssertNotNil(model.modmailThreadHeader)
         XCTAssertEqual(model.summary.title, "Builders")
         XCTAssertEqual(model.summary.rows.map(\.detail), ["Please review"])
         XCTAssertEqual(model.modmailRowIds, ["message-1"])
