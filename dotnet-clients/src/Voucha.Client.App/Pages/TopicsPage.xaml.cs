@@ -103,6 +103,11 @@ public partial class TopicsPage : ContentPage
   {
     if (sender is Button { CommandParameter: TopicPageRow item })
     {
+      if (item.DefaultPath is { } path && Shell.Current is AppShell shell)
+      {
+        await shell.OpenNativePathAsync(path);
+        return;
+      }
       await Navigation.PushAsync(new TopicDetailPage(
           new TopicDetailViewModel(
               topicsService,

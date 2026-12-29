@@ -2,7 +2,10 @@ namespace Voucha.Client.Core.Navigation;
 
 public static class NativeEntityDetailPaths
 {
-  public static string Topic(string id, string? slug, string? topicType)
+  public static string Topic(string id, string? slug, string? topicType) =>
+      TopicPath(id, slug, topicType);
+
+  public static NativeRoutePath TopicPath(string id, string? slug, string? topicType, string? section = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(id);
     var type = string.IsNullOrWhiteSpace(topicType) ? "topic" : topicType;
@@ -16,7 +19,9 @@ public static class NativeEntityDetailPaths
       "topic_recommendation" => "topic-recommendations",
       _ => type.Replace('_', '-'),
     };
-    return NativeRoutePath.Entity(segment, identifier);
+    return section is null
+        ? NativeRoutePath.Entity(segment, identifier)
+        : NativeRoutePath.Segments(segment, identifier, section);
   }
 
   public static string Source(string feedId, string? topicId, string? topicSlug)

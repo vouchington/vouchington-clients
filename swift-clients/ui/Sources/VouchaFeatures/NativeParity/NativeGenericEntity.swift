@@ -12,6 +12,7 @@ struct NativeGenericEntity: Decodable {
     let subject: String?
     let status: String?
     let postType: String?
+    let defaultSubpage: String?
     let topicType: String?
     let feedType: String?
     let pathname: String?
@@ -35,6 +36,7 @@ struct NativeGenericEntity: Decodable {
         case subject
         case status
         case postType
+        case defaultSubpage
         case topicType
         case feedType
         case pathname
@@ -59,6 +61,7 @@ struct NativeGenericEntity: Decodable {
         subject = try container.decodeIfPresent(String.self, forKey: .subject)
         status = try container.decodeIfPresent(String.self, forKey: .status)
         postType = try container.decodeIfPresent(String.self, forKey: .postType)
+        defaultSubpage = try container.decodeIfPresent(String.self, forKey: .defaultSubpage)
         topicType = try container.decodeIfPresent(String.self, forKey: .topicType)
         feedType = try container.decodeIfPresent(String.self, forKey: .feedType)
         pathname = try container.decodeIfPresent(String.self, forKey: .pathname)
@@ -104,6 +107,7 @@ struct NativeGenericEntity: Decodable {
         self.subject = subject
         self.status = status
         self.postType = postType
+        defaultSubpage = nil
         self.topicType = topicType
         self.feedType = feedType
         self.pathname = pathname

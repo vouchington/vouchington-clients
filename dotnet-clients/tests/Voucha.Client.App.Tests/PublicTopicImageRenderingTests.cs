@@ -17,6 +17,34 @@ namespace Voucha.Client.App.Tests;
 public sealed class PublicTopicImageRenderingTests
 {
   [Theory]
+  [InlineData("experiences", "/topic/visible/experiences")]
+  [InlineData("reviews", "/topic/visible/reviews")]
+  [InlineData("posts", "/topic/visible/posts")]
+  [InlineData("news", "/topic/visible/news")]
+  [InlineData("latest", "/topic/visible/latest")]
+  [InlineData("referral-links", "/topic/visible/referral-links")]
+  [InlineData("../settings", null)]
+  [InlineData(null, null)]
+  public async Task TopicOpenButtonCarriesOnlyKnownDefaultSections(string? section, string? expected)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var locale = InstallPageResources();
+    var topic = TopicWithPlacement("topic-id", "Test", null) with { Slug = "visible", DefaultSubpage = section };
+    var service = Service([topic]);
+    using var model = new TopicsViewModel(service);
+    var config = new AppConfig(new Uri("https://api.test"));
+    var api = new VouchaApiClient(new HttpClient { BaseAddress = config.ApiBaseUrl });
+    var page = new TopicsPage(model, new AnonymousSessionStore(), null!, service, null!, api,
+        Recovery(locale), null!, UiLocalization.English, locale, config);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var collection = VisualTreeElements.Descendants<CollectionView>(page).Single();
+    var template = Assert.IsType<Border>(collection.ItemTemplate.CreateContent());
+    template.BindingContext = Assert.Single(Assert.IsType<TopicsPageBinding>(page.BindingContext).Items);
+    var open = VisualTreeElements.Descendants<Button>(template).Single(button => button.AutomationId == "topic-open");
+    Assert.Equal(expected, Assert.IsType<TopicPageRow>(open.CommandParameter).DefaultPath?.Value);
+  }
+
+  [Theory]
   [InlineData("https://images.test")]
   [InlineData("https://replacement-images.test")]
   public async Task TopicsRouteUsesPlacementDescriptorAndKeepsTitleWhenImageIsAbsent(string imageHost)

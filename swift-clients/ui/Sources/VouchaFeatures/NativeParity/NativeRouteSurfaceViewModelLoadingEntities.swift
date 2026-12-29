@@ -67,10 +67,21 @@ extension NativeRouteSurfaceViewModel {
                 declaredLanguage: authoredTitle?.declaredLanguage,
                 detectedLanguage: authoredTitle?.detectedLanguage,
                 imageURL: imageConfig.imageURL(for: entity.logoImagePlacement, width: 96),
+                targetPath: kind == .topics ? topicBrowsePath(entity) : nil,
                 provenance: entity.provenance,
                 staffProvenance: entity.staffProvenance
             )
         }
+    }
+
+    private func topicBrowsePath(_ entity: NativeGenericEntity) -> String? {
+        guard !entity.id.isEmpty else { return nil }
+        let identifier = entity.slug?.ifNotEmpty ?? entity.id
+        let base = NativeEntityDetailPath.topic(id: entity.id, slug: identifier, topicType: entity.topicType)
+        guard let section = entity.defaultSubpage,
+              ["posts", "reviews", "experiences", "news", "latest", "referral-links"].contains(section),
+              NativeRouteCatalog.matchingRoute(for: "\(base)/\(section)") != nil else { return base }
+        return "\(base)/\(section)"
     }
 
     private func topicBrowseDetail(

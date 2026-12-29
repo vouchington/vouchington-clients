@@ -8,6 +8,26 @@ import XCTest
 
 @MainActor
 final class PublicTopicImageRenderingTests: NativeRouteSurfaceViewModelTestCase {
+    func testTopicButtonOpensOnlyRecognizedDefaultSections() async throws {
+        for (section, target) in [
+            ("experiences", "/topic/test-topic/experiences"), ("posts", "/topic/test-topic/posts"),
+            ("reviews", "/topic/test-topic/reviews"), ("news", "/topic/test-topic/news"),
+            ("latest", "/topic/test-topic/latest"), ("referral-links", "/topic/test-topic/referral-links"),
+            ("../settings", "/topic/test-topic")
+        ] {
+            CannedFeedURLProtocol.handlers["/api/v1/topics"] = (Data("""
+            {"results":[{"id":"t"}],"topics":{"t":{"id":"t","name":"Test","slug":"test-topic",
+            "topic_type":"topic","default_subpage":"\(section)"}}}
+            """.utf8), 200)
+            let model = try NativeRouteSurfaceViewModel(entry: entry(for: .topicsBrowse), client: makeClient())
+            await model.load()
+            var selected: [String] = []
+            let surface = NativeRowsSurface(rows: model.rows, state: model.state, retry: nil) { selected.append($0) }
+            try surface.inspect().find(ViewType.Button.self).tap()
+            XCTAssertEqual(selected, [target])
+        }
+    }
+
     func testPublicTopicListAndDetailRenderClaimedPlacementFixtures() async throws {
         let config = try AppConfig(
             baseURL: XCTUnwrap(URL(string: "http://localhost:2999")),
