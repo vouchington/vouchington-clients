@@ -15,6 +15,7 @@ public sealed class CommunityBrowseViewModelTests
   {
     var (viewModel, handler) = CreateViewModel(new RecordingHandler("""
         {
+          "active_ban_community_ids": ["community-1"],
           "results": [
             { "id": "community-1" },
             { "id": "missing-community" }
@@ -67,8 +68,18 @@ public sealed class CommunityBrowseViewModelTests
     Assert.Equal(7, viewModel.Results[0].MemberCount);
     Assert.Equal(3, viewModel.Results[0].PostCount);
     Assert.False(viewModel.Results[0].Archived);
+    Assert.True(viewModel.Results[0].HasActiveBan);
     Assert.Equal(HttpMethod.Get, handler.Method);
     Assert.Equal("/api/v1/communities?q=test%20query", handler.PathAndQuery);
+
+    viewModel.ResetForViewerChange();
+
+    var publicRow = Assert.Single(viewModel.Results);
+    Assert.Equal("community-1", publicRow.Id);
+    Assert.False(publicRow.HasActiveBan);
+    Assert.Null(publicRow.StaffProvenance);
+    Assert.Equal(LoadState.Idle, viewModel.State);
+    Assert.False(viewModel.HasError);
   }
 
   [Fact]

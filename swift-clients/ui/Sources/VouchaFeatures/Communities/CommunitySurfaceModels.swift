@@ -210,4 +210,5 @@ struct CommunityBrowseItem: Identifiable, Equatable {
     var provenance: PublicContentProvenance?
     var staffProvenance: StaffContentProvenance?
     var profileImagePlacement: ImagePlacement?
+    var hasActiveBan = false
 }

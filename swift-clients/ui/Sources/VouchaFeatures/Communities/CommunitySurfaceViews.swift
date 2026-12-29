@@ -50,8 +50,7 @@ struct CommunityWorkspaceSurface: View {
                     }
                 }
 
-                CommunityActionRow(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
-                CommunityTabControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
+                membershipAndTabs
                 CommunityDetailActionPanel(
                     viewModel: viewModel, isSignedIn: isSignedIn,
                     showSignIn: showSignIn, onNavigate: onNavigate
@@ -171,6 +170,14 @@ struct CommunityWorkspaceSurface: View {
 }
 
 private extension CommunityWorkspaceSurface {
+    @ViewBuilder
+    var membershipAndTabs: some View {
+        CommunityActionRow(
+            viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn, onNavigate: onNavigate
+        )
+        CommunityTabControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
+    }
+
     @ViewBuilder
     func rowView(_ row: NativeRouteDestinationRow) -> some View {
         if viewModel.selectedTab == .applications, let application = viewModel.applicationSummaries[row.id] {

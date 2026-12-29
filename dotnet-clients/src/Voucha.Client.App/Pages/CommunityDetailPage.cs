@@ -23,6 +23,7 @@ public sealed partial class CommunityDetailPage : ContentPage
   private readonly Label metricsLabel = new();
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
   private readonly Button loadButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpLoad);
+  private readonly Button bansButton = CommunityBanLink.Create();
   private readonly Button joinButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesJoin);
   private readonly Button leaveButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesLeave);
   private readonly Button archiveButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesArchive);
@@ -31,12 +32,14 @@ public sealed partial class CommunityDetailPage : ContentPage
   private readonly VerticalStackLayout postsLayout = new() { Spacing = 6 };
   private string? slug;
   private bool lastLoadedAsStaff;
+  private string? lastLoadedViewerId;
 
   public CommunityDetailPage(CommunityDetailViewModel viewModel, ISessionStore sessionStore)
   {
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     lastLoadedAsStaff = IsStaffViewer();
+    lastLoadedViewerId = sessionStore.Current.Identity?.Id;
     sessionChangedHandler = (_, _) => Dispatcher.Dispatch(() => _ = RefreshAfterSessionChangedAsync());
     BindingContext = viewModel;
     SetDynamicResource(TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesCommunities.Value);
@@ -69,7 +72,7 @@ public sealed partial class CommunityDetailPage : ContentPage
           new HorizontalStackLayout
           {
             Spacing = 8,
-            Children = { joinButton, leaveButton, archiveButton, unarchiveButton },
+            Children = { joinButton, bansButton, leaveButton, archiveButton, unarchiveButton },
           },
           UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesMembers),
           membersLayout,
@@ -97,7 +100,7 @@ public sealed partial class CommunityDetailPage : ContentPage
     base.OnAppearing();
     sessionStore.SessionChanged += sessionChangedHandler;
     Render();
-    if (!string.IsNullOrWhiteSpace(Slug) || lastLoadedAsStaff != IsStaffViewer())
+    if (!string.IsNullOrWhiteSpace(Slug) || ViewerChanged)
     {
       await LoadCurrentSlugAsync().ConfigureAwait(true);
     }
@@ -117,6 +120,7 @@ public sealed partial class CommunityDetailPage : ContentPage
       return;
     }
 
+    lastLoadedViewerId = sessionStore.Current.Identity?.Id;
     var requestedAsStaff = IsStaffViewer();
     await viewModel.LoadAsync(nextSlug).ConfigureAwait(true);
     if (viewModel.State == LoadState.Loaded) lastLoadedAsStaff = requestedAsStaff;
@@ -126,8 +130,10 @@ public sealed partial class CommunityDetailPage : ContentPage
   private async Task RefreshAfterSessionChangedAsync()
   {
     Render();
-    if (lastLoadedAsStaff != IsStaffViewer()) await LoadCurrentSlugAsync().ConfigureAwait(true);
+    if (ViewerChanged) await LoadCurrentSlugAsync().ConfigureAwait(true);
   }
+
+  private bool ViewerChanged => lastLoadedAsStaff != IsStaffViewer() || lastLoadedViewerId != sessionStore.Current.Identity?.Id;
 
   private bool IsStaffViewer() => sessionStore.Current.Identity?.Roles?.Any(role =>
       role is "administrator" or "moderator") == true;
@@ -168,6 +174,7 @@ public sealed partial class CommunityDetailPage : ContentPage
     errorLabel.Text = viewModel.ErrorMessage ?? string.Empty;
     errorLabel.IsVisible = viewModel.HasError;
     joinButton.IsVisible = viewModel.CanJoin;
+    bansButton.IsVisible = viewModel.HasActiveBan;
     leaveButton.IsVisible = viewModel.CanLeave;
     archiveButton.IsVisible = viewModel.CanArchive;
     unarchiveButton.IsVisible = viewModel.CanUnarchive;

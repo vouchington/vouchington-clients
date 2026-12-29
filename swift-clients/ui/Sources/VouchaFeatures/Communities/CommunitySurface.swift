@@ -35,14 +35,20 @@ struct CommunitySurface: View {
         self.turnstileSiteKey = turnstileSiteKey
     }
 
+    private var viewerIdentity: String {
+        "\(isSignedIn)|\(isAdministrator)|\(isSiteModerator)|\(currentUserId ?? "")"
+    }
+
     var body: some View {
         switch mode {
         case .browse:
             CommunityBrowseSurface(
                 viewModel: CommunityBrowseViewModel(client: client),
-                isStaffViewer: isAdministrator || isSiteModerator
+                isStaffViewer: isAdministrator || isSiteModerator,
+                isSignedIn: isSignedIn,
+                onNavigate: onNavigate
             )
-            .id(isAdministrator || isSiteModerator)
+            .id(viewerIdentity)
         case .create:
             if isSignedIn {
                 CommunityCreateSurface(
@@ -81,7 +87,7 @@ struct CommunitySurface: View {
                 showSignIn: showSignIn,
                 onNavigate: onNavigate
             )
-            .id("\(isAdministrator)|\(isSiteModerator)")
+            .id(viewerIdentity)
         }
     }
 }

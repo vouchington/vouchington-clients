@@ -59,6 +59,14 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
 
   public bool HasError => State == LoadState.Error || !string.IsNullOrWhiteSpace(ErrorMessage);
 
+  public void ResetForViewerChange()
+  {
+    ++searchVersion;
+    Results = Results.Select(row => row with { HasActiveBan = false, StaffProvenance = null }).ToArray();
+    ErrorMessage = null;
+    State = LoadState.Idle;
+  }
+
   public async Task SearchAsync(CancellationToken cancellationToken = default)
   {
     var version = ++searchVersion;
@@ -68,6 +76,7 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     {
       var response = await service.SearchAsync(query.Trim(), 25, cancellationToken).ConfigureAwait(true);
       if (version != searchVersion) return;
+      var activeBans = response.ActiveBanCommunityIds?.ToHashSet(StringComparer.Ordinal);
       Results = response.Results
           .Select(reference =>
           {
@@ -79,7 +88,10 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
 
             response.CommunityMetrics.TryGetValue(community.Id, out var metrics);
             response.Users.TryGetValue(community.CreatedById, out var owner);
-            return CommunityBrowseRow.FromCommunity(community, metrics, owner, localization);
+            return CommunityBrowseRow.FromCommunity(community, metrics, owner, localization) with
+            {
+              HasActiveBan = activeBans?.Contains(community.Id) == true,
+            };
           })
           .Where(row => row is not null)
           .Select(row => row!)
@@ -112,6 +124,8 @@ public sealed record CommunityBrowseRow(
     bool IsStaffViewer = false,
     TopicImagePlacement? ProfileImagePlacement = null)
 {
+  public bool HasActiveBan { get; init; }
+
   public bool HasProfileImage =>
       !string.IsNullOrWhiteSpace(ProfileImagePlacement?.PlacementId) &&
       !string.IsNullOrWhiteSpace(ProfileImagePlacement.ImageId);

@@ -6,6 +6,7 @@ public struct CommunityResponse: Codable, Sendable {
     public let membership: CommunityMember?
     public let user: CommunityOwner?
     public let hasPendingApplication: Bool?
+    public let hasActiveBan: Bool?
 }
 
 public struct CommunityOwner: Codable, Identifiable, Sendable {

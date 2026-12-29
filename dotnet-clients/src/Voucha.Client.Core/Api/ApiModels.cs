@@ -159,7 +159,8 @@ public sealed record CommunityResponse(
     [property: JsonPropertyName("user")] CommunityOwner? User,
     [property: JsonPropertyName("community_metrics")] CommunityMetrics CommunityMetrics,
     [property: JsonPropertyName("membership")] CommunityMember? Membership,
-    [property: JsonPropertyName("has_pending_application")] bool? HasPendingApplication);
+    [property: JsonPropertyName("has_pending_application")] bool? HasPendingApplication,
+    [property: JsonPropertyName("has_active_ban")] bool? HasActiveBan = null);
 
 public sealed record CommunityMutationResponse(
     [property: JsonPropertyName("community")] Community Community);
