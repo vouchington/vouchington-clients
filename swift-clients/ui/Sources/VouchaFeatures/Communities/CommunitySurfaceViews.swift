@@ -113,18 +113,7 @@ struct CommunityWorkspaceSurface: View {
                 }
 
                 if viewModel.selectedTab == .moderation {
-                    ForEach(viewModel.pendingReportPagination.items) { report in
-                        CommunityPendingReportCard(report: report, onNavigate: onNavigate)
-                    }
-                    HybridPaginationControl(
-                        hasMore: viewModel.pendingReportPagination.hasLoadedPage
-                            && viewModel.pendingReportPagination.hasMore,
-                        isLoading: viewModel.pendingReportPagination.isLoading,
-                        hasError: viewModel.pendingReportPagination.lastError != nil,
-                        accessibilityIdentifier: "community-pending-reports-pagination"
-                    ) {
-                        await viewModel.loadMorePendingReports()
-                    }
+                    pendingReports
                 }
 
                 if viewModel.modmailThreadId == nil {
