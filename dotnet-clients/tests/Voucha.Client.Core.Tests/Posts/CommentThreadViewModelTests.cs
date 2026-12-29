@@ -430,10 +430,10 @@ public sealed partial class CommentThreadViewModelTests
       return Task.CompletedTask;
     }
 
-    public Task DeletePostAsync(string postIdOrSlug, CancellationToken cancellationToken = default)
+    public Task<PostDeletionResponse> DeletePostAsync(string postIdOrSlug, bool expectedRemoved, CancellationToken cancellationToken = default)
     {
       DeleteCalls.Add(postIdOrSlug);
-      return Task.CompletedTask;
+      return Task.FromResult(new PostDeletionResponse(PostDeletionOutcome.Deleted));
     }
 
     public Task<PostMutationResponse> CreatePostAsync(

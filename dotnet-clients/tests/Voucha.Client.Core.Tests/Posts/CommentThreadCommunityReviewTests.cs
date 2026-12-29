@@ -196,6 +196,36 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.Equal(2, handler.Requests.Count);
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ASecondDeleteRequiresARefreshedPostAndFreshConfirmation(bool conflict)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var removed = Post("Body", ", \"can_delete\": true, \"removed_from_community\": true");
+    var (model, handler) = Thread(
+        Ok(Detail(null)), Ok(Descendants),
+        conflict ? new RecordedResponse("{}", HttpStatusCode.Conflict)
+            : Ok(ApiFixtureLoader.LoadResponse("native.moderation.delete-post.removed-from-community")),
+        Ok($$"""{ "post": {{removed}} }"""), Ok(Descendants),
+        Ok(ApiFixtureLoader.LoadResponse("native.moderation.delete-post.deleted")), Missing(), Missing());
+    await model.LoadAsync(token);
+
+    if (conflict)
+    {
+      await Assert.ThrowsAsync<VouchaApiException>(() => model.DeleteAsync("root-1", token));
+    }
+    else
+    {
+      Assert.Equal(PostDeletionOutcome.RemovedFromCommunity, await model.DeleteAsync("root-1", token));
+    }
+    Assert.True(model.WasRemoved("root-1"));
+    Assert.Null(await model.DeleteAsync("root-1", false, token));
+    Assert.Equal(5, handler.Requests.Count);
+    Assert.Equal(PostDeletionOutcome.Deleted, await model.DeleteAsync("root-1", true, token));
+    Assert.Equal("/api/v1/posts/root-1?expected_removed=true", handler.Requests[5].PathAndQuery);
+  }
+
   [Fact]
   public void AnUnknownStateReadsAsWaitingForApproval() => Assert.Equal(
       CommunityReviewNotice.KeysFor("pending_approval"), CommunityReviewNotice.KeysFor("a_later_state"));

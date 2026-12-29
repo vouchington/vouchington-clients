@@ -17,8 +17,11 @@ public static partial class VouchaApiEndpoints
         ExpectedSessionEpoch = body.ExpectedSessionEpoch,
       };
 
-  public static ApiRequest DeletePost(string postId) =>
-      new(HttpMethod.Delete, $"/api/v1/posts/{Path(postId)}");
+  public static ApiRequest DeletePost(string postId, bool expectedRemoved = false) =>
+      new(HttpMethod.Delete, $"/api/v1/posts/{Path(postId)}")
+      {
+        Query = Query(("expected_removed", expectedRemoved ? "true" : null)),
+      };
 
   public static ApiRequest PostDescendants(
       string postIdOrSlug,

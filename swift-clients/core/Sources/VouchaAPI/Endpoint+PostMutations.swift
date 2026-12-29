@@ -1,3 +1,4 @@
+import Foundation
 import VouchaModels
 
 public struct UpdatePostBody: Encodable, Sendable {
@@ -65,8 +66,11 @@ public extension Endpoint {
         Endpoint(.PATCH, path: "/api/v1/posts/\(pathSegment(postId))", body: body)
     }
 
-    static func deletePost(postId: String) -> Endpoint {
-        Endpoint(.DELETE, path: "/api/v1/posts/\(pathSegment(postId))")
+    static func deletePost(postId: String, expectedRemoved: Bool = false) -> Endpoint {
+        Endpoint(
+            .DELETE, path: "/api/v1/posts/\(pathSegment(postId))",
+            queryItems: expectedRemoved ? [URLQueryItem(name: "expected_removed", value: "true")] : []
+        )
     }
 
     static func lockPost(postId: String) -> Endpoint {

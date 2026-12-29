@@ -58,6 +58,7 @@ public struct StaffModerationReport: Codable, Identifiable, Sendable {
     public let targetLabel: String
     public let targetPath: String?
     public let targetUserId: String?
+    public var removedFromCommunity: Bool?
     public let targetAvailable: Bool?
     @RequiredNullable
     public var targetContent: AuthoredContentText?

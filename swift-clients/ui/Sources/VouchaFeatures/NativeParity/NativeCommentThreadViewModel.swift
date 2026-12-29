@@ -48,6 +48,8 @@ public final class NativeCommentThreadViewModel {
     var threadEpoch: UInt64?
     var reviewEdit: ReviewExperienceEdit?
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
+    var deletionOutcome: PostDeletionResponse.Outcome?
+    var deletingPost = false
     public internal(set) var rootPost: Post?
     /// Community review hides voting, saving and discussion for both authors and moderators.
     public internal(set) var communityReviewState: CommunityReviewState?

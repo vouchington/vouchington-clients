@@ -110,7 +110,7 @@ final class ModerationReportsRoundThreeTests: NativeRouteSurfaceViewModelTestCas
         viewModel.replaceSelectionWithActiveRemovableReports(in: wave)
 
         XCTAssertEqual(viewModel.selectedReportIds, ["wave"])
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-wave"] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-wave"] = (ModerationReportsTestFixtures.deleted, 200)
         CannedFeedURLProtocol.handlers["/api/v1/reports"] = try (
             ModerationReportsTestFixtures.nestedDuplicate(
                 reportIds: ["system"], systemIds: ["system"]

@@ -68,10 +68,7 @@ public sealed partial class ModerationReportsViewModel
         reportId,
         async () =>
         {
-          await service.DeleteReportTargetAsync(report!.EntityId, cancellationToken).ConfigureAwait(true);
-          await ApplySuccessfulMutationAsync(
-              AllStaffReports().Where(item => item.EntityId == report.EntityId).Select(item => item.Id),
-              cancellationToken).ConfigureAwait(true);
+          await DeleteReportedTargetAsync(report!, cancellationToken).ConfigureAwait(true);
         }).ConfigureAwait(true);
   }
 

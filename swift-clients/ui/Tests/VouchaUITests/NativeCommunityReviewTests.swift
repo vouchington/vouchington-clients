@@ -145,10 +145,31 @@ final class NativeCommunityReviewTests: XCTestCase {
         XCTAssertTrue(isLoaded(viewModel.mutationState))
     }
 
+    func testCommunityRemovalReadsThePostBeforeAnotherDelete() async throws {
+        let removed = post(markdown: "Body", removed: true)
+        CannedFeedURLProtocol.queuedHandlers[postPath] = [
+            (detail(state: nil), 200, 0),
+            (ApiFixtureLoader.data("native.moderation.delete-post.removed-from-community"), 200, 0),
+            (Data("{\"post\": \(removed)}".utf8), 200, 0),
+            (ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200, 0),
+            (Data("{}".utf8), 404, 0)
+        ]
+        CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
+        let model = try makeViewModel()
+        await model.loadThread()
+        await model.delete(postId: "root-1")
+        XCTAssertEqual(model.deletionMessage, .sharedPostDeletionRemoved)
+        await model.delete(postId: "root-1")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(postPath), 3)
+        await model.delete(postId: "root-1", expectedRemoved: true)
+        let urls = CannedFeedURLProtocol.capturedURLs.filter { $0.path == postPath }
+        XCTAssertEqual(urls.compactMap(\.query), ["expected_removed=true"])
+    }
+
     func testDeletingAnUnpublishedPostRemovesItWithoutReadingItAgain() async throws {
         CannedFeedURLProtocol.queuedHandlers[postPath] = [
             (detail(state: "pending_approval"), 200, 0),
-            (Data("{}".utf8), 200, 0)
+            (ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200, 0)
         ]
         CannedFeedURLProtocol.handlers[descendantsPath] = (Data("{}".utf8), 404)
 
@@ -421,14 +442,15 @@ final class NativeCommunityReviewTests: XCTestCase {
         "clearance_reason", "clearance_updated_at", "updated_by_id"
     ].map { "\"\($0)\": null" }.joined(separator: ", ")
 
-    private func post(markdown: String) -> String {
+    private func post(markdown: String, removed: Bool = false) -> String {
         """
         {
           "id": "root-1", "slug": "root", "post_type": "discussion", "title": "Root",
           "markdown": "\(markdown)", "html": "<p>\(markdown)</p>", "created_by_id": "user-1",
           "created_at": "2026-01-01T00:00:00Z", "broadcast": "everyone", "privacy": "public",
           "is_anonymous": false, "community_id": "community-1",
-          "can_edit_content": true, "can_delete": true, "root_post_id": null, \(unsetFields)
+          "can_edit_content": true, "can_delete": true,
+          "removed_from_community": \(removed), "root_post_id": null, \(unsetFields)
         }
         """
     }

@@ -20,7 +20,8 @@ public sealed partial class ModerationReportsPage
           UiMessageKey.NativeDotnetModerationRebasedRemoveSelectedTitle,
           UiMessageKey.NativeDotnetModerationRebasedRemoveSelectedMessage,
           UiMessageKey.NativeSwiftModerationReportsRemoveContent,
-          () => viewModel.RemoveSelectedTargetsAsync())));
+          () => viewModel.RemoveSelectedTargetsAsync(),
+          viewModel.SelectedIds.Any(id => viewModel.FindStaffReport(id)?.RemovedFromCommunity == true))));
     return row;
   }
 
@@ -38,7 +39,8 @@ public sealed partial class ModerationReportsPage
           UiMessageKey.NativeDotnetModerationRebasedRemoveLoadedTitle,
           UiMessageKey.NativeDotnetModerationRebasedRemoveLoadedMessage,
           UiMessageKey.NativeSwiftModerationReportsRemoveContent,
-          () => viewModel.RemoveClusterTargetsAsync(clusterId))));
+          () => viewModel.RemoveClusterTargetsAsync(clusterId),
+          viewModel.ReportsForCluster(clusterId).Any(report => report.RemovedFromCommunity == true))));
     return row.Children.Count == 0 ? new BoxView { IsVisible = false } : row;
   }
 
@@ -46,14 +48,16 @@ public sealed partial class ModerationReportsPage
       UiMessageKey title,
       UiMessageKey message,
       UiMessageKey accept,
-      Func<Task<ModerationBulkResult>> action)
+      Func<Task<ModerationBulkResult>> action,
+      bool deletesRemoved = false)
   {
+    var generation = viewModel.QueueGeneration;
     if (!await DisplayAlertAsync(
         UiCopy.Localize(title),
-        UiCopy.Localize(message),
-        UiCopy.Localize(accept),
+        UiCopy.Localize(deletesRemoved ? UiMessageKey.SharedPostDeletionAppeal : message),
+        UiCopy.Localize(deletesRemoved ? UiMessageKey.NativeDotnetCsharpDelete : accept),
         UiCopy.Localize(UiMessageKey.CommonCancel)).ConfigureAwait(true)) return;
-    await action().ConfigureAwait(true);
+    if (generation == viewModel.QueueGeneration) await action().ConfigureAwait(true);
   }
 
   private View ReportActions(StaffModerationReport report)
@@ -105,7 +109,9 @@ public sealed partial class ModerationReportsPage
       row.Children.Add(ActionButton(UiMessageKey.NativeSwiftModerationReportsIssueWarning, () => IssueWarningAsync(report.Id)));
     }
     if (viewModel.CanRemove(report))
-      row.Children.Add(ActionButton(UiMessageKey.NativeSwiftModerationReportsRemoveContent, () => ConfirmRemoveAsync(report.Id)));
+      row.Children.Add(ActionButton(
+          report.RemovedFromCommunity == true ? UiMessageKey.NativeDotnetCsharpDelete : UiMessageKey.NativeSwiftModerationReportsRemoveContent,
+          () => ConfirmRemoveAsync(report.Id)));
     content.Children.Add(row);
     return content;
   }
@@ -129,12 +135,14 @@ public sealed partial class ModerationReportsPage
 
   private async Task ConfirmRemoveAsync(string reportId)
   {
+    var generation = viewModel.QueueGeneration;
+    var removed = viewModel.FindStaffReport(reportId)?.RemovedFromCommunity == true;
     if (!await DisplayAlertAsync(
         UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedRemoveTargetTitle),
-        UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedRemoveTargetMessage),
-        UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsRemoveContent),
+        UiCopy.Localize(removed ? UiMessageKey.SharedPostDeletionRemoved : UiMessageKey.NativeDotnetModerationRebasedRemoveTargetMessage),
+        UiCopy.Localize(removed ? UiMessageKey.NativeDotnetCsharpDelete : UiMessageKey.NativeSwiftModerationReportsRemoveContent),
         UiCopy.Localize(UiMessageKey.CommonCancel)).ConfigureAwait(true)) return;
-    await viewModel.RemoveTargetAsync(reportId).ConfigureAwait(true);
+    if (generation == viewModel.QueueGeneration) await viewModel.RemoveTargetAsync(reportId).ConfigureAwait(true);
   }
 
   private Button ActionButton(UiMessageKey text, Func<Task> action)

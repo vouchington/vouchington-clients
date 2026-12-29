@@ -28,23 +28,49 @@ public extension ModerationReportsViewModel {
         for item in Set(selected.map(\.id)).subtracting(eligibleIds) {
             actionErrors[item] = .message(.nativeSwiftModerationReportsOrdinaryReportsOnly)
         }
+        var removed = 0
+        var deleted = 0
+        var conflicted = false
         for reports in grouped.values {
             guard let representative = reports.first else { continue }
             let ids = Set(reports.map(\.id))
             inFlightReportIds.formUnion(ids)
             do {
-                let _: EmptyResponse = try await client.send(.deletePost(postId: representative.entityId))
+                let response: PostDeletionResponse = try await client.send(.deletePost(
+                    postId: representative.entityId,
+                    expectedRemoved: reports.allSatisfy { $0.removedFromCommunity == true }
+                ))
+                switch response.outcome {
+                case .deleted: deleted += 1
+                case .removedFromCommunity: removed += 1
+                }
                 let allTargetIds = Set(loadedReports.filter {
                     $0.entityType == representative.entityType && $0.entityId == representative.entityId
                 }.map(\.id))
                 evict(allTargetIds)
             } catch {
+                if isDeletionConflict(error) {
+                    selectedReportIds.subtract(ids)
+                    conflicted = true
+                }
                 ids.forEach { actionErrors[$0] = message(for: error) }
             }
             inFlightReportIds.subtract(ids)
         }
         if mode == .grouped {
             await refreshGroupedAfterActions()
+        } else if removed > 0 || conflicted {
+            await load()
+        }
+        showDeletionSummary(removed: removed, deleted: deleted)
+    }
+
+    private func showDeletionSummary(removed: Int, deleted: Int) {
+        if removed + deleted > 0 {
+            let summary = UiVerbatimText.message(.sharedPostDeletionSummary, parameters: [
+                "deleted": String(deleted), "removed": String(removed)
+            ])
+            notice = removed > 0 ? .joined([summary, .message(.sharedPostDeletionAppeal)]) : summary
         }
     }
 

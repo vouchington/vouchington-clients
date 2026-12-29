@@ -108,8 +108,14 @@ public sealed class ApiFeatureClientCoverageTests
     await service.UnarchivePostAsync("post-1", TestContext.Current.CancellationToken);
     Assert.Contains("\"archive\":false", handler.RequestBody!, StringComparison.Ordinal);
 
-    handler.ResponseBody = "{}";
-    await service.DeletePostAsync("post-1", TestContext.Current.CancellationToken);
+    handler.ResponseBody = ApiFixtureLoader.LoadResponse("native.moderation.delete-post.removed-from-community");
+    Assert.Equal(PostDeletionOutcome.RemovedFromCommunity,
+        (await service.DeletePostAsync("post-1", false, TestContext.Current.CancellationToken)).Outcome);
+    Assert.Equal("/api/v1/posts/post-1", handler.PathAndQuery);
+    handler.ResponseBody = ApiFixtureLoader.LoadResponse("native.moderation.delete-post.deleted");
+    Assert.Equal(PostDeletionOutcome.Deleted,
+        (await service.DeletePostAsync("post-1", true, TestContext.Current.CancellationToken)).Outcome);
+    Assert.Equal("/api/v1/posts/post-1?expected_removed=true", handler.PathAndQuery);
     Assert.Equal(HttpMethod.Delete, handler.Method);
   }
 

@@ -104,7 +104,9 @@ extension NativeCommentThreadSurface {
             showSignIn()
             return
         }
-        composer = .init(kind: .delete(postId: post.id), markdown: "")
+        composer = .init(
+            kind: .delete(postId: post.id, expectedRemoved: post.removedFromCommunity == true), markdown: ""
+        )
     }
 
     func submitComposer(_ composer: NativeCommentThreadComposerState) async {
@@ -129,8 +131,12 @@ extension NativeCommentThreadSurface {
                 note: noteOrNil(composer.note),
                 turnstileToken: composer.turnstileToken
             )
-        case let .delete(postId):
-            await viewModel.delete(postId: postId)
+        case let .delete(postId, expectedRemoved):
+            await viewModel.delete(postId: postId, expectedRemoved: expectedRemoved)
+            if case let .error(error) = viewModel.mutationState, error.apiStatusCode == 409 {
+                self.composer = nil
+                return
+            }
         }
         if !viewModel.emailVerificationGate.isRecoveryPresented, case .error = viewModel.mutationState {
             return

@@ -24,7 +24,7 @@ public interface IModerationService
 
   Task DismissBanEvasionAsync(string communityIdOrSlug, string userId, CancellationToken cancellationToken = default);
 
-  Task DeleteReportTargetAsync(string entityId, CancellationToken cancellationToken = default);
+  Task<PostDeletionResponse> DeleteReportTargetAsync(string entityId, bool expectedRemoved, CancellationToken cancellationToken = default);
 
   Task<ModerationAppealListResponse> FetchMemberAppealsAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default);
 

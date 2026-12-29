@@ -114,8 +114,9 @@ public sealed partial class ApiPostsService : IPostsService, ICommentThreadServi
   public Task ReportAsync(ReportBody body, CancellationToken cancellationToken = default) =>
       client.ReportAsync(body, cancellationToken);
 
-  public Task DeletePostAsync(
+  public Task<PostDeletionResponse> DeletePostAsync(
       string postIdOrSlug,
+      bool expectedRemoved,
       CancellationToken cancellationToken = default) =>
-      client.DeletePostAsync(postIdOrSlug, cancellationToken);
+      client.DeletePostAsync(postIdOrSlug, expectedRemoved, cancellationToken);
 }

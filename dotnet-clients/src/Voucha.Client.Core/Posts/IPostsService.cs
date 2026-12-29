@@ -66,8 +66,4 @@ public interface IPostsService
       bool enabled,
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException("Post bookmark mutations are not implemented by this posts service.");
-
-  Task DeletePostAsync(
-      string postIdOrSlug,
-      CancellationToken cancellationToken = default);
 }

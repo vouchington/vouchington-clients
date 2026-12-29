@@ -84,19 +84,6 @@ public extension NativeCommentThreadViewModel {
         return true
     }
 
-    func delete(postId: String) async {
-        guard let client else { return }
-        // Deleting an unpublished post leaves nothing to reload: the server no longer returns it.
-        let removesUnpublishedRoot = postId == rootPost?.id && communityReviewState != nil
-        editSequence += 1
-        await mutate(reload: !removesUnpublishedRoot, operation: {
-            let _: EmptyResponse = try await client.send(.deletePost(postId: postId))
-            if removesUnpublishedRoot {
-                removeRootPost()
-            }
-        })
-    }
-
     func toggleLock(postId: String, lockedAt: Date?) async {
         guard let client else { return }
         await mutate(reload: true, operation: {

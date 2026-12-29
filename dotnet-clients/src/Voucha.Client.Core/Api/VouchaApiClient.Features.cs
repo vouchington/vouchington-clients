@@ -89,10 +89,11 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.UnarchivePost(postIdOrSlug),
           cancellationToken);
 
-  public Task DeletePostAsync(
+  public Task<PostDeletionResponse> DeletePostAsync(
       string postIdOrSlug,
+      bool expectedRemoved,
       CancellationToken cancellationToken = default) =>
-      SendAsync(VouchaApiEndpoints.DeletePost(postIdOrSlug), cancellationToken);
+      SendAsync<PostDeletionResponse>(VouchaApiEndpoints.DeletePost(postIdOrSlug, expectedRemoved), cancellationToken);
 
   public Task LockPostAsync(
       string postIdOrSlug,

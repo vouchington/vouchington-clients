@@ -93,12 +93,13 @@ public sealed partial class ModerationReportsViewModel
       {
         try
         {
-          await service.DeleteReportTargetAsync(group.Key, cancellationToken).ConfigureAwait(true);
-          return (Reports: group.ToArray(), Error: (Exception?)null);
+          var result = await service.DeleteReportTargetAsync(
+              group.Key, group.All(item => item.RemovedFromCommunity == true), cancellationToken).ConfigureAwait(true);
+          return (Reports: group.ToArray(), Error: (Exception?)null, Removed: result.Outcome == PostDeletionOutcome.RemovedFromCommunity);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-          return (Reports: group.ToArray(), Error: ex);
+          return (Reports: group.ToArray(), Error: ex, Removed: false);
         }
       })).ConfigureAwait(true);
       var succeeded = results.Where(result => result.Error is null).SelectMany(result => result.Reports).ToArray();
@@ -111,6 +112,15 @@ public sealed partial class ModerationReportsViewModel
           succeeded.SelectMany(report =>
               allReports.Where(item => item.EntityId == report.EntityId).Select(item => item.Id)),
           cancellationToken).ConfigureAwait(true);
+      var removed = results.Count(result => result.Removed);
+      var deleted = results.Count(result => result.Error is null) - removed;
+      var conflicts = results.Where(result => IsDeletionConflict(result.Error)).SelectMany(result => result.Reports).ToArray();
+      foreach (var conflict in conflicts) selectedIds.Remove(conflict.Id);
+      if ((removed > 0 || conflicts.Length > 0) && (Mode == ModerationReportsMode.Flat || succeeded.Length == 0))
+      {
+        await RefreshDeletionStateAsync(cancellationToken).ConfigureAwait(true);
+      }
+      if (removed + deleted > 0) ShowDeletionResult(removed, deleted, true);
       return new(succeeded.Length, eligibleReportCount - succeeded.Length, skipped);
     }
     finally

@@ -10,6 +10,9 @@ extension NativeCommentThreadSurface {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
+                if let message = viewModel.deletionMessage {
+                    Text(UiMessages.string(message, locale: nativeUiLocale))
+                }
                 if viewModel.communityReviewState == nil {
                     sortPicker
                 }

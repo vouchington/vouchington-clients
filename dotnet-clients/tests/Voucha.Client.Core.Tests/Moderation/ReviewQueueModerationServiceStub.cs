@@ -35,7 +35,7 @@ internal abstract class ReviewQueueModerationServiceStub : IModerationService
   public virtual Task DismissBanEvasionAsync(string communityIdOrSlug, string userId, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
-  public virtual Task DeleteReportTargetAsync(string entityId, CancellationToken cancellationToken = default) =>
+  public virtual Task<PostDeletionResponse> DeleteReportTargetAsync(string entityId, bool expectedRemoved, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
   public virtual Task<ModerationAppealListResponse> FetchMemberAppealsAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>

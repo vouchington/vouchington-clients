@@ -73,6 +73,7 @@ extension NativeCommentThreadViewModel {
             placeholderState: mutationPost.placeholderState,
             images: mutationPost.images
         )
+        merged.removedFromCommunity = mutationPost.removedFromCommunity ?? existingPost.removedFromCommunity
         merged.inheritExperience(from: mutationPost)
         merged.inheritExperience(from: existingPost)
         return merged

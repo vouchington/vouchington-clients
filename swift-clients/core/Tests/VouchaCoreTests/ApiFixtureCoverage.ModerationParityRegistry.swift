@@ -1,6 +1,12 @@
 import VouchaModels
 
 let moderationParityFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.moderation.delete-post.deleted") {
+        try assertFixtureCoversDTO($0, as: PostDeletionResponse.self)
+    },
+    RegisteredFixture(id: "native.moderation.delete-post.removed-from-community") {
+        try assertFixtureCoversDTO($0, as: PostDeletionResponse.self)
+    },
     RegisteredFixture(id: "native.moderation.context.member") {
         try assertFixtureCoversDTO($0, as: UserModerationContextResponse.self)
     },

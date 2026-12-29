@@ -29,8 +29,10 @@ extension ModerationReportsSurface {
     }
 
     func run(_ value: ModerationReportsConfirmation) {
+        let generation = viewModel.confirmationGeneration
         viewModel.pendingConfirmation = nil
         Task {
+            guard generation == viewModel.generation else { return }
             switch value {
             case .bulkDismiss: await viewModel.bulkDismissSelected()
             case .bulkRemove: await viewModel.bulkRemoveSelected()

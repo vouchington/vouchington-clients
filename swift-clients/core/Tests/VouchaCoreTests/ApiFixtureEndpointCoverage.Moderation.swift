@@ -57,6 +57,12 @@ extension ApiFixtureEndpointCoverageTests {
         ),
         "native.moderation.report-detail.pending": Endpoint.moderationReport(reportId: moderationFlatReportId),
         "native.moderation.report-detail.saved": Endpoint.moderationReport(reportId: moderationFlatReportId),
+        "native.moderation.delete-post.deleted": Endpoint.deletePost(
+            postId: "019e8300-5e60-7000-8000-000000000000", expectedRemoved: true
+        ),
+        "native.moderation.delete-post.removed-from-community": Endpoint.deletePost(
+            postId: "019e8300-5e60-7000-8000-000000000000", expectedRemoved: false
+        ),
         "native.moderation.report-resolution.reviewed": Endpoint.resolveModerationReport(
             reportId: moderationFlatReportId,
             status: .reviewed

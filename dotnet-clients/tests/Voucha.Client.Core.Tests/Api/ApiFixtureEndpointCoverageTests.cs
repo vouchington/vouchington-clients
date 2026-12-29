@@ -160,6 +160,8 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             limit: 3),
         ["native.moderation.report-judgement.default"] = VouchaApiEndpoints.RerunModerationReportJudgement("019f6559-6b31-7171-b5b1-ccd9d702c45e"),
         ["native.moderation.report-judgement-run.pending"] = VouchaApiEndpoints.ModerationReportJudgementRun("019f6559-6b31-7171-b5b1-ccd9d702c45e", "00000000-0000-7000-8000-000000000303"),
+        ["native.moderation.delete-post.deleted"] = VouchaApiEndpoints.DeletePost("019e8300-5e60-7000-8000-000000000000", true),
+        ["native.moderation.delete-post.removed-from-community"] = VouchaApiEndpoints.DeletePost("019e8300-5e60-7000-8000-000000000000", false),
         ["native.moderation.report-resolution.reviewed"] = VouchaApiEndpoints.ResolveModerationReport("019f6559-6b31-7171-b5b1-ccd9d702c45e", ModerationReportResolution.Reviewed),
         ["native.moderation.admin-warning.report"] = VouchaApiEndpoints.IssueAdminWarning(
             new IssueAdminWarningRequest(WarningTarget.Report("019f6559-6b31-7171-b5b1-ccd9d702c45e"), "Repeated harassment", "Stop contacting this user.", ResolveReport: true)),

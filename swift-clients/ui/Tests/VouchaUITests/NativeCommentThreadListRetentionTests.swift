@@ -66,7 +66,9 @@ final class NativeCommentThreadListRetentionTests: NativeRouteSurfaceViewModelTe
             (threadPage(ids: [CommentFixture.a, CommentFixture.b]), 200, 0),
             (JSONSerialization.data(withJSONObject: XCTUnwrap(deletedPage)), 200, 0)
         ]
-        CannedFeedURLProtocol.handlers["/api/v1/posts/\(CommentFixture.a)"] = (Data("{}".utf8), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/\(CommentFixture.a)"] = (
+            ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200
+        )
         let model = try NativeCommentThreadViewModel(client: makeClient(), rootPostId: root, currentUserId: "user-1")
         await model.loadThread()
         await model.delete(postId: CommentFixture.a)

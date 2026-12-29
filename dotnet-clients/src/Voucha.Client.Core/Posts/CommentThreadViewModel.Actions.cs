@@ -118,16 +118,45 @@ public sealed partial class CommentThreadViewModel
     await postsService.ReportAsync(new ReportBody("post", postId, reason, note, turnstileToken), cancellationToken).ConfigureAwait(true);
   }
 
-  public async Task DeleteAsync(string postId, CancellationToken cancellationToken = default)
+  public Task<PostDeletionOutcome?> DeleteAsync(string postId, CancellationToken cancellationToken = default) =>
+      DeleteAsync(postId, false, cancellationToken);
+
+  public async Task<PostDeletionOutcome?> DeleteAsync(
+      string postId,
+      bool expectedRemoved,
+      CancellationToken cancellationToken = default)
   {
-    if (IsRootReadOnly) return;
-    await postsService.DeletePostAsync(postId, cancellationToken).ConfigureAwait(true);
+    if (IsRootReadOnly || deletingPost || expectedRemoved != WasRemoved(postId)) return null;
+    deletingPost = true;
+    try
+    {
+      return await DeleteConfirmedAsync(postId, expectedRemoved, cancellationToken).ConfigureAwait(true);
+    }
+    catch (VouchaApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+    {
+      await ReloadAsync(cancellationToken).ConfigureAwait(true);
+      throw;
+    }
+    finally
+    {
+      deletingPost = false;
+    }
+  }
+
+  private bool deletingPost;
+
+  public bool WasRemoved(string postId) => RootPost?.Id == postId && RootPost.RemovedFromCommunity == true;
+
+  private async Task<PostDeletionOutcome?> DeleteConfirmedAsync(string postId, bool expectedRemoved, CancellationToken cancellationToken)
+  {
+    var result = await postsService.DeletePostAsync(postId, expectedRemoved, cancellationToken).ConfigureAwait(true);
     if (postId == RootPostId || DirectReplyCount(postId) > 0 ||
         descendantsResponse?.Posts.Values.Any(post => post.ParentId == postId) == true ||
         !TombstoneDescendant(postId))
     {
       await ReloadAsync(cancellationToken).ConfigureAwait(true);
     }
+    return result.Outcome;
   }
 
   public async Task LockAsync(string postId, CancellationToken cancellationToken = default)

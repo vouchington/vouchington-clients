@@ -116,6 +116,8 @@ internal static partial class ApiFixtureCoverage
     ["native.moderation.appeals.resolution-draft-run.succeeded"] = typeof(ModerationAppealResolutionDraftRunResponse),
     ["native.moderation.appeals.resolution-draft-run.failed"] = typeof(ModerationAppealResolutionDraftRunResponse),
     ["native.moderation.appeals.resolution-draft-run.expired"] = typeof(ModerationAppealResolutionDraftRunResponse),
+    ["native.moderation.delete-post.deleted"] = typeof(PostDeletionResponse),
+    ["native.moderation.delete-post.removed-from-community"] = typeof(PostDeletionResponse),
     ["native.moderation.report-resolution.reviewed"] = typeof(ModerationReportResolutionResponse),
     ["native.moderation.admin-warning.report"] = typeof(AdminUserWarningResponse),
     ["native.moderation.appeals.member.default"] = typeof(ModerationAppealListResponse),

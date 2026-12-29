@@ -76,6 +76,12 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.moderation.report-judgement.default") {
             Endpoint.rerunModerationReportJudgement(reportId: "019f6559-6b31-7171-b5b1-ccd9d702c45e")
         },
+        ManifestRegisteredEndpoint(id: "native.moderation.delete-post.deleted") {
+            Endpoint.deletePost(postId: "019e8300-5e60-7000-8000-000000000000", expectedRemoved: true)
+        },
+        ManifestRegisteredEndpoint(id: "native.moderation.delete-post.removed-from-community") {
+            Endpoint.deletePost(postId: "019e8300-5e60-7000-8000-000000000000", expectedRemoved: false)
+        },
         ManifestRegisteredEndpoint(id: "native.moderation.report-resolution.reviewed") {
             Endpoint.resolveModerationReport(
                 reportId: "019f6559-6b31-7171-b5b1-ccd9d702c45e",
