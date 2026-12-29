@@ -3,6 +3,23 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
+    func beginModmailPagination() {
+        isLoadingMoreModmail = true
+        modmailPaginationError = nil
+    }
+
+    func finishModmailPagination() {
+        isLoadingMoreModmail = false
+    }
+
+    func failModmailPagination() {
+        modmailPaginationError = UiMessage(.nativeSwiftEmptyStateUnableToLoad)
+    }
+
+    func succeedModmailPagination() {
+        modmailPaginationError = nil
+    }
+
     var canLoadMoreModmail: Bool {
         guard selectedTab == .modmail else { return false }
         if modmailThreadId == nil {

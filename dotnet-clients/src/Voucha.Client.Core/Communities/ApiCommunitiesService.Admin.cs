@@ -8,8 +8,9 @@ public sealed partial class ApiCommunitiesService
   public Task<CommunityModmailMessageListResponse> FetchModmailMessagesAsync(
       string idOrSlug,
       string threadId,
+      bool primary,
       CancellationToken cancellationToken = default) =>
-      client.FetchCommunityModmailMessagesAsync(idOrSlug, threadId, cancellationToken: cancellationToken);
+      client.FetchCommunityModmailMessagesAsync(idOrSlug, threadId, primary: primary, cancellationToken: cancellationToken);
 
   public Task<CommunityModmailThreadListResponse> FetchModmailAsync(
       string idOrSlug,
@@ -22,7 +23,7 @@ public sealed partial class ApiCommunitiesService
       string? after,
       int? limit,
       CancellationToken cancellationToken = default) =>
-      client.FetchCommunityModmailMessagesAsync(idOrSlug, threadId, after, limit, cancellationToken);
+      client.FetchCommunityModmailMessagesAsync(idOrSlug, threadId, after, limit, cancellationToken: cancellationToken);
 
   public Task<CommunityModmailThreadListResponse> FetchModmailPageAsync(
       string idOrSlug,

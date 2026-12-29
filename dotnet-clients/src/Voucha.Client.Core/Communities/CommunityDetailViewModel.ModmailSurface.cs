@@ -7,6 +7,8 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
+  // A reply refresh replaces message and inbox rows, but not a reload's detail or header.
+  private int modmailRefreshRevision;
   private CommunityModmailThreadHeader? modmailThreadHeader;
 
   /// <summary>Null until a thread's header loads, and when it cannot be loaded.</summary>
@@ -24,6 +26,7 @@ public sealed partial class CommunityDetailViewModel
       string threadId,
       CancellationToken cancellationToken = default)
   {
+    var revision = Volatile.Read(ref modmailRefreshRevision);
     InvalidateCommunityListRequests();
     SelectedSection = CommunityDetailSurfaceSection.Modmail;
     if (!await LoadDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true) || State != LoadState.Loaded)
@@ -34,20 +37,17 @@ public sealed partial class CommunityDetailViewModel
     var isCurrentSection = CaptureSectionContext();
     try
     {
-      var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
+      var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, false, cancellationToken).ConfigureAwait(true);
       if (!isCurrentSection()) return;
-      modmailThreadSurfaceId = threadId;
-      communityListEndCursor = response.PageInfo.EndCursor;
-      Moderation = response.Results
-          .Select(message => Summary(
-              message.Id,
-              string.IsNullOrWhiteSpace(message.SenderUsername)
-                  ? UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesMessage)
-                  : UiText.Verbatim($"@{message.SenderUsername}"),
-              UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModmail),
-              UiText.Verbatim(message.BodyText)))
-          .ToArray();
+      if (revision == Volatile.Read(ref modmailRefreshRevision))
+      {
+        modmailThreadSurfaceId = threadId;
+        ApplyModmailMessages(response);
+      }
       await LoadModmailThreadHeaderAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
+    }
+    catch (Exception ex) when (revision != Volatile.Read(ref modmailRefreshRevision) && IsModmailFailure(ex))
+    {
     }
     catch (OperationCanceledException)
     {
@@ -56,6 +56,29 @@ public sealed partial class CommunityDetailViewModel
     catch (Exception ex) when (!isCurrentSection() || HandleLoadException(ex))
     {
     }
+  }
+
+  private void ReplaceModmailCursor(string? cursor)
+  {
+    Interlocked.Increment(ref communityListPageRequestId);
+    isLoadingMoreCommunityList = false;
+    CommunityListPaginationErrorMessage = null;
+    communityListEndCursor = cursor;
+    OnPropertyChanged(nameof(CanLoadMoreCommunityList));
+  }
+
+  private void ApplyModmailMessages(CommunityModmailMessageListResponse response)
+  {
+    ReplaceModmailCursor(response.PageInfo.EndCursor);
+    Moderation = response.Results
+        .Select(message => Summary(
+            message.Id,
+            string.IsNullOrWhiteSpace(message.SenderUsername)
+                ? UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesMessage)
+                : UiText.Verbatim($"@{message.SenderUsername}"),
+            UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModmail),
+            UiText.Verbatim(message.BodyText)))
+        .ToArray();
   }
 
   private async Task LoadModmailThreadHeaderAsync(
@@ -68,6 +91,7 @@ public sealed partial class CommunityDetailViewModel
     {
       var thread = await service.FetchModmailThreadAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
       if (thread is null || revision != Volatile.Read(ref communityListRevision)) return;
+      ResolvedModmailId = thread.ResolvedAt is null ? null : threadId;
       var viewerId = sessionStore?.Current.Identity?.Id;
       var isModerator = IsMemberModmailRoute
           ? viewerId is not null && viewerId != thread.SubjectUserId
@@ -124,10 +148,19 @@ public sealed partial class CommunityDetailViewModel
       case CommunityDetailSurfaceSection.Modmail:
         {
           var isCurrent = CaptureSectionContext();
-          var response = await service.FetchModmailAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
-          if (!isCurrent()) return true;
+          var revision = Volatile.Read(ref modmailRefreshRevision);
+          CommunityModmailThreadListResponse response;
+          try
+          {
+            response = await service.FetchModmailAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
+          }
+          catch (Exception ex) when (revision != Volatile.Read(ref modmailRefreshRevision) && IsModmailFailure(ex))
+          {
+            return true;
+          }
+          if (!isCurrent() || revision != Volatile.Read(ref modmailRefreshRevision)) return true;
           modmailThreadSurfaceId = null;
-          communityListEndCursor = response.PageInfo.EndCursor;
+          ReplaceModmailCursor(response.PageInfo.EndCursor);
           Moderation = response.Results.Select(ModmailThreadRow).ToArray();
           return true;
         }

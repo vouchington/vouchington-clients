@@ -62,6 +62,12 @@ public partial class DirectMessagesPage : ContentPage
     }
   }
 
+  private async void OnRetryInboxClicked(object? sender, EventArgs e) =>
+      await RunSafelyAsync(() => viewModel.ReloadInboxAsync());
+
+  private async void OnRetryThreadClicked(object? sender, EventArgs e) =>
+      await RunSafelyAsync(() => viewModel.RetryThreadRefreshAsync());
+
   private async void OnRetryRecipientsClicked(object? sender, EventArgs e) =>
       await RunSafelyAsync(() => viewModel.RetryRecipientsAsync());
 
@@ -129,6 +135,7 @@ public partial class DirectMessagesPage : ContentPage
 
     CreateConversationButton.IsEnabled = false;
     var previousConversationId = viewModel.SelectedConversationId;
+    var replyText = MessageEditor.Text;
     var composeText = ComposeEditor.Text ?? string.Empty;
     try
     {
@@ -149,7 +156,8 @@ public partial class DirectMessagesPage : ContentPage
       }
       selectedRecipients.Clear();
       UpdateRecipientSelectionUi();
-      if (!string.Equals(previousConversationId, viewModel.SelectedConversationId, StringComparison.Ordinal))
+      if (!string.Equals(previousConversationId, viewModel.SelectedConversationId, StringComparison.Ordinal) &&
+          string.Equals(replyText, MessageEditor.Text, StringComparison.Ordinal))
       {
         MessageEditor.Text = string.Empty;
       }

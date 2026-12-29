@@ -49,13 +49,17 @@ public sealed class RecipientReviewTests
 
     Assert.True(await model.CreateConversationAsync(["bob"], "Hello", cancellationToken: token));
     Assert.False(model.IsThreadLoading);
-    Assert.False(model.CanSendReply);
-    Assert.True(model.NeedsRecipientRefresh);
+    Assert.True(model.CanSendReply);
+    Assert.Equal("bob", Assert.Single(model.Participants).UserId);
+    Assert.False(model.NeedsRecipientRefresh);
+    Assert.True(model.NeedsThreadRefresh);
     Assert.Equal(service.SendResponse.Message.Id, Assert.Single(model.Messages).Id);
 
     service.FetchDirectConversationMessagesException = null;
     service.MessagesResponse = new DirectMessagesResponse([service.SendResponse.Message], new PageInfo(null, false, null));
-    await model.RetryRecipientsAsync(token);
+    await model.RetryThreadRefreshAsync(token);
+    Assert.False(model.NeedsThreadRefresh);
+    Assert.All(service.MessageFetchRequests, request => Assert.True(request.Primary));
     Assert.True(model.CanSendReply);
     Assert.False(model.NeedsRecipientRefresh);
     Assert.Equal("bob", Assert.Single(model.Participants).UserId);

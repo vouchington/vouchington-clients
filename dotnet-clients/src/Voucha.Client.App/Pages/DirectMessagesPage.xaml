@@ -19,6 +19,11 @@
                 IsVisible="{Binding HasError}"
                 Style="{StaticResource Metadata}"
                 TextColor="#B00020" />
+            <Button
+                x:Name="RetryInboxButton"
+                Text="{DynamicResource native.common.retry}"
+                IsVisible="{Binding NeedsInboxRefresh}"
+                Clicked="OnRetryInboxClicked" />
             <CollectionView
                 ItemsSource="{Binding Conversations}"
                 SelectionMode="Single"
@@ -60,6 +65,11 @@
                     IsVisible="{Binding HasThreadError}"
                     Style="{StaticResource Metadata}"
                     TextColor="#B00020" />
+                <Button
+                    x:Name="RetryThreadButton"
+                    Text="{DynamicResource native.common.retry}"
+                    IsVisible="{Binding NeedsThreadRefresh}"
+                    Clicked="OnRetryThreadClicked" />
                 <Button
                     x:Name="RetryRecipientsButton"
                     Text="{DynamicResource native.common.retry}"

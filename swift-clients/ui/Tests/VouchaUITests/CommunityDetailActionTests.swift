@@ -7,6 +7,43 @@ import XCTest
 
 @MainActor
 final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
+    func testReloadWhileModmailIsSendingStillConfirmsTheSubmittedDraft() async throws {
+        registerCommunityAdminFixtures()
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .modmail)
+        let path = "/api/v1/communities/builders/modmail/thread-1/messages"
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let sending = Task { await model.sendModmailMessage(conversationId: "thread-1", text: "Hello") }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
+        await model.load()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let confirmed = await sending.value
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(model.statusMessage, UiMessage(.nativeSwiftCommunityStatusSentModmailMessage))
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
+        XCTAssertEqual(requests.map(\.method), ["POST", "GET"])
+        XCTAssertTrue(try XCTUnwrap(requests.last?.url.query).contains("consistency=primary"))
+    }
+
+    func testInboxReloadRetainsVerifiedResolutionAndBlocksFurtherReplies() async throws {
+        registerCommunityAdminFixtures()
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .modmail)
+        let path = "/api/v1/communities/builders/modmail/thread-1"
+        let thread = String(decoding: ApiFixtureLoader.data("web.communities.modmail-thread.default"), as: UTF8.self)
+        let resolved = thread.replacingOccurrences(
+            of: #""resolved_at": null"#, with: #""resolved_at": "2026-01-01T00:00:00Z""#
+        )
+        CannedFeedURLProtocol.handlers[path] = (Data(resolved.utf8), 200)
+        CannedFeedURLProtocol.requestHandlers["POST \(path)/messages"] = (Data("{}".utf8), 409)
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        XCTAssertEqual(model.resolvedModmailId, "thread-1")
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        let attempts = CannedFeedURLProtocol.capturedRequests.filter {
+            $0.method == "POST" && $0.url.path == "\(path)/messages"
+        }
+        XCTAssertEqual(attempts.count, 1)
+    }
+
     func testModmailRetryReusesOnlyTheUnconfirmedReplyKey() async throws {
         registerCommunityAdminFixtures()
         let client = try makeClient()
@@ -191,7 +228,9 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.contains { $0?.contains(#""text":"Hello""#) == true })
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.contains { $0?.contains(#""resolved":true"#) == true })
     }
+}
 
+extension NativeRouteSurfaceViewModelTestCase {
     func registerCommunityAdminFixtures() {
         CannedFeedURLProtocol.handlers["/api/v1/communities/builders"] = (
             Data(

@@ -156,8 +156,10 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest MyMessageConversationMessages(
       string conversationId,
       string? after = null,
-      int limit = 50) =>
-      Get($"/api/v1/my/messages/{Path(conversationId)}/messages", Query(("limit", limit), ("after", after)));
+      int limit = 50,
+      bool primary = false) =>
+      Get($"/api/v1/my/messages/{Path(conversationId)}/messages",
+          Query(("limit", limit), ("after", after), ("consistency", primary && after is null ? "primary" : null)));
 
   public static ApiRequest Disputes(string? status = null, int limit = 25, string? after = null, bool mine = false) =>
       Get(

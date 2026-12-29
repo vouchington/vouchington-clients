@@ -190,7 +190,8 @@ final class DirectMessagesViewModelCreateRaceTests: NativeRouteSurfaceViewModelT
 
         XCTAssertEqual(result, .created)
         XCTAssertEqual(viewModel.messages.first?.senderUsername, "You")
-        assertLoadState(viewModel.threadState, .error(.api(statusCode: 500, preconditionCode: nil)))
+        XCTAssertTrue(viewModel.needsThreadRefresh)
+        assertLoadState(viewModel.threadState, .loaded)
     }
 
     func testCreateConversationSkipsReloadAfterSelectionChangesDuringFallback() async throws {

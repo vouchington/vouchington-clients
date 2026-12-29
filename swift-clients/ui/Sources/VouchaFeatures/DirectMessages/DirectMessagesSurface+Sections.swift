@@ -85,6 +85,7 @@ extension DirectMessagesSurface {
             .padding(.horizontal, Spacing.md)
 
             messagesList
+            threadRefreshNotice
             recipientReview
             participantSection
             HStack {

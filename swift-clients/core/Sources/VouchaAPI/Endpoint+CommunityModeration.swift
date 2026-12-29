@@ -58,9 +58,11 @@ public extension Endpoint {
         idOrSlug: String,
         conversationId: String,
         after: String? = nil,
-        limit: Int? = nil
+        limit: Int? = nil,
+        primary: Bool = false
     ) -> Endpoint {
         var items: [URLQueryItem] = []
+        if primary, after == nil { items.append(.init(name: "consistency", value: "primary")) }
         if let after {
             items.append(.init(name: "after", value: after))
         }

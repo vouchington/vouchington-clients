@@ -35,7 +35,9 @@ public extension DirectMessagesViewModel {
             messageCursor = nil
             hasMoreMessages = true
             threadLoadGeneration += 1
-            await loadThreadData(conversationId: response.conversation.id, generation: threadLoadGeneration)
+            await loadThreadData(
+                conversationId: response.conversation.id, generation: threadLoadGeneration, primary: true
+            )
             if case .error = state {
                 return .created
             }
@@ -86,7 +88,7 @@ public extension DirectMessagesViewModel {
             }
             guard isCurrentAccount else { return false }
             if selectedConversationId == requestConversationId {
-                threadState = .loaded
+                await refreshLatestMessages()
             }
             return true
         } catch {

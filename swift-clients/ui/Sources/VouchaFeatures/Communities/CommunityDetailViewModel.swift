@@ -16,6 +16,8 @@ final class CommunityDetailViewModel {
             rowPagination.invalidateRequestsPreservingPage()
             automodPagination.invalidateRequestsPreservingPage()
             pendingReportPagination.invalidateRequestsPreservingPage()
+            pendingModmailRefresh = nil
+            resolvedModmailId = nil
             modmailPageRequestRevision += 1
             moderationTransparencyContinuationToken += 1
             moderationTransparencyIsLoadingOlder = false
@@ -46,19 +48,6 @@ final class CommunityDetailViewModel {
     var isSubmittingInvite = false
     @ObservationIgnored
     var inviteOperationRevision = 0
-
-    func dismissInviteCode() {
-        inviteOperationRevision += 1
-        oneTimeInviteCode = nil
-        oneTimeInviteLink = nil
-    }
-
-    func showInviteCode(_ code: String, namedRecipient: Bool = false) {
-        oneTimeInviteCode = code
-        oneTimeInviteLink = namedRecipient ? client?.baseURL.appending(path: "communities/invite").appending(
-            component: code
-        ) : nil
-    }
 
     var moderationTransparencyRange: ModerationTransparencyRange = .days30
     var moderationTransparencyBuckets: [ModerationTransparencyBucket] = []
@@ -119,6 +108,10 @@ final class CommunityDetailViewModel {
     var modmailThreadHeader: CommunityModmailHeader?
     @ObservationIgnored
     var modmailRowIds: Set<String> = []
+    var pendingModmailRefresh: (id: String, epoch: UInt64)?
+    var resolvedModmailId: String?
+    @ObservationIgnored
+    var modmailPrimaryLoadRevision: Int?
     @ObservationIgnored
     var modmailLoadRevision = 0
     @ObservationIgnored
@@ -175,24 +168,20 @@ final class CommunityDetailViewModel {
 }
 
 extension CommunityDetailViewModel {
+    func dismissInviteCode() {
+        inviteOperationRevision += 1
+        oneTimeInviteCode = nil
+        oneTimeInviteLink = nil
+    }
+
+    func showInviteCode(_ code: String, namedRecipient: Bool = false) {
+        oneTimeInviteCode = code
+        oneTimeInviteLink = namedRecipient ? client?.baseURL.appending(path: "communities/invite").appending(
+            component: code
+        ) : nil
+    }
+
     var hasDurableSiteModerationAccess: Bool {
         isSiteModerator
-    }
-
-    func beginModmailPagination() {
-        isLoadingMoreModmail = true
-        modmailPaginationError = nil
-    }
-
-    func finishModmailPagination() {
-        isLoadingMoreModmail = false
-    }
-
-    func failModmailPagination() {
-        modmailPaginationError = UiMessage(.nativeSwiftEmptyStateUnableToLoad)
-    }
-
-    func succeedModmailPagination() {
-        modmailPaginationError = nil
     }
 }

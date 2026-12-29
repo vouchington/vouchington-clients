@@ -9,8 +9,6 @@ public sealed partial class DirectMessagesViewModel
   public async Task SelectConversationAsync(string conversationId, CancellationToken cancellationToken = default)
   {
     if (!isCurrentMember() || string.IsNullOrWhiteSpace(conversationId)) return;
-    var loadGeneration = BeginSelectedConversationLoad();
-    var initialRosterRevision = rosterRevision;
     if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
     {
       SelectedConversationId = conversationId;
@@ -21,41 +19,8 @@ public sealed partial class DirectMessagesViewModel
     Messages = [];
     messageCursor = null;
     HasMoreMessages = true;
-    ThreadState = LoadState.Loading;
-    ThreadErrorMessage = null;
     ResetParticipantSearchState();
-    Task<IReadOnlyList<DirectMessageParticipant>?>? participantsTask = null;
-    try
-    {
-      var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
-      var messagesTask = messagesService.FetchDirectConversationMessagesAsync(
-          new FetchDirectConversationMessagesRequest(conversationId), cancellationToken);
-      participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
-      await Task.WhenAll(conversationTask, messagesTask, participantsTask).ConfigureAwait(true);
-
-      var conversation = await conversationTask.ConfigureAwait(true);
-      var messagePage = await messagesTask.ConfigureAwait(true);
-      var participantPage = await participantsTask.ConfigureAwait(true);
-      if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
-      {
-        return;
-      }
-      CompleteMessagePage(messagePage, replace: true);
-      ApplyLoadedRoster(initialRosterRevision, conversation.Conversation, participantPage);
-      ThreadState = LoadState.Loaded;
-    }
-    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException or System.Text.Json.JsonException)
-    {
-      if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration)) return;
-      if (participantsTask is { IsCompletedSuccessfully: true } &&
-          await participantsTask.ConfigureAwait(true) is { } roster && initialRosterRevision == rosterRevision)
-      {
-        ApplyRecipients(roster);
-      }
-      if (HasRecipientSnapshot) ThreadErrorMessage = ex.Message;
-      else SetThreadErrorMessage(UiText.Localized(UiMessageKey.SharedRequestErrorParticipantRefresh));
-      ThreadState = LoadState.Error;
-    }
+    await ReloadSelectedThreadAsync(cancellationToken, primary: false).ConfigureAwait(true);
   }
 
   public async Task LoadMoreMessagesAsync(CancellationToken cancellationToken = default)

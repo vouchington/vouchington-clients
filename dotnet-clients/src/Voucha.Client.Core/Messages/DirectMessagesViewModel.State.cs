@@ -4,6 +4,27 @@ namespace Voucha.Client.Core.Messages;
 
 public sealed partial class DirectMessagesViewModel
 {
+  private bool needsThreadRefresh;
+  private bool needsInboxRefresh;
+
+  public bool NeedsThreadRefresh
+  {
+    get => needsThreadRefresh;
+    private set => SetPropertyAndNotify(ref needsThreadRefresh, value, nameof(NeedsRecipientRefresh));
+  }
+
+  public bool NeedsInboxRefresh
+  {
+    get => needsInboxRefresh;
+    private set => SetProperty(ref needsInboxRefresh, value);
+  }
+
+  public Task RetryThreadRefreshAsync(CancellationToken cancellationToken = default) =>
+      NeedsThreadRefresh ? ReloadSelectedThreadAsync(cancellationToken) : Task.CompletedTask;
+
+  private static bool IsReadFailure(Exception error) =>
+      error is HttpRequestException or InvalidOperationException or OperationCanceledException or System.Text.Json.JsonException;
+
   private long BeginSelectedConversationLoad() =>
       Interlocked.Increment(ref selectedConversationLoadGeneration);
 

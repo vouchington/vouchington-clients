@@ -221,7 +221,7 @@ public sealed class DirectMessagesViewModelTests
 
     Assert.Equal(LoadState.Loaded, viewModel.State);
     Assert.Equal(LoadState.Error, viewModel.ThreadState);
-    Assert.Equal("reload failed", viewModel.ThreadErrorMessage);
+    Assert.Equal("Could not load the latest messages.", viewModel.ThreadErrorMessage);
     Assert.Equal("c1", viewModel.SelectedConversationId);
     Assert.Equal(["server-1"], viewModel.Messages.Select(row => row.Id));
     Assert.Equal("You", Assert.Single(viewModel.Messages).SenderLabel);
@@ -323,7 +323,7 @@ public sealed class DirectMessagesViewModelTests
     Assert.True(await viewModel.SendMessageAsync(" sent ", TestContext.Current.CancellationToken));
 
     Assert.Equal(LoadState.Error, viewModel.ThreadState);
-    Assert.Equal("reload failed", viewModel.ThreadErrorMessage);
+    Assert.Equal("Could not load the latest messages.", viewModel.ThreadErrorMessage);
     Assert.Equal(["m1", "server-1"], viewModel.Messages.Select(row => row.Id));
     Assert.DoesNotContain(viewModel.Messages, row => row.IsOptimistic);
   }

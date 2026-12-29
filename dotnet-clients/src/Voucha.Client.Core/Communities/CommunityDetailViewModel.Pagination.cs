@@ -182,6 +182,8 @@ public sealed partial class CommunityDetailViewModel
     Interlocked.Increment(ref communityListPageRequestId);
     isLoadingMoreCommunityList = false;
     CommunityListPaginationErrorMessage = null;
+    PendingModmailRefresh = null;
+    ResolvedModmailId = null;
     ModmailThreadHeader = null;
     ModlogReinstate = new(ModlogReinstate.SendingRowId);
     OnPropertyChanged(nameof(CanLoadMoreCommunityList));

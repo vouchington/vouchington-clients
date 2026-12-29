@@ -29,7 +29,7 @@ public sealed partial class VouchaApiClientTests
     await client.FetchCommunityModmailAsync("test community", "cursor-6", 12, token);
     await client.OpenCommunityModmailAsync("test community", new { subject_user_id = "user-1" }, token);
     await client.OpenCommunityModmailForReportAsync("test community", "report 2", token);
-    await client.FetchCommunityModmailMessagesAsync("test community", "thread 1", "cursor-7", 13, token);
+    await client.FetchCommunityModmailMessagesAsync("test community", "thread 1", "cursor-7", 13, cancellationToken: token);
     await client.SendCommunityModmailMessageAsync("test community", "thread 1", new { text = "hello" }, "reply-key", token);
     await client.UpdateCommunityModmailThreadAsync("test community", "thread 1", new { resolved = true }, token);
     await client.FetchCommunitySavedRepliesAsync("test community", token);

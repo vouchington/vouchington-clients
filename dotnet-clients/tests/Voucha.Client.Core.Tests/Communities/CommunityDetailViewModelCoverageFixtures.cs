@@ -408,6 +408,7 @@ internal sealed partial class ScriptedCommunitiesService : ICommunitiesService
   public Task<CommunityModmailMessageListResponse> FetchModmailMessagesAsync(
       string idOrSlug,
       string threadId,
+      bool primary,
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 

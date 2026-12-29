@@ -4,20 +4,18 @@ import VouchaModels
 
 extension CommunityDetailViewModel {
     func loadModmailRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
+        let revision = communityLoadRevision
         if let modmailThreadId {
-            let response: CommunityModmailMessagesResponse = try await client.send(
-                .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25)
-            )
-            modmailEndCursor = response.pageInfo.endCursor
-            modmailRowIds = Set(response.results.map(\.id))
-            await loadModmailThreadHeader(client: client, threadId: modmailThreadId)
-            return response.results.map { message in
-                .init(
-                    icon: "bubble.left.and.text.bubble.right",
-                    title: message.senderUsername.map { .verbatim("@\($0)") }
-                        ?? .message(.nativeSwiftCommunitiesMessage),
-                    detail: .verbatim(message.bodyText)
+            do {
+                let response: CommunityModmailMessagesResponse = try await client.send(
+                    .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25)
                 )
+                guard revision == communityLoadRevision else { return [] }
+                await loadModmailThreadHeader(client: client, threadId: modmailThreadId)
+                guard revision == communityLoadRevision, modmailPrimaryLoadRevision != revision else { return [] }
+                return modmailMessageRows(response)
+            } catch where modmailPrimaryLoadRevision == revision {
+                return []
             }
         }
         modmailThreadPagination.reset()
@@ -25,6 +23,7 @@ extension CommunityDetailViewModel {
         let response: CommunityModmailThreadsResponse = try await client.send(
             .communityModmail(idOrSlug: slug, after: request.cursor, limit: 25)
         )
+        guard revision == communityLoadRevision else { return [] }
         modmailThreadPagination.complete(
             request,
             items: response.results,
@@ -33,6 +32,19 @@ extension CommunityDetailViewModel {
         )
         modmailRowIds = Set(response.results.map(\.id))
         return response.results.map { modmailInboxEntry($0).row }
+    }
+
+    func modmailMessageRows(_ response: CommunityModmailMessagesResponse) -> [NativeRouteDestinationRow] {
+        modmailEndCursor = response.pageInfo.endCursor
+        modmailRowIds = Set(response.results.map(\.id))
+        return response.results.map { message in
+            .init(
+                icon: "bubble.left.and.text.bubble.right",
+                title: message.senderUsername.map { .verbatim("@\($0)") }
+                    ?? .message(.nativeSwiftCommunitiesMessage),
+                detail: .verbatim(message.bodyText)
+            )
+        }
     }
 
     func modmailInboxEntry(_ thread: CommunityModmailThread) -> CommunityModmailInboxEntry {
@@ -52,6 +64,7 @@ extension CommunityDetailViewModel {
             .communityModmailThread(idOrSlug: slug, conversationId: threadId)
         )
         guard let thread = response?.thread, modmailLoadRevision == revision else { return }
+        resolvedModmailId = thread.resolvedAt == nil ? nil : threadId
         modmailThreadHeader = CommunityModmailPresentation.header(
             thread,
             isModerator: canViewRawModerationAnalytics

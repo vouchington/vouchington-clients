@@ -34,6 +34,7 @@ public final class DirectMessagesViewModel {
         didSet {
             if oldValue != selectedConversationId {
                 selectionGeneration += 1
+                needsThreadRefresh = false
                 participantNotice = nil
             }
         }
@@ -64,6 +65,8 @@ public final class DirectMessagesViewModel {
     }
 
     var changedRostersDuringInboxLoad: [String: RosterChange] = [:]
+    var messagePageRevision = 0
+    var needsThreadRefresh = false
     var participantNotice: UiMessageKey?
     var participantLoadFailed = false
     var participantRevisions: [String: Int] = [:]
@@ -168,7 +171,9 @@ public final class DirectMessagesViewModel {
             return incoming[row.id].map { row.updatedAt > $0 } ?? true
         }
     }
+}
 
+extension DirectMessagesViewModel {
     func removeConversationFromInbox(conversationId: String) {
         conversations.removeAll { $0.id == conversationId }
     }
@@ -176,9 +181,7 @@ public final class DirectMessagesViewModel {
     func vouchaError(from error: Error) -> VouchaError {
         (error as? VouchaError) ?? .api(statusCode: 0, preconditionCode: nil)
     }
-}
 
-extension DirectMessagesViewModel {
     var isCurrentAccount: Bool {
         client.sessionEpoch == accountEpoch
     }

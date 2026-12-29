@@ -98,6 +98,31 @@ public abstract partial class CommunitySectionPage
     var subjectUserId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesSubjectUserId);
     var conversationId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesConversationId);
     var text = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesMessage);
+    var retry = ActionButton(UiMessageKey.NativeCommonRetry);
+    retry.SetBinding(IsVisibleProperty, nameof(CommunityDetailViewModel.NeedsModmailRefresh));
+    retry.Clicked += async (_, _) => await InvokeAndRenderAsync(viewModel.RetryModmailRefreshAsync).ConfigureAwait(true);
+    var refreshError = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedRequestErrorThreadRefresh);
+    refreshError.SetBinding(IsVisibleProperty, nameof(CommunityDetailViewModel.NeedsModmailRefresh));
+    var resolved = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftModerationAppealsResolved);
+    var send = ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesSend);
+    void UpdateSend()
+    {
+      resolved.IsVisible = viewModel.ResolvedModmailId == ModmailConversationId(conversationId);
+      send.IsEnabled = !resolved.IsVisible;
+    }
+    conversationId.TextChanged += (_, _) => UpdateSend();
+    updateModmailSend = UpdateSend;
+    UpdateSend();
+    send.Clicked += async (_, _) =>
+    {
+      var submitted = text.Text ?? string.Empty;
+      var id = ModmailConversationId(conversationId);
+      await InvokeAndRenderAsync(async ct =>
+      {
+        if (await viewModel.SendRoutedModmailMessageAsync(id, submitted, InitialModmailThreadId, ct).ConfigureAwait(true)
+            && text.Text == submitted && id == ModmailConversationId(conversationId)) text.Text = string.Empty;
+      }).ConfigureAwait(true);
+    };
     var assignedModId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesAssignedModeratorId);
     var threadState = LocalizedPicker(
         UiMessageKey.NativeDotnetCsharpCommunitiesNoStateChange,
@@ -113,6 +138,9 @@ public abstract partial class CommunitySectionPage
       Spacing = 8,
       Children =
       {
+        resolved,
+        refreshError,
+        retry,
         new HorizontalStackLayout { Spacing = 8, Children = { subjectUserId, conversationId, text, assignedModId, threadState } },
         new HorizontalStackLayout
         {
@@ -120,7 +148,7 @@ public abstract partial class CommunitySectionPage
           Children =
           {
             ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesOpen).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.OpenModmailAsync(OptionalText(subjectUserId), ct)).ConfigureAwait(true)),
-            ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesSend).Also(button => button.Clicked += async (_, _) => await InvokeAndRenderAsync(ct => viewModel.SendRoutedModmailMessageAsync(ModmailConversationId(conversationId), text.Text ?? string.Empty, InitialModmailThreadId, ct)).ConfigureAwait(true)),
+            send,
             updateButton,
           },
         },

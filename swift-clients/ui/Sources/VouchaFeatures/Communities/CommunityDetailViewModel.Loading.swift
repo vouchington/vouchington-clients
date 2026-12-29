@@ -3,7 +3,7 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
-    func load(preservingInviteOperation revision: Int? = nil) async {
+    func load(preservingInviteOperation revision: Int? = nil, preservingResolvedModmail id: String? = nil) async {
         if selectedTab == .applications, applicationRecipientChanged {
             rejectChangedRecipient()
             return
@@ -13,7 +13,7 @@ extension CommunityDetailViewModel {
         } else if revision != inviteOperationRevision {
             return
         }
-        let revision = beginCommunityLoad()
+        let revision = beginCommunityLoad(resolvedId: id)
         let tab = selectedTab
         guard let client else {
             finishLoadWithoutClient(revision: revision, tab: tab)
@@ -86,11 +86,14 @@ private extension CommunityDetailViewModel {
         applicationQuestions = questions
         try await hydrateVacationPreferenceIfControlsVisible(client: client, tab: tab, revision: revision)
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
-        let rows = canLoadSelectedRows(community: detail.community, membership: detail.membership)
+        let canLoad = canLoadSelectedRows(community: detail.community, membership: detail.membership)
+        let rows = canLoad
             ? try await loadInitialRows(client: client, tab: tab, revision: revision)
             : []
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
-        applyLoadedDetail(detail, tabs: tabs, rows: rows)
+        // Keep the reloaded community details even if a confirmed reply replaced its message page.
+        let keepMessages = canLoad && tab == .modmail && modmailPrimaryLoadRevision == revision
+        applyLoadedDetail(detail, tabs: tabs, rows: keepMessages ? summary.rows : rows)
     }
 
     func applyLoadedDetail(
@@ -125,8 +128,10 @@ private extension CommunityDetailViewModel {
             : .error(UiMessage(.nativeSwiftCommunityStatusUnableToLoadCommunity))
     }
 
-    func beginCommunityLoad() -> Int {
+    func beginCommunityLoad(resolvedId: String?) -> Int {
         communityLoadRevision += 1
+        pendingModmailRefresh = nil
+        resolvedModmailId = resolvedId
         modmailLoadRevision += 1
         modmailPageRequestRevision += 1
         isLoadingMoreModmail = false

@@ -21,6 +21,7 @@ extension DirectMessagesViewModel {
         guard isCurrentAccount else { return }
         if selectedConversationId != conversationId { participants = [] }
         selectedConversationId = conversationId
+        needsThreadRefresh = false
         messages = []
         participantLoadFailed = false
         clearParticipantSearch()
@@ -43,12 +44,13 @@ extension DirectMessagesViewModel {
         await loadMessagePage(conversationId: selectedConversationId, cursor: cursor, generation: generation)
     }
 
-    func loadThreadData(conversationId: String, generation: Int) async {
+    func loadThreadData(conversationId: String, generation: Int, primary: Bool = false) async {
         threadState = .loading
         async let messageLoad: Void = loadMessagePage(
             conversationId: conversationId,
             cursor: nil,
-            generation: generation
+            generation: generation,
+            primary: primary
         )
         async let participantLoad: Void = loadParticipants(conversationId: conversationId, generation: generation)
         async let conversationLoad = loadConversation(conversationId: conversationId, generation: generation)
@@ -61,17 +63,31 @@ extension DirectMessagesViewModel {
         threadState = .loaded
     }
 
-    func loadMessagePage(conversationId: String, cursor: String?, generation: Int) async {
+    func refreshLatestMessages() async {
+        guard isCurrentAccount, let id = selectedConversationId else { return }
+        let generation = threadLoadGeneration
+        threadState = .loading
+        needsThreadRefresh = false
+        await loadMessagePage(conversationId: id, cursor: nil, generation: generation, primary: true)
+        guard isCurrentAccount, selectedConversationId == id, generation == threadLoadGeneration else { return }
+        if case .loading = threadState { threadState = .loaded }
+    }
+
+    func loadMessagePage(conversationId: String, cursor: String?, generation: Int, primary: Bool = false) async {
+        if primary { messagePageRevision += 1 }
+        let revision = messagePageRevision
         do {
             let page: Page<DirectMessage> = try await sendForAccount(.myMessageConversationMessages(
                 conversationId: conversationId,
-                after: cursor
+                after: cursor,
+                primary: primary
             ))
             guard isCurrentAccount, selectedConversationId == conversationId,
                   threadLoadGeneration == generation,
-                  messageCursor == cursor
+                  messagePageRevision == revision, primary || messageCursor == cursor
             else { return }
             if cursor == nil {
+                needsThreadRefresh = false
                 messages = page.results
             } else {
                 var seenIds = Set(messages.map(\.id))
@@ -83,9 +99,11 @@ extension DirectMessagesViewModel {
         } catch {
             guard isCurrentAccount, selectedConversationId == conversationId,
                   threadLoadGeneration == generation,
-                  messageCursor == cursor
+                  messagePageRevision == revision, primary || messageCursor == cursor
             else { return }
-            if cursor == nil {
+            if primary {
+                needsThreadRefresh = true
+            } else if cursor == nil {
                 threadState = .error(vouchaError(from: error))
             }
         }

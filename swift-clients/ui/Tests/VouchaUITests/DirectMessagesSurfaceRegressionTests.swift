@@ -119,7 +119,7 @@ final class DirectMessagesSurfaceRegressionTests: NativeRouteSurfaceViewModelTes
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedURLs.filter { $0.path == "/api/v1/my/messages/conversation-99/messages" }
                 .count,
-            3
+            4
         )
         XCTAssertEqual(sut.viewModel.selectedConversationId, "conversation-99")
     }
