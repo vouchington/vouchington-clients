@@ -22,7 +22,6 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
   private CancellationTokenSource? activeSearchCancellation;
   private IReadOnlyList<OmnisearchResultGroup> groups = [];
   private string query = string.Empty;
-  private string? errorMessage;
   private bool isLoading;
   private bool shouldSearchInitialQuery;
   private int searchRequestId;
@@ -97,20 +96,6 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
     }
   }
 
-  public string? ErrorMessage
-  {
-    get => errorMessage;
-    private set
-    {
-      if (errorMessage == value) return;
-      errorMessage = value;
-      OnPropertyChanged();
-      OnPropertyChanged(nameof(HasError));
-    }
-  }
-
-  public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-
   public bool SupportsWebSearchNavigation => mode == OmnisearchMode.Combined;
 
   [SuppressMessage(
@@ -164,7 +149,7 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
     {
       if (requestId != searchRequestId) return;
       Groups = [];
-      ErrorMessage = ex.Message;
+      ShowSearchError(ex);
     }
     finally
     {

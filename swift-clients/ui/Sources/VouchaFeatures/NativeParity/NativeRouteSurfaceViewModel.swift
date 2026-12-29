@@ -100,6 +100,7 @@ public final class NativeRouteSurfaceViewModel {
     var moderationTransparencyPageRevision = 0
     var moderationTransparencyContinuationToken = 0
     var fediverseInstanceItems: [FediverseInstanceListItem] = []
+    var searchWordLimit: Int?
     var searchGeneration = 0
     var searchGroup: OmnisearchGroup?
     var openedSearchList: NativeRouteDestinationRow?

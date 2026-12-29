@@ -1,10 +1,15 @@
 import Foundation
 import VouchaCore
 
+public struct NameSearchLimitFailure: Error {
+    public let limit: Int
+}
+
 struct APIErrorPayload: Decodable {
     let grantDetails: MembershipGrantConflict.Details?
     let code: String?
     let cap: Int?
+    let limit: Int?
     let field: String?
     let userErrorText: String?
     let message: String?
@@ -12,6 +17,17 @@ struct APIErrorPayload: Decodable {
     let detail: String?
     let title: String?
     let nestedErrorMessage: String?
+
+    func checkLimits(status: Int, endpointPath: String?) throws {
+        if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
+            || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
+            throw CommunityBanLiftFailure(statusCode: status, cap: cap)
+        }
+        if status == 422, endpointPath == "/api/v1/search", code == "NAME_SEARCH_TOO_LONG",
+           let limit, limit > 0 {
+            throw NameSearchLimitFailure(limit: limit)
+        }
+    }
 
     func checkSignInChallenge(url: URL?, basePath: String) throws {
         guard let code, let url,
@@ -53,6 +69,7 @@ struct APIErrorPayload: Decodable {
         case details
         case code
         case cap
+        case limit
         case field
         case userErrorText
         case message
@@ -66,6 +83,7 @@ struct APIErrorPayload: Decodable {
         let nestedError = try? container.decode(APIErrorPayload.self, forKey: .error)
         grantDetails = (try? container.decode(MembershipGrantConflict.Details.self, forKey: .details))
             ?? nestedError?.grantDetails
+        limit = (try? container.decode(Int.self, forKey: .limit)) ?? nestedError?.limit
         cap = try? container.decodeIfPresent(Int.self, forKey: .cap)
         code = container.decodeStringIfPresent(forKey: .code) ?? nestedError?.code
         field = container.decodeStringIfPresent(forKey: .field) ?? nestedError?.field

@@ -14,6 +14,29 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[search] = (ApiFixtureLoader.data("native.search.combined"), 200)
     }
 
+    func testSearchWordLimitUsesResponseMaximumAndClearsOnCorrection() async throws {
+        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: makeClient())
+        let view = NativeSearchSurface(viewModel: model)
+        CannedFeedURLProtocol.handlers[search] = (Data(#"{"code":"NAME_SEARCH_TOO_LONG","limit":2}"#.utf8), 422)
+        await model.search(query: "one two three")
+        XCTAssertNoThrow(try view.inspect().find(text: "Use 2 words or fewer."))
+        CannedFeedURLProtocol.handlers[search] = (ApiFixtureLoader.data("native.search.combined"), 200)
+        await model.search(query: "typed")
+        XCTAssertThrowsError(try view.inspect().find(text: "Use 2 words or fewer."))
+        XCTAssertFalse(model.rows.isEmpty)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.query, "q=typed&limit=10")
+    }
+
+    func testSearchDoesNotInventWordLimitForOtherFailures() async throws {
+        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: makeClient())
+        for body in [#"{"code":"NAME_SEARCH_TOO_LONG","limit":0}"#, #"{"code":"OTHER","limit":2}"#] {
+            CannedFeedURLProtocol.handlers[search] = (Data(body.utf8), 422)
+            await model.search(query: "one two three")
+            guard case .error = model.state else { return XCTFail("Expected the normal error state") }
+            XCTAssertNil(model.searchWordLimit)
+        }
+    }
+
     func testCombinedResultsOpenProfilesSourcesAndReadOnlyLists() async throws {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: client, isSignedIn: true)

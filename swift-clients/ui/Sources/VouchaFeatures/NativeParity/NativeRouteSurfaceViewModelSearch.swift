@@ -8,6 +8,7 @@ extension NativeRouteSurfaceViewModel {
     public func search(query: String) async {
         guard let client, destination == .webSearch || destination == .fediverseSearch else { return }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        searchWordLimit = nil
         searchGeneration += 1
         let generation = searchGeneration
         guard !trimmed.isEmpty else {
@@ -39,6 +40,10 @@ extension NativeRouteSurfaceViewModel {
             searchSections = sections
             rows = searchSections.flatMap(\.rows)
             state = .loaded
+        } catch let failure as NameSearchLimitFailure {
+            guard generation == searchGeneration, !Task.isCancelled else { return }
+            searchWordLimit = failure.limit
+            state = .error(.api(statusCode: 422, preconditionCode: "NAME_SEARCH_TOO_LONG"))
         } catch let error as VouchaError {
             guard generation == searchGeneration, !Task.isCancelled else { return }
             searchSections = []

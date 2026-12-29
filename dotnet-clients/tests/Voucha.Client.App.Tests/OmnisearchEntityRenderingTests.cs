@@ -15,6 +15,24 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Fact]
+  public async Task OmnisearchRendersTheWordLimitFromTheServer()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var handler = new ResponseHandler(["""{"code":"NAME_SEARCH_TOO_LONG","limit":3}"""],
+        System.Net.HttpStatusCode.UnprocessableEntity);
+    var client = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
+    using var model = new OmnisearchViewModel(client) { Query = "one two three four" };
+    var page = new OmnisearchPage(model, DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(),
+        Recovery(locale), null);
+
+    await model.SearchAsync(TestContext.Current.CancellationToken);
+
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Use 3 words or fewer.");
+  }
+
+  [Fact]
   public async Task OmnisearchRendersOnlyAvailableGroupsAndOpensTheirNativePaths()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

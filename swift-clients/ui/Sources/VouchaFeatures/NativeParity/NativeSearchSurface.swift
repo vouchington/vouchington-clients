@@ -100,7 +100,9 @@ struct NativeSearchSurface: View {
     }
 
     @ViewBuilder private var results: some View {
-        if viewModel.searchSections.isEmpty {
+        if let limit = viewModel.searchWordLimit {
+            Text(UiMessages.string(.sharedSearchWordLimit, parameters: ["max": String(limit)], locale: nativeUiLocale))
+        } else if viewModel.searchSections.isEmpty {
             NativeRowsSurface(rows: viewModel.rows, state: viewModel.state) {
                 await viewModel.search(query: query)
             }

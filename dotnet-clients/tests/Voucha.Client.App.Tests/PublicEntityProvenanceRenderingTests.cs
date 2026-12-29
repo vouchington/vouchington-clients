@@ -427,14 +427,15 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     }
   }
 
-  private sealed class ResponseHandler(IEnumerable<string> bodies) : HttpMessageHandler
+  private sealed class ResponseHandler(
+      IEnumerable<string> bodies, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
   {
     private readonly Queue<string> responses = new(bodies);
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
         // Signed-in topic pages also ask for follow context; these tests queue only the page's own reads.
         Task.FromResult(request.RequestUri!.AbsolutePath.EndsWith("/follow-context", StringComparison.Ordinal)
             ? new HttpResponseMessage(HttpStatusCode.NotFound) { RequestMessage = request }
-            : new HttpResponseMessage(HttpStatusCode.OK)
+            : new HttpResponseMessage(status)
         {
           Content = new StringContent(responses.Dequeue(), Encoding.UTF8, "application/json"),
           RequestMessage = request,
