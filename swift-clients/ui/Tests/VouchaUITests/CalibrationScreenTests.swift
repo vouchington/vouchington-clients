@@ -1,0 +1,104 @@
+import SwiftUI
+import ViewInspector
+import VouchaAPI
+@testable import VouchaFeatures
+import VouchaModels
+import XCTest
+
+@MainActor
+final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
+    private let path = "/api/v1/embedding-calibration"
+
+    func testOnlyAdministratorsCanOpenCalibrationFromAppeals() throws {
+        for admin in [true, false] {
+            let view = try ModerationAppealsSurface(
+                client: makeClient(), isSignedIn: true, isAdministrator: admin, isSiteModerator: true
+            )
+            let entries = try view.inspect().findAll(CalibrationButton.self)
+            XCTAssertEqual(entries.count, admin ? 1 : 0)
+            if let entry = entries.first { try entry.find(button: "Embedding calibration").tap() }
+        }
+    }
+
+    func testLabelThenConfirmOnlyTheServerSuggestion() async throws {
+        let model = try CalibrationModel(client: makeClient())
+        let screen = CalibrationScreen(model: model)
+        stub("", "report")
+        stub("/samples", "sample")
+        stub("/labels", "label")
+        stub("/applied-thresholds", "apply")
+        await model.select(.topic)
+        XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.first?.query?.contains("field=topic_distance") == true)
+        await model.perform(.sample)
+        XCTAssertNoThrow(try screen.inspect().find(text: "Train travel"))
+        XCTAssertNil(model.suggestion)
+        let pair = try XCTUnwrap(model.report?.rows.first)
+        await model.perform(.label(pair.id, .same))
+        let threshold = try XCTUnwrap(model.suggestion?.threshold)
+        await model.perform(.apply(threshold))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path + "/applied-thresholds"), 0)
+        model.requestConfirmation()
+        XCTAssertNoThrow(try screen.inspect().find(text: "Apply the suggested threshold to all users?"))
+        try screen.inspect().find(button: "Cancel").tap()
+        XCTAssertNil(model.confirmation)
+        model.requestConfirmation()
+        try screen.inspect().find(button: "Confirm").tap()
+        await model.operation?.value
+        XCTAssertTrue(model.applied)
+        XCTAssertNil(model.suggestion)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path + "/applied-thresholds"), 1)
+        XCTAssertNoThrow(try screen.inspect().find(text: "Threshold applied."))
+    }
+
+    func testRefusalAndSessionReplacementDiscardTheConfirmation() async throws {
+        let client = try makeClient()
+        let model = CalibrationModel(client: client)
+        stub("", "label")
+        await model.select(.topic)
+        model.requestConfirmation()
+        let threshold = try XCTUnwrap(model.confirmation)
+        CannedFeedURLProtocol.handlers[path + "/applied-thresholds"] = (Data(), 409)
+        await model.perform(.apply(threshold))
+        XCTAssertNotNil(model.failure)
+        XCTAssertNil(model.report)
+        XCTAssertNil(model.confirmation)
+        await model.perform(.report)
+        model.requestConfirmation()
+        XCTAssertNotNil(model.confirmation)
+        client.fenceSessionRequests()
+        await model.perform(.apply(threshold))
+        XCTAssertNil(model.report)
+        XCTAssertNil(model.confirmation)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path + "/applied-thresholds"), 1)
+    }
+
+    func testRenderedLabelTapCannotPublishAfterDismissal() async throws {
+        let model = try CalibrationModel(client: makeClient())
+        let screen = CalibrationScreen(model: model)
+        stub("", "sample")
+        stub("/labels", "label")
+        await model.select(.topic)
+        let labels = path + "/labels"
+        CannedFeedURLProtocol.suspendResponse(path: labels)
+        defer { CannedFeedURLProtocol.releaseResponse(path: labels) }
+        try screen.inspect().find(button: "Same").tap()
+        let waiting = await CannedFeedURLProtocol.waitForSuspendedResponse(path: labels)
+        XCTAssertTrue(waiting)
+        let request = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last)
+        let body = try XCTUnwrap(request.body)
+        let payload = try JSONDecoder().decode([String: String].self, from: Data(body.utf8))
+        XCTAssertEqual(payload["field"], "topic_distance")
+        XCTAssertEqual(payload["label"], "same")
+        XCTAssertEqual(payload["id"], model.report?.rows.first?.id)
+        let pending = try XCTUnwrap(model.operation)
+        model.clear()
+        CannedFeedURLProtocol.releaseResponse(path: labels)
+        await pending.value
+        XCTAssertNil(model.report)
+        XCTAssertNil(model.confirmation)
+    }
+
+    private func stub(_ suffix: String, _ name: String) {
+        CannedFeedURLProtocol.handlers[path + suffix] = (ApiFixtureLoader.data("native.calibration." + name), 200)
+    }
+}

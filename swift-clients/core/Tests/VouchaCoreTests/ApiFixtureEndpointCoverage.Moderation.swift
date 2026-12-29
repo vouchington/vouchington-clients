@@ -10,6 +10,10 @@ let moderationClusteredPageOneEndCursor =
 
 extension ApiFixtureEndpointCoverageTests {
     static let moderationEndpointRegistry: [String: Endpoint] = [
+        "native.calibration.report": Endpoint.calibration(.topic, .report),
+        "native.calibration.sample": Endpoint.calibration(.topic, .sample),
+        "native.calibration.label": Endpoint.calibration(.topic, .label("00000000-0000-7000-8000-000000000941", .same)),
+        "native.calibration.apply": Endpoint.calibration(.topic, .apply(0.1251)),
         "engineering.admin.classifiers.list": Endpoint.staffClassifiers(),
         "native.moderation.topic-claims.pending": Endpoint.pendingTopicClaims(),
         "native.moderation.topic-claims.verification": Endpoint
