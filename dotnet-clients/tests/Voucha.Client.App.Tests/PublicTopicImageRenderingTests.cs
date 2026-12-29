@@ -14,7 +14,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class PublicTopicImageRenderingTests
+public sealed partial class PublicTopicImageRenderingTests
 {
   [Theory]
   [InlineData("experiences", "/topic/visible/experiences")]
@@ -138,10 +138,10 @@ public sealed class PublicTopicImageRenderingTests
       IUiLocaleController locale) =>
       new(model, new AnonymousSessionStore(), topicId, Recovery(locale), config);
 
-  private static IUiLocaleController InstallPageResources()
+  private static IUiLocaleController InstallPageResources(Application? application = null)
   {
     var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    var app = new Application();
+    var app = application ?? new Application();
     foreach (var key in new[] { "Body", "Eyebrow", "Headline", "Metadata" })
       app.Resources[key] = new Style(typeof(Label));
     app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
