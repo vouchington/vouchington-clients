@@ -40,12 +40,35 @@ public sealed partial class EngineeringPostgreSqlViewModel
     return ConfirmPartitionJobAsync(new("createPartitions", FirstSplit: row.FamilyId), confirm, cancellationToken);
   }
 
+  private static bool IsDefaultOnly(PartitionTable table) =>
+      table is { PartitionCount: 1, Partitions: [{ Bound: "DEFAULT" }] };
+
+  private static bool HasWorkerStatus(PartitionTable table) =>
+      table.FirstSplitPending == true || table.SplitRefusal is not null;
+
+  private void ReconcileFirstSplits(PartitionStatusResponse snapshot)
+  {
+    foreach (var table in snapshot.Tables)
+    {
+      if (table.SplitOperator is { } family && (HasWorkerStatus(table) || !IsDefaultOnly(table)))
+        queuedSplits.Remove(family);
+    }
+  }
+
+  public void EndPartitionVisit()
+  {
+    CancelRangeOperation();
+    if (queuedSplits.Count == 0) return;
+    queuedSplits.Clear();
+    Partitions = null;
+    OnPropertyChanged(nameof(FirstSplits));
+  }
+
   private FirstSplitRow? FirstSplit(IGrouping<string, PartitionTable> family)
   {
+    if (!family.All(IsDefaultOnly) && !family.Any(HasWorkerStatus)) return null;
     var tables = family.Select(t => t.Name).ToArray();
     var status = SplitStatus(family);
-    if (status is null && !family.All(t => t is { PartitionCount: 1, Partitions: [{ Bound: "DEFAULT" }] }))
-      return null;
     return new(family.Key, tables, status, !IsLoading && status is null, localization);
   }
 

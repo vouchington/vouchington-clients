@@ -31,6 +31,7 @@ public sealed partial class EngineeringPostgreSqlViewModel :
       ISessionStore? sessionStore = null)
   {
     this.sessionStore = sessionStore;
+    splitOwner = sessionStore?.Current.MemberBinding;
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     this.localization = localization ?? UiLocalization.English;
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
@@ -162,9 +163,10 @@ public sealed partial class EngineeringPostgreSqlViewModel :
     var partitionsTask = service.FetchPartitionsAsync(cancellationToken);
     await Task.WhenAll(migrationsTask, partitionsTask).ConfigureAwait(true);
     if (version != sessionVersion || isDisposed) return;
-    queuedSplits.Clear();
+    var snapshot = await partitionsTask.ConfigureAwait(true);
+    ReconcileFirstSplits(snapshot);
     Migrations = await migrationsTask.ConfigureAwait(true);
-    Partitions = await partitionsTask.ConfigureAwait(true);
+    Partitions = snapshot;
     if (!string.IsNullOrWhiteSpace(ArticleSyncJobId))
     {
       ArticleSyncStatus = await service.FetchArticleSyncStatusAsync(ArticleSyncJobId, cancellationToken).ConfigureAwait(true);

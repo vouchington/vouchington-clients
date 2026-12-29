@@ -101,7 +101,7 @@ struct NativeEngineeringPostgresqlSurface: View {
         }
         .onChange(of: accountId) { _, _ in updateRangeAccess(viewModel) }
         .onChange(of: isAdministrator) { _, _ in updateRangeAccess(viewModel) }
-        .onDisappear { viewModel.cancelRangeOperation() }
+        .onDisappear { viewModel.endPartitionVisit() }
         .task {
             updateRangeAccess(viewModel)
             await viewModel.load()

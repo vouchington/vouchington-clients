@@ -49,7 +49,7 @@ final class NativeEngineeringPostgresqlViewModel: NativeEngineeringActionPerform
             async let partitionsResponse: EngineeringPartitionStatusResponse = client.send(.psqlPartitions)
             migrations = try await migrationsResponse
             partitions = try await partitionsResponse
-            requestedSplits.removeAll()
+            reconcileFirstSplits()
             actionErrorMessage = nil
             state = .loaded
         } catch let error as VouchaError {

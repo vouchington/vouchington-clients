@@ -10,16 +10,36 @@ enum FirstSplitStatus: Equatable {
     case belowMinimum(String, Int)
 }
 
+private extension EngineeringPartitionTable {
+    var isDefaultOnly: Bool {
+        partitionCount == 1 && partitions.count == 1 && partitions.first?.bound == "DEFAULT"
+    }
+}
+
 extension NativeEngineeringPostgresqlViewModel {
+    func reconcileFirstSplits() {
+        for table in partitions?.tables ?? [] {
+            guard let name = table.splitOperator, let family = FirstSplitFamily(rawValue: name) else { continue }
+            if table.firstSplitPending == true || table.splitRefusal != nil || !table.isDefaultOnly {
+                requestedSplits.remove(family)
+            }
+        }
+    }
+
+    func endPartitionVisit() {
+        cancelRangeOperation()
+        guard !requestedSplits.isEmpty else { return }
+        requestedSplits.removeAll()
+        partitions = nil
+        rangeQueued = false
+    }
+
     func firstSplitStatus(_ family: FirstSplitFamily) -> FirstSplitStatus {
         let peers = partitions?.tables.filter { $0.splitOperator == family.rawValue } ?? []
         guard !peers.isEmpty else { return .unavailable }
         if peers.contains(where: { $0.splitRefusal != nil }) { return .refused }
         if peers.contains(where: { $0.firstSplitPending == true }) { return .pending }
-        guard peers.allSatisfy({
-            $0.partitionCount == 1 && $0.partitions.count == 1 && $0.partitions.first?.bound == "DEFAULT"
-        })
-        else { return .unavailable }
+        guard peers.allSatisfy(\.isDefaultOnly) else { return .unavailable }
         if requestedSplits.contains(family) { return .pending }
         for table in peers {
             guard let rows = table.estimatedRows, let minimum = table.minimumSplitRows else { return .unavailable }
