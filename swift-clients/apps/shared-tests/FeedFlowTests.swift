@@ -22,12 +22,30 @@
             waitForLaunchReadiness(of: app.otherElements["root-shell"])
             let videos = app.tabBars.buttons["Videos"]
             XCTAssertTrue(videos.waitForExistence(timeout: 10))
-            videos.tap()
+            selectVideos(videos, in: app)
             XCTAssertTrue(app.staticTexts[fixture.title].firstMatch.waitForExistence(timeout: 20))
 
             app.tabBars.buttons["News"].tap()
-            videos.tap()
+            selectVideos(videos, in: app)
             XCTAssertTrue(app.staticTexts[fixture.title].firstMatch.waitForExistence(timeout: 10))
+        }
+
+        /// Selecting a tab is idempotent, so one lost tap is retried. In CI run 52620662837 the
+        /// Simulator stalled for 35 s before the tap, the app never received it, and the feed was
+        /// blamed for a row that News could not show. A second lost tap fails the test.
+        private func selectVideos(_ videos: XCUIElement, in app: XCUIApplication) {
+            for attempt in 1 ... 2 {
+                videos.tap()
+                let selection = pollThroughSnapshotStalls(
+                    "Videos tab selection wait",
+                    timeout: LaunchSmokeTiming.interaction
+                ) {
+                    videos.isSelected
+                }
+                if selection.satisfied { return }
+                XCTContext.runActivity(named: "Videos tap \(attempt) did not select the tab") { _ in }
+            }
+            XCTFail("Videos was not selected after two taps. \(LaunchSmokeTiming.visibleText(in: app))")
         }
 
         private func loadFixtures() throws -> Fixtures {
