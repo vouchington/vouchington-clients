@@ -49,9 +49,18 @@ public sealed partial class CommunityDetailViewModel
     }
   }
 
+  private void ReplaceModmailCursor(string? cursor)
+  {
+    Interlocked.Increment(ref communityListPageRequestId);
+    isLoadingMoreCommunityList = false;
+    CommunityListPaginationErrorMessage = null;
+    communityListEndCursor = cursor;
+    OnPropertyChanged(nameof(CanLoadMoreCommunityList));
+  }
+
   private void ApplyModmailMessages(CommunityModmailMessageListResponse response)
   {
-    communityListEndCursor = response.PageInfo.EndCursor;
+    ReplaceModmailCursor(response.PageInfo.EndCursor);
     Moderation = response.Results
         .Select(message => Summary(
             message.Id,
@@ -133,7 +142,7 @@ public sealed partial class CommunityDetailViewModel
           var response = await service.FetchModmailAsync(communityIdOrSlug, cancellationToken).ConfigureAwait(true);
           if (!isCurrent()) return true;
           modmailThreadSurfaceId = null;
-          communityListEndCursor = response.PageInfo.EndCursor;
+          ReplaceModmailCursor(response.PageInfo.EndCursor);
           Moderation = response.Results.Select(ModmailThreadRow).ToArray();
           return true;
         }

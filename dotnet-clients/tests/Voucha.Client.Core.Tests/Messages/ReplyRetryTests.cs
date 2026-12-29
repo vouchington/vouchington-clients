@@ -70,6 +70,31 @@ public sealed class ReplyRetryTests
     Assert.Equal(2, handler.Committed.Count);
   }
 
+  [Fact]
+  public async Task RefreshedInboxDiscardsAnOlderContinuationAndUsesTheReplacementCursor()
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var handler = new ReplyHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)));
+    await model.LoadSurfaceAsync("builders", CommunityDetailSurfaceSection.Modmail, token);
+    var earlier = model.LoadMoreCommunityListAsync(token);
+    Assert.Contains("after=previous", handler.InboxQueries.Last());
+    Assert.False(earlier.IsCompleted);
+
+    Assert.False(await model.SendModmailMessageAsync("thread", "Hello", token));
+    Assert.True(await model.SendModmailMessageAsync("thread", "Hello", token));
+    handler.ReleasePage.SetResult();
+    await earlier;
+    Assert.True(model.CanLoadMoreCommunityList);
+    await model.LoadMoreCommunityListAsync(token);
+    Assert.Collection(handler.InboxQueries,
+        query => Assert.DoesNotContain("after=", query),
+        query => Assert.Contains("after=previous", query),
+        query => Assert.DoesNotContain("after=", query),
+        query => Assert.Contains("after=latest", query));
+  }
+
   private sealed class ReplyHandler(bool timeout = false) : HttpMessageHandler
   {
     private const string Conversation = """
@@ -78,11 +103,22 @@ public sealed class ReplyRetryTests
     public Dictionary<Guid, string> Committed { get; } = [];
     public List<string> MessageQueries { get; } = [];
     public TaskCompletionSource? PendingReply { get; set; }
+    public TaskCompletionSource ReleasePage { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public List<string> InboxQueries { get; } = [];
     public int Attempts { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
+      if (path == "/api/v1/communities/builders/modmail")
+      {
+        var query = request.RequestUri.Query;
+        InboxQueries.Add(query);
+        if (query.Contains("after=previous", StringComparison.Ordinal)) return PreviousPageAsync(cancellationToken);
+        if (query.Contains("after=latest", StringComparison.Ordinal)) return Respond(Page([]));
+        var cursor = Attempts == 0 ? "previous" : "latest";
+        return Respond($$$"""{"results":[],"page_info":{"has_next_page":true,"end_cursor":"{{{cursor}}}"}}""");
+      }
       if (request.Method == HttpMethod.Get &&
           path is "/api/v1/my/messages/thread/messages" or "/api/v1/communities/builders/modmail/thread/messages")
         MessageQueries.Add(request.RequestUri.Query);
@@ -114,6 +150,12 @@ public sealed class ReplyRetryTests
         _ when path.EndsWith("/counts", StringComparison.Ordinal) => ApiFixtureLoader.LoadResponse("web.communities.list-items.counts.default"),
         _ => throw new Xunit.Sdk.XunitException(path),
       });
+    }
+
+    private async Task<HttpResponseMessage> PreviousPageAsync(CancellationToken cancellationToken)
+    {
+      await ReleasePage.Task.WaitAsync(cancellationToken);
+      return await Respond(Page([]));
     }
 
     private async Task<HttpResponseMessage> ConfirmReplyAsync(Guid key, CancellationToken cancellationToken)

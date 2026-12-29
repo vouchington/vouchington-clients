@@ -99,9 +99,6 @@ public sealed partial class CommunityDetailViewModel
         if (!read.IsCurrent()) return;
         if (read.Route == read.Id && SelectedSection == CommunityDetailSurfaceSection.Modmail)
         {
-          Interlocked.Increment(ref communityListPageRequestId);
-          isLoadingMoreCommunityList = false;
-          CommunityListPaginationErrorMessage = null;
           modmailThreadSurfaceId = read.Id;
           ApplyModmailMessages(response);
         }
