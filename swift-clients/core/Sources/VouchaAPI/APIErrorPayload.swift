@@ -18,12 +18,13 @@ struct APIErrorPayload: Decodable {
     let title: String?
     let nestedErrorMessage: String?
 
-    func checkLimits(status: Int) throws {
+    func checkLimits(status: Int, endpointPath: String?) throws {
         if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
             || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
             throw CommunityBanLiftFailure(statusCode: status, cap: cap)
         }
-        if status == 422, code == "NAME_SEARCH_TOO_LONG", let limit, limit > 0 {
+        if status == 422, endpointPath == "/api/v1/search", code == "NAME_SEARCH_TOO_LONG",
+           let limit, limit > 0 {
             throw NameSearchLimitFailure(limit: limit)
         }
     }

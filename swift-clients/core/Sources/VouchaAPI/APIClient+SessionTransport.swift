@@ -6,10 +6,11 @@ import VouchaCore
 
 extension APIClient {
     func decodeResponse<T: Decodable>(
-        _ data: Data, response: URLResponse, allowingStatusCodes allowedStatusCodes: Set<Int> = []
+        _ data: Data, response: URLResponse, endpointPath: String? = nil,
+        allowingStatusCodes allowedStatusCodes: Set<Int> = []
     ) throws -> T {
         if let http = response as? HTTPURLResponse, !allowedStatusCodes.contains(http.statusCode) {
-            try validate(response: response, data: data)
+            try validate(response: response, data: data, endpointPath: endpointPath)
         }
         let decodeData = data.isEmpty ? Data("{}".utf8) : data
         do {

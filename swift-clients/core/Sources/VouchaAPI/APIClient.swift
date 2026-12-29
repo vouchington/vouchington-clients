@@ -130,13 +130,13 @@ public actor APIClient {
 }
 
 extension APIClient {
-    func validate(response: URLResponse, data: Data) throws {
+    func validate(response: URLResponse, data: Data, endpointPath: String? = nil) throws {
         guard let http = response as? HTTPURLResponse else { return }
         let status = http.statusCode
         guard status >= 200, status < 300 else {
             let payload = APIErrorPayload.decode(from: data, logger: logger)
             let code = payload?.code
-            try payload?.checkLimits(status: status)
+            try payload?.checkLimits(status: status, endpointPath: endpointPath)
             try EmailCodeRecentlySent.check(response: http, code: code)
             try StructuredDataFieldFailure.check(statusCode: status, code: code, field: payload?.field)
             try DynamicConfigConflictFailure.check(statusCode: status, code: code, data: data)
@@ -190,6 +190,8 @@ public extension APIClient {
             try await ensureSessionBootstrap()
         }
         let (data, response) = try await executeBuffered(endpoint)
-        return try decodeResponse(data, response: response, allowingStatusCodes: allowedStatusCodes)
+        return try decodeResponse(
+            data, response: response, endpointPath: endpoint.path, allowingStatusCodes: allowedStatusCodes
+        )
     }
 }
