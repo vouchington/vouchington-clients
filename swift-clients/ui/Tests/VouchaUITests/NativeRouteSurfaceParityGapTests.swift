@@ -50,7 +50,10 @@ final class NativeRouteSurfaceParityGapTests: NativeRouteSurfaceViewModelTestCas
 
         await viewModel.load()
 
-        XCTAssertEqual(viewModel.rows.first, verbatimRow(icon: "tag", title: "Swift", detail: "Native topic"))
+        XCTAssertEqual(
+            viewModel.rows.first,
+            verbatimRow(icon: "tag", title: "Swift", detail: "Native topic", targetPath: "/topic/swift")
+        )
     }
 
     func testModerationCollectionRoutesUseDedicatedMyEndpoints() async throws {
