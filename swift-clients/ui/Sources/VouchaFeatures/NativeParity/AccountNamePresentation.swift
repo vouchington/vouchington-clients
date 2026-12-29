@@ -3,6 +3,11 @@ import VouchaModels
 
 /// How screens name an account, matching the web. Account IDs only ever appear in link paths.
 enum AccountNamePresentation {
+    static func moderationActor(_ displayName: String?, _ username: String?, isDeleted: Bool) -> UiVerbatimText {
+        if isDeleted { return .message(.sharedUserDeletedUser) }
+        return name(displayName, username) ?? .message(.sharedUserUnnamedUser)
+    }
+
     /// The first name the response includes, else "Deleted user".
     static func label(_ names: String?...) -> UiVerbatimText {
         first(names) ?? CommunityModmailPresentation.name(.deleted)

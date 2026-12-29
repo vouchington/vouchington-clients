@@ -15,6 +15,34 @@ public sealed class ModerationAppealNullAppellantTests
   private static readonly DateTimeOffset Instant =
       DateTimeOffset.Parse("2026-07-01T10:00:00Z");
 
+  [Theory]
+  [InlineData(false, "Unnamed user")]
+  [InlineData(true, "Deleted user")]
+  public void SummaryAndDetailRespectDeletionState(bool deleted, string expected)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    _ = new Application();
+    using var viewModel = new ModerationAppealsViewModel(
+        new ModerationModalAppealsService(), new NavigationViewer(true, ["moderator"]));
+    var actor = new ModerationActorSummary("user-1", null, null, null, deleted);
+    var summary = new ModerationAppealSummary(
+        "appeal-1", ModerationAppealStatus.Pending, null, false, null, null, null, null, null,
+        Instant, Instant, false, false, "user-1", "warning-1", null, null, null, null, null, null, actor);
+    var row = new ModerationSummaryRow(viewModel, _ => Task.CompletedTask) { BindingContext = summary };
+    Assert.Equal(expected, row.Children.OfType<Label>().First().Text);
+
+    var appeal = new ModerationAppeal(
+        "appeal-1", "case-1", "user-1", "warning-1", null, null, null, null,
+        "Please reconsider", ModerationAppealStatus.Pending, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, null,
+        Instant, Instant, false, null, null,
+        new ModerationAppealStaffContext(actor, new(actor, null)));
+    var rendered = ModerationAppealCardPresentation.Context(appeal);
+    Assert.Contains($"Appellant {expected} | ", rendered);
+    Assert.Contains($"Original decision by {expected}", rendered);
+  }
+
   [Fact]
   public void SummaryRowNamesAMissingAppellantAnonymous()
   {
