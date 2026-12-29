@@ -20,6 +20,17 @@ namespace Voucha.Client.App.Tests;
 public sealed class CommunityModerationLabelActionsTests
 {
   [Fact]
+  public async Task RedactedBanEvasionReportKeepsItsQueueRowWithoutSourceDetails()
+  {
+    using var http = new HttpClient(new FixtureHandler { Redacted = true }) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var row = Assert.Single(Target(page).ItemsSource.Cast<CommunityModerationRow>(), item => item.HasBanEvasion);
+    Assert.False(string.IsNullOrWhiteSpace(row.Title));
+    Assert.Null(row.WarningTarget);
+  }
+
+  [Fact]
   public async Task LoadedReportLabelsPopulatePickerAndSelectionDrivesOpaqueActionIds()
   {
     var handler = new FixtureHandler();
@@ -329,6 +340,7 @@ public sealed class CommunityModerationLabelActionsTests
     public string? ReportVersion { get; init; }
     public bool OmitTargetUsers { get; init; }
     public bool WaitingFixtures { get; init; }
+    public bool Redacted { get; init; }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
@@ -352,6 +364,15 @@ public sealed class CommunityModerationLabelActionsTests
         _ => throw new InvalidOperationException($"Unexpected request {path}"),
       };
       var body = Fixture(fixture);
+      if (Redacted && path.EndsWith("/pending", StringComparison.Ordinal))
+      {
+        var pending = JsonNode.Parse(body)!;
+        var report = pending["reports"]![0]!.AsObject();
+        foreach (var field in new[] { "reporter_user_id", "reporter_username", "note", "automatic_judgement_enabled" })
+          report.Remove(field);
+        report["community_ban_evasion"] = new JsonObject { ["community_id"] = "c1", ["community_slug"] = "builders" };
+        body = pending.ToJsonString();
+      }
       if (ReportVersion is not null && path.EndsWith("/pending", StringComparison.Ordinal))
       {
         var pending = JsonNode.Parse(body)!;

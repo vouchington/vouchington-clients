@@ -77,6 +77,22 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         }
     }
 
+    func testPurgedSourceRendersUnavailableAndKeepsTheStaffReport() throws {
+        let card = try staffCard { original in
+            var report = original
+            report["community_ban_evasion"] = [
+                "community_id": "c1", "community_slug": "builders", "source_user_id": "",
+                "source_username": NSNull(), "source_display_name": NSNull(), "source_is_deleted": NSNull(),
+                "score": 0.7, "flagged_at": "2026-06-01T12:00:00.000Z"
+            ] as [String: Any]
+            return report
+        }
+        let expected = UiMessages.string(
+            .nativeSwiftModerationReportsMatchedAccount, parameters: ["account": notAvailable()], locale: locale
+        )
+        XCTAssertNoThrow(try card.inspect().find(text: expected))
+    }
+
     func testReviewedReportShowsResolverDisplayNameAndReporterDisplayName() throws {
         let card = try staffCard { report in
             var report = report

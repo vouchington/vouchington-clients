@@ -5,6 +5,28 @@ import VouchaTestSupport
 import XCTest
 
 final class ModerationLabelContractTests: XCTestCase {
+    func testPurgedAndRedactedSourcesHaveDifferentWireShapes() throws {
+        let redacted = #"{"community_id":"c1","community_slug":"builders"}"#
+        let summary = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PendingReportBanEvasion.self, from: Data(redacted.utf8)
+        )
+        XCTAssertEqual(summary.communitySlug, "builders")
+        XCTAssertNil(summary.sourceIsDeleted)
+        XCTAssertNil(summary.score)
+        XCTAssertThrowsError(try JSONDecoder.vouchaFixtureDecoder.decode(
+            CommunityBanEvasionContext.self, from: Data(redacted.utf8)
+        ))
+        let purged = """
+        {"community_id":"c1","community_slug":"builders","source_user_id":"","source_display_name":null,
+         "source_username":null,"source_is_deleted":null,"score":0.7,"flagged_at":"2026-06-01T12:00:00.000Z"}
+        """
+        let details = try JSONDecoder.vouchaFixtureDecoder.decode(
+            CommunityBanEvasionContext.self, from: Data(purged.utf8)
+        )
+        XCTAssertNil(details.sourceIsDeleted)
+        XCTAssertEqual(details.score, 0.7)
+    }
+
     func testReportAndClusterLabelsComeFromCanonicalFixtures() throws {
         let staff: StaffFlatModerationReportsResponse = try decode("native.moderation.reports.default")
         let report = try XCTUnwrap(staff.reports.first)
