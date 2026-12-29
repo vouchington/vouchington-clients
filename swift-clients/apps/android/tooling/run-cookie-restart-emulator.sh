@@ -189,7 +189,10 @@ run_method() {
 }
 
 adb shell wm dismiss-keyguard
-run_method AvatarPickerSystemTest#systemBackCompletesTheAttachedPicker
+if ! run_method AvatarPickerSystemTest#systemBackCompletesTheAttachedPicker; then
+  bash "$script_dir/report-picker-exit.sh" | tee -a "${RUNNER_TEMP:-/tmp}/voucha-cookie-runtime.txt" >&2 || true
+  exit 1
+fi
 adb shell am force-stop "$app_id"
 
 run_method CookieSnapshotBridgeRestartTest#seedCheckedEntries
