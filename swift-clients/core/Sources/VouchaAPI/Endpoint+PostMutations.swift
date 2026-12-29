@@ -50,6 +50,7 @@ private struct UpdatePostRatingBody: Encodable {
 }
 
 private struct SetPostImagesBody: Encodable {
+    let expectedImages: [CreatePostImageInput]
     let images: [CreatePostImageInput]
 }
 
@@ -114,7 +115,15 @@ public extension Endpoint {
         Endpoint(.DELETE, path: "/api/v1/posts/\(pathSegment(postId))/ratings/\(pathSegment(topicId))")
     }
 
-    static func setPostImages(postId: String, images: [CreatePostImageInput]) -> Endpoint {
-        Endpoint(.PUT, path: "/api/v1/posts/\(pathSegment(postId))/images", body: SetPostImagesBody(images: images))
+    static func setPostImages(
+        postId: String,
+        images: [CreatePostImageInput],
+        expectedImages: [CreatePostImageInput]
+    ) -> Endpoint {
+        Endpoint(
+            .PUT,
+            path: "/api/v1/posts/\(pathSegment(postId))/images",
+            body: SetPostImagesBody(expectedImages: expectedImages, images: images)
+        )
     }
 }

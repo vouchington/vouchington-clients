@@ -142,7 +142,9 @@ public sealed record UpdatePostRatingBody(
     [property: JsonPropertyName("rating")] int? Rating = null,
     [property: JsonPropertyName("order_index")] int? OrderIndex = null);
 
-public sealed record SetPostImagesBody([property: JsonPropertyName("images")] IReadOnlyList<CreatePostImageInput> Images);
+public sealed record SetPostImagesBody(
+    [property: JsonPropertyName("images")] IReadOnlyList<CreatePostImageInput> Images,
+    [property: JsonPropertyName("expected_images")] IReadOnlyList<CreatePostImageInput> ExpectedImages);
 
 public sealed record CreateEntityRelationBody([property: JsonPropertyName("objectId")] string ObjectId);
 

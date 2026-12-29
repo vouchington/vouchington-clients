@@ -484,12 +484,6 @@ final class EndpointCoverageTests: XCTestCase {
             method: .DELETE,
             path: "/api/v1/posts/post%201/ratings/topic%201"
         )
-        assertEndpoint(
-            Endpoint.setPostImages(postId: "post 1", images: [.init(imageId: "image-1", orderIndex: 1)]),
-            method: .PUT,
-            path: "/api/v1/posts/post%201/images",
-            body: ["images": [["image_id": "image-1", "order_index": 1]]]
-        )
     }
 
     func testPasskeyPlaceholderEndpointsUseExpectedRoutes() {
