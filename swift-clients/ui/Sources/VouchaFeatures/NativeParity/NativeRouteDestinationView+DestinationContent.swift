@@ -65,7 +65,7 @@ extension NativeRouteDestinationSurface {
                  .lists, .bookmarks, .plans, .moderationCases, .moderationTransparency, .compare,
                  .moderationAppeals,
                  .moderationDisputes, .moderationAdmin:
-                if entry.destinationIdentifier == .topicsBrowse, isAdministrator, isSignedIn,
+                if entry.destinationIdentifier == .topicsBrowse, isAdministrator || isSiteModerator, isSignedIn,
                    let currentUserId, let client = viewModel.client {
                     NativePendingTopicClaims(client: client)
                         .id(currentUserId)

@@ -9,6 +9,22 @@ import XCTest
 
 @MainActor
 final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
+    func testTopicQueueRequiresSignedInSiteStaff() throws {
+        let client = try makeClient()
+        for (admin, moderator, signedIn, expected) in [
+            (false, false, true, false), (true, false, true, true),
+            (false, true, true, true), (false, true, false, false)
+        ] {
+            let surface = try NativeRouteDestinationSurface(
+                entry: entry(for: .topicsBrowse), client: client, routeMatch: nil, routeQuery: nil,
+                isSignedIn: signedIn, currentUserId: "viewer", isAdministrator: admin,
+                isSiteModerator: moderator, showSignIn: {}
+            )
+            let queues = try surface.destinationContent.inspect().findAll(NativePendingTopicClaims.self)
+            XCTAssertEqual(queues.count, expected ? 1 : 0)
+        }
+    }
+
     func testAdministratorContinuesFromTheRenderedQueue() async throws {
         let path = "/api/v1/admin/topic-claims"
         let data = ApiFixtureLoader.data("native.moderation.topic-claims.pending")
@@ -24,8 +40,9 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         let client = try makeClient()
         let model = PendingTopicClaimsModel()
         let list = PendingTopicClaimsList(model: model, client: client)
-        await model.load(client)
+        try await list.inspect().scrollView().callTask()
         XCTAssertNoThrow(try list.inspect().find(text: "Public registry entry"))
+        let control = try list.inspect().find(HybridPaginationControl.self).find(ViewType.Button.self)
         let loaded = expectation(description: "second page rendered")
         var active = true
         defer { active = false }
@@ -41,7 +58,7 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
             }
         }
         observe()
-        try list.inspect().find(HybridPaginationControl.self).find(ViewType.Button.self).tap()
+        try control.tap()
         await fulfillment(of: [loaded], timeout: 2)
         XCTAssertNoThrow(try list.inspect().find(text: "Example topic"))
         XCTAssertNoThrow(try list.inspect().find(text: "Next topic"))
@@ -51,5 +68,21 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         let url = try XCTUnwrap(requests.last?.url)
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
         XCTAssertEqual(items?.first { $0.name == "after" }?.value, "opaque+/=")
+        try list.inspect().scrollView().callOnDisappear()
+        XCTAssertTrue(model.pages.items.isEmpty)
+    }
+
+    func testPendingQueueReleasesItsRequestAfterFailure() async throws {
+        let path = "/api/v1/admin/topic-claims"
+        CannedFeedURLProtocol.handlers[path] = (Data(), 503)
+        let client = try makeClient()
+        let model = PendingTopicClaimsModel()
+        await model.load(client)
+        XCTAssertNotNil(model.pages.lastError)
+        XCTAssertFalse(model.pages.isLoading)
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.moderation.topic-claims.pending"), 200)
+        await model.load(client)
+        XCTAssertNil(model.pages.lastError)
+        XCTAssertEqual(model.pages.items.first?.topicName, "Example topic")
     }
 }
