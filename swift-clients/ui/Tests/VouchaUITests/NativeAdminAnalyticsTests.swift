@@ -80,7 +80,52 @@ final class NativeAdminAnalyticsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(model.adminAnalyticsPollID)
     }
 
+    func testInterruptedInitialProfileFetchRetriesWhenReopened() async throws {
+        let surface = try makeProfile(pages: 1, ready: [])
+        try await cancelAndReopen(surface.viewModel)
+        XCTAssertEqual(surface.viewModel.rows.map(\.title), ["Analytics", "Page 0"])
+        XCTAssertNoThrow(try surface.inspect().find(text: "20 visits · 5 clicks · 3 signups"))
+    }
+
+    func testInterruptedInitialPublicPageFetchRetriesWhenReopened() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/users/alice/landing-page"] = (Data("""
+        {"user":{"username":"alice"},"landing_page":\(page(0))}
+        """.utf8), 200)
+        CannedFeedURLProtocol.handlers[path(0)] = (response(0, pending: true), 200)
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/user/alice/landing"))
+        let model = try NativeRouteSurfaceViewModel(
+            entry: route.entry, client: makeClient(), routeMatch: route.match, isAdministrator: true
+        )
+        try await cancelAndReopen(model)
+        XCTAssertEqual(model.rows.first?.title, "Page 0")
+        XCTAssertGreaterThan(model.rows.count, 1)
+    }
+
+    private func cancelAndReopen(_ model: NativeRouteSurfaceViewModel) async throws {
+        let endpoint = path(0)
+        CannedFeedURLProtocol.suspendResponse(path: endpoint)
+        let task = Task { await model.load() }
+        let started = await CannedFeedURLProtocol.waitForSuspendedResponse(path: endpoint)
+        XCTAssertTrue(started)
+        task.cancel()
+        CannedFeedURLProtocol.releaseResponse(path: endpoint)
+        await task.value
+        XCTAssertNil(model.adminAnalyticsPollID)
+        CannedFeedURLProtocol.handlers[endpoint] = (response(0, pending: false), 200)
+
+        await model.load()
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(endpoint), 2)
+    }
+
     private func profile(pages: Int = 1, ready: Set<Int> = []) async throws -> NativeUserProfileSurface {
+        let surface = try makeProfile(pages: pages, ready: ready)
+        await surface.viewModel.load()
+        XCTAssertNotNil(surface.viewModel.adminAnalyticsPollID)
+        return surface
+    }
+
+    private func makeProfile(pages: Int, ready: Set<Int>) throws -> NativeUserProfileSurface {
         CannedFeedURLProtocol.handlers["/api/v1/users/alice"] = (Data("""
         {"user":{"id":"user-1","username":"alice","name":"Alice"},"profile_links":[]}
         """.utf8), 200)
@@ -96,8 +141,6 @@ final class NativeAdminAnalyticsTests: NativeRouteSurfaceViewModelTestCase {
             entry: route.entry, client: makeClient(), routeMatch: route.match, isAdministrator: true
         )
         model.analyticsPolling = LandingPageAnalyticsPolling { _ in }
-        await model.load()
-        XCTAssertNotNil(model.adminAnalyticsPollID)
         return NativeUserProfileSurface(
             entry: route.entry, viewModel: model, isSignedIn: true, isAdministrator: true, currentUserId: "admin",
             turnstileSiteKey: nil, showSignIn: {}, onNavigate: { _ in }
