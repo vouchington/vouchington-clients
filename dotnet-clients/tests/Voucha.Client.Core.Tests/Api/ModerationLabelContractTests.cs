@@ -9,6 +9,16 @@ namespace Voucha.Client.Core.Tests.Api;
 
 public sealed class ModerationLabelContractTests
 {
+  [Theory]
+  [InlineData(false, null, null, "Unnamed user")]
+  [InlineData(false, "Name", "handle", "Name")]
+  [InlineData(false, " ", "handle", "handle")]
+  [InlineData(true, "Name", "handle", "Deleted user")]
+  public void ReportPersonUsesTheDeletionFlag(bool deleted, string? display, string? username, string expected)
+  {
+    Assert.Equal(expected, ModerationLabels.Person(display, username, UiLocalization.English, deleted));
+  }
+
   [Fact]
   public void ReportsPreserveNullableIdentityFactsAndFactualTarget()
   {
