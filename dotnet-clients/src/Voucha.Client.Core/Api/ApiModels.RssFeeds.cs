@@ -46,7 +46,8 @@ public sealed record RssFeedItemFeed(
     [property: JsonPropertyName("__entity_type")] string? EntityType = null,
     [property: JsonPropertyName("publisher_type")] Topic? PublisherType = null,
     [property: JsonPropertyName("etag")] string? Etag = null,
-    [property: JsonPropertyName("last_modified_at")] DateTimeOffset? LastModifiedAt = null);
+    [property: JsonPropertyName("last_modified_at")] DateTimeOffset? LastModifiedAt = null,
+    [property: JsonPropertyName("categories")] IReadOnlyList<System.Text.Json.JsonElement>? Categories = null);
 
 public sealed record RssFeedMediaContent(
     [property: JsonPropertyName("duration")] int? Duration,

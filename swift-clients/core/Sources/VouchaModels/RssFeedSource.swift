@@ -11,6 +11,7 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
     public let title: String
     /// One of: "article" | "podcast" | "video" | "mixed"
     public let feedType: String
+    public let categories: [DecodedJSONValue]?
     public let rssFeedUrl: SourceUrl
     public let isDiscoverable: Bool?
     public let isEnabled: Bool?
@@ -35,6 +36,7 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
         case entityType = "__entityType"
         case id
         case title
+        case categories
         case feedType
         case rssFeedUrl
         case isDiscoverable
@@ -120,11 +122,13 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
         publisherType: TopicReference?,
         podcastShow: PodcastShowInfo?,
         provenance: PublicContentProvenance? = nil,
-        staffProvenance: StaffContentProvenance? = nil
+        staffProvenance: StaffContentProvenance? = nil,
+        categories: [DecodedJSONValue]? = nil
     ) {
         self.entityType = entityType
         self.id = id
         self.title = title
+        self.categories = categories
         self.feedType = feedType
         self.rssFeedUrl = rssFeedUrl
         self.isDiscoverable = isDiscoverable

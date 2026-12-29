@@ -61,7 +61,8 @@ public sealed record CommunityPostsResponse(
     [property: JsonPropertyName("communities")] IReadOnlyDictionary<string, EntityReference> Communities,
     [property: JsonPropertyName("pinned_post_ids")] IReadOnlyList<string>? PinnedPostIds = null,
     [property: JsonPropertyName("post_link_embeds")] IReadOnlyDictionary<string, UrlEmbed>? PostLinkEmbeds = null,
-    [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates>? Bookmarks = null);
+    [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates>? Bookmarks = null,
+    [property: JsonPropertyName("post_hacker_news_references")] IReadOnlyDictionary<string, HackerNewsReferences>? PostHackerNewsReferences = null);
 
 public sealed record CommunityListDomainsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
