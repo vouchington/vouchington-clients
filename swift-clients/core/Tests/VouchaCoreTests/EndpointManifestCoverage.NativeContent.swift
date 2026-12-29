@@ -5,6 +5,9 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.comments.post-detail.default") {
             Endpoint.post(idOrSlug: "comment-root")
         },
+        ManifestRegisteredEndpoint(id: "native.posts.author-review.ratings") {
+            Endpoint.post(idOrSlug: "two-topic-review")
+        },
         ManifestRegisteredEndpoint(id: "native.posts.author-community-review.pending-approval") {
             Endpoint.post(idOrSlug: "waiting-community-post")
         },
