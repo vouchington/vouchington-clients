@@ -31,7 +31,7 @@ public sealed class EmbeddingCalibrationViewModel
   public UiMessageKey? Status { get; private set; }
   public bool CanUpdate => CanAccess && !IsBusy && Report is not null;
   public bool CanApply => CanUpdate && !confirming && Report is
-      { SetId.Length: > 0, Suggestion: { Precision: not null, Recall: not null } point } report &&
+  { SetId.Length: > 0, Suggestion: { Precision: not null, Recall: not null } point } report &&
       point.Threshold != report.Current;
 
   public void Reset()
