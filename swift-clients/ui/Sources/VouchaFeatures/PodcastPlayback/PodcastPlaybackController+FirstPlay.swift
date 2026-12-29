@@ -11,10 +11,10 @@ extension PodcastPlaybackController {
               ProductEvent(playing: .rssFeedItem, id: episode) != nil else { return }
         let queue = ProductEventQueue(client: client)
         firstPlayQueue = queue
-        firstPlayObservation = player.observe(\.timeControlStatus, options: [.new]) { [
-            weak self,
-            weak source
-        ] _, change in
+        firstPlayObservation = player.observe(
+            \.timeControlStatus,
+            options: [.new]
+        ) { [weak self, weak source] _, change in
             guard let status = change.newValue else { return }
             Task { @MainActor [weak self, weak source] in
                 guard let self, let source else { return }

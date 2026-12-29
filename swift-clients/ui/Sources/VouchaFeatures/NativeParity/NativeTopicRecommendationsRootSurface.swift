@@ -4,15 +4,6 @@ import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
 
-enum NativeTopicRecommendationsTab: String, CaseIterable, Identifiable {
-    case recommendations
-    case hashtags
-
-    var id: Self {
-        self
-    }
-}
-
 struct NativeTopicRecommendationsRootSurface: View {
     @Environment(\.locale)
     private var nativeUiLocale
