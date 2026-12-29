@@ -11,12 +11,14 @@ namespace Voucha.Client.Core.Tests.Notifications;
 public sealed class ClaimDecisionViewModelTests
 {
   [Fact]
-  public async Task OnlyMatchingClaimAppearsAndRetryKeepsTheOpaqueCursor()
+  public async Task OnlyMatchingClaimAppearsAfterTopicMergeAndRetryKeepsTheOpaqueCursor()
   {
     var response = ApiFixtureLoader.LoadResponse("native.topic-claims.page");
     var first = JsonNode.Parse(response)!;
     var claim = first["results"]![0]!;
-    var topicId = claim["topic_id"]!.GetValue<string>();
+    const string originalTopicId = "00000000-0000-7000-8000-000000000302";
+    var destinationTopicId = claim["topic_id"]!.GetValue<string>();
+    Assert.NotEqual(originalTopicId, destinationTopicId);
     var id = claim["id"]!.GetValue<string>();
     claim["id"] = "different";
     first["page_info"] = new JsonObject { ["end_cursor"] = "opaque+next", ["has_next_page"] = true };
@@ -24,7 +26,7 @@ public sealed class ClaimDecisionViewModelTests
         new(first.ToJsonString()), new("{}", HttpStatusCode.Forbidden), new(response)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var session = new Session();
-    var model = new ClaimDecisionViewModel(new VouchaApiClient(http), session, topicId, id);
+    var model = new ClaimDecisionViewModel(new VouchaApiClient(http), session, originalTopicId, id);
     var token = TestContext.Current.CancellationToken;
     await model.LoadAsync(token);
     Assert.Null(model.Claim);
@@ -34,6 +36,8 @@ public sealed class ClaimDecisionViewModelTests
     Assert.False(model.CanLoadMore);
     await model.LoadAsync(token);
     Assert.Equal(id, model.Claim?.Id);
+    Assert.Equal(destinationTopicId, model.Claim?.TopicId);
+    Assert.StartsWith($"/api/v1/topics/{originalTopicId}/claims?", handler.Requests[0].PathAndQuery);
     Assert.False(model.CanRetry);
     Assert.All(handler.Requests, request => Assert.Contains("mine_only=true", request.PathAndQuery));
     Assert.Contains("after=opaque%2Bnext", handler.Requests[1].PathAndQuery);

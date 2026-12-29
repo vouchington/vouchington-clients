@@ -67,7 +67,7 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertTrue(rows.allSatisfy { $0.body == nil })
     }
 
-    func testClaimDecisionUsesTheNotifiedClaimAndShowsTheReason() async throws {
+    func testClaimDecisionFollowsTheNotifiedClaimAfterATopicMerge() async throws {
         let topic = "00000000-0000-7000-8000-000000000301"
         let path = "/api/v1/topics/\(topic)/claims"
         CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
@@ -79,10 +79,11 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertEqual(targets.count, 3)
         let target = try XCTUnwrap(targets.first { $0.title == .notificationsKindTopicClaimRejectedTitle })
         XCTAssertNil(ClaimDecision(model.items[0], path: "/topic-claims/other/topic"))
+        let destination = "00000000-0000-7000-8000-000000000302"
         let json = """
         {"results":[
           {"id":"other","topic_id":"\(topic)","topic_name":"Other","claimed_role":"Other","state":"pending"},
-          {"id":"\(target.id)","topic_id":"\(topic)","topic_name":"Example","claimed_role":"Owner",
+          {"id":"\(target.id)","topic_id":"\(destination)","topic_name":"Example","claimed_role":"Owner",
            "state":"rejected","rejection_reason":"Missing evidence"}],"page_info":{"has_next_page":false}}
         """
         let first = """

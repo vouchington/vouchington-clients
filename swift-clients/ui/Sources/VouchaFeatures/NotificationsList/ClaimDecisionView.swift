@@ -30,7 +30,6 @@ struct ClaimDecision: Identifiable {
 
     struct Detail: Decodable, Identifiable {
         let id: String
-        let topicId: String
         let topicName: String
         let claimedRole: String
         let state: String
@@ -48,7 +47,8 @@ struct ClaimDecision: Identifiable {
 
     func fetch(client: APIClient, after: String?) async throws -> Page<Detail> {
         let page: Page<Detail> = try await client.send(.topicClaims(idOrSlug: topicId, mineOnly: true, after: after))
-        return Page(results: page.results.filter { $0.id == id && $0.topicId == topicId }, pageInfo: page.pageInfo)
+        // The server follows topic merges, while the notification retains the original topic ID.
+        return Page(results: page.results.filter { $0.id == id }, pageInfo: page.pageInfo)
     }
 }
 

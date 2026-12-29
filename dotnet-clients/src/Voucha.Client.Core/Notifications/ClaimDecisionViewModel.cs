@@ -56,7 +56,8 @@ public sealed class ClaimDecisionViewModel
       var page = await client.FetchTopicClaimsAsync(topicId, mineOnly: true, after: after,
           cancellationToken: request.Token).ConfigureAwait(true);
       if (active != request || !IsCurrentViewer || request.IsCancellationRequested) return;
-      Claim = page.Results.FirstOrDefault(item => item.TopicId == topicId && item.Id == claimId);
+      // The scoped endpoint follows topic merges. The notification keeps the original topic ID.
+      Claim = page.Results.FirstOrDefault(item => item.Id == claimId);
       if (Claim is null && page.PageInfo.HasNextPage && page.PageInfo.EndCursor is { Length: > 0 } cursor && cursor != after)
       {
         after = cursor;

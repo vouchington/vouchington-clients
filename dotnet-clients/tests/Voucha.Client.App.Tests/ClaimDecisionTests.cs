@@ -33,6 +33,7 @@ public sealed class ClaimDecisionTests
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.topic-claims.page"))!;
     var claim = json["results"]![0]!;
     claim["state"] = state;
+    if (state == "rejected") claim["topic_id"] = "00000000-0000-7000-8000-000000000302";
     claim["rejection_reason"] = "Missing evidence";
     claim["revocation_reason"] = "Role ended";
     using var handler = new RecordingHandler([
