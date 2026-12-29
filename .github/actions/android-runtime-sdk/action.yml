@@ -1,0 +1,39 @@
+name: Prepare the Linux Android runtime SDK
+description: Prepare and verify the API 35 SDK used by the cookie restart proof
+
+inputs:
+  cache-hit:
+    description: Whether the exact SDK key restored completely
+    required: true
+  packages:
+    description: Packages required for the Android cookie restart proof
+    required: false
+    default: >-
+      platform-tools
+      platforms;android-35
+      build-tools;36.0.0
+      emulator
+      system-images;android-35;google_apis;x86_64
+
+runs:
+  using: composite
+  steps:
+    - name: Isolate any partial restore before a cold installation
+      if: inputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        if [[ -e "$ANDROID_HOME" ]]; then
+          mv "$ANDROID_HOME" "$RUNNER_TEMP/incomplete-android-sdk"
+        fi
+    - name: Install missing runtime SDK
+      if: inputs.cache-hit != 'true'
+      uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      with:
+        cmdline-tools-version: '15859902'
+        packages: ${{ inputs.packages }}
+    - name: Verify the installed image and expose the offline tools
+      shell: bash
+      env:
+        HIT: ${{ inputs.cache-hit }}
+        PACKAGES: ${{ inputs.packages }}
+      run: bash "$GITHUB_ACTION_PATH/verify.sh"
