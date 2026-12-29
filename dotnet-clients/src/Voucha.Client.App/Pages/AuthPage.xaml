@@ -101,7 +101,7 @@
                 </Border.StrokeShape>
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{DynamicResource native.dotnet.auth.passkey}" Style="{StaticResource Headline}" />
-                    <Button Text="{DynamicResource native.dotnet.auth.signInWithPasskey}" Clicked="OnPasskeyClicked" />
+                    <Button AutomationId="auth-passkey" IsVisible="{Binding ShowPasskey}" Text="{DynamicResource native.dotnet.auth.signInWithPasskey}" Clicked="OnPasskeyClicked" />
                     <Entry Placeholder="{DynamicResource native.dotnet.auth.mfaTotpCode}" Text="{Binding TotpCode}" Keyboard="Numeric" />
                     <Button Text="{DynamicResource native.dotnet.auth.verifyMfa}" Clicked="OnVerifyTotpClicked" />
                 </VerticalStackLayout>

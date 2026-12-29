@@ -17,7 +17,6 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
   private string turnstileToken = "";
   private string? uiLocale;
   private string totpCode = "";
-  private MfaChallenge? mfaChallenge;
   private string? statusMessage;
   private UiText? localizedStatusMessage;
   private bool isLoading;
@@ -98,8 +97,10 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
     get => localizedStatusMessage is UiText text ? localization.Resolve(text) : statusMessage;
     private set
     {
+      var wasLocalized = localizedStatusMessage.HasValue;
       localizedStatusMessage = null;
-      SetProperty(ref statusMessage, value, nameof(StatusMessage));
+      if (!SetProperty(ref statusMessage, value, nameof(StatusMessage)) && wasLocalized)
+        OnPropertyChanged(nameof(StatusMessage));
     }
   }
 
@@ -109,7 +110,7 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
 
   public void ClearMfaChallenge()
   {
-    mfaChallenge = null;
+    ActiveChallenge = null;
     TotpCode = "";
     ClearStatusMessage();
   }
@@ -117,7 +118,7 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
   public void AcceptMfaChallenge(string loginAttemptId)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(loginAttemptId);
-    mfaChallenge = new MfaChallenge(loginAttemptId);
+    ActiveChallenge = new MfaChallenge(loginAttemptId);
     statusMessage = null;
     localizedStatusMessage = UiText.Localized(UiMessageKey.NativeDotnetAuthMfaCodeRequired);
     OnPropertyChanged(nameof(StatusMessage));
@@ -134,7 +135,7 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
   {
     await RunAsync(async () =>
     {
-      if (mfaChallenge is null)
+      if (ActiveChallenge is null)
       {
         throw new InvalidOperationException(localization.Localize(UiMessageKey.NativeDotnetAuthNoMfaChallenge));
       }
@@ -142,11 +143,12 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
       try
       {
         await authenticationService
-            .VerifyMfaTotpAsync(mfaChallenge.LoginAttemptId, TotpCode, cancellationToken)
+            .VerifyMfaTotpAsync(ActiveChallenge.LoginAttemptId, TotpCode, cancellationToken)
             .ConfigureAwait(true);
       }
       catch (VouchaApiException error)
       {
+        if (error.ErrorCode == "LOGIN_ATTEMPT_EXPIRED") ClearMfaChallenge();
         SetLocalizedStatusMessage(error.ErrorCode switch
         {
           "MFA_CODE_INVALID" => UiMessageKey.ExtractedAuthMfaStepInvalidVerificationCode4ed23ad3,
@@ -155,21 +157,8 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
         });
         return;
       }
-      mfaChallenge = null;
+      ActiveChallenge = null;
       StatusMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpSignedIn);
-    }).ConfigureAwait(true);
-  }
-
-  public async Task SignInWithPasskeyAsync(CancellationToken cancellationToken = default)
-  {
-    await RunAsync(async () =>
-    {
-      mfaChallenge = await authenticationService
-          .SignInWithPasskeyAsync(cancellationToken)
-          .ConfigureAwait(true);
-      StatusMessage = mfaChallenge is null
-          ? localization.Localize(UiMessageKey.NativeDotnetAuthSignedInWithPasskey)
-          : localization.Localize(UiMessageKey.NativeDotnetAuthMfaCodeRequired);
     }).ConfigureAwait(true);
   }
 
@@ -177,10 +166,10 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
   {
     await RunAsync(async () =>
     {
-      mfaChallenge = await authenticationService
+      ActiveChallenge = await authenticationService
           .SignInWithAppleAsync(cancellationToken)
           .ConfigureAwait(true);
-      StatusMessage = mfaChallenge is null
+      StatusMessage = ActiveChallenge is null
           ? localization.Localize(UiMessageKey.NativeDotnetAuthSignedInWithApple)
           : localization.Localize(UiMessageKey.NativeDotnetAuthMfaCodeRequired);
     }).ConfigureAwait(true);

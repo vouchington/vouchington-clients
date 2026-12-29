@@ -2,7 +2,7 @@ using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.Auth;
 
-public sealed class AuthenticationService
+public sealed partial class AuthenticationService
 {
   private readonly VouchaApiClient client;
   private readonly ISessionStore sessionStore;
@@ -151,10 +151,12 @@ public sealed class AuthenticationService
 
   private async Task CompleteSuccessfulAuthenticationAsync(
       string missingSessionMessage,
-      CancellationToken cancellationToken)
+      CancellationToken cancellationToken,
+      string? expectedUserId = null)
   {
     await RefreshAfterAuthAsync(cancellationToken).ConfigureAwait(false);
-    if (!sessionStore.Current.IsAuthenticated)
+    var identity = sessionStore.Current.Identity;
+    if (identity is null || (expectedUserId is not null && identity.Id != expectedUserId))
     {
       throw new UnauthorizedAccessException(missingSessionMessage);
     }

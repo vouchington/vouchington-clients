@@ -21,7 +21,14 @@ public sealed partial class AuthPage : ContentPage
   private void OnVerifyEmailOtpClicked(object? sender, EventArgs args) { }
   private void OnVerifyTotpClicked(object? sender, EventArgs args) { }
   private void OnAppleSignInClicked(object? sender, EventArgs args) { }
-  private void OnPasskeyClicked(object? sender, EventArgs args) { }
+  public AuthPage(AuthViewModel model)
+  {
+    InitializeComponent();
+    oauthCoordinator = null!;
+    viewModel = model;
+    BindingContext = model;
+  }
+
   private void OnPrivacyPolicyClicked(object? sender, EventArgs args) { }
   private void OnTermsOfServiceClicked(object? sender, EventArgs args) { }
   private void OnCommunityGuidelinesClicked(object? sender, EventArgs args) { }

@@ -6,6 +6,20 @@ namespace Voucha.Client.App;
 
 internal static class WindowsPasskeyAssertion
 {
+  internal static bool Supported(Core.AppConfig config, IWindowsPasskeyApi api)
+  {
+    if (config.ApiBaseUrl.AbsoluteUri != Core.AppConfig.DefaultApiBaseUrl + "/" ||
+        config.WebBaseUrl?.AbsoluteUri != Core.AppConfig.DefaultWebBaseUrl + "/") return false;
+    try
+    {
+      return api.Version() >= 1;
+    }
+    catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+    {
+      return false;
+    }
+  }
+
   internal static PasskeyAssertionResponse Get(PasskeyAssertionRequest request, nint window, CancellationToken token,
       IWindowsPasskeyApi? native = null)
   {

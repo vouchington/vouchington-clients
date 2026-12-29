@@ -46,6 +46,32 @@ public sealed class SessionCookiePersistenceHandler : DelegatingHandler
     if (!string.IsNullOrEmpty(cookies)) request.Headers.TryAddWithoutValidation("Cookie", cookies);
     request.Options.Set(ClientMetadataHandler.SessionDispatch, (snapshot.Generation, snapshot.Revision));
     var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+    if (authenticationIntent is not null && uri.AbsolutePath == VouchaApiEndpoints.MfaPasskeyVerificationPath &&
+        cookieJar.IsFirstParty(uri))
+    {
+      // Only the verified native body may establish this session. Ignore incidental Set-Cookie
+      // headers, including any on a refused or malformed second step.
+      if (response.IsSuccessStatusCode)
+      {
+        try
+        {
+          cancellationToken.ThrowIfCancellationRequested();
+          await response.Content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
+          var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+          var verified = System.Text.Json.JsonSerializer.Deserialize<MfaPasskeyVerifiedResponse>(
+              body, VouchaApiJson.Options) ?? throw new InvalidDataException();
+          verified.RequireMemberId();
+          await cookieJar.InstallNativeLoginTokensAsync(verified.Dt.Token, verified.St.Token,
+              authenticationIntent, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+          response.Dispose();
+          throw;
+        }
+      }
+      return response;
+    }
     if (request.RequestUri?.AbsolutePath != VouchaApiEndpoints.LogoutPath &&
         !sessionRequest &&
         response.Headers.TryGetValues("Set-Cookie", out var setCookieHeaders))
