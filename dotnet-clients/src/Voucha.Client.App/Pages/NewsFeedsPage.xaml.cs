@@ -182,7 +182,7 @@ public partial class NewsFeedsPage : ContentPage
       return;
     }
 
-    serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), item.Link);
+    if (item.HasItemActions) serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), item.Link);
     await Launcher.Default.OpenAsync(item.Link);
   }
 

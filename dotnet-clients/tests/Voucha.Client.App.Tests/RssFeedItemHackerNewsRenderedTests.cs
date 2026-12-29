@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.Core.Content;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
@@ -48,6 +50,64 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     await model.LoadAsync(TestContext.Current.CancellationToken);
     Assert.False(control.IsVisible);
     Assert.Empty(control.Children);
+  }
+
+  [Fact]
+  public async Task VideoDetailPlayerOpensSourceAndReportsItsRssItemOnce()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    const string item = "00000000-0000-7000-8000-000000000001";
+    var session = new SessionStore(new SessionSnapshot(new User("member", "ada")));
+    var handler = new EventsHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var services = new ServiceCollection()
+        .AddSingleton<ISessionStore>(session)
+        .AddSingleton<IProductSurfaceAnalytics>(new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session))
+        .BuildServiceProvider();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var embed = UrlEmbedPreviews.From(new UrlEmbed(
+        SourceUrl: "https://publisher.example/video", PlayerUrl: "https://player.vimeo.com/video/123"));
+    var service = new DetailService(new(item, "Title", "Source", "Summary", null, DateTimeOffset.UnixEpoch,
+        NewsFeedItemKind.Media, ProtocolMediaType: "video", EmbedPreview: embed));
+    var page = new RssFeedItemDetailPage(service, services, item, NewsFeedItemKind.Media, new UiLocalization(locale), locale);
+    var navigation = new NavigationPage(page);
+    var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var play = Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), button => button.AutomationId == "rss-embed-play");
+    play.SendClicked();
+    var player = Assert.IsType<EmbedPlayerPage>(navigation.Navigation.NavigationStack.Last());
+    Assert.False(handler.Click.Task.IsCompleted);
+    var launched = new List<Uri>();
+    var open = EmbedPlayerPage.SourceButton(player.Playback.SourceUrl, player.RecordSource, url =>
+    {
+      launched.Add(url);
+      return Task.FromResult(true);
+    });
+    open.SendClicked();
+    Assert.Equal(embed.SourceUrl, Assert.Single(launched));
+    var activity = await handler.Click.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    Assert.Equal(item, activity.GetProperty("page_id").GetString());
+    Assert.Equal("rss_feed_item", activity.GetProperty("page_kind").GetString());
+    Assert.Equal("article_url", activity.GetProperty("target_kind").GetString());
+    Assert.False(activity.TryGetProperty("target_id", out _));
+  }
+
+  private sealed class EventsHandler : HttpMessageHandler
+  {
+    public TaskCompletionSource<JsonElement> Click { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Post && request.RequestUri?.AbsolutePath == "/api/v1/events")
+      {
+        using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+        var clicks = body.RootElement.GetProperty("events").EnumerateArray()
+            .Where(e => e.GetProperty("type").GetString() == "click").ToArray();
+        if (clicks.Length > 0) Click.TrySetResult(clicks.Single().Clone());
+      }
+      return new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+    }
   }
 
   private sealed class SessionStore(SessionSnapshot current) : ISessionStore

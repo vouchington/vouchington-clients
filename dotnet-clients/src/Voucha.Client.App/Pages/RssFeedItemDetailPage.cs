@@ -67,7 +67,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     var play = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetMediaPlaybackPlay);
     play.SetBinding(IsVisibleProperty, "Detail.Item.HasMediaPlayback");
     play.Clicked += OnPlayClicked;
-    var playEmbed = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetMediaPlaybackPlay);
+    var playEmbed = UiCopy.Bind(new Button { AutomationId = "rss-embed-play" }, Button.TextProperty, UiMessageKey.NativeDotnetMediaPlaybackPlay);
     playEmbed.SetBinding(IsVisibleProperty, "Detail.Item.EmbedPreview.CanPlay");
     playEmbed.Clicked += OnEmbedPlayClicked;
     var videoUnavailable = UiCopy.Bind(

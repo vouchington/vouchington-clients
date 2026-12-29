@@ -7,7 +7,7 @@ using Voucha.Client.Core.Localization;
 namespace Voucha.Client.App.Pages;
 
 /// <summary>Narrow, user-initiated player for backend-approved provider players and MP4 video.</summary>
-public sealed class EmbedPlayerPage : ContentPage
+public sealed partial class EmbedPlayerPage : ContentPage
 {
   private readonly UrlEmbedPlayback playback;
   private readonly VerticalStackLayout playerLayout;
@@ -15,12 +15,11 @@ public sealed class EmbedPlayerPage : ContentPage
   private MediaElement? video;
   private bool failed;
 
-  public EmbedPlayerPage(UrlEmbedPlayback playback)
+  public EmbedPlayerPage(UrlEmbedPlayback playback, Action<Uri>? recordSource = null)
   {
     this.playback = playback ?? throw new ArgumentNullException(nameof(playback));
     Title = UiCopy.Localize(UiMessageKey.NativeDotnetMediaPlaybackPlay);
-    var open = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftPodcastPlaybackOpenSource);
-    open.Clicked += async (_, _) => await Launcher.Default.OpenAsync(playback.SourceUrl).ConfigureAwait(true);
+    var open = SourceButton(playback.SourceUrl, recordSource, Launcher.Default.OpenAsync);
     playerLayout = new VerticalStackLayout { Padding = 20, Spacing = 8, Children = { open } };
     Content = playerLayout;
   }

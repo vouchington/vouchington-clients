@@ -7,8 +7,13 @@ public abstract partial class CommunitySectionPage
 {
   private async void OnEmbedPlayClicked(object? sender, EventArgs args)
   {
-    if (sender is Button { BindingContext: CommunitySummaryRow { EmbedPreview.Playback: { } playback } })
-      await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+    if (sender is Button { BindingContext: CommunitySummaryRow { EmbedPreview.Playback: { } playback } item })
+    {
+      Action<Uri>? recordSource = section == CommunityDetailSurfaceSection.News
+          ? url => (serviceProvider ?? Handler?.MauiContext?.Services).RecordReaderClick(ReaderClick.Article(item.Id), url)
+          : null;
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+    }
   }
 
   private async void OnEmbedOpenClicked(object? sender, EventArgs args)
