@@ -346,6 +346,26 @@ public sealed class ModerationReportsViewModelTests
   }
 
   [Fact]
+  public async Task DismissRefreshesOnlyModeratorReports()
+  {
+    const string report = "00000000-0000-7000-8100-000000000101";
+    var handler = Handler(
+        Fixture("native.moderation.reports.clustered.default"),
+        Fixture("native.moderation.report-resolution.reviewed"),
+        Fixture("native.moderation.reports.clustered.page-2"));
+    using var model = ViewModel(handler, "administrator");
+    var token = TestContext.Current.CancellationToken;
+    await model.ToggleModeratorFilterAsync(token);
+    Assert.True(await model.DismissAsync(report, token));
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Equal("/api/v1/reports/" + report, handler.Requests[1].PathAndQuery);
+    var refresh = handler.Requests[2].PathAndQuery;
+    Assert.Contains("cluster=entity", refresh, StringComparison.Ordinal);
+    Assert.Contains("about_community_moderator=true", refresh, StringComparison.Ordinal);
+    Assert.Null(model.FindStaffReport(report));
+  }
+
+  [Fact]
   public async Task UnexpectedGroupedRefreshFailureKeepsSuccessfulRowTombstoned()
   {
     var handler = new UnexpectedRefreshHandler(
