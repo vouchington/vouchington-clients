@@ -10,6 +10,11 @@ public struct RSSFeedListView: View {
     public var viewModel: RSSFeedListViewModel
     @Bindable
     public var playbackController: PodcastPlaybackController
+    @State var filterQueues = ReaderEventQueues()
+    var filterQueue: ProductEventQueue? {
+        filterQueues.resolve(client: isSignedIn ? viewModel.client : nil)
+    }
+
     public let isSignedIn: Bool
     public let canVote: Bool
     public let currentUserId: String?
@@ -45,12 +50,14 @@ public struct RSSFeedListView: View {
             if viewModel.isHackerNewsFilterVisible {
                 Toggle(
                     UiMessages.string(.sharedHackerNewsFilterLabel, locale: nativeUiLocale),
-                    isOn: $viewModel.hasHackerNewsReferences
+                    isOn: $viewModel.hasHackerNewsReferences.recordingFilter(
+                        .hackerNews, feed: viewModel.contentType.eventFeed, queue: filterQueue
+                    ) { $0 ? "1" : "0" }
                 )
             }
         }
         .navigationTitle(UiMessages.string(navigationTitle, locale: nativeUiLocale))
-        .readerActivity(client: isSignedIn ? viewModel.client : nil)
+        .environment(\.readerQueue, filterQueue)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }

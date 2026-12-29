@@ -18,6 +18,34 @@ public struct ProductEvent: Encodable, Sendable {
     private let targetId: String?
     private let groupMemberId: String?
 
+    private var searchKind: Feed?
+    private var filterName: Filter?
+    private var filterValue: String?
+
+    public enum Feed: String, Encodable, Sendable {
+        case news, posts, videos
+        case episodes = "podcast-episodes"
+    }
+
+    public enum Filter: String, Encodable, Sendable {
+        case hackerNews = "hacker_news"
+        case timeRange = "time_range"
+        case tab
+    }
+
+    public init?(feed: Feed, filter: Filter, value: String) {
+        guard !value.isEmpty else { return nil }
+        type = "filter"
+        searchKind = feed
+        filterName = filter
+        filterValue = String(value.unicodeScalars.prefix(500))
+        pageKind = nil
+        pageId = nil
+        targetKind = nil
+        targetId = nil
+        groupMemberId = nil
+    }
+
     public enum Playback: String, Sendable {
         case rssFeedItem = "rss_feed_item"
         case post
