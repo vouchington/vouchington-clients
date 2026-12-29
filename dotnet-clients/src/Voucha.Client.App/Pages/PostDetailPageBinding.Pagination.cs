@@ -43,7 +43,7 @@ public sealed partial class PostDetailPageBinding
   public async Task ToggleCollapseAsync(string postId, CancellationToken cancellationToken = default)
   {
     var viewer = CurrentUserId;
-    if (viewModel.SetViewer(viewer))
+    if (SetViewer(viewer))
     {
       await LoadAsync(viewModel.FocusedCommentId, cancellationToken).ConfigureAwait(true);
       return;
@@ -58,7 +58,7 @@ public sealed partial class PostDetailPageBinding
 
   public async Task LoadMoreSubtreeAsync(string postId, CancellationToken cancellationToken = default)
   {
-    if (viewModel.SetViewer(CurrentUserId))
+    if (SetViewer(CurrentUserId))
     {
       await LoadAsync(viewModel.FocusedCommentId, cancellationToken).ConfigureAwait(true);
       return;
@@ -67,6 +67,13 @@ public sealed partial class PostDetailPageBinding
     RefreshRows();
     await request.ConfigureAwait(true);
     RefreshRows();
+  }
+
+  private bool SetViewer(string? viewer)
+  {
+    if (!viewModel.SetViewer(viewer)) return false;
+    revealedComments.Clear();
+    return true;
   }
 
   private void RestoreAnonymousCollapse()

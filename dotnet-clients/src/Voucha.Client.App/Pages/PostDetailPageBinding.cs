@@ -82,7 +82,7 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
 
   public Task LoadAsync(string? focusedCommentId = null, CancellationToken cancellationToken = default)
   {
-    viewModel.SetViewer(CurrentUserId);
+    SetViewer(CurrentUserId);
     RestoreAnonymousCollapse();
     lastStaffViewer = IsStaffViewer;
     return LoadInternalAsync(focusedCommentId, cancellationToken);
@@ -148,12 +148,8 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
   {
     var isStaffViewer = IsStaffViewer;
     var changedStaffAccess = isStaffViewer != lastStaffViewer;
-    var changedViewer = viewModel.SetViewer(CurrentUserId);
-    if (changedViewer)
-    {
-      revealedComments.Clear();
-      RestoreAnonymousCollapse();
-    }
+    var changedViewer = SetViewer(CurrentUserId);
+    if (changedViewer) RestoreAnonymousCollapse();
     lastStaffViewer = isStaffViewer;
     RefreshViewerState();
     if (changedViewer || changedStaffAccess)

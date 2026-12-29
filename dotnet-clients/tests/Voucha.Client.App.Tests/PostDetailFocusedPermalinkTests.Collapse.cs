@@ -24,8 +24,8 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var parent = Post("parent", root.Id) with { CommentFoldReason = reason, Markdown = "Hidden body" };
     var target = Post("target", parent.Id) with { CommentFoldReason = reason };
     var service = new ThreadService(new PostResponse(root), Response([parent, target]), Response([root, parent, target]));
-    var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, root.Id, "author"),
-        new SessionStore(new(new User("author", "author"))));
+    var session = new SessionStore(new(new User("author", "author")));
+    var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, root.Id, "author"), session);
     await binding.LoadAsync(target.Id, TestContext.Current.CancellationToken);
     var row = Assert.Single(binding.CommentRows, row => row.Id == parent.Id);
     Assert.Null(row.VisibleComment);
@@ -41,6 +41,11 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.Equal("Hidden body", Assert.Single(binding.AncestorRows, row => row.Id == parent.Id).VisibleComment?.BodyText);
     Assert.False(Assert.Single(binding.CommentRows, row => row.Id == parent.Id).IsFolded);
     Assert.True(Assert.Single(binding.CommentRows, row => row.Id == target.Id).IsFolded);
+
+    session.SetCurrent(new(new User("second", "second")));
+    await binding.LoadAsync(target.Id, TestContext.Current.CancellationToken);
+    Assert.True(Assert.Single(binding.CommentRows, row => row.Id == parent.Id).IsFolded);
+    Assert.Null(Assert.Single(binding.AncestorRows, row => row.Id == parent.Id).VisibleComment);
   }
 
   [Theory]
