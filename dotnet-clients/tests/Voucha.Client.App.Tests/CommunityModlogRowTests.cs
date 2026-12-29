@@ -105,17 +105,24 @@ public sealed class CommunityModlogRowTests
     var session = new SessionStore { Current = new(new User("user-1", "viewer", Roles: ["administrator"])) };
     var gate = new TaskCompletionSource<CommunityResponse>();
     var service = DispatchProxy.Create<ICommunitiesService, HeldDetailProxy>();
-    ((HeldDetailProxy)(object)service).Detail = gate.Task;
-    var page = new CommunityModlogPage(new CommunityDetailViewModel(service, session), session) { Slug = "community-1" };
+    var proxy = (HeldDetailProxy)(object)service;
+    proxy.Detail = gate.Task;
+    var model = new CommunityDetailViewModel(service, session);
+    var page = new CommunityModlogPage(model, session) { Slug = "community-1" };
 
-    typeof(CommunitySectionPage).GetMethod("OnAppearing", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)!
-        .Invoke(page, null);
+    var initial = page.LoadOnAppearingAsync();
     session.Current = new(new User("user-1", "viewer", Roles: ["user"]));
     var refresh = RefreshAfterSessionChangedAsync(page);
 
-    Assert.Equal(2, ((HeldDetailProxy)(object)service).DetailReads);
-    gate.SetException(new HttpRequestException("offline"));
+    Assert.Equal(2, proxy.DetailReads);
     await refresh;
+    Assert.Equal(1, proxy.HistoryReads);
+    gate.SetException(new HttpRequestException("offline"));
+    await initial;
+
+    Assert.Equal(1, proxy.HistoryReads);
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.Null(model.ErrorMessage);
   }
 
   private static Task RefreshAfterSessionChangedAsync(CommunitySectionPage page) =>
@@ -177,11 +184,16 @@ public class HeldDetailProxy : CommunityServiceProxy
   public Task<CommunityResponse> Detail { get; set; } = null!;
 
   public int DetailReads { get; private set; }
+  public int HistoryReads { get; private set; }
 
   protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
   {
-    if (targetMethod?.Name != nameof(ICommunitiesService.FetchDetailAsync)) return base.Invoke(targetMethod, args);
-    DetailReads++;
-    return Detail;
+    if (targetMethod?.Name == nameof(ICommunitiesService.FetchDetailAsync))
+    {
+      DetailReads++;
+      if (DetailReads == 1) return Detail;
+    }
+    if (targetMethod?.Name == nameof(ICommunitiesService.FetchModlogAsync)) HistoryReads++;
+    return base.Invoke(targetMethod, args);
   }
 }
