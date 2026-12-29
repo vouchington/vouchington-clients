@@ -78,6 +78,7 @@ extension SettingsSurface {
                 SignInFactorSection(model: factors)
             }
             oauthAccountsSection
+            federationSection
             if fediverseEnabled {
                 blueskySection
             }

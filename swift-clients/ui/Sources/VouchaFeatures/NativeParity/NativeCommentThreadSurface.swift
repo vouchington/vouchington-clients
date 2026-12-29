@@ -9,6 +9,7 @@ struct NativeCommentThreadSurface: View {
     let routeMatch: NativeRouteMatch?
     let currentUserId: String?
     let isSignedIn: Bool
+    let fediverseEnabled: Bool
     let canCreateVote: Bool
     let hideDownCount: Bool
     let turnstileSiteKey: String?
@@ -39,6 +40,7 @@ struct NativeCommentThreadSurface: View {
         routeMatch: NativeRouteMatch?,
         currentUserId: String? = nil,
         isSignedIn: Bool,
+        fediverseEnabled: Bool = false,
         canCreateVote: Bool = true,
         hideDownCount: Bool = false,
         turnstileSiteKey: String? = nil,
@@ -51,6 +53,7 @@ struct NativeCommentThreadSurface: View {
         self.routeMatch = routeMatch
         self.currentUserId = currentUserId
         self.isSignedIn = isSignedIn
+        self.fediverseEnabled = fediverseEnabled
         self.canCreateVote = canCreateVote
         self.hideDownCount = hideDownCount
         self.turnstileSiteKey = turnstileSiteKey
