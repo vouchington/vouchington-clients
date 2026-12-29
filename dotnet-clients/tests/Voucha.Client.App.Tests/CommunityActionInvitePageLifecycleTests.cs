@@ -23,6 +23,45 @@ namespace Voucha.Client.App.Tests;
 public sealed class CommunityActionInvitePageLifecycleTests
 {
   [Fact]
+  public async Task ApplicationShowsRecipientAndKeepsDraftAfterAddressChanges()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    using var handler = new RecordingHandler([
+        new RecordedResponse("{}", HttpStatusCode.ServiceUnavailable),
+        new RecordedResponse("""{"application":{"id":"original","name":"Builders"}}"""),
+        new RecordedResponse("""{"questions":[]}"""),
+        new RecordedResponse("""{"code":"COMMUNITY_APPLICATION_RECIPIENT_CHANGED","message":"changed"}""", HttpStatusCode.Conflict),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var api = new VouchaApiClient(http);
+    using var model = new CommunityActionViewModel(new ApiCommunitiesService(api), CommunityActionKind.Apply);
+    var page = new CommunityActionPage(model, new TokenProvider(), api);
+    page.SetContext("builders");
+    T Field<T>(string name) => Assert.IsType<T>(typeof(CommunityActionPage)
+        .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
+    Assert.False(Field<Button>("submitButton").IsEnabled);
+    await (Task)typeof(CommunityActionPage).GetMethod("LoadApplicationQuestionsAsync",
+        BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
+    Assert.False(Field<Button>("submitButton").IsEnabled);
+    var reload = Field<Button>("reloadApplication");
+    Assert.True(reload.IsVisible);
+    reload.SendClicked();
+    Assert.False(reload.IsVisible);
+    Assert.Equal("Builders", Field<Label>("titleLabel").Text);
+    Assert.True(Field<Entry>("communitySlugEntry").IsReadOnly);
+    Assert.True(Field<Button>("submitButton").IsEnabled);
+    Field<Entry>("messageEntry").Text = "Private draft";
+    await SubmitAsync(page);
+    Assert.Equal("/api/v1/communities/builders/applications", handler.Requests[3].PathAndQuery);
+    Assert.Contains("\"community_id\":\"original\"", handler.Requests[3].Body!, StringComparison.Ordinal);
+    Assert.Contains("another community", Field<Label>("errorLabel").Text, StringComparison.Ordinal);
+    Assert.Equal("Private draft", Field<Entry>("messageEntry").Text);
+    Assert.False(reload.IsVisible);
+    Assert.False(Field<Button>("submitButton").IsEnabled);
+  }
+
+  [Fact]
   public async Task ModeratorInvitesPanelOpensNativeCreationWithCommunityContext()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

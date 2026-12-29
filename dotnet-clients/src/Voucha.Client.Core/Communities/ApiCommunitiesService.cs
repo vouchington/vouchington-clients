@@ -44,6 +44,9 @@ public sealed partial class ApiCommunitiesService : ICommunitiesService
   public Task<CommunityApplicationsResponse> FetchApplicationsAsync(string idOrSlug, CancellationToken cancellationToken = default) =>
       client.FetchCommunityApplicationsAsync(idOrSlug, cancellationToken: cancellationToken);
 
+  public Task<CommunityApplicationPreview> FetchApplicationPreviewAsync(string idOrSlug, CancellationToken cancellationToken = default) =>
+      client.SendAsync<CommunityApplicationPreview>(VouchaApiEndpoints.ShowCommunity(idOrSlug), cancellationToken);
+
   public Task<CommunityApplicationQuestionsResponse> FetchApplicationQuestionsAsync(
       string idOrSlug,
       CancellationToken cancellationToken = default) =>

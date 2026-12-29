@@ -33,7 +33,24 @@ extension CommunityDetailViewModel {
         )
     }
 
+    func rejectChangedRecipient() {
+        communityLoadRevision += 1
+        applicationRecipientChanged = true
+        statusMessage = nil
+        state = .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged))
+    }
+
+    var hasApplicationDraft: Bool {
+        !applicationMessage.isEmpty || !applicationAnswers.isEmpty
+    }
+
+    var canApply: Bool {
+        !applicationRecipientChanged && state != .loading && applicationRecipientID != nil
+    }
+
     func apply() async {
+        guard canApply, let id = applicationRecipientID,
+              !id.isEmpty, applicationQuestions.allSatisfy({ $0.communityId == id }) else { return }
         guard hasRequiredApplicationAnswers else {
             state = .error(UiMessage(.nativeSwiftCommunityStatusApplicationAnswersMissing))
             return
@@ -41,6 +58,7 @@ extension CommunityDetailViewModel {
         let success = await perform(
             .submitCommunityApplication(
                 idOrSlug: slug,
+                communityId: id,
                 answers: applicationAnswerPayload,
                 message: applicationMessage.trimmedOrNil
             ),
@@ -93,6 +111,9 @@ extension CommunityDetailViewModel {
             statusMessage = success
             await load()
             return true
+        } catch let error as VouchaError where error.apiCode == "COMMUNITY_APPLICATION_RECIPIENT_CHANGED" {
+            rejectChangedRecipient()
+            return false
         } catch {
             state = .error(communityLimitMessage(
                 error,

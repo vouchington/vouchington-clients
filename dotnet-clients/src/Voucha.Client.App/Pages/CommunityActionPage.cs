@@ -23,6 +23,7 @@ public sealed partial class CommunityActionPage : ContentPage
   private readonly VerticalStackLayout questionFields = new() { Spacing = 8 };
   private readonly Dictionary<string, Entry> answerEntries = new(StringComparer.Ordinal);
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
+  private readonly Button reloadApplication = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeCommonRetry);
   private readonly Button submitButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit);
   private string renderedQuestionKey = "";
   private bool isSubmitInProgress;
@@ -38,6 +39,7 @@ public sealed partial class CommunityActionPage : ContentPage
     BindingContext = viewModel;
     SetDynamicResource(TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesCommunities.Value);
     viewModel.PropertyChanged += OnPropertyChanged;
+    reloadApplication.Clicked += async (_, _) => await LoadApplicationQuestionsAsync().ConfigureAwait(true);
     submitButton.Clicked += async (_, _) => await SubmitAsync().ConfigureAwait(true);
 
     Content = new ScrollView
@@ -61,6 +63,7 @@ public sealed partial class CommunityActionPage : ContentPage
           submitButton,
           inviteCodeNotice,
           errorLabel,
+          reloadApplication,
         },
       },
     };
@@ -113,7 +116,7 @@ public sealed partial class CommunityActionPage : ContentPage
     titleLabel.Text = viewModel.Kind switch
     {
       CommunityActionKind.Create => UiCopy.Localize(UiMessageKey.NativeSwiftCommunitiesCreateCommunity),
-      CommunityActionKind.Apply => UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesApply),
+      CommunityActionKind.Apply => UiCopy.Resolve(viewModel.ApplicationTitle),
       CommunityActionKind.Invite => UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesInviteMember),
       CommunityActionKind.RedeemInvite => UiCopy.Localize(UiMessageKey.NativeSwiftCommunitiesRedeemInvite),
       _ => UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesAction),
@@ -127,11 +130,15 @@ public sealed partial class CommunityActionPage : ContentPage
     codeEntry.IsVisible = viewModel.Kind == CommunityActionKind.RedeemInvite;
     messageEntry.IsVisible = viewModel.Kind is CommunityActionKind.Apply or CommunityActionKind.Create;
     questionFields.IsVisible = viewModel.Kind == CommunityActionKind.Apply && viewModel.ApplicationQuestions.Count > 0;
+    communitySlugEntry.IsReadOnly = viewModel.Kind == CommunityActionKind.Apply;
+    messageEntry.IsEnabled = viewModel.Kind != CommunityActionKind.Apply || viewModel.CanApply;
     communitySlugEntry.IsVisible = viewModel.Kind is not CommunityActionKind.Create;
     submitButton.SetDynamicResource(Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit.Value);
     errorLabel.Text = viewModel.ErrorMessage ?? string.Empty;
     errorLabel.IsVisible = viewModel.HasError;
+    reloadApplication.IsVisible = viewModel.CanReloadApplication;
     submitButton.IsEnabled = viewModel.State != Voucha.Client.Core.Support.LoadState.Loading &&
+        (viewModel.Kind != CommunityActionKind.Apply || viewModel.CanApply) &&
         (viewModel.Kind != CommunityActionKind.Invite || viewModel.CreatedInviteCode is null);
     RenderInviteCodeNotice();
     RenderApplicationQuestions();

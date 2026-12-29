@@ -32,6 +32,7 @@ public sealed record UpdateCommunityRequest(
     [property: JsonPropertyName("archive")] bool? Archive = null);
 
 public sealed record ApplyToCommunityRequest(
+    [property: JsonPropertyName("community_id")] string CommunityId,
     [property: JsonPropertyName("answers")] IReadOnlyDictionary<string, object> Answers,
     [property: JsonPropertyName("message")] string? Message = null);
 

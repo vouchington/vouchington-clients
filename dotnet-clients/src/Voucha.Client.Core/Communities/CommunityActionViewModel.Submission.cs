@@ -9,6 +9,7 @@ public sealed partial class CommunityActionViewModel
 
   public async Task<bool> SubmitAsync(CancellationToken cancellationToken = default)
   {
+    if (kind == CommunityActionKind.Apply && !CanApply) return false;
     if (kind == CommunityActionKind.Invite &&
         Interlocked.CompareExchange(ref inviteSubmissionInProgress, 1, 0) != 0) return false;
     if (kind != CommunityActionKind.Invite) DismissInviteCode();
@@ -81,7 +82,7 @@ public sealed partial class CommunityActionViewModel
       case CommunityActionKind.Apply:
         await service.ApplyAsync(
             CommunitySlug,
-            new ApplyToCommunityRequest(ApplicationAnswers, Message),
+            new ApplyToCommunityRequest(recipient!.Id, ApplicationAnswers, Message),
             cancellationToken).ConfigureAwait(true);
         break;
       case CommunityActionKind.Invite:
@@ -113,6 +114,13 @@ public sealed partial class CommunityActionViewModel
     if (kind == CommunityActionKind.Create)
     {
       TurnstileToken = "";
+    }
+
+    if (kind == CommunityActionKind.Apply && ex is VouchaApiException
+      { StatusCode: System.Net.HttpStatusCode.Conflict, ErrorCode: "COMMUNITY_APPLICATION_RECIPIENT_CHANGED" })
+    {
+      RejectChangedRecipient();
+      return true;
     }
 
     ErrorMessage = ex.Message;

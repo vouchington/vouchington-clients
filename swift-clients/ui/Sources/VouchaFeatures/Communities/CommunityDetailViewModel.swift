@@ -36,6 +36,8 @@ final class CommunityDetailViewModel {
     var applicationSummaries: [String: CommunityApplicationSummary] = [:]
     var applicationUsers: [String: PublicUser] = [:]
 
+    var applicationRecipientID: String?
+    var applicationRecipientChanged = false
     var applicationMessage = ""
     var applicationAnswers: [String: DecodedJSONValue] = [:]
     var inviteRecipient = ""
@@ -143,13 +145,6 @@ final class CommunityDetailViewModel {
     let slug: String
     let modmailThreadId: String?
 
-    var imageConfig: AppConfig {
-        AppConfig(
-            baseURL: client?.baseURL ?? AppConfig.shared.baseURL,
-            imageBaseURL: client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
-        )
-    }
-
     init(
         client: APIClient?,
         slug: String,
@@ -177,6 +172,13 @@ final class CommunityDetailViewModel {
 extension CommunityDetailViewModel {
     var hasDurableSiteModerationAccess: Bool {
         isSiteModerator
+    }
+
+    var imageConfig: AppConfig {
+        AppConfig(
+            baseURL: client?.baseURL ?? AppConfig.shared.baseURL,
+            imageBaseURL: client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
+        )
     }
 
     func beginModmailPagination() {

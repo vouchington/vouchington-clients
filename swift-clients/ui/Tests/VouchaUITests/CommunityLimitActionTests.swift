@@ -1,4 +1,7 @@
 import Foundation
+import Observation
+import SwiftUI
+import ViewInspector
 import VouchaCore
 @testable import VouchaFeatures
 import VouchaLocalization
@@ -6,6 +9,64 @@ import XCTest
 
 @MainActor
 final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
+    func testRestrictedJoinExplainsApprovedMembersOnly() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/members"] = (
+            Data(#"{"code":"COMMUNITY_APPROVED_MEMBERS_ONLY","message":"restricted"}"#.utf8), 403
+        )
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
+        await model.join()
+        XCTAssertEqual(model.state, .error(UiMessage(.sharedMembershipJoinApprovedOnly)))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.count, 1)
+    }
+
+    func testReassignedSlugCannotReceiveQuestionlessDraft() async throws {
+        let path = "/api/v1/communities/builders"
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"application":{"id":"original","name":"Builders"}}"#.utf8), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/communities/original/application-questions"] = (
+            Data(#"{"questions":[]}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers[path + "/applications"] = (
+            Data(#"{"code":"COMMUNITY_APPLICATION_RECIPIENT_CHANGED","message":"changed"}"#.utf8), 409
+        )
+        let model = try CommunityDetailViewModel(
+            client: makeClient(), slug: "builders", initialTab: .applications, isApplicationFormRoute: true
+        )
+        await model.load()
+        let surface = CommunityWorkspaceSurface(viewModel: model, isSignedIn: true, showSignIn: {})
+        try surface.inspect().find(ViewType.TextField.self).setInput("Private draft")
+        CannedFeedURLProtocol.suspendResponse(path: path + "/applications")
+        defer { CannedFeedURLProtocol.releaseResponse(path: path + "/applications") }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: path + "/applications", method: "POST")
+        try surface.inspect().find(button: "Apply").tap()
+        _ = try await barrier.wait()
+        let questions = "/api/v1/communities/original/application-questions"
+        CannedFeedURLProtocol.suspendResponse(path: questions)
+        defer { CannedFeedURLProtocol.releaseResponse(path: questions) }
+        let reloadBarrier = CannedFeedURLProtocol.requestBarrier(path: questions, method: "GET")
+        let reload = Task { await model.load() }
+        _ = try await reloadBarrier.wait()
+        let changed = expectation(description: "Application rejected")
+        withObservationTracking {
+            _ = model.applicationRecipientChanged
+        } onChange: {
+            changed.fulfill()
+        }
+        CannedFeedURLProtocol.releaseResponse(path: path + "/applications")
+        await fulfillment(of: [changed], timeout: 2)
+        CannedFeedURLProtocol.releaseResponse(path: questions)
+        await reload.value
+        XCTAssertTrue(try surface.inspect().find(button: "Apply").isDisabled())
+        XCTAssertEqual(model.state, .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged)))
+        XCTAssertTrue(CannedFeedURLProtocol.capturedBodies
+            .contains { $0?.contains(#""community_id":"original""#) == true })
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"application":{"id":"new","name":"New"}}"#.utf8), 200)
+        await model.load()
+        await model.apply()
+        XCTAssertFalse(model.canApply)
+        XCTAssertEqual(model.applicationMessage, "Private draft")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == path + "/applications" }.count, 1)
+    }
+
     func testJoinAndPromotionConflictsShowGuidanceWithoutRetryOrReload() async throws {
         for action in ["join", "moderator", "owner", "transfer"] {
             let membership = action == "join"

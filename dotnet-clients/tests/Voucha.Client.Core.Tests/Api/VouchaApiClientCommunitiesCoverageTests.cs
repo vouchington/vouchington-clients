@@ -124,7 +124,7 @@ public sealed partial class VouchaApiClientTests
     await client.LeaveCommunityAsync("test-community", TestContext.Current.CancellationToken);
     await client.ApplyToCommunityAsync(
         "test-community",
-        new ApplyToCommunityRequest(new Dictionary<string, object> { ["why"] = "because" }, "hello"),
+        new ApplyToCommunityRequest("community-1", new Dictionary<string, object> { ["why"] = "because" }, "hello"),
         TestContext.Current.CancellationToken);
 
     Assert.Equal(HttpMethod.Post, handler.Requests[0].Method);
@@ -256,7 +256,7 @@ public sealed partial class VouchaApiClientTests
         VouchaApiJson.Options);
     var itemJson = JsonSerializer.Serialize(new CommunityListItemRequest(UrlId: "url-1"), VouchaApiJson.Options);
     var applyJson = JsonSerializer.Serialize(
-        new ApplyToCommunityRequest(new Dictionary<string, object> { ["why"] = "because" }, "hello"),
+        new ApplyToCommunityRequest("community-1", new Dictionary<string, object> { ["why"] = "because" }, "hello"),
         VouchaApiJson.Options);
 
     Assert.Equal("""{"name":"Name"}""", createJson);
