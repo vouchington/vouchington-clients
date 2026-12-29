@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
 import VouchaAuth
@@ -150,6 +151,60 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try sut.inspect().find(text: "Hidden"))
         XCTAssertThrowsError(try sut.inspect().find(text: "Previous"))
         XCTAssertThrowsError(try sut.inspect().find(text: "Next"))
+    }
+
+    private struct ActivateLink: View {
+        @Environment(\.openURL)
+        private var openURL
+        let receive: (OpenURLAction) -> Void
+
+        var body: some View {
+            Color.clear.onAppear { receive(openURL) }
+        }
+    }
+
+    func testFocusedArticleOpensItsRenderedSourceAndReportsOneClick() async throws {
+        let source = try XCTUnwrap(URL(string: "https://example.com/article"))
+        let path = "/api/v1/events"
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"accepted":1,"rejected":0}"#.utf8), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/\(fixtureItemId)"] = (
+            articleDetailData(id: fixtureItemId), 200
+        )
+        let model = try makeFocusedViewModel(itemId: fixtureItemId, isSignedIn: true)
+        await model.load()
+        await settleProductSignals(model)
+        let screen = NativeFocusedRssFeedItemSurface(viewModel: model, playbackController: nil)
+        let link = try screen.inspect().find(link: source)
+        let activity = try link.modifier(ReaderLinkObserver.self).actualView().activity
+        let queue = try XCTUnwrap(link.environment(\.readerQueue))
+        let appeared = expectation(description: "reader action installed")
+        var installed: OpenURLAction?
+        var opened: [URL] = []
+        // ViewInspector has no Link.tap(). Rehost the screen's activity with fresh
+        // environment storage so the recording opener belongs to this host.
+        let action = ActivateLink { openURL in
+            if installed == nil { appeared.fulfill() }
+            installed = openURL
+        }
+        .modifier(ReaderLinkObserver(activity: activity))
+        .environment(\.readerQueue, queue)
+        .environment(\.openURL, OpenURLAction { url in
+            opened.append(url)
+            return .handled
+        })
+        ViewHosting.host(view: action)
+        defer { ViewHosting.expel() }
+        await fulfillment(of: [appeared], timeout: 2)
+        try XCTUnwrap(installed)(link.url())
+        XCTAssertEqual(opened, [source])
+        await settleProductSignals(model)
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
+        XCTAssertEqual(requests.count, 2)
+        let body = try XCTUnwrap(requests.last?.body)
+        let batch = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(batch["events"], [[
+            "type": "click", "page_id": fixtureItemId, "page_kind": "rss_feed_item", "target_kind": "article_url"
+        ]])
     }
 
     func testFocusedSurfaceHidesPlaybackForArticle() async throws {
@@ -356,11 +411,11 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         """#.utf8)
     }
 
-    private func articleDetailData() -> Data {
+    private func articleDetailData(id: String = "item-1") -> Data {
         Data(#"""
         {
           "rss_feed_item": {
-            "id": "item-1",
+            "id": "\#(id)",
             "rss_feed_id": "feed-1",
             "title": "Focused article",
             "link": "https://example.com/article",

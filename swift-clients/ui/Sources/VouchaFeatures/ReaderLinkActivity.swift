@@ -45,7 +45,7 @@ enum ReaderLinkActivity {
     }
 }
 
-private struct ReaderLinkObserver: ViewModifier {
+struct ReaderLinkObserver: ViewModifier {
     @Environment(\.openURL)
     private var openURL
     @Environment(\.readerQueue)
