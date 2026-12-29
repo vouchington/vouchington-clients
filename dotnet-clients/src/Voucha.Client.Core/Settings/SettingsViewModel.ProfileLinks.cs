@@ -1,5 +1,6 @@
 #pragma warning disable CA1031
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Settings;
@@ -70,6 +71,13 @@ public sealed partial class SettingsViewModel
 
   public async Task SaveProfileLinkAsync(CancellationToken cancellationToken = default)
   {
+    ErrorMessage = null;
+    var type = ProfileLinks.FirstOrDefault(link => link.Id == EditingProfileLinkId)?.LinkType ?? ProfileLinkType;
+    if (type != "url" && !ValidPlatformHandle(ProfileLinkHandle.Trim()))
+    {
+      ShowInvalidProfileHandle();
+      return;
+    }
     try
     {
       if (EditingProfileLinkId is { Length: > 0 } id)
@@ -86,10 +94,24 @@ public sealed partial class SettingsViewModel
       ProfileLinks = [.. ProfileLinks, created.ProfileLink];
       ResetProfileLinkDraft();
     }
+    catch (VouchaApiException ex) when (ex.ErrorCode == "PROFILE_LINK_HANDLE_INVALID")
+    {
+      ShowInvalidProfileHandle();
+    }
     catch (Exception ex)
     {
       ErrorMessage = ex.Message;
     }
+  }
+
+  private static bool ValidPlatformHandle(string handle) =>
+      handle.Any(character => character != '.') &&
+      handle.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-');
+
+  private void ShowInvalidProfileHandle()
+  {
+    ErrorMessage = localization.Localize(UiMessageKey.SettingsProfileLinksInvalidHandle);
+    errorMessageKey = UiMessageKey.SettingsProfileLinksInvalidHandle;
   }
 
   public void EditProfileLink(ProfileLink link)

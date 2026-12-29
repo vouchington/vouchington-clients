@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Voucha.Client.Core.ImportExport;
@@ -38,6 +39,11 @@ public sealed partial class ImportExportViewModel
       await MonitorAsync(operation, submission.Import.Id, operationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException) when (operationToken.IsCancellationRequested) { }
+    catch (VouchaApiException ex) when (ex.ErrorCode == "IMPORT_FILE_HAS_NO_FEEDS")
+    {
+      if (operation == generation && !operationToken.IsCancellationRequested)
+        SetLocalizedError(UiText.Localized(UiMessageKey.SharedImportResultNoFeedsInFile));
+    }
     catch (Exception ex) { if (operation == generation) ErrorMessage = ex.Message; }
     finally { EndActiveOperation(operation); }
   }

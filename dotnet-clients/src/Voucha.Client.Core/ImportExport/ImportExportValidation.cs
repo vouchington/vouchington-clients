@@ -34,7 +34,9 @@ public static class ImportExportValidation
       return UiText.ExternalContent(error.Message);
     }
     if (rowCount == 0)
-      return UiText.Localized(UiMessageKey.NativeSwiftImportExportAddSource);
+      return UiText.Localized(request.Format == SourceImportFormat.Urls
+          ? UiMessageKey.NativeSwiftImportExportAddSource
+          : UiMessageKey.SharedImportResultNoFeedsInFile);
     object body = request.Format switch
     {
       SourceImportFormat.Urls => new RssFeedUrlsImportBody(request.Urls ?? []),

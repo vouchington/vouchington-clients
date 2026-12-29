@@ -93,7 +93,7 @@ public sealed partial class LandingPagesViewModel
   private void BeginLoad()
   {
     State = LoadState.Loading;
-    ErrorMessage = null;
+    SetError(null);
     IsItemLimitReached = false;
   }
 
@@ -102,7 +102,7 @@ public sealed partial class LandingPagesViewModel
   private bool HandleLoadException(Exception ex)
   {
     if (ex is not (VouchaApiException or HttpRequestException or InvalidOperationException)) return false;
-    ErrorMessage = ex.Message;
+    SetError(Localization.UiText.Verbatim(ex.Message));
     State = LoadState.Error;
     return true;
   }

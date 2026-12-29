@@ -13,6 +13,27 @@ namespace Voucha.Client.App.Tests;
 public sealed class LandingPagesPageTests
 {
   [Fact]
+  public async Task SlugConflictExplainsRecoveryOnCreateAndRetainsEditsOnUpdate()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new Service
+    {
+      SaveError = new VouchaApiException(System.Net.HttpStatusCode.Conflict,
+          """{"error":{"code":"LANDING_PAGE_SLUG_TAKEN"}}"""),
+    };
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(token);
+    var page = CreatePage(model);
+    const string expected = "You already have a landing page with this slug. Choose another one.";
+    Assert.False(await model.CreateAsync("New", null, "taken", token));
+    Assert.Contains(Descendants<Label>(page), label => label.Text == expected);
+    model.Slug = "taken";
+    Assert.False(await model.SaveDetailsAsync(token));
+    Assert.Equal("taken", model.Slug);
+    Assert.Contains(Descendants<Label>(page), label => label.Text == expected);
+  }
+
+  [Fact]
   public async Task RendersLoadMoreOnlyWhileCandidatesContinueAndShowsLimit()
   {
     var service = new Service { CandidatePageInfo = new("next", true, null) };
@@ -308,8 +329,11 @@ public sealed class LandingPagesPageTests
       }
       return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: AnalyticsStatus)));
     }
-    public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Exception? SaveError { get; init; }
+    public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) =>
+        throw SaveError ?? new NotSupportedException();
+    public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) =>
+        throw SaveError ?? new NotSupportedException();
     public Task<LandingPageDetailResponse> SetDefaultAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> ReplaceItemsAsync(string pageId, ReplaceLandingPageItemsBody body, CancellationToken cancellationToken = default) =>
