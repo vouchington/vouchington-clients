@@ -107,6 +107,34 @@ final class HouseholdInvitationsSurfaceTests: XCTestCase {
         }
     }
 
+    func testFailedRefreshAfterStaleRevokeKeepsTheSentFormMounted() async throws {
+        let households = HouseholdServiceStub()
+        households.ownedHouseholdPage = HouseholdPage(results: [makeHousehold(id: "owned", ownerId: "me")])
+        let household = HouseholdViewModel(service: households)
+        await household.load()
+        let service = InvitationServiceStub()
+        let model = HouseholdInvitationsViewModel(service: service, householdId: household.ownedHousehold?.id)
+        model.pagination = try CursorPaginationState(items: [invitationFixture()])
+        model.username = "guest"
+        service.error = VouchaError.api(statusCode: 409, preconditionCode: "HOUSEHOLD_INVITATION_NOT_PENDING")
+        households.ownedHouseholdError = HouseholdTestError.failed
+        let refreshed = expectation(description: "Failed to refresh ownership")
+        let surface = HouseholdInvitationsSurface(viewModel: model) {
+            await household.load()
+            refreshed.fulfill()
+        }
+        try surface.inspect().find(button: "Revoke invitation").tap()
+        await fulfillment(of: [refreshed], timeout: 2)
+        XCTAssertEqual(household.ownedHousehold?.id, "owned")
+        XCTAssertNotNil(household.errorMessage)
+        XCTAssertEqual(model.username, "guest")
+        XCTAssertNoThrow(try surface.inspect().find(text: "This invitation was already answered or revoked."))
+        households.ownedHouseholdError = nil
+        households.ownedHouseholdPage = HouseholdPage(results: [])
+        await household.load()
+        XCTAssertNil(household.ownedHousehold)
+    }
+
     func testSendExplainsConflictsAndKeepsTheRequestedRelationship() async throws {
         for (code, feedback) in [
             ("HOUSEHOLD_INVITATION_SELF", "You can’t invite yourself."),

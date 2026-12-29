@@ -126,7 +126,7 @@ final class HouseholdViewModel {
         } catch {
             guard ownedLoadGeneration == generation else { return }
             isLoadingOwnedHousehold = false
-            ownedHousehold = nil
+            // Keep the sent invitation form mounted until ownership is known to have changed.
             hasConfirmedNoOwnedHousehold = false
             errorMessage = .verbatim(error.householdMessage)
             reconcileSections()

@@ -10,6 +10,7 @@ struct HouseholdRouteSurface: View {
     var body: some View {
         if let client, let currentUserId, !currentUserId.isEmpty {
             HouseholdSurface(client: client)
+                .id(currentUserId)
         } else {
             EmptyStateView(
                 icon: "person.crop.circle.badge.exclamationmark",
