@@ -6,6 +6,16 @@ import VouchaModels
 
 extension DirectMessagesSurface {
     @ViewBuilder
+    var threadRefreshNotice: some View {
+        if viewModel.needsThreadRefresh {
+            Text(verbatim: UiMessages.string(.sharedRequestErrorThreadRefresh, locale: nativeUiLocale))
+            Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
+                Task { await viewModel.refreshLatestMessages() }
+            }
+        }
+    }
+
+    @ViewBuilder
     var recipientReview: some View {
         if viewModel.participantLoadFailed || viewModel.participantNotice != nil {
             let notice = viewModel.participantNotice ?? .sharedRequestErrorParticipantRefresh

@@ -9,6 +9,7 @@ public sealed partial class DirectMessagesViewModel
   public async Task SelectConversationAsync(string conversationId, CancellationToken cancellationToken = default)
   {
     if (!isCurrentMember() || string.IsNullOrWhiteSpace(conversationId)) return;
+    NeedsThreadRefresh = false;
     var loadGeneration = BeginSelectedConversationLoad();
     var initialRosterRevision = rosterRevision;
     if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))

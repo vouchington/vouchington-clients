@@ -34,6 +34,7 @@ public final class DirectMessagesViewModel {
         didSet {
             if oldValue != selectedConversationId {
                 selectionGeneration += 1
+                needsThreadRefresh = false
                 participantNotice = nil
             }
         }
@@ -64,6 +65,8 @@ public final class DirectMessagesViewModel {
     }
 
     var changedRostersDuringInboxLoad: [String: RosterChange] = [:]
+    var messagePageRevision = 0
+    var needsThreadRefresh = false
     var participantNotice: UiMessageKey?
     var participantLoadFailed = false
     var participantRevisions: [String: Int] = [:]

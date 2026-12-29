@@ -30,7 +30,8 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.MyMessageConversationMessages(
               Require(request).ConversationId,
               request.After,
-              request.Limit),
+              request.Limit,
+              request.Primary),
           cancellationToken);
 
   public Task<DirectMessageResponse> SendDirectMessageAsync(

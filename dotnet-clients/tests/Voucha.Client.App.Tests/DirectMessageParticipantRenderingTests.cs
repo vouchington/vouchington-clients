@@ -107,6 +107,41 @@ public sealed class DirectMessageParticipantRenderingTests
     Assert.False(anonymous[1].CanRemove);
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ConfirmedReplyClearsOnlySubmittedTextAndRetryReadsMessages(bool editDuringRefresh)
+  {
+    InstallResources();
+    var service = DispatchProxy.Create<IDirectMessagesService, RosterService>();
+    var roster = (RosterService)(object)service;
+    using var model = new DirectMessagesViewModel(service, "me");
+    using var services = new ServiceCollection().BuildServiceProvider();
+    var page = new DirectMessagesPage(model, services);
+    await model.SelectConversationAsync("00000000-0000-7000-8000-000000000101", TestContext.Current.CancellationToken);
+    var draft = page.FindByName<Editor>("MessageEditor");
+    var retry = page.FindByName<Button>("RetryThreadButton");
+    draft.Text = "Hello";
+    roster.ConfirmSend = true;
+    roster.OnRefresh = () =>
+    {
+      if (editDuringRefresh) draft.Text = "Next";
+      throw new TaskCanceledException();
+    };
+
+    page.FindByName<Button>("SendMessageButton").SendClicked();
+
+    Assert.Equal(editDuringRefresh ? "Next" : string.Empty, draft.Text);
+    Assert.True(retry.IsVisible);
+    Assert.Equal("sent", Assert.Single(model.Messages).Id);
+    roster.OnRefresh = null;
+    retry.SendClicked();
+    Assert.False(retry.IsVisible);
+    Assert.Equal("sent", Assert.Single(model.Messages).Id);
+    Assert.Equal(1, roster.Sends);
+    Assert.Equal(2, roster.PrimaryReads);
+  }
+
   [Fact]
   public async Task InitialRosterFailureKeepsTheDraftAndRetryDoesNotPost()
   {
@@ -224,9 +259,23 @@ public sealed class DirectMessageParticipantRenderingTests
     public bool FailRosterRead { get; set; }
     public int Sends { get; private set; }
 
-    private Task<DirectMessageResponse> RejectSend()
+    public bool ConfirmSend { get; set; }
+    public Action? OnRefresh { get; set; }
+    public int PrimaryReads { get; private set; }
+
+    private static DirectMessage Sent => new("sent", "00000000-0000-7000-8000-000000000101", "Hello", "me", DateTimeOffset.UnixEpoch, "me");
+
+    private Task<DirectMessagesResponse> LoadLatest()
+    {
+      PrimaryReads++;
+      OnRefresh?.Invoke();
+      return Task.FromResult(new DirectMessagesResponse([Sent], new PageInfo(null, false, null)));
+    }
+
+    private Task<DirectMessageResponse> Send()
     {
       Sends++;
+      if (ConfirmSend) return Task.FromResult(new DirectMessageResponse(Sent));
       return Task.FromException<DirectMessageResponse>(new VouchaApiException(HttpStatusCode.PreconditionFailed, "{}"));
     }
 
@@ -243,9 +292,13 @@ public sealed class DirectMessageParticipantRenderingTests
                   "Direct",
                   DateTimeOffset.UnixEpoch,
                   DateTimeOffset.UnixEpoch))),
+          nameof(IDirectMessagesService.FetchDirectMessagesAsync) =>
+              Task.FromResult(new DirectConversationsResponse([], new PageInfo(null, false, null))),
+          nameof(IDirectMessagesService.FetchDirectConversationMessagesAsync)
+              when args?[0] is FetchDirectConversationMessagesRequest { Primary: true } => LoadLatest(),
           nameof(IDirectMessagesService.FetchDirectConversationMessagesAsync) => Task.FromResult(
               new DirectMessagesResponse([], new PageInfo(null, false, null))),
-          nameof(IDirectMessagesService.SendDirectMessageAsync) => RejectSend(),
+          nameof(IDirectMessagesService.SendDirectMessageAsync) => Send(),
           nameof(IDirectMessagesService.FetchDirectConversationParticipantsAsync) when FailRosterRead =>
               Task.FromException<DirectMessageParticipantsResponse>(new HttpRequestException()),
           nameof(IDirectMessagesService.FetchDirectConversationParticipantsAsync) => Task.FromResult(Participants),

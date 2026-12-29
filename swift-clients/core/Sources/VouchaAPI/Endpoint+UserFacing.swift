@@ -232,12 +232,14 @@ public extension Endpoint {
     static func myMessageConversationMessages(
         conversationId: String,
         after: String? = nil,
-        limit: Int = 50
+        limit: Int = 50,
+        primary: Bool = false
     ) -> Endpoint {
         pagedGet(
             path: "/api/v1/my/messages/\(pathSegment(conversationId))/messages",
             after: after,
-            limit: limit
+            limit: limit,
+            queryItems: primary && after == nil ? [.init(name: "consistency", value: "primary")] : []
         )
     }
 

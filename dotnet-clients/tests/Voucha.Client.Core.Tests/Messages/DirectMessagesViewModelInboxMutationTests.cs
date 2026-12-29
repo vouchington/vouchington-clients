@@ -7,6 +7,50 @@ namespace Voucha.Client.Core.Tests.Messages;
 
 public sealed class DirectMessagesViewModelInboxMutationTests
 {
+  [Theory]
+  [InlineData(false, false)]
+  [InlineData(false, true)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task ReadTimeoutAfterConfirmedSendRetriesOnlyTheRead(bool first, bool inbox)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var sent = new DirectMessage("sent", "c1", "Hello", "me", Time(), "me");
+    var page = new PageInfo(null, false, null);
+    var service = new RecordingDirectMessagesService
+    {
+      ConversationsResponse = new DirectConversationsResponse([Conversation("c1", "Title")], page),
+      ConversationResponse = new DirectConversationResponse(Conversation("c1", "Title")),
+      MessagesResponse = new DirectMessagesResponse([], page),
+      ParticipantsResponse = new DirectMessageParticipantsResponse([], page),
+      SendResponse = new DirectMessageResponse(sent),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    if (!first) await model.SelectConversationAsync("c1", token);
+    service.MessagesResponse = new DirectMessagesResponse([sent], page);
+    if (inbox) service.FetchDirectMessagesException = new TaskCanceledException();
+    else service.FetchDirectConversationMessagesException = new TaskCanceledException();
+
+    var confirmed = first
+        ? await model.CreateConversationAsync(["other"], "Hello", cancellationToken: token)
+        : await model.SendMessageAsync("Hello", token);
+
+    Assert.True(confirmed);
+    Assert.Equal("sent", Assert.Single(model.Messages).Id);
+    Assert.Equal(inbox, model.NeedsInboxRefresh);
+    Assert.Equal(!inbox, model.NeedsThreadRefresh);
+    service.FetchDirectMessagesException = null;
+    service.FetchDirectConversationMessagesException = null;
+    if (inbox) await model.ReloadInboxAsync(token);
+    else await model.RetryThreadRefreshAsync(token);
+    Assert.False(model.NeedsInboxRefresh);
+    Assert.False(model.NeedsThreadRefresh);
+    Assert.Single(service.SendRequests);
+    Assert.Equal(inbox ? 2 : 1, service.FetchRequests.Count);
+    Assert.Equal(inbox ? 1 : 2, service.MessageFetchRequests.Count(request => request.Primary));
+    Assert.Equal("sent", Assert.Single(model.Messages).Id);
+  }
+
   [Fact]
   public async Task CreateConversationUpsertsExistingInboxRowWhenReloadFails()
   {
@@ -174,7 +218,7 @@ public sealed class DirectMessagesViewModelInboxMutationTests
 
     Assert.Equal("You", Assert.Single(viewModel.Messages, message => message.Id == "server-1").SenderLabel);
     Assert.Equal(LoadState.Error, viewModel.ThreadState);
-    Assert.Equal("thread reload failed", viewModel.ThreadErrorMessage);
+    Assert.Equal("Could not load the latest messages.", viewModel.ThreadErrorMessage);
   }
 
   private static DirectConversation Conversation(string id, string title, params string[] names) =>

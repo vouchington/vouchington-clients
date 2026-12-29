@@ -135,7 +135,7 @@ public sealed partial class DirectMessagesViewModel
         await ReloadSelectedThreadAsync(cancellationToken).ConfigureAwait(true);
       }
 
-      State = LoadState.Loaded;
+      if (!NeedsInboxRefresh) State = LoadState.Loaded;
       return true;
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException
@@ -180,6 +180,7 @@ public sealed partial class DirectMessagesViewModel
 
   public void ClearSelectedConversationState()
   {
+    NeedsThreadRefresh = false;
     SelectedConversationId = null;
     ResetParticipantSearchState();
     ClearOlderMessagesLoadingState();

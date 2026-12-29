@@ -280,7 +280,7 @@ public sealed class DirectMessagesViewModelThreadTests
     Assert.Equal("server-1", row.Id);
     Assert.Equal("You", row.SenderLabel);
     Assert.Equal(LoadState.Error, viewModel.ThreadState);
-    Assert.Equal("reload failed", viewModel.ThreadErrorMessage);
+    Assert.Equal("Could not load the latest messages.", viewModel.ThreadErrorMessage);
   }
 
   [Fact]

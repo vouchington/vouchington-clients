@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Messages;
@@ -44,6 +45,7 @@ public sealed partial class DirectMessagesViewModel
       return;
     }
 
+    if (replaceRows) NeedsInboxRefresh = false;
     conversationLoading = true;
     State = LoadState.Loading;
     ErrorMessage = null;
@@ -58,8 +60,10 @@ public sealed partial class DirectMessagesViewModel
       HasMoreConversations = response.PageInfo.HasMorePages;
       State = LoadState.Loaded;
     }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
+    catch (Exception ex) when (IsReadFailure(ex))
     {
+      if (!isCurrentMember()) return;
+      NeedsInboxRefresh = replaceRows;
       ErrorMessage = ex.Message;
       State = LoadState.Error;
     }
@@ -83,6 +87,7 @@ public sealed partial class DirectMessagesViewModel
       return false;
     }
 
+    NeedsThreadRefresh = false;
     var loadGeneration = BeginSelectedConversationLoad();
     var initialRosterRevision = rosterRevision;
     ThreadState = LoadState.Loading;
@@ -91,7 +96,7 @@ public sealed partial class DirectMessagesViewModel
     {
       var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
       var messagesTask = messagesService.FetchDirectConversationMessagesAsync(
-          new FetchDirectConversationMessagesRequest(conversationId), cancellationToken);
+          new FetchDirectConversationMessagesRequest(conversationId, Primary: true), cancellationToken);
       var participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
       await Task.WhenAll(conversationTask, messagesTask, participantsTask).ConfigureAwait(true);
 
@@ -112,15 +117,15 @@ public sealed partial class DirectMessagesViewModel
       ThreadState = LoadState.Loaded;
       return true;
     }
-    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException
-        or OperationCanceledException or System.Text.Json.JsonException)
+    catch (Exception ex) when (IsReadFailure(ex))
     {
       if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
       {
         return false;
       }
 
-      ThreadErrorMessage = ex.Message;
+      NeedsThreadRefresh = true;
+      SetThreadErrorMessage(UiText.Localized(UiMessageKey.SharedRequestErrorThreadRefresh));
       ThreadState = LoadState.Error;
       return false;
     }

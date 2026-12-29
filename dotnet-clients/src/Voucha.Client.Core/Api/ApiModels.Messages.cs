@@ -80,7 +80,8 @@ public sealed record FetchDirectMessagesRequest(
 public sealed record FetchDirectConversationMessagesRequest(
     string ConversationId,
     string? After = null,
-    int Limit = 20);
+    int Limit = 20,
+    [property: JsonIgnore] bool Primary = false);
 
 public sealed record CreateDirectConversationRequest(
     IReadOnlyList<string> UserIds);

@@ -188,10 +188,10 @@ final class DirectMessagesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         _ = await viewModel.sendMessage(text: "  Reply from native  ")
 
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 3)
-        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "GET" }.count, 5)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "GET" }.count, 6)
         let paths = CannedFeedURLProtocol.capturedURLs.map(\.path)
         XCTAssertEqual(paths.filter { $0 == "/api/v1/my/messages" }.count, 3)
-        XCTAssertEqual(paths.filter { $0 == "/api/v1/my/messages/conversation-99/messages" }.count, 3)
+        XCTAssertEqual(paths.filter { $0 == "/api/v1/my/messages/conversation-99/messages" }.count, 4)
         XCTAssertEqual(paths.filter { $0 == "/api/v1/my/messages/conversation-99/participants" }.count, 1)
         XCTAssertEqual(viewModel.conversations.first?.id, "conversation-99")
         XCTAssertEqual(viewModel.conversations.first?.title, "Support follow-up")
@@ -218,6 +218,7 @@ final class DirectMessagesViewModelTests: NativeRouteSurfaceViewModelTestCase {
             (Data(), 502, 0),
             (messagesPage(conversationId: id, ids: ["message-1"], endCursor: nil, hasNextPage: false), 200, 0),
             (directMessageResponseData(conversationId: id, id: "message-1", bodyText: "Hello native"), 200, 0),
+            (messagesPage(conversationId: id, ids: ["message-1"], endCursor: nil, hasNextPage: false), 200, 0),
             (directMessageResponseData(conversationId: id, id: "message-2", bodyText: "Hello native"), 200, 0)
         ]
         let model = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
