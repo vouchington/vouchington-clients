@@ -143,6 +143,7 @@ public final class NativeRouteSurfaceViewModel {
         self.client = client
         productQueue = ProductEventQueue(client: isSignedIn ? client : nil)
         self.routeMatch = routeMatch
+        topicDetailId = routeMatch?.loadedTopicId
         landingAnalyticsPageId = routeMatch?.param("landingPageId")
         self.routeQuery = routeQuery
         hasHackerNewsReferences = nativeRouteQueryItems(fromEncodedQuery: routeQuery)[

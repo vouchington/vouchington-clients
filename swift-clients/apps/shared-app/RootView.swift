@@ -102,6 +102,10 @@ public struct RootView: View {
             .environment(\.locale, viewModelFactory.uiLocaleController.locale.foundationLocale)
             .environment(\.freshConfirmationBroker, viewModelFactory.nativeOAuthAuthorizationCoordinator)
             .environment(\.willStartEmbeddedPlayback, pausePodcastForEmbeddedPlayback)
+            .environment(\.navigateToTopicPosts, NavigateToTopicPostsAction { match in
+                guard let url = normalizedNativeTargetURL(match.path) else { return }
+                routeNativeURL(url, topicPostRoute: match)
+            })
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if podcastPlaybackController.currentItem != nil {
                     PodcastMiniPlayerView(controller: podcastPlaybackController)

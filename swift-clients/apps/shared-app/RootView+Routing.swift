@@ -32,11 +32,22 @@ extension RootView {
         selectedSection = visibleSections.first
     }
 
-    func routeNativeURL(_ url: URL) {
+    private func matchedNativeRoute(
+        for pathAndQuery: String, topicPostRoute: NativeRouteMatch?
+    ) -> (entry: NativeRouteCatalogEntry, match: NativeRouteMatch)? {
+        guard var route = NativeRouteCatalog.matchingRoute(for: pathAndQuery) else { return nil }
+        if let topicPostRoute {
+            guard topicPostRoute.path == route.match.path else { return nil }
+            route.match = topicPostRoute
+        }
+        return route
+    }
+
+    func routeNativeURL(_ url: URL, topicPostRoute: NativeRouteMatch? = nil) {
         let pathAndQuery = urlNativeRoutePathAndQuery(url)
         let parityChecker = NativeRouteParityChecker()
         guard case let .included(destination, _, _) = parityChecker.resolution(for: pathAndQuery),
-              let route = NativeRouteCatalog.matchingRoute(for: pathAndQuery),
+              let route = matchedNativeRoute(for: pathAndQuery, topicPostRoute: topicPostRoute),
               route.entry.destinationIdentifier == destination
         else {
             return

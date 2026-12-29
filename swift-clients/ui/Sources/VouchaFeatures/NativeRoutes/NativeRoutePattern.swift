@@ -60,6 +60,8 @@ public struct NativeRouteMatch: Hashable, Sendable {
     public let template: String
     public let params: [String: String]
     public let queryItems: [String: String]
+    /// Native browse results can supply this without encoding it into a shared link.
+    var loadedTopicId: String?
 
     public init(
         path: String,
