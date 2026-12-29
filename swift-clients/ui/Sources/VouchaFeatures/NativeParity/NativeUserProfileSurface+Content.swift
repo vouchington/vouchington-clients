@@ -27,7 +27,9 @@ extension NativeUserProfileSurface {
                     Text(verbatim: UiMessages.string(.userContent("@\(username)"), locale: nativeUiLocale))
                         .foregroundStyle(Colors.secondaryLabel)
                 }
-                if let handle = profile.blueskyAccount?.handle?.ifNotEmpty {
+                if let handle = profile.blueskyAccount?.handle?
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .drop(while: { $0 == "@" }), !handle.isEmpty {
                     LabeledContent(UiMessages.string(.nativeSwiftSettingsBluesky, locale: nativeUiLocale)) {
                         Text(verbatim: UiMessages.string(.userContent("@\(handle)"), locale: nativeUiLocale))
                             .textSelection(.enabled)

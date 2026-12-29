@@ -14,7 +14,7 @@ final class NativeUserProfileListVisibilityTests: NativeRouteSurfaceViewModelTes
             showSignIn: {}, onNavigate: { _ in }
         )
         for linked in [true, false] {
-            body["bluesky_account"] = linked ? ["handle": "alice.example", "did": "did:plc:test"] as Any : NSNull()
+            body["bluesky_account"] = linked ? ["handle": " @alice.example ", "did": "did:plc:test"] as Any : NSNull()
             CannedFeedURLProtocol.handlers["/api/v1/users/alice"] = try (
                 JSONSerialization.data(withJSONObject: body),
                 200
