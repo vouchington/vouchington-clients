@@ -70,7 +70,7 @@ public sealed class CommunityBrowseViewModelTests
     Assert.False(viewModel.Results[0].Archived);
     Assert.True(viewModel.Results[0].HasActiveBan);
     Assert.Equal(HttpMethod.Get, handler.Method);
-    Assert.Equal("/api/v1/communities?q=test%20query", handler.PathAndQuery);
+    Assert.Equal("/api/v1/communities?q=test%20query&sort=discovery", handler.PathAndQuery);
 
     viewModel.ResetForViewerChange();
 
@@ -80,6 +80,21 @@ public sealed class CommunityBrowseViewModelTests
     Assert.Null(publicRow.StaffProvenance);
     Assert.Equal(LoadState.Idle, viewModel.State);
     Assert.False(viewModel.HasError);
+  }
+
+  [Theory]
+  [InlineData(CommunityBrowseSort.Members, "members")]
+  [InlineData(CommunityBrowseSort.Name, "name")]
+  public async Task ChangingSortPreservesTheQueryAndRequestsServerOrder(CommunityBrowseSort sort, string expected)
+  {
+    var (model, handler) = CreateViewModel(new RecordingHandler(ApiFixtureLoader.LoadResponse("web.communities.search.default")));
+    model.Query = "  gardens  ";
+
+    await model.ChangeSortAsync(sort, TestContext.Current.CancellationToken);
+
+    Assert.Equal($"/api/v1/communities?q=gardens&sort={expected}", handler.PathAndQuery);
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.Single(model.Results);
   }
 
   [Fact]
@@ -99,7 +114,7 @@ public sealed class CommunityBrowseViewModelTests
     Assert.NotNull(viewModel.ErrorMessage);
     Assert.Empty(viewModel.Results);
     Assert.Equal(HttpMethod.Get, handler.Method);
-    Assert.Equal("/api/v1/communities?q=test", handler.PathAndQuery);
+    Assert.Equal("/api/v1/communities?q=test&sort=discovery", handler.PathAndQuery);
     Assert.Contains(nameof(CommunityBrowseViewModel.HasError), changed);
   }
 

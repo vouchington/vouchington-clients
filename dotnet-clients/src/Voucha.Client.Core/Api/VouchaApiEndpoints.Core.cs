@@ -14,8 +14,8 @@ public static partial class VouchaApiEndpoints
         _ => throw new ArgumentOutOfRangeException(nameof(group)),
       })));
 
-  public static ApiRequest SearchCommunities(string query, int? limit = null, string? memberId = null) =>
-      Get("/api/v1/communities", Query(("q", query), ("limit", limit), ("member_id", memberId)));
+  public static ApiRequest SearchCommunities(string query, int? limit = null, string? memberId = null, string? sort = null) =>
+      Get("/api/v1/communities", Query(("q", query), ("limit", limit), ("member_id", memberId), ("sort", sort)));
 
   public static ApiRequest ShowCommunity(string slug) =>
       Get($"/api/v1/communities/{Path(slug)}");

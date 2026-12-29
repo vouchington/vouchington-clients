@@ -87,11 +87,29 @@ public sealed class CommunityBrowsePage : ContentPage
       Children =
       {
         queryEntry,
+        SortPicker(),
         searchButton,
         errorLabel,
         resultsView,
       },
     };
+  }
+
+  private Picker SortPicker()
+  {
+    var picker = UiCopy.Bind(new Picker(), Picker.TitleProperty, UiMessageKey.NativeSwiftModerationReportsSort);
+    picker.ItemsSource = new[]
+    {
+      UiCopy.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersDiscovery),
+      UiCopy.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersMostMembersE7693c16),
+      UiCopy.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersNameAzCc664106),
+    };
+    picker.SelectedIndex = (int)viewModel.Sort;
+    picker.SelectedIndexChanged += async (_, _) =>
+    {
+      if (picker.SelectedIndex >= 0) await RunSearchAsync((CommunityBrowseSort)picker.SelectedIndex).ConfigureAwait(true);
+    };
+    return picker;
   }
 
   protected override async void OnAppearing()
@@ -113,11 +131,11 @@ public sealed class CommunityBrowsePage : ContentPage
   }
 
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Native page search failures are displayed in page state.")]
-  private async Task RunSearchAsync()
+  private async Task RunSearchAsync(CommunityBrowseSort? sort = null)
   {
     try
     {
-      await SearchAsync().ConfigureAwait(true);
+      await SearchAsync(sort).ConfigureAwait(true);
     }
     catch (Exception ex)
     {
@@ -126,11 +144,12 @@ public sealed class CommunityBrowsePage : ContentPage
     }
   }
 
-  private async Task SearchAsync()
+  private async Task SearchAsync(CommunityBrowseSort? sort)
   {
     var requestedAsStaff = IsStaffViewer();
     viewModel.Query = queryEntry.Text ?? string.Empty;
-    await viewModel.SearchAsync().ConfigureAwait(true);
+    if (sort.HasValue) await viewModel.ChangeSortAsync(sort.Value).ConfigureAwait(true);
+    else await viewModel.SearchAsync().ConfigureAwait(true);
     if (viewModel.State == LoadState.Loaded && requestedAsStaff == IsStaffViewer()) lastSearchWasStaff = requestedAsStaff;
     Render();
   }

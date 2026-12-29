@@ -29,6 +29,11 @@ final class CommunitySurfaceViewTests: NativeRouteSurfaceViewModelTestCase {
     func testCommunitySurfaceRendersBrowseCreateInviteAndDetailModes() throws {
         let browse = CommunitySurface(client: nil, routeMatch: nil, turnstileSiteKey: "site-key")
         XCTAssertNoThrow(try browse.inspect().find(ViewType.TextField.self))
+        let picker = try browse.inspect().find(ViewType.Picker.self)
+        XCTAssertEqual(try picker.selectedValue(CommunityBrowseSort.self), .discovery)
+        for label in ["Discovery", "Most Members", "Name A-Z"] {
+            XCTAssertNoThrow(try picker.find(text: label))
+        }
         XCTAssertNoThrow(try browse.inspect().find(button: "Search"))
 
         let createRoute = NativeRouteMatch(path: "/communities/create", template: "/communities/create")

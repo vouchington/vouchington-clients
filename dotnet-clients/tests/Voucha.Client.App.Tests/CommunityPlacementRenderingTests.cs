@@ -17,6 +17,21 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class CommunityPlacementRenderingTests
 {
+  [Fact]
+  public void BrowsePickerStartsWithDiscoveryAndChangesTheRequestedOrder()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var model = new CommunityBrowseViewModel(new ApiCommunitiesService(Client(Fixture("web.communities.search.default"))));
+    var page = new CommunityBrowsePage(model, new AnonymousSessionStore(), Config());
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page));
+
+    Assert.Equal("Discovery", picker.SelectedItem);
+    Assert.Equal(new[] { "Discovery", "Most Members", "Name A-Z" }, picker.Items);
+    picker.SelectedIndex = 1;
+    Assert.Equal(CommunityBrowseSort.Members, model.Sort);
+  }
+
   [Theory]
   [InlineData("https://images.test")]
   [InlineData("https://replacement-images.test")]

@@ -236,7 +236,11 @@ internal sealed partial class ScriptedCommunitiesService : ICommunitiesService
     return LeaveFailure is not null ? Task.FromException(LeaveFailure) : Task.CompletedTask;
   }
 
-  public Task<CommunitySearchResponse> SearchAsync(string query, int limit = 25, CancellationToken cancellationToken = default)
+  public Task<CommunitySearchResponse> SearchAsync(
+      string query,
+      int limit = 25,
+      string? sort = null,
+      CancellationToken cancellationToken = default)
   {
     MutationCalls.Add(($"search:{query}:{limit}", ""));
     return SearchFailure is not null
