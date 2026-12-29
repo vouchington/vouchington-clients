@@ -163,6 +163,7 @@ public sealed partial class ModerationReportsViewModel
     foreach (var id in requestedIds.Where(id => !eligibleIds.Contains(id)))
     {
       var report = FindStaffReport(id);
+      if (report is null && failedDeletionTargets.ContainsKey(id)) continue;
       rowErrors[id] = UiText.Verbatim(report switch
       {
         null => "This report is no longer available.",

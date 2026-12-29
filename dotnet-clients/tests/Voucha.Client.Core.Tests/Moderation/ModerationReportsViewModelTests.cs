@@ -264,7 +264,7 @@ public sealed class ModerationReportsViewModelTests
     var token = TestContext.Current.CancellationToken;
     var first = WithPageInfo(
         StaffReports(Ordinary("first", "post-first"), Ordinary("second", "post-second"),
-            Ordinary("duplicate", "post-stale")), "next", true);
+            Ordinary("duplicate", "post-stale"), Ordinary("dismiss", "post-dismiss")), "next", true);
     var next = StaffReports(Ordinary("ok", "post-ok"), Ordinary("failed", "post-failed"), Ordinary("stale", "post-stale"));
     var handler = Handler(
         new RecordedResponse(first),
@@ -273,6 +273,7 @@ public sealed class ModerationReportsViewModelTests
         new RecordedResponse("{}", HttpStatusCode.InternalServerError),
         new RecordedResponse("{}", HttpStatusCode.Conflict),
         new RecordedResponse(first),
+        Fixture("native.moderation.report-resolution.reviewed"),
         Fixture("native.moderation.delete-post.deleted"),
         Fixture("native.moderation.delete-post.deleted"),
         Fixture("native.moderation.delete-post.deleted"),
@@ -292,6 +293,10 @@ public sealed class ModerationReportsViewModelTests
     Assert.Equal(2, errors.Length);
     Assert.Contains(errors, text => text.Contains("post-failed", StringComparison.Ordinal));
     Assert.Contains(errors, text => text.Contains("post-stale", StringComparison.Ordinal));
+
+    model.ToggleSelection("dismiss");
+    Assert.Equal(new ModerationBulkResult(1, 0, 1), await model.DismissSelectedAsync(token));
+    Assert.Equal(errors, model.MissingDeletionFailures.Select(text => UiLocalization.English.Resolve(text)));
 
     Assert.True(await model.RemoveTargetAsync("first", token));
     Assert.Equal(errors, model.MissingDeletionFailures.Select(text => UiLocalization.English.Resolve(text)));
