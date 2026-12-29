@@ -46,6 +46,7 @@ public sealed partial class ProfileViewModel
       NativeUserProfileCollectionKind collection,
       CancellationToken cancellationToken = default)
   {
+    if (!CanOpenCollection(collection)) return;
     var requestedScope = ProfileScope;
     try
     {

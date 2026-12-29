@@ -1,6 +1,13 @@
 import VouchaLocalization
 import VouchaModels
 
+private extension UserProfileMetrics? {
+    func permitsList(_ name: String) -> Bool {
+        guard let flags = self?.listsVisible else { return true }
+        return flags[name] == true
+    }
+}
+
 extension NativeUserProfileSurface {
     struct TabItem {
         let title: UiMessageKey
@@ -11,32 +18,37 @@ extension NativeUserProfileSurface {
     struct PrimaryTabCandidate {
         let title: UiMessageKey
         let path: String
+        var allowed = true
         let count: Int?
     }
 
     func visiblePrimaryTabs(_ profile: UserProfileResponse) -> [TabItem] {
         let metrics = profile.userMetrics
-        let postsCount = ["reviews", "discussions", "comments"]
-            .reduce(0) { $0 + (metrics?.visibleCount($1) ?? 0) }
-        let friendsCount = ["users_following", "users_followers"]
-            .reduce(0) { $0 + (metrics?.visibleCount($1) ?? 0) }
+        let friendLists = ["users_following", "users_followers"].filter(metrics.permitsList)
+        let friendsCount = friendLists.reduce(0) { $0 + (metrics?.visibleCount($1) ?? 0) }
         let candidates: [PrimaryTabCandidate] = [
             .init(title: .nativeSwiftProfileOverview, path: basePath, count: nil),
-            .init(title: .nativeSwiftNavigationTitlesPosts, path: "\(basePath)/posts", count: postsCount),
+            .init(title: .nativeSwiftNavigationTitlesPosts, path: "\(basePath)/posts", count: postCount(metrics)),
             .init(
                 title: .nativeSwiftNavigationTitlesTopics,
                 path: "\(basePath)/topics/following",
+                allowed: metrics.permitsList("topics_following"),
                 count: metrics?.visibleCount("topics_following")
             ),
-            .init(title: .nativeSwiftNavigationTitlesFriends, path: friendsPrimaryPath(metrics), count: friendsCount),
+            .init(
+                title: .nativeSwiftNavigationTitlesFriends, path: friendsPrimaryPath(metrics),
+                allowed: !friendLists.isEmpty, count: friendsCount
+            ),
             .init(
                 title: .nativeSwiftRouteMetadataMainSourcesBrowseSourcesTitle,
                 path: "\(basePath)/rss-feeds/following",
+                allowed: metrics.permitsList("rss_feeds_following"),
                 count: metrics?.visibleCount("rss_feeds_following")
             ),
             .init(
                 title: .nativeSwiftNavigationTitlesCommunities,
                 path: "\(basePath)/communities/member",
+                allowed: metrics.permitsList("communities_member"),
                 count: metrics?.visibleCount("communities_member")
             ),
             .init(title: .nativeSwiftLandingPagesReferralLinks, path: "\(basePath)/referral-links", count: nil)
@@ -44,21 +56,18 @@ extension NativeUserProfileSurface {
         return candidates.compactMap { candidate in
             let selected = currentScope?.primaryTitle == candidate.title
             let hasVisibleItems = candidate.count.map { $0 > 0 } ?? true
-            guard hasVisibleItems || selected else { return nil }
+            guard candidate.allowed, hasVisibleItems || selected else { return nil }
             return TabItem(title: candidate.title, path: candidate.path, selected: selected)
         }
     }
 
     private func friendsPrimaryPath(_ metrics: UserProfileMetrics?) -> String {
-        if metrics?.visibleCount("users_following") ?? 0 > 0 {
-            return "\(basePath)/users/following"
-        }
-        if metrics?.visibleCount("users_followers") ?? 0 > 0 {
-            return "\(basePath)/users/followers"
-        }
-        return currentScope == .usersFollowers
-            ? "\(basePath)/users/followers"
-            : "\(basePath)/users/following"
+        let following = metrics?.visibleCount("users_following") ?? 0
+        let followers = metrics?.visibleCount("users_followers") ?? 0
+        let preferFollowers = following == 0 && (followers > 0 || currentScope == .usersFollowers)
+        let useFollowers = !metrics.permitsList("users_following")
+            || (metrics.permitsList("users_followers") && preferFollowers)
+        return useFollowers ? "\(basePath)/users/followers" : "\(basePath)/users/following"
     }
 
     func contextualTabs(for scope: NativeUserProfileScope, profile: UserProfileResponse?) -> [TabItem] {
@@ -68,7 +77,7 @@ extension NativeUserProfileSurface {
             postTabs(filter: filter, metrics: metrics)
         case .usersFollowing, .usersFollowers:
             friendTabs(scope: scope, metrics: metrics)
-        case let .sourcesFollowing(filter):
+        case let .sourcesFollowing(filter) where metrics.permitsList("rss_feeds_following"):
             [sourceTab(.nativeSwiftNavigationTitlesAll, filter: nil, selected: filter)]
                 + NativeUserProfileScope.SourceFilter.allCases.map { sourceFilter in
                     sourceTab(sourceFilter.titleKey, filter: sourceFilter, selected: filter)
@@ -124,14 +133,14 @@ extension NativeUserProfileSurface {
                 path: "users/following",
                 scope: .usersFollowing,
                 current: scope,
-                count: metrics?.visibleCount("users_following") ?? 0
+                count: metrics.permitsList("users_following") ? metrics?.visibleCount("users_following") ?? 0 : nil
             ),
             friendTab(
                 .nativeSwiftNavigationTitlesFollowers,
                 path: "users/followers",
                 scope: .usersFollowers,
                 current: scope,
-                count: metrics?.visibleCount("users_followers") ?? 0
+                count: metrics.permitsList("users_followers") ? metrics?.visibleCount("users_followers") ?? 0 : nil
             )
         ].compactMap { $0 }
     }
@@ -153,10 +162,10 @@ extension NativeUserProfileSurface {
         path: String,
         scope: NativeUserProfileScope,
         current: NativeUserProfileScope,
-        count: Int
+        count: Int?
     ) -> TabItem? {
         let selected = scope == current
-        guard count > 0 || selected else { return nil }
+        guard let count, count > 0 || selected else { return nil }
         return .init(title: title, path: "\(basePath)/\(path)", selected: selected)
     }
 

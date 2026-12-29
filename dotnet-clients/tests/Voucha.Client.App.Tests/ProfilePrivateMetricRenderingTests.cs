@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
@@ -12,6 +13,7 @@ using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Profiles;
 using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -68,6 +70,54 @@ public sealed class ProfilePrivateMetricRenderingTests
 
     Assert.False(rows.IsVisible);
     Assert.Empty(rows.Children);
+  }
+
+  [Theory]
+  [InlineData(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing)]
+  [InlineData(NativeUserProfileSection.Sources, NativeUserProfileCollectionKind.SourcesAll)]
+  public async Task DeniedListsStayHiddenOnTheSelectedRouteEvenWithCounts(
+      NativeUserProfileSection section, NativeUserProfileCollectionKind selected)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var styleKey in new[] { "Body", "Eyebrow", "Headline", "Metadata" })
+      app.Resources[styleKey] = new Style(typeof(Label));
+    app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    app.Resources["UiLocaleVersion"] = new UiLocaleVersion(controller);
+    app.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
+        new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri("https://images.test")), 96);
+    var settings = DispatchProxy.Create<ISettingsService, MetricSettingsProxy>();
+    var proxy = (MetricSettingsProxy)(object)settings;
+    var profile = JsonSerializer.Deserialize<UserResponse>(
+        ApiFixtureLoader.LoadResponse("native.users.profile.restricted"), VouchaApiJson.Options)!;
+    var counts = new UserMetricsCount(Reviews: 1, UsersFollowing: 2, UsersFollowers: 4, TopicsFollowing: 3,
+        RssFeedsFollowing: 1, CommunitiesMember: 1);
+    proxy.Metrics = profile.UserMetrics! with { Count = counts };
+    using var model = new ProfileViewModel(settings,
+        DispatchProxy.Create<ILandingPagesService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        DispatchProxy.Create<IPostsService, ProfilePageLocalAvatarPreviewTests.PostsProxy>(),
+        DispatchProxy.Create<IImageUploadService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
+    var page = new ProfilePage(model);
+    await model.LoadPublicScopeAsync("alice", new(section, selected), TestContext.Current.CancellationToken);
+
+    ProfileScopeTabRow[] VisibleTabs() => VisualTreeElements.Descendants<Button>(page)
+        .Where(button => button.Parent is VerticalStackLayout { IsVisible: true })
+        .Select(button => button.CommandParameter).OfType<ProfileScopeTabRow>().ToArray();
+    Assert.Equal([NativeUserProfileSection.Overview, NativeUserProfileSection.Posts, NativeUserProfileSection.ReferralLinks],
+        VisibleTabs().Select(row => row.Section));
+
+    proxy.Metrics = proxy.Metrics with { ListsVisible = new Dictionary<string, bool> { ["users_followers"] = true } };
+    await model.LoadPublicScopeAsync("alice",
+        new(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing), TestContext.Current.CancellationToken);
+    var friends = VisibleTabs().Where(row => row.Section == NativeUserProfileSection.Friends).ToArray();
+    Assert.Equal(2, friends.Length);
+    Assert.All(friends, row =>
+    {
+      Assert.Equal(NativeUserProfileCollectionKind.UsersFollowers, row.Collection);
+      Assert.Equal(4, row.Count);
+    });
   }
 
   [Theory]

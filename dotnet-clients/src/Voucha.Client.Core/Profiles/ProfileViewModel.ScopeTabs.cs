@@ -5,6 +5,22 @@ namespace Voucha.Client.Core.Profiles;
 
 public sealed partial class ProfileViewModel
 {
+  private bool CanOpenCollection(NativeUserProfileCollectionKind collection)
+  {
+    if (userMetrics?.ListsVisible is not { } visible) return true;
+    return collection switch
+    {
+      NativeUserProfileCollectionKind.UsersFollowing => visible.GetValueOrDefault("users_following"),
+      NativeUserProfileCollectionKind.UsersFollowers => visible.GetValueOrDefault("users_followers"),
+      NativeUserProfileCollectionKind.TopicsFollowing => visible.GetValueOrDefault("topics_following"),
+      NativeUserProfileCollectionKind.CommunitiesMember => visible.GetValueOrDefault("communities_member"),
+      NativeUserProfileCollectionKind.SourcesAll or NativeUserProfileCollectionKind.SourcesNews or
+          NativeUserProfileCollectionKind.SourcesPodcasts or NativeUserProfileCollectionKind.SourcesVideos =>
+          visible.GetValueOrDefault("rss_feeds_following"),
+      _ => true,
+    };
+  }
+
   private IReadOnlyList<ProfileScopeTabRow> BuildContextualTabs(UserMetricsCount counts) =>
       ProfileScope.Section switch
       {
@@ -41,7 +57,7 @@ public sealed partial class ProfileViewModel
           UiText.Localized(labelKey),
           count,
           ProfileScope.Collection == collection,
-          alwaysVisible || count > 0 || ProfileScope.Collection == collection,
+          CanOpenCollection(collection) && (alwaysVisible || count > 0 || ProfileScope.Collection == collection),
           localization);
 
   private static NativeUserProfileSection SectionFor(NativeUserProfileCollectionKind collection) => collection switch

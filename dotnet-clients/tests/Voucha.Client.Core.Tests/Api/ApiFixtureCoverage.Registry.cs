@@ -388,17 +388,6 @@ internal static partial class ApiFixtureCoverage
     ["web.admin.valkey.flush.default"] = typeof(FlushValkeyResponse),
   }.WithCopyrightMediaFixtures().WithCurrentFixtureTypes().WithTopicClaimFixtures().WithNativeSessionFixtures().WithNativeReAuthFixtures().WithContractDriftFixtures().WithNativeContentFixtures().WithRelationLimitFixtures().WithTopicFollowContextFixtures().WithTopicExperienceFixtures();
 
-  // The profile screens do not read which follow and membership lists are visible.
-  private static readonly string[] ProfileListsVisiblePaths =
-  [
-    "user_metrics.lists_visible",
-    "user_metrics.lists_visible.communities_member",
-    "user_metrics.lists_visible.rss_feeds_following",
-    "user_metrics.lists_visible.topics_following",
-    "user_metrics.lists_visible.users_followers",
-    "user_metrics.lists_visible.users_following",
-  ];
-
   // The author's own unpublished post carries the whole post row; the app reads none of these.
   private static readonly string[] UnreadPostRowPaths =
   [
@@ -484,8 +473,5 @@ internal static partial class ApiFixtureCoverage
         ["native.posts.author-community-review.automod-held"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.community-rejected"] = UnreadPostRowPaths,
         ["native.posts.moderator-removed-community-post"] = UnreadPostRowPaths,
-        ["native.users.profile.default"] = ProfileListsVisiblePaths,
-        ["native.users.profile.restricted"] = ProfileListsVisiblePaths,
-        ["native.users.profile.private-counts.owner"] = ProfileListsVisiblePaths,
       };
 }
