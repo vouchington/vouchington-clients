@@ -166,8 +166,12 @@ extension SettingsViewModel {
 
     func presentMutationFailure(_ failure: Error) {
         if let error = failure as? VouchaError {
-            statusMessage = ImagePlacementErrorPresentation.message(for: error)
-                ?? error.errorDescription.map(UiVerbatimText.verbatim)
+            if error.apiCode == "USERNAME_RESERVED" {
+                statusMessage = .message(.settingsUsernameReserved)
+            } else {
+                statusMessage = ImagePlacementErrorPresentation.message(for: error)
+                    ?? error.errorDescription.map(UiVerbatimText.verbatim)
+            }
             state = .error(error)
         } else {
             let unexpectedError = VouchaError.unexpected(failure.localizedDescription)

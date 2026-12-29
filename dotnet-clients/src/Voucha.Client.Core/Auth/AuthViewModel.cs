@@ -139,9 +139,22 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
         throw new InvalidOperationException(localization.Localize(UiMessageKey.NativeDotnetAuthNoMfaChallenge));
       }
 
-      await authenticationService
-          .VerifyMfaTotpAsync(mfaChallenge.LoginAttemptId, TotpCode, cancellationToken)
-          .ConfigureAwait(true);
+      try
+      {
+        await authenticationService
+            .VerifyMfaTotpAsync(mfaChallenge.LoginAttemptId, TotpCode, cancellationToken)
+            .ConfigureAwait(true);
+      }
+      catch (VouchaApiException error)
+      {
+        SetLocalizedStatusMessage(error.ErrorCode switch
+        {
+          "MFA_CODE_INVALID" => UiMessageKey.ExtractedAuthMfaStepInvalidVerificationCode4ed23ad3,
+          "LOGIN_ATTEMPT_EXPIRED" => UiMessageKey.SharedLoginAttemptExpired,
+          _ => UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96,
+        });
+        return;
+      }
       mfaChallenge = null;
       StatusMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpSignedIn);
     }).ConfigureAwait(true);

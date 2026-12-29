@@ -1,6 +1,7 @@
 using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -8,6 +9,22 @@ namespace Voucha.Client.Core.Tests.Settings;
 
 public sealed partial class SettingsViewModelActionsTests
 {
+  [Fact]
+  public async Task ReservedUsernameKeepsDraftAndShowsLocalizedGuidance()
+  {
+    var service = new RecordingSettingsService
+    {
+      UpdateIdentityOverride = _ => Task.FromException<MyIdentityResponse>(new VouchaApiException(
+          HttpStatusCode.UnprocessableEntity, """{"code":"USERNAME_RESERVED","message":"server text"}""")),
+    };
+    using var model = new SettingsViewModel(service);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    model.Username = "reserved";
+    await model.SaveIdentityAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("reserved", model.Username);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SettingsUsernameReserved), model.ErrorMessage);
+  }
+
   [Theory]
   [InlineData(false)]
   [InlineData(true)]

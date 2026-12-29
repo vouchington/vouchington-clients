@@ -1,7 +1,9 @@
+import ViewInspector
 import VouchaAPI
 import VouchaAuth
 import VouchaCore
 @testable import VouchaFeatures
+import VouchaLocalization
 import XCTest
 
 // MARK: - MFAChallengeViewModel
@@ -54,6 +56,28 @@ final class MFAChallengeViewModelTests: XCTestCase {
         await viewModel.submitCode()
         XCTAssertTrue(viewModel.didSucceed)
         XCTAssertNil(viewModel.errorMessage)
+    }
+
+    func testChallengeUsesOnlyTheMatchingRecoveryMessage() async throws {
+        let failures: [(String, UiMessageKey)] = [
+            ("MFA_CODE_INVALID", .extractedAuthMfaStepInvalidVerificationCode4ed23ad3),
+            ("LOGIN_ATTEMPT_EXPIRED", .sharedLoginAttemptExpired),
+            ("PASSKEY_VERIFICATION_FAILED", .extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96),
+            ("OTHER", .extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+        ]
+        for (code, expected) in failures {
+            let path = "/api/v1/auth/mfa/totp/verification"
+            CannedFeedURLProtocol.handlers[path] = try (
+                JSONSerialization.data(withJSONObject: ["code": code, "message": "Invalid verification code"]), 401
+            )
+            let model = makeViewModel()
+            model.code = "123456"
+            await model.submitCode()
+            XCTAssertFalse(model.didSucceed)
+            XCTAssertEqual(model.errorMessage, .message(expected))
+            let screen = MFAChallengeView(viewModel: model) {}
+            XCTAssertNoThrow(try screen.inspect().find(text: UiMessages.string(expected, locale: .current)))
+        }
     }
 
     func testSubmitCodeErrorSetsErrorMessage() async {

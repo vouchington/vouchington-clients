@@ -1,6 +1,7 @@
 #pragma warning disable CA1031
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Images;
+using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Settings;
 
@@ -21,6 +22,12 @@ public sealed partial class SettingsViewModel
     }
     catch (Exception ex)
     {
+      if (ex is VouchaApiException { ErrorCode: "USERNAME_RESERVED" })
+      {
+        ErrorMessage = localization.Localize(UiMessageKey.SettingsUsernameReserved);
+        errorMessageKey = UiMessageKey.SettingsUsernameReserved;
+        return;
+      }
       ErrorMessage = ImagePlacementErrors.Message(ex, localization);
     }
   }

@@ -161,6 +161,7 @@ extension APIClient {
                     retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
                 )
             }
+            try payload?.checkSignInChallenge(status: status, path: http.url?.path)
             switch status {
             // MFA_REAUTH_REQUIRED on 401 is re-auth challenge expiry, not session expiry: keep the code.
             case 401 where code != VouchaError.mfaReauthRequired: throw VouchaError.unauthorized
