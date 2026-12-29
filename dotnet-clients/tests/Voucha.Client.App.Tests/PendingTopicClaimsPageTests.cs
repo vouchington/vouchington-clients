@@ -18,9 +18,10 @@ namespace Voucha.Client.App.Tests;
 public sealed class PendingTopicClaimsPageTests
 {
   [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task OnlyAdministratorCanOpenAndContinueTheQueue(bool admin)
+  [InlineData("member", false)]
+  [InlineData("moderator", true)]
+  [InlineData("administrator", true)]
+  public async Task OnlyStaffCanOpenAndContinueTheQueue(string role, bool allowed)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var app = new Application();
@@ -30,7 +31,7 @@ public sealed class PendingTopicClaimsPageTests
     app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
     app.Resources["UiLocaleVersion"] = new UiLocaleVersion(locale);
     var session = new Session();
-    if (!admin) session.Current = new(new User("viewer", "member"));
+    session.Current = new(new User("viewer", "member", Roles: [role]));
     var service = DispatchProxy.Create<ITopicsService, PublicEntityProvenanceRenderingTests.UnusedService>();
     using var topics = new TopicsViewModel(service);
     var payload = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"))!;
@@ -46,9 +47,9 @@ public sealed class PendingTopicClaimsPageTests
     var navigation = new NavigationPage(page);
     var button = Assert.Single(VisualTreeElements.Descendants<Button>(page),
         item => item.AutomationId == "pending-topic-claims");
-    Assert.Equal(admin, button.IsVisible);
+    Assert.Equal(allowed, button.IsVisible);
     button.SendClicked();
-    if (!admin)
+    if (!allowed)
     {
       Assert.Single(navigation.Navigation.NavigationStack);
       Assert.Empty(handler.Requests);

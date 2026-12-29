@@ -39,6 +39,7 @@ public sealed class TopicsPageBinding : LoadablePageBinding<TopicPageRow>
 
   public bool CanClearVote => sessionStore.Current.IsAuthenticated && !sessionStore.Current.CanCastPublicVotes();
 
+  public bool CanReviewClaims => PendingTopicClaimsViewModel.CanReview(sessionStore.Current);
   public bool CanManageTopics => sessionStore.Current.CanManageTopics();
 
   public bool CanImportExport => sessionStore.Current.IsAuthenticated;
@@ -70,6 +71,7 @@ public sealed class TopicsPageBinding : LoadablePageBinding<TopicPageRow>
     OnPropertyChanged(nameof(CanVote));
     OnPropertyChanged(nameof(CanClearVote));
     OnPropertyChanged(nameof(CanManageTopics));
+    OnPropertyChanged(nameof(CanReviewClaims));
     OnPropertyChanged(nameof(CanImportExport));
     OnPropertyChanged(nameof(Items));
     try

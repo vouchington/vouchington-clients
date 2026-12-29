@@ -34,7 +34,7 @@
                 AutomationId="pending-topic-claims"
                 Text="{DynamicResource extracted.intents.productOther.topicClaims_105cfd52}"
                 Clicked="OnClaimsClicked"
-                IsVisible="{Binding CanManageTopics}" />
+                IsVisible="{Binding CanReviewClaims}" />
         </Grid>
         <Border
             Grid.Row="1"
