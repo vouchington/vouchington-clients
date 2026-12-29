@@ -14,6 +14,8 @@ public interface IProductSurfaceAnalytics
 
   void RecordRssFeedItemView(string itemId);
 
+  void RecordFilter(ReaderFilter filter);
+
   PlaybackObservation? ObservePlayback(string targetKind, string targetId);
 
   void RecordReaderClick(ReaderClick click, Uri destination);
@@ -57,6 +59,12 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
   public void RecordRssFeedView(string rssFeedId) => Dispatch(new("page_view", "rss_feed", rssFeedId));
 
   public void RecordRssFeedItemView(string itemId) => Dispatch(new("page_view", "rss_feed_item", itemId));
+
+  public void RecordFilter(ReaderFilter filter)
+  {
+    ArgumentNullException.ThrowIfNull(filter);
+    Dispatch(filter.Activity);
+  }
 
   public PlaybackObservation? ObservePlayback(string targetKind, string targetId)
   {

@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.Core.Analytics;
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
@@ -21,7 +23,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     using var model = new PostsListViewModel(new ApiPostsService(new(new HttpClient(handler)
     { BaseAddress = new Uri("https://api.test") })), new UiLocalization(locale), locale,
         new HackerNewsReferenceGate(_ => Task.FromResult(new HackerNewsConfigResponse(true, "1y"))));
-    var page = new PostsPage(model, new FilterSession(true), null!, Recovery(locale));
+    var signals = new CapturedFilters();
+    using var services = new ServiceCollection().AddSingleton<IProductSurfaceAnalytics>(signals).BuildServiceProvider();
+    var page = new PostsPage(model, new FilterSession(true), services, Recovery(locale));
     var scope = new FetchPostsRequest(PostTypes: "review", ReviewTopic: "canonical-topic", Sort: "following_new");
     page.ConfigureBrowseScope(scope, topicScope: true);
     await model.LoadBrowseAsync("review", scope: scope, cancellationToken: TestContext.Current.CancellationToken);
@@ -31,6 +35,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Equal(1, picker.SelectedIndex);
     Assert.True(control.IsVisible);
 
+    Assert.Empty(signals.Filters);
     await ClickAndLoadAsync(filter, model, () => model.IsLoading);
     Assert.Equal(new[] { "Last 7 days", "Last 30 days", "Last year" }, picker.Items);
     Assert.Equal(2, picker.SelectedIndex);
@@ -53,6 +58,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Equal(new[] { "Last 7 days", "Last 30 days", "Last year", "All time" }, picker.Items);
     Assert.Equal(1, picker.SelectedIndex);
     Assert.Contains("time_range=1m", handler.Paths[^1], StringComparison.Ordinal);
+    Assert.Equal(3, signals.Filters.Count);
     Assert.DoesNotContain("has_hacker_news_references", handler.Paths[^1], StringComparison.Ordinal);
   }
 

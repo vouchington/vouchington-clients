@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.NewsFeeds;
 
 namespace Voucha.Client.App.Pages;
@@ -45,6 +46,7 @@ public partial class NewsFeedsPage
   {
     var index = FeedPicker.SelectedIndex;
     if (syncingFeedPicker || index < 0 || index == viewModel.SelectedItemFeedIndex) return;
+    serviceProvider.RecordFilter(ReaderFilter.Feed(viewModel.FeedKind, NewsItemFeed.All[index]));
     await viewModel.SelectItemFeedAsync(NewsItemFeed.All[index]);
   }
 }

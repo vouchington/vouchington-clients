@@ -80,6 +80,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       FeedViews.Add(rssFeedId);
       if (FeedViews.Count == 2) SecondVisit.TrySetResult();
     }
+    public void RecordFilter(ReaderFilter filter) => throw new NotSupportedException();
     public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
 

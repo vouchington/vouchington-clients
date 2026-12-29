@@ -84,6 +84,7 @@ public partial class PostsPage : ContentPage
   private async void OnHackerNewsClicked(object? sender, EventArgs e)
   {
     mode = "browse";
+    if (viewModel.IsHackerNewsFilterVisible) serviceProvider.RecordFilter(Core.Analytics.ReaderFilter.HackerNews(hasHackerNewsReferences != true));
     hasHackerNewsReferences = hasHackerNewsReferences == true ? null : true;
     if (hasHackerNewsReferences == true) viewModel.TimeRange.Select(PostTimeRanges.LastYear);
     await LoadCurrentAsync();

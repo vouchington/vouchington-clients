@@ -4,12 +4,50 @@ using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Content;
+using Voucha.Client.Core.NewsFeeds;
+using Voucha.Client.Core.Search;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Analytics;
 
 public sealed class SessionProductSurfaceAnalyticsTests
 {
+  [Fact]
+  public async Task FilterBatchContainsOnlySelectionsAndTruncatesByUnicodeScalar()
+  {
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(),
+        token => flush.Task.WaitAsync(token));
+    var limit = new string('x', 499) + "🚲";
+    analytics.RecordFilter(ReaderFilter.Feed(NewsFeedKind.Podcasts, NewsItemFeed.Topics));
+    analytics.RecordFilter(ReaderFilter.HackerNews(true, NewsFeedKind.News));
+    analytics.RecordFilter(ReaderFilter.HackerNews(false));
+    analytics.RecordFilter(ReaderFilter.PostSort(true));
+    analytics.RecordFilter(ReaderFilter.Mapping(TopHashtagMapping.Linked));
+    analytics.RecordFilter(ReaderFilter.Provider(FediverseProvider.Mastodon));
+    analytics.RecordFilter(ReaderFilter.SourceType(NewsFeedSourceType.Video));
+    analytics.RecordFilter(ReaderFilter.PostFeed("follow_users"));
+    analytics.RecordFilter(ReaderFilter.PostRange(limit + "tail"));
+    analytics.RecordFilter(ReaderFilter.PostRange(""));
+    flush.SetResult();
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var filters = body.RootElement.GetProperty("events").EnumerateArray().Select(item =>
+    {
+      Assert.Equal(4, item.EnumerateObject().Count());
+      Assert.Equal("filter", item.GetProperty("type").GetString());
+      return (item.GetProperty("search_kind").GetString(), item.GetProperty("filter_name").GetString(),
+          item.GetProperty("filter_value").GetString());
+    });
+    Assert.Equal([("podcast-episodes", "feed_type", "follow_topics"), ("news", "hacker_news", "1"),
+        ("posts", "hacker_news", "0"), ("posts", "sort", "hot"), ("top-hashtags", "mapping", "linked"),
+        ("fediverse", "provider", "mastodon"), ("sources", "feed_type", "video"),
+        ("posts", "feed_type", "follow_users"), ("posts", "time_range", limit)], filters);
+  }
+
   [Fact]
   public async Task VisitAndClickUseTheSessionClientAndAFailedBatchIsNotRetried()
   {

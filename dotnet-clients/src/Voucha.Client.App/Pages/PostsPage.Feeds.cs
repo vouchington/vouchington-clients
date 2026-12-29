@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 
@@ -52,6 +53,7 @@ public partial class PostsPage
     if (syncingFeedPicker || FeedPicker.SelectedIndex < 0) return;
     var selected = PostFeed.All[FeedPicker.SelectedIndex];
     if (selected == feed) return;
+    serviceProvider.RecordFilter(ReaderFilter.PostFeed(selected.FeedType));
     feed = selected;
     await LoadCurrentAsync();
   }
