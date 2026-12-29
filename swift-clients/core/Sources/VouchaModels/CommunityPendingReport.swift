@@ -1,5 +1,17 @@
 import Foundation
 
+/// Moderators receive only the community reference. Staff may also receive the source details.
+public struct PendingReportBanEvasion: Codable, Sendable {
+    public let communityId: String
+    public let communitySlug: String
+    public let sourceUserId: String?
+    public let sourceDisplayName: String?
+    public let sourceUsername: String?
+    public let sourceIsDeleted: Bool?
+    public let score: Double?
+    public let flaggedAt: Date?
+}
+
 public struct CommunityPendingReport: Codable, Identifiable, Sendable {
     public let automaticJudgementEnabled: Bool?
     public let authorSeesRejectionReason: Bool
@@ -31,7 +43,7 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
     @RequiredNullable
     public var judgement: ModerationReportJudgement?
     @RequiredNullable
-    public var communityBanEvasion: CommunityBanEvasionContext?
+    public var communityBanEvasion: PendingReportBanEvasion?
     @RequiredNullable
     public var claim: CommunityModerationQueueClaim?
     @RequiredNullable
@@ -72,7 +84,7 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
         targetAvailable = try data.decodeIfPresent(Bool.self, forKey: .targetAvailable)
         _judgement = try data.decode(RequiredNullable<ModerationReportJudgement>.self, forKey: .judgement)
         _communityBanEvasion = try data.decode(
-            RequiredNullable<CommunityBanEvasionContext>.self,
+            RequiredNullable<PendingReportBanEvasion>.self,
             forKey: .communityBanEvasion
         )
         _claim = try data.decode(RequiredNullable<CommunityModerationQueueClaim>.self, forKey: .claim)

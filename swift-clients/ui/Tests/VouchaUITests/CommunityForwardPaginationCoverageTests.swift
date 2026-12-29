@@ -6,6 +6,26 @@ import XCTest
 
 @MainActor
 final class CommunityForwardPaginationCoverageTests: NativeRouteSurfaceViewModelTestCase {
+    func testModeratorCanAppendAPageWithARedactedBanEvasionReport() async throws {
+        let path = "/api/v1/communities/builders/reports/pending"
+        let data = pendingReportsPage(ids: ["redacted"], cursor: nil, hasMore: false)
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var report = try XCTUnwrap((page["reports"] as? [[String: Any]])?.first)
+        for key in ["reporter_user_id", "reporter_username", "note", "automatic_judgement_enabled"] {
+            report.removeValue(forKey: key)
+        }
+        report["community_ban_evasion"] = ["community_id": "c1", "community_slug": "builders"]
+        page["reports"] = [report]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .moderation)
+        try model.pendingReportPagination.reset(items: decodeReports(ids: ["first"]))
+        model.pendingReportPagination.restoreContinuation(endCursor: "cursor", hasMore: true)
+        await model.loadMorePendingReports()
+        XCTAssertNil(model.pendingReportPagination.lastError)
+        XCTAssertEqual(model.pendingReportPagination.items.map(\.id), ["first", "redacted"])
+        XCTAssertEqual(model.pendingReportPagination.items.last?.communityBanEvasion?.communitySlug, "builders")
+    }
+
     func testPendingReportsFailurePreservesPageThenRetryAppendsAndUpdatesCount() async throws {
         let path = "/api/v1/communities/builders/reports/pending"
         CannedFeedURLProtocol.queuedHandlers[path] = [
