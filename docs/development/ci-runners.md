@@ -38,7 +38,9 @@ must not run persistent-workspace cleanup, restore a trusted base only to wipe t
 Jobs may restore hash-keyed GitHub Actions caches for package stores and checksum-verified download
 archives. Frozen install commands remain the authority (`--frozen-lockfile`, `--locked-mode`,
 `--force-resolved-versions`). Extracted toolchains, SDKs, and NDK trees stay in `$RUNNER_TEMP` and
-are not cached. Every cache restores on every run, with `continue-on-error`, so a failed restore is
+are not cached, except for the Ubuntu `android-runtime-sdk` cache: downloading the Android
+emulator and API 35 Google APIs system image from Google on every run failed on a truncated
+archive and ejected an unrelated pull request from the merge queue (#1377). Every cache restores on every run, with `continue-on-error`, so a failed restore is
 a miss, and workflow restore steps set `timeout-minutes` so a hung restore cannot hold the job. A
 missing primary key is saved only from `refs/heads/main` (a push, or a manual run on main), with
 `actions/cache/save`; no job uses the combined `actions/cache` step, which also saves on pull-request
@@ -51,7 +53,10 @@ rules for every workflow and composite action.
 The pnpm stores set no `restore-keys`: a fallback store carries older lockfiles' packages into each
 save, so the store only grows. Callers of `resolve-swift-packages` for one platform pass the same
 `clones-dir`, because `actions/cache` versions an entry by its path. Keep each entry at or under
-1 GB and the total under about half the budget; read current entries and sizes with
+1 GB and the total under about half the budget, except for `android-runtime-sdk` (the API 35
+Google APIs system image alone exceeds 1 GB, and caching the verified installation avoids
+repeated Google downloads that eject pull requests from the merge queue, #1377); read current
+entries and sizes with
 `gh cache list --repo vouchington/vouchington-clients --sort size_in_bytes`.
 
 The Windows image decoder NuGet cache keeps the main-only save policy, after the job's tests succeed.
@@ -174,11 +179,7 @@ the OS, architecture, package list, command-line tools version and verification 
 A hit checks file digests and lists installed packages offline. The manual paired workflow remains isolated
 from dependency caches and continues to install its own SDK and pinned emulator.
 
-The repository shares 10 GiB across caches. Google's compressed packages totaled about 2.24 GiB
-in December 2026. Expect older rolling Gradle and superseded lockfile entries to be evicted.
-Check actual compressed size in Actions caches after a main push. On the next main push, check
-that the SDK restored, the install step was skipped and the cookie restart proof ran. If a bad
-entry fails verification, evict its exact key or update the action to rotate the key.
+If a bad entry fails verification, evict its exact key or update the action to rotate the key.
 
 The dedicated host job runs the planner-selected source tests with
 `run-android-host-swift-tests.sh --package-path swift-clients/apps/android --filter

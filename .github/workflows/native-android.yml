@@ -443,6 +443,8 @@ jobs:
             libdrm2 libxi6 libxext6 libxkbfile1
       # The API 35 image alone is 1.74 GB compressed. Keep one verified entry
       # to avoid repeating the failed Google download from run 52590636607.
+      # Cold install took 59 s in run 52597838740; warm restore-and-verify time
+      # is only measurable after main saves the cache (tracked as a post-merge follow-up).
       - name: Restore the installed API 35 runtime
         id: runtime-sdk
         timeout-minutes: 2
