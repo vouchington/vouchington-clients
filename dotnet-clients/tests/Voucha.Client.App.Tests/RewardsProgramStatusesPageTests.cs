@@ -175,7 +175,7 @@ public sealed class RewardsProgramStatusesPageTests
           ? Task.FromException<RewardsProgramStatusPage>(error)
           : Task.FromResult(Pages.Dequeue());
     }
-    public Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, CancellationToken cancellationToken = default)
+    public Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, string idempotencyKey, CancellationToken cancellationToken = default)
     {
       CreateBodies.Add(body);
       return CreatePending ?? Task.FromResult(Status("created"));

@@ -1,17 +1,30 @@
 using System.Diagnostics.CodeAnalysis;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.SpendingCategories;
 
 public sealed partial class SpendingCategoriesViewModel
 {
+  private readonly FinancialCreateKey<CreateSpendingCategoryBody> createKey = new();
+
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Create failures preserve drafts.")]
   public async Task CreateAsync(SpendingCategoryOptionRow row, CancellationToken token = default)
   {
     ArgumentNullException.ThrowIfNull(row); if (IsCreating) return;
     if (!CreateDraft.TryBuildCreate(row.Value.Id, out var body)) { SetError(UiText.Localized(UiMessageKey.ExtractedMySpendingCategoriesManagerPleaseEnterAvalidAmount010f1dd6)); return; }
     IsCreating = true; SetError(null);
-    try { var created = await service.CreateAsync(body!, token).ConfigureAwait(true); TrackLocalUpsert(created); pendingDeletions.Remove(created.Id); Replace([.. values, created]); CreateDraft = new(localization.Culture); OnPropertyChanged(nameof(CreateDraft)); SearchQuery = string.Empty; }
+    try
+    {
+      var created = await service.CreateAsync(body!, createKey.For(body!), token).ConfigureAwait(true);
+      createKey.Reset();
+      TrackLocalUpsert(created);
+      pendingDeletions.Remove(created.Id);
+      Replace([.. values, created]);
+      CreateDraft = new(localization.Culture);
+      OnPropertyChanged(nameof(CreateDraft));
+      SearchQuery = string.Empty;
+    }
     catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     catch (Exception error) { Fail(error); }
     finally { IsCreating = false; }

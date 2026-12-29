@@ -1,11 +1,12 @@
 import VouchaAPI
+import VouchaCore
 import VouchaModels
 
 @MainActor
 protocol SpendingCategoryServicing {
     func categories(after: String?) async throws -> SpendingCategoryPage
     func searchTopics(query: String) async throws -> [TopicSearchResult]
-    func create(body: CreateSpendingCategoryBody) async throws -> SpendingCategory
+    func create(body: CreateSpendingCategoryBody, idempotencyKey: String) async throws -> SpendingCategory
     func update(id: String, body: UpdateSpendingCategoryBody) async throws -> SpendingCategory
     func delete(id: String) async throws
 }
@@ -27,8 +28,11 @@ final class SpendingCategoryService: SpendingCategoryServicing {
         return response.results.filter { $0.name != nil }
     }
 
-    func create(body: CreateSpendingCategoryBody) async throws -> SpendingCategory {
-        let response: SpendingCategoryResponse = try await client.send(.createSpendingCategory(body: body))
+    func create(body: CreateSpendingCategoryBody, idempotencyKey: String) async throws -> SpendingCategory {
+        let response: SpendingCategoryResponse = try await client.send(.createSpendingCategory(
+            body: body,
+            idempotencyKey: idempotencyKey
+        ))
         return response.spendingCategory
     }
 
@@ -38,6 +42,8 @@ final class SpendingCategoryService: SpendingCategoryServicing {
     }
 
     func delete(id: String) async throws {
-        _ = try await client.data(for: .deleteSpendingCategory(id: id))
+        do {
+            _ = try await client.data(for: .deleteSpendingCategory(id: id))
+        } catch VouchaError.notFound {}
     }
 }

@@ -1,11 +1,12 @@
 import VouchaAPI
+import VouchaCore
 import VouchaModels
 
 @MainActor
 protocol PaymentCardServicing {
     func cards(after: String?) async throws -> PaymentCardPage
     func searchCardTopics(query: String) async throws -> [TopicSearchResult]
-    func create(cardId: String) async throws -> PaymentCard
+    func create(cardId: String, idempotencyKey: String) async throws -> PaymentCard
     func update(id: String, body: UpdatePaymentCardBody) async throws -> PaymentCard
     func delete(id: String) async throws
 }
@@ -27,8 +28,11 @@ final class PaymentCardService: PaymentCardServicing {
         return response.results.filter { $0.topicType == "card" }
     }
 
-    func create(cardId: String) async throws -> PaymentCard {
-        let response: PaymentCardResponse = try await client.send(.createPaymentCard(body: .init(cardId: cardId)))
+    func create(cardId: String, idempotencyKey: String) async throws -> PaymentCard {
+        let response: PaymentCardResponse = try await client.send(.createPaymentCard(
+            body: .init(cardId: cardId),
+            idempotencyKey: idempotencyKey
+        ))
         return response.card
     }
 
@@ -38,6 +42,8 @@ final class PaymentCardService: PaymentCardServicing {
     }
 
     func delete(id: String) async throws {
-        _ = try await client.data(for: .deletePaymentCard(id: id))
+        do {
+            _ = try await client.data(for: .deletePaymentCard(id: id))
+        } catch VouchaError.notFound {}
     }
 }

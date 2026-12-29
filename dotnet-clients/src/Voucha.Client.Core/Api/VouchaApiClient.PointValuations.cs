@@ -15,7 +15,7 @@ public sealed partial class VouchaApiClient
       SendAsync<PointValuationResponse>(VouchaApiEndpoints.UpdatePointValuation(id, body), cancellationToken);
 
   public Task DeletePointValuationAsync(string id, CancellationToken cancellationToken = default) =>
-      SendAsync(VouchaApiEndpoints.DeletePointValuation(id), cancellationToken);
+      DeleteFinancialEntryAsync(VouchaApiEndpoints.DeletePointValuation(id), cancellationToken);
 
   public Task<TopicSearchResponse> SearchRewardsProgramTopicsAsync(
       string query, int limit = 10, CancellationToken cancellationToken = default) =>

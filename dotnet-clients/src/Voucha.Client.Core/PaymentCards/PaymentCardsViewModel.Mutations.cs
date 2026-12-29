@@ -6,6 +6,8 @@ namespace Voucha.Client.Core.PaymentCards;
 
 public sealed partial class PaymentCardsViewModel
 {
+  private readonly FinancialCreateKey<string> createKey = new();
+
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Mutation failures preserve native drafts and rows.")]
   public async Task CreateAsync(PaymentCardTopic topic, CancellationToken cancellationToken = default)
   {
@@ -14,7 +16,8 @@ public sealed partial class PaymentCardsViewModel
     IsMutating = true; BeginMutationErrorScope();
     try
     {
-      var created = await service.CreateAsync(topic.Id, cancellationToken).ConfigureAwait(true);
+      var created = await service.CreateAsync(topic.Id, createKey.For(topic.Id), cancellationToken).ConfigureAwait(true);
+      createKey.Reset();
       locallyCreatedCardIds.Add(created.Id);
       ReplaceCards([.. cards, created]); TopicResults = [];
       CompleteMutationErrorScope();

@@ -9,9 +9,9 @@ public sealed partial class VouchaApiClient
       SendAsync<PaymentCardsResponse>(VouchaApiEndpoints.PaymentCards(after, limit), cancellationToken);
 
   public Task<PaymentCardResponse> CreatePaymentCardAsync(
-      CreatePaymentCardBody body,
+      CreatePaymentCardBody body, string idempotencyKey,
       CancellationToken cancellationToken = default) =>
-      SendAsync<PaymentCardResponse>(VouchaApiEndpoints.CreatePaymentCard(body), cancellationToken);
+      SendAsync<PaymentCardResponse>(VouchaApiEndpoints.CreatePaymentCard(body, idempotencyKey), cancellationToken);
 
   public Task<PaymentCardResponse> UpdatePaymentCardAsync(
       string id,
@@ -20,7 +20,7 @@ public sealed partial class VouchaApiClient
       SendAsync<PaymentCardResponse>(VouchaApiEndpoints.UpdatePaymentCard(id, body), cancellationToken);
 
   public Task DeletePaymentCardAsync(string id, CancellationToken cancellationToken = default) =>
-      SendAsync(VouchaApiEndpoints.DeletePaymentCard(id), cancellationToken);
+      DeleteFinancialEntryAsync(VouchaApiEndpoints.DeletePaymentCard(id), cancellationToken);
 
   public Task<TopicSearchResponse> SearchPaymentCardTopicsAsync(
       string query,

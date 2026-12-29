@@ -5,8 +5,11 @@ namespace Voucha.Client.Core.PaymentCards;
 
 public sealed partial class PaymentCardsViewModel
 {
-  public Task EnsureLoadedAsync(CancellationToken cancellationToken = default) =>
-      hasLoaded ? Task.CompletedTask : LoadAsync(cancellationToken);
+  public Task EnsureLoadedAsync(CancellationToken cancellationToken = default)
+  {
+    createKey.Reset();
+    return hasLoaded ? Task.CompletedTask : LoadAsync(cancellationToken);
+  }
 
   public Task RetryAsync(CancellationToken cancellationToken = default) =>
       errorOwner == PaymentCardsErrorOwner.Search

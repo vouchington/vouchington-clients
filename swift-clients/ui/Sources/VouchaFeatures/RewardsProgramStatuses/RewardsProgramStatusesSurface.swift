@@ -65,6 +65,7 @@ struct RewardsProgramStatusesSurface: View {
             }.padding(16)
         }
         .task {
+            viewModel.createKey.reset()
             if viewModel.statuses.isEmpty, !viewModel.isLoading {
                 await viewModel.load()
             }

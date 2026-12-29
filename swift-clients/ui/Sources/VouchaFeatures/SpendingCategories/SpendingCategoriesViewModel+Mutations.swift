@@ -9,7 +9,9 @@ extension SpendingCategoriesViewModel {
         guard !isCreating else { return false }
         do { isCreating = true
             defer { isCreating = false }
-            try await upsert(service.create(body: draft.createBody(spendingCategoryId: spendingCategoryId)))
+            let body = try draft.createBody(spendingCategoryId: spendingCategoryId)
+            try await upsert(service.create(body: body, idempotencyKey: createKey.key(for: body)))
+            createKey.reset()
             return true
         } catch is SpendingCategoryDraftError {
             mutationErrorMessage = .message(.extractedMySpendingCategoriesManagerPleaseEnterAvalidAmount010f1dd6)
@@ -37,6 +39,7 @@ extension SpendingCategoriesViewModel {
     func delete(_ category: SpendingCategory) async -> Bool {
         guard category.canManage, !mutatingIds.contains(category.id),
               categories.contains(where: { $0.id == category.id }) else { return false }
+        mutationErrorMessage = nil
         mutatingIds.insert(category.id)
         deletedIds.insert(category.id)
         let local = localUpserts.removeValue(forKey: category.id)

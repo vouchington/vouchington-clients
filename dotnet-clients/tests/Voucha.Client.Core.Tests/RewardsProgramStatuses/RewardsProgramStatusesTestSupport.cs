@@ -29,7 +29,7 @@ internal sealed class RewardsProgramStatusesTestService : IRewardsProgramStatuse
     return Task.FromResult(Pages.Dequeue());
   }
 
-  public Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, CancellationToken cancellationToken = default)
+  public Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, string idempotencyKey, CancellationToken cancellationToken = default)
   {
     CreateBodies.Add(body);
     return CreatePending ?? Task.FromResult(CreateResult);

@@ -33,8 +33,16 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/my/rewards-program-statuses", after: after, limit: limit)
     }
 
-    static func createRewardsProgramStatus(body: CreateRewardsProgramStatusBody) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/my/rewards-program-statuses", body: body)
+    static func createRewardsProgramStatus(
+        body: CreateRewardsProgramStatusBody,
+        idempotencyKey: String = UUID().uuidString.lowercased()
+    ) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/my/rewards-program-statuses",
+            headers: ["Idempotency-Key": idempotencyKey],
+            body: body
+        )
     }
 
     static func updateRewardsProgramStatus(id: String, body: UpdateRewardsProgramStatusBody) -> Endpoint {

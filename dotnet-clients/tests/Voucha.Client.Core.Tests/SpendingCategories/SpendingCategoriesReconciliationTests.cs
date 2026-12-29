@@ -142,7 +142,7 @@ public sealed class SpendingCategoriesReconciliationTests
     public Queue<SpendingCategory> Creates { get; } = [];
     public Queue<SpendingCategory> Updates { get; } = [];
     public Task<SpendingCategoryPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default) => Task.FromResult(Reads.Dequeue());
-    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, CancellationToken cancellationToken = default) => Task.FromResult(Creates.Dequeue());
+    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, string idempotencyKey, CancellationToken cancellationToken = default) => Task.FromResult(Creates.Dequeue());
     public Task<SpendingCategory> UpdateAsync(string id, UpdateSpendingCategoryBody body, CancellationToken cancellationToken = default) => Task.FromResult(Updates.Dequeue());
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<IReadOnlyList<SpendingCategoryOption>> SearchAsync(string query, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<SpendingCategoryOption>>([]);

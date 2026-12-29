@@ -328,7 +328,7 @@ private final class RewardsProgramStatusServiceStub: RewardsProgramStatusServici
         return searchResults
     }
 
-    func create(body: CreateRewardsProgramStatusBody) async throws -> RewardsProgramStatus {
+    func create(body: CreateRewardsProgramStatusBody, idempotencyKey _: String) async throws -> RewardsProgramStatus {
         createCalls += 1
         if let createError {
             throw createError

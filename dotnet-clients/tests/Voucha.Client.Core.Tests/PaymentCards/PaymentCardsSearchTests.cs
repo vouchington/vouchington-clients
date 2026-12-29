@@ -166,7 +166,7 @@ public sealed class PaymentCardsSearchTests
       FetchCursors.Add(after);
       return Fetches.Dequeue()();
     }
-    public Task<PaymentCard> CreateAsync(string topicId, CancellationToken cancellationToken = default) =>
+    public Task<PaymentCard> CreateAsync(string topicId, string idempotencyKey, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     public Task<PaymentCard> UpdateAsync(string id, UpdatePaymentCardBody body, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();

@@ -57,7 +57,7 @@ private final class SpendingCategoryRouteStub: SpendingCategoryServicing {
         []
     }
 
-    func create(body _: CreateSpendingCategoryBody) async throws -> SpendingCategory {
+    func create(body _: CreateSpendingCategoryBody, idempotencyKey _: String) async throws -> SpendingCategory {
         throw StubError.expected
     }
 

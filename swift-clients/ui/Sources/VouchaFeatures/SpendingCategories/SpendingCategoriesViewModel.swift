@@ -26,6 +26,7 @@ final class SpendingCategoriesViewModel {
     var isLoading = false
     var isSearching = false
     var isCreating = false
+    var createKey = FinancialCreateKey<CreateSpendingCategoryBody>()
     var mutatingIds: Set<String> = []
     var errorMessage: UiVerbatimText?
     var searchErrorMessage: UiVerbatimText?

@@ -18,9 +18,9 @@ public sealed class ApiPaymentCardsService : IPaymentCardsService
     return new(response.Results.Select(PaymentCard.FromWire).ToArray(), response.PageInfo);
   }
 
-  public async Task<PaymentCard> CreateAsync(string topicId, CancellationToken cancellationToken = default) =>
+  public async Task<PaymentCard> CreateAsync(string topicId, string idempotencyKey, CancellationToken cancellationToken = default) =>
       PaymentCard.FromWire((await client.CreatePaymentCardAsync(
-          new CreatePaymentCardBody(topicId), cancellationToken).ConfigureAwait(false)).Card);
+          new CreatePaymentCardBody(topicId), idempotencyKey, cancellationToken).ConfigureAwait(false)).Card);
 
   public async Task<PaymentCard> UpdateAsync(
       string id,

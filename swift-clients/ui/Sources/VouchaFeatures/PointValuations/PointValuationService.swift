@@ -1,4 +1,5 @@
 import VouchaAPI
+import VouchaCore
 import VouchaModels
 
 @MainActor
@@ -38,6 +39,8 @@ final class PointValuationService: PointValuationServicing {
     }
 
     func delete(id: String) async throws {
-        _ = try await client.data(for: .deletePointValuation(id: id))
+        do {
+            _ = try await client.data(for: .deletePointValuation(id: id))
+        } catch VouchaError.notFound {}
     }
 }

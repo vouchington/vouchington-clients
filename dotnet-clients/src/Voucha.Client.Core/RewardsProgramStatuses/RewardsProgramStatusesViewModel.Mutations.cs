@@ -6,6 +6,8 @@ namespace Voucha.Client.Core.RewardsProgramStatuses;
 
 public sealed partial class RewardsProgramStatusesViewModel
 {
+  private readonly FinancialCreateKey<string> createKey = new();
+
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Create failures preserve the current surface.")]
   public async Task CreateAsync(RewardsProgramStatusOptionRow row, CancellationToken cancellationToken = default)
   {
@@ -15,7 +17,8 @@ public sealed partial class RewardsProgramStatusesViewModel
     SetError(null);
     try
     {
-      var created = await service.CreateAsync(new CreateRewardsProgramStatusBody(row.Value.Id), cancellationToken).ConfigureAwait(true);
+      var created = await service.CreateAsync(new CreateRewardsProgramStatusBody(row.Value.Id), createKey.For(row.Value.Id), cancellationToken).ConfigureAwait(true);
+      createKey.Reset();
       TrackLocalUpsert(created);
       pendingDeletions.Remove(created.Id);
       Replace([.. statuses, created]);

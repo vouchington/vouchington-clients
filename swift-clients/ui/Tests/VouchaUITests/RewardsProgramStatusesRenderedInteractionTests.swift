@@ -215,7 +215,7 @@ private final class RewardsProgramStatusRenderedServiceStub: RewardsProgramStatu
         searchResults
     }
 
-    func create(body _: CreateRewardsProgramStatusBody) async throws -> RewardsProgramStatus {
+    func create(body _: CreateRewardsProgramStatusBody, idempotencyKey _: String) async throws -> RewardsProgramStatus {
         createCalls += 1
         if suspendCreate {
             await withCheckedContinuation { createContinuations.append($0) }

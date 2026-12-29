@@ -224,7 +224,7 @@ private final class ReconciliationPaymentCardServiceStub: PaymentCardServicing {
         searchCompletions[index](result)
     }
 
-    func create(cardId _: String) async throws -> PaymentCard {
+    func create(cardId _: String, idempotencyKey _: String) async throws -> PaymentCard {
         throw ReconciliationTestFailure.unexpected
     }
 

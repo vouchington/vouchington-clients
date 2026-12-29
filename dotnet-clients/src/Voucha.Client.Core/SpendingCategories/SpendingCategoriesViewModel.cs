@@ -77,7 +77,11 @@ public sealed partial class SpendingCategoriesViewModel : ObservableObject, IDis
   public string DeleteConfirmText => localization.Localize(UiMessageKey.ExtractedSpendingCategoriesManagerCategorySummaryConfirmEebdd24a);
   public string DeleteCancelText => localization.Localize(UiMessageKey.ExtractedSpendingCategoriesManagerCategorySummaryCancel19766ed6);
 
-  public Task EnsureLoadedAsync(CancellationToken token = default) => loaded ? Task.CompletedTask : LoadAsync(token);
+  public Task EnsureLoadedAsync(CancellationToken token = default)
+  {
+    createKey.Reset();
+    return loaded ? Task.CompletedTask : LoadAsync(token);
+  }
   public Task RetryAsync(CancellationToken token = default)
   {
     if (!HasContinuationError) return LoadAsync(token);

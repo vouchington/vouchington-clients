@@ -137,7 +137,7 @@ public sealed class SpendingCategoriesViewModelReviewTests
     public Func<string, Task<IReadOnlyList<SpendingCategoryOption>>> Search { get; set; } = _ => Task.FromResult<IReadOnlyList<SpendingCategoryOption>>([]);
 
     public Task<SpendingCategoryPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default) => Fetch(after);
-    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, CancellationToken cancellationToken = default) => Create(body);
+    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, string idempotencyKey, CancellationToken cancellationToken = default) => Create(body);
     public Task<SpendingCategory> UpdateAsync(string id, UpdateSpendingCategoryBody body, CancellationToken cancellationToken = default) => Update(body);
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) => Delete(id);
     public Task<IReadOnlyList<SpendingCategoryOption>> SearchAsync(string query, CancellationToken cancellationToken = default) => Search(query);

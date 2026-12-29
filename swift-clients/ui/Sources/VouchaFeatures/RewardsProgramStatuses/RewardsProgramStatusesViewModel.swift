@@ -27,6 +27,7 @@ final class RewardsProgramStatusesViewModel {
     var isLoading = false
     var isSearching = false
     var isCreating = false
+    var createKey = FinancialCreateKey<String>()
     var mutatingIds: Set<String> = []
     var errorMessage: UiVerbatimText?
     var searchErrorMessage: UiVerbatimText?
