@@ -1,6 +1,11 @@
 import Foundation
 import VouchaModels
 
+public enum TopicHierarchyDirection: String, Sendable {
+    case parents = "parents_after"
+    case children = "children_after"
+}
+
 public enum NullableStringPatchField: Encodable, Equatable, Sendable {
     case null
     case value(String)
@@ -75,6 +80,10 @@ public extension Endpoint {
 
     static func topic(id: String) -> Endpoint {
         Endpoint(.GET, path: "/api/v1/topics/\(pathSegment(id))")
+    }
+
+    static func topicPage(id: String, direction: TopicHierarchyDirection, after: String) -> Endpoint {
+        Endpoint(.GET, path: topic(id: id).path, queryItems: [URLQueryItem(name: direction.rawValue, value: after)])
     }
 
     static func topics(query: String, topicTypes: [String]? = nil, limit: Int? = nil) -> Endpoint {

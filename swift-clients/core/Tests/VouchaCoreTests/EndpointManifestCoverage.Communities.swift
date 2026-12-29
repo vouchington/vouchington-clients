@@ -192,6 +192,15 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "web.topics.search.default") {
             Endpoint.topics(query: "tech")
         },
+        ManifestRegisteredEndpoint(id: "native.topics.hierarchy") {
+            Endpoint.topic(id: "test-topic")
+        },
+        ManifestRegisteredEndpoint(id: "native.topics.hierarchy.parents") {
+            Endpoint.topicPage(id: "test-topic", direction: .parents, after: "parent+/=")
+        },
+        ManifestRegisteredEndpoint(id: "native.topics.hierarchy.children") {
+            Endpoint.topicPage(id: "test-topic", direction: .children, after: "child+/=")
+        },
         ManifestRegisteredEndpoint(id: "web.topics.show.default") {
             Endpoint.topic(id: "test-topic")
         },

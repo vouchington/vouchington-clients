@@ -57,6 +57,8 @@ public final class NativeRouteSurfaceViewModel {
     public var fediverseProvider: FediverseProviderFilter
     public internal(set) var state: LoadState = .idle
     public internal(set) var myVotesByTopicId: [String: ElectionVoteChoice] = [:]
+    var topicParents: TopicHierarchyList?
+    var topicChildren: TopicHierarchyList?
     public internal(set) var topicDetailId: String?
     public internal(set) var topicDetailElection: TopicElection?
     public internal(set) var hostnameDetailId: String?
