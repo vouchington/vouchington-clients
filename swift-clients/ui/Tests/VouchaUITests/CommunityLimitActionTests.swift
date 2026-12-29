@@ -75,7 +75,15 @@ final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
         try await reloadDuringSubmission(accepted: true)
     }
 
-    private func reloadDuringSubmission(accepted: Bool) async throws {
+    func testAcceptedSubmissionSurvivesAnOlderReassignedPreview() async throws {
+        try await reloadDuringSubmission(accepted: true, postFirst: true)
+    }
+
+    func testFailedSubmissionKeepsDraftWhenReassignedPreviewArrivesLast() async throws {
+        try await reloadDuringSubmission(accepted: false, postFirst: true)
+    }
+
+    private func reloadDuringSubmission(accepted: Bool, postFirst: Bool = false) async throws {
         let path = "/api/v1/communities/builders"
         let post = path + "/applications"
         CannedFeedURLProtocol.handlers[path] = (Data(#"{"application":{"id":"original","name":"Builders"}}"#.utf8), 200)
@@ -91,20 +99,27 @@ final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
         model.applicationMessage = "Private draft"
         CannedFeedURLProtocol.suspendResponse(path: post)
         defer { CannedFeedURLProtocol.releaseResponse(path: post) }
-        let barrier = CannedFeedURLProtocol.requestBarrier(path: post, method: "POST")
         let submission = Task { await model.apply() }
-        _ = try await barrier.wait()
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: post) else {
+            return XCTFail("The application was never submitted")
+        }
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.last, "POST")
         await model.load()
         XCTAssertEqual(model.state, .loaded)
         XCTAssertTrue(try surface.inspect().find(button: "Apply").isDisabled())
         guard !model.canApply else { return XCTFail("Reload admitted another submission") }
         await model.apply()
         CannedFeedURLProtocol.handlers[path] = (Data(#"{"application":{"id":"new","name":"New"}}"#.utf8), 200)
-        await model.load()
+        if postFirst {
+            await completeSubmissionBeforePreview(model, path: path, submission: submission, accepted: accepted)
+        } else {
+            await model.load()
+            XCTAssertTrue(model.applicationRecipientChanged)
+            XCTAssertEqual(model.state, .loading)
+            CannedFeedURLProtocol.releaseResponse(path: post)
+            await submission.value
+        }
         XCTAssertTrue(model.applicationRecipientChanged)
-        XCTAssertEqual(model.state, .loading)
-        CannedFeedURLProtocol.releaseResponse(path: post)
-        await submission.value
         XCTAssertEqual(
             model.state,
             accepted ? .loaded : .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged))
@@ -121,6 +136,36 @@ final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
             XCTAssertEqual(model.state, .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged)))
             XCTAssertEqual(model.applicationMessage, "Private draft")
         }
+    }
+
+    private func completeSubmissionBeforePreview(
+        _ model: CommunityDetailViewModel,
+        path: String,
+        submission: Task<Void, Never>,
+        accepted: Bool
+    ) async {
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let returningForm = Task { await model.load() }
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path) else {
+            return XCTFail("The returning form never requested a preview")
+        }
+        CannedFeedURLProtocol.releaseResponse(path: path + "/applications")
+        if accepted {
+            // Acceptance refreshes the form. Deliver that refresh before the older preview.
+            guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path, minimumCount: 2) else {
+                return XCTFail("The accepted application never refreshed the form")
+            }
+            CannedFeedURLProtocol.releaseNewestResponse(path: path)
+        }
+        await submission.value
+        if accepted {
+            XCTAssertEqual(model.statusMessage, UiMessage(.nativeSwiftCommunityStatusApplicationSubmitted))
+        } else {
+            XCTAssertEqual(model.state, .error(UiMessage(.nativeSwiftCommunityStatusActionFailed)))
+        }
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await returningForm.value
     }
 
     func testJoinAndPromotionConflictsShowGuidanceWithoutRetryOrReload() async throws {
