@@ -12,6 +12,10 @@ public interface ITopicsService
       string topicIdOrSlug,
       CancellationToken cancellationToken = default);
 
+  Task<TopicResponse> FetchTopicHierarchyAsync(
+      string topicIdOrSlug, TopicHierarchySide side, string after, CancellationToken cancellationToken = default) =>
+      Task.FromException<TopicResponse>(new NotSupportedException());
+
   Task<TopicFollowContextResponse> FetchTopicFollowContextAsync(
       string topicIdOrSlug,
       string? after = null,

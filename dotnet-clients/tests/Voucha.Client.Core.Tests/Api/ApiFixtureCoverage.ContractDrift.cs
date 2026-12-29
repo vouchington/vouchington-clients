@@ -6,6 +6,9 @@ internal static partial class ApiFixtureCoverage
 {
   private static Dictionary<string, Type> WithContractDriftFixtures(this Dictionary<string, Type> registry)
   {
+    registry["native.topics.hierarchy"] = typeof(TopicResponse);
+    registry["native.topics.hierarchy.parents"] = typeof(TopicResponse);
+    registry["native.topics.hierarchy.children"] = typeof(TopicResponse);
     registry["native.copyright.repeat-infringer-accounts"] = typeof(CopyrightRepeatInfringerAccountsResponse);
     registry["web.copyright.email-notice-association-search"] = typeof(CopyrightAssociationTargetsResponse);
     registry["web.copyright.staff-queue.default"] = typeof(CopyrightStaffQueueResponse);
@@ -23,6 +26,11 @@ internal static partial class ApiFixtureCoverage
 
   private static Dictionary<string, ApiRequest> WithContractDriftEndpoints(this Dictionary<string, ApiRequest> registry)
   {
+    registry["native.topics.hierarchy"] = VouchaApiEndpoints.Topic("test-topic");
+    registry["native.topics.hierarchy.parents"] = VouchaApiEndpoints.TopicHierarchy(
+        "test-topic", TopicHierarchySide.Parents, "parent+/=");
+    registry["native.topics.hierarchy.children"] = VouchaApiEndpoints.TopicHierarchy(
+        "test-topic", TopicHierarchySide.Children, "child+/=");
     registry["native.copyright.repeat-infringer-accounts"] = VouchaApiEndpoints.CopyrightRepeatInfringerAccounts(
         ApiFixtureLoader.RouteParameterValue("native.copyright.repeat-infringer-accounts", "id"));
     registry["web.copyright.email-notice-association-search"] = VouchaApiEndpoints.CopyrightAssociationTargets("Claimant");
