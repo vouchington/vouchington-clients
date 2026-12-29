@@ -7,6 +7,7 @@ public sealed partial class EngineeringPostgreSqlViewModel
   public void OnUiLocaleChanged()
   {
     OnPropertyChanged(nameof(ArticleSyncStatusMessage));
+    OnPropertyChanged(nameof(FirstSplits));
     NotifyRangeErrorMessages();
   }
 

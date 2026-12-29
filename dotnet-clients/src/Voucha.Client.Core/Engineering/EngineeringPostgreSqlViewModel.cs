@@ -68,7 +68,7 @@ public sealed partial class EngineeringPostgreSqlViewModel :
 
   public string? ArticleSyncStatusMessage => FormatArticleSyncStatus();
 
-  public bool IsLoading { get => isLoading; private set => SetProperty(ref isLoading, value); }
+  public bool IsLoading { get => isLoading; private set => SetPropertyAndNotify(ref isLoading, value, nameof(FirstSplits)); }
   public string? ErrorMessage
   {
     get => errorMessage;
@@ -157,9 +157,12 @@ public sealed partial class EngineeringPostgreSqlViewModel :
 
   private async Task ReloadAsync(CancellationToken cancellationToken)
   {
+    var version = sessionVersion;
     var migrationsTask = service.FetchMigrationsAsync(cancellationToken);
     var partitionsTask = service.FetchPartitionsAsync(cancellationToken);
     await Task.WhenAll(migrationsTask, partitionsTask).ConfigureAwait(true);
+    if (version != sessionVersion || isDisposed) return;
+    queuedSplits.Clear();
     Migrations = await migrationsTask.ConfigureAwait(true);
     Partitions = await partitionsTask.ConfigureAwait(true);
     if (!string.IsNullOrWhiteSpace(ArticleSyncJobId))

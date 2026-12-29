@@ -1,6 +1,7 @@
 using System.Globalization;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Engineering;
 
@@ -61,6 +62,14 @@ public sealed partial class EngineeringPostgreSqlViewModel
     RangeError = PsqlPartitionRange.Validate(body);
     NotifyRangeErrorMessages();
     if (RangeError != PsqlPartitionRangeError.None) return;
+    await ConfirmPartitionJobAsync(body, confirm, cancellationToken).ConfigureAwait(true);
+  }
+
+  private async Task ConfirmPartitionJobAsync(
+      PsqlJobBody body,
+      Func<PsqlJobBody, Task<bool>> confirm,
+      CancellationToken cancellationToken)
+  {
     var version = sessionVersion;
     using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     var token = cancellation.Token;
@@ -84,7 +93,9 @@ public sealed partial class EngineeringPostgreSqlViewModel
             var result = await service.EnqueuePsqlJobAsync(body, token).ConfigureAwait(true);
             token.ThrowIfCancellationRequested();
             if (version != sessionVersion || !IsRangeAuthorized) return;
-            RangeQueued = result.Success;
+            if (body.FirstSplit is not { } family) RangeQueued = result.Success;
+            else if (result.Success) queuedSplits.Add(family);
+            else ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
           }).ConfigureAwait(true);
     }
     finally
@@ -98,6 +109,9 @@ public sealed partial class EngineeringPostgreSqlViewModel
   private void OnRangeSessionChanged(object? sender, SessionChangedEventArgs e)
   {
     sessionVersion++;
+    queuedSplits.Clear();
+    Partitions = null;
+    OnPropertyChanged(nameof(FirstSplits));
     rangeCancellation?.Cancel();
     RangeQueued = false;
     RangeError = PsqlPartitionRangeError.None;

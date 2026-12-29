@@ -61,13 +61,19 @@ public sealed record PartitionTable(
     [property: JsonPropertyName("estimated_rows")] long? EstimatedRows = null,
     [property: JsonPropertyName("high_water_rows")] long? HighWaterRows = null,
     [property: JsonPropertyName("minimum_split_rows")] long? MinimumSplitRows = null,
-    [property: JsonPropertyName("split_operator")] string? SplitOperator = null);
+    [property: JsonPropertyName("split_operator")] string? SplitOperator = null,
+    [property: JsonPropertyName("first_split_pending")] bool? FirstSplitPending = null,
+    [property: JsonPropertyName("split_refusal")] string? SplitRefusal = null);
 
 public sealed record PartitionStatusResponse(IReadOnlyList<PartitionTable> Tables);
 
 public sealed record PsqlClassifierRange(string FromDate, string ToDate, int? MaxDefaultRows = null);
 
-public sealed record PsqlJobBody(string Type, PsqlClassifierRange? ClassifierRange = null, PsqlClassifierRange? RequestRange = null);
+public sealed record PsqlJobBody(
+    string Type,
+    PsqlClassifierRange? ClassifierRange = null,
+    PsqlClassifierRange? RequestRange = null,
+    string? FirstSplit = null);
 
 public sealed record EngineeringSuccessResponse(bool Success);
 

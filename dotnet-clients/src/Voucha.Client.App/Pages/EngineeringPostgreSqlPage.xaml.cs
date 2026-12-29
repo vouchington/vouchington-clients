@@ -50,6 +50,19 @@ public partial class EngineeringPostgreSqlPage : ContentPage, IDisposable
 
     await viewModel.CleanupPartitionsAsync().ConfigureAwait(true);
   }
+
+  internal Func<FirstSplitRow, Task<bool>>? ConfirmFirstSplit { get; init; }
+
+  private async void OnFirstSplitClicked(object? sender, EventArgs e)
+  {
+    if (sender is not Button { BindingContext: FirstSplitRow row }) return;
+    await viewModel.ConfirmFirstSplitAsync(row, _ => ConfirmFirstSplit?.Invoke(row) ?? DisplayAlertAsync(
+        UiCopy.Localize(UiMessageKey.AdminPostgresqlSplitFutureWrites),
+        UiCopy.Resolve(UiText.Verbatim($"{row.Family}\n{row.Tables}")),
+        UiCopy.Localize(UiMessageKey.AdminPostgresqlSplitFutureWrites),
+        UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCancel))).ConfigureAwait(true);
+  }
+
   private async void OnClassifierRangeCreateClicked(object? sender, EventArgs e) => await RunRangeAsync(false, false).ConfigureAwait(true);
   private async void OnClassifierRangeRetireClicked(object? sender, EventArgs e) => await RunRangeAsync(false, true).ConfigureAwait(true);
   private async void OnRequestRangeCreateClicked(object? sender, EventArgs e) => await RunRangeAsync(true, false).ConfigureAwait(true);

@@ -89,6 +89,20 @@
                 </VerticalStackLayout>
             </Border>
 
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding FirstSplits}" Spacing="12">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="eng:FirstSplitRow">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{Binding Family}" Style="{StaticResource Headline}" />
+                            <Label Text="{Binding Tables}" Style="{StaticResource Body}" />
+                            <Label Text="{Binding Status}" Style="{StaticResource Metadata}" />
+                            <Button Text="{DynamicResource admin.postgresql.splitFutureWrites}"
+                                    IsEnabled="{Binding CanStart}" Clicked="OnFirstSplitClicked" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
             <Border Padding="16" Stroke="#D8DEE9" StrokeThickness="1" IsVisible="{Binding IsRangeAuthorized}">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="8" />

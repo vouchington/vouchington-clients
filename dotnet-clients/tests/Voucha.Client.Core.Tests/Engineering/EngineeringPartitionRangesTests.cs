@@ -265,6 +265,84 @@ public sealed class EngineeringPartitionRangesTests
     }
   }
 
+  [Theory]
+  [InlineData("classifier")]
+  [InlineData("user-data-request")]
+  public async Task FirstSplitPostsOnlyItsFamilyAfterConfirmation(string family)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var (model, handler, _) = FirstSplitModel(family);
+    using (model)
+    {
+      await model.LoadAsync(token);
+      var row = Assert.Single(model.FirstSplits);
+      Assert.True(row.CanStart);
+      await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(false), token);
+      Assert.DoesNotContain(handler.Requests, r => r.Method == HttpMethod.Post);
+      await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
+      await model.ConfirmFirstSplitAsync(row, _ => throw new InvalidOperationException("Stale row"), token);
+      var post = Assert.Single(handler.Requests, r => r.Method == HttpMethod.Post);
+      Assert.Equal("/api/v1/psql/jobs", post.PathAndQuery);
+      using var json = JsonDocument.Parse(post.Body!);
+      Assert.Equal(2, json.RootElement.EnumerateObject().Count());
+      Assert.Equal("createPartitions", json.RootElement.GetProperty("type").GetString());
+      Assert.Equal(family, json.RootElement.GetProperty("firstSplit").GetString());
+      Assert.Equal("Pending", Assert.Single(model.FirstSplits).Status);
+      Assert.False(model.FirstSplits.Single().CanStart);
+    }
+  }
+
+  [Fact]
+  public async Task ChangingAdministratorCancelsFirstSplitAndRemovesPreviousRows()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var (model, handler, session) = FirstSplitModel("classifier");
+    using (model)
+    {
+      await model.LoadAsync(token);
+      var row = Assert.Single(model.FirstSplits);
+      await model.ConfirmFirstSplitAsync(row, _ =>
+      {
+        session.Set("moderator");
+        return Task.FromResult(true);
+      }, token);
+      Assert.Empty(model.FirstSplits);
+      session.Set("administrator");
+      Assert.Empty(model.FirstSplits);
+      await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
+      Assert.DoesNotContain(handler.Requests, r => r.Method == HttpMethod.Post);
+    }
+  }
+
+  [Theory]
+  [InlineData("other", "DEFAULT")]
+  [InlineData("classifier", "FROM (...) TO (...)")]
+  public async Task FirstSplitRequiresKnownFamilyAndSoleDefaultPartition(string family, string bound)
+  {
+    var (model, _, _) = FirstSplitModel(family, bound);
+    using (model)
+    {
+      await model.LoadAsync(TestContext.Current.CancellationToken);
+      Assert.Empty(model.FirstSplits);
+    }
+  }
+
+  private static (EngineeringPostgreSqlViewModel Vm, RecordingHandler Handler, SessionStore Session) FirstSplitModel(
+      string family, string bound = "DEFAULT")
+  {
+    var handler = new RecordingHandler([
+      new RecordedResponse("""{"applied":[],"pending":[],"total":0}"""),
+      new RecordedResponse($$$"""
+          {"tables":[{"name":"results","partition_count":1,"total_size_bytes":0,"estimated_rows":10,
+          "minimum_split_rows":10,"split_operator":"{{{family}}}","partitions":[{"name":"child","size_bytes":0,"bound":"{{{bound}}}"}]}]}
+          """),
+      new RecordedResponse("""{"success":true}"""),
+    ]);
+    var service = new ApiEngineeringService(new VouchaApiClient(new HttpClient(handler) { BaseAddress = new("https://api.test") }));
+    var session = new SessionStore();
+    return (new EngineeringPostgreSqlViewModel(service, sessionStore: session), handler, session);
+  }
+
   private static (EngineeringPostgreSqlViewModel Vm, RecordingHandler Handler, SessionStore Session) Create(
       HttpStatusCode status = HttpStatusCode.OK)
   {
