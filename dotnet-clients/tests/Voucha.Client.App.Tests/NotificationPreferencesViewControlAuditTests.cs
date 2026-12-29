@@ -106,8 +106,10 @@ public sealed partial class NotificationPreferencesViewTests
       var timezone = Find<Picker>(view, "notification-timezone");
       var start = Events().Count;
 
-      // A sheet closed without moving the wheel records only its unchanged value.
+      // The portable renderer has no UIKit wheel. It must never substitute the MAUI index.
+      JsonObject Wheel(string kind) => new() { ["field"] = "moderation_email_timezone", ["kind"] = kind, ["value"] = null };
       ((IView)timezone).IsFocused = true;
+      timezone.ItemsSource = timezone.ItemsSource.Cast<string>().ToList();
       ((IView)timezone).IsFocused = false;
       var other = timezone.ItemsSource.Cast<string>().First(value => value != "America/Los_Angeles");
       ((IView)timezone).IsFocused = true;
@@ -115,8 +117,13 @@ public sealed partial class NotificationPreferencesViewTests
       ((IView)timezone).IsFocused = false;
 
       Assert.True(JsonNode.DeepEquals(new JsonArray(
+          Wheel("wheel-focused"),
+          Wheel("wheel-before-rebind"),
+          Wheel("wheel-unfocused"),
           new JsonObject { ["field"] = "moderation_email_timezone", ["kind"] = "closed", ["value"] = "America/Los_Angeles" },
+          Wheel("wheel-focused"),
           new JsonObject { ["field"] = "moderation_email_timezone", ["kind"] = "selected", ["value"] = other },
+          Wheel("wheel-unfocused"),
           new JsonObject { ["field"] = "moderation_email_timezone", ["kind"] = "closed", ["value"] = other }),
           new JsonArray(Events().Skip(start).Select(item => item!.DeepClone()).ToArray())));
     }
