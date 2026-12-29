@@ -22,6 +22,42 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class CommunityActionInvitePageLifecycleTests
 {
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task InvitationDisplaysRecipientPreviewAndOnlyAllowsOneDecision(bool accept)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    using var handler = new RecordingHandler([
+        new RecordedResponse("""{"name":"Makers"}"""),
+        new RecordedResponse(accept ? """{"community_id":"community-1"}""" : """{"community_id":null}"""),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var api = new VouchaApiClient(http);
+    using var model = new CommunityActionViewModel(new ApiCommunitiesService(api), CommunityActionKind.RedeemInvite);
+    var page = new CommunityActionPage(model, new TokenProvider(), api, new SessionStore());
+    page.SetContext(inviteCode: "id-6728c18b-74cf-4c2a-80bb-e7c7168c905d");
+    T Field<T>(string name) => Assert.IsType<T>(typeof(CommunityActionPage)
+        .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
+    var submit = Field<Button>("submitButton");
+    var decline = Field<Button>("declineInvitation");
+    Assert.False(submit.IsEnabled);
+    await (Task)typeof(CommunityActionPage).GetMethod("PreviewInvitationAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+        .Invoke(page, null)!;
+    Assert.True(submit.IsEnabled);
+    Assert.True(decline.IsVisible);
+    Assert.False(Field<Entry>("codeEntry").IsVisible);
+    var message = Find<Label>(page, "community-invitation-message");
+    Assert.Equal("You’re invited to join Makers.", message.Text);
+    if (accept) await SubmitAsync(page);
+    else decline.SendClicked();
+    Assert.Equal(accept ? "Accepted" : "Declined", message.Text);
+    Assert.False(submit.IsEnabled);
+    Assert.False(decline.IsEnabled);
+    Assert.Equal("/api/v1/communities/invite-decisions", handler.Requests[1].PathAndQuery);
+  }
+
   [Fact]
   public async Task ApplicationKeepsOnlyUnchangedAnswersAndFreezesAllInputsDuringSubmission()
   {
@@ -265,6 +301,22 @@ public sealed class CommunityActionInvitePageLifecycleTests
     Assert.False(Find<VerticalStackLayout>(page, "community-invite-code-notice").IsVisible);
     Assert.DoesNotContain(page.GetVisualTreeDescendants().OfType<Entry>(),
         entry => entry.AutomationId == "community-created-invite-code");
+  }
+
+  [Fact]
+  public async Task NamedRecipientShowsSelectableLinkUntilDismissed()
+  {
+    var (page, model, _) = CreatePage(deferResponse: false);
+    var username = Assert.IsType<Entry>(typeof(CommunityActionPage)
+        .GetField("usernameEntry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
+    username.Text = "ada";
+    await SubmitAsync(page);
+    var entry = Find<Entry>(page, "community-created-invite-code");
+    Assert.Equal("https://api.test/communities/invite/one-time-code", entry.Text);
+    Assert.True(entry.IsReadOnly);
+    Find<Button>(page, "community-invite-code-dismiss").SendClicked();
+    Assert.Null(model.CreatedInviteLink);
+    Assert.Null(entry.Text);
   }
 
   [Fact]

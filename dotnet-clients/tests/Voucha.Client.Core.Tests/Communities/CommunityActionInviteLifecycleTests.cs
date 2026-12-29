@@ -10,6 +10,42 @@ namespace Voucha.Client.Core.Tests.Communities;
 public sealed class CommunityActionInviteLifecycleTests
 {
   [Fact]
+  public async Task LateInvitationPreviewAfterViewerChangeCannotRevealPrivateCommunity()
+  {
+    using var handler = new DeferredPreviewHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityActionViewModel(
+        new ApiCommunitiesService(new VouchaApiClient(http)), CommunityActionKind.RedeemInvite);
+    model.Code = "id-6728c18b-74cf-4c2a-80bb-e7c7168c905d";
+    var token = TestContext.Current.CancellationToken;
+    var first = model.PreviewInvitationAsync(token);
+    await handler.Started.Task.WaitAsync(token);
+    model.ResetInvitation();
+    await model.PreviewInvitationAsync(token);
+    handler.Continue.SetResult();
+    await first;
+    Assert.Null(model.InvitationMessage);
+    Assert.False(model.CanDecideInvitation);
+    Assert.True(model.HasError);
+  }
+
+  private sealed class DeferredPreviewHandler : HttpMessageHandler
+  {
+    internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TaskCompletionSource Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var first = Started.TrySetResult();
+      if (first) await Continue.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+      return new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = new StringContent(first ? """{"name":"Private"}""" : """{"name":null}"""),
+      };
+    }
+  }
+
+  [Fact]
   public async Task NavigationDismissalIgnoresLateInviteWithoutResettingNewSubmission()
   {
     using var handler = new DeferredInviteHandler();

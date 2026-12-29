@@ -122,6 +122,16 @@ public struct CreatedCommunityInviteResponse: Codable, Sendable {
     public let communityInvite: CreatedCommunityInvite
 }
 
+public struct CommunityInvitePreview: Codable, Sendable {
+    @RequiredNullable
+    public var name: String?
+}
+
+public struct CommunityInviteDecision: Codable, Sendable {
+    @RequiredNullable
+    public var communityId: String?
+}
+
 public struct CommunityInviteRedemptionResponse: Codable, Sendable {
     public let communityInvite: RedeemedCommunityInvite
 }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Notifications;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -8,6 +9,34 @@ namespace Voucha.Client.Core.Tests.Notifications;
 
 public sealed class ApiNotificationsServiceTests
 {
+  [Fact]
+  public async Task ReceivedInvitationOpensItsNativeRecipientRouteAfterMarkRead()
+  {
+    const string InvitationId = "6728c18b-74cf-4c2a-80bb-e7c7168c905d";
+    using var handler = new RecordingHandler([
+        new RecordedResponse($$$"""
+            {"results":[{"id":"n1"}],"page_info":{"has_next_page":false},"notifications":{
+              "n1":{"id":"n1","entity_type":"community_invitation","kind":"community_invitation",
+                    "params":{"username":"ada","community":"Makers"},"target_path":"/communities/invite/id-{{{InvitationId}}}"}
+            }}
+            """),
+        new RecordedResponse("{}"),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var inbox = new NotificationsViewModel(new ApiNotificationsService(new VouchaApiClient(http)));
+    var token = TestContext.Current.CancellationToken;
+    await inbox.LoadAsync(token);
+    var notice = Assert.Single(inbox.Items);
+    Assert.Equal("ada invited you to join Makers", notice.LocalizedTitle);
+    var target = await inbox.ActivateAsync(notice, token);
+    Assert.Equal($"/communities/invite/id-{InvitationId}", target);
+    var resolution = NativeDeepLinkResolver.Resolve(target!, new NavigationViewer(true, []));
+    Assert.Equal(NativeRouteDestinationId.CommunityAction, resolution.DestinationId);
+    Assert.Equal("id-" + InvitationId, resolution.Match?.Param("code"));
+    Assert.Equal(HttpMethod.Patch, handler.Method);
+    Assert.Equal("/api/v1/my/notifications/n1", handler.PathAndQuery);
+  }
+
   [Fact]
   public async Task OnlyReceivedApplicationsOpenTheReviewQueueAfterMarkRead()
   {

@@ -428,6 +428,12 @@ internal sealed partial class ScriptedCommunitiesService : ICommunitiesService
             null, null, null, null, DateTimeOffset.UnixEpoch)));
   }
 
+  public Task<CommunityInvitePreviewResponse> PreviewCommunityInviteAsync(PreviewCommunityInviteRequest request, CancellationToken cancellationToken = default) =>
+      throw new NotSupportedException();
+
+  public Task<CommunityInviteDecisionResponse> DecideCommunityInviteAsync(DecideCommunityInviteRequest request, CancellationToken cancellationToken = default) =>
+      throw new NotSupportedException();
+
   public Task<CommunityInviteRedemptionResponse> RedeemInviteAsync(RedeemCommunityInviteRequest request, CancellationToken cancellationToken = default)
   {
     MutationCalls.Add(("redeem", request.Code));

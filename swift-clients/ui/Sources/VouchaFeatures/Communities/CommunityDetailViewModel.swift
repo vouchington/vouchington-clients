@@ -42,6 +42,7 @@ final class CommunityDetailViewModel {
     var applicationAnswers: [String: DecodedJSONValue] = [:]
     var inviteRecipient = ""
     private(set) var oneTimeInviteCode: String?
+    private(set) var oneTimeInviteLink: URL?
     var isSubmittingInvite = false
     @ObservationIgnored
     var inviteOperationRevision = 0
@@ -49,10 +50,14 @@ final class CommunityDetailViewModel {
     func dismissInviteCode() {
         inviteOperationRevision += 1
         oneTimeInviteCode = nil
+        oneTimeInviteLink = nil
     }
 
-    func showInviteCode(_ code: String) {
+    func showInviteCode(_ code: String, namedRecipient: Bool = false) {
         oneTimeInviteCode = code
+        oneTimeInviteLink = namedRecipient ? client?.baseURL.appending(path: "communities/invite").appending(
+            component: code
+        ) : nil
     }
 
     var moderationTransparencyRange: ModerationTransparencyRange = .days30
@@ -172,13 +177,6 @@ final class CommunityDetailViewModel {
 extension CommunityDetailViewModel {
     var hasDurableSiteModerationAccess: Bool {
         isSiteModerator
-    }
-
-    var imageConfig: AppConfig {
-        AppConfig(
-            baseURL: client?.baseURL ?? AppConfig.shared.baseURL,
-            imageBaseURL: client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
-        )
     }
 
     func beginModmailPagination() {

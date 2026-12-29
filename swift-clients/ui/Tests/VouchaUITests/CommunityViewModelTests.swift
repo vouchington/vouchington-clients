@@ -169,6 +169,7 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.oneTimeInviteCode, "fresh-code")
         await viewModel.load()
         XCTAssertNil(viewModel.oneTimeInviteCode)
+        XCTAssertNil(viewModel.oneTimeInviteLink)
         viewModel.inviteRecipient = "bob"
         await viewModel.invite()
         XCTAssertEqual(viewModel.oneTimeInviteCode, "fresh-code")
@@ -222,7 +223,9 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.oneTimeInviteCode, "one-time-code")
         XCTAssertTrue(viewModel.isSubmittingInvite)
         let surface = CommunityWorkspaceSurface(viewModel: viewModel)
-        XCTAssertEqual(try surface.inspect().find(text: "one-time-code").string(), "one-time-code")
+        let link = "http://localhost:2999/communities/invite/one-time-code"
+        XCTAssertEqual(try surface.inspect().find(text: link).string(), link)
+        XCTAssertNoThrow(try surface.inspect().find(text: "Copy this invite link now. You won’t see it again."))
         let controls = CommunityTabControls(viewModel: viewModel, isSignedIn: true, showSignIn: {})
         XCTAssertTrue(try controls.inspect().find(button: "Invite").isDisabled())
 

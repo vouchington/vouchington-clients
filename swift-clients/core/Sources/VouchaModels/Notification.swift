@@ -14,6 +14,7 @@ public enum NotificationEntityType: String, Codable, Sendable {
     case modmail
     case communityBan = "community_ban"
     case moderationAppeal = "moderation_appeal"
+    case communityInvitation = "community_invitation"
     case communityApplicationReceived = "community_application_received"
     case communityApplicationDecision = "community_application_decision"
     case communityRoleChange = "community_role_change"

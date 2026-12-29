@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
 
@@ -30,11 +31,15 @@ public sealed partial class CommunityActionPage : ContentPage
   public CommunityActionPage(
       CommunityActionViewModel viewModel,
       ITurnstileTokenProvider turnstileTokenProvider,
-      VouchaApiClient apiClient)
+      VouchaApiClient apiClient,
+      ISessionStore? sessionStore = null)
   {
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     this.turnstileTokenProvider = turnstileTokenProvider ?? throw new ArgumentNullException(nameof(turnstileTokenProvider));
     markdownEditor.ApiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+    this.sessionStore = sessionStore;
+    reloadInvitation.Clicked += async (_, _) => await PreviewInvitationAsync().ConfigureAwait(true);
+    declineInvitation.Clicked += async (_, _) => await SubmitDecisionAsync(false).ConfigureAwait(true);
     BindingContext = viewModel;
     SetDynamicResource(TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesCommunities.Value);
     viewModel.PropertyChanged += OnPropertyChanged;
@@ -59,7 +64,10 @@ public sealed partial class CommunityActionPage : ContentPage
           codeEntry,
           questionFields,
           messageEntry,
+          invitationMessage,
+          reloadInvitation,
           submitButton,
+          declineInvitation,
           inviteCodeNotice,
           errorLabel,
           reloadApplication,
@@ -73,19 +81,25 @@ public sealed partial class CommunityActionPage : ContentPage
       "Design",
       "CA1031:Do not catch general exception types",
       Justification = "MAUI async event handlers must render submit failures instead of crashing the app.")]
-  private async Task SubmitAsync()
+  private Task SubmitAsync() => SubmitDecisionAsync(true);
+
+  private async Task SubmitDecisionAsync(bool accept)
   {
     if (isSubmitInProgress) return;
     isSubmitInProgress = true;
     try
     {
+      if (Kind == CommunityActionKind.RedeemInvite)
+      {
+        if (CurrentViewer) await viewModel.DecideInvitationAsync(accept).ConfigureAwait(true);
+        return;
+      }
       viewModel.CommunitySlug = communitySlugEntry.Text ?? string.Empty;
       viewModel.Name = nameEntry.Text ?? string.Empty;
       viewModel.Slug = slugEntry.Text ?? string.Empty;
       viewModel.Markdown = markdownEditor.Markdown;
       viewModel.Email = emailEntry.Text;
       viewModel.Username = usernameEntry.Text;
-      viewModel.Code = codeEntry.Text;
       viewModel.Message = messageEntry.Text;
       if (!await EnsureTurnstileTokenAsync().ConfigureAwait(true))
       {
@@ -125,13 +139,14 @@ public sealed partial class CommunityActionPage : ContentPage
     markdownEditor.IsVisible = viewModel.Kind == CommunityActionKind.Create;
     emailEntry.IsVisible = viewModel.Kind == CommunityActionKind.Invite;
     usernameEntry.IsVisible = viewModel.Kind == CommunityActionKind.Invite;
-    codeEntry.IsVisible = viewModel.Kind == CommunityActionKind.RedeemInvite;
+    codeEntry.IsVisible = viewModel.Kind == CommunityActionKind.RedeemInvite && !viewModel.InvitationById;
+    codeEntry.IsReadOnly = true;
     messageEntry.IsVisible = viewModel.Kind is CommunityActionKind.Apply or CommunityActionKind.Create;
     questionFields.IsVisible = viewModel.Kind == CommunityActionKind.Apply && viewModel.ApplicationQuestions.Count > 0;
     communitySlugEntry.IsReadOnly = viewModel.Kind == CommunityActionKind.Apply;
     messageEntry.IsEnabled = viewModel.Kind != CommunityActionKind.Apply || viewModel.CanApply;
     questionFields.IsEnabled = messageEntry.IsEnabled;
-    communitySlugEntry.IsVisible = viewModel.Kind is not CommunityActionKind.Create;
+    communitySlugEntry.IsVisible = viewModel.Kind is CommunityActionKind.Apply or CommunityActionKind.Invite;
     submitButton.SetDynamicResource(Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit.Value);
     errorLabel.Text = viewModel.ErrorMessage ?? string.Empty;
     errorLabel.IsVisible = viewModel.HasError;
@@ -139,6 +154,7 @@ public sealed partial class CommunityActionPage : ContentPage
     submitButton.IsEnabled = viewModel.State != Voucha.Client.Core.Support.LoadState.Loading &&
         (viewModel.Kind != CommunityActionKind.Apply || viewModel.CanApply) &&
         (viewModel.Kind != CommunityActionKind.Invite || viewModel.CreatedInviteCode is null);
+    RenderInvitation();
     RenderInviteCodeNotice();
     RenderApplicationQuestions();
   }

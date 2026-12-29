@@ -33,6 +33,7 @@ public enum NotificationTextRenderer {
         .userWarning: userWarning,
         .moderationAppealResolved: moderationAppealResolved,
         .communityBan: communityBan,
+        .communityInvitation: communityInvitation,
         .communityApplicationReceived: communityApplicationReceived,
         .communityApplicationApproved: communityApplicationApproved,
         .communityApplicationRejected: communityApplicationRejected,

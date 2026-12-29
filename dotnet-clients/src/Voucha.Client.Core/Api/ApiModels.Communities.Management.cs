@@ -93,6 +93,16 @@ public sealed record CreatedCommunityInvite(
 public sealed record CreatedCommunityInviteResponse(
     [property: JsonPropertyName("community_invite")] CreatedCommunityInvite CommunityInvite);
 
+public sealed record PreviewCommunityInviteRequest(string Token);
+
+public sealed record DecideCommunityInviteRequest(
+    [property: JsonPropertyName("invitation_id")] string InvitationId,
+    string Decision);
+
+public sealed record CommunityInvitePreviewResponse([property: JsonRequired] string? Name);
+
+public sealed record CommunityInviteDecisionResponse([property: JsonRequired, JsonPropertyName("community_id")] string? CommunityId);
+
 public sealed record CommunityInviteRedemptionResponse(
     [property: JsonPropertyName("community_invite")] RedeemedCommunityInvite CommunityInvite);
 

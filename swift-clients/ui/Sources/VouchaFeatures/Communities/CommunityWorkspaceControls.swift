@@ -125,8 +125,13 @@ struct CommunityTabControls: View {
                     .disabled(viewModel.isSubmittingInvite || viewModel.oneTimeInviteCode != nil)
                 }
                 if let code = viewModel.oneTimeInviteCode {
-                    Text(UiMessages.string(.nativeSwiftCommunitiesOneTimeInviteCodeNotice, locale: nativeUiLocale))
-                    Text(verbatim: code).textSelection(.enabled)
+                    let link = viewModel.oneTimeInviteLink
+                    Text(UiMessages.string(
+                        link == nil ? .nativeSwiftCommunitiesOneTimeInviteCodeNotice :
+                            .extractedCommunitiesInvitationLinkNotice,
+                        locale: nativeUiLocale
+                    ))
+                    Text(verbatim: link?.absoluteString ?? code).textSelection(.enabled)
                     Button(UiMessages.string(.nativeSwiftCommunitiesDismissInviteCode, locale: nativeUiLocale)) {
                         viewModel.dismissInviteCode()
                     }

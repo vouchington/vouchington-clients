@@ -100,8 +100,15 @@ public sealed partial class CommunityActionViewModel :
   public string? Code
   {
     get => code;
-    set => SetProperty(ref code, value);
+    set
+    {
+      if (code == value) return;
+      ResetInvitation();
+      SetProperty(ref code, value);
+    }
   }
+
+  public Uri? CreatedInviteLink { get; private set; }
 
   public string? CreatedInviteCode
   {
@@ -114,6 +121,7 @@ public sealed partial class CommunityActionViewModel :
     // Reappearing on the same form must still deliver an outstanding application decision.
     if (SubmittingApplication) return;
     submissionRevision++;
+    CreatedInviteLink = null;
     CreatedInviteCode = null;
     if (State == LoadState.Loading)
     {

@@ -58,6 +58,16 @@ public extension Endpoint {
         Endpoint(.DELETE, path: "/api/v1/communities/\(pathSegment(idOrSlug))/invites/\(pathSegment(inviteId))")
     }
 
+    static func previewCommunityInvite(token: String) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/communities/invite-previews", body: ["token": token])
+    }
+
+    static func decideCommunityInvite(invitationId: String, accept: Bool) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/communities/invite-decisions", body: [
+            "invitation_id": invitationId, "decision": accept ? "accept" : "decline"
+        ])
+    }
+
     static func redeemCommunityInviteCode(code: String) -> Endpoint {
         Endpoint(.POST, path: "/api/v1/communities/invite-redemptions", body: ["code": code])
     }

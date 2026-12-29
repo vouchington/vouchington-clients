@@ -71,6 +71,7 @@ struct CommunitySurface: View {
                 isSignedIn: isSignedIn,
                 showSignIn: showSignIn
             )
+            .id("\(isSignedIn)|\(currentUserId ?? "")|\(code)")
         case let .detail(slug, tab, isApplicationFormRoute, modmailThreadId):
             CommunityWorkspaceSurface(
                 viewModel: CommunityDetailViewModel(
