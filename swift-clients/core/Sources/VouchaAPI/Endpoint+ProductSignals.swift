@@ -23,14 +23,14 @@ public struct ProductEvent: Encodable, Sendable {
     private var filterValue: String?
 
     public enum Feed: String, Encodable, Sendable {
-        case news, posts, videos
+        case news, posts, videos, fediverse
         case episodes = "podcast-episodes"
     }
 
     public enum Filter: String, Encodable, Sendable {
         case hackerNews = "hacker_news"
         case timeRange = "time_range"
-        case tab
+        case tab, provider
     }
 
     public init?(feed: Feed, filter: Filter, value: String) {
