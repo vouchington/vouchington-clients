@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
+import { waitForPickerSelection, withPickerEvents } from './catalyst-gui-picker-evidence.mjs'
 import { notificationCommand } from './catalyst-gui-deadline.mjs'
 
 const headingId = 'notification-preferences-heading'
@@ -94,34 +95,18 @@ export async function assertNotificationControls(request, sessionId, options = {
   }
   let state
   let patchCount
-  const pickerFields = new Set(['news', 'community', 'cadence', 'timezone'])
-  // A missing picker PATCH names what the app saw: no close (lost Done), a close
-  // with the old value (lost scroll), or a new selection that sent nothing.
-  const withPickerEvents = async (error, field, start) => {
-    if (pickerFields.has(field)) {
-      try {
-        // The hosted reader is synchronous; a failed read keeps the original error.
-        const latest = await options.readEvidence()
-        const events = latest?.pickerEvents?.slice(start).filter(event => event.field === fieldNames[field])
-        if (events) error.message += `; picker events: ${JSON.stringify(events)}`
-      } catch {
-        // Report the PATCH timeout without the diagnostic.
-      }
-    }
-    throw error
-  }
   const mutate = async (field, expected, action) => {
     const before = await report()
     assert.equal(before.patches.length, patchCount, 'unexpected or stale PATCH history before gesture')
-    await action()
+    const confirmed = await action(before.pickerEvents.length)
     const after = await poll(`${field} persisted PATCH`, report, value => value.patches.length > patchCount)
-      .catch(error => withPickerEvents(error, field, before.pickerEvents.length))
+      .catch(error => withPickerEvents(error, options.readEvidence, fieldNames[field], before.pickerEvents.length))
     assert.equal(after.patches.length, patchCount + 1, `${field} gesture produced multiple PATCH requests`)
     const patch = after.patches.at(-1)
     const key = fieldNames[field]
     assert.deepEqual(patch.fields, [key], `${field} PATCH must contain exactly its API field`)
     assert.deepEqual(patch.before, state, `${field} PATCH started from stale persisted state`)
-    const selected = expected ?? patch.after[key]
+    const selected = expected ?? confirmed
     assert.notDeepEqual(selected, state[key], `${field} must persist a new selection`)
     assert.deepEqual(patch.after, { ...state, [key]: selected }, `${field} PATCH changed an unrelated field or failed to persist`)
     state = patch.after
@@ -150,15 +135,18 @@ export async function assertNotificationControls(request, sessionId, options = {
   const scrollDown = { script: 'scroll', deltaX: 0, deltaY: -32 }
   const pick = async (field, controlId, expected, { script, ...gesture }) => {
     const control = await find(controlId)
-    await mutate(field, expected, async () => {
+    await mutate(field, expected, async start => {
       await click(control)
       const wheel = await find('XCUIElementTypePickerWheel', null, 'class name')
       await execute(script, { elementId: wheel, ...gesture })
       // Resolve only the first matching button. Extra all-elements and
       // displayed queries on the open MAUI sheet exhausted the hosted step.
       const done = await find("amType == 'XCUIElementTypeButton' AND label == 'Done'", null, 'predicate string')
+      const zone = await waitForPickerSelection(fieldNames[field], state, start, poll, report)
+        .catch(error => withPickerEvents(error, options.readEvidence, fieldNames[field], start))
       assert.equal((await report()).patches.length, patchCount, `${field} saved before picker confirmation`)
       await click(done)
+      return zone
     })
     await waitControls()
   }

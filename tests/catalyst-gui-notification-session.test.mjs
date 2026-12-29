@@ -76,6 +76,40 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
       assert.ok(session.calls[next + 2].url.endsWith('/picker-done/click'))
     }
   })
+  it('waits for the MAUI selection after a single timezone swipe before confirming', async () => {
+    const session = nativeSession({ timezoneSelectionReads: 3 })
+    await session.run()
+    assert.equal(session.calls.filter(call => call.body?.script === 'macos: swipe').length, 1)
+    assert.equal(
+      session.evidence.patches.filter(patch => patch.fields.includes('moderation_email_timezone'))
+        .length,
+      1,
+    )
+  })
+  it('rejects a timezone PATCH for a different zone than the accepted wheel row', async () => {
+    const session = nativeSession()
+    await assert.rejects(
+      session.run({
+        readEvidence: () => {
+          const report = session.readEvidence()
+          const ready = report.pickerEvents.find(event => event.kind === 'wheel-ready')
+          if (ready) ready.value = 'UTC'
+          return report
+        },
+      }),
+      /timezone PATCH changed an unrelated field or failed to persist/u,
+    )
+  })
+  it('does not confirm a timezone wheel that never delivered its selection', async () => {
+    const session = nativeSession({ timezoneSelectionReads: Infinity })
+    session.evidence.pickerEvents.push({
+      field: 'moderation_email_timezone',
+      kind: 'wheel-ready',
+      value: 'UTC',
+    })
+    await assert.rejects(session.run(), /timezone wheel selection did not settle/u)
+    assert.equal(session.calls.filter(call => call.url.endsWith('/picker-done/click')).length, 3)
+  })
   it('rejects a save caused by scrolling before clicking Done', async () => {
     const session = nativeSession({ persistWhileScrolling: true })
     await assert.rejects(session.run(), /news saved before picker confirmation/u)
@@ -95,7 +129,7 @@ describe('notification Mac2 native gestures and persisted acceptance', () => {
     ],
     [
       { lostPickerScroll: 'moderation_email_timezone' },
-      /timezone persisted PATCH did not settle before the deadline; picker events: \[\{"field":"moderation_email_timezone","kind":"closed","value":"America\/Los_Angeles"\}\]$/u,
+      /timezone persisted PATCH did not settle before the deadline; picker events: \[\{"field":"moderation_email_timezone","kind":"wheel-ready","value":"Africa\/Addis_Ababa"\},\{"field":"moderation_email_timezone","kind":"closed","value":"America\/Los_Angeles"\}\]$/u,
     ],
     [{ noDeparture: true }, /departure from notification settings did not settle/u],
     [{ duplicate: true }, /multiple PATCH requests/u],

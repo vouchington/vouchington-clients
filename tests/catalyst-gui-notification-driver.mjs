@@ -65,6 +65,16 @@ export function nativeSession(fault = {}, fixture = {}) {
   // Synchronous, like the hosted reader in catalyst-gui-preflight.mjs.
   function readEvidence() {
     if (pendingReads > 0 && --pendingReads === 0) applyControls()
+    if (
+      editor?.control === 'notification-timezone' &&
+      editor.scrolled &&
+      !editor.accepted &&
+      --editor.reads <= 0
+    ) {
+      const [field, value] = pickers[editor.control]
+      evidence.pickerEvents.push({ field, kind: 'wheel-ready', value })
+      editor.accepted = true
+    }
     return structuredClone(evidence)
   }
   function persist(field, value) {
@@ -111,6 +121,34 @@ export function nativeSession(fault = {}, fixture = {}) {
       })
   }
 
+  function movePicker(script, args) {
+    assert.ok(Object.hasOwn(pickers, editor?.control))
+    assertWheelGesture(editor.control, script, args)
+    editor.scrolled = true
+    if (editor.control === 'notification-timezone') {
+      editor.reads = fault.timezoneSelectionReads ?? 1
+      readEvidence()
+    }
+    if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
+  }
+
+  function confirmPicker() {
+    assert.ok(editor?.scrolled)
+    const [field, selected] = pickers[editor.control]
+    if (
+      fault.lostPickerScroll === field ||
+      (editor.control === 'notification-timezone' && !editor.accepted)
+    ) {
+      evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
+    } else {
+      evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
+      evidence.pickerEvents.push({ field, kind: 'closed', value: selected })
+      persist(field, selected)
+    }
+    editor = null
+    return { value: null }
+  }
+
   const request = async (method, url, body) => {
     calls.push({ method, url, body })
     assert.ok(url.startsWith('/session/native/'))
@@ -152,19 +190,7 @@ export function nativeSession(fault = {}, fixture = {}) {
       return { value: { error: 'stale element reference' } }
     if (/^\/element\/identity-\d+\/attribute\/value$/u.test(path))
       return { value: 'Signed in as alice' }
-    if (path === '/element/picker-done/click') {
-      assert.ok(editor?.scrolled)
-      const [field, selected] = pickers[editor.control]
-      if (fault.lostPickerScroll === field) {
-        evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
-      } else {
-        evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
-        evidence.pickerEvents.push({ field, kind: 'closed', value: selected })
-        persist(field, selected)
-      }
-      editor = null
-      return { value: null }
-    }
+    if (path === '/element/picker-done/click') return confirmPicker()
     const match = /^\/element\/([^/]+)\/(.*)$/u.exec(path)
     if (match) {
       const [, id, command] = match
@@ -212,10 +238,7 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (path === '/execute/sync') {
       const args = body.args[0]
       if (['macos: scroll', 'macos: swipe'].includes(body.script)) {
-        assert.ok(Object.hasOwn(pickers, editor?.control))
-        assertWheelGesture(editor.control, body.script, args)
-        editor.scrolled = true
-        if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
+        movePicker(body.script, args)
         return { value: null }
       }
       if (body.script === 'macos: keys') {
