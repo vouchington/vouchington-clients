@@ -62,7 +62,7 @@ public sealed partial class DirectMessagesViewModel
     if (revision != rosterRevision || roster is null) return;
     NeedsRecipientRefresh = false;
     ParticipantAddPolicy = conversation.ParticipantAddPolicy ?? "owner_only";
-    Participants = ParticipantRows(roster);
+    ApplyRecipients(roster);
   }
 
   private DirectMessageParticipantRow[] ParticipantRows(IReadOnlyList<DirectMessageParticipant> roster)

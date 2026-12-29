@@ -110,7 +110,8 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
   public LoadState ThreadState
   {
     get => threadState;
-    private set => SetPropertyAndNotify(ref threadState, value, nameof(IsThreadLoading));
+    private set => SetPropertyAndNotify(
+        ref threadState, value, [nameof(IsThreadLoading), nameof(CanSendReply), nameof(NeedsRecipientRefresh)]);
   }
 
   public string? ErrorMessage
@@ -137,9 +138,10 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
     private set
     {
       if (string.Equals(selectedConversationId, value, StringComparison.Ordinal)) return;
+      HasRecipientSnapshot = false;
       NeedsRecipientRefresh = false;
       selectionGeneration++;
-      SetProperty(ref selectedConversationId, value);
+      SetPropertyAndNotify(ref selectedConversationId, value, nameof(NeedsRecipientRefresh));
     }
   }
 

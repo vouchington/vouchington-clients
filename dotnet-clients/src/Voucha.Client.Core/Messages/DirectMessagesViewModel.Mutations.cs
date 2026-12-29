@@ -89,6 +89,8 @@ public sealed partial class DirectMessagesViewModel
     if (!isCurrentMember() || userIds is null || userIds.Count == 0 || trimmed.Length == 0 || createConversationLoading) return false;
     var recipients = userIds.ToArray();
     createConversationLoading = true;
+    OnPropertyChanged(nameof(CanSendReply));
+    OnPropertyChanged(nameof(NeedsRecipientRefresh));
     State = LoadState.Loading;
     ErrorMessage = null;
     DirectConversationResponse? createdConversation = null;
@@ -105,6 +107,7 @@ public sealed partial class DirectMessagesViewModel
       HasMoreMessages = true;
       Messages = [];
       Participants = createdConversation.Conversation.Participants?.Select(participant => ToRow(participant, false)).ToArray() ?? [];
+      HasRecipientSnapshot = createdConversation.Conversation.Participants is not null;
       var message = await SendReplyAsync(createdConversationId, trimmed, recipients, cancellationToken).ConfigureAwait(true);
       if (!isCurrentMember()) return false;
       var isStillSelected = string.Equals(SelectedConversationId, createdConversationId, StringComparison.Ordinal);
@@ -156,6 +159,8 @@ public sealed partial class DirectMessagesViewModel
     finally
     {
       createConversationLoading = false;
+      OnPropertyChanged(nameof(CanSendReply));
+      OnPropertyChanged(nameof(NeedsRecipientRefresh));
     }
   }
 

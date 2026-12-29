@@ -108,6 +108,36 @@ public sealed class DirectMessageParticipantRenderingTests
   }
 
   [Fact]
+  public async Task InitialRosterFailureKeepsTheDraftAndRetryDoesNotPost()
+  {
+    InstallResources();
+    var service = DispatchProxy.Create<IDirectMessagesService, RosterService>();
+    var roster = (RosterService)(object)service;
+    using var model = new DirectMessagesViewModel(service, "me");
+    using var services = new ServiceCollection().BuildServiceProvider();
+    var page = new DirectMessagesPage(model, services);
+    var draft = page.FindByName<Editor>("MessageEditor");
+    var send = page.FindByName<Button>("SendMessageButton");
+    var retry = page.FindByName<Button>("RetryRecipientsButton");
+    roster.FailRosterRead = true;
+    await model.SelectConversationAsync("00000000-0000-7000-8000-000000000101", TestContext.Current.CancellationToken);
+    draft.Text = "Private";
+    Assert.False(send.IsEnabled);
+    Assert.True(retry.IsVisible);
+
+    roster.FailRosterRead = false;
+    roster.Participants = new DirectMessageParticipantsResponse(
+        [new DirectMessageParticipant("p1", model.SelectedConversationId!, "bob", "member", DateTimeOffset.UnixEpoch)],
+        new PageInfo(null, false, null));
+    retry.SendClicked();
+
+    Assert.True(send.IsEnabled);
+    Assert.False(retry.IsVisible);
+    Assert.Equal("Private", draft.Text);
+    Assert.Equal(0, roster.Sends);
+  }
+
+  [Fact]
   public async Task RejectedReplyKeepsTheDraftWhileRetryOnlyReadsTheNewGroup()
   {
     InstallResources();
