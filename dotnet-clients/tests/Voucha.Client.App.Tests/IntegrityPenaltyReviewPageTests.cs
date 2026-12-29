@@ -28,7 +28,12 @@ public sealed class IntegrityPenaltyReviewPageTests
   {
     Setup();
     var source = ReportDue();
-    var user = source.Results[0] with { UserIsDeleted = deleted, UserDisplayName = null, UserUsername = null };
+    var user = source.Results[0] with
+    {
+      UserIsDeleted = deleted,
+      UserDisplayName = deleted ? "Former member" : null,
+      UserUsername = deleted ? "former_member" : null,
+    };
     var reviews = new PenaltyReviewTestService();
     reviews.ReportDue.Enqueue(() => Task.FromResult(source with { Results = [user] }));
     var model = new ReportIntegrityPenaltyReviewViewModel(Ledger, reviews, Admin);
@@ -38,8 +43,12 @@ public sealed class IntegrityPenaltyReviewPageTests
       {
         Results = [user with
         {
-          CreatorDisplayName = null, CreatorUsername = null, CreatorIsDeleted = !deleted,
-          RevokerDisplayName = null, RevokerUsername = null, RevokerIsDeleted = deleted,
+          CreatorDisplayName = deleted ? null : "Former creator",
+          CreatorUsername = deleted ? null : "former_creator",
+          CreatorIsDeleted = !deleted,
+          RevokerDisplayName = deleted ? "Former revoker" : null,
+          RevokerUsername = deleted ? "former_revoker" : null,
+          RevokerIsDeleted = deleted,
           RevokedAt = DateTimeOffset.UnixEpoch,
         }],
       }),
@@ -49,6 +58,8 @@ public sealed class IntegrityPenaltyReviewPageTests
     await model.LoadAsync(TestContext.Current.CancellationToken);
     Assert.Equal(2, VisualTreeElements.Descendants<Button>(page).Count(button => button.Text == name));
     var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    var buttons = VisualTreeElements.Descendants<Button>(page).Select(button => button.Text);
+    Assert.DoesNotContain(labels.Concat(buttons), text => text?.Contains("former", StringComparison.OrdinalIgnoreCase) == true);
     Assert.Contains(other, labels);
     Assert.Contains(name, labels);
   }

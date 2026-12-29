@@ -21,18 +21,18 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
             var row = try JSONDecoder.vouchaFixtureDecoder.decode(
                 IntegrityPenaltyRow.self, from: JSONSerialization.data(withJSONObject: object)
             )
-            row.userDisplayName = nil
-            row.userUsername = nil
+            row.userDisplayName = deleted ? "Former member" : nil
+            row.userUsername = deleted ? "former_member" : nil
             reviews.penalties = [row]
             let section = try IntegrityPenaltyReviewSection(viewModel: reviews).inspect()
             XCTAssertNoThrow(try section.find(button: name))
 
-            row.creatorDisplayName = nil
-            row.creatorUsername = nil
+            row.creatorDisplayName = deleted ? nil : "Former creator"
+            row.creatorUsername = deleted ? nil : "former_creator"
             row.creatorIsDeleted = !deleted
             row.revokedAt = Date(timeIntervalSince1970: 1)
-            row.revokerDisplayName = nil
-            row.revokerUsername = nil
+            row.revokerDisplayName = deleted ? "Former revoker" : nil
+            row.revokerUsername = deleted ? "former_revoker" : nil
             row.revokerIsDeleted = deleted
             let card = try IntegrityPenaltyCard(
                 viewModel: ledger, penalty: row, onNavigate: { _ in }, onRequestRevoke: {}
@@ -40,6 +40,8 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
             XCTAssertNoThrow(try card.find(button: name))
             XCTAssertNoThrow(try card.find(text: other))
             XCTAssertNoThrow(try card.find(text: name))
+            let texts = card.findAll(ViewType.Text.self) + section.findAll(ViewType.Text.self)
+            XCTAssertFalse(try texts.contains { try $0.string().lowercased().contains("former") })
         }
     }
 
