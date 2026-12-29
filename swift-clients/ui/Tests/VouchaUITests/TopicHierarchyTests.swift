@@ -5,6 +5,25 @@ import XCTest
 
 @MainActor
 final class TopicHierarchyTests: NativeRouteSurfaceViewModelTestCase {
+    func testEachHeadingShowsItsOwnMinimumCount() async throws {
+        let data = ApiFixtureLoader.data("native.topics.hierarchy")
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        body["topic_children_total_count"] = 7
+        CannedFeedURLProtocol.handlers["/api/v1/topics/test-topic"] = (
+            try JSONSerialization.data(withJSONObject: body), 200
+        )
+        let match = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/test-topic")?.match)
+        let entry = try entry(for: .topicDetail)
+        let model = try NativeRouteSurfaceViewModel(entry: entry, client: makeClient(), routeMatch: match)
+        await model.load()
+        let screen = NativeDetailSurface(entry: entry, viewModel: model)
+        let sections = try screen.inspect().findAll(TopicHierarchySection.self)
+        let parents = try XCTUnwrap(sections.first { (try? $0.find(text: "Parent topics")) != nil })
+        let children = try XCTUnwrap(sections.first { (try? $0.find(text: "Subtopics")) != nil })
+        XCTAssertNoThrow(try parents.find(text: "2+"))
+        XCTAssertNoThrow(try children.find(text: "7+"))
+    }
+
     func testIndependentTopicPagesSurviveFailureAndNavigate() async throws {
         let client = try makeClient()
         let match = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/test-topic")?.match)

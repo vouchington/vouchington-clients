@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
@@ -22,8 +23,10 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Application.Current!.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
         new AppConfig(new Uri("https://api.test")), 96);
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var detail = JsonNode.Parse(Fixture("native.topics.hierarchy"))!;
+    detail["topic_children_total_count"] = 7;
     using var handler = new RecordingHandler([
-        new RecordedResponse(Fixture("native.topics.hierarchy")),
+        new RecordedResponse(detail.ToJsonString()),
         new RecordedResponse("{}", HttpStatusCode.ServiceUnavailable),
         new RecordedResponse(Fixture("native.topics.hierarchy.children")),
         new RecordedResponse(Fixture("native.topics.hierarchy.parents")),
@@ -35,7 +38,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     await model.LoadAsync("test-topic", TestContext.Current.CancellationToken);
     var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToList();
     Assert.Contains("Parent topics (2+)", labels);
-    Assert.Contains("Subtopics (2+)", labels);
+    Assert.Contains("Subtopics (7+)", labels);
     Button More(string side) => Assert.Single(VisualTreeElements.Descendants<Button>(page),
         button => button.AutomationId == $"pagination-topic-{side}-action");
     var parents = More("parents");
