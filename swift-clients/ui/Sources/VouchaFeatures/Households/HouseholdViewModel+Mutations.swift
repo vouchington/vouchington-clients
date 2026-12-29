@@ -22,7 +22,9 @@ extension HouseholdViewModel {
             ), at: 0)
             await loadMemberships(householdId: household.id)
         } catch {
-            mutationErrorMessage = .message(.nativeSwiftHouseholdsBookmarksHouseholdCreateFailed)
+            mutationErrorMessage = .message(
+                error.householdLimitMessage(creating: true) ?? .nativeSwiftHouseholdsBookmarksHouseholdCreateFailed
+            )
         }
     }
 
@@ -51,6 +53,18 @@ extension HouseholdViewModel {
                   !sections[currentSection].members.contains(where: { $0.id == membership.id })
             else { return }
             sections[currentSection].restore(membership, fallbackIndex: memberIndex)
+        }
+    }
+}
+
+extension Error {
+    func householdLimitMessage(creating: Bool) -> UiMessageKey? {
+        switch asVouchaError.apiCode {
+        case "HOUSEHOLD_LIMIT_REACHED": .settingsHouseholdLimitsCreateLimit
+        case "HOUSEHOLD_MEMBER_LIMIT_REACHED": .settingsHouseholdLimitsMemberLimit
+        case "INDIVIDUAL_HOUSEHOLD_LIMIT_REACHED":
+            creating ? .settingsHouseholdLimitsIndividualCreateLimit : .settingsHouseholdLimitsIndividualJoinLimit
+        default: nil
         }
     }
 }

@@ -12,6 +12,25 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class HouseholdPageFinancialAccessTests
 {
+  [Theory]
+  [InlineData("HOUSEHOLD_LIMIT_REACHED", "You can't create another household.")]
+  [InlineData("INDIVIDUAL_HOUSEHOLD_LIMIT_REACHED", "You can't create a household because you belong to too many households.")]
+  [InlineData("HOUSEHOLD_MEMBER_LIMIT_REACHED", "This household can't take another member.")]
+  public async Task CreateExplainsLimitsAndKeepsTheFormAvailable(string code, string expected)
+  {
+    var service = new FakeHouseholdService();
+    service.CreateResults.Enqueue(() => throw new VouchaApiException(
+        System.Net.HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}"""));
+    using var model = new HouseholdViewModel(service, "me");
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var page = CreatePage(model);
+    Assert.Single(Buttons(page, UiMessageKey.NativeSwiftHouseholdsBookmarksCreateHousehold)).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => model.HasMutationError && !model.IsCreating);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.IsVisible && label.Text == expected);
+    Assert.True(model.CanCreate);
+    Assert.Empty(service.CreateResults);
+  }
+
   [Fact]
   public async Task SharedHouseholdRendersEmbeddedMembersAndResumesTheirCursor()
   {

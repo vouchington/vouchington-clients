@@ -112,7 +112,8 @@ final class HouseholdInvitationsViewModel {
             }
             dismissedIds.insert(invitation.id)
         } catch {
-            message = .settingsHouseholdInvitationsInvitationUpdateFailed
+            let limit = action == .accept ? error.householdLimitMessage(creating: false) : nil
+            message = limit ?? .settingsHouseholdInvitationsInvitationUpdateFailed
         }
     }
 }

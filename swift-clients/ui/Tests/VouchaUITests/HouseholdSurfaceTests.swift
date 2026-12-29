@@ -1,5 +1,7 @@
+import Observation
 import ViewInspector
 import VouchaAPI
+import VouchaCore
 import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaLocalization
@@ -138,6 +140,36 @@ final class HouseholdSurfaceTests: XCTestCase {
 
         XCTAssertNoThrow(try sut.inspect().find(text: "Household you belong to"))
         XCTAssertNoThrow(try sut.inspect().find(button: "Create household"))
+    }
+
+    func testCreationExplainsHouseholdAndIndividualLimits() async throws {
+        for (code, expected) in [
+            ("HOUSEHOLD_LIMIT_REACHED", "You can't create another household."),
+            (
+                "INDIVIDUAL_HOUSEHOLD_LIMIT_REACHED",
+                "You can't create a household because you belong to too many households."
+            ),
+            ("HOUSEHOLD_MEMBER_LIMIT_REACHED", "This household can't take another member.")
+        ] {
+            let service = HouseholdServiceStub()
+            let model = makeHouseholdViewModel(service: service)
+            await model.load()
+            let finished = expectation(description: "Create returned")
+            service.onCreate = { [weak model] in
+                withObservationTracking {
+                    _ = model?.isCreating
+                } onChange: {
+                    finished.fulfill()
+                }
+                throw VouchaError.api(statusCode: 409, preconditionCode: code)
+            }
+            let surface = HouseholdSurface(viewModel: model)
+            try surface.inspect().find(button: "Create household").tap()
+            await fulfillment(of: [finished], timeout: 2)
+            XCTAssertNoThrow(try surface.inspect().find(text: expected))
+            XCTAssertTrue(model.canCreateHousehold)
+            XCTAssertEqual(service.createCalls, 1)
+        }
     }
 
     func testForwardHouseholdAndMembershipPagesRenderHybridControls() throws {

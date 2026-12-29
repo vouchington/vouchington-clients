@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Households;
@@ -9,7 +10,7 @@ public sealed partial class HouseholdViewModel
   {
     if (!CanCreate) return;
     IsCreating = true;
-    MutationErrorMessage = null;
+    SetMutationError(null);
     var account = CurrentBinding;
     try
     {
@@ -35,19 +36,21 @@ public sealed partial class HouseholdViewModel
     }
     catch (OperationCanceledException)
     {
-      MutationErrorMessage = null;
+      SetMutationError(null);
     }
     catch (VouchaApiException ex)
     {
-      MutationErrorMessage = ex.Message;
+      SetMutationError(HouseholdLimitMessage.For(ex, creating: true) is { } key
+          ? UiText.Localized(key)
+          : UiText.ExternalContent(ex.Message));
     }
     catch (HttpRequestException ex)
     {
-      MutationErrorMessage = ex.Message;
+      SetMutationError(UiText.ExternalContent(ex.Message));
     }
     catch (InvalidOperationException ex)
     {
-      MutationErrorMessage = ex.Message;
+      SetMutationError(UiText.ExternalContent(ex.Message));
     }
     finally
     {
@@ -73,7 +76,7 @@ public sealed partial class HouseholdViewModel
       return;
     }
 
-    MutationErrorMessage = null;
+    SetMutationError(null);
     OnPropertyChanged(nameof(IsRemoving));
     try
     {
@@ -112,7 +115,7 @@ public sealed partial class HouseholdViewModel
     if (Sections.Any(item => ReferenceEquals(item, section)))
     {
       section.Restore(member, capturedIndex);
-      MutationErrorMessage = message;
+      SetMutationError(message is null ? null : UiText.ExternalContent(message));
     }
   }
 

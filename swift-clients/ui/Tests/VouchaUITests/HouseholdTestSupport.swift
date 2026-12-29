@@ -19,6 +19,7 @@ final class HouseholdServiceStub: HouseholdServicing {
     var ownedHouseholdError: Error?
     var memberHouseholdErrors: [String?: Error] = [:]
     var membershipErrors: [String: Error] = [:]
+    var onCreate: (() throws -> Void)?
     var createCalls = 0
     var membershipCalls: [String: Int] = [:]
     var removalCalls: [String: Int] = [:]
@@ -47,6 +48,7 @@ final class HouseholdServiceStub: HouseholdServicing {
 
     func createHousehold() async throws -> Household {
         createCalls += 1
+        try onCreate?()
         guard let createdHousehold else { throw HouseholdTestError.missingStub }
         return createdHousehold
     }
