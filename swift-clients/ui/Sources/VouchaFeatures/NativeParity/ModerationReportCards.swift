@@ -59,6 +59,11 @@ struct StaffModerationReportCard: View {
                             detected: text.detectedLanguage
                         )
                 }
+                ReportExcerpt(
+                    content: report.targetContent,
+                    path: report.targetAvailable == false ? nil : report.targetPath,
+                    onNavigate: onNavigate
+                )
                 Text(UiMessages.string(
                     .nativeSwiftModerationReportsReporter,
                     parameters: ["reporter": moderationIdentityLabel(

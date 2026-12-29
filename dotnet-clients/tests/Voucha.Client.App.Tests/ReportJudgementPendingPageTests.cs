@@ -39,6 +39,23 @@ public sealed class ReportJudgementPendingPageTests
   }
 
   [Fact]
+  public async Task ReportRendersExcerptWithItsOwnDirectionEvenWithoutTitle()
+  {
+    var service = new Service(preview: true);
+    using var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]));
+    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
+        ModerationReportSort.CreatedAtDesc, TestContext.Current.CancellationToken);
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label =>
+        label.Text == "**plain**" && label.FlowDirection == FlowDirection.RightToLeft);
+  }
+
+  [Fact]
   public async Task AdmittedRunRendersPendingRefreshAndDisablesDuplicateAdmission()
   {
     var service = new Service();
@@ -180,7 +197,7 @@ public sealed class ReportJudgementPendingPageTests
     public TaskCompletionSource AdmissionRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public ModerationReportDetailJudgement Saved => detail.Judgement!;
 
-    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false, bool? deleted = null)
+    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false, bool? deleted = null, bool preview = false)
     {
       this.success = success;
       if (holdDetail) heldDetail = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -192,6 +209,11 @@ public sealed class ReportJudgementPendingPageTests
       var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.default"))!;
       list["results"]![0]!["entity_id"] = detail.Report.EntityId;
       list["results"]![0]!["entity_type"] = detail.Report.EntityType;
+      if (preview)
+        list["results"]![0]!["target_content"] = JsonNode.Parse("""
+            {"kind":"comment","text":"","declared_language":"en","lingua_rs_detected_language":null,
+            "preview":{"text":"**plain**","truncated":true,"declared_language":"ar","lingua_rs_detected_language":"fr"}}
+            """);
       if (deleted is bool isDeleted)
       {
         var report = list["results"]![0]!;
