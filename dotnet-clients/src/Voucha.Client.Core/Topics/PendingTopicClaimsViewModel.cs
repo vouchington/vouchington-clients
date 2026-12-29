@@ -108,7 +108,7 @@ public sealed class PendingTopicClaimsViewModel
       if (decision == TopicClaimDecision.Verify && verified.HasLoadedPage)
         verified.ReplaceItems([updated, .. verified.Items]);
     }
-    catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+    catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException)
     {
       if (saving != request || token.IsCancellationRequested) return;
       if (AccessError(error) is { } key) ClearForAccessError(key);
@@ -164,7 +164,7 @@ public sealed class PendingTopicClaimsViewModel
         pages.Cancel(request);
         return;
       }
-      catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+      catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException)
       {
         if (!pages.IsCurrent(request)) return;
         if (!IsAuthorized) Clear();

@@ -188,6 +188,54 @@ public sealed class PendingTopicClaimsTests
     Assert.Equal(5, handler.Requests.Count);
   }
 
+  [Fact]
+  public async Task InterruptedListAndDecisionBodiesLeaveTheQueueUsableWithoutRepeatingTheDecision()
+  {
+    using var handler = new InterruptedResponses();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new PendingTopicClaimsViewModel(new VouchaApiClient(http), new Session());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadMoreAsync(token);
+    Assert.False(model.IsLoading);
+    Assert.True(model.HasMore);
+    Assert.Equal(UiMessageKey.NativeSwiftModerationReportsReviewQueueLoadFailed, model.LoadError);
+    await model.LoadMoreAsync(token);
+    Assert.Null(model.LoadError);
+    var claim = Assert.Single(model.Claims);
+    await model.DecideAsync(claim, TopicClaimDecision.Verify, null, token);
+    Assert.False(model.IsLoading);
+    Assert.True(model.DecisionFailed);
+    Assert.Same(claim, Assert.Single(model.Claims));
+    Assert.Equal(1, handler.Posts);
+    Assert.Equal(2, handler.DroppedBodies);
+  }
+
+  private sealed class InterruptedResponses : HttpMessageHandler
+  {
+    private bool first = true;
+    internal int DroppedBodies { get; private set; }
+    internal int Posts { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Post) Posts++;
+      HttpContent content = first || request.Method == HttpMethod.Post
+          ? new StreamContent(new InterruptedStream(() => DroppedBodies++))
+          : new StringContent(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"));
+      first = false;
+      return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+    }
+  }
+
+  private sealed class InterruptedStream(Action dropped) : MemoryStream([1])
+  {
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+      dropped();
+      return ValueTask.FromException<int>(new HttpIOException(HttpRequestError.ResponseEnded));
+    }
+  }
+
   private sealed class HeldVerification : HttpMessageHandler
   {
     internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
