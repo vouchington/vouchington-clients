@@ -77,14 +77,22 @@ public sealed partial class CommunityDetailViewModel
       return Task.FromResult(false);
     }
 
+    var isCurrent = CaptureSectionContext();
     return MutateAndReloadSectionAsync(
-          () => service.UpdateModmailThreadAsync(
+        async () =>
+        {
+          var thread = await service.UpdateModmailThreadAsync(
               communityIdOrSlug,
               conversationId,
               new UpdateCommunityModmailThreadRequest(assignedModId, resolved),
-              cancellationToken),
-          cancellationToken,
-          ReloadModmailThreadSurface(routedThreadId));
+              cancellationToken).ConfigureAwait(true);
+          if (isCurrent() && thread.Id == ResolvedModmailId && thread.ResolvedAt is null)
+          {
+            ResolvedModmailId = null;
+          }
+        },
+        cancellationToken,
+        ReloadModmailThreadSurface(routedThreadId));
   }
 
   public Task<bool> EnableAiAgentAsync(string agentSlug, CancellationToken cancellationToken = default) =>

@@ -14,16 +14,49 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class CommunityModmailReplyTests
 {
-  [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public async Task RetryReadsLatestMessagesAndOnlyConfirmedSendsClearText(bool resolved)
+  [Fact]
+  public async Task ReopeningAResolvedThreadInTheInboxAllowsSendingTheRetainedDraft()
+  {
+    SetUpPage();
+    var session = new SessionStore();
+    var service = DispatchProxy.Create<ICommunitiesService, ReplyService>();
+    var replies = (ReplyService)(object)service;
+    using var model = new CommunityDetailViewModel(service, session);
+    var page = new CommunityModmailPage(model, session) { Slug = "builders" };
+    await model.LoadSurfaceAsync("builders", CommunityDetailSurfaceSection.Modmail, TestContext.Current.CancellationToken);
+    var fields = VisualTreeElements.Descendants<Entry>(page);
+    fields.Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesConversationId)).Text = "thread";
+    var text = fields.Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesMessage));
+    var send = ButtonFor(page, UiMessageKey.NativeDotnetCsharpCommunitiesSend);
+    text.Text = "Hello";
+    replies.Resolved = true;
+    send.SendClicked();
+    Assert.False(send.IsEnabled);
+
+    VisualTreeElements.Descendants<Picker>(page).Single().SelectedIndex = 2;
+    ButtonFor(page, UiMessageKey.NativeDotnetCsharpCommunitiesUpdate).SendClicked();
+    Assert.False(replies.Resolved);
+    Assert.True(send.IsEnabled);
+    send.SendClicked();
+    Assert.Equal(2, replies.Sends);
+    Assert.Equal(string.Empty, text.Text);
+  }
+
+  private static void SetUpPage()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
     _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
     foreach (var key in UiMessageKey.All)
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RetryReadsLatestMessagesAndOnlyConfirmedSendsClearText(bool resolved)
+  {
+    SetUpPage();
     var session = new SessionStore();
     var service = DispatchProxy.Create<ICommunitiesService, ReplyService>();
     var replies = (ReplyService)(object)service;
@@ -75,11 +108,17 @@ public sealed class CommunityModmailReplyTests
     {
       var now = DateTimeOffset.UnixEpoch;
       var message = new CommunityModmailMessage("message", "thread", "Hello", "user-1", "viewer", now);
+      CommunityModmailThread Thread() => new("thread", "modmail", "", "builders", "user-1",
+          null, null, Resolved ? now : null, null, "user-1", now, now);
       switch (targetMethod?.Name)
       {
+        case nameof(ICommunitiesService.FetchModmailAsync):
+          return Task.FromResult(new CommunityModmailThreadListResponse([], new PageInfo(null, false, null)));
+        case nameof(ICommunitiesService.UpdateModmailThreadAsync):
+          Resolved = ((UpdateCommunityModmailThreadRequest)args![2]!).Resolved ?? Resolved;
+          return Task.FromResult(Thread());
         case nameof(ICommunitiesService.FetchModmailThreadAsync):
-          return Task.FromResult(new CommunityModmailThread("thread", "modmail", "", "builders", "user-1",
-              null, null, Resolved ? now : null, null, "user-1", now, now));
+          return Task.FromResult(Thread());
         case nameof(ICommunitiesService.FetchModmailMessagesAsync):
           Reads.Add((bool)args![2]!);
           if (FailRead) return Task.FromException<CommunityModmailMessageListResponse>(new TaskCanceledException());
