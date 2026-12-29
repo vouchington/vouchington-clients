@@ -64,6 +64,7 @@ struct StaffModerationReportCard: View {
                     parameters: ["reporter": moderationIdentityLabel(
                         displayName: report.reporterDisplayName,
                         username: report.reporterUsername,
+                        isDeleted: report.reporterIsDeleted,
                         locale: nativeUiLocale
                     )],
                     locale: nativeUiLocale
@@ -74,6 +75,7 @@ struct StaffModerationReportCard: View {
                         value: moderationIdentityLabel(
                             displayName: report.resolverDisplayName,
                             username: report.resolverUsername,
+                            isDeleted: report.resolverIsDeleted,
                             locale: nativeUiLocale
                         )
                     )

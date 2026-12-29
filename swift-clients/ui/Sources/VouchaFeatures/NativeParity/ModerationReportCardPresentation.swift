@@ -54,6 +54,7 @@ extension StaffModerationReportCard {
                     parameters: ["account": moderationIdentityLabel(
                         displayName: context.sourceDisplayName,
                         username: context.sourceUsername,
+                        isDeleted: context.sourceIsDeleted,
                         locale: nativeUiLocale
                     )],
                     locale: nativeUiLocale

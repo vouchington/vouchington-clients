@@ -60,7 +60,7 @@ public sealed partial class ModerationReportsPage
         UiMessageKey.NativeDotnetModerationRebasedBanEvasionDetail,
         ("community", context.CommunitySlug),
         ("score", UiCopy.CurrentLocalization.FormatPercent((decimal)context.Score)),
-        ("source", ModerationLabels.Person(context.SourceDisplayName, context.SourceUsername, UiCopy.CurrentLocalization))));
+        ("source", ModerationLabels.Person(context.SourceDisplayName, context.SourceUsername, UiCopy.CurrentLocalization, context.SourceIsDeleted))));
   }
 
   private static UiText Target(string? label, string entityType, string entityId) =>

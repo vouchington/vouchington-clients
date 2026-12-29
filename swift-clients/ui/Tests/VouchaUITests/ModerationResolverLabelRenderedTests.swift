@@ -36,6 +36,47 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         )
     }
 
+    func testIntegrityFlagNamesTheResolverByDeletionState() throws {
+        let model = ReportIntegrityViewModel(service: nil, viewerTier: .administrator)
+        for (deleted, name) in [(false, "Unnamed user"), (true, "Deleted user")] {
+            var flag = try IntegrityTestSupport.reportFlag(resolution: "dismissed")
+            flag.resolverIsDeleted = deleted
+            let card = ReportIntegrityFlagCard(
+                viewModel: model, flag: flag, onNavigate: { _ in }, onRequestPenalty: {}
+            )
+            XCTAssertNoThrow(try card.inspect().find(text: name))
+        }
+    }
+
+    func testReportNamesUnnamedAndDeletedAccountsSeparately() throws {
+        for (deleted, name) in [(false, "Unnamed user"), (true, "Deleted user")] {
+            let card = try staffCard { report in
+                var report = report
+                report["reviewed_at"] = "2026-06-02T12:00:00.000Z"
+                report["status"] = "reviewed"
+                for role in ["reporter", "resolver"] {
+                    report[role + "_display_name"] = NSNull()
+                    report[role + "_username"] = NSNull()
+                    report[role + "_is_deleted"] = deleted
+                }
+                report["community_ban_evasion"] = [
+                    "community_id": "community", "community_slug": "example",
+                    "source_user_id": "source", "source_display_name": NSNull(),
+                    "source_username": NSNull(), "source_is_deleted": deleted,
+                    "score": 0.85, "flagged_at": "2026-06-01T12:00:00.000Z"
+                ] as [String: Any]
+                return report
+            }
+            let inspection = try card.inspect()
+            XCTAssertNoThrow(try inspection.find(text: "Reporter: \(name)"))
+            XCTAssertNoThrow(try inspection.find(text: name))
+            let matched = UiMessages.string(
+                .nativeSwiftModerationReportsMatchedAccount, parameters: ["account": name], locale: locale
+            )
+            XCTAssertNoThrow(try inspection.find(text: matched))
+        }
+    }
+
     func testReviewedReportShowsResolverDisplayNameAndReporterDisplayName() throws {
         let card = try staffCard { report in
             var report = report

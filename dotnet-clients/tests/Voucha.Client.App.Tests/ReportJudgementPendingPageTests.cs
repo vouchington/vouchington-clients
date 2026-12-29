@@ -17,6 +17,27 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class ReportJudgementPendingPageTests
 {
+  [Theory]
+  [InlineData(false, "Unnamed user")]
+  [InlineData(true, "Deleted user")]
+  public async Task StaffReportDistinguishesUnnamedAndDeletedPeople(bool deleted, string name)
+  {
+    var service = new Service(deleted: deleted);
+    using var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]));
+    await model.SetFiltersAsync(ModerationReportStatus.Reviewed, ModerationReportsMode.Flat,
+        ModerationReportSort.CreatedAtDesc, TestContext.Current.CancellationToken);
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+    var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    Assert.Contains($"Reporter: {name}", labels);
+    Assert.Contains($"Resolved by {name}", labels);
+    Assert.Contains(labels, text => text?.EndsWith($"source {name}", StringComparison.Ordinal) == true);
+  }
+
   [Fact]
   public async Task AdmittedRunRendersPendingRefreshAndDisablesDuplicateAdmission()
   {
@@ -159,7 +180,7 @@ public sealed class ReportJudgementPendingPageTests
     public TaskCompletionSource AdmissionRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public ModerationReportDetailJudgement Saved => detail.Judgement!;
 
-    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false)
+    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false, bool? deleted = null)
     {
       this.success = success;
       if (holdDetail) heldDetail = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -171,6 +192,22 @@ public sealed class ReportJudgementPendingPageTests
       var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.default"))!;
       list["results"]![0]!["entity_id"] = detail.Report.EntityId;
       list["results"]![0]!["entity_type"] = detail.Report.EntityType;
+      if (deleted is bool isDeleted)
+      {
+        var report = list["results"]![0]!;
+        report["status"] = "reviewed";
+        report["resolved_by_id"] = "resolver";
+        report["reviewed_at"] = "2026-06-02T12:00:00Z";
+        foreach (var role in new[] { "reporter", "resolver" })
+        {
+          report[role + "_display_name"] = null;
+          report[role + "_username"] = null;
+          report[role + "_is_deleted"] = isDeleted;
+        }
+        report["community_ban_evasion"] = JsonSerializer.SerializeToNode(
+            new CommunityBanEvasionContext("community", "example", "source", null, 0.85,
+                DateTimeOffset.UnixEpoch, SourceIsDeleted: isDeleted), VouchaApiJson.Options);
+      }
       reports = JsonSerializer.Deserialize<StaffFlatModerationReportsResponse>(list.ToJsonString(), VouchaApiJson.Options)!;
     }
     public string ReportId => reports.Reports[0].Id;
