@@ -113,6 +113,7 @@ public sealed partial class SignInMethodsViewModel : ObservableObject, IDisposab
   {
     if (disposed) return;
     disposed = true;
+    unusedRegistration = null;
     sessions.SessionChanged -= SessionChanged;
     lifetime.Cancel();
     lifetime.Dispose();

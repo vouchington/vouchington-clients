@@ -26,6 +26,62 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
         return try FreshAccountConfirmationViewModel(client: makeFreshAccountSettingsTestClient(cookieStorage: cookies))
     }
 
+    func testOnlyAnUnsentUnexpiredConfirmationCanSurvivePlatformCancellation() async throws {
+        for elapsed in [29, 30, 31] {
+            let client = try registration().service.client
+            let methods = "/api/v1/auth/re-auth/methods"
+            CannedFeedURLProtocol.handlers[methods] = (
+                Data(#"{"has_email":false,"has_passkey":false,"has_totp":true,"providers":[],"proof_ttl_seconds":30}"#
+                    .utf8),
+                200
+            )
+            var clock = Date(timeIntervalSince1970: 10)
+            let model = FreshAccountConfirmationViewModel(client: client, now: { clock })
+            let epoch = client.sessionEpoch
+            let first = Task {
+                try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ -> [String: String] in
+                    throw CancellationError()
+                }
+            }
+            await waitForAccountConfirmationState { model.methods != nil }
+            model.usingEmail = false
+            model.code = "123456"
+            await model.verifyCode()
+            do {
+                _ = try await first.value
+                XCTFail("Expected platform cancellation")
+            } catch is CancellationError {}
+            let before = CannedFeedURLProtocol.capturedPathCount(methods)
+            clock.addTimeInterval(TimeInterval(elapsed == 31 ? 29 : elapsed))
+            let sent = CannedFeedURLProtocol.capturedPathCount(verify)
+            let previous = model.generation
+            let second = Task {
+                try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in
+                    if elapsed == 31 { clock.addTimeInterval(2) }
+                    return ["rawId": "synthetic"]
+                }
+            }
+            await waitForAccountConfirmationState { model.isPresented || model.generation != previous }
+            if model.isPresented {
+                await waitForAccountConfirmationState { model.methods != nil }
+                model.usingEmail = false
+                model.code = "123456"
+                await model.verifyCode()
+            }
+            if elapsed == 31 {
+                do {
+                    _ = try await second.value
+                    XCTFail("Expected expiration during platform prompt")
+                } catch AccountConfirmationError.invalidProof {}
+                XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(verify), sent)
+            } else {
+                _ = try await second.value
+            }
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(methods), before + (elapsed == 30 ? 1 : 0))
+            XCTAssertNil(model.unusedRegistration)
+        }
+    }
+
     func testConfirmationPrecedesOptionsAndProofOnlyGoesToVerification() async throws {
         let model = try registration()
         let epoch = model.service.client.sessionEpoch

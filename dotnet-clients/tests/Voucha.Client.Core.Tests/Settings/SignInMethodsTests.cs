@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Settings;
 
-public sealed class SignInMethodsTests
+public sealed partial class SignInMethodsTests
 {
   [Fact]
   public async Task SuccessfulPasskeyVerificationSurvivesSameMemberCookieRotation()
@@ -463,6 +463,7 @@ public sealed class SignInMethodsTests
 
   private sealed class Confirmation(params string?[] tokens) : IAccountChangeConfirmation
   {
+    public TimeProvider? Clock { get; init; }
     public List<UiMessageKey?> Prompts { get; } = [];
     public Action? OnPrompt { get; set; }
     public Func<bool> SameBinding { get; init; } = () => true;
@@ -473,7 +474,7 @@ public sealed class SignInMethodsTests
       Prompts.Add(description);
       OnPrompt?.Invoke();
       return token is null ? throw new OperationCanceledException(cancellationToken)
-          : Task.FromResult(new AccountChangeProof(token, () => true));
+          : Task.FromResult(new AccountChangeProof(token, SameBinding, Clock is null ? null : 30, Clock));
     }
   }
 

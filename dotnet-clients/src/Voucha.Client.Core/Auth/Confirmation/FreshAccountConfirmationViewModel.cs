@@ -15,6 +15,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   private readonly IDisposable? localeSubscription;
   private readonly CancellationTokenSource cancellation;
   private readonly EmailCodeResendCountdown resend;
+  private readonly TimeProvider clock;
   private readonly DateTimeOffset started = DateTimeOffset.UtcNow;
   private readonly TaskCompletionSource<AccountChangeProof> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private bool busy;
@@ -41,7 +42,8 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     this.sessionStore = sessionStore;
     this.localization = localization;
     descriptionKey = description ?? UiMessageKey.ExtractedMyMfaReauthDialogVerifyYourIdentityToRemoveYourE7d1fbdb;
-    resend = new EmailCodeResendCountdown(timeProvider ?? TimeProvider.System, NotifyResendChanged);
+    clock = timeProvider ?? TimeProvider.System;
+    resend = new EmailCodeResendCountdown(clock, NotifyResendChanged);
     binding = captureBinding() ?? throw new OperationCanceledException();
     cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     sessionStore.SessionChanged += OnSessionChanged;
@@ -131,7 +133,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException();
     var originalBinding = binding;
     completion.TrySetResult(new AccountChangeProof(token, () => captureBinding() == originalBinding &&
-        DateTimeOffset.UtcNow - started < TimeSpan.FromMinutes(5)));
+        DateTimeOffset.UtcNow - started < TimeSpan.FromMinutes(5), methods?.ProofTtlSeconds, clock));
   }
 
   private async Task RunAsync(Func<Task> action, bool emailVerification = false)

@@ -7,6 +7,8 @@ namespace Voucha.Client.Core.Settings;
 
 public sealed partial class SignInMethodsViewModel
 {
+  private AccountChangeProof? unusedRegistration;
+
   public async Task AddPasskeyAsync(Func<PasskeyRegistrationOptions, CancellationToken, Task<JsonElement>> register)
   {
     ArgumentNullException.ThrowIfNull(register);
@@ -30,7 +32,10 @@ public sealed partial class SignInMethodsViewModel
     try
     {
       if (await CheckRegistrationAsync().ConfigureAwait(true) || !IsCurrent() || !sameSession()) return;
-      var proof = await client.ConfirmPasskeyRegistrationAsync(token).ConfigureAwait(true);
+      var pending = unusedRegistration;
+      unusedRegistration = null;
+      var proof = pending is { CanResumeRegistration: true }
+          ? pending : await client.ConfirmPasskeyRegistrationAsync(token).ConfigureAwait(true);
       if (!IsCurrent() || !sameSession()) return;
       var options = VouchaApiEndpoints.PasskeyRegistrationOptions() with { ExpectedSessionEpoch = member.Epoch };
       var challenge = await client.SendAsync<PasskeyRegistrationOptionsResponse>(options, token).ConfigureAwait(true);
@@ -48,6 +53,7 @@ public sealed partial class SignInMethodsViewModel
       try { credential = await register(challenge.Options, token).ConfigureAwait(true); }
       catch (OperationCanceledException) when (!token.IsCancellationRequested)
       {
+        if (IsCurrent() && sameSession() && proof.CanResumeRegistration) unusedRegistration = proof;
         completed = true; // Explicit cancellation before creation, not page or session loss.
         throw;
       }
@@ -55,6 +61,7 @@ public sealed partial class SignInMethodsViewModel
 
       // The credential and proof are single-use. A refusal requires an explicit new ceremony.
       cancellation = UiMessageKey.SharedReauthConfirmationExpired;
+      if (proof.RegistrationExpired) throw new OperationCanceledException();
       var request = VouchaApiEndpoints.VerifyPasskeyRegistration(label, credential, proof) with
       {
         ExpectedSessionEpoch = member.Epoch,
