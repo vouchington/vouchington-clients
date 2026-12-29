@@ -51,6 +51,35 @@ public sealed class ClaimDecisionViewModelTests
     Assert.Equal(3, handler.Requests.Count);
   }
 
+  [Theory]
+  [InlineData("verified", "Your topic claim was verified")]
+  [InlineData("rejected", "Your topic claim was rejected")]
+  [InlineData("revoked", "Your topic claim was revoked")]
+  public async Task AFailedRefreshReplacesThePreviousDecisionTitleAndRetryRestoresIt(string state, string title)
+  {
+    var page = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.topic-claims.page"))!;
+    var claim = page["results"]![0]!;
+    claim["state"] = state;
+    var response = page.ToJsonString();
+    using var handler = new RecordingHandler([
+        new(response), new("{}", HttpStatusCode.Unauthorized), new("{}", HttpStatusCode.ServiceUnavailable), new(response)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new ClaimDecisionViewModel(new VouchaApiClient(http), new Session(),
+        claim["topic_id"]!.GetValue<string>(), claim["id"]!.GetValue<string>());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(token);
+    Assert.Equal(title, UiLocalization.English.Localize(model.DecisionTitleKey!.Value));
+    await model.LoadAsync(token);
+    Assert.Null(model.DecisionTitleKey);
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpSignedOut, model.Error);
+    await model.LoadAsync(token);
+    Assert.Null(model.DecisionTitleKey);
+    Assert.Equal(UiMessageKey.NativeAuthoredPostUnavailable, model.Error);
+    await model.LoadAsync(token);
+    Assert.Null(model.Error);
+    Assert.Equal(title, UiLocalization.English.Localize(model.DecisionTitleKey!.Value));
+  }
+
   [Fact]
   public async Task StaffSecondFactorRefusalGivesSpecificRecoveryGuidance()
   {
