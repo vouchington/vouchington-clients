@@ -34,6 +34,7 @@ public sealed partial class CommunityDetailViewModel
   {
     if (IsLoading || string.IsNullOrWhiteSpace(communityIdOrSlug) || id == ResolvedModmailId) return false;
     BeginMutation();
+    var community = communityIdOrSlug;
     var member = sessionStore?.Current.MemberBinding;
     var isCurrentSection = CaptureSectionContext();
     var revision = Volatile.Read(ref communityListRevision);
@@ -60,7 +61,14 @@ public sealed partial class CommunityDetailViewModel
       return false;
     }
 
-    if (!IsCurrent()) return false;
+    if (!IsCurrent())
+    {
+      if (member != sessionStore?.Current.MemberBinding || community != communityIdOrSlug) return false;
+      // A reload may have read before the POST committed. Refresh only the still-open route.
+      if (SelectedSection != CommunityDetailSurfaceSection.Modmail || modmailThreadSurfaceId != route) return true;
+      isCurrentSection = CaptureSectionContext();
+      revision = Volatile.Read(ref communityListRevision);
+    }
     await RefreshModmailAsync(read, cancellationToken).ConfigureAwait(true);
     return true;
   }

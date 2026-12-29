@@ -39,13 +39,8 @@ extension CommunityDetailViewModel {
             return false
         }
         guard client.sessionEpoch == epoch else { return false }
-        // A reload can supersede the read, but the submitted draft was still sent.
-        if revision != communityLoadRevision {
-            if selectedTab == .modmail {
-                statusMessage = UiMessage(.nativeSwiftCommunityStatusSentModmailMessage)
-            }
-            return true
-        }
+        // A same-screen reload can finish before the POST commits. Read again after confirmation.
+        if revision != communityLoadRevision, selectedTab != .modmail { return true }
         statusMessage = UiMessage(.nativeSwiftCommunityStatusSentModmailMessage)
         await refreshModmailMessages(id: id, epoch: epoch)
         return true

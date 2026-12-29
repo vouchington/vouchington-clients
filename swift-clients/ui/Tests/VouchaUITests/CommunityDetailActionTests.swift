@@ -20,7 +20,9 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
         let confirmed = await sending.value
         XCTAssertTrue(confirmed)
         XCTAssertEqual(model.statusMessage, UiMessage(.nativeSwiftCommunityStatusSentModmailMessage))
-        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }.map(\.method), ["POST"])
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
+        XCTAssertEqual(requests.map(\.method), ["POST", "GET"])
+        XCTAssertTrue(try XCTUnwrap(requests.last?.url.query).contains("consistency=primary"))
     }
 
     func testInboxReloadRetainsVerifiedResolutionAndBlocksFurtherReplies() async throws {

@@ -70,6 +70,38 @@ public sealed class CommunityModmailReplyTests
     Assert.Equal(1, replies.Sends);
   }
 
+  [Fact]
+  public async Task ReloadDuringSendClearsTheConfirmedDraftAndRetriesOnlyThePrimaryRead()
+  {
+    SetUpPage();
+    var session = new SessionStore();
+    var service = DispatchProxy.Create<ICommunitiesService, ReplyService>();
+    var replies = (ReplyService)(object)service;
+    using var model = new CommunityDetailViewModel(service, session);
+    var page = new CommunityModmailPage(model, session) { Slug = "builders", InitialModmailThreadId = "thread" };
+    Task OpenThread() => model.LoadModmailThreadSurfaceAsync("builders", "thread", TestContext.Current.CancellationToken);
+    await OpenThread();
+    var text = VisualTreeElements.Descendants<Entry>(page)
+        .Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesMessage));
+    text.Text = "Hello";
+    replies.Pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    ButtonFor(page, UiMessageKey.NativeDotnetCsharpCommunitiesSend).SendClicked();
+    Assert.Equal(1, replies.Sends);
+    await OpenThread();
+    replies.FailRead = true;
+    replies.Pending.SetResult();
+    await PageTestWait.WaitUntilAsync(() => text.Text == string.Empty);
+    Assert.Equal([false, false, true], replies.Reads);
+    var retry = ButtonFor(page, UiMessageKey.NativeCommonRetry);
+    Assert.True(retry.IsVisible);
+
+    replies.FailRead = false;
+    retry.SendClicked();
+    Assert.Equal([false, false, true, true], replies.Reads);
+    Assert.Equal("message", Assert.Single(model.Moderation).Id);
+    Assert.Equal(1, replies.Sends);
+  }
+
   private static void SetUpPage()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -127,6 +159,13 @@ public sealed class CommunityModmailReplyTests
 
   public class ReplyService : CommunityServiceProxy
   {
+    public TaskCompletionSource? Pending { get; set; }
+    private async Task<CommunityModmailMessage> ConfirmAsync(CommunityModmailMessage message)
+    {
+      if (Pending is not null) await Pending.Task;
+      return message;
+    }
+
     public bool Resolved { get; set; }
     public bool FailRead { get; set; }
     public bool FailInbox { get; set; }
@@ -154,11 +193,11 @@ public sealed class CommunityModmailReplyTests
         case nameof(ICommunitiesService.FetchModmailMessagesAsync):
           Reads.Add((bool)args![2]!);
           if (FailRead) return Task.FromException<CommunityModmailMessageListResponse>(new TaskCanceledException());
-          return Task.FromResult(new CommunityModmailMessageListResponse(Sends == 0 ? [] : [message], new PageInfo(null, false, null)));
+          return Task.FromResult(new CommunityModmailMessageListResponse(Sends == 0 || Pending?.Task.IsCompleted == false ? [] : [message], new PageInfo(null, false, null)));
         case nameof(ICommunitiesService.SendModmailMessageAsync):
           Sends++;
           if (Resolved) return Task.FromException<CommunityModmailMessage>(new VouchaApiException(HttpStatusCode.Conflict, "{}"));
-          return Task.FromResult(message);
+          return ConfirmAsync(message);
         default:
           return base.Invoke(targetMethod, args);
       }

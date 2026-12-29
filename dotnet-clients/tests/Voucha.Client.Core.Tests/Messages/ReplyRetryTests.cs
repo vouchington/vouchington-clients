@@ -52,8 +52,14 @@ public sealed class ReplyRetryTests
     await model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
 
     Assert.False(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
-    Assert.True(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
+    handler.PendingReply = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    var retry = model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token);
+    Assert.Equal(2, handler.Attempts);
+    await model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
+    handler.PendingReply.SetResult();
+    Assert.True(await retry);
     Assert.Collection(handler.MessageQueries,
+        query => Assert.DoesNotContain("consistency", query),
         query => Assert.DoesNotContain("consistency", query),
         query => Assert.Contains("consistency=primary", query));
     Assert.Single(model.Moderation);
@@ -71,6 +77,7 @@ public sealed class ReplyRetryTests
         """;
     public Dictionary<Guid, string> Committed { get; } = [];
     public List<string> MessageQueries { get; } = [];
+    public TaskCompletionSource? PendingReply { get; set; }
     public int Attempts { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -91,7 +98,7 @@ public sealed class ReplyRetryTests
           if (timeout) throw new TaskCanceledException("Timeout after commit");
           throw new HttpRequestException("Response lost after commit");
         }
-        return Respond("""{"message":""" + Committed[key] + "}");
+        return ConfirmReplyAsync(key, cancellationToken);
       }
 
       return Respond(path switch
@@ -107,6 +114,12 @@ public sealed class ReplyRetryTests
         _ when path.EndsWith("/counts", StringComparison.Ordinal) => ApiFixtureLoader.LoadResponse("web.communities.list-items.counts.default"),
         _ => throw new Xunit.Sdk.XunitException(path),
       });
+    }
+
+    private async Task<HttpResponseMessage> ConfirmReplyAsync(Guid key, CancellationToken cancellationToken)
+    {
+      if (PendingReply is not null) await PendingReply.Task.WaitAsync(cancellationToken);
+      return await Respond("""{"message":""" + Committed[key] + "}");
     }
 
     private static string Page(IEnumerable<string> rows) =>
