@@ -30,6 +30,7 @@ public sealed partial class CommunityActionPage
     base.OnAppearing();
     if (Kind is CommunityActionKind.Invite or CommunityActionKind.RedeemInvite && sessionStore is not null)
     {
+      if (invitationViewer != sessionStore.Current.Identity?.Id) viewModel.ResetInvitation();
       invitationVisible = true;
       invitationViewer = sessionStore.Current.Identity?.Id;
       sessionStore.SessionChanged += InvitationSessionChanged;
@@ -47,8 +48,7 @@ public sealed partial class CommunityActionPage
     viewModel.DismissInviteCode();
     invitationVisible = false;
     if (sessionStore is not null) sessionStore.SessionChanged -= InvitationSessionChanged;
-    invitationViewer = null;
-    viewModel.ResetInvitation();
+    viewModel.ResetInvitation(keepCompletedDecision: invitationViewer is not null);
     base.OnDisappearing();
   }
 

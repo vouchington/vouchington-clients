@@ -23,15 +23,15 @@ public sealed partial class CommunityActionViewModel
           ? UiText.Localized(UiMessageKey.ExtractedCommunitiesInvitationJoin, ("community", UiText.UserContent(name)))
           : null;
 
-  public void ResetInvitation()
+  public void ResetInvitation(bool keepCompletedDecision = false)
   {
     if (kind != CommunityActionKind.RedeemInvite) return;
     ++submissionRevision;
     invitationName = null;
-    decision = null;
+    if (!keepCompletedDecision) decision = null;
     unavailable = false;
     ErrorMessage = null;
-    State = LoadState.Idle;
+    State = decision is null ? LoadState.Idle : LoadState.Loaded;
     OnPropertyChanged(nameof(InvitationMessage));
   }
 

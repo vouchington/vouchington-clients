@@ -32,19 +32,22 @@ public sealed class CommunityActionInvitePageLifecycleTests
     using var handler = new RecordingHandler([
         new RecordedResponse("""{"name":"Makers"}"""),
         new RecordedResponse(accept ? """{"community_id":"community-1"}""" : """{"community_id":null}"""),
+        new RecordedResponse("""{"name":null}"""),
     ]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var api = new VouchaApiClient(http);
     using var model = new CommunityActionViewModel(new ApiCommunitiesService(api), CommunityActionKind.RedeemInvite);
-    var page = new CommunityActionPage(model, new TokenProvider(), api, new SessionStore());
+    var session = new SessionStore();
+    var page = new CommunityActionPage(model, new TokenProvider(), api, session);
+    void Lifecycle(string method) => typeof(CommunityActionPage)
+        .GetMethod(method, BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null);
     page.SetContext(inviteCode: "id-6728c18b-74cf-4c2a-80bb-e7c7168c905d");
     T Field<T>(string name) => Assert.IsType<T>(typeof(CommunityActionPage)
         .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
     var submit = Field<Button>("submitButton");
     var decline = Field<Button>("declineInvitation");
     Assert.False(submit.IsEnabled);
-    await (Task)typeof(CommunityActionPage).GetMethod("PreviewInvitationAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-        .Invoke(page, null)!;
+    Lifecycle("OnAppearing");
     Assert.True(submit.IsEnabled);
     Assert.True(decline.IsVisible);
     Assert.False(Field<Entry>("codeEntry").IsVisible);
@@ -56,6 +59,22 @@ public sealed class CommunityActionInvitePageLifecycleTests
     Assert.False(submit.IsEnabled);
     Assert.False(decline.IsEnabled);
     Assert.Equal("/api/v1/communities/invite-decisions", handler.Requests[1].PathAndQuery);
+
+    Lifecycle("OnDisappearing");
+    Assert.Null(message.Text);
+    Lifecycle("OnAppearing");
+    Assert.Equal(accept ? "Accepted" : "Declined", message.Text);
+    Assert.False(submit.IsEnabled);
+    Assert.False(decline.IsEnabled);
+    Assert.Equal(2, handler.Requests.Count);
+
+    Lifecycle("OnDisappearing");
+    session.Current = new(session.Current.Identity! with { Id = "other" });
+    Lifecycle("OnAppearing");
+    Assert.Null(message.Text);
+    Assert.True(model.HasError);
+    Assert.Equal(3, handler.Requests.Count);
+    Lifecycle("OnDisappearing");
   }
 
   [Fact]
@@ -372,7 +391,7 @@ public sealed class CommunityActionInvitePageLifecycleTests
   private sealed class SessionStore(bool administrator = false) : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
-    public SessionSnapshot Current { get; } = new(new User(Id: "moderator-1", Username: "moderator", Roles: administrator ? ["administrator"] : [], EmailAddress: "moderator@example.com", MembershipPlan: "free"));
+    public SessionSnapshot Current { get; set; } = new(new User(Id: "moderator-1", Username: "moderator", Roles: administrator ? ["administrator"] : [], EmailAddress: "moderator@example.com", MembershipPlan: "free"));
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
