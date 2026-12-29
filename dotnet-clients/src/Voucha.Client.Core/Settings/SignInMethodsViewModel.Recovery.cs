@@ -9,6 +9,13 @@ public sealed partial class SignInMethodsViewModel
   private readonly PasskeyRegistrationRecovery? recovery;
   private readonly string? recoveryKey;
   private bool checkRequired;
+  private bool showPasskeyLimit;
+  public bool ShowPasskeyLimit
+  {
+    get => showPasskeyLimit;
+    private set => SetProperty(ref showPasskeyLimit, value);
+  }
+
   public bool CanAddPasskey => CanAct && recoveryKey is not null && !checkRequired;
 
   private void CheckFailed()
@@ -58,6 +65,7 @@ public sealed partial class SignInMethodsViewModel
       recovery.Acknowledge(recoveryKey, marker);
       checkRequired = false;
       loadFailed = false;
+      ShowPasskeyLimit = marker.StartsWith("refused:limit:", StringComparison.Ordinal);
     }
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException ||
         IsStorageFailure(ex))

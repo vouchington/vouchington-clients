@@ -35,14 +35,14 @@ public sealed class PasskeyRegistrationRecovery(Func<string, string?> read, Acti
     }
   }
 
-  internal bool End(string key, string attempt, bool completed, bool refused)
+  internal bool End(string key, string attempt, bool completed, bool refused, bool limitReached)
   {
     lock (gate)
     {
       active.Remove(key);
       if (read(key) != attempt) return false;
       if (completed) write(key, null);
-      else if (refused) write(key, "refused:" + attempt);
+      else if (refused) write(key, (limitReached ? "refused:limit:" : "refused:") + attempt);
       return true;
     }
   }
