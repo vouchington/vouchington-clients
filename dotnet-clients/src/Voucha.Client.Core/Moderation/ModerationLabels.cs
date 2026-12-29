@@ -12,10 +12,12 @@ public static class ModerationLabels
     if (indicators.EmbeddingsSimilarity) yield return UiMessageKey.NativeDotnetModerationRebasedSimilarContentSignal;
   }
 
-  public static string Person(string? displayName, string? username, IUiLocalization localization)
+  public static string Person(string? displayName, string? username, IUiLocalization localization, bool? isDeleted = null)
   {
     ArgumentNullException.ThrowIfNull(localization);
-    return Available(displayName) ?? Available(username) ?? Unavailable(localization);
+    if (isDeleted == true) return localization.Localize(UiMessageKey.SharedUserDeletedUser);
+    return Available(displayName) ?? Available(username) ??
+        (isDeleted == false ? localization.Localize(UiMessageKey.SharedUserUnnamedUser) : Unavailable(localization));
   }
 
   public static string Entity(string? label, IUiLocalization localization)

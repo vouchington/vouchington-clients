@@ -31,7 +31,9 @@ public sealed partial class ReportIntegrityPage
             token => viewModel.FetchDetailAsync(flag.Id, token),
             detail => IntegrityPageViews.CardLines(viewModel.PresentDetail(detail.Flag).Evidence), viewModel)).ConfigureAwait(true);
     content.Children.Add(open);
-    IntegrityPageViews.AddResolution(content, flag.Resolution, flag.ResolvedAt, flag.ResolvedAt is null ? null : Voucha.Client.Core.Moderation.ModerationLabels.Person(flag.ResolverDisplayName, flag.ResolverUsername, UiCopy.CurrentLocalization));
+    var resolver = flag.ResolvedAt is null ? null : Voucha.Client.Core.Moderation.ModerationLabels.Person(
+        flag.ResolverDisplayName, flag.ResolverUsername, UiCopy.CurrentLocalization, flag.ResolverIsDeleted);
+    IntegrityPageViews.AddResolution(content, flag.Resolution, flag.ResolvedAt, resolver);
     content.Children.Insert(1, IntegrityPageViews.Entity(row.Entity));
     if (flag.Resolution is null && flag.ResolvedAt is null)
     {

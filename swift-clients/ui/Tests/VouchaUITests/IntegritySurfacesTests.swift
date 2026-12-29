@@ -27,7 +27,7 @@ final class IntegritySurfacesTests: XCTestCase {
         XCTAssertNoThrow(try inspection.find(text: "60%"))
         XCTAssertNoThrow(try inspection.find(text: "Mark penalized"))
         XCTAssertThrowsError(try inspection.find(text: "admin-1"))
-        XCTAssertNoThrow(try inspection.find(text: "Not available"))
+        XCTAssertNoThrow(try inspection.find(text: "Unnamed user"))
         XCTAssertNoThrow(try inspection.find(text: "Penalized reporters: 3"))
         XCTAssertThrowsError(try inspection.find(text: "evidence: captured"))
         XCTAssertThrowsError(try inspection.find(text: "window_minutes: 30"))

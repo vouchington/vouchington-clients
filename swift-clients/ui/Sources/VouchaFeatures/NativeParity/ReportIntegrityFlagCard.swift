@@ -89,6 +89,7 @@ struct ReportIntegrityFlagCard: View {
                 value: moderationIdentityLabel(
                     displayName: flag.resolverDisplayName,
                     username: flag.resolverUsername,
+                    isDeleted: flag.resolverIsDeleted,
                     locale: nativeUiLocale
                 )
             )

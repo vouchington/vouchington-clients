@@ -101,7 +101,7 @@ public sealed partial class ModerationReportsPage
             : null,
         UiText.Localized(
             UiMessageKey.NativeSwiftModerationReportsReporter,
-            ("reporter", ModerationLabels.Person(report.ReporterDisplayName, report.ReporterUsername, UiCopy.CurrentLocalization))),
+            ("reporter", ModerationLabels.Person(report.ReporterDisplayName, report.ReporterUsername, UiCopy.CurrentLocalization, report.ReporterIsDeleted))),
         string.IsNullOrWhiteSpace(report.Note)
             ? null
             : UiText.Localized(UiMessageKey.NativeSwiftModerationReportsNote, ("note", report.Note)),
@@ -109,7 +109,7 @@ public sealed partial class ModerationReportsPage
             ? null
             : UiText.Localized(
                 UiMessageKey.NativeDotnetModerationRebasedResolvedBy,
-                ("actor", ModerationLabels.Person(report.ResolverDisplayName, report.ResolverUsername, UiCopy.CurrentLocalization))));
+                ("actor", ModerationLabels.Person(report.ResolverDisplayName, report.ResolverUsername, UiCopy.CurrentLocalization, report.ResolverIsDeleted))));
     AddTargetLink(content, report.TargetPath ?? report.AdminActionPath);
     AddAuthoredContent(content, report.TargetContent);
     AddJudgement(content, report.Judgement, viewModel.CurrentJudgement(report.Id));

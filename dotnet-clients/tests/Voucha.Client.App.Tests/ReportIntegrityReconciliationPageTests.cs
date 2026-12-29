@@ -107,6 +107,18 @@ public sealed class ReportIntegrityReconciliationPageTests
         button.AutomationId?.StartsWith("report-integrity-penalize-", StringComparison.Ordinal) == true);
   }
 
+  [Theory]
+  [InlineData(false, "Unnamed user")]
+  [InlineData(true, "Deleted user")]
+  public async Task ResolvedFlagNamesTheResolverByDeletionState(bool deleted, string name)
+  {
+    var service = new ReconciliationService(penalize: false) { ResolverDeleted = deleted };
+    var page = Create(new ReportIntegrityPage(new ReportIntegrityViewModel(service, Admin)));
+    await page.ReloadAsync();
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page),
+        label => label.Text?.Contains(name, StringComparison.Ordinal) == true);
+  }
+
   private static T Create<T>(T page) where T : Page
   {
     UiCopy.UseLocalization(UiLocalization.English);
@@ -131,6 +143,7 @@ public sealed class ReportIntegrityReconciliationPageTests
   private sealed class ReconciliationService(bool penalize) : IModerationIntegrityService
   {
     private readonly ReportIntegrityFlag pending = Flag();
+    public bool? ResolverDeleted { get; init; }
     public int ExactFetches { get; private set; }
     public int ListFetches { get; private set; }
     public int MutationCalls { get; private set; }
@@ -141,7 +154,14 @@ public sealed class ReportIntegrityReconciliationPageTests
     {
       ListFetches++;
       return Task.FromResult(new ReportIntegrityFlagsResponse(
-          [pending], new PageInfo(null, false, pending.Id)));
+          [ResolverDeleted is bool deleted ? pending with
+          {
+            Resolution = "dismissed",
+            ResolvedAt = DateTimeOffset.UnixEpoch,
+            ResolverUsername = null,
+            ResolverDisplayName = null,
+            ResolverIsDeleted = deleted,
+          } : pending], new PageInfo(null, false, pending.Id)));
     }
 
     public Task<ReportIntegrityFlagResponse> DismissReportFlagAsync(
