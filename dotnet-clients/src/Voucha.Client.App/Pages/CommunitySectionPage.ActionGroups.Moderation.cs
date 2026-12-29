@@ -105,23 +105,38 @@ public abstract partial class CommunitySectionPage
     refreshError.SetBinding(IsVisibleProperty, nameof(CommunityDetailViewModel.NeedsModmailRefresh));
     var resolved = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftModerationAppealsResolved);
     var send = ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesSend);
+    var sending = false;
     void UpdateSend()
     {
       resolved.IsVisible = viewModel.ResolvedModmailId == ModmailConversationId(conversationId);
-      send.IsEnabled = !resolved.IsVisible;
+      send.IsEnabled = !sending && !resolved.IsVisible;
+      UiCopy.Bind(send, Button.TextProperty, sending
+          ? UiMessageKey.NativeDotnetResidualPending
+          : UiMessageKey.NativeDotnetCsharpCommunitiesSend);
     }
     conversationId.TextChanged += (_, _) => UpdateSend();
     updateModmailSend = UpdateSend;
     UpdateSend();
     send.Clicked += async (_, _) =>
     {
-      var submitted = text.Text ?? string.Empty;
-      var id = ModmailConversationId(conversationId);
-      await InvokeAndRenderAsync(async ct =>
+      if (sending) return;
+      sending = true;
+      UpdateSend();
+      try
       {
-        if (await viewModel.SendRoutedModmailMessageAsync(id, submitted, InitialModmailThreadId, ct).ConfigureAwait(true)
-            && text.Text == submitted && id == ModmailConversationId(conversationId)) text.Text = string.Empty;
-      }).ConfigureAwait(true);
+        var submitted = text.Text ?? string.Empty;
+        var id = ModmailConversationId(conversationId);
+        await InvokeAndRenderAsync(async ct =>
+        {
+          if (await viewModel.SendRoutedModmailMessageAsync(id, submitted, InitialModmailThreadId, ct).ConfigureAwait(true)
+              && text.Text == submitted && id == ModmailConversationId(conversationId)) text.Text = string.Empty;
+        }).ConfigureAwait(true);
+      }
+      finally
+      {
+        sending = false;
+        UpdateSend();
+      }
     };
     var assignedModId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesAssignedModeratorId);
     var threadState = LocalizedPicker(
