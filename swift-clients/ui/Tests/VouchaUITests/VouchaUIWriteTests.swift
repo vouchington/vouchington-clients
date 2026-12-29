@@ -157,6 +157,37 @@ final class MFAChallengeViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.errorMessage)
     }
 
+    func testOutageAndCooldownRecoveryOnBothSecondSteps() async throws {
+        let base = "/api/v1/auth/mfa/passkeys/authentication/"
+        CannedFeedURLProtocol.handlers[base + "options"] = (
+            ApiFixtureLoader.data("native.auth.mfa.passkeys.options"), 200
+        )
+        let failures: [(Int, UiMessageKey)] = [
+            (429, .sharedRateLimitRetryLater),
+            (503, .extractedCommunitiesPersonalEvalsUnavailable),
+            (408, .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233)
+        ]
+        for (status, key) in failures {
+            for passkey in [true, false] {
+                let path = passkey ? base + "verification" : "/api/v1/auth/mfa/totp/verification"
+                CannedFeedURLProtocol.handlers[path] = (Data(#"{"message":"raw"}"#.utf8), status)
+                let model = makeViewModel()
+                let view = MFAChallengeView(viewModel: model) {}
+                if passkey {
+                    model.passkeyProvider = { TestAssertion() }
+                    model.startPasskey()
+                    await model.passkeyTask?.value
+                } else {
+                    model.code = "123456"
+                    await model.submitCode()
+                }
+                XCTAssertFalse(model.didSucceed)
+                XCTAssertFalse(model.isLoading)
+                XCTAssertNoThrow(try view.inspect().find(text: UiMessages.string(key, locale: .current)))
+            }
+        }
+    }
+
     func testChallengeUsesOnlyTheMatchingRecoveryMessage() async throws {
         let failures: [(String, UiMessageKey)] = [
             ("MFA_CODE_INVALID", .extractedAuthMfaStepInvalidVerificationCode4ed23ad3),
