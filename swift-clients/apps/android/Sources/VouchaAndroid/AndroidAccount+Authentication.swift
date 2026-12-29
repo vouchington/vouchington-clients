@@ -77,13 +77,24 @@ extension AndroidAccount {
             try await signIn.verifyMFATOTP(loginAttemptId: loginAttemptID, code: totp)
             self.loginAttemptID = nil
         } catch {
-            handleVerificationFailure(error)
+            handleVerificationFailure(error, isMFA: true)
         }
     }
 
-    private func handleVerificationFailure(_ error: Error) {
+    private func handleVerificationFailure(_ error: Error, isMFA: Bool = false) {
         guard let refreshError = session.lastRefreshErrorMessage else {
-            authError = .verbatim(error.localizedDescription)
+            guard isMFA else {
+                authError = .verbatim(error.localizedDescription)
+                return
+            }
+            switch (error as? VouchaError)?.apiCode {
+            case "MFA_CODE_INVALID":
+                authError = .message(.extractedAuthMfaStepInvalidVerificationCode4ed23ad3)
+            case "LOGIN_ATTEMPT_EXPIRED":
+                authError = .message(.sharedLoginAttemptExpired)
+            default:
+                authError = .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+            }
             return
         }
         otpRequested = false
