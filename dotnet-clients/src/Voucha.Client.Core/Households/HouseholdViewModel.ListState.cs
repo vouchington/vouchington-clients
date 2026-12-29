@@ -22,12 +22,13 @@ public sealed partial class HouseholdViewModel
         return existing;
       }
       var added = new HouseholdSection(household, isOwned, localization);
-      if (!isOwned && previews is not null && previews.TryGetValue(added.Id, out var preview)
+      var changingAccess = !isOwned && pendingFinancialAccessOwnerIds.Contains(household.OwnerId);
+      if (!isOwned && !changingAccess && previews is not null && previews.TryGetValue(added.Id, out var preview)
           && preview.Results.All(member => member.HouseholdId == added.Id)
           && added.BeginNextPage() is { } request)
         added.ApplyMembers(request, preview.Results, preview.PageInfo, PendingRemovalIds(added.Id));
       // A reload during a change replaces the sections, and the new controls must stay disabled too.
-      if (!isOwned && pendingFinancialAccessOwnerIds.Contains(household.OwnerId)) added.SetChangingFinancialAccess(true);
+      if (changingAccess) added.SetChangingFinancialAccess(true);
       return added;
     }).ToArray();
     return notifications;

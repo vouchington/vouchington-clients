@@ -1,7 +1,7 @@
 import Foundation
 import VouchaCore
 @testable import VouchaFeatures
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
@@ -53,6 +53,30 @@ final class HouseholdFinancialAccessTests: XCTestCase {
             context.viewModel.financialAccessNotices["first"],
             .failed(detail: .verbatim("You don't have permission to do this."))
         )
+    }
+
+    func testSharedHouseholdDiscoveredDuringConsentRecoveryIgnoresItsOldPreview() async {
+        let service = HouseholdServiceStub()
+        let first = makeHousehold(id: "first", ownerId: "owner")
+        let second = makeHousehold(id: "second", ownerId: "owner")
+        service.memberHouseholdPages[nil] = HouseholdPage(
+            results: [first], pageInfo: .init(hasNextPage: true, endCursor: "next"),
+            membershipPages: [first.id: makeAccessPage(householdId: first.id, granted: false)]
+        )
+        service.memberHouseholdPages["next"] = HouseholdPage(
+            results: [second], pageInfo: .init(hasNextPage: false),
+            membershipPages: [second.id: makeAccessPage(householdId: second.id, granted: false)]
+        )
+        let model = makeHouseholdViewModel(service: service)
+        await model.load()
+        service.financialAccessHandler = { _, _ in throw HouseholdTestError.failed }
+        service.membershipHandler = { [weak model] id in
+            if id == first.id { await model?.loadNextMemberHouseholds() }
+            return makeAccessPage(householdId: id, granted: true)
+        }
+        await model.setFinancialAccess(true, membershipId: "member-first", householdId: first.id)
+        XCTAssertEqual(service.membershipCalls, [first.id: 1, second.id: 1])
+        XCTAssertEqual(model.sections.map { $0.members.first?.financialAccessGranted }, [true, true])
     }
 
     func testALostConnectionReadsTheStateAgain() async {

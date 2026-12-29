@@ -161,6 +161,7 @@ extension HouseholdViewModel {
             let excluded = removingMembershipIds.union(removedMembershipIds)
             for index in sections.indices where unread.contains(sections[index].id) {
                 let id = sections[index].id
+                guard !financialAccessPendingOwnerIds.contains(sections[index].household.ownerId) else { continue }
                 if let preview = previews[id], sections[index].applyPreview(preview, excluding: excluded) {
                     unread.remove(id)
                 }
