@@ -232,8 +232,8 @@ A failed shard uploads its own `ios-launch-diagnostics` or `ipad-launch-diagnost
 by run, attempt, group, and shard through the `ios-launch-diagnostics` action. A final step shuts the
 Simulator down.
 
-For an iPad root-shell failure, compare `ax-loading.log` with the runner session in the result
-bundle. Match the runner PID requesting automation mode, then check when SpringBoard posted
+For an iPad root-shell or iPhone sign-in failure, compare `ax-loading.log` with the runner session
+in the result bundle. Match the runner PID requesting automation mode, then check when SpringBoard posted
 `kAXAccessibilityLoaded` and when `testmanagerd` received it. XCTest requests loading after
 the runner connects, so the spawn gate cannot wait for that notification. Missing events alone
 are inconclusive because the Simulator may discard info-level logs.
