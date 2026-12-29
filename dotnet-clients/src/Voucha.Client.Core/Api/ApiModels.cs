@@ -151,7 +151,8 @@ public sealed record CommunitySearchResponse(
     [property: JsonPropertyName("community_metrics")] IReadOnlyDictionary<string, CommunityMetrics> CommunityMetrics,
     [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates>? Bookmarks = null,
     [property: JsonPropertyName("community_memberships")] IReadOnlyDictionary<string, CommunityMember>? CommunityMemberships = null,
-    [property: JsonPropertyName("pending_application_community_ids")] IReadOnlyList<string>? PendingApplicationCommunityIds = null);
+    [property: JsonPropertyName("pending_application_community_ids")] IReadOnlyList<string>? PendingApplicationCommunityIds = null,
+    [property: JsonPropertyName("active_ban_community_ids")] IReadOnlyList<string>? ActiveBanCommunityIds = null);
 
 public sealed record CommunityResponse(
     [property: JsonPropertyName("community")] Community Community,

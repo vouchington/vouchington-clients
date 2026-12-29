@@ -43,6 +43,7 @@ public struct CommunitiesSearchResponse: Codable, Sendable {
     public let users: [String: CommunityOwner]?
     public let communityMemberships: [String: CommunityMember]?
     public let pendingApplicationCommunityIds: [String]?
+    public let activeBanCommunityIds: [String]?
     public let bookmarks: [String: [String: Bool]]?
 }
 
