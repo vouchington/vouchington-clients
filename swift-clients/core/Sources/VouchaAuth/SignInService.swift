@@ -13,7 +13,7 @@ private struct AuthResponse: Decodable {
     let loginAttemptId: String?
 }
 
-/// Service for all authentication flows: email OTP, Apple Sign In, and MFA TOTP.
+/// Service for all authentication flows: email OTP, Apple Sign In, and MFA.
 public struct SignInService: Sendable {
     private let client: APIClient
     private let sessionManager: SessionManager
@@ -123,6 +123,26 @@ public struct SignInService: Sendable {
     }
     #endif
     // swiftformat:enable indent
+
+    /// Uses the pending login attempt, independently of discoverable passkey sign-in.
+    @MainActor
+    public func verifyMFAPasskey(loginAttemptId: String, provider: any FreshPasskeyAssertion) async throws {
+        let epoch = client.sessionEpoch
+        let challenge: MFAPasskeyOptionsResponse = try await client.send(
+            .mfaPasskeyOptions(loginAttemptId: loginAttemptId), expectedSessionEpoch: epoch
+        )
+        try Task.checkCancellation()
+        let assertion = try await provider.assertion(options: challenge.options)
+        try Task.checkCancellation()
+        let verified: MFAPasskeyVerification = try await client.send(
+            .verifyMFAPasskey(loginAttemptId: loginAttemptId, response: assertion), expectedSessionEpoch: epoch
+        )
+        guard verified.user.id == verified.session.uid,
+              await sessionManager.refresh(),
+              sessionManager.currentUserId == verified.user.id else {
+            throw VouchaError.unauthorized
+        }
+    }
 
     // MARK: - MFA TOTP
 

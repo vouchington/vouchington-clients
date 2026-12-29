@@ -2,7 +2,7 @@ import SwiftUI
 import VouchaDesignSystem
 import VouchaLocalization
 
-/// Prompts the user to enter their TOTP authenticator code.
+/// Offers a passkey or an authenticator code for the current sign-in attempt.
 public struct MFAChallengeView: View {
     @Bindable
     public var viewModel: MFAChallengeViewModel
@@ -32,6 +32,8 @@ public struct MFAChallengeView: View {
             Spacer()
         }
         .padding(Spacing.lg)
+        .interactiveDismissDisabled(viewModel.isLoading)
+        .onDisappear { viewModel.passkeyTask?.cancel() }
         .navigationTitle(UiMessages.string(.nativeAuthTwoFactorTitle, locale: locale))
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -42,6 +44,7 @@ public struct MFAChallengeView: View {
                         onCancel()
                         dismiss()
                     }
+                    .disabled(viewModel.isLoading)
                 }
             }
             .onChange(of: viewModel.didSucceed) { _, succeeded in
@@ -97,6 +100,11 @@ public struct MFAChallengeView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(viewModel.code.isEmpty || viewModel.isLoading)
+
+            Button(UiMessages.string(.nativeAuthUsePasskey, locale: locale)) {
+                viewModel.startPasskey()
+            }
+            .disabled(viewModel.isLoading)
         }
         .padding(.horizontal, Spacing.xl)
     }

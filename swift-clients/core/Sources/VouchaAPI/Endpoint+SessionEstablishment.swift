@@ -5,7 +5,7 @@ extension Endpoint {
         switch path {
         case "/api/v1/auth/email-address/login", "/api/v1/auth/native/email-address/login",
              "/api/v1/auth/mfa/totp/verification", "/api/v1/auth/passkeys/authentication/verify",
-             "/api/v1/auth/oauth/apple/continue":
+             "/api/v1/auth/mfa/passkeys/authentication/verification", "/api/v1/auth/oauth/apple/continue":
             return true
         default:
             let components = path.split(separator: "/").map(String.init)

@@ -1,9 +1,12 @@
+import AuthenticationServices
 import ViewInspector
 import VouchaAPI
 import VouchaAuth
 import VouchaCore
 @testable import VouchaFeatures
 import VouchaLocalization
+import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 // MARK: - MFAChallengeViewModel
@@ -31,6 +34,102 @@ final class MFAChallengeViewModelTests: XCTestCase {
 
     private func makeIdentityJSON() -> Data {
         PrivateUserTestFixture.identityEnvelope(id: "u1", membershipPlan: "free")
+    }
+
+    func testPasskeyButtonKeepsTheAttemptOnRejectionAndCompletesWithFreshOptions() async throws {
+        let base = "/api/v1/auth/mfa/passkeys/authentication/"
+        let member = "00000000-0000-7000-8000-000000000701"
+        let attempt = "00000000-0000-7000-8000-000000000731"
+        let model = makeViewModel(loginAttemptId: attempt)
+        model.passkeyProvider = { TestAssertion() }
+        let view = MFAChallengeView(viewModel: model, onSuccess: {})
+        CannedFeedURLProtocol.handlers[base + "options"] = (
+            ApiFixtureLoader.data("native.auth.mfa.passkeys.options"), 200
+        )
+        CannedFeedURLProtocol.handlers[base + "verification"] = (
+            ApiFixtureLoader.data("native.auth.mfa.passkeys.rejected"), 401
+        )
+        try view.inspect().find(button: "Use a Passkey").tap()
+        model.startPasskey()
+        await model.passkeyTask?.value
+        XCTAssertFalse(model.didSucceed)
+        XCTAssertNoThrow(try view.inspect().find(text: "Unable to verify. Please try again."))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(base + "options"), 1)
+
+        let reply = ApiFixtureLoader.data("native.auth.mfa.passkeys.verified")
+        // The fixture's opaque token labels need an expiry for the native cookie store.
+        let payload = Data(#"{"exp":4102444800}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
+        let verified = String(decoding: reply, as: UTF8.self)
+            .replacingOccurrences(of: "fixture-session-jwt", with: "session.\(payload).fixture")
+            .replacingOccurrences(of: "fixture-device-jwt", with: "device.\(payload).fixture")
+        CannedFeedURLProtocol.handlers[base + "verification"] = (Data(verified.utf8), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            PrivateUserTestFixture.identityEnvelope(id: member, membershipPlan: "free"), 200
+        )
+        try view.inspect().find(button: "Use a Passkey").tap()
+        await model.passkeyTask?.value
+        XCTAssertTrue(model.didSucceed)
+        XCTAssertNil(model.errorMessage)
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path.hasPrefix(base) }
+        XCTAssertEqual(requests.map(\.url.lastPathComponent), ["options", "verification", "options", "verification"])
+        for request in requests {
+            XCTAssertEqual(request.method, "POST")
+            let body = try XCTUnwrap(request.body)
+            XCTAssertTrue(body.contains(attempt))
+            if request.url.lastPathComponent == "verification" {
+                XCTAssertTrue(body.contains("clientDataJSON"))
+            }
+        }
+    }
+
+    private struct TestAssertion: FreshPasskeyAssertion {
+        func assertion(options: ReAuthPasskeyOptions) async throws -> DecodedJSONObject {
+            XCTAssertEqual(options.rpId, "voucha.ai")
+            return try JSONDecoder().decode(
+                DecodedJSONObject.self, from: Data(#"{"response":{"clientDataJSON":"fixture"}}"#.utf8)
+            )
+        }
+    }
+
+    func testCancellingAPasskeyDoesNotSubmitAnAssertionAndKeepsCodeEntry() async {
+        let model = makeViewModel()
+        model.code = "123456"
+        model.passkeyProvider = { CancelledAssertion() }
+        let base = "/api/v1/auth/mfa/passkeys/authentication/"
+        CannedFeedURLProtocol.handlers[base + "options"] = (
+            ApiFixtureLoader.data("native.auth.mfa.passkeys.options"), 200
+        )
+        model.startPasskey()
+        await model.passkeyTask?.value
+        XCTAssertEqual(model.errorMessage, .message(.nativeSwiftAuthPasskeyCancelled))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(base + "verification"), 0)
+        XCTAssertFalse(model.isLoading)
+        CannedFeedURLProtocol.handlers["/api/v1/auth/mfa/totp/verification"] = (Data("{}".utf8), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (makeIdentityJSON(), 200)
+        await model.submitCode()
+        XCTAssertTrue(model.didSucceed)
+    }
+
+    private struct CancelledAssertion: FreshPasskeyAssertion {
+        func assertion(options _: ReAuthPasskeyOptions) async throws -> DecodedJSONObject {
+            throw ASAuthorizationError(.canceled)
+        }
+    }
+
+    func testPasskeyExpiryAndUnavailableWindowLeaveCodeEntryAvailable() async {
+        let model = makeViewModel()
+        model.passkeyProvider = { nil }
+        model.startPasskey()
+        XCTAssertEqual(model.errorMessage, .message(.nativeSwiftAuthPasskeyWindowUnavailable))
+        model.passkeyProvider = { TestAssertion() }
+        CannedFeedURLProtocol.handlers["/api/v1/auth/mfa/passkeys/authentication/options"] = (
+            ApiFixtureLoader.data("native.auth.mfa.passkeys.expired"), 401
+        )
+        model.startPasskey()
+        await model.passkeyTask?.value
+        XCTAssertEqual(model.errorMessage, .message(.sharedLoginAttemptExpired))
+        XCTAssertFalse(model.isLoading)
+        XCTAssertFalse(model.didSucceed)
     }
 
     func testInitialState() {
