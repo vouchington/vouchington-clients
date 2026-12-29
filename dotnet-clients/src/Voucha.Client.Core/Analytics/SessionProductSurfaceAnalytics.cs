@@ -14,6 +14,8 @@ public interface IProductSurfaceAnalytics
 
   void RecordRssFeedItemView(string itemId);
 
+  PlaybackObservation? ObservePlayback(string targetKind, string targetId);
+
   void RecordReaderClick(ReaderClick click, Uri destination);
 }
 
@@ -56,6 +58,15 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
 
   public void RecordRssFeedItemView(string itemId) => Dispatch(new("page_view", "rss_feed_item", itemId));
 
+  public PlaybackObservation? ObservePlayback(string targetKind, string targetId)
+  {
+    var item = new ProductEvent("play", null, null, targetKind, targetId);
+    var owner = sessionStore.Current;
+    return !item.IsValid || client.GlobalPrivacyControlEnabled || !owner.IsAuthenticated
+        ? null
+        : new PlaybackObservation(() => Dispatch(item, owner));
+  }
+
   public void RecordReaderClick(ReaderClick click, Uri destination)
   {
     ArgumentNullException.ThrowIfNull(click);
@@ -75,13 +86,13 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
     public List<ProductEvent> Events { get; } = [];
   }
 
-  private void Dispatch(ProductEvent item)
+  private void Dispatch(ProductEvent item, SessionSnapshot? expected = null)
   {
     if (!item.IsValid || client.GlobalPrivacyControlEnabled) return;
     lock (gate)
     {
       var owner = sessionStore.Current;
-      if (!owner.IsAuthenticated) return;
+      if (!owner.IsAuthenticated || (expected is not null && expected.MemberBinding != owner.MemberBinding)) return;
       if (pending is { } batch && batch.Owner.MemberBinding == owner.MemberBinding && batch.Events.Count < 100)
       {
         batch.Events.Add(item);

@@ -10,6 +10,7 @@ public sealed partial class MediaPlaybackPage
   {
     if (isDisposed) return;
     isDisposed = true;
+    observation?.Cancel();
     localeSubscription.Dispose();
     playbackPositionPersistGate.Dispose();
   }

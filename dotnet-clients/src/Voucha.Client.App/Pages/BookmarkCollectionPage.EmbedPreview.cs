@@ -34,7 +34,8 @@ public sealed partial class BookmarkCollectionPage
       Action<Uri>? recordSource = item.EntityType == "rss_feed_item"
           ? url => serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), url)
           : null;
-      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource,
+          observePlay: serviceProvider.ObservePlay(item.EntityType, item.Id))).ConfigureAwait(true);
     }
   }
 

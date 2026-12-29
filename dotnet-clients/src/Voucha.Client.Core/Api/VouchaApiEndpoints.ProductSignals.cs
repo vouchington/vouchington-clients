@@ -6,14 +6,15 @@ public sealed record LandingPageClickSignal(string LandingPageItemId, string? Gr
 
 internal sealed record ProductEvent(
     [property: JsonPropertyName("type")] string Type,
-    [property: JsonPropertyName("page_kind")] string PageKind,
-    [property: JsonPropertyName("page_id")] string PageId,
+    [property: JsonPropertyName("page_kind")] string? PageKind,
+    [property: JsonPropertyName("page_id")] string? PageId,
     [property: JsonPropertyName("target_kind")] string? TargetKind = null,
     [property: JsonPropertyName("target_id")] string? TargetId = null,
     [property: JsonPropertyName("group_member_id")] string? GroupMemberId = null)
 {
-  internal bool IsValid =>
-      IsId(PageId) && (TargetKind switch
+  internal bool IsValid => Type == "play"
+      ? PageKind is null && PageId is null && GroupMemberId is null && TargetKind is "rss_feed_item" or "post" && IsId(TargetId)
+      : IsId(PageId) && (TargetKind switch
       {
         null or "article_url" => TargetId is null,
         "hacker_news" => TargetId is { Length: >= 1 and <= 15 } && TargetId[0] != '0' && TargetId.All(char.IsAsciiDigit),

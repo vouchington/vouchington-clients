@@ -18,7 +18,7 @@ namespace Voucha.Client.App.Pages
   public sealed class MediaPlaybackPage : Microsoft.Maui.Controls.ContentPage
   {
     public MediaPlaybackPage(NewsFeedItem item, VouchaApiClient client, ISessionStore sessionStore,
-        Voucha.Client.Core.Localization.IUiLocaleController localeController) { }
+        Voucha.Client.Core.Localization.IUiLocaleController localeController, Voucha.Client.Core.Analytics.IProductSurfaceAnalytics? analytics) { }
   }
 
   internal static class FollowerDistributionActions

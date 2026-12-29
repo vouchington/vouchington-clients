@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.NewsFeeds;
@@ -30,9 +31,10 @@ public sealed partial class MediaPlaybackPage :
       NewsFeedItem item,
       VouchaApiClient client,
       ISessionStore sessionStore,
-      IUiLocaleController localeController)
+      IUiLocaleController localeController, IProductSurfaceAnalytics? analytics)
   {
     InitializeComponent();
+    this.analytics = analytics;
     this.item = item;
     this.client = client;
     this.sessionStore = sessionStore;
@@ -94,6 +96,7 @@ public sealed partial class MediaPlaybackPage :
 
   private void OnMediaFailed(object? sender, EventArgs e)
   {
+    observation?.Cancel();
     SetStatus(UiMessageKey.NativeDotnetMediaPlaybackPlaybackStateFailed);
   }
 
@@ -124,6 +127,7 @@ public sealed partial class MediaPlaybackPage :
 
   private void OnStateChanged(object? sender, EventArgs e)
   {
+    if (isActive && isLoaded) observation?.StateChanged(Player.CurrentState.ToString());
     SetStatus(Player.CurrentState.ToString() switch
     {
       "Buffering" => UiMessageKey.NativeDotnetMediaPlaybackPlaybackStateBuffering,

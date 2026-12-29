@@ -171,7 +171,7 @@ public partial class NewsFeedsPage : ContentPage
         item,
         serviceProvider.GetRequiredService<VouchaApiClient>(),
         sessionStore,
-        serviceProvider.GetRequiredService<IUiLocaleController>());
+        serviceProvider.GetRequiredService<IUiLocaleController>(), serviceProvider.GetService<IProductSurfaceAnalytics>());
     await Navigation.PushAsync(page);
   }
 
