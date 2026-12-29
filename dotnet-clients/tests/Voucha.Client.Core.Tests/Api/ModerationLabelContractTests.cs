@@ -70,9 +70,15 @@ public sealed class ModerationLabelContractTests
     var penalty = Decode<ReportIntegrityPenaltiesResponse>("native.moderation.report-integrity.penalties.default")
         .Results[0] with
     {
-      UserDisplayName = null, UserUsername = null, UserIsDeleted = deleted,
-      CreatorDisplayName = null, CreatorUsername = null, CreatorIsDeleted = !deleted,
-      RevokerDisplayName = null, RevokerUsername = null, RevokerIsDeleted = deleted,
+      UserDisplayName = null,
+      UserUsername = null,
+      UserIsDeleted = deleted,
+      CreatorDisplayName = null,
+      CreatorUsername = null,
+      CreatorIsDeleted = !deleted,
+      RevokerDisplayName = null,
+      RevokerUsername = null,
+      RevokerIsDeleted = deleted,
     };
     var row = IntegrityPenaltyPresentation.Report(penalty);
     Assert.Equal(name, UiLocalization.English.Resolve(row.UserLabel));
