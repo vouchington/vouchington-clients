@@ -10,34 +10,41 @@ namespace Voucha.Client.Core.Tests.Analytics;
 public sealed class SessionProductSurfaceAnalyticsTests
 {
   [Fact]
-  public async Task VisitAndClickUseTheSessionClientAndAFailedBeaconIsNotRetried()
+  public async Task VisitAndClickUseTheSessionClientAndAFailedBatchIsNotRetried()
   {
     var handler = new RecordingHandler { Status = HttpStatusCode.InternalServerError };
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession());
 
-    analytics.RecordLandingPageVisit("page-1");
+    analytics.RecordLandingPageVisit(Page);
     await analytics.LastDispatch;
-    analytics.RecordLandingPageClick("page-1", new LandingPageClickSignal("item-1", "member-1"));
+    analytics.RecordLandingPageClick(Page, new LandingPageClickSignal(Item, Member));
     await analytics.LastDispatch;
-    analytics.RecordLandingPageClick("page-1", new LandingPageClickSignal("item-1"));
+    analytics.RecordLandingPageClick(Page, new LandingPageClickSignal(Item));
     await analytics.LastDispatch;
 
-    Assert.Equal(
-        [
-            "/api/v1/landing-pages/page-1/visits",
-            "/api/v1/landing-pages/page-1/clicks",
-            "/api/v1/landing-pages/page-1/clicks"
-        ],
-        handler.Paths);
-    Assert.Equal(HttpMethod.Post, handler.Methods[0]);
-    Assert.Null(handler.Authorization[0]);
+    Assert.Equal(["/api/v1/events", "/api/v1/events", "/api/v1/events"], handler.Paths);
+    Assert.All(handler.Methods, method => Assert.Equal(HttpMethod.Post, method));
+    Assert.All(handler.Authorization, Assert.Null);
     using var visit = JsonDocument.Parse(handler.Bodies[0]!);
-    Assert.Empty(visit.RootElement.EnumerateObject());
+    var page = Assert.Single(visit.RootElement.GetProperty("events").EnumerateArray());
+    Assert.Equal("page_view", page.GetProperty("type").GetString());
+    Assert.Equal("landing_page", page.GetProperty("page_kind").GetString());
+    Assert.Equal(Page, page.GetProperty("page_id").GetString());
     using var click = JsonDocument.Parse(handler.Bodies[1]!);
-    Assert.Equal("item-1", click.RootElement.GetProperty("landing_page_item_id").GetString());
-    Assert.Equal("member-1", click.RootElement.GetProperty("group_member_id").GetString());
+    var target = Assert.Single(click.RootElement.GetProperty("events").EnumerateArray());
+    Assert.Equal("click", target.GetProperty("type").GetString());
+    Assert.Equal("item", target.GetProperty("target_kind").GetString());
+    Assert.Equal(Item, target.GetProperty("target_id").GetString());
+    Assert.Equal(Member, target.GetProperty("group_member_id").GetString());
+    using var direct = JsonDocument.Parse(handler.Bodies[2]!);
+    Assert.False(direct.RootElement.GetProperty("events")[0].TryGetProperty("group_member_id", out _));
   }
+
+  private const string Page = "00000000-0000-7000-8000-000000000001";
+  private const string Item = "00000000-0000-7000-8000-000000000002";
+  private const string Member = "00000000-0000-7000-8000-000000000003";
+  private const string Feed = "00000000-0000-7000-8000-000000000004";
 
   [Fact]
   public async Task SignedOutSessionDoesNotSendVisitClickOrRssSignals()
@@ -46,13 +53,13 @@ public sealed class SessionProductSurfaceAnalyticsTests
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new AnonymousSessionStore());
 
-    analytics.RecordLandingPageVisit("page-1");
+    analytics.RecordLandingPageVisit(Page);
     await analytics.LastDispatch;
-    analytics.RecordLandingPageClick("page-1", new LandingPageClickSignal("item-1"));
+    analytics.RecordLandingPageClick(Page, new LandingPageClickSignal(Item));
     await analytics.LastDispatch;
-    analytics.RecordRssFeedView("feed-1");
+    analytics.RecordRssFeedView(Feed);
     await analytics.LastDispatch;
-    analytics.RecordRssFeedItemView("item-1");
+    analytics.RecordRssFeedItemView(Item);
     await analytics.LastDispatch;
 
     Assert.Empty(handler.Paths);
@@ -66,32 +73,58 @@ public sealed class SessionProductSurfaceAnalyticsTests
     var session = new MutableSessionStore();
     var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
 
-    analytics.RecordLandingPageVisit("page-1");
+    analytics.RecordLandingPageVisit(Page);
     await analytics.LastDispatch;
     Assert.Empty(handler.Paths);
 
     session.Current = new SessionSnapshot(new User("account-1", "ada"));
-    analytics.RecordRssFeedView("feed-1");
+    analytics.RecordRssFeedView(Feed);
     await analytics.LastDispatch;
 
-    Assert.Equal(["/api/v1/rss-feeds/feed-1/views"], handler.Paths);
+    Assert.Equal(["/api/v1/events"], handler.Paths);
   }
 
   [Fact]
-  public async Task RssViewsPostOncePerCallWithNoBody()
+  public async Task RssAndLandingEventsShareOneBatchDespiteMalformedSiblingAndPartialAcceptance()
   {
     var handler = new RecordingHandler();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
-    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession());
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(), token => flush.Task.WaitAsync(token));
 
-    analytics.RecordRssFeedView("feed-1");
-    await analytics.LastDispatch;
-    analytics.RecordRssFeedItemView("item-1");
-    await analytics.LastDispatch;
+    analytics.RecordRssFeedView(Feed);
+    analytics.RecordLandingPageClick(Page, new(Item, "invalid"));
+    analytics.RecordRssFeedItemView(Item);
+    analytics.RecordLandingPageClick(Page, new(Item));
+    analytics.RecordLandingPageVisit("https://unsafe.invalid");
+    flush.SetResult();
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
 
-    Assert.Equal(["/api/v1/rss-feeds/feed-1/views", "/api/v1/rss-feed-items/item-1/views"], handler.Paths);
-    Assert.All(handler.Bodies, Assert.Null);
-    Assert.All(handler.Methods, method => Assert.Equal(HttpMethod.Post, method));
+    Assert.Equal("/api/v1/events", Assert.Single(handler.Paths));
+    Assert.Equal(HttpMethod.Post, Assert.Single(handler.Methods));
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var events = body.RootElement.GetProperty("events");
+    Assert.Equal(["rss_feed", "rss_feed_item", "landing_page"], events.EnumerateArray().Select(item => item.GetProperty("page_kind").GetString()));
+    Assert.Equal([Feed, Item, Page], events.EnumerateArray().Select(item => item.GetProperty("page_id").GetString()));
+    Assert.Equal(["page_view", "page_view", "click"], events.EnumerateArray().Select(item => item.GetProperty("type").GetString()));
+  }
+
+  [Theory]
+  [InlineData("Sec-GPC")]
+  [InlineData("x-voucha-gpc")]
+  public async Task PrivacyControlDropsPendingAndNewActivity(string header)
+  {
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(), token => flush.Task.WaitAsync(token));
+    analytics.RecordRssFeedView(Feed);
+    http.DefaultRequestHeaders.Add(header, "1");
+    flush.SetResult();
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+    analytics.RecordRssFeedItemView(Item);
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(handler.Paths);
   }
 
   private static ISessionStore SignedInSession() =>
@@ -127,7 +160,7 @@ public sealed class SessionProductSurfaceAnalyticsTests
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
 
-  private sealed class RecordingHandler : HttpMessageHandler
+  internal sealed class RecordingHandler : HttpMessageHandler
   {
     public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
@@ -149,7 +182,7 @@ public sealed class SessionProductSurfaceAnalyticsTests
       Bodies.Add(request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));
       return new HttpResponseMessage(Status)
       {
-        Content = new StringContent("""{"ok":true}""")
+        Content = new StringContent("""{"accepted":2,"rejected":1}""")
       };
     }
   }

@@ -107,7 +107,8 @@ extension APIClient {
     }
 
     func canReplaySessionRequest(_ request: URLRequest, path: String) -> Bool {
-        guard !path.hasPrefix("/api/v1/auth/"), path != "/api/v1/session" else { return false }
+        guard path != "/api/v1/events", !path.hasPrefix("/api/v1/auth/"),
+              path != "/api/v1/session" else { return false }
         return request.value(forHTTPHeaderField: RequestSignatureHeader.challengeId) == nil
             && request.value(forHTTPHeaderField: RequestSignatureHeader.assertion) == nil
     }

@@ -1,89 +1,55 @@
 import Foundation
+#if !canImport(Darwin)
+    import FoundationNetworking
+#endif
 
-public struct LandingPageVisitSignal: Encodable, Sendable, Equatable {
-    public var referrer: String?
-    public var utmSource: String?
-    public var utmMedium: String?
-    public var utmCampaign: String?
-    public var utmContent: String?
-
-    public init(
-        referrer: String? = nil,
-        utmSource: String? = nil,
-        utmMedium: String? = nil,
-        utmCampaign: String? = nil,
-        utmContent: String? = nil
-    ) {
-        self.referrer = referrer
-        self.utmSource = utmSource
-        self.utmMedium = utmMedium
-        self.utmCampaign = utmCampaign
-        self.utmContent = utmContent
+public struct ProductEvent: Encodable, Sendable {
+    public enum Page: String, Encodable, Sendable {
+        case landingPage = "landing_page"
+        case rssFeed = "rss_feed"
+        case rssFeedItem = "rss_feed_item"
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case referrer
-        case utmSource = "utm_source"
-        case utmMedium = "utm_medium"
-        case utmCampaign = "utm_campaign"
-        case utmContent = "utm_content"
+    private let type: String
+    private let pageKind: Page
+    private let pageId: String
+    private let targetKind: String?
+    private let targetId: String?
+    private let groupMemberId: String?
+
+    public init?(page: Page, id: String) {
+        guard UUID(uuidString: id) != nil else { return nil }
+        type = "page_view"
+        pageKind = page
+        pageId = id
+        targetKind = nil
+        targetId = nil
+        groupMemberId = nil
     }
 
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(referrer, forKey: .referrer)
-        try container.encodeIfPresent(utmSource, forKey: .utmSource)
-        try container.encodeIfPresent(utmMedium, forKey: .utmMedium)
-        try container.encodeIfPresent(utmCampaign, forKey: .utmCampaign)
-        try container.encodeIfPresent(utmContent, forKey: .utmContent)
-    }
-}
-
-public struct LandingPageClickSignal: Encodable, Sendable, Equatable {
-    public var landingPageItemId: String
-    public var groupMemberId: String?
-
-    public init(landingPageItemId: String, groupMemberId: String? = nil) {
-        self.landingPageItemId = landingPageItemId
+    public init?(landingPageId: String, itemId: String, groupMemberId: String? = nil) {
+        guard UUID(uuidString: landingPageId) != nil, UUID(uuidString: itemId) != nil else { return nil }
+        if let groupMemberId, UUID(uuidString: groupMemberId) == nil { return nil }
+        type = "click"
+        pageKind = .landingPage
+        pageId = landingPageId
+        targetKind = "item"
+        targetId = itemId
         self.groupMemberId = groupMemberId
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case landingPageItemId = "landing_page_item_id"
-        case groupMemberId = "group_member_id"
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(landingPageItemId, forKey: .landingPageItemId)
-        try container.encodeIfPresent(groupMemberId, forKey: .groupMemberId)
     }
 }
 
 public extension Endpoint {
-    static func landingPageVisit(landingPageId: String, signal: LandingPageVisitSignal) -> Endpoint {
-        Endpoint(
-            .POST,
-            path: "/api/v1/landing-pages/\(pathSegment(landingPageId))/visits",
-            body: signal,
-            bodyKeyEncodingStrategy: .useDefaultKeys
-        )
+    static func productEvents(_ events: [ProductEvent]) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/events", body: ["events": events])
     }
+}
 
-    static func landingPageClick(landingPageId: String, signal: LandingPageClickSignal) -> Endpoint {
-        Endpoint(
-            .POST,
-            path: "/api/v1/landing-pages/\(pathSegment(landingPageId))/clicks",
-            body: signal,
-            bodyKeyEncodingStrategy: .useDefaultKeys
-        )
-    }
-
-    static func rssFeedView(rssFeedId: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/rss-feeds/\(pathSegment(rssFeedId))/views")
-    }
-
-    static func rssFeedItemView(itemId: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/rss-feed-items/\(pathSegment(itemId))/views")
+public extension APIClient {
+    nonisolated var globalPrivacyControlEnabled: Bool {
+        session.configuration.httpAdditionalHeaders?.contains { key, value in
+            guard let name = (key as? String)?.lowercased() else { return false }
+            return (name == "sec-gpc" || name == "x-voucha-gpc") && value as? String == "1"
+        } == true
     }
 }

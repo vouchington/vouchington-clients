@@ -290,7 +290,7 @@ final class NativeRouteSurfaceLandingPageAnalyticsTests: NativeRouteSurfaceViewM
             {
               "user": { "username": "alice" },
               "landing_page": {
-                "id": "page-1",
+                "id": "00000000-0000-7000-8000-000000000002",
                 "title": "Bonus",
                 "subtitle": "Public",
                 "slug": "bonus",
@@ -305,7 +305,7 @@ final class NativeRouteSurfaceLandingPageAnalyticsTests: NativeRouteSurfaceViewM
             Data("""
             {
               "landing_page": {
-                "id": "page-1",
+                "id": "00000000-0000-7000-8000-000000000002",
                 "user_id": "user-1",
                 "title": "Bonus",
                 "subtitle": "Public",
@@ -347,13 +347,13 @@ final class NativeRouteSurfaceLandingPageAnalyticsTests: NativeRouteSurfaceViewM
         await viewModel.load()
         await settleProductSignals(viewModel)
 
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/visits") }, [
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") }, [
             "/api/v1/users/00000000-0000-7000-8000-000000000001/landing-page",
             "/api/v1/admin/users/alice/landing-pages/bonus/analytics"
         ])
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/visits") },
-            ["/api/v1/landing-pages/page-1/visits"]
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/events") },
+            ["/api/v1/events"]
         )
         XCTAssertEqual(viewModel.rows.map(\.title), [
             "Bonus",
@@ -372,7 +372,7 @@ final class NativeRouteSurfaceLandingPageAnalyticsTests: NativeRouteSurfaceViewM
             {
               "user": { "username": "alice" },
               "landing_page": {
-                "id": "page-1",
+                "id": "00000000-0000-7000-8000-000000000002",
                 "title": "Bonus",
                 "subtitle": "Public",
                 "slug": "bonus",
@@ -402,13 +402,13 @@ final class NativeRouteSurfaceLandingPageAnalyticsTests: NativeRouteSurfaceViewM
         if case .loaded = viewModel.state {} else {
             XCTFail("Expected state to be loaded")
         }
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/visits") }, [
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") }, [
             "/api/v1/users/alice/landing-page",
             "/api/v1/admin/users/alice/landing-pages/bonus/analytics"
         ])
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/visits") },
-            ["/api/v1/landing-pages/page-1/visits"]
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/events") },
+            ["/api/v1/events"]
         )
         XCTAssertEqual(viewModel.rows, [
             verbatimRow(icon: "doc.text", title: "Bonus", detail: "bonus · Public")

@@ -2,28 +2,39 @@ using System.Text.Json.Serialization;
 
 namespace Voucha.Client.Core.Api;
 
-public sealed record LandingPageVisitSignal(
-    [property: JsonPropertyName("referrer")] string? Referrer = null,
-    [property: JsonPropertyName("utm_source")] string? UtmSource = null,
-    [property: JsonPropertyName("utm_medium")] string? UtmMedium = null,
-    [property: JsonPropertyName("utm_campaign")] string? UtmCampaign = null,
-    [property: JsonPropertyName("utm_content")] string? UtmContent = null);
+public sealed record LandingPageClickSignal(string LandingPageItemId, string? GroupMemberId = null);
 
-public sealed record LandingPageClickSignal(
-    [property: JsonPropertyName("landing_page_item_id")] string LandingPageItemId,
-    [property: JsonPropertyName("group_member_id")] string? GroupMemberId = null);
+internal sealed record ProductEvent(
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("page_kind")] string PageKind,
+    [property: JsonPropertyName("page_id")] string PageId,
+    [property: JsonPropertyName("target_kind")] string? TargetKind = null,
+    [property: JsonPropertyName("target_id")] string? TargetId = null,
+    [property: JsonPropertyName("group_member_id")] string? GroupMemberId = null)
+{
+  internal bool IsValid =>
+      IsId(PageId) && (TargetKind is null || IsId(TargetId)) && (GroupMemberId is null || IsId(GroupMemberId));
+
+  private static bool IsId(string? id) => id is { Length: 36 } && Guid.TryParseExact(id, "D", out _);
+}
 
 public static partial class VouchaApiEndpoints
 {
-  public static ApiRequest LandingPageVisit(string landingPageId, LandingPageVisitSignal signal) =>
-      new(HttpMethod.Post, $"/api/v1/landing-pages/{Path(landingPageId)}/visits") { Body = signal, AllowsBotChallenge = false };
+  internal const string ProductEventsPath = "/api/v1/events";
 
-  public static ApiRequest LandingPageClick(string landingPageId, LandingPageClickSignal signal) =>
-      new(HttpMethod.Post, $"/api/v1/landing-pages/{Path(landingPageId)}/clicks") { Body = signal, AllowsBotChallenge = false };
+  internal static ApiRequest ProductEvents(IReadOnlyList<ProductEvent> events, long epoch) =>
+      new(HttpMethod.Post, ProductEventsPath)
+      {
+        Body = new { events },
+        AllowsBotChallenge = false,
+        ExpectedSessionEpoch = epoch,
+      };
+}
 
-  public static ApiRequest RssFeedView(string rssFeedId) =>
-      new(HttpMethod.Post, $"/api/v1/rss-feeds/{Path(rssFeedId)}/views") { AllowsBotChallenge = false };
+public sealed partial class VouchaApiClient
+{
+  internal bool GlobalPrivacyControlEnabled => HasPrivacyControl("Sec-GPC") || HasPrivacyControl("x-voucha-gpc");
 
-  public static ApiRequest RssFeedItemView(string itemId) =>
-      new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(itemId)}/views") { AllowsBotChallenge = false };
+  private bool HasPrivacyControl(string name) =>
+      httpClient.DefaultRequestHeaders.TryGetValues(name, out var values) && values.Contains("1", StringComparer.Ordinal);
 }

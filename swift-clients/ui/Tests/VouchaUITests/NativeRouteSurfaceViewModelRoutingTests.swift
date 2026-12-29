@@ -34,10 +34,10 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
 
     func testSourceDetailLoadsMatchedRssFeed() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (
-            rssFeedsPage(title: "Native Source", feedType: "article"),
+            rssFeedsPage(title: "Native Source", feedType: "article", ids: ["00000000-0000-7000-8000-000000000001"]),
             200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/source-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"bookmarks":{}}"#.utf8),
             200
         )
@@ -52,14 +52,14 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
         await viewModel.load()
         await settleProductSignals(viewModel)
 
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/views") }, [
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") }, [
             "/api/v1/rss-feeds",
-            "/api/v1/bookmarks/rss_feed/source-1",
-            "/api/v1/rss-feeds/source-1"
+            "/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001",
+            "/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"
         ])
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/views") },
-            ["/api/v1/rss-feeds/source-1/views"]
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/events") },
+            ["/api/v1/events"]
         )
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedURLs.first.flatMap {

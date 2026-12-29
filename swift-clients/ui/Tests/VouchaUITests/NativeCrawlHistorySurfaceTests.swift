@@ -8,11 +8,11 @@ import XCTest
 final class NativeCrawlHistorySurfaceTests: NativeRouteSurfaceViewModelTestCase {
     func testExactCrawlsSourceSlugUsesTheSourceDetailRouteTemplate() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (sourcePage(), 200)
-        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/source-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"bookmarks":{}}"#.utf8),
             200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds/source-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"can_view_latest_crawl":false}"#.utf8),
             200
         )
@@ -28,25 +28,25 @@ final class NativeCrawlHistorySurfaceTests: NativeRouteSurfaceViewModelTestCase 
         await viewModel.load()
         await settleProductSignals(viewModel)
 
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/views") }, [
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") }, [
             "/api/v1/rss-feeds",
-            "/api/v1/bookmarks/rss_feed/source-1",
-            "/api/v1/rss-feeds/source-1"
+            "/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001",
+            "/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"
         ])
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/views") },
-            ["/api/v1/rss-feeds/source-1/views"]
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/events") },
+            ["/api/v1/events"]
         )
         XCTAssertFalse(CannedFeedURLProtocol.capturedURLs.contains { $0.path.hasSuffix("/crawls") })
     }
 
     func testPaidSourceRootOffersCrawlHistoryNavigation() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (sourcePage(), 200)
-        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/source-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"bookmarks":{}}"#.utf8),
             200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds/source-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"can_view_latest_crawl":true}"#.utf8),
             200
         )
@@ -62,18 +62,18 @@ final class NativeCrawlHistorySurfaceTests: NativeRouteSurfaceViewModelTestCase 
 
         XCTAssertEqual(viewModel.rows.last?.targetPath, "/source/native-source/crawls")
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/views") }.last,
-            "/api/v1/rss-feeds/source-1"
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") }.last,
+            "/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"
         )
     }
 
     func testSourceCrawlHistoryNavigatesToDetailAndRetriesOpaqueCursorWithoutDuplicateRows() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (sourcePage(), 200)
-        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/source-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"bookmarks":{}}"#.utf8),
             200
         )
-        CannedFeedURLProtocol.queuedHandlers["/api/v1/rss-feeds/source-1/crawls"] = [
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001/crawls"] = [
             (crawlPage(ids: ["crawl-1"], endCursor: "opaque-next", hasMore: true), 200, 0),
             (Data("{}".utf8), 503, 0),
             (crawlPage(ids: ["crawl-1", "crawl-2"], endCursor: nil, hasMore: false), 200, 0)
@@ -125,7 +125,7 @@ final class NativeCrawlHistorySurfaceTests: NativeRouteSurfaceViewModelTestCase 
 
     private func sourcePage() -> Data {
         Data(
-            #"{"results":[{"id":"source-1","title":"Native Source","feed_type":"article","rss_feed_url":{"url":"https://example.com/rss"}}]}"#
+            #"{"results":[{"id":"00000000-0000-7000-8000-000000000001","title":"Native Source","feed_type":"article","rss_feed_url":{"url":"https://example.com/rss"}}]}"#
                 .utf8
         )
     }

@@ -66,13 +66,14 @@ for the rules. Track or report gaps in [client issues](https://github.com/vouchi
   Windows passkey assertion gap remain fail-closed. Passkey and authenticator management screens remain
   outside this component's scope.
 - Public landing pages render native item actions in Swift and .NET. Signed-in viewers send one
-  visit per activation and click requests at item activation, including the outer item and member
-  identifiers for topic-group entries. Existing RSS source and focused-item view requests use the
-  same session-attributed, best-effort delivery. Signals have a bounded in-flight limit and deadline;
-  delivery failure does not block navigation. Signed-out views send no analytics request. App-open,
+  visit per activation and a click for each item activation, including the outer item and member
+  identifiers for topic-group entries. The clients batch these with RSS source and focused-item views
+  in `POST /api/v1/events`. The server attributes the batch to the session. Each batch contains at
+  most 100 events and has a delivery deadline. Navigation proceeds independently. Signed-out views
+  and requests with Global Privacy Control enabled send no analytics. App-open,
   foreground, and pre-sign-in installation identity/linkage remain owner and producer decisions in
-  [#478](https://github.com/vouchington/vouchington-clients/issues/478). No generic event endpoint,
-  advertising identifier, or tracking permission is added.
+  [#478](https://github.com/vouchington/vouchington-clients/issues/478). The clients use no advertising
+  identifier or tracking permission for these events.
 - PostgreSQL API helpers support separate classifier-result and export-request partition ranges,
   including optional DEFAULT-row budgets. Omitted ranges retain the monthly partition requests.
   Both view models can prepare and confirm an immutable range request with session guards;

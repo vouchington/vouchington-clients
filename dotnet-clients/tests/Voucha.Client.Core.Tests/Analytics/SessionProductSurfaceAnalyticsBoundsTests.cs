@@ -13,20 +13,20 @@ public sealed class SessionProductSurfaceAnalyticsBoundsTests
   {
     var handler = new PendingHandler();
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
-    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new PublicLandingSession());
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new PublicLandingSession(), _ => Task.CompletedTask);
     var tasks = new List<Task>();
     for (var index = 0; index < 4; index++)
     {
-      analytics.RecordLandingPageClick("page", new("item"));
+      analytics.RecordLandingPageClick("00000000-0000-7000-8000-000000000001", new("00000000-0000-7000-8000-000000000002"));
       tasks.Add(analytics.LastDispatch);
     }
-    for (var index = 0; index < 20; index++) analytics.RecordLandingPageVisit("page");
+    for (var index = 0; index < 20; index++) analytics.RecordLandingPageVisit("00000000-0000-7000-8000-000000000001");
     Assert.Equal(4, handler.Started);
     Assert.All(tasks, task => Assert.False(task.IsCompleted));
     handler.Release.SetResult();
     await Task.WhenAll(tasks).WaitAsync(TestContext.Current.CancellationToken);
     Assert.Equal(4, handler.Started);
-    analytics.RecordLandingPageClick("page", new("next-item"));
+    analytics.RecordLandingPageClick("00000000-0000-7000-8000-000000000001", new("00000000-0000-7000-8000-000000000003"));
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     Assert.Equal(5, handler.Started);
   }
@@ -37,16 +37,16 @@ public sealed class SessionProductSurfaceAnalyticsBoundsTests
     var handler = new PendingHandler();
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var session = new PublicLandingSession();
-    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
-    analytics.RecordLandingPageVisit("page");
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session, _ => Task.CompletedTask);
+    analytics.RecordLandingPageVisit("00000000-0000-7000-8000-000000000001");
     var dispatch = analytics.LastDispatch;
     session.Set(null);
     await dispatch.WaitAsync(TestContext.Current.CancellationToken);
     Assert.True(handler.CancellationObserved);
-    analytics.RecordLandingPageClick("page", new("item"));
+    analytics.RecordLandingPageClick("00000000-0000-7000-8000-000000000001", new("00000000-0000-7000-8000-000000000002"));
     Assert.Equal(1, handler.Started);
     session.Set("next-account");
-    analytics.RecordLandingPageVisit("page");
+    analytics.RecordLandingPageVisit("00000000-0000-7000-8000-000000000001");
     handler.Release.SetResult();
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     Assert.Equal(2, handler.Started);
@@ -58,17 +58,34 @@ public sealed class SessionProductSurfaceAnalyticsBoundsTests
     var handler = new PendingHandler();
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var session = new PublicLandingSession();
-    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
-    analytics.RecordLandingPageVisit("page");
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session, _ => Task.CompletedTask);
+    analytics.RecordLandingPageVisit("00000000-0000-7000-8000-000000000001");
     var captured = session.CaptureChanges();
     Assert.NotNull(captured);
     handler.Release.SetResult();
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     captured(session, new SessionChangedEventArgs(SessionSnapshot.Anonymous));
-    analytics.RecordLandingPageClick("page", new("item"));
+    analytics.RecordLandingPageClick("00000000-0000-7000-8000-000000000001", new("00000000-0000-7000-8000-000000000002"));
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     Assert.Equal(2, handler.Started);
     Assert.False(handler.CancellationObserved);
+  }
+
+  [Fact]
+  public async Task AccountChangeDropsAWaitingBatchEvenWhenTheSameAccountSignsBackIn()
+  {
+    var handler = new PendingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var session = new PublicLandingSession();
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session, token => flush.Task.WaitAsync(token));
+    analytics.RecordLandingPageVisit("00000000-0000-7000-8000-000000000001");
+    var dispatch = analytics.LastDispatch;
+    session.Set(null);
+    session.Set("viewer-1");
+    flush.SetResult();
+    await dispatch.WaitAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(0, handler.Started);
   }
 
   private sealed class PendingHandler : HttpMessageHandler

@@ -161,16 +161,16 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
     func testSourceDetailLoadsBookmarkRelationState() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (
             Data(
-                #"{"results":[{"id":"feed-1","title":"Example Source","feed_type":"article","rss_feed_url":{"url":"https://example.com/feed.xml"},"topic":{"slug":"example"}}]}"#
+                #"{"results":[{"id":"00000000-0000-7000-8000-000000000001","title":"Example Source","feed_type":"article","rss_feed_url":{"url":"https://example.com/feed.xml"},"topic":{"slug":"example"}}]}"#
                     .utf8
             ),
             200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/feed-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"bookmarks":{"follow":true,"mute":true}}"#.utf8),
             200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds/feed-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"] = (
             Data(#"{"can_view_latest_crawl":false}"#.utf8),
             200
         )
@@ -186,17 +186,17 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
         await settleProductSignals(viewModel)
 
         XCTAssertEqual(viewModel.detailRelationEntityType, "rss_feed")
-        XCTAssertEqual(viewModel.detailRelationEntityId, "feed-1")
+        XCTAssertEqual(viewModel.detailRelationEntityId, "00000000-0000-7000-8000-000000000001")
         XCTAssertTrue(viewModel.isDetailRelationActive("follow"))
         XCTAssertTrue(viewModel.isDetailRelationActive("mute"))
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/views") }, [
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") }, [
             "/api/v1/rss-feeds",
-            "/api/v1/bookmarks/rss_feed/feed-1",
-            "/api/v1/rss-feeds/feed-1"
+            "/api/v1/bookmarks/rss_feed/00000000-0000-7000-8000-000000000001",
+            "/api/v1/rss-feeds/00000000-0000-7000-8000-000000000001"
         ])
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/views") },
-            ["/api/v1/rss-feeds/feed-1/views"]
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { $0.hasSuffix("/events") },
+            ["/api/v1/events"]
         )
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedURLs.first.flatMap {

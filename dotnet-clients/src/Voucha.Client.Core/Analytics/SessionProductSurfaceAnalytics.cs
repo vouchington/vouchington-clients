@@ -19,65 +19,94 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
 {
   private readonly VouchaApiClient client;
   private readonly ISessionStore sessionStore;
+  private readonly Func<CancellationToken, Task> coalesce;
+  private readonly object gate = new();
+  private Batch? pending;
   private int inFlight;
 
   public SessionProductSurfaceAnalytics(VouchaApiClient client, ISessionStore sessionStore)
+      : this(client, sessionStore, token => Task.Delay(TimeSpan.FromMilliseconds(50), token))
+  {
+  }
+
+  internal SessionProductSurfaceAnalytics(
+      VouchaApiClient client, ISessionStore sessionStore, Func<CancellationToken, Task> coalesce)
   {
     this.client = client ?? throw new ArgumentNullException(nameof(client));
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
+    this.coalesce = coalesce;
   }
 
   internal Task LastDispatch { get; private set; } = Task.CompletedTask;
 
   public void RecordLandingPageVisit(string landingPageId) =>
-      Dispatch(VouchaApiEndpoints.LandingPageVisit(landingPageId, new LandingPageVisitSignal()));
+      Dispatch(new("page_view", "landing_page", landingPageId));
 
-  public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal) =>
-      Dispatch(VouchaApiEndpoints.LandingPageClick(landingPageId, signal));
-
-  public void RecordRssFeedView(string rssFeedId) =>
-      Dispatch(VouchaApiEndpoints.RssFeedView(rssFeedId));
-
-  public void RecordRssFeedItemView(string itemId) =>
-      Dispatch(VouchaApiEndpoints.RssFeedItemView(itemId));
-
-  private void Dispatch(ApiRequest request)
+  public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal)
   {
-    if (!sessionStore.Current.IsAuthenticated)
-    {
-      return;
-    }
+    ArgumentNullException.ThrowIfNull(signal);
+    Dispatch(new("click", "landing_page", landingPageId, "item", signal.LandingPageItemId, signal.GroupMemberId));
+  }
 
-    if (Interlocked.Increment(ref inFlight) > 4)
+  public void RecordRssFeedView(string rssFeedId) => Dispatch(new("page_view", "rss_feed", rssFeedId));
+
+  public void RecordRssFeedItemView(string itemId) => Dispatch(new("page_view", "rss_feed_item", itemId));
+
+  private sealed class Batch(SessionSnapshot owner)
+  {
+    public SessionSnapshot Owner { get; } = owner;
+    public List<ProductEvent> Events { get; } = [];
+  }
+
+  private void Dispatch(ProductEvent item)
+  {
+    if (!item.IsValid || client.GlobalPrivacyControlEnabled) return;
+    lock (gate)
     {
-      Interlocked.Decrement(ref inFlight);
-      return;
+      var owner = sessionStore.Current;
+      if (!owner.IsAuthenticated) return;
+      if (pending is { } batch && batch.Owner.MemberBinding == owner.MemberBinding && batch.Events.Count < 100)
+      {
+        batch.Events.Add(item);
+        return;
+      }
+      if (inFlight >= 4) return;
+      inFlight++;
+      pending = new Batch(owner);
+      pending.Events.Add(item);
+      LastDispatch = SendAsync(pending);
     }
-    LastDispatch = SendAsync(request);
   }
 
   [SuppressMessage(
       "Design",
       "CA1031:Do not catch general exception types",
-      Justification = "A product-surface signal is dropped so a failed beacon cannot block or fail the screen.")]
-  private async Task SendAsync(ApiRequest request)
+      Justification = "A failed events batch cannot block or fail the screen. Delivery is best effort without retries.")]
+  private async Task SendAsync(Batch batch)
   {
-    var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
     var token = cancellation.Token;
-    var cancellationGate = new object();
     var completed = false;
-    var account = sessionStore.Current.Identity?.Id;
     void AccountChanged(object? sender, SessionChangedEventArgs args)
     {
-      lock (cancellationGate)
+      lock (gate)
       {
-        if (!completed && args.Snapshot.Identity?.Id != account) cancellation.Cancel();
+        if (completed || args.Snapshot.MemberBinding == batch.Owner.MemberBinding) return;
+        if (pending == batch) pending = null;
+        cancellation.Cancel();
       }
     }
     sessionStore.SessionChanged += AccountChanged;
     try
     {
-      if (account is null || sessionStore.Current.Identity?.Id != account) return;
+      await coalesce(token).ConfigureAwait(false);
+      lock (gate)
+      {
+        if (pending == batch) pending = null;
+        if (token.IsCancellationRequested || sessionStore.Current.MemberBinding != batch.Owner.MemberBinding ||
+            client.GlobalPrivacyControlEnabled) return;
+      }
+      var request = VouchaApiEndpoints.ProductEvents(batch.Events, batch.Owner.NativeSessionEpoch);
       await client.SendAsync(request, token).ConfigureAwait(false);
     }
     catch (Exception)
@@ -86,12 +115,12 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
     finally
     {
       sessionStore.SessionChanged -= AccountChanged;
-      lock (cancellationGate)
+      lock (gate)
       {
+        if (pending == batch) pending = null;
         completed = true;
-        cancellation.Dispose();
+        inFlight--;
       }
-      Interlocked.Decrement(ref inFlight);
     }
   }
 }
