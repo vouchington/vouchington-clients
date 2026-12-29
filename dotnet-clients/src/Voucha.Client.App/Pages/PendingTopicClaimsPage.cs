@@ -52,7 +52,7 @@ internal class PendingTopicClaimsPage : ContentPage
         needsReload = true;
         Clear();
       }
-      else if (visible && needsReload && model.IsAuthorized)
+      if (visible && needsReload && model.IsAuthorized)
       {
         needsReload = false;
         _ = PageLoadGuard.RunAsync(LoadMoreAsync);

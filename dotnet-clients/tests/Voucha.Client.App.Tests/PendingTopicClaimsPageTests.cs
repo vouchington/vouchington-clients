@@ -288,6 +288,30 @@ public sealed class PendingTopicClaimsPageTests
     Assert.Empty(VisualTreeElements.Descendants<Label>(page));
   }
 
+  [Fact]
+  public async Task DelayedLossNotificationReloadsAnAlreadyRestoredViewerOnce()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var pending = ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending");
+    var next = JsonNode.Parse(pending)!;
+    next["claims"]![0]!["evidence"] = "Restored evidence";
+    using var handler = new RecordingHandler([new(pending), new(next.ToJsonString())]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session();
+    var page = new QueuePage(new VouchaApiClient(http), session);
+    page.Appear();
+    await PageTestWait.WaitUntilAsync(() => HasLabel(page, "Public registry entry"));
+    var loss = new SessionChangedEventArgs(new SessionSnapshot(new User("viewer", "member")));
+    session.Change(session.Current);
+    page.OnSessionChanged(session, loss);
+    await PageTestWait.WaitUntilAsync(() => HasLabel(page, "Restored evidence"));
+    session.Change(session.Current);
+    Assert.False(HasLabel(page, "Public registry entry"));
+    Assert.Equal(2, handler.Requests.Count);
+    page.Disappear();
+  }
+
   private static bool HasLabel(PendingTopicClaimsPage page, string text) =>
       VisualTreeElements.Descendants<Label>(page).Any(row => row.Text == text);
 
