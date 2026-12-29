@@ -347,6 +347,7 @@ public sealed partial class ProfileViewModelSafetyTests
 
   private sealed class RecordingProfileSafetyService : IProfileSafetyService
   {
+    public Task<BookmarkPredicates>? PendingRead { get; set; }
     public BookmarkPredicates Bookmarks { get; init; } = new();
 
     public Exception? SetException { get; set; }
@@ -368,7 +369,7 @@ public sealed partial class ProfileViewModelSafetyTests
         CancellationToken cancellationToken = default)
     {
       FetchedUserIds.Add(userId);
-      return Task.FromResult(Bookmarks);
+      return PendingRead ?? Task.FromResult(Bookmarks);
     }
 
     public Task SetUserBookmarkAsync(

@@ -74,16 +74,18 @@ public sealed partial class ProfileViewModel
   public async Task LoadUserTrustContextAsync(CancellationToken cancellationToken = default)
   {
     if (userTrustClient is null || User?.Id is not { Length: > 0 } userId) return;
+    var request = publicScopeRequest;
     try
     {
       var context = await userTrustClient.FetchUserTrustContextAsync(userId, cancellationToken).ConfigureAwait(true);
-      if (User?.Id != userId) return;
+      if (request != publicScopeRequest || User?.Id != userId) return;
       PositiveSignalsFromFollowingCount = context.PositiveByFollowing?.Total ?? 0;
       NegativeSignalsFromFollowingCount = context.NegativeByFollowing?.Total ?? 0;
       UserTrustChoice = context.ElectionVote?.Choice;
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
+      if (request != publicScopeRequest || User?.Id != userId) return;
       PositiveSignalsFromFollowingCount = 0;
       NegativeSignalsFromFollowingCount = 0;
       UserTrustChoice = null;

@@ -219,7 +219,7 @@ public sealed partial class ProfileViewModelSafetyTests
   }
 
   private static ProfileViewModel NewUserTrustViewModel(
-      RecordingHandler handler,
+      HttpMessageHandler handler,
       bool canCastPublicVotes = true,
       RecordingProfileSafetyService? safety = null)
   {

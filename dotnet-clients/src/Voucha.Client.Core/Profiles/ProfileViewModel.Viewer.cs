@@ -18,6 +18,14 @@ public sealed partial class ProfileViewModel
     if (!string.Equals(currentViewerUserId, userId, StringComparison.Ordinal))
     {
       publicScopeRequest++;
+      Interlocked.Increment(ref collectionLoadVersion);
+      NextHistoryLoadVersion();
+      IsMutedUser = false;
+      IsBlockedUser = false;
+      IsFollowingUser = false;
+      PositiveSignalsFromFollowingCount = 0;
+      NegativeSignalsFromFollowingCount = 0;
+      UserTrustChoice = null;
       if (userMetrics is not null)
       {
         userMetrics = userMetrics with
