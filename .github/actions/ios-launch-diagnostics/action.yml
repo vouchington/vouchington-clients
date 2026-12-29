@@ -27,7 +27,8 @@ runs:
         if [ -f "$RUNNER_TEMP/$PREFIX-simulator-id" ]; then
           simulator_id="$(cat "$RUNNER_TEMP/$PREFIX-simulator-id")"
           xcrun simctl spawn "$simulator_id" log show --last 5m --style compact --predicate 'process == "Voucha" OR (process == "SpringBoard" AND eventMessage CONTAINS[c] "ai.voucha.ios")' > "$diagnostics/launch.log" 2>&1 || true
-          if [[ "$PREFIX" == ipad-launch && "$SHARD" == root-shell ]]; then
+          if [[ "$PREFIX" == ipad-launch && "$SHARD" == root-shell ]] ||
+             [[ "$PREFIX" == ios-launch && "$SHARD" == sign-in ]]; then
             # SpringBoard posts the notification at info level, after XCTest requests AX.
             predicate='(process IN {"SpringBoard", "VouchaLaunchSmokeTests-Runner"} AND subsystem == "com.apple.Accessibility" AND category == "AXLoading")
               OR (process == "testmanagerd" AND subsystem == "com.apple.dt.xctest" AND
@@ -35,7 +36,7 @@ runs:
                  OR eventMessage CONTAINS[c] "AX loading" OR eventMessage CONTAINS[c] "AX to finish loading"
                  OR eventMessage CONTAINS[c] "kAXAccessibilityLoaded" OR eventMessage CONTAINS[c] "AX loaded"
                  OR eventMessage CONTAINS[c] "finished loading AX"))'
-            perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl spawn "$simulator_id" log show --last 5m --style compact --info --predicate "$predicate" > "$diagnostics/ax-loading.log" || echo "::warning::Could not collect the iPad AX loading timeline"
+            perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl spawn "$simulator_id" log show --last 5m --style compact --info --predicate "$predicate" > "$diagnostics/ax-loading.log" || echo "::warning::Could not collect the Simulator AX loading timeline"
           fi
         fi
         reports_dir="$HOME/Library/Logs/DiagnosticReports"
