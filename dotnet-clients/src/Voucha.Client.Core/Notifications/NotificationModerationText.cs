@@ -26,10 +26,17 @@ internal static class NotificationModerationText
           UiMessageKey.NotificationsKindReviewActionedNoteTitle,
           UiMessageKey.NotificationsKindReviewActionedNoteBody);
 
-  public static NotificationText UserWarning(NotificationRenderInput input) =>
-      input.PublicText(input.Notification.UserWarningId) is { Length: > 0 } text
-          ? PublicBody(UiMessageKey.NotificationsKindUserWarningTitle, text)
-          : Fixed(UiMessageKey.NotificationsKindUserWarningTitle, UiMessageKey.NotificationsKindUserWarningBody);
+  public static NotificationText UserWarning(NotificationRenderInput input)
+  {
+    var name = input.Community(input.Notification.CommunityId)?.Name;
+    var title = string.IsNullOrWhiteSpace(name)
+        ? UiText.Localized(UiMessageKey.NotificationsKindUserWarningTitle)
+        : UiText.Localized(UiMessageKey.NotificationsKindUserWarningTitleWithCommunity, ("community", UiText.UserContent(name)));
+    var body = input.PublicText(input.Notification.UserWarningId) is { Length: > 0 } text
+        ? UiText.UserContent(text)
+        : UiText.Localized(UiMessageKey.NotificationsKindUserWarningBody);
+    return NotificationText.Of(title, body);
+  }
 
   public static NotificationText ModerationAppealResolved(NotificationRenderInput input) =>
       PublicBody(

@@ -75,13 +75,21 @@ enum MemberAppealTarget: Identifiable, Hashable {
 
 extension MemberWarningNotice {
     var appealTarget: MemberAppealTarget {
-        .warning(id: id, message: publicMessage, community: communitySlug, createdAt: createdAt)
+        .warning(
+            id: id, message: publicMessage,
+            community: communityName?.trimmingCharacters(in: .whitespacesAndNewlines).ifNotEmpty ?? communitySlug,
+            createdAt: createdAt
+        )
     }
 }
 
 extension MemberCommunityBanNotice {
     var appealTarget: MemberAppealTarget {
-        .ban(id: id, reason: reason, community: communitySlug, createdAt: createdAt)
+        .ban(
+            id: id, reason: reason,
+            community: communityName?.trimmingCharacters(in: .whitespacesAndNewlines).ifNotEmpty ?? communitySlug,
+            createdAt: createdAt
+        )
     }
 }
 

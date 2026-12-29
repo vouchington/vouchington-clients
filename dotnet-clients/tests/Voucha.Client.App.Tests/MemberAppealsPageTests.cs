@@ -15,6 +15,22 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class MemberAppealsPageTests
 {
   [Fact]
+  public async Task BanShowsCommunityNameAlongsideReason()
+  {
+    var now = DateTimeOffset.UtcNow;
+    var service = new MemberService
+    {
+      Bans = [new("b1", "c1", "garden", "user-1", "Reason", null, now, now, null, "Garden Club")],
+    };
+    var page = Page(service, MemberAppealsRoute.Bans);
+    await page.ReloadAsync();
+    var name = Find<Label>(page, "member-appeal-community-ban:b1");
+    Assert.True(name.IsVisible);
+    Assert.Equal("Garden Club", name.Text);
+    Assert.Contains(Descendants<Label>(page), label => label.Text == "Reason");
+  }
+
+  [Fact]
   public async Task RendersMemberNoticeFormAndTrackingLifecycle()
   {
     var service = new MemberService();
@@ -25,6 +41,8 @@ public sealed partial class MemberAppealsPageTests
     var page = new MemberAppealsPage(warningViewModel, new TokenProvider());
     await page.ReloadAsync();
 
+    Assert.Equal("Garden Club", Find<Label>(page, "member-appeal-community-warning:warning-1").Text);
+    Assert.Contains(Descendants<Label>(page), label => label.Text == "A moderation warning");
     Find<Button>(page, "member-appeal-file-warning:warning-1").SendClicked();
 
     Assert.NotNull(Find<Picker>(page, "member-appeal-reason"));
@@ -368,6 +386,7 @@ public sealed partial class MemberAppealsPageTests
   private sealed class MemberService : IMemberAppealsService
   {
     private TaskCompletionSource<MemberWarningNoticesResponse>? pendingWarnings;
+    public IReadOnlyList<PersonalCommunityBan> Bans { get; init; } = [];
     public bool IncludeAppeal { get; set; }
     public bool WarningHasMore { get; set; }
     public Exception? WarningError { get; set; }
@@ -422,7 +441,7 @@ public sealed partial class MemberAppealsPageTests
       }
       return new MemberWarningNoticesResponse(
             [new("warning-1", "case-1", "user-1", null, null,
-                "A moderation warning", null, DateTimeOffset.UtcNow)],
+                "A moderation warning", null, DateTimeOffset.UtcNow, CommunityName: "Garden Club")],
             new PageInfo(
                 WarningHasMore ? "warning-next" : null,
                 WarningHasMore,
@@ -433,7 +452,7 @@ public sealed partial class MemberAppealsPageTests
         string? after = null,
         int limit = 25,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(new PersonalCommunityBansResponse([], new PageInfo(null, false, null)));
+        Task.FromResult(new PersonalCommunityBansResponse(Bans, new PageInfo(null, false, null)));
 
     public Task<PersonalRemovedPostsResponse> FetchRemovedPostsAsync(
         string? after = null,
@@ -463,7 +482,7 @@ public sealed partial class MemberAppealsPageTests
     {
       pendingWarnings?.TrySetResult(new MemberWarningNoticesResponse(
           [new("warning-1", "case-1", "user-1", null, null,
-              "A moderation warning", null, DateTimeOffset.UtcNow)],
+              "A moderation warning", null, DateTimeOffset.UtcNow, CommunityName: "Garden Club")],
           new PageInfo(null, false, null)));
       pendingWarnings = null;
     }

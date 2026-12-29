@@ -6,6 +6,7 @@ public struct MemberWarningNotice: Codable, Identifiable, Sendable {
     public let userId: String
     public let communityId: String?
     public let communitySlug: String?
+    public let communityName: String?
     public let publicMessage: String?
     public let revokedAt: Date?
     public let createdAt: Date
@@ -22,6 +23,7 @@ public struct MemberCommunityBanNotice: Codable, Identifiable, Sendable {
     public let communityId: String
     @RequiredNullable
     public var communitySlug: String?
+    public let communityName: String?
     @RequiredNullable
     public var reason: String?
     @RequiredNullable

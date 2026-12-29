@@ -40,7 +40,7 @@ public sealed partial class MemberAppealsViewModel : ObservableObject
       appealStates.Values.SelectMany(state => state.Items).ToArray();
   public IReadOnlyList<MemberAppealTarget> WarningTargets =>
       warnings.Items.Where(item => item.RevokedAt is null).Select(item => MemberAppealTarget.Warning(
-          item.Id, item.CommunitySlug, item.PublicMessage, item.CreatedAt)).ToArray();
+          item.Id, item.CommunitySlug, item.PublicMessage, item.CreatedAt, item.CommunityName)).ToArray();
   public IReadOnlyList<MemberAppealTarget> BanTargets =>
       bans.Items.Where(item => item.LiftedAt is null).Select(MemberAppealTarget.Ban).ToArray();
   public IReadOnlyList<MemberAppealTarget> RemovedPostTargets =>

@@ -132,6 +132,12 @@ public sealed partial class MemberAppealsPage
             Text = UiCopy.Resolve(TargetText(target)),
             FontAttributes = FontAttributes.Bold,
           },
+          new Label
+          {
+            AutomationId = $"member-appeal-community-{target.Id}",
+            Text = UserContextName(target),
+            IsVisible = target.Summary is not null && UserContextName(target) is not null,
+          },
           new Label { Text = UiCopy.FormatDateTime(target.CreatedAt) },
           button,
         },

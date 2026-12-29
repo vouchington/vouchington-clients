@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 @testable import VouchaFeatures
 import VouchaModels
 import XCTest
@@ -46,17 +47,14 @@ final class MemberAppealsLoadingTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/my/warnings"] = (
             warningPage(activeId: "active", revokedId: "revoked"), 200
         )
-        let viewModel = try MemberAppealsViewModel(
-            client: makeClient(),
-            isSignedIn: true,
-            currentUserId: "user-1",
-            route: .warnings,
-            draftStore: MemberAppealDraftStore()
-        )
+        let viewModel = try makeViewModel(route: .warnings)
 
         await viewModel.load()
 
         XCTAssertEqual(viewModel.eligibleTargets.map(\.id), ["warning:active"])
+        let card = try MemberAppealsSurface(viewModel: viewModel).inspect()
+        XCTAssertNoThrow(try card.find(text: "Garden Club"))
+        XCTAssertNoThrow(try card.find(text: "Active"))
     }
 
     func testPendingRemovalMatchesOnlyTheSameRemovalKind() throws {
@@ -184,13 +182,7 @@ final class MemberAppealsLoadingTests: NativeRouteSurfaceViewModelTestCase {
             ModerationAppealsTestSupport.list([]), 200
         )
         CannedFeedURLProtocol.handlers["/api/v1/my/warnings"] = (emptyPage("warnings"), 200)
-        let viewModel = try MemberAppealsViewModel(
-            client: makeClient(),
-            isSignedIn: true,
-            currentUserId: "user-1",
-            route: .warnings,
-            draftStore: MemberAppealDraftStore()
-        )
+        let viewModel = try makeViewModel(route: .warnings)
 
         await viewModel.load()
 
@@ -210,12 +202,13 @@ final class MemberAppealsLoadingTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/appeals"] = (
             ModerationAppealsTestSupport.list([]), 200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/my/bans"] = (
-            banPage(id: "ban-1"), 200
-        )
+        CannedFeedURLProtocol.handlers["/api/v1/my/bans"] = (banPage(id: "ban-1"), 200)
         let bans = try makeViewModel(route: .bans)
         await bans.load()
         XCTAssertEqual(bans.eligibleTargets.map(\.id), ["ban:ban-1"])
+        let card = try MemberAppealsSurface(viewModel: bans).inspect()
+        XCTAssertNoThrow(try card.find(text: "Readers"))
+        XCTAssertNoThrow(try card.find(text: "Repeated abuse"))
 
         CannedFeedURLProtocol.handlers["/api/v1/my/removed-posts"] = (
             removalPage(postId: "post-1"), 200
@@ -466,7 +459,7 @@ final class MemberAppealsLoadingTests: NativeRouteSurfaceViewModelTestCase {
         Data("""
         {"warnings":[
           {"id":"\(activeId)","case_id":null,"user_id":"user-1","community_id":null,
-           "community_slug":null,"public_message":"Active","revoked_at":null,
+           "community_slug":"garden","community_name":"Garden Club","public_message":"Active","revoked_at":null,
            "created_at":"2026-07-01T12:00:00Z"},
           {"id":"\(revokedId)","case_id":null,"user_id":"user-1","community_id":null,
            "community_slug":null,"public_message":"Revoked",
@@ -480,7 +473,7 @@ final class MemberAppealsLoadingTests: NativeRouteSurfaceViewModelTestCase {
         Data("""
         {"bans":[{
           "id":"\(id)","user_id":"user-1","community_id":"community-1",
-          "community_slug":"community","reason":"Repeated abuse","expires_at":null,
+          "community_slug":"community","community_name":"Readers","reason":"Repeated abuse","expires_at":null,
           "lifted_at":null,"created_at":"2026-07-01T12:00:00Z",
           "updated_at":"2026-07-01T12:00:00Z"
         }],"page_info":{"has_next_page":false,"start_cursor":null,"end_cursor":null}}
