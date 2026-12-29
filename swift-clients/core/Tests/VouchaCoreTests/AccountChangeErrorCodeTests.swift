@@ -7,8 +7,11 @@ import VouchaCore
 import XCTest
 
 final class AccountChangeErrorCodeTests: XCTestCase {
-    private func failure(status: Int, code: String?, path: String = "") async throws -> VouchaError {
-        let client = try APIClient(config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://voucha.test"))))
+    private func failure(
+        status: Int, code: String?, path: String = "", basePath: String = ""
+    ) async throws -> VouchaError {
+        let baseURL = try XCTUnwrap(URL(string: "https://voucha.test" + basePath))
+        let client = APIClient(config: AppConfig(baseURL: baseURL))
         let response = try XCTUnwrap(HTTPURLResponse(
             url: XCTUnwrap(URL(string: "https://voucha.test" + path)),
             statusCode: status, httpVersion: nil, headerFields: nil
@@ -49,6 +52,22 @@ final class AccountChangeErrorCodeTests: XCTestCase {
             XCTAssertEqual(error.apiCode, code)
             let unrelated = try await failure(status: 401, code: code, path: "/api/v1/my/identity")
             guard case .unauthorized = unrelated else { return XCTFail("Unrelated 401 changed") }
+        }
+    }
+
+    func testChallengePathsMatchOnlyTheConfiguredBasePrefix() async throws {
+        let endpoint = "/api/v1/auth/mfa/totp/verification"
+        for code in ["MFA_CODE_INVALID", "LOGIN_ATTEMPT_EXPIRED"] {
+            for prefix in ["/proxy", "/nested/proxy", "/my%20proxy"] {
+                let error = try await failure(
+                    status: 401, code: code, path: prefix + endpoint, basePath: prefix + "/"
+                )
+                XCTAssertEqual(error.apiCode, code)
+            }
+            let other = try await failure(
+                status: 401, code: code, path: "/proxy/other" + endpoint, basePath: "/proxy"
+            )
+            guard case .unauthorized = other else { return XCTFail("Unrelated path matched MFA") }
         }
     }
 

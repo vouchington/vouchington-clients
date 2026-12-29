@@ -13,15 +13,16 @@ struct APIErrorPayload: Decodable {
     let title: String?
     let nestedErrorMessage: String?
 
-    func checkSignInChallenge(status: Int, path: String?) throws {
-        guard status == 401, let code,
+    func checkSignInChallenge(url: URL?, basePath: String) throws {
+        guard let code, let url,
+              let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath,
               ["MFA_CODE_INVALID", "LOGIN_ATTEMPT_EXPIRED", "PASSKEY_VERIFICATION_FAILED"].contains(code),
-              let path, [
+              [
                   "/api/v1/auth/mfa/totp/verification",
                   "/api/v1/auth/mfa/passkeys/authentication/options",
                   "/api/v1/auth/mfa/passkeys/authentication/verification"
-              ].contains(path) else { return }
-        throw VouchaError.api(statusCode: status, preconditionCode: code)
+              ].contains(where: { basePath + $0 == path }) else { return }
+        throw VouchaError.api(statusCode: 401, preconditionCode: code)
     }
 
     var displayMessage: String? {

@@ -89,20 +89,17 @@ public actor APIClient {
         return signed
     }
 
+    private var normalizedBasePath: String {
+        let components = URLComponents(url: config.baseURL, resolvingAgainstBaseURL: false)
+        let path = components?.percentEncodedPath ?? config.baseURL.path
+        return path.hasSuffix("/") ? String(path.dropLast()) : path
+    }
+
     func buildRequest(_ endpoint: Endpoint) throws -> URLRequest {
         var components = URLComponents()
         components.scheme = config.baseURL.scheme
         components.host = config.baseURL.host
         components.port = config.baseURL.port
-        let baseComponents = URLComponents(url: config.baseURL, resolvingAgainstBaseURL: false)
-        let basePath = baseComponents?.percentEncodedPath ?? config.baseURL.path
-        let normalizedBasePath = if basePath == "/" {
-            ""
-        } else if basePath.hasSuffix("/") {
-            String(basePath.dropLast())
-        } else {
-            basePath
-        }
         components.percentEncodedPath = normalizedBasePath + percentEncodedEndpointPath(endpoint.path)
         if !endpoint.queryItems.isEmpty {
             components.queryItems = endpoint.queryItems
@@ -161,10 +158,11 @@ extension APIClient {
                     retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
                 )
             }
-            try payload?.checkSignInChallenge(status: status, path: http.url?.path)
             switch status {
             // MFA_REAUTH_REQUIRED on 401 is re-auth challenge expiry, not session expiry: keep the code.
-            case 401 where code != VouchaError.mfaReauthRequired: throw VouchaError.unauthorized
+            case 401 where code != VouchaError.mfaReauthRequired:
+                try payload?.checkSignInChallenge(url: http.url, basePath: normalizedBasePath)
+                throw VouchaError.unauthorized
             case 403: throw VouchaError.forbidden(preconditionCode: code)
             case 404: throw VouchaError.notFound
             default:
