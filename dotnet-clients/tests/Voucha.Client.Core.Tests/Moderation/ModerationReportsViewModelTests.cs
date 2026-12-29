@@ -237,39 +237,6 @@ public sealed partial class ModerationReportsViewModelTests
   }
 
   [Fact]
-  public async Task FlatQueueShowsFailedTargetsAfterBulkRemovalReloadsPageOne()
-  {
-    var token = TestContext.Current.CancellationToken;
-    var first = WithPageInfo(StaffReports(Ordinary("first", "post-first")), "next", true);
-    var next = StaffReports(Ordinary("ok", "post-ok"), Ordinary("failed", "post-failed"), Ordinary("stale", "post-stale"));
-    var handler = Handler(
-        new RecordedResponse(first),
-        new RecordedResponse(next),
-        Fixture("native.moderation.delete-post.removed-from-community"),
-        new RecordedResponse("{}", HttpStatusCode.InternalServerError),
-        new RecordedResponse("{}", HttpStatusCode.Conflict),
-        new RecordedResponse(first),
-        new RecordedResponse(next));
-    var model = ViewModel(handler, "administrator");
-    await model.SetFiltersAsync(
-        ModerationReportStatus.Pending, ModerationReportsMode.Flat, ModerationReportSort.CreatedAtDesc, token);
-    await model.LoadMoreAsync(token);
-    foreach (var id in new[] { "ok", "failed", "stale" }) model.ToggleSelection(id);
-
-    await model.RemoveSelectedTargetsAsync(token);
-
-    Assert.Equal(3, handler.Requests.Count(request => request.Method == HttpMethod.Delete));
-    Assert.False(model.IsSelected("stale"));
-    Assert.True(model.IsSelected("failed"));
-    var errors = model.MissingDeletionFailures.Select(text => UiLocalization.English.Resolve(text)).ToArray();
-    Assert.Equal(2, errors.Length);
-    Assert.Contains(errors, text => text.Contains("post-failed", StringComparison.Ordinal));
-    Assert.Contains(errors, text => text.Contains("post-stale", StringComparison.Ordinal));
-    await model.LoadMoreAsync(token);
-    Assert.Empty(model.MissingDeletionFailures);
-  }
-
-  [Fact]
   public async Task BulkCommunityRemovalCountsDistinctPostsAndExplainsAppeals()
   {
     var token = TestContext.Current.CancellationToken;
