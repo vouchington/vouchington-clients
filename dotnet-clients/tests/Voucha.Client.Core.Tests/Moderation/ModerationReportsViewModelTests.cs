@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Moderation;
 
-public sealed class ModerationReportsViewModelTests
+public sealed partial class ModerationReportsViewModelTests
 {
   [Fact]
   public async Task StaffDefaultsToGroupedSeverityAndMembersLoadNewestRedactedFlat()
@@ -34,28 +34,6 @@ public sealed class ModerationReportsViewModelTests
     Assert.True(member.IsMemberReadOnly);
     Assert.Single(member.MemberReports);
     Assert.Equal("/api/v1/reports?limit=25&sort=created_at_desc&status=pending", memberHandler.Requests.Single().PathAndQuery);
-  }
-
-  [Fact]
-  public async Task ModeratorFilterPersistsAcrossPagesAndClearsInFlatMode()
-  {
-    var handler = Handler(
-        Fixture("native.moderation.reports.clustered.default"),
-        Fixture("native.moderation.reports.clustered.page-2"),
-        Fixture("native.moderation.reports.default"));
-    using var model = ViewModel(handler, "moderator");
-    var token = TestContext.Current.CancellationToken;
-    await model.ToggleModeratorFilterAsync(token);
-    await model.LoadMoreAsync(token);
-    Assert.Equal(2, handler.Requests.Count);
-    Assert.All(handler.Requests, request => Assert.Contains("about_community_moderator=true", request.PathAndQuery));
-    Assert.Contains("after=", handler.Requests[1].PathAndQuery);
-    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
-        ModerationReportSort.Severity, token);
-    Assert.False(model.AboutCommunityModerator);
-    Assert.DoesNotContain("about_community_moderator", handler.Requests[2].PathAndQuery);
-    await model.ToggleModeratorFilterAsync(token);
-    Assert.Equal(3, handler.Requests.Count);
   }
 
   [Fact]
