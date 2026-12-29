@@ -105,38 +105,38 @@ public abstract partial class CommunitySectionPage
     refreshError.SetBinding(IsVisibleProperty, nameof(CommunityDetailViewModel.NeedsModmailRefresh));
     var resolved = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftModerationAppealsResolved);
     var send = ActionButton(UiMessageKey.NativeDotnetCsharpCommunitiesSend);
-    var sending = false;
+    Task? observed = null;
+    async Task RestoreSendAsync(Task pending)
+    {
+      await pending.ConfigureAwait(true);
+      if (observed == pending) UpdateSend();
+    }
     void UpdateSend()
     {
-      resolved.IsVisible = viewModel.ResolvedModmailId == ModmailConversationId(conversationId);
-      send.IsEnabled = !sending && !resolved.IsVisible;
-      UiCopy.Bind(send, Button.TextProperty, sending
+      var id = ModmailConversationId(conversationId);
+      var pending = viewModel.PendingModmailReply(id);
+      resolved.IsVisible = viewModel.ResolvedModmailId == id;
+      send.IsEnabled = pending is null && !resolved.IsVisible;
+      UiCopy.Bind(send, Button.TextProperty, pending is not null
           ? UiMessageKey.NativeDotnetResidualPending
           : UiMessageKey.NativeDotnetCsharpCommunitiesSend);
+      if (observed == pending) return;
+      observed = pending;
+      if (pending is not null) _ = RestoreSendAsync(pending);
     }
     conversationId.TextChanged += (_, _) => UpdateSend();
     updateModmailSend = UpdateSend;
     UpdateSend();
     send.Clicked += async (_, _) =>
     {
-      if (sending) return;
-      sending = true;
-      UpdateSend();
-      try
+      var id = ModmailConversationId(conversationId);
+      if (viewModel.PendingModmailReply(id) is not null) return;
+      var submitted = text.Text ?? string.Empty;
+      await InvokeAndRenderAsync(async ct =>
       {
-        var submitted = text.Text ?? string.Empty;
-        var id = ModmailConversationId(conversationId);
-        await InvokeAndRenderAsync(async ct =>
-        {
-          if (await viewModel.SendRoutedModmailMessageAsync(id, submitted, InitialModmailThreadId, ct).ConfigureAwait(true)
-              && text.Text == submitted && id == ModmailConversationId(conversationId)) text.Text = string.Empty;
-        }).ConfigureAwait(true);
-      }
-      finally
-      {
-        sending = false;
-        UpdateSend();
-      }
+        if (await viewModel.SendRoutedModmailMessageAsync(id, submitted, InitialModmailThreadId, ct).ConfigureAwait(true)
+            && text.Text == submitted && id == ModmailConversationId(conversationId)) text.Text = string.Empty;
+      }).ConfigureAwait(true);
     };
     var assignedModId = TextField(UiMessageKey.NativeDotnetCsharpCommunitiesAssignedModeratorId);
     var threadState = LocalizedPicker(

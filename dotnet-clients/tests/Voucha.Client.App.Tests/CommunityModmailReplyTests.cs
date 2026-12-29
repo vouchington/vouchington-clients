@@ -70,6 +70,48 @@ public sealed class CommunityModmailReplyTests
     Assert.Equal(1, replies.Sends);
   }
 
+  [Theory]
+  [InlineData(true, false)]
+  [InlineData(false, false)]
+  [InlineData(false, true)]
+  public async Task RecreatedPageBlocksAnotherReplyUntilTheOriginalSendFinishes(bool accepted, bool resolved)
+  {
+    SetUpPage();
+    var session = new SessionStore();
+    var service = DispatchProxy.Create<ICommunitiesService, ReplyService>();
+    var replies = (ReplyService)(object)service;
+    async Task<CommunityModmailPage> OpenAsync(CommunityDetailViewModel model, string id)
+    {
+      var page = new CommunityModmailPage(model, session) { Slug = "builders", InitialModmailThreadId = id };
+      await model.LoadModmailThreadSurfaceAsync("builders", id, TestContext.Current.CancellationToken);
+      VisualTreeElements.Descendants<Entry>(page)
+          .Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesMessage)).Text = "Hello";
+      return page;
+    }
+    using var firstModel = new CommunityDetailViewModel(service, session);
+    var first = await OpenAsync(firstModel, "thread");
+    replies.Pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    ButtonFor(first, UiMessageKey.NativeDotnetCsharpCommunitiesSend).SendClicked();
+    using var otherModel = new CommunityDetailViewModel(service, session);
+    var other = await OpenAsync(otherModel, "other");
+    Assert.True(ButtonFor(other, UiMessageKey.NativeDotnetCsharpCommunitiesSend).IsEnabled);
+    replies.Resolved = resolved;
+    using var returnedModel = new CommunityDetailViewModel(service, session);
+    var returned = await OpenAsync(returnedModel, "thread");
+    var send = ButtonFor(returned, UiMessageKey.NativeDotnetResidualPending);
+    Assert.False(send.IsEnabled);
+    send.SendClicked();
+    Assert.Equal(1, replies.Sends);
+
+    if (accepted) replies.Pending.SetResult();
+    else if (resolved) replies.Pending.SetException(new VouchaApiException(HttpStatusCode.Conflict, "{}"));
+    else replies.Pending.SetException(new HttpRequestException());
+    await PageTestWait.WaitUntilAsync(() => send.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesSend));
+    Assert.Equal(!resolved, send.IsEnabled);
+    Assert.Same(send, ButtonFor(returned, UiMessageKey.NativeDotnetCsharpCommunitiesSend));
+    Assert.Equal(1, replies.Sends);
+  }
+
   [Fact]
   public async Task ReloadDuringSendClearsTheConfirmedDraftAndRetriesOnlyThePrimaryRead()
   {
