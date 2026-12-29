@@ -21,6 +21,8 @@ public sealed class OmnisearchPageBinding : BindableObject
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OmnisearchViewModel.CanSearchPeople))
         OnPropertyChanged(nameof(CanSearchPeople));
 
+      if (e.PropertyName is nameof(OmnisearchViewModel.HasWebPageAction) or nameof(OmnisearchViewModel.WebPageAction))
+        OnPropertyChanged(e.PropertyName);
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OmnisearchViewModel.Query))
       {
         OnPropertyChanged(nameof(Query));
@@ -129,6 +131,8 @@ public sealed class OmnisearchPageBinding : BindableObject
 
   public bool CanSearchPeople => viewModel.CanSearchPeople;
 
+  public bool HasWebPageAction => viewModel.HasWebPageAction;
+  public string WebPageAction => viewModel.WebPageAction;
   public bool SupportsWebSearchNavigation => viewModel.SupportsWebSearchNavigation;
 
   public bool SupportsFediverseProviders => viewModel.SupportsFediverseProviders;

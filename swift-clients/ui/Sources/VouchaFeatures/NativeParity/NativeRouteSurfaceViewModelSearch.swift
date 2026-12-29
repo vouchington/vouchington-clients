@@ -11,6 +11,7 @@ extension NativeRouteSurfaceViewModel {
         searchWordLimit = nil
         searchGeneration += 1
         let generation = searchGeneration
+        webResults.reset()
         guard !trimmed.isEmpty else {
             searchSections = []
             rows = destination?.nativeRows ?? []
@@ -20,6 +21,11 @@ extension NativeRouteSurfaceViewModel {
 
         searchSections = []
         rows = []
+        if destination == .webSearch, webResults.selected {
+            state = .idle
+            await webResults.load(query: trimmed, client: client)
+            return
+        }
         state = .loading
         do {
             let sections: [NativeSearchSection]

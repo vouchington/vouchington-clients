@@ -73,6 +73,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityActionPage.Turnstile.cs" Link="Pages/CommunityActionPage.Turnstile.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.xaml" Link="Pages/OmnisearchPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.xaml.cs" Link="Pages/OmnisearchPage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.WebResults.cs" Link="Pages/OmnisearchPage.WebResults.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPageBinding.cs" Link="Pages/OmnisearchPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NativeReportPrompt.cs" Link="Pages/NativeReportPrompt.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />

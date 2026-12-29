@@ -67,6 +67,7 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
       var next = value ?? string.Empty;
       if (query == next) return;
       query = next;
+      NotifyWebPage();
       OnPropertyChanged();
     }
   }
@@ -104,6 +105,7 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
       Justification = "Native search surfaces API failures in view state before MAUI async handlers observe them.")]
   private async Task RunSearchAsync(CombinedSearchGroup? group, CancellationToken cancellationToken)
   {
+    ResetWebPage();
     var requestId = ++searchRequestId;
     var trimmed = (Query ?? string.Empty).Trim();
     var previousCancellation = Interlocked.Exchange(ref activeSearchCancellation, null);
