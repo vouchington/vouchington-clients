@@ -34,7 +34,8 @@ public sealed partial class NotificationsViewModel
         notification.EntityType,
         isRead,
         localization,
-        notification.Kind);
+        notification.Kind,
+        notification.EventKey);
   }
 
   private static string? StructuredTargetPath(Notification notification, NotificationsResponse response)

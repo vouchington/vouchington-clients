@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import ViewInspector
 @testable import VouchaAPI
 import VouchaCore
@@ -222,6 +223,29 @@ final class NotificationsListActivationTests: XCTestCase {
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.contains {
             $0.path == "/api/v1/my/notifications/n1/redirect-target"
         })
+    }
+
+    func testClaimTapMarksReadAndPresentsOnlyTheNotifiedDecision() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
+            ApiFixtureLoader.data("native.notifications.topic-claims"), 200
+        )
+        let model = makeViewModel()
+        await model.load()
+        let notice = try XCTUnwrap(model.items.first)
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications/\(notice.id)"] = (Data(), 204)
+        let sut = NotificationsListView(viewModel: model) { _ in XCTFail("Claim escaped the inbox") }
+        let opened = expectation(description: "Claim decision selected")
+        withObservationTracking {
+            _ = model.decision
+        } onChange: {
+            opened.fulfill()
+        }
+        try sut.inspect().find(ViewType.View<NotificationCard>.self).callOnTapGesture()
+        await fulfillment(of: [opened], timeout: 2)
+        XCTAssertTrue(model.isRead(notice))
+        XCTAssertEqual(model.decision?.id, "00000000-0000-7000-8000-000000000401")
+        model.reset()
+        XCTAssertNil(model.decision)
     }
 
     func testNotificationRowTapInvokesNavigationAfterActivation() async throws {

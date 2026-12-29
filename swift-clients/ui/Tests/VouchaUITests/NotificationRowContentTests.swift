@@ -67,6 +67,54 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertTrue(rows.allSatisfy { $0.body == nil })
     }
 
+    func testClaimDecisionFollowsTheNotifiedClaimAfterATopicMerge() async throws {
+        let topic = "00000000-0000-7000-8000-000000000301"
+        let path = "/api/v1/topics/\(topic)/claims"
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
+            ApiFixtureLoader.data("native.notifications.topic-claims"), 200
+        )
+        let model = makeViewModel()
+        await model.load()
+        let targets = model.items.compactMap { ClaimDecision($0, path: $0.targetPath ?? "") }
+        XCTAssertEqual(targets.count, 3)
+        let target = try XCTUnwrap(targets.first { $0.title == .notificationsKindTopicClaimRejectedTitle })
+        XCTAssertNil(ClaimDecision(model.items[0], path: "/topic-claims/other/topic"))
+        let destination = "00000000-0000-7000-8000-000000000302"
+        let json = """
+        {"results":[
+          {"id":"other","topic_id":"\(topic)","topic_name":"Other","claimed_role":"Other","state":"pending"},
+          {"id":"\(target.id)","topic_id":"\(destination)","topic_name":"Example","claimed_role":"Owner",
+           "state":"rejected","rejection_reason":"Missing evidence"}],"page_info":{"has_next_page":false}}
+        """
+        let first = """
+        {"results":[],"page_info":{"has_next_page":true,"end_cursor":"key+/="}}
+        """
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (Data(first.utf8), 200, 0), (Data(), 503, 0), (Data(json.utf8), 200, 0)
+        ]
+        let sheet = ClaimDecisionView(target: target, client: model.client)
+        func load() async throws {
+            try await sheet.inspect().navigationStack().callTask(id: sheet.loading.requestId)
+        }
+        try await load()
+        XCTAssertTrue(sheet.loading.pages.items.isEmpty)
+        let initial = sheet.loading.requestId
+        try sheet.inspect().find(ViewType.Button.self).tap()
+        XCTAssertNotEqual(sheet.loading.requestId, initial)
+        try await load()
+        XCTAssertNotNil(sheet.loading.pages.lastError)
+        try sheet.inspect().find(button: uiEnglish(.message(.nativeCommonRetry))).tap()
+        try await load()
+        XCTAssertEqual(sheet.loading.pages.items.map(\.id), ["00000000-0000-7000-8000-000000000401"])
+        let view = try sheet.inspect().find(ClaimDecisionDetailView.self)
+        XCTAssertNoThrow(try view.find(text: "Example"))
+        XCTAssertNoThrow(try view.find(text: "Missing evidence"))
+        let request = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        let query = try XCTUnwrap(URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(query.first { $0.name == "mine_only" }?.value, "true")
+        XCTAssertEqual(query.first { $0.name == "after" }?.value, "key+/=")
+    }
+
     func testEachRowRendersFromItsOwnPageHydrationAndResetClearsIt() async {
         let path = "/api/v1/my/notifications"
         CannedFeedURLProtocol.queuedHandlers[path] = [

@@ -10,7 +10,8 @@ public sealed record NotificationRow(
     string? EntityType,
     bool IsRead,
     IUiLocalization? Localization = null,
-    string? Kind = null)
+    string? Kind = null,
+    string? EventKey = null)
 {
   public bool IsUnread => !IsRead;
 

@@ -205,6 +205,9 @@
     <Compile Include="../../src/Voucha.Client.App/MauiProgram.SpendingCategories.cs" Link="MauiProgram.SpendingCategories.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/RewardsProgramStatusesPage.xaml" Link="Pages/RewardsProgramStatusesPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/RewardsProgramStatusesPage.xaml.cs" Link="Pages/RewardsProgramStatusesPage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ClaimDecisionPage.cs" Link="Pages/ClaimDecisionPage.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NotificationsPage.xaml.cs" Link="Pages/NotificationsPage.xaml.cs" />
+    <MauiXaml Include="../../src/Voucha.Client.App/Pages/NotificationsPage.xaml" Link="Pages/NotificationsPage.xaml" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/NotificationPreferencesView.xaml" Link="Pages/NotificationPreferencesView.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NotificationPreferencesView.ControlAudit.cs" Link="Pages/NotificationPreferencesView.ControlAudit.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NotificationPreferencesView.Time.cs" Link="Pages/NotificationPreferencesView.Time.cs" />
