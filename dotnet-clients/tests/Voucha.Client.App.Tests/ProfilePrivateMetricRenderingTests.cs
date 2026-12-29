@@ -111,6 +111,10 @@ public sealed class ProfilePrivateMetricRenderingTests
     proxy.Metrics = proxy.Metrics with { ListsVisible = new Dictionary<string, bool> { ["users_followers"] = true } };
     await model.LoadPublicScopeAsync("alice",
         new(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing), TestContext.Current.CancellationToken);
+    Assert.True(model.IsOverviewScope);
+    var visibleFriends = Assert.Single(VisibleTabs(), row => row.Section == NativeUserProfileSection.Friends);
+    Assert.Equal(NativeUserProfileCollectionKind.UsersFollowers, visibleFriends.Collection);
+    await model.SelectScopeAsync(visibleFriends.Collection, TestContext.Current.CancellationToken);
     var friends = VisibleTabs().Where(row => row.Section == NativeUserProfileSection.Friends).ToArray();
     Assert.Equal(2, friends.Length);
     Assert.All(friends, row =>
@@ -157,6 +161,58 @@ public sealed class ProfilePrivateMetricRenderingTests
     Assert.Empty(model.PrivateMetricRows);
   }
 
+  [Fact]
+  public async Task OpenPublicProfileRefreshesTabsAfterSignInAccountSwitchAndSignOut()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var styleKey in new[] { "Body", "Eyebrow", "Headline", "Metadata" })
+      app.Resources[styleKey] = new Style(typeof(Label));
+    app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    app.Resources["UiLocaleVersion"] = new UiLocaleVersion(controller);
+    app.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
+        new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri("https://images.test")), 96);
+    var settings = DispatchProxy.Create<ISettingsService, MetricSettingsProxy>();
+    var proxy = (MetricSettingsProxy)(object)settings;
+    var counts = new UserMetricsCount(Reviews: 1, UsersFollowing: 2, UsersFollowers: 4, TopicsFollowing: 3,
+        RssFeedsFollowing: 1, CommunitiesMember: 1);
+    proxy.Metrics = new UserMetrics("user_metrics", "user-1", counts, ListsVisible: new Dictionary<string, bool>());
+    using var model = new ProfileViewModel(settings,
+        DispatchProxy.Create<ILandingPagesService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        DispatchProxy.Create<IPostsService, ProfilePageLocalAvatarPreviewTests.PostsProxy>(),
+        DispatchProxy.Create<IImageUploadService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
+    var page = new ProfilePage(model);
+    var session = new MetricSessionStore();
+    var tags = new RecordingHandler(new[] { "Editor", "Member", "Author" }.Select(title => new RecordedResponse(
+        $$$$"""
+        {"results":[{"id":"relation"}],"page_info":{"has_next_page":false},
+         "entity_relations":{"relation":{"id":"relation","object_id":"topic","object_data":{"label":"{{{{title}}}}"},
+         "votes_score_net":3,"votes_count_up":3,"votes_count_down":0}},"election_votes":{}}
+        """)).ToArray());
+    using var http = new HttpClient(tags) { BaseAddress = new Uri("https://api.test") };
+    model.ConfigureUserTagClient(new VouchaApiClient(http));
+    session.ChangeIdentity(null);
+    page.AttachMetricSession(session, "alice");
+    await model.LoadPublicScopeAsync("alice", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
+    bool HasFriends() => VisualTreeElements.Descendants<Button>(page).Any(button =>
+        button.Parent is VerticalStackLayout { IsVisible: true } &&
+        button.CommandParameter is ProfileScopeTabRow { Section: NativeUserProfileSection.Friends });
+    Assert.False(HasFriends());
+    foreach (var (viewer, tag) in new[] { ("user-2", "Editor"), ("user-3", "Member"), ("user-2", "Author"), (null, null) })
+    {
+      var allowed = viewer == "user-2";
+      proxy.Metrics = proxy.Metrics with { ListsVisible = new Dictionary<string, bool> { ["users_followers"] = allowed } };
+      session.ChangeIdentity(viewer);
+      await page.SessionRefreshTask;
+      Assert.Equal(allowed, HasFriends());
+      if (tag is null) Assert.Empty(model.UserTags);
+      else Assert.Equal(tag, Assert.Single(model.UserTags).Title);
+    }
+    Assert.Equal(Enumerable.Repeat("alice", 5), proxy.Requests);
+  }
+
   private sealed class MetricSessionStore : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged;
@@ -173,10 +229,18 @@ public sealed class ProfilePrivateMetricRenderingTests
   public class MetricSettingsProxy : DispatchProxy
   {
     public UserMetrics? Metrics { get; set; }
+    public List<string> Requests { get; } = [];
+
+    private Task<UserResponse> ReadProfile(string profile)
+    {
+      Requests.Add(profile);
+      return Task.FromResult(new UserResponse(new User("user-1", "alice"), Metrics));
+    }
+
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
     {
       nameof(ISettingsService.FetchMyIdentityAsync) => Task.FromResult(new MyIdentityResponse(new User("user-1", "alice"))),
-      nameof(ISettingsService.FetchUserAsync) => Task.FromResult(new UserResponse(new User("user-1", "alice"), Metrics)),
+      nameof(ISettingsService.FetchUserAsync) => ReadProfile((string)args![0]!),
       _ => throw new InvalidOperationException($"Unexpected settings call: {targetMethod?.Name}"),
     };
   }

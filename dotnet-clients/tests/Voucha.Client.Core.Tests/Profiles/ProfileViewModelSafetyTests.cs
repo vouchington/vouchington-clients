@@ -347,6 +347,7 @@ public sealed partial class ProfileViewModelSafetyTests
 
   private sealed class RecordingProfileSafetyService : IProfileSafetyService
   {
+    public Task<BookmarkPredicates>? PendingRead { get; set; }
     public BookmarkPredicates Bookmarks { get; init; } = new();
 
     public Exception? SetException { get; set; }
@@ -368,7 +369,7 @@ public sealed partial class ProfileViewModelSafetyTests
         CancellationToken cancellationToken = default)
     {
       FetchedUserIds.Add(userId);
-      return Task.FromResult(Bookmarks);
+      return PendingRead ?? Task.FromResult(Bookmarks);
     }
 
     public Task SetUserBookmarkAsync(
@@ -395,7 +396,7 @@ public sealed partial class ProfileViewModelSafetyTests
     }
   }
 
-  private sealed class RecordingSettingsService(User user, UserMetrics? metrics = null) : ISettingsService
+  private sealed class RecordingSettingsService(User user, UserMetrics? metrics = null, Func<Task<UserResponse>>? fetch = null) : ISettingsService
   {
     public Func<bool> PinAccountSession() => () => true;
 
@@ -403,7 +404,7 @@ public sealed partial class ProfileViewModelSafetyTests
         string idOrSlug,
         bool includeBio = false,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(new UserResponse(
+        fetch?.Invoke() ?? Task.FromResult(new UserResponse(
             user,
             metrics ?? new UserMetrics(
                 "user",

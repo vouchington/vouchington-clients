@@ -22,6 +22,92 @@ public sealed partial class ProfileViewModelSafetyTests
   };
 
   [Fact]
+  public async Task PreviousViewersLateProfileCannotRestoreDeniedTabs()
+  {
+    var user = new User("profile", "alice");
+    var metrics = new UserMetrics("user_metrics", user.Id, new UserMetricsCount(UsersFollowers: 2),
+        ListsVisible: new Dictionary<string, bool> { ["users_followers"] = true });
+    var allowed = new UserResponse(user, metrics);
+    var denied = new UserResponse(user, metrics with { ListsVisible = new Dictionary<string, bool>() });
+    var late = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var reads = new Queue<Task<UserResponse>>([Task.FromResult(allowed), late.Task, Task.FromResult(denied)]);
+    using var model = new ProfileViewModel(
+        new RecordingSettingsService(user, fetch: reads.Dequeue),
+        new RecordingLandingPagesService(), new RecordingPostsService(), new RecordingImageUploadService(),
+        new AppConfig(new Uri("https://api.example.test")));
+    bool HasFriends() => model.PrimaryTabs.Single(row => row.Section == NativeUserProfileSection.Friends).IsVisible;
+    Task Load() => model.LoadPublicScopeAsync("alice", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
+
+    model.SetCurrentViewer("first", "first");
+    await Load();
+    Assert.True(HasFriends());
+    model.SetCurrentViewer("second", "second");
+    var pending = Load();
+    Assert.False(HasFriends());
+    model.SetCurrentViewer(null, null);
+    await Load();
+    late.SetResult(allowed);
+    await pending;
+    Assert.False(HasFriends());
+  }
+
+  [Fact]
+  public async Task ViewerRefreshKeepsTheTabSelectedDuringTheRequest()
+  {
+    var user = new User("profile", "alice");
+    var profile = new UserResponse(user, new UserMetrics("user_metrics", user.Id, new UserMetricsCount(Reviews: 1)));
+    var next = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var reads = new Queue<Task<UserResponse>>([Task.FromResult(profile), next.Task]);
+    using var model = new ProfileViewModel(
+        new RecordingSettingsService(user, fetch: reads.Dequeue),
+        new RecordingLandingPagesService(), new RecordingPostsService(), new RecordingImageUploadService(),
+        new AppConfig(new Uri("https://api.example.test")));
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadPublicScopeAsync("alice", NativeUserProfileScope.Overview, token);
+    model.SetCurrentViewer("second", "second");
+    var loading = model.LoadPublicScopeAsync("alice", model.ProfileScope, token);
+    await model.SelectScopeAsync(NativeUserProfileCollectionKind.PostsAll, token);
+    Assert.Equal(NativeUserProfileSection.Posts, model.ProfileScope.Section);
+    next.SetResult(profile);
+    await loading;
+    Assert.Equal(NativeUserProfileSection.Posts, model.ProfileScope.Section);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task SwitchingViewersDropsLoadedFriendsAndDoesNotReopenDeniedCollection(bool fail)
+  {
+    var user = new User("profile", "alice");
+    var allowed = new UserMetrics("user_metrics", user.Id, new UserMetricsCount(UsersFollowing: 2),
+        ListsVisible: new Dictionary<string, bool> { ["users_following"] = true });
+    var next = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var reads = new Queue<Task<UserResponse>>([Task.FromResult(new UserResponse(user, allowed)), next.Task]);
+    using var model = new ProfileViewModel(
+        new RecordingSettingsService(user, fetch: reads.Dequeue),
+        new RecordingLandingPagesService(), new RecordingPostsService(), new RecordingImageUploadService(),
+        new AppConfig(new Uri("https://api.example.test")));
+    var collections = new RecordingProfileCollectionsService { HasNextPage = true };
+    model.ConfigureProfileCollectionsService(collections);
+    model.SetCurrentViewer("first", "first");
+    var friends = new NativeUserProfileScope(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing);
+    await model.LoadPublicScopeAsync("alice", friends, TestContext.Current.CancellationToken);
+    Assert.Single(model.FriendItems);
+    Assert.True(model.CanLoadMore);
+
+    model.SetCurrentViewer("second", "second");
+    var loading = model.LoadPublicScopeAsync("alice", model.ProfileScope, TestContext.Current.CancellationToken);
+    Assert.Empty(model.FriendItems);
+    Assert.False(model.CanLoadMore);
+    if (fail) next.SetException(new HttpRequestException("offline"));
+    else next.SetResult(new UserResponse(user, allowed with { ListsVisible = new Dictionary<string, bool>() }));
+    await loading;
+    Assert.Empty(model.FriendItems);
+    Assert.Single(collections.Calls);
+    if (!fail) Assert.True(model.IsOverviewScope);
+  }
+
+  [Fact]
   public async Task DeniedProfileTabsCannotDispatchEvenWhenAStaleButtonIsSelected()
   {
     var profile = LoadProfile("native.users.profile.restricted");

@@ -149,6 +149,5 @@ public sealed partial class ProfileViewModel
     if (string.IsNullOrWhiteSpace(loadedIdOrUsername)) return;
 
     await LoadPublicScopeAsync(loadedIdOrUsername, ProfileScope, cancellationToken).ConfigureAwait(true);
-    if (State == LoadState.Loaded) await LoadUserTagsAsync(cancellationToken).ConfigureAwait(true);
   }
 }

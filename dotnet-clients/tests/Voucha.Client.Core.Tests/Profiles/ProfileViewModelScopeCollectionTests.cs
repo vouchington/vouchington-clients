@@ -456,8 +456,9 @@ public sealed partial class ProfileViewModelSafetyTests
       return Task.FromResult(TopicsOverride(++topicsCallCount, after));
     }
 
+    public Task<ProfileCollectionPage<User>>? PendingFollowing { get; init; }
     public Task<ProfileCollectionPage<User>> FetchFollowingAsync(string userId, string? after, CancellationToken cancellationToken = default) =>
-        Result("following", after, FriendOverride ?? new User("friend-1", "friend"));
+        PendingFollowing ?? Result("following", after, FriendOverride ?? new User("friend-1", "friend"));
 
     public Task<ProfileCollectionPage<User>> FetchFollowersAsync(string userId, string? after, CancellationToken cancellationToken = default) =>
         Result("followers", after, new User("friend-1", "friend"));

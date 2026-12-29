@@ -108,11 +108,13 @@ public sealed partial class ProfileViewModel
     IsFollowingUser = false;
     if (!CanActOnUser || User?.Id is not { Length: > 0 } userId || profileSafetyService is null) return;
 
+    var request = publicScopeRequest;
     ErrorMessage = null;
     try
     {
       var bookmarks = await profileSafetyService.FetchUserBookmarksAsync(userId, cancellationToken)
           .ConfigureAwait(true);
+      if (request != publicScopeRequest || User?.Id != userId) return;
       IsMutedUser = bookmarks.IsActive(BookmarkPredicate.Mute);
       IsBlockedUser = bookmarks.IsActive(BookmarkPredicate.Block);
       IsFollowingUser = bookmarks.IsActive(BookmarkPredicate.Follow);
@@ -122,7 +124,7 @@ public sealed partial class ProfileViewModel
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      ErrorMessage = ex.Message;
+      if (request == publicScopeRequest && User?.Id == userId) ErrorMessage = ex.Message;
     }
   }
 

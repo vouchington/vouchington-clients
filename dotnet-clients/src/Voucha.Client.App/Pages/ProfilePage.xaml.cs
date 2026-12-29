@@ -80,7 +80,6 @@ public partial class ProfilePage : ContentPage
       {
         var scope = hasLoaded ? viewModel.ProfileScope : initialScope;
         await viewModel.LoadPublicScopeAsync(idOrUsername, scope);
-        await viewModel.LoadUserTagsAsync();
         var isAdministrator = sessionStore.Current.Identity?.Roles?.Contains("administrator", StringComparer.OrdinalIgnoreCase) == true;
         await viewModel.LoadAdminLandingPagesAsync(viewModel.User?.Id ?? string.Empty, isAdministrator);
       }
