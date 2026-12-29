@@ -10,6 +10,23 @@ namespace Voucha.Client.Core.Tests.NewsFeeds;
 
 public sealed class ApiNewsFeedServiceStoryPagesTests
 {
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task PersonalizedExpansionPrependsOfficialAndFollowedPeersOnce(bool includePreview)
+  {
+    using var handler = new RecordingHandler(Feed(expand: true, preview: includePreview));
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var service = new ApiNewsFeedService(new VouchaApiClient(http));
+    var feed = await service.GetNewsFeedPageAsync(NewsFeedScope.YourFeed, cancellationToken: TestContext.Current.CancellationToken);
+    var primary = Assert.Single(feed.Items);
+    Assert.Equal("primary", primary.Id);
+    var group = Assert.IsType<StoryRelatedArticles>(primary.StoryArticles);
+    Assert.Equal(["official", "peer-3"], group.VisibleItems.Select(item => item.Id));
+    Assert.Equal(includePreview, group.HasMore);
+    Assert.Single(handler.Requests);
+  }
+
   [Fact]
   public async Task MapsBoundedPreviewAndPageSidecarsAndForwardsExactCursor()
   {
@@ -136,12 +153,16 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
         handler.Requests.Select(request => new Uri("https://api.test" + request.PathAndQuery).AbsolutePath));
   }
 
-  private static string Feed(bool shared = false) => JsonSerializer.Serialize(new
+  private static string Feed(bool shared = false, bool expand = false, bool preview = true) => JsonSerializer.Serialize(new
   {
     results = new[] { new { id = "primary", entity_id = "primary", story_id = "story-1", delivery_type = shared ? "share" : "direct" } },
     page_info = new { has_next_page = false },
-    story_member_pages = new Dictionary<string, object> { ["story-1"] = new { item_ids = new[] { "peer-3" }, page_info = new { has_next_page = true, end_cursor = "opaque+/=" } } },
-    rss_feed_items = new Dictionary<string, object> { ["primary"] = Article("primary"), ["peer-3"] = Article("peer-3") },
+    story_expansions = !expand ? null : new Dictionary<string, object>
+    {
+      ["story-1"] = new { item_ids = new[] { "official", "primary", "missing", "peer-3", "official" } },
+    },
+    story_member_pages = !preview ? null : new Dictionary<string, object> { ["story-1"] = new { item_ids = new[] { "peer-3" }, page_info = new { has_next_page = true, end_cursor = "opaque+/=" } } },
+    rss_feed_items = new Dictionary<string, object> { ["primary"] = Article("primary"), ["official"] = Article("official"), ["peer-3"] = Article("peer-3") },
     rss_feed_item_elections = new Dictionary<string, object> { ["peer-3"] = new { votes_score_net = 3, votes_count_up = 4, votes_count_down = 1 } },
     election_votes = new Dictionary<string, object> { ["peer-3"] = new { user_id = "viewer", entity_id = "peer-3", choice = "like", created_at = "2026-01-01T00:00:00Z" } },
     bookmarks = new Dictionary<string, object> { ["peer-3"] = new { save = true } },

@@ -107,7 +107,7 @@ extension RSSFeedListViewModel {
         newItems: inout [RssFeedListRow]
     ) {
         guard storyRelatedArticlesByStoryId[storyId] == nil,
-              let preview = page.storyMemberPages?[storyId] else { return }
+              let preview = page.preview(for: storyId) else { return }
         let peers = hydrateStoryItems(
             ids: preview.itemIds,
             items: page.rssFeedItems,
@@ -140,7 +140,7 @@ extension RSSFeedListViewModel {
     }
 
     private func mergeStoryPreview(storyId: String, page: RssFeedPage, into group: StoryRelatedArticles) {
-        guard let preview = page.storyMemberPages?[storyId] else { return }
+        guard let preview = page.preview(for: storyId) else { return }
         let peers = hydrateStoryItems(
             ids: preview.itemIds,
             items: page.rssFeedItems,

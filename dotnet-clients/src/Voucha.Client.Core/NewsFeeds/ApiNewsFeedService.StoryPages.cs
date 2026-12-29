@@ -37,8 +37,14 @@ public sealed partial class ApiNewsFeedService : IStoryRelatedArticlesService
 
   private static StoryMemberPage? PreviewPage(RssFeedItemsFeedResponse response, NewsFeedItem item)
   {
-    if (item.StoryId is not { } storyId ||
-        response.StoryMemberPages?.TryGetValue(storyId, out var page) != true || page is null) return null;
+    if (item.StoryId is not { } storyId) return null;
+    var page = response.StoryMemberPages?.GetValueOrDefault(storyId);
+    if (response.StoryExpansions?.GetValueOrDefault(storyId) is { } expansion)
+    {
+      var ids = expansion.ItemIds.Concat(page?.ItemIds ?? []).Distinct(StringComparer.Ordinal).ToArray();
+      page = new StoryMemberPage(ids, page?.PageInfo ?? new PageInfo(null, false, null));
+    }
+    if (page is null) return null;
     return page.PageInfo.HasNextPage || page.ItemIds.Any(id => id != item.Id && response.RssFeedItems.ContainsKey(id))
         ? page : null;
   }
