@@ -21,6 +21,38 @@ public sealed class IntegrityPenaltyReviewPageTests
         new ReportIntegrityPenaltiesResponse([], new PageInfo(null, false, null))),
   };
 
+  [Theory]
+  [InlineData(false, "Unnamed user", "Deleted user")]
+  [InlineData(true, "Deleted user", "Unnamed user")]
+  public async Task ReviewAndLedgerRenderAccountStates(bool deleted, string name, string other)
+  {
+    Setup();
+    var source = ReportDue();
+    var user = source.Results[0] with { UserIsDeleted = deleted, UserDisplayName = null, UserUsername = null };
+    var reviews = new PenaltyReviewTestService();
+    reviews.ReportDue.Enqueue(() => Task.FromResult(source with { Results = [user] }));
+    var model = new ReportIntegrityPenaltyReviewViewModel(Ledger, reviews, Admin);
+    var ledger = new ModerationIntegrityTestService
+    {
+      FetchReportPenalties = (_, _, _) => Task.FromResult(source with
+      {
+        Results = [user with
+        {
+          CreatorDisplayName = null, CreatorUsername = null, CreatorIsDeleted = !deleted,
+          RevokerDisplayName = null, RevokerUsername = null, RevokerIsDeleted = deleted,
+          RevokedAt = DateTimeOffset.UnixEpoch,
+        }],
+      }),
+    };
+    var page = Create(new ReportIntegrityPenaltiesPage(new ReportIntegrityPenaltyViewModel(ledger, Admin), model));
+    await page.ReloadAsync();
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(2, VisualTreeElements.Descendants<Button>(page).Count(button => button.Text == name));
+    var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    Assert.Contains(other, labels);
+    Assert.Contains(name, labels);
+  }
+
   [Fact]
   public async Task ReportPageRendersDueQueueMoreConfirmAndCommittedReviewDate()
   {

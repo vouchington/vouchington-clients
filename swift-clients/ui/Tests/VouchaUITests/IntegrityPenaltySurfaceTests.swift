@@ -1,9 +1,48 @@
+import Foundation
 import ViewInspector
 @testable import VouchaFeatures
+import VouchaTestSupport
 import XCTest
 
 @MainActor
 final class IntegrityPenaltySurfaceTests: XCTestCase {
+    func testLedgerAndReviewDueUseIndependentAccountStates() throws {
+        let ledger = IntegrityPenaltyLedgerViewModel(service: nil, viewerTier: .administrator)
+        let reviews = IntegrityPenaltyReviewViewModel(service: nil, viewerTier: .administrator)
+        for (deleted, name, other) in [(false, "Unnamed user", "Deleted user"), (
+            true,
+            "Deleted user",
+            "Unnamed user"
+        )] {
+            let data = ApiFixtureLoader.data("native.moderation.report-integrity.penalties.review-due")
+            let page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            var object = try XCTUnwrap((page["results"] as? [[String: Any]])?.first)
+            object["user_is_deleted"] = deleted
+            var row = try JSONDecoder.vouchaFixtureDecoder.decode(
+                IntegrityPenaltyRow.self, from: JSONSerialization.data(withJSONObject: object)
+            )
+            row.userDisplayName = nil
+            row.userUsername = nil
+            reviews.penalties = [row]
+            let section = try IntegrityPenaltyReviewSection(viewModel: reviews).inspect()
+            XCTAssertNoThrow(try section.find(button: name))
+
+            row.creatorDisplayName = nil
+            row.creatorUsername = nil
+            row.creatorIsDeleted = !deleted
+            row.revokedAt = Date(timeIntervalSince1970: 1)
+            row.revokerDisplayName = nil
+            row.revokerUsername = nil
+            row.revokerIsDeleted = deleted
+            let card = try IntegrityPenaltyCard(
+                viewModel: ledger, penalty: row, onNavigate: { _ in }, onRequestRevoke: {}
+            ).inspect()
+            XCTAssertNoThrow(try card.find(button: name))
+            XCTAssertNoThrow(try card.find(text: other))
+            XCTAssertNoThrow(try card.find(text: name))
+        }
+    }
+
     func testReportPenaltyCardRendersFieldsFiltersNavigationAndConfirmation() throws {
         let row = try XCTUnwrap(IntegrityPenaltyTestSupport.reportRows("active").first)
         let service = IntegrityPenaltyServiceDouble()

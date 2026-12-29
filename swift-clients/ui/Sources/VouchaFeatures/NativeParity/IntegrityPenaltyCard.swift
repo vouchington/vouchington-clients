@@ -29,6 +29,7 @@ struct IntegrityPenaltyCard: View {
                 value: moderationIdentityLabel(
                     displayName: penalty.creatorDisplayName,
                     username: penalty.creatorUsername,
+                    isDeleted: penalty.creatorIsDeleted,
                     locale: nativeUiLocale
                 )
             )
@@ -42,6 +43,7 @@ struct IntegrityPenaltyCard: View {
                     value: moderationIdentityLabel(
                         displayName: penalty.revokerDisplayName,
                         username: penalty.revokerUsername,
+                        isDeleted: penalty.revokerIsDeleted,
                         locale: nativeUiLocale
                     )
                 )
@@ -77,6 +79,7 @@ struct IntegrityPenaltyCard: View {
         moderationIdentityLabel(
             displayName: penalty.userDisplayName,
             username: penalty.userUsername,
+            isDeleted: penalty.userIsDeleted,
             locale: nativeUiLocale
         )
     }

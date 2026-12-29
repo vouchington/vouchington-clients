@@ -62,6 +62,24 @@ public sealed class ModerationLabelContractTests
     Assert.Equal("moderator", Decode<UserModerationNoteResponse>("native.moderation.mod-notes.create.default").Note.AuthorUsername);
   }
 
+  [Theory]
+  [InlineData(false, "Unnamed user", "Deleted user")]
+  [InlineData(true, "Deleted user", "Unnamed user")]
+  public void PenaltyPeopleHaveIndependentDeletionFlags(bool deleted, string name, string other)
+  {
+    var penalty = Decode<ReportIntegrityPenaltiesResponse>("native.moderation.report-integrity.penalties.default")
+        .Results[0] with
+    {
+      UserDisplayName = null, UserUsername = null, UserIsDeleted = deleted,
+      CreatorDisplayName = null, CreatorUsername = null, CreatorIsDeleted = !deleted,
+      RevokerDisplayName = null, RevokerUsername = null, RevokerIsDeleted = deleted,
+    };
+    var row = IntegrityPenaltyPresentation.Report(penalty);
+    Assert.Equal(name, UiLocalization.English.Resolve(row.UserLabel));
+    Assert.Equal(other, UiLocalization.English.Resolve(row.CreatorLabel));
+    Assert.Equal(name, UiLocalization.English.Resolve(row.RevokerLabel));
+  }
+
   [Fact]
   public void IntegrityRowsUseEntityLabelsAndPenaltyNames()
   {
