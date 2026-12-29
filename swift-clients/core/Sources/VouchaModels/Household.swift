@@ -56,7 +56,12 @@ public struct HouseholdIndividual: Codable, Identifiable, Hashable, Sendable {
     public let updatedAt: Date
 }
 
-public typealias HouseholdPage = Page<Household>
+public struct HouseholdPage: Codable, Sendable {
+    public let results: [Household]
+    public let pageInfo: Page<Household>.PageInfo
+    public let membershipPages: [String: HouseholdMembershipPage]?
+}
+
 public typealias HouseholdMembershipPage = Page<HouseholdMembership>
 
 public struct HouseholdCreateResponse: Codable, Sendable {

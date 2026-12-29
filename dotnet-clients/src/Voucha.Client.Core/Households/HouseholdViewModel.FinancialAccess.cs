@@ -5,6 +5,7 @@ namespace Voucha.Client.Core.Households;
 
 public sealed partial class HouseholdViewModel
 {
+  private int financialAccessRevision;
   private readonly HashSet<string> pendingFinancialAccessOwnerIds = new(StringComparer.Ordinal);
 
   /// <summary>
@@ -61,6 +62,8 @@ public sealed partial class HouseholdViewModel
     }
     finally
     {
+      // An in-flight list can carry a preview from before the consent change.
+      Interlocked.Increment(ref financialAccessRevision);
       pendingFinancialAccessOwnerIds.Remove(ownerId);
       foreach (var shared in SharedSections(ownerId)) shared.SetChangingFinancialAccess(false);
     }

@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Households;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Households;
@@ -11,6 +12,40 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class HouseholdPageFinancialAccessTests
 {
+  [Fact]
+  public async Task SharedHouseholdRendersEmbeddedMembersAndResumesTheirCursor()
+  {
+    var home = FakeHouseholdService.Household("shared", "other");
+    var service = new FakeHouseholdService();
+    service.AccessHouseholdResults[HouseholdAccess.Member] = new([
+      () => Task.FromResult(FakeHouseholdService.PageWithMore("homes", home) with
+      {
+        MembershipPages = new Dictionary<string, HouseholdMembershipsResponse>
+        {
+          [home.Id] = FakeHouseholdService.MembersWithMore("members+/=", FakeHouseholdService.Membership("a", home.Id, "alice")),
+        },
+      }),
+      () => Task.FromResult(FakeHouseholdService.Page(home) with
+      {
+        MembershipPages = new Dictionary<string, HouseholdMembershipsResponse> { [home.Id] = FakeHouseholdService.Members() },
+      }),
+    ]);
+    service.MembershipResults[home.Id] = new([
+      () => Task.FromResult(FakeHouseholdService.Members(FakeHouseholdService.Membership("b", home.Id, "bob"))),
+    ]);
+    using var model = new HouseholdViewModel(service, "me");
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var page = CreatePage(model);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "@alice");
+    await model.LoadMoreMemberHouseholdsAsync(TestContext.Current.CancellationToken);
+    Assert.True(Assert.Single(model.Sections).HasMoreMembers);
+    Assert.Empty(service.MembershipCalls);
+    await model.LoadMembershipsAsync(home.Id, TestContext.Current.CancellationToken);
+    Assert.Equal("members+/=", Assert.Single(service.MembershipCursors));
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "@alice");
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "@bob");
+  }
+
   [Fact]
   public async Task TheMemberChangesAccessFromTheRenderedRow()
   {

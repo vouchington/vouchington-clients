@@ -3,11 +3,68 @@ import VouchaAPI
 import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaLocalization
-import VouchaModels
+@testable import VouchaModels
 import XCTest
 
 @MainActor
 final class HouseholdSurfaceTests: XCTestCase {
+    func testEmbeddedMembersRenderAndContinueFromTheirOwnCursor() async throws {
+        let service = HouseholdServiceStub()
+        let home = makeHousehold(id: "shared", ownerId: "other")
+        let member = makeHouseholdMembership(id: "first", householdId: home.id)
+        let preview = HouseholdMembershipPage(
+            results: [member], pageInfo: .init(hasNextPage: true, endCursor: "members+/=")
+        )
+        service.memberHouseholdPages[nil] = HouseholdPage(
+            results: [home], pageInfo: .init(hasNextPage: true, endCursor: "homes"),
+            membershipPages: [home.id: preview]
+        )
+        service.memberHouseholdPages["homes"] = HouseholdPage(
+            results: [home], pageInfo: .init(hasNextPage: false),
+            membershipPages: [home.id: .init(results: [])]
+        )
+        let viewModel = makeHouseholdViewModel(service: service)
+        let surface = HouseholdSurface(viewModel: viewModel)
+        try await surface.inspect().scrollView().callTask()
+        XCTAssertNoThrow(try surface.inspect().find(text: "@alice"))
+        await viewModel.loadNextMemberHouseholds()
+        XCTAssertTrue(service.membershipCalls.isEmpty)
+        let section = try surface.inspect().find(HouseholdMembershipSectionView.self).actualView()
+        XCTAssertTrue(section.section.hasMore)
+        service.paginatedMembershipHandler = { id, cursor in
+            XCTAssertEqual(id, home.id)
+            XCTAssertEqual(cursor, "members+/=")
+            return .init(results: [makeHouseholdMembership(id: "second", householdId: id, username: "bob")])
+        }
+        await section.loadNextPage()
+        XCTAssertEqual(service.membershipCalls[home.id], 1)
+        XCTAssertNoThrow(try surface.inspect().find(text: "@alice"))
+        XCTAssertNoThrow(try surface.inspect().find(text: "@bob"))
+    }
+
+    func testMembershipPreviewPredatingAConsentChangeIsReadAgain() async {
+        let service = HouseholdServiceStub()
+        let first = makeHousehold(id: "first", ownerId: "owner")
+        let second = makeHousehold(id: "second", ownerId: "owner")
+        service.memberHouseholdPages[nil] = HouseholdPage(
+            results: [first], pageInfo: .init(hasNextPage: true, endCursor: "next"),
+            membershipPages: [first.id: makeAccessPage(householdId: first.id, granted: false)]
+        )
+        let model = makeHouseholdViewModel(service: service)
+        await model.load()
+        service.householdHandler = { [weak model] _, _ in
+            await model?.setFinancialAccess(true, membershipId: "member-first", householdId: first.id)
+            return HouseholdPage(
+                results: [second], pageInfo: .init(hasNextPage: false),
+                membershipPages: [second.id: makeAccessPage(householdId: second.id, granted: false)]
+            )
+        }
+        service.membershipPages[second.id] = makeAccessPage(householdId: second.id, granted: true)
+        await model.loadNextMemberHouseholds()
+        XCTAssertEqual(service.membershipCalls, [second.id: 1])
+        XCTAssertEqual(model.sections.map { $0.members.first?.financialAccessGranted }, [true, true])
+    }
+
     func testOwnedAndMemberOnlySectionsRenderNativeLabelsAndReadOnlyActions() throws {
         let owned = makeHousehold(id: "owned", ownerId: "owner")
         let memberOnly = makeHousehold(id: "member-only", ownerId: "other")

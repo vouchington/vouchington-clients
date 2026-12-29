@@ -8,6 +8,17 @@ namespace Voucha.Client.Core.Tests.Households;
 public sealed class HouseholdApiTests
 {
   [Fact]
+  public void EmbeddedMembershipPagesKeepTheHouseholdKeyAndOpaqueCursor()
+  {
+    const string json = """
+        {"results":[],"page_info":{"has_next_page":false},
+         "membership_pages":{"house-1":{"results":[],"page_info":{"has_next_page":true,"end_cursor":"next+/="}}}}
+        """;
+    var list = JsonSerializer.Deserialize<HouseholdsResponse>(json, VouchaApiJson.Options);
+    Assert.Equal("next+/=", list?.MembershipPages?["house-1"].PageInfo.EndCursor);
+  }
+
+  [Fact]
   public void SharedFixturesDecodeListCreateAndNullableMembershipFields()
   {
     var empty = Decode<HouseholdsResponse>("native.households.empty");

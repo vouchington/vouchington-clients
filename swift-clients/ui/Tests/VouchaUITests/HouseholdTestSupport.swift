@@ -4,6 +4,12 @@ import VouchaAPI
 @testable import VouchaModels
 import XCTest
 
+extension HouseholdPage {
+    init(results: [Household], pageInfo: Page<Household>.PageInfo = .init(hasNextPage: false)) {
+        self.init(results: results, pageInfo: pageInfo, membershipPages: nil)
+    }
+}
+
 @MainActor
 final class HouseholdServiceStub: HouseholdServicing {
     var ownedHouseholdPage = HouseholdPage(results: [])

@@ -17,6 +17,8 @@ internal sealed class FakeHouseholdService : IHouseholdService
 
   internal Dictionary<string, Queue<Func<Task>>> RemovalResults { get; } = new(StringComparer.Ordinal);
 
+  internal List<string?> MembershipCursors { get; } = [];
+
   internal List<string> MembershipCalls { get; } = [];
 
   internal List<(HouseholdAccess Access, string? After, int Limit)> HouseholdCalls { get; } = [];
@@ -75,6 +77,7 @@ internal sealed class FakeHouseholdService : IHouseholdService
       int limit,
       CancellationToken cancellationToken = default)
   {
+    MembershipCursors.Add(after);
     MembershipCalls.Add(householdId);
     return MembershipResults.TryGetValue(householdId, out var results) && results.Count > 0
         ? results.Dequeue()()
