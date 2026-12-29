@@ -57,9 +57,20 @@ records the new timezone once UIKit and MAUI’s `PickerSource.SelectedIndex` ag
 commits that source index. The driver requires the PATCH to match the reported timezone and
 keeps the existing phase and session deadlines. A missing signal fails before confirmation.
 
+While the sheet is open, `wheel-motion` events record how the wheel is moving, UIKit's row and
+the row MAUI would commit (`selected`), sampled every 100 ms and written when the state changes.
+Read the last one before a missing `wheel-ready`:
+
+| Last `wheel-motion`                            | Meaning                                                   |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `motion=rest`, `row` differs from `selected`   | UIKit never reported the row; Done would save the old one |
+| `motion=held`, `dragging` or `slowing`         | The gesture never finished                                |
+| `motion=rest`, `row` and `selected` both start | The wheel did not move, or returned to its starting row   |
+
 Compare these samples with MAUI’s `selected` and `closed` values. A different row at loss of
 focus with an unchanged commit points to the handoff on Done. Two zeroes cannot distinguish
-a missed swipe from a wheel that returned to its starting row. The samples add no Mac2 commands.
+a missed swipe from a wheel that returned to its starting row, but a `held` or `slowing` event
+between them can. The samples add no Mac2 commands.
 The persisted PATCH and reopened controls still determine whether the gesture passed.
 
 ## Local verification
