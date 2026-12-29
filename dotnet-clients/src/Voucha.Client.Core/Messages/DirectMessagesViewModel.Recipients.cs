@@ -19,7 +19,7 @@ public sealed partial class DirectMessagesViewModel
 
   public bool NeedsRecipientRefresh
   {
-    get => !IsThreadLoading && !createConversationLoading && SelectedConversationId is not null &&
+    get => !NeedsThreadRefresh && !IsThreadLoading && !createConversationLoading && SelectedConversationId is not null &&
         (needsRecipientRefresh || !HasRecipientSnapshot);
     private set => SetPropertyAndNotify(ref needsRecipientRefresh, value, nameof(CanSendReply));
   }

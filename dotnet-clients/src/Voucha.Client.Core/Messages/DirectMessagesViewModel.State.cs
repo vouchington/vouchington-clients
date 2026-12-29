@@ -10,7 +10,7 @@ public sealed partial class DirectMessagesViewModel
   public bool NeedsThreadRefresh
   {
     get => needsThreadRefresh;
-    private set => SetProperty(ref needsThreadRefresh, value);
+    private set => SetPropertyAndNotify(ref needsThreadRefresh, value, nameof(NeedsRecipientRefresh));
   }
 
   public bool NeedsInboxRefresh

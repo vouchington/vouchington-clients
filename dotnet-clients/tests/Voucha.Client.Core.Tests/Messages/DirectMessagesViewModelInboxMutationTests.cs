@@ -29,7 +29,11 @@ public sealed class DirectMessagesViewModelInboxMutationTests
     if (!first) await model.SelectConversationAsync("c1", token);
     service.MessagesResponse = new DirectMessagesResponse([sent], page);
     if (inbox) service.FetchDirectMessagesException = new TaskCanceledException();
-    else service.FetchDirectConversationMessagesException = new TaskCanceledException();
+    else
+    {
+      service.FetchDirectConversationMessagesException = new TaskCanceledException();
+      if (first) service.FetchDirectConversationParticipantsException = new TaskCanceledException();
+    }
 
     var confirmed = first
         ? await model.CreateConversationAsync(["other"], "Hello", cancellationToken: token)
@@ -39,6 +43,8 @@ public sealed class DirectMessagesViewModelInboxMutationTests
     Assert.Equal("sent", Assert.Single(model.Messages).Id);
     Assert.Equal(inbox, model.NeedsInboxRefresh);
     Assert.Equal(!inbox, model.NeedsThreadRefresh);
+    Assert.False(model.NeedsRecipientRefresh);
+    service.FetchDirectConversationParticipantsException = null;
     service.FetchDirectMessagesException = null;
     service.FetchDirectConversationMessagesException = null;
     if (inbox) await model.ReloadInboxAsync(token);
