@@ -41,9 +41,13 @@ public sealed partial class NotificationsViewModel
   {
     if (notification.TargetEntity is { EntityType: "community" } target)
     {
-      return response.Communities?.TryGetValue(target.Id, out var community) == true
-          ? $"/communities/{community.Slug}"
-          : "/my/notifications";
+      if (response.Communities is null || !response.Communities.TryGetValue(target.Id, out var community))
+      {
+        return "/my/notifications";
+      }
+      return notification.Kind == "community_application_received"
+          ? $"/communities/{community.Slug}/applications"
+          : $"/communities/{community.Slug}";
     }
 
     return notification.TargetIntent == "notifications_inbox" ? "/my/notifications" : null;
