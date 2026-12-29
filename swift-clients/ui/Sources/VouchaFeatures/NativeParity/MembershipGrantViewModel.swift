@@ -11,7 +11,11 @@ final class MembershipGrantViewModel {
     let client: APIClient?
     var query = ""
     var candidates: [MembershipGrantUser] = []
-    var selectedUser: MembershipGrantUser?
+    private(set) var refunds: MembershipRefundReview?
+    var selectedUser: MembershipGrantUser? {
+        didSet { resetRefundReview() }
+    }
+
     var selectedPlan: MembershipPlanSlug?
     var selectedSkuId: String?
     var durationDays = ""
@@ -160,6 +164,16 @@ final class MembershipGrantViewModel {
     private func refreshedCatalogContains(plan: MembershipPlanSlug, skuId: String) -> Bool {
         plans[plan.rawValue, default: []].contains { sku in
             sku.id == skuId && sku.plan == plan.rawValue
+        }
+    }
+}
+
+extension MembershipGrantViewModel {
+    func resetRefundReview() {
+        refunds?.invalidate()
+        refunds = nil
+        if let client, let selectedUser {
+            refunds = MembershipRefundReview(client: client, userID: selectedUser.id)
         }
     }
 }
