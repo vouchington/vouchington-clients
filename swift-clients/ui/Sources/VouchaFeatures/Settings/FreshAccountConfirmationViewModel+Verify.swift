@@ -20,6 +20,7 @@ extension FreshAccountConfirmationViewModel {
         }
         do {
             guard await hasCurrentContext(request) else { return }
+            verificationStarted = now()
             let token = try await operation()
             guard await hasCurrentContext(request) else { return }
             if let token {

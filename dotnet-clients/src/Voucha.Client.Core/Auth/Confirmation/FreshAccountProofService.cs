@@ -15,8 +15,8 @@ public interface IFreshAccountProofService
   Task<EmailCodeSendResult> RequestEmailAsync(CancellationToken cancellationToken);
   Task<string> VerifyCodeAsync(bool email, string code, CancellationToken cancellationToken);
   Task<ConfirmationPasskeyPage> FetchPasskeysAsync(string? after, CancellationToken cancellationToken);
-  Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken);
-  Task<string> VerifyProviderAsync(string provider, CancellationToken cancellationToken);
+  Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken, Action? willVerify = null);
+  Task<string> VerifyProviderAsync(string provider, CancellationToken cancellationToken, Action? willVerify = null);
 }
 
 public sealed record ConfirmationPasskey(
@@ -49,7 +49,7 @@ public sealed class FreshAccountProofService(
   public Task<ConfirmationPasskeyPage> FetchPasskeysAsync(string? after, CancellationToken cancellationToken) =>
       client.FetchConfirmationPasskeysAsync(after, cancellationToken);
 
-  public async Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken)
+  public async Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken, Action? willVerify = null)
   {
     var response = await client.SendAsync<ReAuthPasskeyOptionsResponse>(
         VouchaApiEndpoints.ReAuthPasskeyOptions(id), cancellationToken).ConfigureAwait(true);
@@ -62,15 +62,16 @@ public sealed class FreshAccountProofService(
         options.Challenge, options.RpId, options.UserVerification,
         options.AllowCredentials?.Select(item => new PasskeyCredentialDescriptor(item.Id)).ToArray()),
         cancellationToken).ConfigureAwait(false);
+    willVerify?.Invoke();
     return (await client.SendAsync<ReAuthTokenResponse>(VouchaApiEndpoints.VerifyReAuthPasskey(
         id, response.FlowId, JsonSerializer.SerializeToElement(assertion, VouchaApiJson.Options)),
         cancellationToken).ConfigureAwait(false)).ReAuthToken;
   }
 
-  public async Task<string> VerifyProviderAsync(string provider, CancellationToken cancellationToken)
+  public async Task<string> VerifyProviderAsync(string provider, CancellationToken cancellationToken, Action? willVerify = null)
   {
     if (provider is not ("apple" or "google"))
-      return await broker.VerifyAsync(provider, cancellationToken).ConfigureAwait(false);
+      return await broker.VerifyAsync(provider, cancellationToken, willVerify).ConfigureAwait(false);
     var challenge = await client.SendAsync<ReAuthProviderChallengeResponse>(
         VouchaApiEndpoints.ReAuthProviderChallenge(provider), cancellationToken).ConfigureAwait(true);
     if (string.IsNullOrWhiteSpace(challenge.FlowId) || string.IsNullOrWhiteSpace(challenge.Nonce) ||
@@ -89,6 +90,7 @@ public sealed class FreshAccountProofService(
     }
     cancellationToken.ThrowIfCancellationRequested();
     if (challenge.ExpiresAt <= clock.GetUtcNow()) throw new ReAuthInterruptedException(ReAuthInterruption.Expired);
+    willVerify?.Invoke();
     return (await client.SendAsync<ReAuthTokenResponse>(VouchaApiEndpoints.VerifyReAuthProvider(
         provider, challenge.FlowId, credential), cancellationToken).ConfigureAwait(false)).ReAuthToken;
   }

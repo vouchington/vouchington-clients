@@ -22,7 +22,13 @@ final class FreshPasskeyConfirmationTests: XCTestCase {
             (Data(#"{"re_auth_token":"passkey-proof"}"#.utf8), 200)
         ]
         let adapter = ConfirmationPasskeySpy()
-        let proof = try await service.verifyPasskey(id: "owned-passkey", assertionProvider: adapter)
+        var started = false
+        let proof = try await service.verifyPasskey(id: "owned-passkey", assertionProvider: adapter) {
+            XCTAssertNotNil(adapter.options)
+            XCTAssertEqual(OAuthCoordinatorURLProtocol.requests.count, 1)
+            started = true
+        }
+        XCTAssertTrue(started)
         XCTAssertEqual(proof, "passkey-proof")
         XCTAssertEqual(adapter.options?.rpId, "voucha.ai")
         XCTAssertEqual(OAuthCoordinatorURLProtocol.requests.map(\.url?.path), [

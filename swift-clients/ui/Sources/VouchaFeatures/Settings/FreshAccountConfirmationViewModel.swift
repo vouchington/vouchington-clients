@@ -32,6 +32,7 @@ public final class FreshAccountConfirmationViewModel {
     var continuation: CheckedContinuation<String, Error>?
     var generation = UUID()
     let now: () -> Date
+    @ObservationIgnored var verificationStarted: Date?
     @ObservationIgnored var unusedRegistration: RegistrationConfirmation?
     private var resend = EmailCodeResendState()
     private var countdownTick = 0
@@ -59,6 +60,7 @@ public final class FreshAccountConfirmationViewModel {
         guard let context = service.client.accountConfirmationContext() else {
             throw AccountConfirmationError.contextChanged
         }
+        verificationStarted = nil
         unusedRegistration = nil
         if case .confirmationReady = broker?.result { broker?.acknowledgeResult() }
         broker?.cancelFreshAccountConfirmation()

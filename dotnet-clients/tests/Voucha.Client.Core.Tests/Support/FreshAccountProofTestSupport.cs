@@ -36,8 +36,8 @@ internal sealed class FreshAccountProofServiceStub : IFreshAccountProofService
   { Codes.Add((email, code)); return Verification(); }
   public Task<ConfirmationPasskeyPage> FetchPasskeysAsync(string? after, CancellationToken cancellationToken)
   { Afters.Add(after); return Task.FromResult(Page(after)); }
-  public Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken)
-  { PasskeyIds.Add(id); return Verification(); }
-  public Task<string> VerifyProviderAsync(string provider, CancellationToken cancellationToken)
-  { Providers.Add(provider); return Verification(); }
+  public Task<string> VerifyPasskeyAsync(string id, CancellationToken cancellationToken, Action? willVerify = null)
+  { PasskeyIds.Add(id); willVerify?.Invoke(); return Verification(); }
+  public Task<string> VerifyProviderAsync(string provider, CancellationToken cancellationToken, Action? willVerify = null)
+  { Providers.Add(provider); willVerify?.Invoke(); return Verification(); }
 }

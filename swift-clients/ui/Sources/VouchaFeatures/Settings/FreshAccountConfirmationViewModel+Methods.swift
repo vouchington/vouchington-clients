@@ -92,6 +92,7 @@ extension FreshAccountConfirmationViewModel {
                 return nil
             }
             guard await self.hasCurrentContext(owner) else { throw CancellationError() }
+            self.verificationStarted = self.now()
             let result: ReAuthTokenResponse = try await self.service.client.send(.verifyReAuthProvider(
                 provider: "google", flowId: challenge.flowId, credential: credential
             ))
@@ -155,7 +156,12 @@ extension FreshAccountConfirmationViewModel {
     #if canImport(AuthenticationServices)
         func verifyPasskey(id: String, anchor: ASPresentationAnchor) async {
             guard methods?.hasPasskey == true, passkeys.contains(where: { $0.id == id }) else { return }
-            await verifyOperation { try await self.service.verifyPasskey(id: id, presentationAnchor: anchor) }
+            let owner = generation
+            await verifyOperation {
+                try await self.service.verifyPasskey(id: id, presentationAnchor: anchor) {
+                    if self.generation == owner { self.verificationStarted = self.now() }
+                }
+            }
         }
     #endif
 }

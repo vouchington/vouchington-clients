@@ -26,6 +26,35 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
         return try FreshAccountConfirmationViewModel(client: makeFreshAccountSettingsTestClient(cookieStorage: cookies))
     }
 
+    func testDelayedVerificationCannotStartAnExpiredSystemPrompt() async throws {
+        let client = try registration().service.client
+        CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/methods"] = (
+            Data(#"{"has_email":false,"has_passkey":false,"has_totp":true,"providers":[],"proof_ttl_seconds":30}"#
+                .utf8),
+            200
+        )
+        var clock = Date(timeIntervalSince1970: 10)
+        let model = FreshAccountConfirmationViewModel(client: client, now: { clock })
+        let task = Task {
+            try await model.registerPasskey(name: nil, expectedSessionEpoch: client.sessionEpoch) { _ in
+                XCTFail("Proof expired before credential creation")
+                return ["rawId": "synthetic"]
+            }
+        }
+        await waitForAccountConfirmationState { model.methods != nil }
+        let seconds = try XCTUnwrap(model.methods?.proofTtlSeconds)
+        await model.verifyOperation {
+            clock.addTimeInterval(TimeInterval(seconds))
+            return "delayed-proof"
+        }
+        do {
+            _ = try await task.value
+            XCTFail("Expected an expired proof")
+        } catch AccountConfirmationError.invalidProof {}
+        XCTAssertNil(model.unusedRegistration)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(verify), 0)
+    }
+
     func testOnlyAnUnsentUnexpiredConfirmationCanSurvivePlatformCancellation() async throws {
         for elapsed in [29, 30, 31] {
             let client = try registration().service.client

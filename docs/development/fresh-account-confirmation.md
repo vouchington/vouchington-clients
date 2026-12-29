@@ -19,38 +19,56 @@ Generated localization is not committed.
 
 ## Settings and proof boundaries
 
-The confirmation component protects the existing email, linked-provider, and Bluesky settings
-flows. Adding passkey or authenticator management screens is a separate change. Passkeys and
-authenticator codes here are proof methods for an already signed-in account.
+Fresh confirmation protects email, linked-provider, Bluesky and sign-in method changes for
+an already signed-in account. A passkey can confirm the account before the member registers
+a different passkey.
 
-| Boundary                        | Required behavior                                                                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Available methods               | Use the signed-in account's methods returned by the producer.                                                                             |
-| Email                           | Request the `re_auth` purpose and use the ten-character email-code contract. The producer selects the account email destination.          |
-| Authenticator                   | Keep six-digit TOTP input separate from email codes.                                                                                      |
-| Passkey                         | Obtain a fresh assertion for the producer's account-confirmation challenge; verification returns a proof rather than a new login session. |
-| Linked provider                 | Use a fresh nonce-bound SDK assertion or the existing purpose-specific broker handoff allowed by that provider.                           |
-| Cancellation or changed context | Discard pending confirmation and do not submit the protected mutation.                                                                    |
-| Proof use                       | Carry `re_auth_token` on one pending typed mutation; do not retain a reusable settings authorization.                                     |
-| Session assurance               | A confirmation response is not a login or MFA upgrade. Keep the initiating session and its server-issued assurance.                       |
+| Boundary                      | Required behavior                                                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Available methods             | Use the signed-in account's methods returned by the producer.                                                                             |
+| Email                         | Request the `re_auth` purpose and use the ten-character email-code contract. The producer selects the account email destination.          |
+| Authenticator                 | Keep six-digit TOTP input separate from email codes.                                                                                      |
+| Passkey                       | Obtain a fresh assertion for the producer's account-confirmation challenge; verification returns a proof rather than a new login session. |
+| Linked provider               | Use a fresh nonce-bound SDK assertion or the existing purpose-specific broker handoff allowed by that provider.                           |
+| Confirmation cancelled        | Discard pending confirmation and do not submit the protected mutation.                                                                    |
+| Registration prompt cancelled | Only an unused proof may survive in memory on the same screen for the same registration action and session.                               |
+| Changed account or session    | Discard the proof. Require confirmation in the new context.                                                                               |
+| Proof use                     | Carry `re_auth_token` on one pending typed mutation; do not retain a reusable settings authorization.                                     |
+| Session assurance             | A confirmation response is not a login or MFA upgrade. Keep the initiating session and its server-issued assurance.                       |
 
 The producer binds each proof to the current user, device and session, with a short expiration.
 The clients also guard their pending continuation against account/session/device changes. The
 server remains authoritative for expired, replayed, revoked, cross-session or wrong-owner proofs.
 Proof tokens and provider assertions do not belong in persistent settings or diagnostic output.
 
+### Cancellation during passkey registration
+
+Cancelling confirmation ends the action. If confirmation succeeds and the member then cancels
+the system prompt before creating a credential, Add passkey can use the unsent proof on the
+current sign-in methods screen. Each attempt requests fresh registration options. The proof
+cannot authorize another settings change.
+
+Both clients count the advertised lifetime from the start of the verification request that
+returned the proof. Without a positive lifetime, only the initial attempt may use it. On .NET
+the original five-minute dialog deadline also applies, whichever comes first. The clients
+check the session and deadline again after the system prompt. If a credential was created
+but verification could not finish, the normal device recovery flow still applies.
+
+Leaving the screen, changing the session, starting another confirmation, or reaching the
+deadline invalidates the retained proof. Resuming removes it from pending state. Only another
+explicit cancellation before credential creation can put it back, with the original deadline.
+A failed request, an attempted submission or a server refusal requires fresh confirmation.
+
 ## Linked provider recovery
 
 A failed linked-provider confirmation keeps the method list open and says how to recover. The
 clients decide from the status and the stable `code`, never from the server's English text.
 
-| What happened                                                        | Message                   |
-| -------------------------------------------------------------------- | ------------------------- |
-| `MFA_REAUTH_REQUIRED` with 403: the proof belongs to another session | Choose another way        |
-| `MFA_REAUTH_REQUIRED` with any other status, such as 401 or 410      | No longer valid           |
-| The authorization or challenge expired on the device or server       | No longer valid           |
-| The user dismissed the provider's own sheet                          | Canceled                  |
-| Anything else, including an uncoded 403 or a network cancel          | Generic verification text |
+- `MFA_REAUTH_REQUIRED` with 403: the proof belongs to another session → Choose another way
+- `MFA_REAUTH_REQUIRED` with any other status, such as 401 or 410 → No longer valid
+- The authorization or challenge expired on the device or server → No longer valid
+- The user dismissed the provider's own sheet → Canceled
+- Anything else, including an uncoded 403 or a network cancel → Generic verification text
 
 A provider reached through the external browser reports no dismissal to the app, and a rejection
 returned by the provider shows the generic text. If the user closes that browser, .NET says the
@@ -96,12 +114,18 @@ Keep those evidence classes separate in the client parity record.
 
 The client-owned evidence is recorded at these observable boundaries:
 
-| Evidence                                            | Swift                                                                                                                                                                                                                       | .NET                                                                                                                                                                                                                                                      |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose-specific requests and proof-only completion | [Core transport tests](../../swift-clients/core/Tests/VouchaCoreTests/FreshAccountConfirmationTransportTests.swift), [broker tests](../../swift-clients/core/Tests/VouchaCoreTests/NativeOAuthFreshConfirmationTests.swift) | [Transport tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/AccountChangeTransportTests.cs), [broker tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/FreshAccountBrokerTests.cs)                 |
-| Cancellation, context changes and failed proofs     | [Confirmation tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationTests.swift), [delayed discovery tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationDiscoveryTests.swift)    | [View-model tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/FreshAccountConfirmationViewModelTests.cs), [boundary tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/ConfirmationBoundaryTests.cs) |
-| Method controls and explicit submission             | [Rendered view tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationViewTests.swift), [provider tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationProviderTests.swift)         | [Rendered page tests](../../dotnet-clients/tests/Voucha.Client.App.Tests/FreshAccountConfirmationPageTests.cs)                                                                                                                                            |
-| Owned passkey request and assertion encoding        | [Injected assertion tests](../../swift-clients/core/Tests/VouchaCoreTests/FreshPasskeyConfirmationTests.swift), [SDK request tests](../../swift-clients/ui/Tests/VouchaUITests/PasskeyAssertionRequestTests.swift)          | [Proof-service tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/FreshAccountProofServiceTests.cs), [encoding tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/PasskeyAssertionEncodingTests.cs)                |
+- **Purpose-specific requests and proof-only completion**
+  - Swift — [Core transport tests](../../swift-clients/core/Tests/VouchaCoreTests/FreshAccountConfirmationTransportTests.swift), [broker tests](../../swift-clients/core/Tests/VouchaCoreTests/NativeOAuthFreshConfirmationTests.swift)
+  - .NET — [Transport tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/AccountChangeTransportTests.cs), [broker tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/FreshAccountBrokerTests.cs)
+- **Cancellation, context changes and failed proofs**
+  - Swift — [Confirmation tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationTests.swift), [delayed discovery tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationDiscoveryTests.swift)
+  - .NET — [View-model tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/FreshAccountConfirmationViewModelTests.cs), [boundary tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/ConfirmationBoundaryTests.cs)
+- **Method controls and explicit submission**
+  - Swift — [Rendered view tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationViewTests.swift), [provider tests](../../swift-clients/ui/Tests/VouchaUITests/FreshAccountConfirmationProviderTests.swift)
+  - .NET — [Rendered page tests](../../dotnet-clients/tests/Voucha.Client.App.Tests/FreshAccountConfirmationPageTests.cs)
+- **Owned passkey request and assertion encoding**
+  - Swift — [Injected assertion tests](../../swift-clients/core/Tests/VouchaCoreTests/FreshPasskeyConfirmationTests.swift), [SDK request tests](../../swift-clients/ui/Tests/VouchaUITests/PasskeyAssertionRequestTests.swift)
+  - .NET — [Proof-service tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/Confirmation/FreshAccountProofServiceTests.cs), [encoding tests](../../dotnet-clients/tests/Voucha.Client.Core.Tests/Auth/PasskeyAssertionEncodingTests.cs)
 
 These are fixture-backed transport, state and rendered-view results. Real provider accounts,
 OS authorization dialogs, physical security keys and signed installations require separate

@@ -41,6 +41,9 @@ public extension FreshAccountConfirmationViewModel {
             .passkeyRegistrationOptions, expectedSessionEpoch: expectedSessionEpoch
         )
         try requireOwner()
+        if registration.lifetime > 0, !registration.isCurrent(at: now(), epoch: expectedSessionEpoch) {
+            throw AccountConfirmationError.invalidProof
+        }
         let credential: Credential
         do {
             credential = try await create(result.options)
@@ -77,9 +80,9 @@ public extension FreshAccountConfirmationViewModel {
             return pending
         }
         let proof = try await authorize(description: .extractedMyPasskeyManagerAddPasskeyFfc92f64)
-        guard !proof.isEmpty else { throw AccountConfirmationError.invalidProof }
+        guard !proof.isEmpty, let verificationStarted else { throw AccountConfirmationError.invalidProof }
         return RegistrationConfirmation(
-            proof: proof, epoch: epoch, issued: now(),
+            proof: proof, epoch: epoch, issued: verificationStarted,
             lifetime: TimeInterval(max(0, methods?.proofTtlSeconds ?? 0))
         )
     }
