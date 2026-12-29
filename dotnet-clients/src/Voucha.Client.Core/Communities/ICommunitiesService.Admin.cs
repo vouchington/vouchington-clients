@@ -49,6 +49,7 @@ public partial interface ICommunitiesService
       string idOrSlug,
       string conversationId,
       string text,
+      string idempotencyKey,
       CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 

@@ -30,7 +30,7 @@ public sealed partial class VouchaApiClientTests
     await client.OpenCommunityModmailAsync("test community", new { subject_user_id = "user-1" }, token);
     await client.OpenCommunityModmailForReportAsync("test community", "report 2", token);
     await client.FetchCommunityModmailMessagesAsync("test community", "thread 1", "cursor-7", 13, token);
-    await client.SendCommunityModmailMessageAsync("test community", "thread 1", new { text = "hello" }, token);
+    await client.SendCommunityModmailMessageAsync("test community", "thread 1", new { text = "hello" }, "reply-key", token);
     await client.UpdateCommunityModmailThreadAsync("test community", "thread 1", new { resolved = true }, token);
     await client.FetchCommunitySavedRepliesAsync("test community", token);
     await client.CreateCommunitySavedReplyAsync("test community", new { title = "Hi", body = "Hello" }, token);
@@ -198,7 +198,7 @@ public sealed partial class VouchaApiClientTests
 
     var thread = await client.OpenCommunityModmailAsync("test community", new { subject_user_id = "user-1" }, token);
     var reportConversation = await client.OpenCommunityModmailForReportAsync("test community", "report-1", token);
-    var message = await client.SendCommunityModmailMessageAsync("test community", "thread-1", new { text = "hello" }, token);
+    var message = await client.SendCommunityModmailMessageAsync("test community", "thread-1", new { text = "hello" }, "reply-key", token);
     var updatedThread = await client.UpdateCommunityModmailThreadAsync("test community", "thread-1", new { resolved = true }, token);
     var prompt = await client.FetchCommunityAgentPromptAsync("test community", "prompt-1", token);
     var createdPrompt = await client.CreateCommunityAgentPromptAsync(

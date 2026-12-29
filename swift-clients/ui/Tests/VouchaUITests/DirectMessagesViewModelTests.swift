@@ -202,6 +202,56 @@ final class DirectMessagesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         assertLoadState(viewModel.threadState, .loaded)
     }
 
+    func testFirstMessageRetryAfterLostResponseKeepsOneCommittedMessage() async throws {
+        let id = "conversation-1"
+        let path = "/api/v1/my/messages/\(id)"
+        let conversation = directConversationResponseData(participantAddPolicy: .allMembers)
+        CannedFeedURLProtocol.requestHandlers["POST /api/v1/my/messages"] = (conversation, 200)
+        CannedFeedURLProtocol.handlers["/api/v1/my/messages"] = (
+            conversationsPage(ids: [id], endCursor: nil, hasNextPage: false), 200
+        )
+        CannedFeedURLProtocol.handlers[path] = (conversation, 200)
+        CannedFeedURLProtocol.handlers["\(path)/participants"] = (
+            DirectMessagesTestJSON.ownerParticipantsPage(conversationId: id, ownerUserId: "user-1"), 200
+        )
+        CannedFeedURLProtocol.queuedHandlers["\(path)/messages"] = [
+            (Data(), 502, 0),
+            (messagesPage(conversationId: id, ids: ["message-1"], endCursor: nil, hasNextPage: false), 200, 0),
+            (directMessageResponseData(conversationId: id, id: "message-1", bodyText: "Hello native"), 200, 0),
+            (directMessageResponseData(conversationId: id, id: "message-2", bodyText: "Hello native"), 200, 0)
+        ]
+        let model = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
+        _ = await model.createConversation(userIds: ["user-2"], text: " Hello native ")
+        XCTAssertEqual(model.messages.map(\.id), ["message-1"])
+        let retried = await model.sendMessage(text: "Hello native")
+        XCTAssertTrue(retried)
+        XCTAssertEqual(model.messages.map(\.id), ["message-1"])
+        _ = await model.sendMessage(text: "Hello native")
+        XCTAssertEqual(model.messages.map(\.id), ["message-1", "message-2"])
+
+        let keys = try CannedFeedURLProtocol.capturedRequests.filter {
+            $0.method == "POST" && $0.url.path == "\(path)/messages"
+        }.map { try XCTUnwrap($0.idempotencyKey.flatMap(UUID.init(uuidString:))) }
+        XCTAssertEqual(keys.count, 3)
+        XCTAssertEqual(Set(keys.prefix(2)).count, 1)
+        XCTAssertNotEqual(keys.first, keys.last)
+    }
+
+    func testFailedReplyKeyStaysWithItsThread() async throws {
+        let model = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")
+        for id in ["first", "second", "first"] {
+            CannedFeedURLProtocol.errors["/api/v1/my/messages/\(id)/messages"] = URLError(.timedOut)
+            model.selectedConversationId = id
+            _ = await model.sendMessage(text: "The same text")
+        }
+        let keys = try CannedFeedURLProtocol.capturedRequests.filter { $0.method == "POST" }
+            .map { try XCTUnwrap($0.idempotencyKey) }
+        XCTAssertEqual(keys.count, 3)
+        XCTAssertEqual(Set(keys).count, 2)
+        XCTAssertEqual(keys.first, keys.last)
+        XCTAssertTrue(model.messages.isEmpty)
+    }
+
     func testSendMessageFailureRemovesOptimisticDraftAndSetsThreadError() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/my/messages/conversation-1/messages"] = (Data("{}".utf8), 500)
         let viewModel = try DirectMessagesViewModel(client: makeClient(), currentUserId: "user-1")

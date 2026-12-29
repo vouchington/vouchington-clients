@@ -144,9 +144,10 @@ public sealed partial class VouchaApiClient
       string idOrSlug,
       string conversationId,
       object body,
+      string idempotencyKey,
       CancellationToken cancellationToken = default) =>
       (await SendAsync<CommunityModmailMessageResponse>(
-          VouchaApiEndpoints.SendCommunityModmailMessage(idOrSlug, conversationId, body),
+          VouchaApiEndpoints.SendCommunityModmailMessage(idOrSlug, conversationId, body, idempotencyKey),
           cancellationToken).ConfigureAwait(false)).Message;
 
   public async Task<CommunityModmailThread> UpdateCommunityModmailThreadAsync(

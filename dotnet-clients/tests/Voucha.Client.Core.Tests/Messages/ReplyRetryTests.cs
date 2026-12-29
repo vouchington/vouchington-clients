@@ -1,0 +1,109 @@
+using System.Net;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Messages;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Messages;
+
+public sealed class ReplyRetryTests
+{
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task LostResponseAndManualResendLeaveOneDirectMessage(bool firstMessage)
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var handler = new ReplyHandler(timeout: firstMessage);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new DirectMessagesViewModel(new ApiDirectMessagesService(new VouchaApiClient(http)), "me");
+    if (firstMessage)
+    {
+      Assert.False(await model.CreateConversationAsync(["other"], " Hello ", cancellationToken: token));
+    }
+    else
+    {
+      await model.SelectConversationAsync("thread", token);
+      Assert.False(await model.SendMessageAsync(" Hello ", token));
+    }
+
+    await model.SelectConversationAsync("thread", token);
+    Assert.Single(model.Messages);
+    Assert.True(await model.SendMessageAsync("Hello", token));
+    Assert.Single(model.Messages);
+    Assert.Single(handler.Committed);
+    Assert.Equal(2, handler.Attempts);
+
+    Assert.True(await model.SendMessageAsync("Hello", token));
+    Assert.Equal(2, model.Messages.Count);
+    Assert.Equal(2, handler.Committed.Count);
+  }
+
+  [Fact]
+  public async Task LostModmailReplyResponseIsReplayedOnRoutedThread()
+  {
+    var token = TestContext.Current.CancellationToken;
+    using var handler = new ReplyHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)));
+    await model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
+
+    Assert.False(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
+    Assert.True(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
+    Assert.Single(model.Moderation);
+    Assert.Single(handler.Committed);
+    Assert.Equal(2, handler.Attempts);
+
+    Assert.True(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
+    Assert.Equal(2, handler.Committed.Count);
+  }
+
+  private sealed class ReplyHandler(bool timeout = false) : HttpMessageHandler
+  {
+    private const string Conversation = """
+        {"conversation":{"id":"thread","channel_type":"direct","title":"Thread","created_at":"2026-07-01T10:00:00Z","updated_at":"2026-07-01T10:00:00Z"}}
+        """;
+    public Dictionary<Guid, string> Committed { get; } = [];
+    public int Attempts { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var path = request.RequestUri!.AbsolutePath;
+      if (request.Method == HttpMethod.Post && path.EndsWith("/messages", StringComparison.Ordinal) &&
+          path != "/api/v1/my/messages")
+      {
+        var key = Guid.Parse(Assert.Single(request.Headers.GetValues("Idempotency-Key")));
+        Committed.TryAdd(key, $$"""
+            {"id":"{{key}}","conversation_id":"thread","body_text":"Hello","created_by_id":"me","sender_username":"me","created_at":"2026-07-01T00:00:00Z"}
+            """);
+        if (++Attempts == 1)
+        {
+          if (timeout) throw new TaskCanceledException("Timeout after commit");
+          throw new HttpRequestException("Response lost after commit");
+        }
+        return Respond("""{"message":""" + Committed[key] + "}");
+      }
+
+      return Respond(path switch
+      {
+        "/api/v1/my/messages" when request.Method == HttpMethod.Post => Conversation,
+        "/api/v1/my/messages/thread" => Conversation,
+        "/api/v1/my/messages" or "/api/v1/my/messages/thread/participants" => Page([]),
+        "/api/v1/my/messages/thread/messages" or "/api/v1/communities/builders/modmail/thread/messages" => Page(Committed.Values),
+        "/api/v1/communities/builders/modmail/thread" => ApiFixtureLoader.LoadResponse("web.communities.modmail-thread.default"),
+        "/api/v1/communities/builders" => ApiFixtureLoader.LoadResponse("web.communities.show.default"),
+        "/api/v1/communities/builders/members" => ApiFixtureLoader.LoadResponse("web.communities.members.default"),
+        "/api/v1/communities/builders/posts" => ApiFixtureLoader.LoadResponse("web.communities.posts.default"),
+        _ when path.EndsWith("/counts", StringComparison.Ordinal) => ApiFixtureLoader.LoadResponse("web.communities.list-items.counts.default"),
+        _ => throw new Xunit.Sdk.XunitException(path),
+      });
+    }
+
+    private static string Page(IEnumerable<string> rows) =>
+        """{"results":[""" + string.Join(",", rows) + """],"page_info":{"has_next_page":false}}""";
+
+    private static Task<HttpResponseMessage> Respond(string json) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+  }
+}

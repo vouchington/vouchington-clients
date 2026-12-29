@@ -7,6 +7,8 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
+  private readonly ReplyAttempts modmailReplies = new();
+
   public Task<bool> OpenModmailAsync(string? subjectUserId = null, CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(
           () => service.OpenModmailAsync(communityIdOrSlug, new OpenCommunityModmailRequest(subjectUserId), cancellationToken),
@@ -44,7 +46,11 @@ public sealed partial class CommunityDetailViewModel
     }
 
     return MutateAndReloadSectionAsync(
-          () => service.SendModmailMessageAsync(communityIdOrSlug, conversationId, text, cancellationToken),
+          () => modmailReplies.SendAsync(
+              conversationId,
+              text,
+              key => service.SendModmailMessageAsync(communityIdOrSlug, conversationId, text, key, cancellationToken),
+              (communityIdOrSlug, sessionStore?.Current.MemberBinding)),
           cancellationToken,
           ReloadModmailThreadSurface(routedThreadId));
   }

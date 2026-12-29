@@ -77,8 +77,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest CommunityModmailMessages(string idOrSlug, string conversationId, string? after = null, int? limit = null) =>
       Get($"/api/v1/communities/{Path(idOrSlug)}/modmail/{Path(conversationId)}/messages", Query(("after", after), ("limit", limit)));
 
-  public static ApiRequest SendCommunityModmailMessage(string idOrSlug, string conversationId, object body) =>
-      new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/modmail/{Path(conversationId)}/messages") { Body = body };
+  public static ApiRequest SendCommunityModmailMessage(string idOrSlug, string conversationId, object body, string idempotencyKey) =>
+      new(HttpMethod.Post, $"/api/v1/communities/{Path(idOrSlug)}/modmail/{Path(conversationId)}/messages")
+      { Body = body, Headers = IdempotencyHeader(idempotencyKey) };
 
   public static ApiRequest UpdateCommunityModmailThread(string idOrSlug, string conversationId, object body) =>
       new(HttpMethod.Patch, $"/api/v1/communities/{Path(idOrSlug)}/modmail/{Path(conversationId)}") { Body = body };

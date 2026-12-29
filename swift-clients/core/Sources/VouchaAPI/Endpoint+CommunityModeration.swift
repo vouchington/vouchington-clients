@@ -74,10 +74,16 @@ public extension Endpoint {
         )
     }
 
-    static func sendCommunityModmailMessage(idOrSlug: String, conversationId: String, text: String) -> Endpoint {
+    static func sendCommunityModmailMessage(
+        idOrSlug: String,
+        conversationId: String,
+        text: String,
+        idempotencyKey: String = UUID().uuidString
+    ) -> Endpoint {
         Endpoint(
             .POST,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/modmail/\(pathSegment(conversationId))/messages",
+            headers: ["Idempotency-Key": idempotencyKey],
             body: ["text": text]
         )
     }

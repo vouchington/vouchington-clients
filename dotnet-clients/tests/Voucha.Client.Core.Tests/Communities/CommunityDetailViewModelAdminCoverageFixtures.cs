@@ -52,6 +52,7 @@ internal sealed partial class ScriptedCommunitiesService
       string idOrSlug,
       string conversationId,
       string text,
+      string idempotencyKey,
       CancellationToken cancellationToken = default)
   {
     MutationCalls.Add(("modmail-send", idOrSlug));

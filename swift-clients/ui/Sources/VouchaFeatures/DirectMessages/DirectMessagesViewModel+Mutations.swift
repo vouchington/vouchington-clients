@@ -19,10 +19,7 @@ public extension DirectMessagesViewModel {
             guard isCurrentAccount else { return .ignored }
             selectedConversationId = response.conversation.id
             createdConversationId = response.conversation.id
-            let message: DirectMessageResponse = try await sendForAccount(.sendMyMessageConversationMessage(
-                conversationId: response.conversation.id,
-                text: trimmed
-            ))
+            let message = try await sendReply(conversationId: response.conversation.id, text: trimmed)
             let createdMessage = message.message.withLocalSenderLabel(currentUserId: currentUserId)
             clearParticipantSearch()
             await reloadInbox()
@@ -67,10 +64,7 @@ public extension DirectMessagesViewModel {
         )
         messages.append(optimistic)
         do {
-            let response: DirectMessageResponse = try await sendForAccount(.sendMyMessageConversationMessage(
-                conversationId: requestConversationId,
-                text: trimmed
-            ))
+            let response = try await sendReply(conversationId: requestConversationId, text: trimmed)
             guard isCurrentAccount else { return false }
             if selectedConversationId == requestConversationId {
                 confirmMessage(response.message, replacing: optimistic)
@@ -98,11 +92,24 @@ public extension DirectMessagesViewModel {
 }
 
 private extension DirectMessagesViewModel {
+    func sendReply(conversationId: String, text: String) async throws -> DirectMessageResponse {
+        let key = replyAttempts.key(for: conversationId, text: text, sessionEpoch: client.sessionEpoch)
+        let response: DirectMessageResponse = try await sendForAccount(.sendMyMessageConversationMessage(
+            conversationId: conversationId,
+            text: text,
+            idempotencyKey: key
+        ))
+        replyAttempts.confirm(key, for: conversationId)
+        return response
+    }
+
     func confirmMessage(_ sent: DirectMessage, replacing optimistic: DirectMessage) {
         let message = sent.withLocalSenderLabel(currentUserId: currentUserId)
-        if let index = messages.firstIndex(where: { $0.id == optimistic.id }) {
+        if messages.contains(where: { $0.id == message.id }) {
+            messages.removeAll { $0.id == optimistic.id }
+        } else if let index = messages.firstIndex(where: { $0.id == optimistic.id }) {
             messages[index] = message
-        } else if !messages.contains(where: { $0.id == message.id }) {
+        } else {
             messages.append(message)
         }
     }

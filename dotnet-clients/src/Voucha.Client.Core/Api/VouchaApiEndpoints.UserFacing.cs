@@ -127,8 +127,12 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest MyMessage(string conversationId) =>
       Get($"/api/v1/my/messages/{Path(conversationId)}");
 
-  public static ApiRequest CreateMyMessageMessage(string conversationId, SendDirectMessageBody body) =>
-      new(HttpMethod.Post, $"/api/v1/my/messages/{Path(conversationId)}/messages") { Body = body };
+  public static ApiRequest CreateMyMessageMessage(string conversationId, SendDirectMessageBody body, string? idempotencyKey = null) =>
+      new(HttpMethod.Post, $"/api/v1/my/messages/{Path(conversationId)}/messages")
+      {
+        Body = body,
+        Headers = IdempotencyHeader(idempotencyKey ?? Guid.NewGuid().ToString()),
+      };
 
   public static ApiRequest MyMessageConversationParticipants(string conversationId, string? after = null, int? limit = null) =>
       Get($"/api/v1/my/messages/{Path(conversationId)}/participants", Query(("after", after), ("limit", limit)));
