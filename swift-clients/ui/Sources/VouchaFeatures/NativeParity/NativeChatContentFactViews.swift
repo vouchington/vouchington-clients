@@ -18,6 +18,7 @@ struct NativeChatPostSummaryFactView: View {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text(verbatim: UiMessages.string(.userContent(post.title), locale: locale))
                         HackerNewsReferencesView(references: post.references, expanded: post.references?.stories != nil)
+                            .readerLink(.references(.post, post.id))
                     }
                 }
             }
@@ -43,6 +44,7 @@ struct NativeChatRssItemSummaryFactView: View {
                         Text(verbatim: UiMessages.string(.userContent(item.feedTitle), locale: locale))
                             .foregroundStyle(Colors.secondaryLabel)
                         HackerNewsReferencesView(references: item.references, expanded: item.references?.stories != nil)
+                            .readerLink(.references(.rssFeedItem, item.id))
                     }
                 }
             }

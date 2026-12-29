@@ -13,6 +13,8 @@ public interface IProductSurfaceAnalytics
   void RecordRssFeedView(string rssFeedId);
 
   void RecordRssFeedItemView(string itemId);
+
+  void RecordReaderClick(ReaderClick click, Uri destination);
 }
 
 public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
@@ -51,6 +53,18 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
   public void RecordRssFeedView(string rssFeedId) => Dispatch(new("page_view", "rss_feed", rssFeedId));
 
   public void RecordRssFeedItemView(string itemId) => Dispatch(new("page_view", "rss_feed_item", itemId));
+
+  public void RecordReaderClick(ReaderClick click, Uri destination)
+  {
+    ArgumentNullException.ThrowIfNull(click);
+    ArgumentNullException.ThrowIfNull(destination);
+    if (destination is not { IsAbsoluteUri: true, Scheme: "http" or "https", Host.Length: > 0 } ||
+        destination.Host.Equals(Site.Host, StringComparison.OrdinalIgnoreCase) ||
+        destination.Host.Equals(client.ApiOrigin.Host, StringComparison.OrdinalIgnoreCase)) return;
+    Dispatch(click.Activity);
+  }
+
+  private static readonly Uri Site = new(AppConfig.DefaultWebBaseUrl);
 
   private sealed class Batch(SessionSnapshot owner)
   {

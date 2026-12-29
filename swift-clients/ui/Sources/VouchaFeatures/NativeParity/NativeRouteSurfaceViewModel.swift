@@ -117,10 +117,8 @@ public final class NativeRouteSurfaceViewModel {
     var publicLandingPage: NativePublicLandingPage?
     var productSignalsActive = true
     var productSurfaceVisible = false
-    var pendingProductEvents: [ProductEvent] = []
-    let productSessionEpoch: UInt64?
+    let productQueue: ProductEventQueue
     var recordedProductSignalKeys: Set<String> = []
-    var productSignalTask: Task<Void, Never>?
     let client: APIClient?
     let destination: NativeRouteDestinationIdentifier?
     let routeMatch: NativeRouteMatch?
@@ -141,7 +139,7 @@ public final class NativeRouteSurfaceViewModel {
         currentUserId: String? = nil
     ) {
         self.client = client
-        productSessionEpoch = client?.sessionEpoch
+        productQueue = ProductEventQueue(client: isSignedIn ? client : nil)
         self.routeMatch = routeMatch
         landingAnalyticsPageId = routeMatch?.param("landingPageId")
         self.routeQuery = routeQuery

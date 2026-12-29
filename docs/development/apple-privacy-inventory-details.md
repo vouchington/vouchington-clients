@@ -79,6 +79,9 @@ and [merged landing analytics PR #616](https://github.com/vouchington/vouchingto
 The server attributes each `POST /api/v1/events` batch to the signed-in session.
 Each entry contains the event type, page kind and page identifier. Landing clicks also
 carry the item target kind, item identifier and optional group-member identifier.
+External RSS source clicks identify the RSS item. Article embeds on posts also identify
+the post. Hacker News links include the story or comment ID alongside the post or RSS
+item ID. The app omits the destination URL from all these events.
 The client skips delivery when its session headers signal Global Privacy Control. The
 app omits email, username, IP address, free-form content, referrer and campaign
 strings from event properties.

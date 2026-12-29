@@ -3,6 +3,7 @@ using System.Text.Json;
 using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Content;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Analytics;
@@ -125,6 +126,52 @@ public sealed class SessionProductSurfaceAnalyticsTests
     analytics.RecordRssFeedItemView(Item);
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     Assert.Empty(handler.Paths);
+  }
+
+  [Fact]
+  public async Task ReaderLinksCoalesceWithViewsAndOnlySendIdsForValidSiblings()
+  {
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(), token => flush.Task.WaitAsync(token));
+    var outside = new Uri("https://publisher.example/story?private=value");
+    var story = new Uri("https://news.ycombinator.com/item?id=123");
+    analytics.RecordRssFeedItemView(Item);
+    analytics.RecordReaderClick(ReaderClick.Article(Item), outside);
+    analytics.RecordReaderClick(ReaderClick.Article("bad"), outside);
+    foreach (var address in new[] { "https://api.test/local", "https://voucha.ai/news", "mailto:test@example.com" })
+      analytics.RecordReaderClick(ReaderClick.Article(Item), new Uri(address));
+    foreach (var invalid in new[] { -1L, 0, 1_000_000_000_000_000 })
+      analytics.RecordReaderClick(ReaderClick.PostReference(Page, invalid), story);
+    analytics.RecordReaderClick(ReaderClick.PostSource(Page, null), outside);
+    analytics.RecordReaderClick(ReaderClick.PostSource(Page, "bad"), outside);
+    analytics.RecordReaderClick(ReaderClick.ArticleReference(Item, 123), story);
+    var embed = UrlEmbedPreviews.From(new UrlEmbed(MediaType: "article", RssFeedItemId: Item));
+    Assert.Null(UrlEmbedPreviews.From(new UrlEmbed(MediaType: "video", RssFeedItemId: Item)).ArticleItemId);
+    analytics.RecordReaderClick(ReaderClick.PostSource(Page, embed.ArticleItemId), outside);
+    analytics.RecordReaderClick(ReaderClick.PostReference(Page, 999_999_999_999_999), story);
+    Assert.Empty(handler.Paths);
+    flush.SetResult();
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal("/api/v1/events", Assert.Single(handler.Paths));
+    Assert.Equal(HttpMethod.Post, Assert.Single(handler.Methods));
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var events = body.RootElement.GetProperty("events");
+    Assert.Equal("page_view", events[0].GetProperty("type").GetString());
+    var clicks = events.EnumerateArray().Skip(1).ToArray();
+    Assert.Equal(["article_url", "hacker_news", "rss_feed_item", "hacker_news"],
+        clicks.Select(entry => entry.GetProperty("target_kind").GetString()));
+    Assert.Equal([Item, Item, Page, Page], clicks.Select(entry => entry.GetProperty("page_id").GetString()));
+    Assert.Equal(["rss_feed_item", "rss_feed_item", "post", "post"], clicks.Select(entry => entry.GetProperty("page_kind").GetString()));
+    Assert.False(clicks[0].TryGetProperty("target_id", out _));
+    Assert.Equal(["123", Item, "999999999999999"], clicks.Skip(1).Select(entry => entry.GetProperty("target_id").GetString()));
+    Assert.All(clicks, entry =>
+    {
+      Assert.Equal("click", entry.GetProperty("type").GetString());
+      Assert.Equal(entry.TryGetProperty("target_id", out _) ? 5 : 4, entry.EnumerateObject().Count());
+    });
   }
 
   private static ISessionStore SignedInSession() =>

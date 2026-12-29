@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 using Voucha.Client.Core.Moderation;
@@ -19,7 +20,10 @@ public partial class ProfilePage
 
   private async void OnHistoryEmbedOpenClicked(object? sender, EventArgs e)
   {
-    if (sender is Button { CommandParameter: PostRow { VisibleEmbedPreview.SourceUrl: { } sourceUrl } })
+    if (sender is Button { CommandParameter: PostRow { VisibleEmbedPreview.SourceUrl: { } sourceUrl } item })
+    {
+      serviceProvider.RecordReaderClick(ReaderClick.PostSource(item.Id, item.VisibleEmbedPreview?.ArticleItemId), sourceUrl);
       await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+    }
   }
 }

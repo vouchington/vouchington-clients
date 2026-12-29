@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
 
@@ -39,7 +40,11 @@ public sealed partial class CommunityDetailPage
         if (preview.SourceUrl is { } sourceUrl)
         {
           var open = new Button { Text = UiCopy.Localize(UiMessageKey.NativeSwiftPodcastPlaybackOpenSource) };
-          open.Clicked += async (_, _) => await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+          open.Clicked += async (_, _) =>
+          {
+            Handler?.MauiContext?.Services.RecordReaderClick(ReaderClick.PostSource(row.Id, preview.ArticleItemId), sourceUrl);
+            await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+          };
           content.Add(open);
         }
       }

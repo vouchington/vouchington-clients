@@ -19,8 +19,7 @@ extension NativeRouteSurfaceViewModel {
     func loadFocusedRssFeedItem(client: APIClient, id: String) async throws {
         recordProductSignalOnce(
             "rss-item-view:\(id)",
-            event: ProductEvent(page: .rssFeedItem, id: id),
-            client: client
+            event: ProductEvent(page: .rssFeedItem, id: id)
         )
         let response: RssFeedItemDetailResponse = try await client.send(.rssFeedItem(id: id))
         let thumbnailURL = VouchaURLResolver.absoluteString(

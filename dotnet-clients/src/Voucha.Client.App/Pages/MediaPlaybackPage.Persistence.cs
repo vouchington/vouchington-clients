@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Localization;
 
@@ -60,6 +61,7 @@ public partial class MediaPlaybackPage
       return;
     }
 
+    Handler?.MauiContext?.Services.RecordReaderClick(ReaderClick.Article(item.Id), item.Link);
     await Launcher.Default.OpenAsync(item.Link);
   }
 

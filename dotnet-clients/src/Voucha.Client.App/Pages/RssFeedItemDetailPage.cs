@@ -43,6 +43,11 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     image.SetBinding(Image.SourceProperty, "Detail.Item.ThumbnailUrl");
     var embedPreview = CreateEmbedPreview();
     var hackerNews = new HackerNewsReferencesView { ShowDetails = true };
+    hackerNews.ReferenceOpened = link =>
+    {
+      if (viewModel.Detail?.Item is { } item)
+        serviceProvider.RecordReaderClick(ReaderClick.ArticleReference(item.Id, link.ItemId), link.Url);
+    };
     hackerNews.SetBinding(HackerNewsReferencesView.PresentationProperty, nameof(RssFeedItemDetailViewModel.HackerNews));
     var source = BoundLabel(nameof(RssFeedItemDetailViewModel.UserContentSource), 13, FontAttributes.Bold);
     var title = BoundLabel(nameof(RssFeedItemDetailViewModel.UserContentTitle), 24, FontAttributes.Bold);
@@ -125,7 +130,11 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
 
   private async void OnOpenClicked(object? sender, EventArgs args)
   {
-    if (viewModel.Detail?.Item.Link is { } link) await Launcher.Default.OpenAsync(link);
+    if (viewModel.Detail?.Item is { Link: { } link } item)
+    {
+      serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), link);
+      await Launcher.Default.OpenAsync(link);
+    }
   }
 
   private async void OnFollowerSendClicked(object? sender, EventArgs args)

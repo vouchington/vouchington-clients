@@ -66,6 +66,7 @@ extension NativeChatSurface {
         if let ledger = viewModel.mcpReceiptLedger,
            !ledger.receipts.isEmpty, ledger.displayUserMessageId == messageId {
             NativeChatToolResultStatusView(ledger: ledger)
+                .readerActivity(client: currentUserId == nil ? nil : viewModel.client)
         }
     }
 }

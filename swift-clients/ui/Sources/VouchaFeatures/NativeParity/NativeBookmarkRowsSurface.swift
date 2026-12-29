@@ -29,6 +29,7 @@ struct NativeBookmarkRowsSurface: View {
             )
         case .loaded:
             loadedRows
+                .environment(\.readerQueue, viewModel.productQueue)
         }
     }
 
@@ -77,6 +78,7 @@ struct NativeBookmarkRowsSurface: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 if let embed = viewModel.bookmarkEmbedsByEntityId[row.entityId] {
                     ProviderEmbedPreview(embed: embed)
+                        .readerLink(row.entityType == "post" ? .post(row.entityId, embed) : .article(row.entityId))
                 }
             }
             HybridPaginationControl(

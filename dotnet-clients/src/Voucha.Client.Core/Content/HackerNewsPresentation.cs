@@ -4,7 +4,7 @@ using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Content;
 
-public sealed record HackerNewsLink(string Label, Uri Url);
+public sealed record HackerNewsLink(string Label, Uri Url, long ItemId);
 
 public sealed class HackerNewsPresentation(HackerNewsReferences? references, IUiLocalization? localization = null)
 {
@@ -21,8 +21,8 @@ public sealed class HackerNewsPresentation(HackerNewsReferences? references, IUi
     references?.CommentCount > 0 ? references.StoryCount > 0 ? MentionedCount : Mentioned : null,
   }.Where(value => value is not null));
   public IReadOnlyList<HackerNewsLink> Stories => references?.Stories?.Select(story => new HackerNewsLink(
-      L.Format(UiMessageKey.SharedHackerNewsStorySummary, ("points", story.Points), ("comments", story.ReplyCount)), ItemUrl(story.HackerNewsItemId))).ToArray() ?? [];
+      L.Format(UiMessageKey.SharedHackerNewsStorySummary, ("points", story.Points), ("comments", story.ReplyCount)), ItemUrl(story.HackerNewsItemId), story.HackerNewsItemId)).ToArray() ?? [];
   public IReadOnlyList<HackerNewsLink> Comments => references?.Comments?.OrderByDescending(comment => comment.PostedAt).Select(comment => new HackerNewsLink(
-      L.Format(UiMessageKey.SharedHackerNewsCommentOn, ("date", comment.PostedAt.ToString("d", L.Culture))), ItemUrl(comment.HackerNewsItemId))).ToArray() ?? [];
+      L.Format(UiMessageKey.SharedHackerNewsCommentOn, ("date", comment.PostedAt.ToString("d", L.Culture))), ItemUrl(comment.HackerNewsItemId), comment.HackerNewsItemId)).ToArray() ?? [];
   private static Uri ItemUrl(long id) => new($"https://news.ycombinator.com/item?id={id.ToString(CultureInfo.InvariantCulture)}");
 }

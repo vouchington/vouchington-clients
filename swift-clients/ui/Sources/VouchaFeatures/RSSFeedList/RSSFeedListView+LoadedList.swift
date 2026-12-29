@@ -18,6 +18,7 @@ extension RSSFeedListView {
                     storyRelatedArticlesView(for: row)
                     if let embed = viewModel.embedsByItemId[row.item.id] {
                         ProviderEmbedPreview(embed: embed)
+                            .readerLink(.article(row.item.id))
                     }
                     if isSignedIn, let currentUserId {
                         HStack {
@@ -38,6 +39,7 @@ extension RSSFeedListView {
                                 _ = Task<Void, Never> { await playbackController.togglePlayback(for: row.item) }
                             }
                         )
+                        .readerLink(.article(row.item.id))
                     }
                     if row.showsStory, isSignedIn, viewModel.canStartStoryDiscussion(rssFeedItemId: row.item.id) {
                         Button {

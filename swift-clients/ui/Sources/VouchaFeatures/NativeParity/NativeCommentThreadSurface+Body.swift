@@ -53,6 +53,7 @@ extension NativeCommentThreadSurface {
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true
                     )
+                    .readerLink(.references(.post, rootPost.id))
                     if !readOnly {
                         ExperienceSeriesPanel(
                             post: rootPost, client: client, currentUserId: currentUserId, onNavigate: onNavigate
@@ -136,6 +137,7 @@ extension NativeCommentThreadSurface {
             client: client,
             gate: viewModel.emailVerificationGate
         )
+        .readerActivity(client: isSignedIn ? client : nil)
         .task(id: loadTaskId) {
             await loadThread()
         }

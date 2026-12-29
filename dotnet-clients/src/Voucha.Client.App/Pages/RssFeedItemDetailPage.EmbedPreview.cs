@@ -1,3 +1,5 @@
+using Voucha.Client.Core.Analytics;
+
 namespace Voucha.Client.App.Pages;
 
 public sealed partial class RssFeedItemDetailPage
@@ -10,8 +12,11 @@ public sealed partial class RssFeedItemDetailPage
 
   private async void OnEmbedOpenClicked(object? sender, EventArgs args)
   {
-    if (viewModel.Detail?.Item.EmbedPreview?.SourceUrl is { } sourceUrl)
+    if (viewModel.Detail?.Item is { EmbedPreview.SourceUrl: { } sourceUrl } item)
+    {
+      serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), sourceUrl);
       await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+    }
   }
 
   private static VerticalStackLayout CreateEmbedPreview()

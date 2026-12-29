@@ -216,6 +216,8 @@ public sealed class ProductSurfaceSignalTests
 
     public void RecordRssFeedView(string rssFeedId) => FeedViews.Add(rssFeedId);
 
+    public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
+
     public void RecordRssFeedItemView(string itemId) => ItemViews.Add(itemId);
   }
 

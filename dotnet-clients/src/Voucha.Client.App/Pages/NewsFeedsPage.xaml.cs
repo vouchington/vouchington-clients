@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core.NewsFeeds;
@@ -181,6 +182,7 @@ public partial class NewsFeedsPage : ContentPage
       return;
     }
 
+    serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), item.Link);
     await Launcher.Default.OpenAsync(item.Link);
   }
 

@@ -13,7 +13,12 @@ internal sealed record ProductEvent(
     [property: JsonPropertyName("group_member_id")] string? GroupMemberId = null)
 {
   internal bool IsValid =>
-      IsId(PageId) && (TargetKind is null || IsId(TargetId)) && (GroupMemberId is null || IsId(GroupMemberId));
+      IsId(PageId) && (TargetKind switch
+      {
+        null or "article_url" => TargetId is null,
+        "hacker_news" => TargetId is { Length: >= 1 and <= 15 } && TargetId[0] != '0' && TargetId.All(char.IsAsciiDigit),
+        _ => IsId(TargetId),
+      }) && (GroupMemberId is null || IsId(GroupMemberId));
 
   private static bool IsId(string? id) => id is { Length: 36 } && Guid.TryParseExact(id, "D", out _);
 }

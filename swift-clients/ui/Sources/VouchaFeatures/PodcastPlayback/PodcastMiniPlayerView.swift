@@ -42,6 +42,8 @@ public struct PodcastMiniPlayerView: View {
                 externalAudioURL: controller.currentExternalURL,
                 sourceURLString: item.externalURLString
             )
+            .readerLink(.article(item.id))
+            .readerActivity(client: controller.sessionManager.isSignedIn ? controller.client : nil)
         }
     }
 

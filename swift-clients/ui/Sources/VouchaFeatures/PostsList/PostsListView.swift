@@ -60,6 +60,7 @@ public struct PostsListView: View {
             }
         }
         .navigationTitle(UiMessages.string(titleKey, locale: nativeUiLocale))
+        .readerActivity(client: isSignedIn ? viewModel.client : nil)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
         .task(id: Self.reloadIdentity(accountId: currentUserId, isStaffViewer: isStaffViewer)) {
             await viewModel.reload(accountId: currentUserId)
@@ -113,6 +114,7 @@ public struct PostsListView: View {
                 if post.canShowAuthoredMedia(isStaffViewer: isStaffViewer),
                    let embed = viewModel.postEmbedsByPostId[post.id] {
                     ProviderEmbedPreview(embed: embed)
+                        .readerLink(.post(post.id, embed))
                 }
                 if canDistribute(post), let currentUserId {
                     HStack {
