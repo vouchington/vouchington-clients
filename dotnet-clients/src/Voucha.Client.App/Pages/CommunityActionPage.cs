@@ -113,7 +113,7 @@ public sealed partial class CommunityActionPage : ContentPage
     titleLabel.Text = viewModel.Kind switch
     {
       CommunityActionKind.Create => UiCopy.Localize(UiMessageKey.NativeSwiftCommunitiesCreateCommunity),
-      CommunityActionKind.Apply => viewModel.RecipientName ?? UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesApply),
+      CommunityActionKind.Apply => UiCopy.Resolve(viewModel.ApplicationTitle),
       CommunityActionKind.Invite => UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesInviteMember),
       CommunityActionKind.RedeemInvite => UiCopy.Localize(UiMessageKey.NativeSwiftCommunitiesRedeemInvite),
       _ => UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesAction),

@@ -108,7 +108,7 @@ public sealed class CommunityActionViewModelTests
     Assert.Equal(LoadState.Loaded, viewModel.State);
     Assert.Single(viewModel.ApplicationQuestions);
     Assert.Equal(HttpMethod.Get, handler.Requests[0].Method);
-    Assert.Equal("Builders", viewModel.RecipientName);
+    Assert.Equal("Builders", viewModel.ApplicationTitle.VerbatimValue);
     Assert.Equal("/api/v1/communities/test-community", handler.Requests[0].PathAndQuery);
     Assert.Equal("/api/v1/communities/community-1/application-questions", handler.Requests[1].PathAndQuery);
     Assert.Contains("\"community_id\":\"community-1\"", handler.Requests[2].Body!, StringComparison.Ordinal);

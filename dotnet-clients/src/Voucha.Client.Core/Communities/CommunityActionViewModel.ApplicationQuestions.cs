@@ -11,7 +11,9 @@ public sealed partial class CommunityActionViewModel
   private bool recipientChanged;
   private bool questionsLoaded;
 
-  public string? RecipientName => recipient?.Name;
+  public UiText ApplicationTitle => recipient is null
+      ? UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesApply)
+      : UiText.Verbatim(recipient.Name);
   public bool CanApply => !recipientChanged && questionsLoaded && applicationSlug == CommunitySlug && State != LoadState.Loading;
 
   private void RejectChangedRecipient()
@@ -70,7 +72,7 @@ public sealed partial class CommunityActionViewModel
       recipient = target;
       applicationSlug = slugAtLoad;
       questionsLoaded = true;
-      OnPropertyChanged(nameof(RecipientName));
+      OnPropertyChanged(nameof(ApplicationTitle));
       ApplicationQuestions = response.Questions;
       ApplicationAnswers = response.Questions.ToDictionary(
           question => question.Id,
