@@ -10,7 +10,11 @@ import XCTest
 final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
     func testFlatBulkRemovalShowsFailedTargetsWhenReloadReturnsToFirstPage() async throws {
         let reports = "/api/v1/reports"
-        let first = try ModerationReportsTestFixtures.staffFlat(ids: ["first"], hasNextPage: true, endCursor: "next")
+        let first = try ModerationReportsTestFixtures.staffFlat(
+            ids: ["first", "second"],
+            hasNextPage: true,
+            endCursor: "next"
+        )
         let next = try ModerationReportsTestFixtures.staffFlat(ids: ["ok", "failed", "stale"])
         CannedFeedURLProtocol.handlers[reports] = (first, 200)
         let model = try ModerationReportsViewModel(client: makeClient(), viewerTier: .administrator)
@@ -24,7 +28,10 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
             ApiFixtureLoader.data("native.moderation.delete-post.removed-from-community"), 200
         )
         CannedFeedURLProtocol.handlers["/api/v1/posts/post-failed"] = (Data("{}".utf8), 500)
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-stale"] = (Data("{}".utf8), 409)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-stale"] = (
+            Data(#"{"message":"Under legal hold"}"#.utf8),
+            409
+        )
         CannedFeedURLProtocol.handlers[reports] = (first, 200)
 
         await model.bulkRemoveSelected()
@@ -32,6 +39,9 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "DELETE" }.count, 3)
         XCTAssertEqual(model.selectedReportIds, ["failed"])
         XCTAssertEqual(model.missingDeletionFailures.map(\.id), ["failed", "stale"])
+        XCTAssertEqual(model.actionErrors["stale"], .userContent("Under legal hold"))
+        XCTAssertEqual(model.actionErrors["failed"], .message(.nativeSwiftModerationReportsActionFailed))
+        await verifyOffPageFailuresSurviveFurtherRemovals(model)
         let inspection = try surface(model).inspect()
         for failure in model.missingDeletionFailures {
             let text = UiMessages.string(failure.message, locale: .english)
@@ -41,6 +51,18 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[reports] = (next, 200)
         await model.loadMore()
         XCTAssertTrue(model.missingDeletionFailures.isEmpty)
+    }
+
+    private func verifyOffPageFailuresSurviveFurtherRemovals(_ model: ModerationReportsViewModel) async {
+        let previous = model.missingDeletionFailures.map(\.message)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-first"] = (ModerationReportsTestFixtures.deleted, 200)
+        await model.perform(.removeTarget, reportId: "first")
+        XCTAssertEqual(model.missingDeletionFailures.map(\.message), previous)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-second"] = (ModerationReportsTestFixtures.deleted, 200)
+        model.toggleSelection("second")
+        await model.bulkRemoveSelected()
+        XCTAssertEqual(model.missingDeletionFailures.map(\.message), previous)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "DELETE" }.count, 5)
     }
 
     func testSignedOutReportsSurfaceRequiresSignIn() throws {

@@ -19,7 +19,6 @@ public extension ModerationReportsViewModel {
     func bulkRemoveSelected() async {
         guard viewerTier.canRemove, let client, beginQueueMutation() else { return }
         defer { isMutatingQueue = false }
-        failedDeletionTargets.removeAll()
         let loadedReports = allLoadedStaffReports()
         let selected = loadedReports.filter { selectedReportIds.contains($0.id) }
         let grouped = Dictionary(grouping: selected.filter { actionIsAllowed(.removeTarget, for: $0) }) {

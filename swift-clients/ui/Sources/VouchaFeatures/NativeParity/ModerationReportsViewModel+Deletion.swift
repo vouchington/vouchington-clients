@@ -20,7 +20,6 @@ extension ModerationReportsViewModel {
     }
 
     func deleteTarget(_ report: StaffModerationReport, client: APIClient) async throws {
-        failedDeletionTargets.removeAll()
         let response: PostDeletionResponse
         do {
             response = try await client.send(.deletePost(

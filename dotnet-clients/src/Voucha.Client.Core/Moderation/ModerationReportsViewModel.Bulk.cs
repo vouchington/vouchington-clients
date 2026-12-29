@@ -81,7 +81,6 @@ public sealed partial class ModerationReportsViewModel
       CancellationToken cancellationToken)
   {
     if (!IsAdministrator || IsQueueInteractionBlocked) return new(0, 0, requestedIds.Length);
-    failedDeletionTargets.Clear();
     var requested = requestedIds.Select(FindStaffReport).OfType<StaffModerationReport>().ToArray();
     var eligible = requested.Where(CanRemove).GroupBy(report => report.EntityId, StringComparer.Ordinal).ToArray();
     var eligibleReportCount = eligible.Sum(group => group.Count());
@@ -106,8 +105,11 @@ public sealed partial class ModerationReportsViewModel
       var succeeded = results.Where(result => result.Error is null).SelectMany(result => result.Reports).ToArray();
       foreach (var failed in results.Where(result => result.Error is not null))
       {
-        foreach (var report in failed.Reports) failedDeletionTargets[report.Id] = report.EntityId;
-        foreach (var report in failed.Reports) rowErrors[report.Id] = RowError(failed.Error!);
+        foreach (var report in failed.Reports)
+        {
+          failedDeletionTargets[report.Id] = report.EntityId;
+          rowErrors[report.Id] = RowError(failed.Error!);
+        }
       }
       var allReports = AllStaffReports();
       await ApplySuccessfulMutationAsync(
@@ -183,6 +185,7 @@ public sealed partial class ModerationReportsViewModel
     foreach (var id in requestedIds.Where(id => !eligibleIds.Contains(id)))
     {
       var report = FindStaffReport(id);
+      if (report is null && failedDeletionTargets.ContainsKey(id)) continue;
       rowErrors[id] = UiText.Verbatim(report switch
       {
         null => "This report is no longer available.",

@@ -1,9 +1,39 @@
 import Foundation
+import ViewInspector
 @testable import VouchaFeatures
+import VouchaLocalization
 import XCTest
 
 @MainActor
 final class NativeCommentThreadForwardPaginationTests: NativeRouteSurfaceViewModelTestCase {
+    func testPermanentDeletionShowsSuccessWithoutAThreadError() async throws {
+        let path = "/api/v1/posts/\(CommentFixture.root)"
+        let original = ApiFixtureLoader.data("native.comments.post-detail.default")
+        for state in [nil, "pending_approval"] {
+            var detail = try XCTUnwrap(JSONSerialization.jsonObject(with: original) as? [String: Any])
+            detail["community_review_state"] = state
+            CannedFeedURLProtocol.queuedHandlers[path] = try [
+                (JSONSerialization.data(withJSONObject: detail), 200, 0),
+                (ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200, 0)
+            ]
+            CannedFeedURLProtocol.handlers["\(path)/descendants"] = try (
+                descendantsPage(ids: [], cursor: nil, hasMore: false), 200
+            )
+            let surface = try NativeCommentThreadSurface(
+                client: makeClient(),
+                routeMatch: NativeRouteCatalog.matchingRoute(for: "/discussion/\(CommentFixture.root)")?.match,
+                currentUserId: "user-1", isSignedIn: true, showSignIn: {}
+            )
+            await surface.viewModel.loadThread()
+            XCTAssertEqual(surface.viewModel.rootPost?.id, CommentFixture.root)
+            await surface.viewModel.delete(postId: CommentFixture.root)
+
+            let view = try surface.inspect()
+            XCTAssertNoThrow(try view.find(text: UiMessages.string(.sharedPostDeletionDeleted, locale: .english)))
+            XCTAssertThrowsError(try view.find(text: "Unable to load thread"))
+        }
+    }
+
     func testDeleteRefusalRemainsVisibleWhenReloadReturnsTheSamePublishedRoot() async throws {
         let path = "/api/v1/posts/\(CommentFixture.root)"
         let data = ApiFixtureLoader.data("native.comments.post-detail.default")

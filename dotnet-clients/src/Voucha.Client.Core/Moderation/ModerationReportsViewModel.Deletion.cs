@@ -20,7 +20,6 @@ public sealed partial class ModerationReportsViewModel
 
   private async Task DeleteReportedTargetAsync(StaffModerationReport report, CancellationToken cancellationToken)
   {
-    failedDeletionTargets.Clear();
     PostDeletionResponse response;
     try
     {
