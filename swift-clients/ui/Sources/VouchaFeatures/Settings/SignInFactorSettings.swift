@@ -108,6 +108,7 @@ final class SignInFactorSettings {
     }
 
     func cancelSetup() {
+        confirmation.unusedRegistration = nil
         registrationTask?.cancel()
         registrationTask = nil
         addingPasskey = false

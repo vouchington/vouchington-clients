@@ -9,6 +9,25 @@ namespace Voucha.Client.Core.Tests.Auth;
 
 public sealed class FreshAccountConfirmationViewModelTests
 {
+  [Theory]
+  [InlineData(null, false)]
+  [InlineData(0, false)]
+  [InlineData(-1, false)]
+  [InlineData(30, true)]
+  public async Task OnlyAnAdvertisedUnusedProofCanResumeRegistration(int? seconds, bool resumable)
+  {
+    var service = new FreshAccountProofServiceStub { Methods = new(true, false, false, [], seconds) };
+    using var model = New(service, new ConfirmationSessionStore());
+    await model.InitializeAsync();
+    await model.SendEmailAsync();
+    model.Code = "abcdefgh23";
+    await model.VerifyCodeAsync();
+    var proof = await model.Completion;
+    Assert.Equal(resumable, proof.CanResumeRegistration);
+    Assert.Equal("proof-token", proof.Consume());
+    Assert.False(proof.CanResumeRegistration);
+  }
+
   [Fact]
   public async Task EmailIsExplicitTenCharacterProofAndDoesNotRefreshSessionOrMfa()
   {
