@@ -19,7 +19,8 @@ public sealed class PendingTopicClaimsViewModel
     viewer = session.Current.Identity?.Id;
   }
 
-  public bool IsAuthorized => viewer == session.Current.Identity?.Id && session.Current.CanManageTopics();
+  public bool IsAuthorized => Allows(session.Current);
+  public bool Allows(SessionSnapshot snapshot) => viewer == snapshot?.Identity?.Id && snapshot is not null && snapshot.CanManageTopics();
   public bool IsLoading => pages.IsLoading;
   public bool HasMore => pages.HasMore;
   public bool HasError => pages.LastError is not null;

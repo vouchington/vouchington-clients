@@ -63,6 +63,9 @@ public sealed class PendingTopicClaimsPageTests
     Assert.Contains(VisualTreeElements.Descendants<Label>(queue), label => label.Text == "Example topic");
     Assert.Empty(VisualTreeElements.Descendants<Button>(queue));
     Assert.Contains("after=opaque%2Bnext", handler.Requests.Last().PathAndQuery);
+    // A newer sign-in has already restored Current when the revocation arrives.
+    queue.OnSessionChanged(session, new SessionChangedEventArgs(SessionSnapshot.Anonymous));
+    Assert.Empty(VisualTreeElements.Descendants<Label>(queue));
   }
 
   private sealed class Session : ISessionStore

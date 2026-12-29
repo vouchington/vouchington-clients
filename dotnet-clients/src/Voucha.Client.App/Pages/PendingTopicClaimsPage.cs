@@ -35,11 +35,10 @@ internal sealed class PendingTopicClaimsPage : ContentPage
     base.OnDisappearing();
   }
 
-  private void OnSessionChanged(object? sender, SessionChangedEventArgs args) =>
-      Dispatcher.Dispatch(() =>
-      {
-        if (!model.IsAuthorized) Clear();
-      });
+  internal void OnSessionChanged(object? sender, SessionChangedEventArgs args)
+  {
+    if (!model.Allows(args.Snapshot)) Dispatcher.Dispatch(Clear);
+  }
 
   private void Clear()
   {
