@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -95,6 +96,31 @@ public sealed class CommunityBrowseViewModelTests
     Assert.Equal($"/api/v1/communities?q=gardens&sort={expected}", handler.PathAndQuery);
     Assert.Equal(LoadState.Loaded, model.State);
     Assert.Single(model.Results);
+  }
+
+  [Fact]
+  public async Task LocaleChangeRefreshesSortLabelsAndPreservesSelectionAndResults()
+  {
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var handler = new RecordingHandler(ApiFixtureLoader.LoadResponse("web.communities.search.default"));
+    var service = new ApiCommunitiesService(new VouchaApiClient(new HttpClient(handler)
+    {
+      BaseAddress = new Uri("https://api.test"),
+    }));
+    var model = new CommunityBrowseViewModel(service, new UiLocalization(controller), controller);
+    await model.ChangeSortAsync(CommunityBrowseSort.Members, TestContext.Current.CancellationToken);
+    var previous = Assert.Single(model.Results);
+    Assert.Equal("Most Members", model.SortLabels[(int)model.Sort]);
+    var changed = new List<string?>();
+    model.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+    controller.ApplySavedLocale("es");
+
+    Assert.Contains(nameof(model.SortLabels), changed);
+    Assert.Contains(nameof(model.Results), changed);
+    Assert.Equal(CommunityBrowseSort.Members, model.Sort);
+    Assert.Equal(new[] { "Descubrimiento", "Más miembros", "Nombre A-Z" }, model.SortLabels);
+    Assert.Equal(previous.Id, Assert.Single(model.Results).Id);
   }
 
   [Fact]
