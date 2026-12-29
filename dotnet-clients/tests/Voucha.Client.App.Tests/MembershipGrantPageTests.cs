@@ -13,7 +13,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class MembershipGrantPageTests
+public sealed partial class MembershipGrantPageTests
 {
   [Fact]
   public async Task RetryRemainsVisibleForUserContentPlanError()
@@ -98,7 +98,7 @@ public sealed class MembershipGrantPageTests
     var open = ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.default");
     using var handler = new RecordingHandler([
       new(ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.unavailable")),
-      new("", status), new(open), new(open)]);
+      new("", status), new(open), new(open), new(open)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), session);
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));
@@ -147,7 +147,7 @@ public sealed class MembershipGrantPageTests
     revoked.SendClicked();
     Assert.False(panel.IsVisible);
     Assert.Empty(Descendants<Label>(panel));
-    Assert.Equal(4, handler.Requests.Count);
+    Assert.Equal(status == HttpStatusCode.NoContent ? 5 : 4, handler.Requests.Count);
   }
 
   private sealed class RefundSession : ISessionStore

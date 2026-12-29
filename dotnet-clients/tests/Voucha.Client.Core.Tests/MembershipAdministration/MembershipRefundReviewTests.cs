@@ -20,7 +20,7 @@ public sealed class MembershipRefundReviewTests
   [InlineData("paid_by_other_means")]
   public async Task OnlyCurrentOperationWithExplicitReasonCanClose(string reason)
   {
-    using var handler = new RecordingHandler([new(Open), new(Open), new("", HttpStatusCode.NoContent)]);
+    using var handler = new RecordingHandler([new(Open), new(Open), new("", HttpStatusCode.NoContent), new(Open)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var model = new MembershipRefundReview(new VouchaApiClient(http), new Session());
     await model.LoadAsync(Member);
@@ -33,6 +33,7 @@ public sealed class MembershipRefundReviewTests
     Assert.Equal(2, handler.Requests.Count);
     await model.CloseAsync(operation, reason);
     Assert.Equal(UiMessageKey.SharedMembershipRefundClosed, model.Message);
+    Assert.Equal(4, handler.Requests.Count);
     Assert.Empty(model.Operations);
     await model.CloseAsync(operation, reason);
     var post = Assert.Single(handler.Requests, r => r.Method == HttpMethod.Post);

@@ -32,10 +32,18 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
   {
     if (!Authorized || string.IsNullOrWhiteSpace(userId)) { Clear(); return; }
     if (Busy && UserId == userId) return;
-    Clear();
+    if (UserId != userId) Clear();
     UserId = userId;
+    Message = null;
     using var request = new CancellationTokenSource();
     active = request;
+    try { await ReadAsync(userId, request).ConfigureAwait(true); }
+    finally { Finish(request); }
+  }
+
+  // Keep previously loaded operations for the same member until a new snapshot arrives.
+  private async Task ReadAsync(string userId, CancellationTokenSource request, string? closedId = null)
+  {
     try
     {
       var endpoint = VouchaApiEndpoints.MembershipRefundableCharges(userId) with { ExpectedSessionEpoch = owner.Epoch };
@@ -46,7 +54,7 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
         Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
         return;
       }
-      Operations = response.Operations;
+      Operations = closedId is null ? response.Operations : response.Operations.Where(row => row.Id != closedId).ToArray();
       if (response.ChargesErrorCode is not null)
         Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
     }
@@ -54,7 +62,6 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
     {
       if (active == request) Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
     }
-    finally { Finish(request); }
   }
 
   // The caller confirms a particular row instance. Any reload invalidates that confirmation.
@@ -66,12 +73,16 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
         reason is not ("refunded_outside_app" or "lost_dispute" or "paid_by_other_means")) return;
     using var request = new CancellationTokenSource();
     active = request;
+    var prior = Operations;
     Operations = [];
     Message = null;
     try
     {
       await client.ResolveMembershipRefundAsync(operation.Id, reason, owner.Epoch, request.Token).ConfigureAwait(true);
-      if (active == request) Message = UiMessageKey.SharedMembershipRefundClosed;
+      if (active != request || !Authorized || UserId is null) return;
+      Operations = prior.Where(row => row.Id != operation.Id).ToArray();
+      Message = UiMessageKey.SharedMembershipRefundClosed;
+      await ReadAsync(UserId, request, operation.Id).ConfigureAwait(true);
     }
     catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException)
     {
