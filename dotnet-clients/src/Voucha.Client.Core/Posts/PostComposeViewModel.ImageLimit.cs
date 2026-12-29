@@ -8,10 +8,17 @@ public sealed partial class PostComposeViewModel
   private int? imageLimit;
   private int? markdownLimit;
 
-  public string? PostLengthWarning =>
-      markdownLimit is > 0 && Markdown.EnumerateRunes().Count() > markdownLimit.Value
-          ? localization.Format(UiMessageKey.SharedCharacterLimit, ("max", markdownLimit.Value))
+  public string? PostLengthWarning
+  {
+    get
+    {
+      int? limit;
+      lock (imageLimitLock) limit = markdownLimit;
+      return limit is > 0 && Markdown.EnumerateRunes().Count() > limit.Value
+          ? localization.Format(UiMessageKey.SharedCharacterLimit, ("max", limit.Value))
           : null;
+    }
+  }
 
   /// Each load bumps this, so a response from an earlier load cannot overwrite a newer cap.
   private int imageLimitGeneration;
