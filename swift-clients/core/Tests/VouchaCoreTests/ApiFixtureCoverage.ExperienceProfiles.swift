@@ -2,6 +2,12 @@ import VouchaAPI
 import VouchaModels
 
 let experienceProfileFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.posts.create.cooldown") {
+        try assertFixtureCoversDTO($0, as: PostContributionLimit.self)
+    },
+    RegisteredFixture(id: "native.posts.create.quota") {
+        try assertFixtureCoversDTO($0, as: PostContributionLimit.self)
+    },
     RegisteredFixture(id: "native.my.experience-subjects") {
         try assertFixtureCoversDTO($0, as: Page<ExperienceSubjectOption>.self)
     },
@@ -31,7 +37,14 @@ let experienceProfileFixtureCoverage: [RegisteredFixture] = [
 private let memberId = "70000000-0000-7000-8000-000000005611"
 private let postId = "70000000-0000-7000-8000-000000005613"
 
+private let limitedPost = Endpoint.createPost(
+    postType: .discussion, title: "Travel plans", markdown: "Where should we go? #travel",
+    broadcast: nil, privacy: nil, idempotencyKey: "70000000-0000-7000-8000-000000005641"
+)
+
 let experienceProfileFixtureEndpoints: [String: Endpoint] = [
+    "native.posts.create.cooldown": limitedPost,
+    "native.posts.create.quota": limitedPost,
     "native.my.experience-subjects": .experienceSubjects(),
     "native.my.financial-profile.self": .experienceProfile(subjectId: nil),
     "native.my.financial-profile.member": .experienceProfile(subjectId: memberId),

@@ -4,6 +4,20 @@ import VouchaCore
 import VouchaModels
 
 extension NativePostComposeViewModel {
+    public var isLoading: Bool {
+        if case .loading = state {
+            return true
+        }
+        return false
+    }
+
+    /// Whether `publish()` can proceed without first requiring a manual Turnstile challenge —
+    /// true once a Turnstile token has been captured, or whenever App Attest is available as a
+    /// hardware-backed substitute for it.
+    public var canPublish: Bool {
+        canSubmit && !isLoading && (turnstileToken != nil || appAttestationService?.isSupported == true)
+    }
+
     func attestedCreateEndpoint(_ endpoint: Endpoint) async -> Endpoint? {
         guard let appAttestationService, appAttestationService.isSupported else { return nil }
         let actionTag: AppAttestActionTag = communityIdOrSlug == nil ? .postsCreate : .communitiesCreatePost
@@ -55,6 +69,7 @@ extension NativePostComposeViewModel {
             }
             state = .loaded
         } catch let error as ContributionAdmissionFailure {
+            postingLimit = PostingLimitNotice(error)
             state = .error(.api(statusCode: error.statusCode, preconditionCode: error.code))
         } catch let error as StructuredDataFieldFailure {
             experienceFieldError = experienceFormChangedSincePublish

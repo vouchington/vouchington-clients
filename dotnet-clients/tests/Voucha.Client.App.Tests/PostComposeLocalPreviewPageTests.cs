@@ -142,7 +142,7 @@ public sealed class PostComposeLocalPreviewPageTests
     var plans = page.FindByName<Button>("ViewPlansButton");
     Assert.False(plans.IsVisible);
     model.Title = "Travel plans";
-    model.Markdown = "Where should we go?";
+    model.Markdown = "Where should we go? #travel";
     model.TurnstileToken = "test-token";
     page.FindByName<Button>("PublishButton").SendClicked();
 
@@ -156,7 +156,7 @@ public sealed class PostComposeLocalPreviewPageTests
     Assert.Equal(upgrade, plans.IsVisible);
     plans.SendClicked();
     Assert.Equal(upgrade ? "/plans" : null, app.Root.LastOpenedPath);
-    Assert.Equal("Where should we go?", model.Markdown);
+    Assert.Equal("Where should we go? #travel", model.Markdown);
     Assert.Empty(model.TurnstileToken);
 
     model.ResetDraft();

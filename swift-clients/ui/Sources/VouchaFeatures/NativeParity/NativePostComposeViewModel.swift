@@ -68,6 +68,7 @@ public final class NativePostComposeViewModel {
     var savedDrafts: [NativePostDraft] = []
     public internal(set) var publishedPostId: String?
     public internal(set) var state: NativePostComposeState = .idle
+    var postingLimit: PostingLimitNotice?
     let emailVerificationGate = EmailVerificationGatedMutation()
 
     let client: APIClient?
@@ -137,20 +138,6 @@ public final class NativePostComposeViewModel {
         hasDraftContent && !isUploadingImages
     }
 
-    public var isLoading: Bool {
-        if case .loading = state {
-            return true
-        }
-        return false
-    }
-
-    /// Whether `publish()` can proceed without first requiring a manual Turnstile challenge —
-    /// true once a Turnstile token has been captured, or whenever App Attest is available as a
-    /// hardware-backed substitute for it.
-    public var canPublish: Bool {
-        canSubmit && !isLoading && (turnstileToken != nil || appAttestationService?.isSupported == true)
-    }
-
     public func saveDraft() {
         guard hasDraftContent else { return }
         guard !isUploadingImages else {
@@ -165,6 +152,7 @@ public final class NativePostComposeViewModel {
     public func publish() async {
         guard !isLoading else { return }
         guard hasDraftContent, canSubmit else { return }
+        postingLimit = nil
         state = .loading
         experienceFieldError = nil
         experienceFormChangedSincePublish = false

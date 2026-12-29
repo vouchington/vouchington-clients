@@ -146,7 +146,7 @@ extension APIClient {
             if status == 409 || status == 429, [
                 "IDEMPOTENCY_KEY_REUSED",
                 "CONTRIBUTION_ADMISSION_IN_PROGRESS",
-                "CONTRIBUTION_QUOTA_EXCEEDED"
+                "CONTRIBUTION_QUOTA_EXCEEDED", "POSTING_COOLDOWN"
             ].contains(code) {
                 throw ContributionAdmissionFailure(
                     statusCode: status,

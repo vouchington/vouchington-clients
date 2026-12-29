@@ -18,6 +18,7 @@ struct NativePostComposeSurface: View {
     var showingImageImporter = false
     private let client: APIClient?
     private let turnstileSiteKey: String?
+    private let navigate: (String) -> Void
 
     init(
         client: APIClient?,
@@ -26,9 +27,11 @@ struct NativePostComposeSurface: View {
         isAdministrator: Bool = false,
         turnstileSiteKey: String? = nil,
         followUp: ExperienceFollowUp? = nil,
-        currentUserId: String? = nil
+        currentUserId: String? = nil,
+        navigate: @escaping (String) -> Void = { _ in }
     ) {
         self.client = client
+        self.navigate = navigate
         self.turnstileSiteKey = turnstileSiteKey
         _composeViewModel = State(
             initialValue: NativePostComposeViewModel(
@@ -131,6 +134,9 @@ struct NativePostComposeSurface: View {
         .buttonStyle(.bordered)
     }
 
+}
+
+extension NativePostComposeSurface {
     @ViewBuilder
     func composeStatus(viewModel: NativePostComposeViewModel) -> some View {
         if let warning = viewModel.markdownWarning {
@@ -143,8 +149,15 @@ struct NativePostComposeSurface: View {
                 .foregroundStyle(Colors.negativeVote)
         }
 
-        if case let .error(.api(_, code)) = viewModel.state,
-           let key = NativeContributionAdmissionPresentation.messageKey(code) {
+        if case .error = viewModel.state, let limit = viewModel.postingLimit {
+            Text(limit.message(locale: nativeUiLocale))
+            if limit.canUpgrade {
+                Button(UiMessages.string(.nativeSwiftTagManagementViewPlans, locale: nativeUiLocale)) {
+                    navigate("/plans")
+                }
+            }
+        } else if case let .error(.api(_, code)) = viewModel.state,
+                  let key = NativeContributionAdmissionPresentation.messageKey(code) {
             Text(UiMessages.string(key, locale: nativeUiLocale))
                 .font(Typography.subheadline)
                 .foregroundStyle(Colors.secondaryLabel)

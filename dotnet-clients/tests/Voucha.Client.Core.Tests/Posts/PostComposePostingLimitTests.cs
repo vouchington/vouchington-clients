@@ -21,7 +21,7 @@ public sealed class PostComposePostingLimitTests
     Assert.Equal(Expected(420), composer.ErrorMessage);
     Assert.Equal(upgrade, composer.CanViewPlans);
     Assert.Equal("Travel plans", composer.Title);
-    Assert.Equal("Where should we go?", composer.Markdown);
+    Assert.Equal("Where should we go? #travel", composer.Markdown);
     Assert.False(await composer.PublishAsync(TestContext.Current.CancellationToken));
     Assert.Equal("Vouchington API request failed with HTTP 429.", composer.ErrorMessage);
     Assert.False(composer.CanViewPlans);
@@ -75,7 +75,7 @@ public sealed class PostComposePostingLimitTests
           clock: clock ?? new FixedClock())
       {
         Title = "Travel plans",
-        Markdown = "Where should we go?",
+        Markdown = "Where should we go? #travel",
       };
 
   private sealed class FixedClock : TimeProvider
