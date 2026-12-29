@@ -79,8 +79,8 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         await settleProductSignals(viewModel)
 
         let paths = CannedFeedURLProtocol.capturedURLs.map(\.path)
-        XCTAssertEqual(paths.filter { !$0.hasSuffix("/views") }, ["/api/v1/rss-feed-items/\(fixtureItemId)"])
-        XCTAssertEqual(paths.filter { $0.hasSuffix("/views") }, ["/api/v1/rss-feed-items/\(fixtureItemId)/views"])
+        XCTAssertEqual(paths.filter { !$0.hasSuffix("/events") }, ["/api/v1/rss-feed-items/\(fixtureItemId)"])
+        XCTAssertEqual(paths.filter { $0.hasSuffix("/events") }, ["/api/v1/events"])
         XCTAssertEqual(viewModel.focusedRssFeedItem?.data?.title, "Test Article")
         XCTAssertEqual(viewModel.focusedRssFeedItem?.data?.description, "A short snippet")
         XCTAssertEqual(viewModel.focusedRssFeedItemContentHtml, "<p>A short snippet</p>")
@@ -97,8 +97,8 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testFocusedItemFailureCanRetry() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = (Data("{}".utf8), 500)
-        let viewModel = try makeFocusedViewModel(isSignedIn: true)
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/\(fixtureItemId)"] = (Data("{}".utf8), 500)
+        let viewModel = try makeFocusedViewModel(itemId: fixtureItemId, isSignedIn: true)
 
         await viewModel.load()
         await settleProductSignals(viewModel)
@@ -106,7 +106,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             return XCTFail("Expected a retryable error")
         }
 
-        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/\(fixtureItemId)"] = (
             ApiFixtureLoader.data("native.rss-feed-item.detail.default"),
             200
         )
@@ -117,11 +117,11 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         }
         XCTAssertEqual(viewModel.focusedRssFeedItem?.id, fixtureItemId)
         let paths = CannedFeedURLProtocol.capturedURLs.map(\.path)
-        XCTAssertEqual(paths.filter { !$0.hasSuffix("/views") }, [
-            "/api/v1/rss-feed-items/item-1",
-            "/api/v1/rss-feed-items/item-1"
+        XCTAssertEqual(paths.filter { !$0.hasSuffix("/events") }, [
+            "/api/v1/rss-feed-items/\(fixtureItemId)",
+            "/api/v1/rss-feed-items/\(fixtureItemId)"
         ])
-        XCTAssertEqual(paths.filter { $0.hasSuffix("/views") }, ["/api/v1/rss-feed-items/item-1/views"])
+        XCTAssertEqual(paths.filter { $0.hasSuffix("/events") }, ["/api/v1/events"])
     }
 
     func testFocusedSurfaceRendersExpandedItemPlaybackAndExternalLinkWithoutSequenceControls() async throws {

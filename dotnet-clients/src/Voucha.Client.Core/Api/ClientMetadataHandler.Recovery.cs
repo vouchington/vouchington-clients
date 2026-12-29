@@ -78,6 +78,7 @@ public sealed partial class ClientMetadataHandler
   }
 
   private static bool IsRecoveryExcluded(string path) =>
+      path == VouchaApiEndpoints.ProductEventsPath ||
       path == VouchaApiEndpoints.SessionPath || path.StartsWith("/api/v1/auth", StringComparison.Ordinal) ||
       path.StartsWith("/api/v1/login", StringComparison.Ordinal) ||
       path.StartsWith("/api/v1/logout", StringComparison.Ordinal);

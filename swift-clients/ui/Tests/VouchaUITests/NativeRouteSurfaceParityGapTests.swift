@@ -13,7 +13,7 @@ final class NativeRouteSurfaceParityGapTests: NativeRouteSurfaceViewModelTestCas
         await viewModel.load()
 
         XCTAssertEqual(
-            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/visits") },
+            CannedFeedURLProtocol.capturedURLs.map(\.path).filter { !$0.hasSuffix("/events") },
             [
                 "/api/v1/posts",
                 "/api/v1/posts"

@@ -12,7 +12,7 @@ extension NativeRouteSurfaceViewModel {
         publicLandingPage = page
         recordProductSignalOnce(
             "landing-visit:\(page.id)",
-            endpoint: .landingPageVisit(landingPageId: page.id, signal: LandingPageVisitSignal()),
+            event: ProductEvent(page: .landingPage, id: page.id),
             client: client
         )
         var rows = [
@@ -45,14 +45,14 @@ extension NativeRouteSurfaceViewModel {
     func recordRssFeedView(feedId: String, client: APIClient) {
         recordProductSignalOnce(
             "rss-feed-view:\(feedId)",
-            endpoint: .rssFeedView(rssFeedId: feedId),
+            event: ProductEvent(page: .rssFeed, id: feedId),
             client: client
         )
     }
 
-    func recordProductSignalOnce(_ key: String, endpoint: Endpoint, client: APIClient) {
+    func recordProductSignalOnce(_ key: String, event: ProductEvent?, client: APIClient) {
         guard recordedProductSignalKeys.insert(key).inserted else { return }
-        dispatchProductSignal(endpoint, client: client)
+        dispatchProductSignal(event, client: client)
     }
 
     func recordPublicLandingItemClick(
@@ -62,40 +62,42 @@ extension NativeRouteSurfaceViewModel {
     ) {
         guard let client else { return }
         dispatchProductSignal(
-            .landingPageClick(
-                landingPageId: landingPageId,
-                signal: LandingPageClickSignal(
-                    landingPageItemId: itemId,
-                    groupMemberId: groupMemberId
-                )
-            ),
-            client: client
+            ProductEvent(landingPageId: landingPageId, itemId: itemId, groupMemberId: groupMemberId), client: client
         )
     }
 
-    private func dispatchProductSignal(_ endpoint: Endpoint, client: APIClient) {
-        guard isSignedIn, productSignalsActive, productSignalTasks.count < 4 else { return }
-        let id = UUID()
-        let task = Task {
-            defer { productSignalTasks.removeValue(forKey: id) }
-            guard productSignalsActive, !Task.isCancelled else { return }
-            do {
-                try await withThrowingTaskGroup(of: Void.self) { group in
-                    group.addTask {
-                        let _: EmptyResponse = try await client.send(endpoint)
-                    }
-                    group.addTask {
-                        try await Task.sleep(for: .seconds(5))
-                    }
-                    defer { group.cancelAll() }
-                    _ = try await group.next()
-                }
-            } catch {
-                return
+    private func dispatchProductSignal(_ event: ProductEvent?, client: APIClient) {
+        guard let event, isSignedIn, productSignalsActive, let epoch = productSessionEpoch,
+              epoch == client.sessionEpoch, !client.globalPrivacyControlEnabled,
+              pendingProductEvents.count < 100 else { return }
+        pendingProductEvents.append(event)
+        guard productSignalTask == nil else { return }
+        productSignalTask = Task {
+            defer {
+                productSignalTask = nil
+                pendingProductEvents.removeAll()
+            }
+            while !pendingProductEvents.isEmpty {
+                // Coalesce interactions without delaying navigation or extending the window on every click.
+                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                guard productSignalsActive, !Task.isCancelled, !client.globalPrivacyControlEnabled,
+                      epoch == client.sessionEpoch else { return }
+                let batch = pendingProductEvents
+                pendingProductEvents.removeAll()
+                await sendEvents(batch, client: client, epoch: epoch)
             }
         }
-        productSignalTasks[id] = task
-        productSignalTask = task
+    }
+
+    private func sendEvents(_ events: [ProductEvent], client: APIClient, epoch: UInt64) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                let _: EmptyResponse? = try? await client.send(.productEvents(events), expectedSessionEpoch: epoch)
+            }
+            group.addTask { try? await Task.sleep(for: .seconds(5)) }
+            _ = await group.next()
+            group.cancelAll()
+        }
     }
 
     func beginProductSurfaceActivation() {
@@ -105,7 +107,7 @@ extension NativeRouteSurfaceViewModel {
         if let page = publicLandingPage, let client {
             recordProductSignalOnce(
                 "landing-visit:\(page.id)",
-                endpoint: .landingPageVisit(landingPageId: page.id, signal: LandingPageVisitSignal()),
+                event: ProductEvent(page: .landingPage, id: page.id),
                 client: client
             )
         }
@@ -117,10 +119,8 @@ extension NativeRouteSurfaceViewModel {
 
     func invalidateProductSignals() {
         productSignalsActive = false
-        for task in productSignalTasks.values {
-            task.cancel()
-        }
-        productSignalTasks.removeAll()
+        productSignalTask?.cancel()
+        pendingProductEvents.removeAll()
         publicLandingPage = nil
     }
 

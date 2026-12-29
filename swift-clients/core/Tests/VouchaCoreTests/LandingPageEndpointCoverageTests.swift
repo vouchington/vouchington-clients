@@ -123,49 +123,33 @@ final class LandingPageEndpointCoverageTests: XCTestCase {
         )
     }
 
-    func testProductSurfaceSignalsMatchTheWebRequestShape() {
-        assertEndpoint(
-            Endpoint.landingPageVisit(
-                landingPageId: "page 1",
-                signal: LandingPageVisitSignal(utmSource: "newsletter", utmMedium: "email")
-            ),
-            method: .POST,
-            path: "/api/v1/landing-pages/page%201/visits",
-            body: ["utm_source": "newsletter", "utm_medium": "email"]
-        )
-        assertEndpoint(
-            Endpoint.landingPageVisit(landingPageId: "page 1", signal: LandingPageVisitSignal()),
-            method: .POST,
-            path: "/api/v1/landing-pages/page%201/visits",
-            body: [:]
-        )
-        assertEndpoint(
-            Endpoint.landingPageClick(
-                landingPageId: "page 1",
-                signal: LandingPageClickSignal(landingPageItemId: "item 1", groupMemberId: "member 1")
-            ),
-            method: .POST,
-            path: "/api/v1/landing-pages/page%201/clicks",
-            body: ["landing_page_item_id": "item 1", "group_member_id": "member 1"]
-        )
-        assertEndpoint(
-            Endpoint.landingPageClick(
-                landingPageId: "page 1",
-                signal: LandingPageClickSignal(landingPageItemId: "item 1")
-            ),
-            method: .POST,
-            path: "/api/v1/landing-pages/page%201/clicks",
-            body: ["landing_page_item_id": "item 1"]
-        )
-        assertEndpoint(
-            Endpoint.rssFeedView(rssFeedId: "feed 1"),
-            method: .POST,
-            path: "/api/v1/rss-feeds/feed%201/views"
-        )
-        assertEndpoint(
-            Endpoint.rssFeedItemView(itemId: "item 1"),
-            method: .POST,
-            path: "/api/v1/rss-feed-items/item%201/views"
-        )
+    func testProductSurfaceSignalsMatchTheWebRequestShape() throws {
+        let page = "00000000-0000-7000-8000-000000000001"
+        let item = "00000000-0000-7000-8000-000000000002"
+        let member = "00000000-0000-7000-8000-000000000003"
+        let events = try [
+            XCTUnwrap(ProductEvent(page: .landingPage, id: page)),
+            XCTUnwrap(ProductEvent(landingPageId: page, itemId: item)),
+            XCTUnwrap(ProductEvent(landingPageId: page, itemId: item, groupMemberId: member)),
+            XCTUnwrap(ProductEvent(page: .rssFeed, id: page)),
+            XCTUnwrap(ProductEvent(page: .rssFeedItem, id: item))
+        ]
+        assertEndpoint(Endpoint.productEvents(events), method: .POST, path: "/api/v1/events", body: ["events": [
+            ["type": "page_view", "page_kind": "landing_page", "page_id": page],
+            ["type": "click", "page_kind": "landing_page", "page_id": page, "target_kind": "item", "target_id": item],
+            [
+                "type": "click",
+                "page_kind": "landing_page",
+                "page_id": page,
+                "target_kind": "item",
+                "target_id": item,
+                "group_member_id": member
+            ],
+            ["type": "page_view", "page_kind": "rss_feed", "page_id": page],
+            ["type": "page_view", "page_kind": "rss_feed_item", "page_id": item]
+        ]])
+        XCTAssertNil(ProductEvent(page: .rssFeedItem, id: "https://unsafe.invalid"))
+        XCTAssertNil(ProductEvent(landingPageId: page, itemId: "invalid"))
+        XCTAssertNil(ProductEvent(landingPageId: page, itemId: item, groupMemberId: "invalid"))
     }
 }

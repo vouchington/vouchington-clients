@@ -20,7 +20,7 @@ extension APIClient {
         let first = try await executeBuffered(
             rawRequest, endpoint: endpoint, mayRecover: true, expectedEpoch: expectedEpoch
         )
-        guard !isProductSignal(endpoint), rawRequest.url?.scheme == baseURL.scheme,
+        guard endpoint.path != "/api/v1/events", rawRequest.url?.scheme == baseURL.scheme,
               rawRequest.url?.host == baseURL.host, rawRequest.url?.port == baseURL.port,
               rawRequest.httpBodyStream == nil, ["POST", "PUT", "PATCH", "DELETE"].contains(method),
               rawRequest.value(forHTTPHeaderField: RequestSignatureHeader.challengeId) == nil,
@@ -50,16 +50,6 @@ extension APIClient {
             replay, endpoint: endpoint, mayRecover: owner.revision == initialRevision,
             expectedEpoch: expectedEpoch ?? owner.epoch
         )
-    }
-
-    private func isProductSignal(_ endpoint: Endpoint) -> Bool {
-        let parts = endpoint.path.split(separator: "/")
-        guard parts.count == 5, parts[0] == "api", parts[1] == "v1" else { return false }
-        switch (parts[2], parts[4]) {
-        case ("landing-pages", "visits"), ("landing-pages", "clicks"),
-             ("rss-feeds", "views"), ("rss-feed-items", "views"): return true
-        default: return false
-        }
     }
 
     private func mutationSessionIdentity() -> [String] {

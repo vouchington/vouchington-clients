@@ -12,22 +12,27 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
         let page = try await loadPage(model)
         var navigations: [String] = []
         let sut = NativePublicLandingItemsSurface(page: page, viewModel: model, onNavigate: { navigations.append($0) })
-        let review = try sut.inspect().find(viewWithAccessibilityIdentifier: "landing-item-item-review-1").button()
+        let review = try sut.inspect()
+            .find(viewWithAccessibilityIdentifier: "landing-item-00000000-0000-7000-8000-000000000012").button()
         try review.tap()
         await settleProductSignals(model)
         try review.tap()
         await settleProductSignals(model)
-        let group = try sut.inspect().find(viewWithAccessibilityIdentifier: "landing-item-group-entry-review-1")
+        let group = try sut.inspect()
+            .find(viewWithAccessibilityIdentifier: "landing-item-00000000-0000-7000-8000-000000000014")
             .button()
         try group.tap()
         await settleProductSignals(model)
         let clicks = try clickBodies()
         XCTAssertEqual(clicks.count, 3)
-        XCTAssertEqual(clicks[0], ["landing_page_item_id": "item-review-1"])
+        XCTAssertEqual(clicks[0], ["target_id": "00000000-0000-7000-8000-000000000012"])
         XCTAssertEqual(clicks[1], clicks[0])
         XCTAssertEqual(
             clicks[2],
-            ["landing_page_item_id": "item-topic-group-1", "group_member_id": "group-entry-review-1"]
+            [
+                "target_id": "00000000-0000-7000-8000-000000000013",
+                "group_member_id": "00000000-0000-7000-8000-000000000014"
+            ]
         )
         XCTAssertEqual(navigations.count, 3)
         XCTAssertTrue(navigations.allSatisfy { $0.hasPrefix("/review/") })
@@ -41,17 +46,25 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
             page: page, viewModel: model, onNavigate: { _ in XCTFail("Unexpected navigation") },
             onOpenExternal: { opened.append($0) }
         )
-        for id in ["item-profile-1", "item-referral-1", "item-link-1", "group-entry-referral-1"] {
+        for id in [
+            "00000000-0000-7000-8000-000000000011",
+            "00000000-0000-7000-8000-000000000017",
+            "00000000-0000-7000-8000-000000000016",
+            "00000000-0000-7000-8000-000000000015"
+        ] {
             try sut.inspect().find(viewWithAccessibilityIdentifier: "landing-item-\(id)").button().tap()
             await settleProductSignals(model)
         }
         let clicks = try clickBodies()
         XCTAssertEqual(opened.count, 4)
-        XCTAssertEqual(clicks.map { $0["landing_page_item_id"] }, [
-            "item-profile-1", "item-referral-1", "item-link-1", "item-topic-group-1"
+        XCTAssertEqual(clicks.map { $0["target_id"] }, [
+            "00000000-0000-7000-8000-000000000011", "00000000-0000-7000-8000-000000000017",
+            "00000000-0000-7000-8000-000000000016",
+            "00000000-0000-7000-8000-000000000013"
         ])
-        XCTAssertEqual(clicks.last?["group_member_id"], "group-entry-referral-1")
-        XCTAssertThrowsError(try sut.inspect().find(viewWithAccessibilityIdentifier: "landing-item-item-topic-group-1"))
+        XCTAssertEqual(clicks.last?["group_member_id"], "00000000-0000-7000-8000-000000000015")
+        XCTAssertThrowsError(try sut.inspect()
+            .find(viewWithAccessibilityIdentifier: "landing-item-00000000-0000-7000-8000-000000000013"))
     }
 
     func testSignedOutRenderedActivationNavigatesWithoutClick() async throws {
@@ -59,7 +72,8 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
         let page = try await loadPage(model)
         var navigated = false
         let sut = NativePublicLandingItemsSurface(page: page, viewModel: model, onNavigate: { _ in navigated = true })
-        try sut.inspect().find(viewWithAccessibilityIdentifier: "landing-item-item-review-1").button().tap()
+        try sut.inspect().find(viewWithAccessibilityIdentifier: "landing-item-00000000-0000-7000-8000-000000000012")
+            .button().tap()
         await settleProductSignals(model)
         XCTAssertTrue(navigated)
         XCTAssertTrue(try clickBodies().isEmpty)
@@ -90,20 +104,27 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
 
     func testSignalCapacityDropsExcessWithoutWaitingAndInvalidationFencesOldModel() async throws {
         let model = try makeModel()
-        let path = "/api/v1/landing-pages/page-1/clicks"
+        let path = "/api/v1/events"
         CannedFeedURLProtocol.suspendResponse(path: path)
         let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
-        for _ in 0 ..< 10 {
-            model.recordPublicLandingItemClick(landingPageId: "page-1", itemId: "item-1")
+        for _ in 0 ..< 101 {
+            model.recordPublicLandingItemClick(
+                landingPageId: "00000000-0000-7000-8000-000000000010",
+                itemId: "00000000-0000-7000-8000-000000000012"
+            )
         }
-        XCTAssertEqual(model.productSignalTasks.count, 4)
+        XCTAssertEqual(model.pendingProductEvents.count, 100)
         _ = try await barrier.wait()
         model.invalidateProductSignals()
-        model.recordPublicLandingItemClick(landingPageId: "page-1", itemId: "item-1")
+        model.recordPublicLandingItemClick(
+            landingPageId: "00000000-0000-7000-8000-000000000010",
+            itemId: "00000000-0000-7000-8000-000000000012"
+        )
         CannedFeedURLProtocol.releaseResponse(path: path)
         await settleProductSignals(model)
-        XCTAssertTrue(model.productSignalTasks.isEmpty)
-        XCTAssertLessThanOrEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }.count, 4)
+        XCTAssertNil(model.productSignalTask)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+        XCTAssertEqual(try clickBodies().count, 100)
     }
 
     func testNewActivationRecordsVisitAgainButReloadDoesNot() async throws {
@@ -112,26 +133,29 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
         _ = try await loadPage(model)
         model.beginProductSurfaceActivation()
         _ = try await loadPage(model)
-        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path.hasSuffix("/visits") }.count, 1)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path.hasSuffix("/events") }.count, 1)
         model.endProductSurfaceActivation()
         model.beginProductSurfaceActivation()
         _ = try await loadPage(model)
-        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path.hasSuffix("/visits") }.count, 2)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path.hasSuffix("/events") }.count, 2)
     }
 
     func testDisappearanceKeepsAlreadyDispatchedClick() async throws {
         let model = try makeModel()
-        let path = "/api/v1/landing-pages/page-1/clicks"
+        let path = "/api/v1/events"
         CannedFeedURLProtocol.suspendResponse(path: path)
         let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
-        model.recordPublicLandingItemClick(landingPageId: "page-1", itemId: "item-1")
+        model.recordPublicLandingItemClick(
+            landingPageId: "00000000-0000-7000-8000-000000000010",
+            itemId: "00000000-0000-7000-8000-000000000012"
+        )
         _ = try await barrier.wait()
         model.endProductSurfaceActivation()
-        XCTAssertEqual(model.productSignalTasks.count, 1)
+        XCTAssertNotNil(model.productSignalTask)
         CannedFeedURLProtocol.releaseResponse(path: path)
         await settleProductSignals(model)
-        XCTAssertEqual(try clickBodies(), [["landing_page_item_id": "item-1"]])
-        XCTAssertTrue(model.productSignalTasks.isEmpty)
+        XCTAssertEqual(try clickBodies(), [["target_id": "00000000-0000-7000-8000-000000000012"]])
+        XCTAssertNil(model.productSignalTask)
     }
 
     func testPublicEnvelopeRequiresUserButAllowsMissingOrNullUsername() throws {
@@ -166,8 +190,22 @@ private extension NativePublicLandingItemsTests {
     }
 
     func publicPageData() throws -> Data {
-        var object = try XCTUnwrap(JSONSerialization.jsonObject(with:
-            ApiFixtureLoader.data("native.landing-page-detail.default")) as? [String: Any])
+        let data = ApiFixtureLoader.data("native.landing-page-detail.default")
+        var json = String(decoding: data, as: UTF8.self)
+        // This owner fixture uses symbolic IDs. The public events contract requires UUIDs.
+        for (symbol, id) in [
+            "landing-page-1": "00000000-0000-7000-8000-000000000010",
+            "item-profile-1": "00000000-0000-7000-8000-000000000011",
+            "item-review-1": "00000000-0000-7000-8000-000000000012",
+            "item-topic-group-1": "00000000-0000-7000-8000-000000000013",
+            "group-entry-review-1": "00000000-0000-7000-8000-000000000014",
+            "group-entry-referral-1": "00000000-0000-7000-8000-000000000015",
+            "item-link-1": "00000000-0000-7000-8000-000000000016",
+            "item-referral-1": "00000000-0000-7000-8000-000000000017"
+        ] {
+            json = json.replacingOccurrences(of: symbol, with: id)
+        }
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
         object["user"] = ["username": "alice"]
         return try JSONSerialization.data(withJSONObject: object)
     }
@@ -180,8 +218,16 @@ private extension NativePublicLandingItemsTests {
     }
 
     func clickBodies() throws -> [[String: String]] {
-        try CannedFeedURLProtocol.capturedRequests.filter { $0.url.path.hasSuffix("/clicks") }.map {
-            try XCTUnwrap(JSONSerialization.jsonObject(with: Data(($0.body ?? "").utf8)) as? [String: String])
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == "/api/v1/events" }
+        return try requests.flatMap { request -> [[String: String]] in
+            let data = try Data(XCTUnwrap(request.body).utf8)
+            let batch = try JSONDecoder().decode([String: [[String: String]]].self, from: data)
+            return try XCTUnwrap(batch["events"]).filter { $0["type"] == "click" }.map { item in
+                XCTAssertEqual(item["page_kind"], "landing_page")
+                XCTAssertEqual(item["page_id"], "00000000-0000-7000-8000-000000000010")
+                XCTAssertEqual(item["target_kind"], "item")
+                return item.filter { ["target_id", "group_member_id"].contains($0.key) }
+            }
         }
     }
 }

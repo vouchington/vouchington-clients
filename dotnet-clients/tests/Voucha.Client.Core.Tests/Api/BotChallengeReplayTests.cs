@@ -182,13 +182,13 @@ public sealed class BotChallengeReplayTests
     await client.SendAsync(Mutation(), TestContext.Current.CancellationToken);
     handler.Outcome = "repeat";
     var analytics = new SessionProductSurfaceAnalytics(client, session);
-    analytics.RecordLandingPageVisit("page");
+    analytics.RecordLandingPageVisit("00000000-0000-7000-8000-000000000001");
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
-    analytics.RecordLandingPageClick("page", new("item"));
+    analytics.RecordLandingPageClick("00000000-0000-7000-8000-000000000001", new("00000000-0000-7000-8000-000000000002"));
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
-    analytics.RecordRssFeedView("feed");
+    analytics.RecordRssFeedView("00000000-0000-7000-8000-000000000003");
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
-    analytics.RecordRssFeedItemView("item");
+    analytics.RecordRssFeedItemView("00000000-0000-7000-8000-000000000002");
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     Assert.Equal(5, handler.Requests.Count);
     Assert.All(handler.Requests, request => Assert.Null(request.Proof));

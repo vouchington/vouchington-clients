@@ -19,7 +19,7 @@ extension NativeRouteSurfaceViewModel {
     func loadFocusedRssFeedItem(client: APIClient, id: String) async throws {
         recordProductSignalOnce(
             "rss-item-view:\(id)",
-            endpoint: .rssFeedItemView(itemId: id),
+            event: ProductEvent(page: .rssFeedItem, id: id),
             client: client
         )
         let response: RssFeedItemDetailResponse = try await client.send(.rssFeedItem(id: id))

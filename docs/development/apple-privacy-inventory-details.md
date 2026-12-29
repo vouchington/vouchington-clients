@@ -76,9 +76,10 @@ linked ProductInteraction for Analytics, with tracking disabled. See the
 [first-party analytics issue #478](https://github.com/vouchington/vouchington-clients/issues/478)
 and [merged landing analytics PR #616](https://github.com/vouchington/vouchington-clients/pull/616).
 
-The server attributes each beacon to the signed-in account through the session.
-Landing visits carry the page identifier in the route and send an empty JSON object (`{}`).
-Click bodies contain only the item and optional group-member identifiers. The
+The server attributes each `POST /api/v1/events` batch to the signed-in session.
+Each entry contains the event type, page kind and page identifier. Landing clicks also
+carry the item target kind, item identifier and optional group-member identifier.
+The client skips delivery when its session headers signal Global Privacy Control. The
 app omits email, username, IP address, free-form content, referrer and campaign
 strings from event properties.
 

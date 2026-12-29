@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Voucha.Client.Core.Analytics;
+using Voucha.Client.Core.LandingPages;
+using Voucha.Client.Core.Tests.LandingPages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Support;
@@ -9,6 +12,41 @@ namespace Voucha.Client.Core.Tests.Analytics;
 
 public sealed class ProductSurfaceSignalTests
 {
+  [Fact]
+  public async Task FeedArticleAndLandingActionsReachTheSessionTransportInOneBatch()
+  {
+    const string feed = "00000000-0000-7000-8000-000000000001";
+    const string item = "00000000-0000-7000-8000-000000000002";
+    const string page = "00000000-0000-7000-8000-000000000003";
+    const string target = "00000000-0000-7000-8000-000000000004";
+    var session = new PublicLandingSession();
+    var handler = new SessionProductSurfaceAnalyticsTests.RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session, token => flush.Task.WaitAsync(token));
+    using var source = new TopicDetailViewModel(
+        new TopicService("rss_feed", new Dictionary<string, string> { ["rewards"] = feed }), productSignals: signals);
+    using var article = new RssFeedItemDetailViewModel(new FailingItems(), item, NewsFeedItemKind.Article, productSignals: signals);
+    var json = PublicLandingPageTestData.PublicUnitJson()
+        .Replace("landing-page-1", page, StringComparison.Ordinal)
+        .Replace("item-review-1", target, StringComparison.Ordinal);
+    var data = JsonSerializer.Deserialize<PublicLandingPageResponse>(json, VouchaApiJson.Options)!;
+    using var landing = new PublicLandingPageViewModel(_ => Task.FromResult(data), session, signals);
+    var cancellation = TestContext.Current.CancellationToken;
+    await source.LoadAsync("rewards", cancellation);
+    await article.LoadAsync(cancellation);
+    await landing.ActivateAsync(cancellation);
+    Assert.Equal("best-travel-card", landing.ActivateItem(target)?.ReviewIdOrSlug);
+    Assert.Empty(handler.Paths);
+    flush.SetResult();
+    await signals.LastDispatch.WaitAsync(cancellation);
+    Assert.Equal("/api/v1/events", Assert.Single(handler.Paths));
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var events = body.RootElement.GetProperty("events");
+    Assert.Equal([feed, item, page, page], events.EnumerateArray().Select(entry => entry.GetProperty("page_id").GetString()));
+    Assert.Equal(target, events[3].GetProperty("target_id").GetString());
+  }
+
   [Fact]
   public async Task RssFeedTopicRecordsOneViewAndAReloadDoesNotRepeatIt()
   {

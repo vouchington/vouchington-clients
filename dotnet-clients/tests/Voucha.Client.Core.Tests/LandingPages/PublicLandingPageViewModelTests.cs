@@ -91,9 +91,13 @@ public sealed class PublicLandingPageViewModelTests
     await model.ActivateAsync(TestContext.Current.CancellationToken);
     await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
     var visit = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
-    Assert.Equal("/api/v1/landing-pages/landing-page-1/visits", visit.Path);
+    Assert.Equal("/api/v1/events", visit.Path);
     using var body = JsonDocument.Parse(visit.Body!);
-    Assert.Empty(body.RootElement.EnumerateObject());
+    var activity = Assert.Single(body.RootElement.GetProperty("events").EnumerateArray());
+    Assert.Equal(["page_id", "page_kind", "type"], activity.EnumerateObject().Select(pair => pair.Name).Order(StringComparer.Ordinal));
+    Assert.Equal("page_view", activity.GetProperty("type").GetString());
+    Assert.Equal("landing_page", activity.GetProperty("page_kind").GetString());
+    Assert.Equal("00000000-0000-7000-8000-000000000001", activity.GetProperty("page_id").GetString());
     Assert.Equal(2, handler.Requests.Count);
   }
 
@@ -269,7 +273,7 @@ public sealed class PublicLandingPageViewModelTests
       Method = request.Method;
       Requests.Add((request.Method, request.RequestUri.PathAndQuery,
           request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)));
-      return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(PublicLandingPageTestData.PublicUnitJson()) };
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(PublicLandingPageTestData.PublicUnitJson().Replace("landing-page-1", "00000000-0000-7000-8000-000000000001", StringComparison.Ordinal)) };
     }
   }
 }

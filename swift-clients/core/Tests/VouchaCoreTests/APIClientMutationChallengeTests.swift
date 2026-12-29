@@ -106,14 +106,15 @@ final class APIClientMutationChallengeTests: XCTestCase {
     }
 
     func testProductSignalNeverPresentsInteractiveChallenge() async throws {
-        InvitationURLProtocol.requestHandlers = ["POST /api/v1/rss-feeds/feed/views": (challenge(), 403)]
+        InvitationURLProtocol.requestHandlers = ["POST /api/v1/events": (challenge(), 403)]
         let client = try makeClient()
         await client.setMutationChallengeHandler {
             XCTFail("Analytics must not present a challenge")
             return "proof"
         }
         do {
-            let _: EmptyResponse = try await client.send(.rssFeedView(rssFeedId: "feed"))
+            let event = try XCTUnwrap(ProductEvent(page: .rssFeed, id: UUID().uuidString))
+            let _: EmptyResponse = try await client.send(.productEvents([event]))
             XCTFail("Expected forbidden")
         } catch VouchaError.forbidden {} catch { XCTFail("Unexpected error: \(error)") }
         XCTAssertEqual(InvitationURLProtocol.capturedURLs.count, 1)
