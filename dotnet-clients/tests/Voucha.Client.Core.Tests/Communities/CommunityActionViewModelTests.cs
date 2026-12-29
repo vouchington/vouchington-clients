@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Support;
@@ -116,6 +117,32 @@ public sealed class CommunityActionViewModelTests
     Assert.Equal("/api/v1/communities/test-community/applications", handler.Requests[2].PathAndQuery);
     Assert.Contains("\"answers\":{\"question-1\":\"I can help\"}", handler.Requests[2].Body!, StringComparison.Ordinal);
     Assert.Contains("\"message\":\"Join me\"", handler.Requests[2].Body!, StringComparison.Ordinal);
+  }
+
+  [Fact]
+  public async Task ReloadMatchesQuestionOptionsByValueAndDropsAnswersForChangedOptionsOrFieldType()
+  {
+    var preview = new RecordedResponse("""{"application":{"id":"original","name":"Builders"}}""");
+    var first = new CommunityApplicationQuestion("choice", "original", "Pick", "select", ["A", "B"], 0, false, default, default);
+    var second = first with { Id = "another", OrderIndex = 1 };
+    static RecordedResponse Questions(params CommunityApplicationQuestion[] questions) =>
+        new(JsonSerializer.Serialize(new CommunityApplicationQuestionsResponse(questions)));
+    var (model, _) = CreateViewModel(
+        CommunityActionKind.Apply,
+        preview, Questions(first, second),
+        preview, Questions(first, second),
+        preview, Questions(first with { Options = ["C", "D"] }, second with { FieldType = "multi_select" }));
+    model.CommunitySlug = "builders";
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadApplicationQuestionsAsync(token);
+    model.SetApplicationAnswer("choice", "A");
+    model.SetApplicationAnswer("another", "B");
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.Equal("A", model.ApplicationAnswers["choice"]);
+    Assert.Equal("B", model.ApplicationAnswers["another"]);
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.Equal("", model.ApplicationAnswers["choice"]);
+    Assert.Equal("", model.ApplicationAnswers["another"]);
   }
 
   [Fact]

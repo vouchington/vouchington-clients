@@ -21,11 +21,10 @@ public sealed partial class CommunityActionPage : ContentPage
   private readonly Entry codeEntry = UiCopy.Bind(new Entry(), Entry.PlaceholderProperty, UiMessageKey.NativeDotnetCsharpCommunitiesInviteCode);
   private readonly Entry messageEntry = UiCopy.Bind(new Entry(), Entry.PlaceholderProperty, UiMessageKey.NativeDotnetCsharpCommunitiesMessage);
   private readonly VerticalStackLayout questionFields = new() { Spacing = 8 };
-  private readonly Dictionary<string, Entry> answerEntries = new(StringComparer.Ordinal);
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
   private readonly Button reloadApplication = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeCommonRetry);
   private readonly Button submitButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit);
-  private string renderedQuestionKey = "";
+  private IReadOnlyList<CommunityApplicationQuestion> renderedQuestions = [];
   private bool isSubmitInProgress;
 
   public CommunityActionPage(
@@ -88,7 +87,6 @@ public sealed partial class CommunityActionPage : ContentPage
       viewModel.Username = usernameEntry.Text;
       viewModel.Code = codeEntry.Text;
       viewModel.Message = messageEntry.Text;
-      ApplyAnswers();
       if (!await EnsureTurnstileTokenAsync().ConfigureAwait(true))
       {
         return;
@@ -132,6 +130,7 @@ public sealed partial class CommunityActionPage : ContentPage
     questionFields.IsVisible = viewModel.Kind == CommunityActionKind.Apply && viewModel.ApplicationQuestions.Count > 0;
     communitySlugEntry.IsReadOnly = viewModel.Kind == CommunityActionKind.Apply;
     messageEntry.IsEnabled = viewModel.Kind != CommunityActionKind.Apply || viewModel.CanApply;
+    questionFields.IsEnabled = messageEntry.IsEnabled;
     communitySlugEntry.IsVisible = viewModel.Kind is not CommunityActionKind.Create;
     submitButton.SetDynamicResource(Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit.Value);
     errorLabel.Text = viewModel.ErrorMessage ?? string.Empty;
@@ -146,16 +145,15 @@ public sealed partial class CommunityActionPage : ContentPage
 
   private void RenderApplicationQuestions()
   {
-    var key = string.Join("|", viewModel.ApplicationQuestions.Select(question => question.Id));
-    if (key == renderedQuestionKey)
+    var questions = viewModel.ApplicationQuestions;
+    if (ReferenceEquals(questions, renderedQuestions))
     {
       return;
     }
 
-    renderedQuestionKey = key;
+    renderedQuestions = questions;
     questionFields.Children.Clear();
-    answerEntries.Clear();
-    foreach (var question in viewModel.ApplicationQuestions.OrderBy(question => question.OrderIndex))
+    foreach (var question in questions.OrderBy(question => question.OrderIndex))
     {
       var label = new Label
       {
@@ -169,18 +167,15 @@ public sealed partial class CommunityActionPage : ContentPage
         entry.Text = UiUserInputText.FromValue(answer).Value;
       }
 
-      answerEntries[question.Id] = entry;
+      entry.TextChanged += (_, args) =>
+      {
+        if (ReferenceEquals(questions, viewModel.ApplicationQuestions))
+        {
+          viewModel.SetApplicationAnswer(question.Id, args.NewTextValue);
+        }
+      };
       questionFields.Children.Add(label);
       questionFields.Children.Add(entry);
     }
   }
-
-  private void ApplyAnswers()
-  {
-    foreach (var (questionId, entry) in answerEntries)
-    {
-      viewModel.SetApplicationAnswer(questionId, entry.Text);
-    }
-  }
-
 }

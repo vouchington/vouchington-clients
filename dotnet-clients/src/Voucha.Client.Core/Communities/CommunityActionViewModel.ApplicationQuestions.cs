@@ -75,11 +75,13 @@ public sealed partial class CommunityActionViewModel
       applicationSlug = slugAtLoad;
       questionsLoaded = true;
       OnPropertyChanged(nameof(ApplicationTitle));
-      ApplicationQuestions = response.Questions;
+      var previous = ApplicationQuestions.ToDictionary(question => question.Id, StringComparer.Ordinal);
       ApplicationAnswers = response.Questions.ToDictionary(
           question => question.Id,
-          question => ApplicationAnswers.TryGetValue(question.Id, out var answer) ? answer : "",
+          question => previous.TryGetValue(question.Id, out var old) && SamePrompt(old, question) &&
+              ApplicationAnswers.TryGetValue(question.Id, out var answer) ? answer : "",
           StringComparer.Ordinal);
+      ApplicationQuestions = response.Questions;
       State = LoadState.Loaded;
     }
     catch (OperationCanceledException)
@@ -91,6 +93,11 @@ public sealed partial class CommunityActionViewModel
       if (revision == submissionRevision) HandleLoadException(ex);
     }
   }
+
+  private static bool SamePrompt(CommunityApplicationQuestion previous, CommunityApplicationQuestion current) =>
+      previous.CommunityId == current.CommunityId && previous.Question == current.Question &&
+      previous.FieldType == current.FieldType &&
+      (previous.Options ?? []).SequenceEqual(current.Options ?? [], StringComparer.Ordinal);
 
   public void SetApplicationAnswer(string questionId, string? answer)
   {

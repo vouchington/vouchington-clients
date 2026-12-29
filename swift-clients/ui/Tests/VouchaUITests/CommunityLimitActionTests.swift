@@ -67,6 +67,62 @@ final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == path + "/applications" }.count, 1)
     }
 
+    func testReloadCannotReenableSubmissionAndLateFailureKeepsReopenGuidance() async throws {
+        try await reloadDuringSubmission(accepted: false)
+    }
+
+    func testLateSuccessReportsAcceptanceAfterReloadRejectsRecipient() async throws {
+        try await reloadDuringSubmission(accepted: true)
+    }
+
+    private func reloadDuringSubmission(accepted: Bool) async throws {
+        let path = "/api/v1/communities/builders"
+        let post = path + "/applications"
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"application":{"id":"original","name":"Builders"}}"#.utf8), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/communities/original/application-questions"] = (
+            Data(#"{"questions":[]}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers[post] = (Data("{}".utf8), accepted ? 200 : 403)
+        let model = try CommunityDetailViewModel(
+            client: makeClient(), slug: "builders", initialTab: .applications, isApplicationFormRoute: true
+        )
+        await model.load()
+        let surface = CommunityWorkspaceSurface(viewModel: model, isSignedIn: true, showSignIn: {})
+        model.applicationMessage = "Private draft"
+        CannedFeedURLProtocol.suspendResponse(path: post)
+        defer { CannedFeedURLProtocol.releaseResponse(path: post) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: post, method: "POST")
+        let submission = Task { await model.apply() }
+        _ = try await barrier.wait()
+        await model.load()
+        XCTAssertEqual(model.state, .loaded)
+        XCTAssertTrue(try surface.inspect().find(button: "Apply").isDisabled())
+        guard !model.canApply else { return XCTFail("Reload admitted another submission") }
+        await model.apply()
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"application":{"id":"new","name":"New"}}"#.utf8), 200)
+        await model.load()
+        XCTAssertTrue(model.applicationRecipientChanged)
+        XCTAssertEqual(model.state, .loading)
+        CannedFeedURLProtocol.releaseResponse(path: post)
+        await submission.value
+        XCTAssertEqual(
+            model.state,
+            accepted ? .loaded : .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged))
+        )
+        await model.load()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == post }.count, 1)
+        XCTAssertTrue(try surface.inspect().find(button: "Apply").isDisabled())
+        if accepted {
+            XCTAssertEqual(model.statusMessage, UiMessage(.nativeSwiftCommunityStatusApplicationSubmitted))
+            XCTAssertEqual(model.state, .loaded)
+            XCTAssertEqual(model.applicationMessage, "")
+        } else {
+            XCTAssertNil(model.statusMessage)
+            XCTAssertEqual(model.state, .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged)))
+            XCTAssertEqual(model.applicationMessage, "Private draft")
+        }
+    }
+
     func testJoinAndPromotionConflictsShowGuidanceWithoutRetryOrReload() async throws {
         for action in ["join", "moderator", "owner", "transfer"] {
             let membership = action == "join"

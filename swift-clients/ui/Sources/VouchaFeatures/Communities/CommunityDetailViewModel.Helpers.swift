@@ -33,43 +33,6 @@ extension CommunityDetailViewModel {
         )
     }
 
-    func rejectChangedRecipient() {
-        communityLoadRevision += 1
-        applicationRecipientChanged = true
-        statusMessage = nil
-        state = .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged))
-    }
-
-    var hasApplicationDraft: Bool {
-        !applicationMessage.isEmpty || !applicationAnswers.isEmpty
-    }
-
-    var canApply: Bool {
-        !applicationRecipientChanged && state != .loading && applicationRecipientID != nil
-    }
-
-    func apply() async {
-        guard canApply, let id = applicationRecipientID,
-              !id.isEmpty, applicationQuestions.allSatisfy({ $0.communityId == id }) else { return }
-        guard hasRequiredApplicationAnswers else {
-            state = .error(UiMessage(.nativeSwiftCommunityStatusApplicationAnswersMissing))
-            return
-        }
-        let success = await perform(
-            .submitCommunityApplication(
-                idOrSlug: slug,
-                communityId: id,
-                answers: applicationAnswerPayload,
-                message: applicationMessage.trimmedOrNil
-            ),
-            success: UiMessage(.nativeSwiftCommunityStatusApplicationSubmitted)
-        )
-        if success {
-            applicationMessage = ""
-            applicationAnswers = [:]
-        }
-    }
-
     func invite() async {
         guard !isSubmittingInvite, oneTimeInviteCode == nil else { return }
         let revision = inviteOperationRevision

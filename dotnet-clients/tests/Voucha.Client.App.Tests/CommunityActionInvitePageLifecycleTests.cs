@@ -23,6 +23,78 @@ namespace Voucha.Client.App.Tests;
 public sealed class CommunityActionInvitePageLifecycleTests
 {
   [Fact]
+  public async Task ApplicationKeepsOnlyUnchangedAnswersAndFreezesAllInputsDuringSubmission()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    var preview = new RecordedResponse("""{"application":{"id":"original","name":"Builders"}}""");
+    var kept = new CommunityApplicationQuestion("keep", "original", "Why?", "text", ["A", "B"], 0, false, default, default);
+    var changed = kept with { Id = "edit", Question = "First prompt", OrderIndex = 1 };
+    var removed = kept with { Id = "remove", OrderIndex = 2 };
+    static RecordedResponse Questions(params CommunityApplicationQuestion[] questions) =>
+        new(JsonSerializer.Serialize(new CommunityApplicationQuestionsResponse(questions)));
+    using var handler = new RecordingHandler([
+        preview, Questions(kept, changed, removed),
+        preview, Questions(kept, changed with { Question = "New prompt" }, removed),
+        preview, Questions(kept with { OrderIndex = 1 }, changed with { Question = "New prompt", OrderIndex = 0 }),
+        new RecordedResponse("{}"),
+    ]);
+    using var gate = new ApplicationGate(handler);
+    using var http = new HttpClient(gate) { BaseAddress = new Uri("https://api.test") };
+    var api = new VouchaApiClient(http);
+    using var model = new CommunityActionViewModel(new ApiCommunitiesService(api), CommunityActionKind.Apply);
+    var page = new CommunityActionPage(model, new TokenProvider(), api);
+    page.SetContext("builders");
+    T Field<T>(string name) => Assert.IsType<T>(typeof(CommunityActionPage)
+        .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page));
+    var fields = Field<VerticalStackLayout>("questionFields");
+    Entry[] Inputs() => fields.Children.OfType<Entry>().ToArray();
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadApplicationQuestionsAsync(token);
+    Inputs()[0].Text = "Keep this";
+    Inputs()[1].Text = "Old answer";
+    Inputs()[2].Text = "Removed answer";
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.Equal("New prompt", fields.Children.OfType<Label>().ElementAt(1).Text);
+    Assert.Equal("", Inputs()[1].Text);
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.Equal(["", "Keep this"], Inputs().Select(entry => entry.Text));
+    var submission = SubmitAsync(page);
+    try
+    {
+      await gate.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+      Assert.False(Field<Entry>("messageEntry").IsEnabled);
+      Assert.All(Inputs(), entry => Assert.False(entry.IsEnabled));
+    }
+    finally
+    {
+      gate.Release.TrySetResult();
+      await submission;
+    }
+    Assert.All(Inputs(), entry => Assert.True(entry.IsEnabled));
+    var answers = JsonNode.Parse(handler.RequestBody!)!["answers"]!.AsObject();
+    Assert.Equal(2, answers.Count);
+    Assert.Equal("Keep this", answers["keep"]!.GetValue<string>());
+    Assert.Equal("", answers["edit"]!.GetValue<string>());
+  }
+
+  private sealed class ApplicationGate(HttpMessageHandler inner) : DelegatingHandler(inner)
+  {
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Post)
+      {
+        Started.TrySetResult();
+        await Release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+      }
+      return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+  }
+
+  [Fact]
   public async Task ApplicationShowsRecipientAndKeepsDraftAfterAddressChanges()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
