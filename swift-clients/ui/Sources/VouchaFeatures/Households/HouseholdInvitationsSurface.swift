@@ -12,10 +12,12 @@ struct HouseholdInvitationsSurface: View {
     var viewModel: HouseholdInvitationsViewModel
 
     init(client: APIClient, householdId: String? = nil, reloadHouseholds: @escaping () async -> Void = {}) {
-        self.reloadHouseholds = reloadHouseholds
-        _viewModel = State(initialValue: HouseholdInvitationsViewModel(
-            service: HouseholdInvitationService(client: client), householdId: householdId
-        ))
+        self.init(
+            viewModel: HouseholdInvitationsViewModel(
+                service: HouseholdInvitationService(client: client), householdId: householdId
+            ),
+            reloadHouseholds: reloadHouseholds
+        )
     }
 
     init(viewModel: HouseholdInvitationsViewModel, reloadHouseholds: @escaping () async -> Void = {}) {

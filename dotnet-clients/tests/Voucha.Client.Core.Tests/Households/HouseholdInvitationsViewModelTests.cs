@@ -133,6 +133,49 @@ public sealed class HouseholdInvitationsViewModelTests
   }
 
   [Fact]
+  public async Task StaleDecisionRemovesOnlyItsRowBeforeReloadingHouseholds()
+  {
+    var invitation = HouseholdInvitationsTestService.Invitation();
+    var other = HouseholdInvitationsTestService.Invitation("other");
+    var service = new HouseholdInvitationsTestService
+    {
+      Fetch = _ => Task.FromResult(HouseholdInvitationsTestService.Page(invitation, other)),
+      Failure = new VouchaApiException(System.Net.HttpStatusCode.Conflict, """{"code":"HOUSEHOLD_INVITATION_NOT_PENDING"}"""),
+    };
+    using var model = new HouseholdInvitationsViewModel(service);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var reloads = 0;
+    model.ReloadHouseholdsAsync = () =>
+    {
+      Assert.Equal(other, Assert.Single(model.Rows).Invitation);
+      reloads++;
+      return Task.CompletedTask;
+    };
+
+    Assert.False(await model.AcceptAsync(invitation, TestContext.Current.CancellationToken));
+    Assert.Equal("This invitation was already answered or revoked.", model.Message);
+    Assert.False(await model.DeclineAsync(invitation, TestContext.Current.CancellationToken));
+    Assert.Equal(1, reloads);
+    Assert.Equal(["accept"], service.Actions);
+  }
+
+  [Theory]
+  [InlineData("HOUSEHOLD_INVITATION_SELF", "You can’t invite yourself.")]
+  [InlineData("HOUSEHOLD_INVITEE_ALREADY_MEMBER", "This person already belongs to the household.")]
+  public async Task RefusedInvitationExplainsTheConflictWithoutAddingRows(string code, string expected)
+  {
+    var service = new HouseholdInvitationsTestService
+    {
+      Failure = new VouchaApiException(System.Net.HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}"""),
+    };
+    using var model = new HouseholdInvitationsViewModel(service);
+    model.ConfigureSent("home");
+    Assert.False(await model.SendAsync("invitee", "partner", TestContext.Current.CancellationToken));
+    Assert.Equal(expected, model.Message);
+    Assert.Empty(model.Rows);
+  }
+
+  [Fact]
   public async Task SendFailureKeepsOwnerStateAndNoReloadOccurs()
   {
     var service = new HouseholdInvitationsTestService { Failure = new InvalidOperationException("denied") };
