@@ -12,9 +12,3 @@ public partial class PostDetailPage
       IServiceProvider serviceProvider,
       string postId) { }
 }
-
-public sealed partial class EmbedPlayerPage(Voucha.Client.Core.Content.UrlEmbedPlayback playback, Action<Uri>? recordSource = null) : ContentPage
-{
-  internal Action<Uri>? RecordSource { get; } = recordSource;
-  public Voucha.Client.Core.Content.UrlEmbedPlayback Playback { get; } = playback;
-}

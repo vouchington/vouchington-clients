@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Maui.ApplicationModel;
 using Voucha.Client.Core.Analytics;
 
 namespace Voucha.Client.App.Pages;
@@ -11,7 +13,8 @@ public sealed partial class RssFeedItemDetailPage
       Action<Uri>? recordSource = item.HasItemActions
           ? url => serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), url)
           : null;
-      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+      var player = new EmbedPlayerPage(playback, recordSource, serviceProvider.GetService<ILauncher>());
+      await Navigation.PushAsync(player).ConfigureAwait(true);
     }
   }
 

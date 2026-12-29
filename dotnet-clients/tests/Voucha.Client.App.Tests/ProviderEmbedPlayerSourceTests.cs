@@ -8,7 +8,7 @@ public sealed class ProviderEmbedPlayerSourceTests
   public void PlayerUsesTheNarrowPlatformWebViewBoundary()
   {
     Assert.Contains("ProviderEmbedWebView", AppSource.Read("Pages", "EmbedPlayerPage.cs"), StringComparison.Ordinal);
-    var page = AppSource.Read("Pages", "EmbedPlayerPage.cs");
+    var page = AppSource.Read("Pages", "EmbedPlayerPage.cs") + AppSource.Read("Pages", "EmbedPlayerPage.Source.cs");
     Assert.Contains("UrlEmbedPlayback playback", page, StringComparison.Ordinal);
     Assert.Contains("playback.SourceUrl", page, StringComparison.Ordinal);
     Assert.Contains("MediaSource.FromUri(playback.MediaUrl)", page, StringComparison.Ordinal);
