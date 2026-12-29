@@ -134,6 +134,20 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         ))
     }
 
+    func testRepeatInfringerAccountStatusControlsRenderedUsername() throws {
+        for (deleted, expected) in [(true, "Deleted user"), (false, "Unnamed user")] {
+            let id = "0198ffff-0000-7000-8000-000000000031"
+            let fact = try XCTUnwrap(accounts([[
+                "account_user_id": id, "account_username": deleted ? "stale" : " ",
+                "account_is_deleted": deleted, "incident_id": id,
+                "is_operative": false, "open_review_id": NSNull(), "termination_in_effect": true
+            ]]))
+            let texts = try renderedTexts(fact)
+            XCTAssertTrue(texts.contains(expected))
+            XCTAssertFalse(texts.contains("stale"))
+        }
+    }
+
     func testRepeatInfringerIncidentsGroupPerAccountAndPickSingularOrPlural() throws {
         let one = "0198ffff-0000-7000-8000-000000000031"
         let two = "0198ffff-0000-7000-8000-000000000032"

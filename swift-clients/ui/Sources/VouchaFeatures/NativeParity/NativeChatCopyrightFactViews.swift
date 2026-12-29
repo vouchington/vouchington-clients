@@ -56,6 +56,11 @@ struct NativeChatRepeatInfringersFactView: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let username = account.username {
                         row(.nativeMcpFactsRepeatInfringersAccountUsername, .userContent(username))
+                    } else if let deleted = account.isDeleted {
+                        row(
+                            .nativeMcpFactsRepeatInfringersAccountUsername,
+                            .message(deleted ? .sharedUserDeletedUser : .sharedUserUnnamedUser)
+                        )
                     }
                     row(.nativeMcpFactsRepeatInfringersOperative, yesNo(account.isOperative))
                     row(.nativeMcpFactsRepeatInfringersTerminationInEffect, yesNo(account.terminationInEffect))
