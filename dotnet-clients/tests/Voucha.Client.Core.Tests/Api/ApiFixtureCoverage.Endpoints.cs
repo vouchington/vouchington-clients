@@ -28,12 +28,6 @@ internal static partial class ApiFixtureCoverage
         ["native.communities.moderator-cap.promotion.conflict"] = VouchaApiEndpoints.UpdateCommunityMemberRole(
             "test-community", "00000000-0000-7000-8000-000000000904", new UpdateCommunityMemberRoleRequest("moderator")),
         ["native.memberships.plans.default"] = VouchaApiEndpoints.MembershipPlans(),
-        ["native.admin.stripe-reviews.page"] = VouchaApiEndpoints.StripeReviews(),
-        ["native.admin.stripe-reviews.after"] = VouchaApiEndpoints.StripeReviews("eyJpZCI6IjcwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwODQxMSIsInNjb3BlIjoic3RyaXBlLXB1cmNoYXNlLWNvbGxpc2lvbi1yZXZpZXdzOmlkLWRlc2MifQ"),
-        ["native.admin.stripe-reviews.detail"] = VouchaApiEndpoints.StripeReview("70000000-0000-7000-8000-000000008411"),
-        ["native.admin.stripe-reviews.dismiss"] = VouchaApiEndpoints.DismissStripeReview("70000000-0000-7000-8000-000000008411"),
-        ["native.admin.stripe-reviews.reversal"] = VouchaApiEndpoints.CreateStripeReversalCase("70000000-0000-7000-8000-000000008411",
-            new StripeReversalCase(new Money(1250, "usd"), "price_fixture_pro", "2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z")),
         ["native.memberships.grant.default"] = VouchaApiEndpoints.GrantMembership(new GrantMembershipBody("00000000-0000-7000-8000-000000000003", MembershipGrantPlanSlug.Plus, "00000000-0000-7000-8000-000000000701", 30)),
         ["native.my.identity-verification.session-url"] = VouchaApiEndpoints.IdentityVerificationSession(),
         ["native.identity-verification-attempts.grant.default"] = VouchaApiEndpoints.GrantIdentityVerificationAttempt(
@@ -501,5 +495,5 @@ internal static partial class ApiFixtureCoverage
         ["web.paid.rss-feed-crawl.default"] = VouchaApiEndpoints.RssFeedCrawl("rss-feed-1", "crawl-1"),
         ["web.admin.rss-feed-crawl.default"] = VouchaApiEndpoints.RssFeedCrawl("rss-feed-1", "crawl-1"),
         ["native.url-crawl-trigger.default"] = VouchaApiEndpoints.TriggerUrlCrawl("url-1"),
-      }.WithStoryEndpoints().WithModerationParityEndpoints().WithFollowerDistributionEndpoints().WithMembershipGrantAndAncestorEndpoints().WithMembershipStoreEndpoints().WithCopyrightMediaEndpoints().WithTopicClaimEndpoints().WithNativeSessionEndpoints().WithNativeReAuthEndpoints().WithNativeContentEndpoints()))).WithCurrentFixtureRequests().WithContractDriftEndpoints().WithRelationLimitEndpoints().WithTopicFollowContextEndpoints().WithTopicExperienceEndpoints();
+      }.WithStoryEndpoints().WithModerationParityEndpoints().WithFollowerDistributionEndpoints().WithMembershipGrantAndAncestorEndpoints().WithMembershipStoreEndpoints().WithCopyrightMediaEndpoints().WithTopicClaimEndpoints().WithNativeSessionEndpoints().WithNativeReAuthEndpoints().WithNativeContentEndpoints()))).WithCurrentFixtureRequests().WithContractDriftEndpoints().WithRelationLimitEndpoints().WithStripeReviewEndpoints().WithTopicFollowContextEndpoints().WithTopicExperienceEndpoints();
 }
