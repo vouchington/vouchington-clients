@@ -19,6 +19,7 @@ struct StripeCaseDraft: Equatable {
         guard let from = parser.date(from: start), parser.string(from: from) == start,
               let until = parser.date(from: end), parser.string(from: until) == end, from < until,
               !price.isEmpty, price.utf8.count <= 255, !price.contains(where: \.isWhitespace),
+              currency.utf8.count == 3, currency.utf8.allSatisfy({ $0 < 128 }),
               amount.utf8.allSatisfy({ (48 ... 57).contains($0) }),
               let units = Int64(amount), units > 0,
               let money = try? Money(amount: units, currency: currency.lowercased()) else { return nil }
@@ -82,6 +83,10 @@ final class StripeReviewsViewModel {
                 .stripeReviews(after: cursor), expectedSessionEpoch: epoch
             )
             guard current else { return }
+            guard page.results.allSatisfy({ valid($0) }) else {
+                notice = .nativeSwiftModerationReportsActionFailed
+                return
+            }
             if !more { rows = [] }
             var seen = resolved.union(rows.map(\.id))
             rows += page.results.filter { seen.insert($0.id).inserted }
@@ -89,6 +94,11 @@ final class StripeReviewsViewModel {
         } catch {
             if current { notice = .nativeSwiftModerationReportsActionFailed }
         }
+    }
+
+    private func valid(_ row: StripePurchaseReview) -> Bool {
+        UUID(uuidString: row.id) != nil && !row.originatingInvoiceId.isEmpty &&
+            ["family", "direct"].contains(row.winningSourceKind) && ["pro", "plus"].contains(row.winningPlan)
     }
 
     func select(_ review: StripePurchaseReview) async {
@@ -102,7 +112,7 @@ final class StripeReviewsViewModel {
                 expectedSessionEpoch: epoch
             )
             guard current else { return }
-            guard selected.id == review.id else {
+            guard selected.id == review.id, valid(selected) else {
                 notice = .nativeSwiftModerationReportsActionFailed
                 return
             }
@@ -149,7 +159,10 @@ final class StripeReviewsViewModel {
             let receipt: StripeReviewReceipt = try await client.send(endpoint, expectedSessionEpoch: epoch)
             guard current else { return }
             guard receipt.disposed, receipt.reversalCaseCreated == (choice == .create) else {
-                throw CancellationError()
+                notice = .sharedMembershipStripeReviewUnknown
+                detail = nil
+                draft = StripeCaseDraft()
+                return
             }
             resolved.insert(selected.id)
             rows.removeAll { $0.id == selected.id }

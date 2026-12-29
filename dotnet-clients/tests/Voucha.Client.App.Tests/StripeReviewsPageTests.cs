@@ -23,7 +23,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var page = new StripeReviewsPage(new VouchaApiClient(http), session, new UiLocalization(locale), locale);
     Button Find(string label) => Assert.Single(VisualTreeElements.Descendants<Button>(page), button => button.Text == label);
 
-    Appear(page);
+    typeof(StripeReviewsPage).GetMethod("OnAppearing",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly,
+        null, Type.EmptyTypes, null)!.Invoke(page, null);
     ((IButtonController)Find("Invoice in_fixture_collision")).SendClicked();
     Assert.Contains(VisualTreeElements.Descendants<Entry>(page), field => field.AutomationId == "stripe-price");
     ((IButtonController)Find("Close without reversal")).SendClicked();
