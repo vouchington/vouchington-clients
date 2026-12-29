@@ -5,6 +5,7 @@ struct EmbeddedRssFeedSidecar: Decodable {
     let id: String
     let title: String?
     let feedType: String?
+    let categories: [DecodedJSONValue]?
     let rssFeedUrl: RssFeedSource.SourceUrl?
     let hostname: RssFeedSource.SourceHostname?
     let topic: RssFeedTopic?
@@ -18,7 +19,7 @@ struct EmbeddedRssFeedSidecar: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case id, title, feedType, rssFeedUrl, hostname, topic, publisherType, podcastShow
+        case id, title, categories, feedType, rssFeedUrl, hostname, topic, publisherType, podcastShow
         case isDiscoverable, isEnabled, lastFetchedAt, provenance, staffProvenance
     }
 
@@ -38,7 +39,8 @@ struct EmbeddedRssFeedSidecar: Decodable {
             publisherType: publisherType,
             podcastShow: podcastShow,
             provenance: provenance,
-            staffProvenance: staffProvenance
+            staffProvenance: staffProvenance,
+            categories: categories
         )
     }
 }

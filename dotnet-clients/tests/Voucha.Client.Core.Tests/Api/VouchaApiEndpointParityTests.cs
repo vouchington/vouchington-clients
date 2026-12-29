@@ -6,6 +6,20 @@ namespace Voucha.Client.Core.Tests.Api;
 
 public sealed partial class VouchaApiEndpointParityTests
 {
+  [Fact]
+  public void SetPostImagesKeepsTheOriginalPlacementsSeparateFromTheEdit()
+  {
+    var request = VouchaApiEndpoints.SetPostImages("post", new SetPostImagesBody(
+        [new CreatePostImageInput("new", 0)],
+        [new CreatePostImageInput("old", 0, "before")]));
+    var body = JsonSerializer.SerializeToElement(request.Body, VouchaApiJson.Options);
+
+    Assert.Equal("new", body.GetProperty("images")[0].GetProperty("image_id").GetString());
+    var original = body.GetProperty("expected_images")[0];
+    Assert.Equal("old", original.GetProperty("image_id").GetString());
+    Assert.Equal("before", original.GetProperty("caption").GetString());
+  }
+
   [Theory]
   [MemberData(nameof(CoreEndpointCases))]
   public void CoreEndpointsMirrorSwiftRoutes(
@@ -346,7 +360,7 @@ public sealed partial class VouchaApiEndpointParityTests
     yield return Case("addPostRating", VouchaApiEndpoints.AddPostRating("post 1", new AddPostRatingBody("topic-1", 5, 1)), HttpMethod.Post, "/api/v1/posts/post%201/ratings", Query(), true);
     yield return Case("updatePostRating", VouchaApiEndpoints.UpdatePostRating("post 1", "topic 1", new UpdatePostRatingBody(Rating: 4)), HttpMethod.Patch, "/api/v1/posts/post%201/ratings/topic%201", Query(), true);
     yield return Case("deletePostRating", VouchaApiEndpoints.DeletePostRating("post 1", "topic 1"), HttpMethod.Delete, "/api/v1/posts/post%201/ratings/topic%201", Query());
-    yield return Case("setPostImages", VouchaApiEndpoints.SetPostImages("post 1", new SetPostImagesBody([new CreatePostImageInput("image-1", 1)])), HttpMethod.Put, "/api/v1/posts/post%201/images", Query(), true);
+    yield return Case("setPostImages", VouchaApiEndpoints.SetPostImages("post 1", new SetPostImagesBody([new CreatePostImageInput("image-1", 1)], [new CreatePostImageInput("original", 0)])), HttpMethod.Put, "/api/v1/posts/post%201/images", Query(), true);
     yield return Case("createCommunityPost", VouchaApiEndpoints.CreateCommunityPost("community 1", new CreatePostBody("discussion", "Title", "Body", "turnstile"), "00000000-0000-4000-8000-000000000053"), HttpMethod.Post, "/api/v1/communities/community%201/posts", Query(), true);
     yield return Case("entityRelations", VouchaApiEndpoints.EntityRelations("post", "post 1", "related", "url", limit: 10), HttpMethod.Get, "/api/v1/entity-relations/post/post%201/related/url", Query(("limit", "10"), ("sort", "best")));
     yield return Case("createEntityRelation", VouchaApiEndpoints.CreateEntityRelation("post", "post 1", "related", "url", new CreateEntityRelationBody("url-1")), HttpMethod.Post, "/api/v1/entity-relations/post/post%201/related/url", Query(), true);
