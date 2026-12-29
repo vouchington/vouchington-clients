@@ -20,6 +20,7 @@ public sealed class PublicLandingPageViewModel : ObservableObject, IDisposable
   private CancellationTokenSource? loading;
   public LandingPage? Page { get; private set; }
   public PublicLandingPageUser? Owner { get; private set; }
+  public string? OwnerBioHtml { get; private set; }
   public UiText? Error { get; private set; }
   public bool IsLoading { get; private set; }
   public int ActivationVersion => generation;
@@ -62,6 +63,7 @@ public sealed class PublicLandingPageViewModel : ObservableObject, IDisposable
       var result = await fetch(token).ConfigureAwait(true);
       if (!IsCurrent(request) || token.IsCancellationRequested) return;
       Owner = result.User;
+      OwnerBioHtml = result.UserBioHtml;
       Page = result.LandingPage;
       if (!visited)
       {
@@ -116,6 +118,7 @@ public sealed class PublicLandingPageViewModel : ObservableObject, IDisposable
     loading?.Cancel();
     Page = null;
     Owner = null;
+    OwnerBioHtml = null;
     Error = null;
     IsLoading = false;
     visited = false;

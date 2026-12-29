@@ -16,6 +16,7 @@ internal static class PublicLandingPageTestData
     return new JsonObject
     {
       ["user"] = new JsonObject { ["id"] = "user-abc", ["username"] = "alice", ["display_name"] = "Alice" },
+      ["user_bio_html"] = null,
       ["landing_page"] = owner["landing_page"]!.DeepClone(),
     }.ToJsonString();
   }
