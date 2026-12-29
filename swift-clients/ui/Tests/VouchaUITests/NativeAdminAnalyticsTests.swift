@@ -101,6 +101,51 @@ final class NativeAdminAnalyticsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertGreaterThan(model.rows.count, 1)
     }
 
+    func testRapidProfileReturnRearmsTheVisibleLoadTask() async throws {
+        registerProfile(pages: 1, ready: [])
+        let model = try await reopenBeforeCancellationCompletes("/user/alice")
+        XCTAssertEqual(model.rows.map(\.title), ["Analytics", "Page 0"])
+        XCTAssertEqual(model.rows.last?.detail, "20 visits · 5 clicks · 3 signups")
+    }
+
+    func testRapidPublicPageReturnRearmsTheVisibleLoadTask() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/users/alice/landing-page"] = (Data("""
+        {"user":{"username":"alice"},"landing_page":\(page(0))}
+        """.utf8), 200)
+        CannedFeedURLProtocol.handlers[path(0)] = (response(0, pending: true), 200)
+        let model = try await reopenBeforeCancellationCompletes("/user/alice/landing")
+        XCTAssertEqual(model.rows.first?.title, "Page 0")
+        XCTAssertGreaterThan(model.rows.count, 1)
+    }
+
+    private func reopenBeforeCancellationCompletes(_ pathString: String) async throws -> NativeRouteSurfaceViewModel {
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: pathString))
+        let surface = try NativeRouteDestinationSurface(
+            entry: route.entry, client: makeClient(), routeMatch: route.match, routeQuery: nil,
+            isSignedIn: true, isAdministrator: true, showSignIn: {}
+        )
+        let model = surface.viewModel
+        let endpoint = path(0)
+        CannedFeedURLProtocol.suspendResponse(path: endpoint)
+        let task = Task { await model.load() }
+        let started = await CannedFeedURLProtocol.waitForSuspendedResponse(path: endpoint)
+        XCTAssertTrue(started)
+        task.cancel()
+        let returningID = surface.authLoadTaskId
+        await model.load()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(endpoint), 1)
+        CannedFeedURLProtocol.releaseResponse(path: endpoint)
+        await task.value
+
+        XCTAssertNotEqual(surface.authLoadTaskId, returningID)
+        CannedFeedURLProtocol.handlers[endpoint] = (response(0, pending: false), 200)
+        let retryID = surface.authLoadTaskId
+        try await surface.inspect().group().callTask(id: retryID)
+        XCTAssertEqual(surface.authLoadTaskId, retryID)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(endpoint), 2)
+        return model
+    }
+
     private func cancelAndReopen(_ model: NativeRouteSurfaceViewModel) async throws {
         let endpoint = path(0)
         CannedFeedURLProtocol.suspendResponse(path: endpoint)
@@ -111,6 +156,7 @@ final class NativeAdminAnalyticsTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.releaseResponse(path: endpoint)
         await task.value
         XCTAssertNil(model.adminAnalyticsPollID)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(endpoint), 1)
         CannedFeedURLProtocol.handlers[endpoint] = (response(0, pending: false), 200)
 
         await model.load()
@@ -125,7 +171,7 @@ final class NativeAdminAnalyticsTests: NativeRouteSurfaceViewModelTestCase {
         return surface
     }
 
-    private func makeProfile(pages: Int, ready: Set<Int>) throws -> NativeUserProfileSurface {
+    private func registerProfile(pages: Int, ready: Set<Int>) {
         CannedFeedURLProtocol.handlers["/api/v1/users/alice"] = (Data("""
         {"user":{"id":"user-1","username":"alice","name":"Alice"},"profile_links":[]}
         """.utf8), 200)
@@ -136,6 +182,10 @@ final class NativeAdminAnalyticsTests: NativeRouteSurfaceViewModelTestCase {
         for index in 0 ..< pages {
             CannedFeedURLProtocol.handlers[path(index)] = (response(index, pending: !ready.contains(index)), 200)
         }
+    }
+
+    private func makeProfile(pages: Int, ready: Set<Int>) throws -> NativeUserProfileSurface {
+        registerProfile(pages: pages, ready: ready)
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/user/alice"))
         let model = try NativeRouteSurfaceViewModel(
             entry: route.entry, client: makeClient(), routeMatch: route.match, isAdministrator: true
