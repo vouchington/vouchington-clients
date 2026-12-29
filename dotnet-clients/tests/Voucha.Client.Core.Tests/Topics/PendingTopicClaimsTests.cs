@@ -45,6 +45,131 @@ public sealed class PendingTopicClaimsTests
     Assert.Equal(3, handler.Requests.Count);
   }
 
+  [Fact]
+  public async Task PendingAndVerifiedQueuesKeepSeparateCursorsAndRetryTheFailedPage()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var pending = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"))!;
+    pending["page_info"] = new JsonObject { ["end_cursor"] = "p+", ["has_next_page"] = true };
+    var verified = pending.DeepClone();
+    verified["page_info"]!["end_cursor"] = "v/";
+    verified["claims"]![0] = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.verification"))!
+        ["claim"]!.DeepClone();
+    verified["claims"]![0]!["id"] = "verified";
+    var next = verified.DeepClone();
+    next["page_info"] = null;
+    next["claims"]![0]!["id"] = "second";
+    using var handler = new RecordingHandler([
+        new(pending.ToJsonString()), new(verified.ToJsonString()), new("{}", HttpStatusCode.BadGateway),
+        new("""{"claims":[]}"""), new(next.ToJsonString())]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new PendingTopicClaimsViewModel(new VouchaApiClient(http), new Session());
+    await model.LoadMoreAsync(token);
+    var first = Assert.Single(model.Claims);
+    await model.SwitchQueueAsync(token);
+    Assert.Equal("verified", Assert.Single(model.Claims).Id);
+    await model.LoadMoreAsync(token);
+    Assert.True(model.HasError);
+    Assert.Contains("after=v%2F", handler.PathAndQuery);
+    Assert.Contains("verified_only=true", handler.PathAndQuery);
+    await model.SwitchQueueAsync(token);
+    Assert.Same(first, Assert.Single(model.Claims));
+    Assert.False(model.HasError);
+    await model.LoadMoreAsync(token);
+    Assert.Equal("/api/v1/admin/topic-claims?after=p%2B", handler.PathAndQuery);
+    await model.SwitchQueueAsync(token);
+    Assert.True(model.HasError);
+    await model.LoadMoreAsync(token);
+    Assert.Equal(handler.Requests[2], handler.Requests[4]);
+    Assert.Equal(["verified", "second"], model.Claims.Select(claim => claim.Id));
+    Assert.False(model.HasMore);
+  }
+
+  [Fact]
+  public async Task FailedOrMismatchedDecisionKeepsEvidenceAndAStaleSessionCannotRetry()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var session = new Session();
+    using var handler = new RecordingHandler([
+        new(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending")),
+        new("{}", HttpStatusCode.BadGateway),
+        new(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.rejection"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new PendingTopicClaimsViewModel(new VouchaApiClient(http), session);
+    await model.LoadMoreAsync(token);
+    var claim = Assert.Single(model.Claims);
+    await model.DecideAsync(claim, TopicClaimDecision.Reject, " ", token);
+    await model.DecideAsync(claim, TopicClaimDecision.Revoke, "wrong queue", token);
+    Assert.Single(handler.Requests);
+    await model.DecideAsync(claim, TopicClaimDecision.Verify, null, token);
+    Assert.True(model.DecisionFailed);
+    Assert.Same(claim, Assert.Single(model.Claims));
+    await model.DecideAsync(claim, TopicClaimDecision.Verify, null, token);
+    Assert.True(model.DecisionFailed);
+    Assert.Same(claim, Assert.Single(model.Claims));
+    session.Current = session.Current with { NativeSessionEpoch = 1 };
+    await model.DecideAsync(claim, TopicClaimDecision.Verify, null, token);
+    Assert.Empty(model.Claims);
+    Assert.False(model.IsAuthorized);
+    Assert.Equal(3, handler.Requests.Count);
+  }
+
+  [Fact]
+  public async Task ADecisionStaysBoundToOneSessionAndCannotRepopulateTheClosedPage()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var session = new Session();
+    session.Current = session.Current with { NativeSessionEpoch = 7 };
+    using var handler = new HeldVerification();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new PendingTopicClaimsViewModel(new VouchaApiClient(http), session);
+    await model.LoadMoreAsync(token);
+    var claim = Assert.Single(model.Claims);
+    var send = model.DecideAsync(claim, TopicClaimDecision.Verify, null, token);
+    await handler.Started.Task.WaitAsync(token);
+    try
+    {
+      await model.DecideAsync(claim, TopicClaimDecision.Verify, null, token);
+      await model.SwitchQueueAsync(token);
+      Assert.True(model.IsLoading);
+      Assert.False(model.ShowingVerified);
+      Assert.Equal(1, handler.Verifications);
+      model.Clear();
+    }
+    finally
+    {
+      handler.Release.TrySetResult();
+      await send;
+    }
+    Assert.Empty(model.Claims);
+    Assert.False(model.DecisionFailed);
+    Assert.False(model.IsLoading);
+    await model.LoadMoreAsync(token);
+    Assert.Single(model.Claims);
+  }
+
+  private sealed class HeldVerification : HttpMessageHandler
+  {
+    internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal int Verifications { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var post = request.Method == HttpMethod.Post;
+      if (post)
+      {
+        Verifications++;
+        Started.TrySetResult();
+        if (Verifications == 1) await Release.Task.WaitAsync(cancellationToken);
+      }
+      Assert.True(request.Options.TryGetValue(ClientMetadataHandler.ExpectedSessionEpoch, out var epoch));
+      Assert.Equal(7, epoch);
+      var fixture = post ? "native.moderation.topic-claims.verification" : "native.moderation.topic-claims.pending";
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(ApiFixtureLoader.LoadResponse(fixture)) };
+    }
+  }
+
   private sealed class Session : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }

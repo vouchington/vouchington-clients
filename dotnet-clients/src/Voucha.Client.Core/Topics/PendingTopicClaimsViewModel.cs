@@ -4,31 +4,121 @@ using Voucha.Client.Core.Pagination;
 
 namespace Voucha.Client.Core.Topics;
 
+public enum TopicClaimDecision { Verify, Reject, Revoke }
+
 public sealed class PendingTopicClaimsViewModel
 {
-  private readonly CursorPaginationState<TopicClaim, string> pages = new(claim => claim.Id);
+  private readonly CursorPaginationState<TopicClaim, string> pending = new(claim => claim.Id);
+  private readonly CursorPaginationState<TopicClaim, string> verified = new(claim => claim.Id);
+  private CursorPaginationState<TopicClaim, string> Pages => ShowingVerified ? verified : pending;
+  private readonly Dictionary<string, TopicClaimDecision> completed = new(StringComparer.Ordinal);
+  private object? saving;
   private readonly VouchaApiClient client;
   private readonly ISessionStore session;
-  private readonly string? viewer;
+  private readonly (string? AccountId, long Epoch) viewer;
 
   public PendingTopicClaimsViewModel(VouchaApiClient client, ISessionStore session)
   {
     ArgumentNullException.ThrowIfNull(session);
     this.client = client;
     this.session = session;
-    viewer = session.Current.Identity?.Id;
+    viewer = session.Current.MemberBinding;
   }
 
   public bool IsAuthorized => Allows(session.Current);
-  public bool Allows(SessionSnapshot snapshot) => CanReview(snapshot) && viewer == snapshot.Identity?.Id;
-  public static bool CanReview(SessionSnapshot snapshot) => snapshot?.IsAuthenticated == true &&
+  public bool Allows(SessionSnapshot snapshot) => CanReview(snapshot) && viewer == snapshot.MemberBinding;
+  public static bool CanReview(SessionSnapshot snapshot) => snapshot?.IsAuthenticated == true && !snapshot.IsStaffMfaRequired &&
       snapshot.Identity?.Roles?.Any(role => role is "administrator" or "moderator") == true;
-  public bool IsLoading => pages.IsLoading;
-  public bool HasMore => pages.HasMore;
-  public bool HasError => pages.LastError is not null;
-  public IReadOnlyList<TopicClaim> Claims => pages.Items;
+  public bool ShowingVerified { get; private set; }
+  public bool DecisionFailed { get; private set; }
+  public bool IsLoading => Pages.IsLoading || saving is not null;
+  public bool HasMore => Pages.HasMore;
+  public bool HasError => Pages.LastError is not null;
+  public IReadOnlyList<TopicClaim> Claims => Pages.Items;
 
-  public void Clear() => pages.Reset();
+  public void Clear()
+  {
+    pending.Reset();
+    verified.Reset();
+    completed.Clear();
+    saving = null;
+    DecisionFailed = false;
+    ShowingVerified = false;
+  }
+
+  public Task SwitchQueueAsync(CancellationToken cancellationToken)
+  {
+    if (!IsAuthorized)
+    {
+      Clear();
+      return Task.CompletedTask;
+    }
+    if (IsLoading || cancellationToken.IsCancellationRequested) return Task.CompletedTask;
+    ShowingVerified = !ShowingVerified;
+    DecisionFailed = false;
+    return Pages.HasLoadedPage || HasError ? Task.CompletedTask : LoadMoreAsync(cancellationToken);
+  }
+
+  private bool InQueue(TopicClaim claim) =>
+      claim.RejectedAt is null && claim.RevokedAt is null && (claim.VerifiedAt is not null) == ShowingVerified &&
+      (!completed.TryGetValue(claim.Id, out var decision) || (ShowingVerified && decision == TopicClaimDecision.Verify));
+
+  public async Task DecideAsync(TopicClaim claim, TopicClaimDecision decision, string? reason, CancellationToken token)
+  {
+    ArgumentNullException.ThrowIfNull(claim);
+    if (!IsAuthorized)
+    {
+      Clear();
+      return;
+    }
+    var note = reason?.Trim() ?? string.Empty;
+    if (IsLoading || token.IsCancellationRequested || !Claims.Any(item => ReferenceEquals(item, claim)) ||
+        !InQueue(claim) || (decision == TopicClaimDecision.Revoke) != ShowingVerified ||
+        (decision != TopicClaimDecision.Verify && note.Length == 0)) return;
+
+    var request = new object();
+    saving = request;
+    DecisionFailed = false;
+    try
+    {
+      var response = await (decision switch
+      {
+        TopicClaimDecision.Verify => client.VerifyTopicClaimAsync(claim.Id, viewer.Epoch, token),
+        TopicClaimDecision.Reject => client.RejectTopicClaimAsync(claim.Id, note, viewer.Epoch, token),
+        TopicClaimDecision.Revoke => client.RevokeTopicClaimAsync(claim.Id, note, viewer.Epoch, token),
+        _ => throw new ArgumentOutOfRangeException(nameof(decision)),
+      }).ConfigureAwait(true);
+      if (saving != request || token.IsCancellationRequested || !IsAuthorized) return;
+      if (response.Claim is not { } updated || updated.Id != claim.Id ||
+          updated.TopicId != claim.TopicId || updated.ClaimantUserId != claim.ClaimantUserId ||
+          !Matches(updated, decision))
+      {
+        DecisionFailed = true;
+        return;
+      }
+      completed[claim.Id] = decision;
+      Pages.Remove(item => item.Id == claim.Id);
+      if (decision == TopicClaimDecision.Verify && verified.HasLoadedPage)
+        verified.ReplaceItems([updated, .. verified.Items]);
+    }
+    catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+    {
+      if (saving == request && !token.IsCancellationRequested) DecisionFailed = true;
+    }
+    finally
+    {
+      if (saving == request) saving = null;
+      if (!IsAuthorized) Clear();
+    }
+  }
+
+  private static bool Matches(TopicClaim updated, TopicClaimDecision decision) => decision switch
+  {
+    TopicClaimDecision.Verify => updated is { VerifiedAt: not null, RejectedAt: null, RevokedAt: null },
+    TopicClaimDecision.Reject => updated is { RejectedAt: not null, VerifiedAt: null, RevokedAt: null },
+    TopicClaimDecision.Revoke => updated.RevokedAt is not null,
+    _ => false,
+  };
 
   public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
   {
@@ -37,12 +127,16 @@ public sealed class PendingTopicClaimsViewModel
       Clear();
       return;
     }
+    if (IsLoading || cancellationToken.IsCancellationRequested) return;
+    var pages = Pages;
     var request = pages.BeginNextPage();
     while (request is not null)
     {
       try
       {
-        var page = await client.FetchPendingTopicClaimsAsync(request.Cursor, cancellationToken: cancellationToken)
+        var page = await (ShowingVerified
+            ? client.FetchVerifiedTopicClaimsAsync(request.Cursor, viewer.Epoch, cancellationToken)
+            : client.FetchPendingTopicClaimsAsync(request.Cursor, expectedSessionEpoch: viewer.Epoch, cancellationToken: cancellationToken))
             .ConfigureAwait(true);
         if (!pages.IsCurrent(request)) return;
         if (!IsAuthorized)
@@ -52,7 +146,7 @@ public sealed class PendingTopicClaimsViewModel
         }
         var cursor = page.PageInfo?.EndCursor;
         var more = page.PageInfo?.HasNextPage == true && !string.IsNullOrEmpty(cursor) && cursor != request.Cursor;
-        pages.Complete(request, page.Claims, cursor, more);
+        pages.Complete(request, page.Claims.Where(InQueue), cursor, more);
       }
       catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
       {

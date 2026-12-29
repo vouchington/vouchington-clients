@@ -14,6 +14,8 @@ public static partial class VouchaApiEndpoints
 {
   public static ApiRequest PendingTopicClaims(string? after = null, int? limit = null) =>
       Get("/api/v1/admin/topic-claims", Query(("after", after), ("limit", limit)));
+  public static ApiRequest VerifiedTopicClaims(string? after = null) =>
+      Get("/api/v1/admin/topic-claims", Query(("after", after), ("verified_only", Bool(true))));
   public static ApiRequest VerifyTopicClaim(string id) =>
       new(HttpMethod.Post, $"/api/v1/admin/topic-claims/{Path(id)}/verification");
   public static ApiRequest RejectTopicClaim(string id, string reason) =>

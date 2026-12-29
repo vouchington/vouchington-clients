@@ -58,15 +58,107 @@ public sealed class PendingTopicClaimsPageTests
     var queue = Assert.IsType<PendingTopicClaimsPage>(navigation.Navigation.NavigationStack.Last());
     await queue.LoadMoreAsync();
     Assert.Contains(VisualTreeElements.Descendants<Label>(queue), label => label.Text == "Public registry entry");
-    Assert.Single(VisualTreeElements.Descendants<Button>(queue)).SendClicked();
+    ButtonFor(queue, "claims-more").SendClicked();
     await PageTestWait.WaitUntilAsync(() => VisualTreeElements.Descendants<Label>(queue)
         .Any(label => label.Text == "Next topic"));
     Assert.Contains(VisualTreeElements.Descendants<Label>(queue), label => label.Text == "Example topic");
-    Assert.Empty(VisualTreeElements.Descendants<Button>(queue));
+    Assert.DoesNotContain(VisualTreeElements.Descendants<Button>(queue), button => button.AutomationId == "claims-more");
     Assert.Contains("after=opaque%2Bnext", handler.Requests.Last().PathAndQuery);
     // A newer sign-in has already restored Current when the revocation arrives.
     queue.OnSessionChanged(session, new SessionChangedEventArgs(SessionSnapshot.Anonymous));
     Assert.Empty(VisualTreeElements.Descendants<Label>(queue));
+  }
+
+  [Fact]
+  public async Task StaffCanReturnToBothQueuesAndContinueEachFromItsOwnCursor()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var first = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"))!;
+    first["page_info"] = new JsonObject { ["end_cursor"] = "pending+cursor", ["has_next_page"] = true };
+    var verified = first.DeepClone();
+    verified["claims"]![0] = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.verification"))!
+        ["claim"]!.DeepClone();
+    verified["claims"]![0]!["id"] = "confirmed";
+    verified["page_info"]!["end_cursor"] = "verified/cursor";
+    var next = verified.DeepClone();
+    next["claims"]![0]!["id"] = "another";
+    next["page_info"] = null;
+    using var handler = new RecordingHandler([
+        new(first.ToJsonString()), new(verified.ToJsonString()), new(next.ToJsonString()), new("""{"claims":[]}""")]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = new PendingTopicClaimsPage(new VouchaApiClient(http), new Session());
+    await page.LoadMoreAsync();
+    ButtonFor(page, "claims-verified").SendClicked();
+    await WaitForButton(page, "claim-Revoke-confirmed");
+    ButtonFor(page, "claims-more").SendClicked();
+    await WaitForButton(page, "claim-Revoke-another");
+    Assert.NotNull(ButtonFor(page, "claim-Revoke-confirmed"));
+    Assert.Contains("verified_only=true", handler.PathAndQuery);
+    Assert.Contains("after=verified%2Fcursor", handler.PathAndQuery);
+    ButtonFor(page, "claims-pending").SendClicked();
+    await WaitForButton(page, "claims-more");
+    ButtonFor(page, "claims-more").SendClicked();
+    await WaitForButton(page, $"claim-Verify-{first["claims"]![0]!["id"]}");
+    Assert.Equal("/api/v1/admin/topic-claims?after=pending%2Bcursor", handler.PathAndQuery);
+    ButtonFor(page, "claims-verified").SendClicked();
+    await WaitForButton(page, "claim-Revoke-another");
+    Assert.Equal(4, handler.Requests.Count);
+  }
+
+  [Theory]
+  [InlineData("Verify", "verification", null)]
+  [InlineData("Reject", "rejection", "Insufficient evidence")]
+  [InlineData("Revoke", "revocation", "Evidence withdrawn")]
+  public async Task StaffMustConfirmTheDisplayedClaimBeforeSendingOneDecision(string action, string suffix, string? reason)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var pending = ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending");
+    var first = JsonNode.Parse(pending)!;
+    var id = first["claims"]![0]!["id"]!.GetValue<string>();
+    var responses = new List<RecordedResponse> { new(pending) };
+    if (action == "Revoke")
+    {
+      var verified = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.verification"))!;
+      first["claims"]![0] = verified["claim"]!.DeepClone();
+      responses.Add(new(first.ToJsonString()));
+    }
+    responses.Add(new(ApiFixtureLoader.LoadResponse($"native.moderation.topic-claims.{suffix}")));
+    using var handler = new RecordingHandler(responses);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = new PendingTopicClaimsPage(new VouchaApiClient(http), new Session());
+    await page.LoadMoreAsync();
+    if (action == "Revoke")
+    {
+      ButtonFor(page, "claims-verified").SendClicked();
+      await WaitForButton(page, $"claim-{action}-{id}");
+      Assert.Equal("/api/v1/admin/topic-claims?verified_only=true", handler.PathAndQuery);
+    }
+    ButtonFor(page, $"claim-{action}-{id}").SendClicked();
+    var stale = ButtonFor(page, "claim-confirm");
+    ButtonFor(page, "claim-cancel").SendClicked();
+    stale.SendClicked();
+    Assert.DoesNotContain(handler.Requests, request => request.Method == HttpMethod.Post);
+    ButtonFor(page, $"claim-{action}-{id}").SendClicked();
+    var confirm = ButtonFor(page, "claim-confirm");
+    if (reason is not null)
+    {
+      var editor = Assert.Single(VisualTreeElements.Descendants<Editor>(page));
+      editor.Text = "   ";
+      Assert.False(confirm.IsEnabled);
+      editor.Text = " " + reason + " ";
+    }
+    Assert.True(confirm.IsEnabled);
+    Assert.DoesNotContain(handler.Requests, request => request.Method == HttpMethod.Post);
+    confirm.SendClicked();
+    confirm.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !VisualTreeElements.Descendants<Label>(page)
+        .Any(label => label.Text == "Example topic"));
+    var request = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    Assert.Equal($"/api/v1/admin/topic-claims/{id}/{suffix}", request.PathAndQuery);
+    if (reason is null) Assert.Null(handler.RequestBody);
+    else Assert.Equal(reason, JsonNode.Parse(handler.RequestBody!)![suffix + "_reason"]!.GetValue<string>());
   }
 
   [Theory]
@@ -92,13 +184,22 @@ public sealed class PendingTopicClaimsPageTests
     Assert.Contains(expected, labels);
     Assert.DoesNotContain("Retained name", labels);
     Assert.DoesNotContain(claim["claimant_user_id"]!.GetValue<string>(), labels);
+    ButtonFor(page, $"claim-Verify-{claim["id"]}").SendClicked();
+    var confirm = ButtonFor(page, "claim-confirm");
     session.Current = SessionSnapshot.Anonymous;
     page.OnSessionChanged(session, new SessionChangedEventArgs(session.Current));
+    confirm.SendClicked();
     await page.LoadMoreAsync();
     Assert.Empty(VisualTreeElements.Descendants<Label>(page));
     Assert.Empty(VisualTreeElements.Descendants<Button>(page));
     Assert.Single(handler.Requests);
   }
+
+  private static Button ButtonFor(PendingTopicClaimsPage page, string id) =>
+      Assert.Single(VisualTreeElements.Descendants<Button>(page), button => button.AutomationId == id);
+
+  private static Task WaitForButton(PendingTopicClaimsPage page, string id) =>
+      PageTestWait.WaitUntilAsync(() => VisualTreeElements.Descendants<Button>(page).Any(button => button.AutomationId == id));
 
   private sealed class Session : ISessionStore
   {
