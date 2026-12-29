@@ -150,10 +150,14 @@ public sealed class PendingTopicClaimsTests
   }
 
   [Theory]
-  [InlineData(HttpStatusCode.Unauthorized, "{}", "Signed out.")]
-  [InlineData(HttpStatusCode.Forbidden, "{}", "Restricted target")]
-  [InlineData(HttpStatusCode.Forbidden, """{"code":"STAFF_MFA_REQUIRED"}""", "Sign in with two-factor to use your staff tools")]
-  public async Task AccessFailureClearsBothQueuesAndStartsFreshOnRetry(HttpStatusCode status, string body, string message)
+  [InlineData(false, HttpStatusCode.Unauthorized, "{}", "Signed out.")]
+  [InlineData(false, HttpStatusCode.Forbidden, "{}", "Restricted target")]
+  [InlineData(false, HttpStatusCode.Forbidden, """{"code":"STAFF_MFA_REQUIRED"}""", "Sign in with two-factor to use your staff tools")]
+  [InlineData(true, HttpStatusCode.Unauthorized, "{}", "Signed out.")]
+  [InlineData(true, HttpStatusCode.Forbidden, "{}", "Restricted target")]
+  [InlineData(true, HttpStatusCode.Forbidden, """{"code":"STAFF_MFA_REQUIRED"}""", "Sign in with two-factor to use your staff tools")]
+  public async Task AccessFailureClearsBothQueuesAndStartsFreshOnRetry(
+      bool revoke, HttpStatusCode status, string body, string message)
   {
     var token = TestContext.Current.CancellationToken;
     var pending = ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending");
@@ -168,8 +172,10 @@ public sealed class PendingTopicClaimsTests
     await model.LoadMoreAsync(token);
     Assert.Single(model.Claims);
     await model.SwitchQueueAsync(token);
-    Assert.Single(model.Claims);
-    await model.LoadMoreAsync(token);
+    var claim = Assert.Single(model.Claims);
+    if (revoke) await model.DecideAsync(claim, TopicClaimDecision.Revoke, "Withdrawn", token);
+    else await model.LoadMoreAsync(token);
+    Assert.False(model.DecisionFailed);
     Assert.True(model.ShowingVerified);
     Assert.Empty(model.Claims);
     Assert.Equal(message, UiLocalization.English.Localize(model.LoadError!.Value));

@@ -196,6 +196,33 @@ public sealed class PendingTopicClaimsPageTests
     Assert.Single(handler.Requests);
   }
 
+  [Fact]
+  public async Task StaffMfaRefusalAtVerificationRemovesEvidenceUntilAFreshRead()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var pending = ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending");
+    var id = JsonNode.Parse(pending)!["claims"]![0]!["id"];
+    using var handler = new RecordingHandler([
+        new(pending), new("""{"code":"STAFF_MFA_REQUIRED"}""", HttpStatusCode.Forbidden), new(pending)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = new PendingTopicClaimsPage(new VouchaApiClient(http), new Session());
+    await page.LoadMoreAsync();
+    var verify = ButtonFor(page, $"claim-Verify-{id}");
+    verify.SendClicked();
+    ButtonFor(page, "claim-confirm").SendClicked();
+    await PageTestWait.WaitUntilAsync(() => HasLabel(page, "Sign in with two-factor to use your staff tools"));
+    Assert.False(HasLabel(page, "Public registry entry"));
+    Assert.DoesNotContain(VisualTreeElements.Descendants<Button>(page), button => button.AutomationId == verify.AutomationId);
+    var retry = ButtonFor(page, "claims-more");
+    Assert.Equal("Try Again", retry.Text);
+    retry.SendClicked();
+    await WaitForButton(page, $"claim-Verify-{id}");
+    Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    Assert.Equal("/api/v1/admin/topic-claims", handler.PathAndQuery);
+  }
+
   [Theory]
   [InlineData(HttpStatusCode.BadGateway, "Could not load the review queue. Try again.")]
   [InlineData(HttpStatusCode.Unauthorized, "Signed out.")]

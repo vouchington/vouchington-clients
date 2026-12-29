@@ -110,7 +110,9 @@ public sealed class PendingTopicClaimsViewModel
     }
     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
     {
-      if (saving == request && !token.IsCancellationRequested) DecisionFailed = true;
+      if (saving != request || token.IsCancellationRequested) return;
+      if (AccessError(error) is { } key) ClearForAccessError(key);
+      else DecisionFailed = true;
     }
     finally
     {
@@ -167,19 +169,21 @@ public sealed class PendingTopicClaimsViewModel
         if (!pages.IsCurrent(request)) return;
         if (!IsAuthorized) Clear();
         else if (cancellationToken.IsCancellationRequested) pages.Cancel(request);
-        else if (AccessError(error) is { } key)
-        {
-          // Authorization loss invalidates evidence and cursors in both queues.
-          var wasVerified = ShowingVerified;
-          Clear();
-          ShowingVerified = wasVerified;
-          accessError = key;
-        }
+        else if (AccessError(error) is { } key) ClearForAccessError(key);
         else pages.Fail(request, nameof(LoadMoreAsync));
         return;
       }
       request = pages.ContinueThroughEmptyPage();
     }
+  }
+
+  private void ClearForAccessError(UiMessageKey key)
+  {
+    // Drop both queues' evidence and cursors, keeping only the selected queue for a fresh read.
+    var wasVerified = ShowingVerified;
+    Clear();
+    ShowingVerified = wasVerified;
+    accessError = key;
   }
 
   private static UiMessageKey? AccessError(Exception error) => error switch
