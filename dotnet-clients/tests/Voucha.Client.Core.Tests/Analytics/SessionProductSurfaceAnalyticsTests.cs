@@ -275,7 +275,7 @@ public sealed class SessionProductSurfaceAnalyticsTests
   }
 
   [Fact]
-  public async Task FirstPlayRequiresValidTargetAndUnchangedMemberEpochAndPrivacy()
+  public async Task OpenAndFirstPlayRequireValidTargetAndUnchangedMemberEpochAndPrivacy()
   {
     var handler = new RecordingHandler();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
@@ -285,12 +285,17 @@ public sealed class SessionProductSurfaceAnalyticsTests
     session.Current = SignedInSession().Current;
     Assert.Null(analytics.ObservePlayback("rss_feed", Feed));
     Assert.Null(analytics.ObservePlayback("post", "missing"));
+    var open = Assert.IsType<Action>(analytics.PrepareItemOpen(Item));
     var previous = analytics.ObservePlayback("post", Page);
     session.Current = session.Current with { NativeSessionEpoch = 2 };
+    open();
     previous!.StateChanged("Playing");
+    var currentOpen = Assert.IsType<Action>(analytics.PrepareItemOpen(Item));
     var current = analytics.ObservePlayback("post", Page);
     http.DefaultRequestHeaders.Add("Sec-GPC", "1");
     Assert.Null(analytics.ObservePlayback("post", Page));
+    Assert.Null(analytics.PrepareItemOpen(Item));
+    currentOpen();
     current!.StateChanged("Playing");
     http.DefaultRequestHeaders.Remove("Sec-GPC");
     current.StateChanged("Playing");
