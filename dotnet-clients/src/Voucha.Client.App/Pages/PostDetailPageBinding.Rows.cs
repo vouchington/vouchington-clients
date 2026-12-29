@@ -12,6 +12,13 @@ public sealed partial class PostDetailPageBinding
       new Dictionary<string, IReadOnlyDictionary<string, bool>>();
   private IReadOnlyDictionary<string, string> commentHtml = new Dictionary<string, string>();
 
+  private readonly HashSet<string> revealedComments = new(StringComparer.Ordinal);
+
+  private void RevealComment(string id)
+  {
+    if (revealedComments.Add(id)) RefreshRows();
+  }
+
   private void RefreshCommentMetadata()
   {
     commentElections = viewModel.CommentElections;
@@ -99,6 +106,10 @@ public sealed partial class PostDetailPageBinding
       HasMoreSubtree = !isRoot && !collapsed && viewModel.HasMoreSubtree(post.Id),
       HasSubtreeError = viewModel.HasSubtreeError(post.Id),
       CanSharePermalink = !unpublished,
+      Reveal = !isRoot && !revealedComments.Contains(post.Id) && post.IsAnonymous != true &&
+          post.DeletedAt is null && !CommentPlaceholder.IsPlaceholder(post) &&
+          post.CommentFoldReason is "blocked" or "muted"
+          ? new Microsoft.Maui.Controls.Command(() => RevealComment(post.Id)) : null,
     };
   }
 

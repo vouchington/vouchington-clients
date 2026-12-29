@@ -15,6 +15,35 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PostDetailFocusedPermalinkTests
 {
   [Theory]
+  [InlineData("muted", "Comment from someone you muted")]
+  [InlineData("blocked", "Comment from someone you blocked")]
+  public async Task RevealIncludesTheTrailAndPersistsAcrossRowRefresh(string reason, string text)
+  {
+    PrepareCollapseResources();
+    var root = Post("root", null);
+    var parent = Post("parent", root.Id) with { CommentFoldReason = reason, Markdown = "Hidden body" };
+    var target = Post("target", parent.Id) with { CommentFoldReason = reason };
+    var service = new ThreadService(new PostResponse(root), Response([parent, target]), Response([root, parent, target]));
+    var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, root.Id, "author"),
+        new SessionStore(new(new User("author", "author"))));
+    await binding.LoadAsync(target.Id, TestContext.Current.CancellationToken);
+    var row = Assert.Single(binding.CommentRows, row => row.Id == parent.Id);
+    Assert.Null(row.VisibleComment);
+    Assert.Equal(text, Assert.Single(binding.AncestorRows, row => row.Id == parent.Id).FoldReason);
+    var card = CommentCard(binding, row);
+    Assert.Contains(card.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == text);
+    Assert.DoesNotContain(card.GetVisualTreeDescendants().OfType<NativeHtmlContentView>(),
+        content => content.Fallback == "Hidden body");
+    var show = Assert.Single(card.GetVisualTreeDescendants().OfType<Button>(), b => b.AutomationId == "reveal-comment");
+    Assert.Equal("Show comment", show.Text);
+    show.SendClicked();
+    binding.RefreshRows();
+    Assert.Equal("Hidden body", Assert.Single(binding.AncestorRows, row => row.Id == parent.Id).VisibleComment?.BodyText);
+    Assert.False(Assert.Single(binding.CommentRows, row => row.Id == parent.Id).IsFolded);
+    Assert.True(Assert.Single(binding.CommentRows, row => row.Id == target.Id).IsFolded);
+  }
+
+  [Theory]
   [InlineData("deleted", "[deleted]")]
   [InlineData("unmoderated", "pending")]
   public async Task PlaceholderCommentAndAncestorSuppressAuthorBodyAndActions(string state, string label)

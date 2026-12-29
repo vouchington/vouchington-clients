@@ -149,7 +149,11 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
     var isStaffViewer = IsStaffViewer;
     var changedStaffAccess = isStaffViewer != lastStaffViewer;
     var changedViewer = viewModel.SetViewer(CurrentUserId);
-    if (changedViewer) RestoreAnonymousCollapse();
+    if (changedViewer)
+    {
+      revealedComments.Clear();
+      RestoreAnonymousCollapse();
+    }
     lastStaffViewer = isStaffViewer;
     RefreshViewerState();
     if (changedViewer || changedStaffAccess)

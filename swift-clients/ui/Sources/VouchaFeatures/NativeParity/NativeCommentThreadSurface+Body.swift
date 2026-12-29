@@ -113,7 +113,8 @@ extension NativeCommentThreadSurface {
                                     isSaved: viewModel.bookmarksByPostId[post.id]?["save"] ?? false,
                                     currentUserId: currentUserId,
                                     isStaffViewer: isStaffViewer,
-                                    onViewAppeals: { onNavigate("/my/appeals") }
+                                    onViewAppeals: { onNavigate("/my/appeals") },
+                                    reveals: viewModel.commentReveals
                                 )
                             }
                         }
