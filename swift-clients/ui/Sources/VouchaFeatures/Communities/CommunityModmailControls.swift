@@ -31,13 +31,25 @@ struct CommunityModmailControls: View {
             ).textFieldStyle(.roundedBorder)
             TextField(UiMessages.string(.nativeSwiftCommunitiesMessage, locale: nativeUiLocale), text: $message)
                 .textFieldStyle(.roundedBorder)
+            if viewModel.pendingModmailRefresh != nil {
+                Text(verbatim: UiMessages.string(.sharedRequestErrorThreadRefresh, locale: nativeUiLocale))
+                modmailButton(.nativeCommonRetry, systemImage: "arrow.clockwise") {
+                    Task { await viewModel.retryModmailRefresh() }
+                }
+            }
             HStack {
                 modmailButton(.nativeSwiftCommunityActionsOpen, systemImage: "bubble.left.and.bubble.right") {
                     Task { await viewModel.openModmailThread(subjectUserId: subjectUserId) }
                 }
                 modmailButton(.nativeSwiftCommonSend, systemImage: "paperplane") {
-                    Task { await viewModel.sendModmailMessage(conversationId: targetConversationId(), text: message) }
+                    let submitted = message
+                    let thread = targetConversationId()
+                    Task {
+                        if await viewModel.sendModmailMessage(conversationId: thread, text: submitted),
+                           message == submitted, targetConversationId() == thread { message = "" }
+                    }
                 }
+                .disabled(viewModel.resolvedModmailId == targetConversationId() || viewModel.state == .loading)
                 if canModerate {
                     modmailButton(.nativeSwiftCommunityActionsResolve, systemImage: "checkmark.circle") {
                         Task { await viewModel.resolveModmailThread(conversationId: targetConversationId()) }

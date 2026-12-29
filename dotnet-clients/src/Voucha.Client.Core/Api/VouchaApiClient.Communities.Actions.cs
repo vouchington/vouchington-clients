@@ -135,9 +135,10 @@ public sealed partial class VouchaApiClient
       string conversationId,
       string? after = null,
       int? limit = null,
+      bool primary = false,
       CancellationToken cancellationToken = default) =>
       SendAsync<CommunityModmailMessageListResponse>(
-          VouchaApiEndpoints.CommunityModmailMessages(idOrSlug, conversationId, after, limit),
+          VouchaApiEndpoints.CommunityModmailMessages(idOrSlug, conversationId, after, limit, primary),
           cancellationToken);
 
   public async Task<CommunityModmailMessage> SendCommunityModmailMessageAsync(

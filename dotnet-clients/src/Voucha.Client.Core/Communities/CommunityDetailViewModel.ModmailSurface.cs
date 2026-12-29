@@ -34,19 +34,10 @@ public sealed partial class CommunityDetailViewModel
     var isCurrentSection = CaptureSectionContext();
     try
     {
-      var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
+      var response = await service.FetchModmailMessagesAsync(idOrSlug, threadId, false, cancellationToken).ConfigureAwait(true);
       if (!isCurrentSection()) return;
       modmailThreadSurfaceId = threadId;
-      communityListEndCursor = response.PageInfo.EndCursor;
-      Moderation = response.Results
-          .Select(message => Summary(
-              message.Id,
-              string.IsNullOrWhiteSpace(message.SenderUsername)
-                  ? UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesMessage)
-                  : UiText.Verbatim($"@{message.SenderUsername}"),
-              UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModmail),
-              UiText.Verbatim(message.BodyText)))
-          .ToArray();
+      ApplyModmailMessages(response);
       await LoadModmailThreadHeaderAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
@@ -56,6 +47,20 @@ public sealed partial class CommunityDetailViewModel
     catch (Exception ex) when (!isCurrentSection() || HandleLoadException(ex))
     {
     }
+  }
+
+  private void ApplyModmailMessages(CommunityModmailMessageListResponse response)
+  {
+    communityListEndCursor = response.PageInfo.EndCursor;
+    Moderation = response.Results
+        .Select(message => Summary(
+            message.Id,
+            string.IsNullOrWhiteSpace(message.SenderUsername)
+                ? UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesMessage)
+                : UiText.Verbatim($"@{message.SenderUsername}"),
+            UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesModmail),
+            UiText.Verbatim(message.BodyText)))
+        .ToArray();
   }
 
   private async Task LoadModmailThreadHeaderAsync(
@@ -68,6 +73,7 @@ public sealed partial class CommunityDetailViewModel
     {
       var thread = await service.FetchModmailThreadAsync(idOrSlug, threadId, cancellationToken).ConfigureAwait(true);
       if (thread is null || revision != Volatile.Read(ref communityListRevision)) return;
+      ResolvedModmailId = thread.ResolvedAt is null ? null : threadId;
       var viewerId = sessionStore?.Current.Identity?.Id;
       var isModerator = IsMemberModmailRoute
           ? viewerId is not null && viewerId != thread.SubjectUserId

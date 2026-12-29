@@ -46,6 +46,7 @@ public partial interface ICommunitiesService
   Task<CommunityModmailMessageListResponse> FetchModmailMessagesAsync(
       string idOrSlug,
       string threadId,
+      bool primary,
       CancellationToken cancellationToken = default);
 
   Task<CommunityModmailThreadListResponse> FetchModmailAsync(string idOrSlug, CancellationToken cancellationToken = default);
@@ -56,7 +57,7 @@ public partial interface ICommunitiesService
       string? after,
       int? limit,
       CancellationToken cancellationToken = default) =>
-      FetchModmailMessagesAsync(idOrSlug, threadId, cancellationToken);
+      FetchModmailMessagesAsync(idOrSlug, threadId, false, cancellationToken);
 
   Task<CommunityModmailThreadListResponse> FetchModmailPageAsync(
       string idOrSlug,

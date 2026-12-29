@@ -16,6 +16,8 @@ final class CommunityDetailViewModel {
             rowPagination.invalidateRequestsPreservingPage()
             automodPagination.invalidateRequestsPreservingPage()
             pendingReportPagination.invalidateRequestsPreservingPage()
+            pendingModmailRefresh = nil
+            resolvedModmailId = nil
             modmailPageRequestRevision += 1
             moderationTransparencyContinuationToken += 1
             moderationTransparencyIsLoadingOlder = false
@@ -119,6 +121,8 @@ final class CommunityDetailViewModel {
     var modmailThreadHeader: CommunityModmailHeader?
     @ObservationIgnored
     var modmailRowIds: Set<String> = []
+    var pendingModmailRefresh: (id: String, epoch: UInt64)?
+    var resolvedModmailId: String?
     @ObservationIgnored
     var modmailLoadRevision = 0
     @ObservationIgnored
@@ -177,22 +181,5 @@ final class CommunityDetailViewModel {
 extension CommunityDetailViewModel {
     var hasDurableSiteModerationAccess: Bool {
         isSiteModerator
-    }
-
-    func beginModmailPagination() {
-        isLoadingMoreModmail = true
-        modmailPaginationError = nil
-    }
-
-    func finishModmailPagination() {
-        isLoadingMoreModmail = false
-    }
-
-    func failModmailPagination() {
-        modmailPaginationError = UiMessage(.nativeSwiftEmptyStateUnableToLoad)
-    }
-
-    func succeedModmailPagination() {
-        modmailPaginationError = nil
     }
 }

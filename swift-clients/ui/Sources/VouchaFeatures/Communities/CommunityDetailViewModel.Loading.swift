@@ -127,6 +127,8 @@ private extension CommunityDetailViewModel {
 
     func beginCommunityLoad() -> Int {
         communityLoadRevision += 1
+        pendingModmailRefresh = nil
+        resolvedModmailId = nil
         modmailLoadRevision += 1
         modmailPageRequestRevision += 1
         isLoadingMoreModmail = false

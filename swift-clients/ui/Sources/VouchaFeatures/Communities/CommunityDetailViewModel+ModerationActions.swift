@@ -122,23 +122,6 @@ extension CommunityDetailViewModel {
         )
     }
 
-    func sendModmailMessage(conversationId: String, text: String) async {
-        let conversationId = conversationId.trimmingCharacters(in: .whitespacesAndNewlines)
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let client, !conversationId.isEmpty, !text.isEmpty else { return }
-        let key = replyAttempts.key(for: conversationId, text: text, sessionEpoch: client.sessionEpoch)
-        await perform(
-            .sendCommunityModmailMessage(
-                idOrSlug: slug,
-                conversationId: conversationId,
-                text: text,
-                idempotencyKey: key
-            ),
-            success: UiMessage(.nativeSwiftCommunityStatusSentModmailMessage),
-            onCommit: { replyAttempts.confirm(key, for: conversationId) }
-        )
-    }
-
     func openModmailThread(subjectUserId: String? = nil) async {
         guard let client else { return }
         state = .loading

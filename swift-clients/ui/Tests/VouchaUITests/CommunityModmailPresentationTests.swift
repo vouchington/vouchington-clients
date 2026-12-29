@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import ViewInspector
 @testable import VouchaFeatures
 import VouchaLocalization
@@ -113,6 +114,66 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         try card.inspect().find(button: "Thread \(thread.id)").tap()
 
         XCTAssertEqual(paths, ["/user/testuser", "/communities/builders/modmail/\(thread.id)"])
+    }
+
+    func testConfirmedReplyRetriesOnlyLatestMessagesFromTheControls() async throws {
+        let model = try makeThread(isSiteModerator: false)
+        let path = "\(listPath)/thread-1/messages"
+        CannedFeedURLProtocol.handlers[path] = (Self.messages, 200)
+        model.summary.rows = try await model.loadModmailRows(client: makeClient())
+        CannedFeedURLProtocol.requestHandlers["POST \(path)"] = (Data("{}".utf8), 200)
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+        let sent = await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        XCTAssertTrue(sent)
+        XCTAssertEqual(model.summary.rows.count, 1)
+        let controls = CommunityModmailControls(viewModel: model, isSignedIn: true, canModerate: false, showSignIn: {})
+        XCTAssertNoThrow(try controls.inspect().find(text: "Could not load the latest messages."))
+
+        let latest = String(decoding: Self.messages, as: UTF8.self)
+            .replacingOccurrences(of: "message-1", with: "message-2")
+        CannedFeedURLProtocol.handlers[path] = (Data(latest.utf8), 200)
+        let applied = expectation(description: "Message page applied")
+        withObservationTracking { _ = model.summary.rows } onChange: { applied.fulfill() }
+        try controls.inspect().find(button: "Try Again").tap()
+        let timeout: TimeInterval = 5
+        await fulfillment(of: [applied], timeout: timeout)
+        XCTAssertNil(model.pendingModmailRefresh)
+        XCTAssertEqual(model.modmailRowIds, ["message-2"])
+        model.modmailEndCursor = "older"
+        await model.loadMoreModmail()
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
+        XCTAssertEqual(requests.map(\.method), ["GET", "POST", "GET", "GET", "GET"])
+        XCTAssertEqual(requests.map { $0.url.query?.contains("consistency=primary") == true }, [
+            false, false, true, true, false
+        ])
+        XCTAssertTrue(try XCTUnwrap(requests.last?.url.query).contains("after=older"))
+    }
+
+    func testConflictChecksResolutionBeforeReadingLatestMessages() async throws {
+        let model = try makeThread(isSiteModerator: false)
+        let path = "\(listPath)/thread-1"
+        let thread = try String(decoding: fixture("web.communities.modmail-thread.default"), as: UTF8.self)
+        CannedFeedURLProtocol.handlers[path] = (Data(thread.utf8), 200)
+        CannedFeedURLProtocol.requestHandlers["POST \(path)/messages"] = (Data("{}".utf8), 409)
+        CannedFeedURLProtocol.handlers["\(path)/messages"] = (Self.messages, 200)
+
+        let first = await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        XCTAssertFalse(first)
+        XCTAssertNil(model.resolvedModmailId)
+        XCTAssertTrue(model.summary.rows.isEmpty)
+        let resolved = thread.replacingOccurrences(
+            of: #""resolved_at": null"#, with: #""resolved_at": "2026-01-01T00:00:00Z""#
+        )
+        CannedFeedURLProtocol.handlers[path] = (Data(resolved.utf8), 200)
+        let second = await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        XCTAssertFalse(second)
+        XCTAssertEqual(model.resolvedModmailId, "thread-1")
+        XCTAssertEqual(model.summary.rows.count, 1)
+        let reads = CannedFeedURLProtocol.capturedRequests.filter {
+            $0.method == "GET" && $0.url.path == "\(path)/messages"
+        }
+        XCTAssertEqual(reads.count, 1)
+        XCTAssertTrue(try XCTUnwrap(reads.first?.url.query).contains("consistency=primary"))
     }
 
     private func makeMessagesRoute() throws -> NativeRouteSurfaceViewModel {

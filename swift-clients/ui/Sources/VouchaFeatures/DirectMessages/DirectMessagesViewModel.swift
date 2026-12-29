@@ -171,7 +171,9 @@ public final class DirectMessagesViewModel {
             return incoming[row.id].map { row.updatedAt > $0 } ?? true
         }
     }
+}
 
+extension DirectMessagesViewModel {
     func removeConversationFromInbox(conversationId: String) {
         conversations.removeAll { $0.id == conversationId }
     }
@@ -179,9 +181,7 @@ public final class DirectMessagesViewModel {
     func vouchaError(from error: Error) -> VouchaError {
         (error as? VouchaError) ?? .api(statusCode: 0, preconditionCode: nil)
     }
-}
 
-extension DirectMessagesViewModel {
     var isCurrentAccount: Bool {
         client.sessionEpoch == accountEpoch
     }

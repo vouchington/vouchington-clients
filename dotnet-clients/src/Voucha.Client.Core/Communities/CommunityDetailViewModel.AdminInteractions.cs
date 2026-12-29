@@ -45,14 +45,7 @@ public sealed partial class CommunityDetailViewModel
       return Task.FromResult(false);
     }
 
-    return MutateAndReloadSectionAsync(
-          () => modmailReplies.SendAsync(
-              conversationId,
-              text,
-              key => service.SendModmailMessageAsync(communityIdOrSlug, conversationId, text, key, cancellationToken),
-              (communityIdOrSlug, sessionStore?.Current.MemberBinding)),
-          cancellationToken,
-          ReloadModmailThreadSurface(routedThreadId));
+    return SubmitModmailReplyAsync(conversationId, text, routedThreadId, cancellationToken);
   }
 
   public Task<bool> UpdateModmailThreadAsync(

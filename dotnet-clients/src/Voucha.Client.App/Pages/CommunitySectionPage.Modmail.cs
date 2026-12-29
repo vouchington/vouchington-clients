@@ -7,8 +7,11 @@ public abstract partial class CommunitySectionPage
 {
   private readonly VerticalStackLayout modmailHeaderPanel = new() { Spacing = 3, IsVisible = false };
 
+  private Action? updateModmailSend;
+
   private void RenderModmailHeader()
   {
+    updateModmailSend?.Invoke();
     modmailHeaderPanel.Children.Clear();
     modmailHeaderPanel.IsVisible = viewModel.ModmailThreadHeader is not null;
     if (viewModel.ModmailThreadHeader is not { } header) return;

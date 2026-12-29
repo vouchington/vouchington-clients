@@ -1,0 +1,96 @@
+using System.Net;
+using System.Reflection;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+[Collection(MauiPageTestCollection.Name)]
+public sealed class CommunityModmailReplyTests
+{
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RetryReadsLatestMessagesAndOnlyConfirmedSendsClearText(bool resolved)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    UiCopy.UseLocalization(UiLocalization.English);
+    _ = new Application { Resources = { ["UiLocaleVersion"] = 0 } };
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var session = new SessionStore();
+    var service = DispatchProxy.Create<ICommunitiesService, ReplyService>();
+    var replies = (ReplyService)(object)service;
+    using var model = new CommunityDetailViewModel(service, session);
+    var page = new CommunityModmailPage(model, session) { Slug = "builders", InitialModmailThreadId = "thread" };
+    await model.LoadModmailThreadSurfaceAsync("builders", "thread", TestContext.Current.CancellationToken);
+    var text = VisualTreeElements.Descendants<Entry>(page)
+        .Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesMessage));
+    var send = ButtonFor(page, UiMessageKey.NativeDotnetCsharpCommunitiesSend);
+    var retry = ButtonFor(page, UiMessageKey.NativeCommonRetry);
+    text.Text = "Hello";
+    replies.Resolved = resolved;
+    replies.FailRead = true;
+
+    send.SendClicked();
+
+    Assert.Equal(resolved ? "Hello" : string.Empty, text.Text);
+    Assert.Equal(!resolved, send.IsEnabled);
+    Assert.True(retry.IsVisible);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page),
+        label => label.IsVisible && label.Text == "Could not load the latest messages.");
+    replies.FailRead = false;
+    retry.SendClicked();
+    Assert.False(retry.IsVisible);
+    Assert.Equal("message", Assert.Single(model.Moderation).Id);
+    Assert.Equal(1, replies.Sends);
+    Assert.Equal([false, true, true], replies.Reads);
+  }
+
+  private static Button ButtonFor(CommunityModmailPage page, UiMessageKey key) =>
+      VisualTreeElements.Descendants<Button>(page).Single(button => button.Text == UiLocalization.English.Localize(key));
+
+  private sealed class SessionStore : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public SessionSnapshot Current { get; } = new(new User("user-1", "viewer", Roles: ["user"]));
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+
+  public class ReplyService : CommunityServiceProxy
+  {
+    public bool Resolved { get; set; }
+    public bool FailRead { get; set; }
+    public int Sends { get; private set; }
+    public List<bool> Reads { get; } = [];
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+      var now = DateTimeOffset.UnixEpoch;
+      var message = new CommunityModmailMessage("message", "thread", "Hello", "user-1", "viewer", now);
+      switch (targetMethod?.Name)
+      {
+        case nameof(ICommunitiesService.FetchModmailThreadAsync):
+          return Task.FromResult(new CommunityModmailThread("thread", "modmail", "", "builders", "user-1",
+              null, null, Resolved ? now : null, null, "user-1", now, now));
+        case nameof(ICommunitiesService.FetchModmailMessagesAsync):
+          Reads.Add((bool)args![2]!);
+          if (FailRead) return Task.FromException<CommunityModmailMessageListResponse>(new TaskCanceledException());
+          return Task.FromResult(new CommunityModmailMessageListResponse(Sends == 0 ? [] : [message], new PageInfo(null, false, null)));
+        case nameof(ICommunitiesService.SendModmailMessageAsync):
+          Sends++;
+          if (Resolved) return Task.FromException<CommunityModmailMessage>(new VouchaApiException(HttpStatusCode.Conflict, "{}"));
+          return Task.FromResult(message);
+        default:
+          return base.Invoke(targetMethod, args);
+      }
+    }
+  }
+}

@@ -53,6 +53,9 @@ public sealed class ReplyRetryTests
 
     Assert.False(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
     Assert.True(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
+    Assert.Collection(handler.MessageQueries,
+        query => Assert.DoesNotContain("consistency", query),
+        query => Assert.Contains("consistency=primary", query));
     Assert.Single(model.Moderation);
     Assert.Single(handler.Committed);
     Assert.Equal(2, handler.Attempts);
@@ -73,7 +76,8 @@ public sealed class ReplyRetryTests
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
-      if (request.Method == HttpMethod.Get && path == "/api/v1/my/messages/thread/messages")
+      if (request.Method == HttpMethod.Get &&
+          path is "/api/v1/my/messages/thread/messages" or "/api/v1/communities/builders/modmail/thread/messages")
         MessageQueries.Add(request.RequestUri.Query);
       if (request.Method == HttpMethod.Post && path.EndsWith("/messages", StringComparison.Ordinal) &&
           path != "/api/v1/my/messages")
