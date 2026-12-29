@@ -45,7 +45,7 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try view.inspect().find(button: "Web Search"))
         model.webResults.selected = true
         CannedFeedURLProtocol.handlers[path] = (Data("""
-        {"results":[{"url":{"id":"a","url":"https://example.com/a"},"snippet":"First hit"},
+        {"results":[{"url":{"id":"a","url":"https://example.com/a"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
                     {"url":{"id":"bad","url":"file:///private"}}],
          "page_info":{"has_next_page":true,"end_cursor":"xy+/="}}
         """.utf8), 200)

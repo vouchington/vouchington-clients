@@ -89,6 +89,9 @@ public sealed partial class OmnisearchViewModel
   {
     var title = L(localization, UiMessageKey.ExtractedIntentsProductSearchWebSearchD04fc7d7);
     return webPages.Items.Count == 0 ? [] : [new(title, webPages.Items.Select(hit =>
-        new OmnisearchResultRow(title, hit.Url.Url, hit.Snippet ?? string.Empty, ExternalUrl: new Uri(hit.Url.Url))).ToArray())];
+        new OmnisearchResultRow(title, hit.Url.Url, hit.Snippet?
+            .Replace("⟦MARK⟧", string.Empty, StringComparison.Ordinal)
+            .Replace("⟦/MARK⟧", string.Empty, StringComparison.Ordinal) ?? string.Empty,
+            ExternalUrl: new Uri(hit.Url.Url))).ToArray())];
   }
 }

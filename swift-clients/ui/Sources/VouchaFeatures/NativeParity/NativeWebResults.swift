@@ -12,7 +12,12 @@ struct NativeWebResult: Decodable, Identifiable {
     }
 
     let url: Address
-    let snippet: String?
+    private let snippet: String?
+    var displaySnippet: String? {
+        snippet?.replacingOccurrences(of: "⟦MARK⟧", with: "")
+            .replacingOccurrences(of: "⟦/MARK⟧", with: "")
+    }
+
     var id: String {
         url.id
     }
@@ -72,7 +77,9 @@ struct NativeWebResultsView: View {
                 Link(destination: url) {
                     VStack(alignment: .leading) {
                         Text(verbatim: item.url.url)
-                        if let snippet = item.snippet { Text(verbatim: snippet).foregroundStyle(.secondary) }
+                        if let snippet = item.displaySnippet {
+                            Text(verbatim: snippet).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }

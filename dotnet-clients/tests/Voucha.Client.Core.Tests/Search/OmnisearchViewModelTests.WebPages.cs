@@ -12,7 +12,7 @@ public sealed partial class OmnisearchViewModelTests
   public async Task MoreWebResultsPreservesThePageAcrossFailureAndRetriesTheSameCursor()
   {
     const string first = """
-        {"results":[{"url":{"id":"one","url":"https://example.test/one"},"snippet":"First"},
+        {"results":[{"url":{"id":"one","url":"https://example.test/one"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
                     {"url":{"id":"unsafe","url":"file:///private"}}],
          "page_info":{"has_next_page":true,"end_cursor":"xy+/="}}
         """;
@@ -26,7 +26,7 @@ public sealed partial class OmnisearchViewModelTests
     using var model = new OmnisearchViewModel(new VouchaApiClient(http)) { Query = "  green tree " };
     var token = TestContext.Current.CancellationToken;
     await model.SearchWebAsync(token);
-    Assert.Equal("First", Assert.Single(Assert.Single(model.Groups).Rows).Detail);
+    Assert.Equal("First hit", Assert.Single(Assert.Single(model.Groups).Rows).Detail);
     Assert.Equal("Load more", model.WebPageAction);
     model.Query = "other";
     await model.MoreWebResultsAsync(token);
@@ -36,7 +36,7 @@ public sealed partial class OmnisearchViewModelTests
     Assert.True(model.HasError);
     Assert.True(model.HasWebPageAction);
     Assert.Equal("Try Again", model.WebPageAction);
-    Assert.Equal("First", Assert.Single(Assert.Single(model.Groups).Rows).Detail);
+    Assert.Equal("First hit", Assert.Single(Assert.Single(model.Groups).Rows).Detail);
     await model.MoreWebResultsAsync(token);
     Assert.False(model.HasError);
     Assert.False(model.HasWebPageAction);
