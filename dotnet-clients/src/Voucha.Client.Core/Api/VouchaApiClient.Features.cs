@@ -169,6 +169,13 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.ImageUploadState(imageId),
           cancellationToken);
 
+  public Task<IReadOnlyDictionary<string, EntityRelationsResponse>> FetchTopicRelationPreviewsAsync(
+      string topicIdOrSlug,
+      CancellationToken cancellationToken = default) =>
+      SendAsync<IReadOnlyDictionary<string, EntityRelationsResponse>>(
+          VouchaApiEndpoints.TopicRelationPreviews(topicIdOrSlug),
+          cancellationToken);
+
   public Task<TopicResponse> FetchTopicAsync(
       string topicIdOrSlug,
       CancellationToken cancellationToken = default) =>

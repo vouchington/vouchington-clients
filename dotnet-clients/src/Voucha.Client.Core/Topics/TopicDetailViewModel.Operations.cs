@@ -32,6 +32,7 @@ public sealed partial class TopicDetailViewModel
     SetSourceDetailMode(isSourceDetail);
     SourceProvenance = null;
     SourceStaffProvenance = null;
+    ResetRelationPreviews();
     State = LoadState.Loading;
     ErrorMessage = null;
     try
