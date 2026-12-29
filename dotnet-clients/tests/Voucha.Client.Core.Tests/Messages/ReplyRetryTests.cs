@@ -3,6 +3,7 @@ using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Messages;
 using Voucha.Client.Core.Tests.Api;
+using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Messages;
@@ -43,9 +44,10 @@ public sealed class ReplyRetryTests
   }
 
   [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public async Task LostModmailReplyResponseIsReplayedOnRoutedThread(bool lateReload)
+  [InlineData(false, false)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task LostModmailReplyResponseIsReplayedOnRoutedThread(bool lateReload, bool failReload)
   {
     var token = TestContext.Current.CancellationToken;
     using var handler = new ReplyHandler();
@@ -57,6 +59,7 @@ public sealed class ReplyRetryTests
     handler.PendingReply = new(TaskCreationOptions.RunContinuationsAsynchronously);
     var retry = model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token);
     Assert.Equal(2, handler.Attempts);
+    handler.FailReload = failReload;
     handler.HoldReload = lateReload;
     var reload = model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
     if (lateReload) Assert.False(reload.IsCompleted);
@@ -69,12 +72,30 @@ public sealed class ReplyRetryTests
         query => Assert.DoesNotContain("consistency", query),
         query => Assert.DoesNotContain("consistency", query),
         query => Assert.Contains("consistency=primary", query));
+    Assert.NotNull(model.ModmailThreadHeader);
     Assert.Single(model.Moderation);
     Assert.Single(handler.Committed);
     Assert.Equal(2, handler.Attempts);
 
     Assert.True(await model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token));
     Assert.Equal(2, handler.Committed.Count);
+  }
+
+  [Fact]
+  public async Task ModmailHeaderCannotCrossAReplacementSessionForTheSameMember()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var store = new DeletionSessionStore();
+    store.Change("member", 1);
+    using var handler = new ReplyHandler { HoldHeader = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), store);
+    var load = model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
+    await handler.HeaderRequested.Task.WaitAsync(token);
+    store.Change("member", 2);
+    handler.ReleasePage.SetResult();
+    await load;
+    Assert.Null(model.ModmailThreadHeader);
   }
 
   [Theory]
@@ -112,6 +133,9 @@ public sealed class ReplyRetryTests
         """;
     public Dictionary<Guid, string> Committed { get; } = [];
     public List<string> MessageQueries { get; } = [];
+    public bool HoldHeader { get; init; }
+    public TaskCompletionSource HeaderRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public bool FailReload { get; set; }
     public bool HoldReload { get; set; }
     public TaskCompletionSource? PendingReply { get; set; }
     public TaskCompletionSource ReleasePage { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -121,6 +145,8 @@ public sealed class ReplyRetryTests
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var path = request.RequestUri!.AbsolutePath;
+      if (path == "/api/v1/communities/builders/modmail/thread" && HoldHeader)
+        return DelayedHeaderAsync(cancellationToken);
       if (path == "/api/v1/communities/builders/modmail")
       {
         var query = request.RequestUri.Query;
@@ -168,9 +194,17 @@ public sealed class ReplyRetryTests
       });
     }
 
+    private async Task<HttpResponseMessage> DelayedHeaderAsync(CancellationToken cancellationToken)
+    {
+      HeaderRequested.SetResult();
+      await ReleasePage.Task.WaitAsync(cancellationToken);
+      return await Respond(ApiFixtureLoader.LoadResponse("web.communities.modmail-thread.default"));
+    }
+
     private async Task<HttpResponseMessage> PreviousPageAsync(CancellationToken cancellationToken)
     {
       await ReleasePage.Task.WaitAsync(cancellationToken);
+      if (FailReload) throw new HttpRequestException("Delayed read failed");
       return await Respond(Page([]));
     }
 

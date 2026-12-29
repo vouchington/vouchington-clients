@@ -6,17 +6,22 @@ extension CommunityDetailViewModel {
     func loadModmailRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
         let revision = communityLoadRevision
         if let modmailThreadId {
+            let epoch = client.sessionEpoch
+            let response: CommunityModmailMessagesResponse?
             do {
-                let response: CommunityModmailMessagesResponse = try await client.send(
-                    .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25)
+                response = try await client.send(
+                    .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25),
+                    expectedSessionEpoch: epoch
                 )
-                guard revision == communityLoadRevision else { return [] }
-                await loadModmailThreadHeader(client: client, threadId: modmailThreadId)
-                guard revision == communityLoadRevision, modmailPrimaryLoadRevision != revision else { return [] }
-                return modmailMessageRows(response)
             } catch where modmailPrimaryLoadRevision == revision {
-                return []
+                // The primary read owns messages but this load still owns the thread header.
+                response = nil
             }
+            guard revision == communityLoadRevision, client.sessionEpoch == epoch, !Task.isCancelled else { return [] }
+            await loadModmailThreadHeader(client: client, threadId: modmailThreadId, epoch: epoch)
+            guard revision == communityLoadRevision, client.sessionEpoch == epoch,
+                  modmailPrimaryLoadRevision != revision, let response else { return [] }
+            return modmailMessageRows(response)
         }
         modmailThreadPagination.reset()
         guard let request = modmailThreadPagination.beginNextPage() else { return [] }
@@ -58,12 +63,14 @@ extension CommunityDetailViewModel {
     }
 
     /// A failure leaves the header out and keeps the messages.
-    private func loadModmailThreadHeader(client: APIClient, threadId: String) async {
+    private func loadModmailThreadHeader(client: APIClient, threadId: String, epoch: UInt64) async {
         let revision = modmailLoadRevision
         let response: CommunityModmailThreadResponse? = try? await client.send(
-            .communityModmailThread(idOrSlug: slug, conversationId: threadId)
+            .communityModmailThread(idOrSlug: slug, conversationId: threadId),
+            expectedSessionEpoch: epoch
         )
-        guard let thread = response?.thread, modmailLoadRevision == revision else { return }
+        guard let thread = response?.thread, modmailLoadRevision == revision,
+              client.sessionEpoch == epoch, !Task.isCancelled else { return }
         resolvedModmailId = thread.resolvedAt == nil ? nil : threadId
         modmailThreadHeader = CommunityModmailPresentation.header(
             thread,
