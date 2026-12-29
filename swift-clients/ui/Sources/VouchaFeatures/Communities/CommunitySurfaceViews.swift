@@ -77,12 +77,6 @@ struct CommunityWorkspaceSurface: View {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(viewModel.summary.rows) { row in
                         rowView(row)
-                        if !row.seriesMembers.isEmpty {
-                            ExperienceSeriesLinks(
-                                label: .sharedExperienceSeriesLatest, members: row.seriesMembers,
-                                currentPostId: row.id, onNavigate: onNavigate
-                            )
-                        }
                         if let labelState = viewModel.awaitedLabelState(sourceKey: row.id) {
                             CommunityAutomodLabelControls(viewModel: viewModel, sourceKey: row.id, state: labelState)
                         }
@@ -201,6 +195,12 @@ private extension CommunityWorkspaceSurface {
             .accessibilityFocused($focusedModlogRow, equals: row.id)
         } else {
             NativeSurfaceRow(row: row, isStaffViewer: viewModel.isAdministrator || viewModel.isSiteModerator)
+            if !row.seriesMembers.isEmpty {
+                ExperienceSeriesLinks(
+                    label: .sharedExperienceSeriesLatest, members: row.seriesMembers,
+                    currentPostId: row.id, onNavigate: onNavigate
+                )
+            }
         }
     }
 }
