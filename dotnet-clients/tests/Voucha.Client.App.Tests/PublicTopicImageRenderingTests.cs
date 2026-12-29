@@ -41,7 +41,17 @@ public sealed class PublicTopicImageRenderingTests
     var template = Assert.IsType<Border>(collection.ItemTemplate.CreateContent());
     template.BindingContext = Assert.Single(Assert.IsType<TopicsPageBinding>(page.BindingContext).Items);
     var open = VisualTreeElements.Descendants<Button>(template).Single(button => button.AutomationId == "topic-open");
-    Assert.Equal(expected, Assert.IsType<TopicPageRow>(open.CommandParameter).DefaultPath?.Value);
+    var row = Assert.IsType<TopicPageRow>(open.CommandParameter);
+    Assert.Equal(expected, row.DefaultPath?.Value);
+    if (section is "posts" or "reviews")
+    {
+      var scope = Assert.IsType<FetchPostsRequest>(row.DefaultPostScope(true));
+      Assert.Equal(section == "posts" ? topic.Id : null, scope.Topics);
+      Assert.Equal(section == "reviews" ? topic.Id : null, scope.ReviewTopic);
+      Assert.Equal("following_new", scope.Sort);
+      Assert.Equal("new", row.DefaultPostScope(false)?.Sort);
+    }
+    else Assert.Null(row.DefaultPostScope(true));
   }
 
   [Theory]

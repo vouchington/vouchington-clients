@@ -10,6 +10,11 @@ public sealed record TopicPageRow(TopicRow Topic, ImageSource? LogoImageSource)
 {
   public string Id => Topic.Id;
 
+  public FetchPostsRequest? DefaultPostScope(bool isAuthenticated) =>
+      Topic.DefaultSubpage is "posts" or "reviews"
+          ? new TopicPostsRoute(Id, Topic.DefaultSubpage).RequestForTopic(Id, isAuthenticated)
+          : null;
+
   public NativeRoutePath? DefaultPath
   {
     get
