@@ -113,7 +113,7 @@ export async function assertNotificationControls(request, sessionId, options = {
   const mutate = async (field, expected, action) => {
     const before = await report()
     assert.equal(before.patches.length, patchCount, 'unexpected or stale PATCH history before gesture')
-    await action()
+    const confirmed = await action(before.pickerEvents.length)
     const after = await poll(`${field} persisted PATCH`, report, value => value.patches.length > patchCount)
       .catch(error => withPickerEvents(error, field, before.pickerEvents.length))
     assert.equal(after.patches.length, patchCount + 1, `${field} gesture produced multiple PATCH requests`)
@@ -121,7 +121,7 @@ export async function assertNotificationControls(request, sessionId, options = {
     const key = fieldNames[field]
     assert.deepEqual(patch.fields, [key], `${field} PATCH must contain exactly its API field`)
     assert.deepEqual(patch.before, state, `${field} PATCH started from stale persisted state`)
-    const selected = expected ?? patch.after[key]
+    const selected = expected ?? confirmed
     assert.notDeepEqual(selected, state[key], `${field} must persist a new selection`)
     assert.deepEqual(patch.after, { ...state, [key]: selected }, `${field} PATCH changed an unrelated field or failed to persist`)
     state = patch.after
@@ -150,15 +150,26 @@ export async function assertNotificationControls(request, sessionId, options = {
   const scrollDown = { script: 'scroll', deltaX: 0, deltaY: -32 }
   const pick = async (field, controlId, expected, { script, ...gesture }) => {
     const control = await find(controlId)
-    await mutate(field, expected, async () => {
+    await mutate(field, expected, async start => {
       await click(control)
       const wheel = await find('XCUIElementTypePickerWheel', null, 'class name')
       await execute(script, { elementId: wheel, ...gesture })
       // Resolve only the first matching button. Extra all-elements and
       // displayed queries on the open MAUI sheet exhausted the hosted step.
       const done = await find("amType == 'XCUIElementTypeButton' AND label == 'Done'", null, 'predicate string')
+      // A moving UIKit wheel can report a new row while MAUI still holds the saved
+      // selection. Done commits the MAUI source, so wait for its callback first.
+      let zone
+      if (field === 'timezone') {
+        zone = await poll('timezone wheel selection', async () => {
+          const events = (await report()).pickerEvents.slice(start)
+          return events.findLast(event => event.field === fieldNames.timezone && event.kind === 'wheel-ready')?.value
+        }, value => typeof value === 'string' && value.length > 0 && value !== state[fieldNames.timezone])
+          .catch(error => withPickerEvents(error, field, start))
+      }
       assert.equal((await report()).patches.length, patchCount, `${field} saved before picker confirmation`)
       await click(done)
+      return zone
     })
     await waitControls()
   }

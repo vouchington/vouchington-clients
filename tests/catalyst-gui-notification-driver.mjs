@@ -65,6 +65,16 @@ export function nativeSession(fault = {}, fixture = {}) {
   // Synchronous, like the hosted reader in catalyst-gui-preflight.mjs.
   function readEvidence() {
     if (pendingReads > 0 && --pendingReads === 0) applyControls()
+    if (
+      editor?.control === 'notification-timezone' &&
+      editor.scrolled &&
+      !editor.accepted &&
+      --editor.reads <= 0
+    ) {
+      const [field, value] = pickers[editor.control]
+      evidence.pickerEvents.push({ field, kind: 'wheel-ready', value })
+      editor.accepted = true
+    }
     return structuredClone(evidence)
   }
   function persist(field, value) {
@@ -155,7 +165,10 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (path === '/element/picker-done/click') {
       assert.ok(editor?.scrolled)
       const [field, selected] = pickers[editor.control]
-      if (fault.lostPickerScroll === field) {
+      if (
+        fault.lostPickerScroll === field ||
+        (editor.control === 'notification-timezone' && !editor.accepted)
+      ) {
         evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
       } else {
         evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
@@ -215,6 +228,10 @@ export function nativeSession(fault = {}, fixture = {}) {
         assert.ok(Object.hasOwn(pickers, editor?.control))
         assertWheelGesture(editor.control, body.script, args)
         editor.scrolled = true
+        if (editor.control === 'notification-timezone') {
+          editor.reads = fault.timezoneSelectionReads ?? 1
+          readEvidence()
+        }
         if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
         return { value: null }
       }

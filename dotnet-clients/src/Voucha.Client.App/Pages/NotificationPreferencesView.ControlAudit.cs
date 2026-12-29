@@ -60,7 +60,28 @@ public sealed partial class NotificationPreferencesView
               wheel => wheel.Model is Microsoft.Maui.Handlers.PickerSource source && ReferenceEquals(source.Handler, TimezonePicker.Handler))
           : null;
       RecordTimezoneWheel("wheel-focused");
+      if (timezoneWheel is { } presentedWheel) ObserveTimezoneSelection(presentedWheel);
     });
+  }
+
+  // Catalyst Done commits PickerSource.SelectedIndex. UIKit's current row can
+  // change before it calls PickerSource.Selected at the end of the gesture.
+  private void ObserveTimezoneSelection(UIKit.UIPickerView wheel)
+  {
+    if (!ReferenceEquals(timezoneWheel, wheel) || !TimezonePicker.IsFocused ||
+        CatalystGuiAudit.Current is not { } audit ||
+        wheel.Model is not Microsoft.Maui.Handlers.PickerSource source ||
+        !ReferenceEquals(source.Handler, TimezonePicker.Handler)) return;
+
+    var row = source.SelectedIndex;
+    if (row >= 0 && row != TimezonePicker.SelectedIndex && row < TimezonePicker.Items.Count &&
+        wheel.NumberOfComponents > 0 && wheel.SelectedRowInComponent(0) == row)
+    {
+      audit.PickerEvent("moderation_email_timezone", "wheel-ready", TimezonePicker.Items[row]);
+      return;
+    }
+
+    Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(100), () => ObserveTimezoneSelection(wheel));
   }
 #endif
 

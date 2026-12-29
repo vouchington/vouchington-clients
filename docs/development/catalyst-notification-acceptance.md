@@ -51,6 +51,12 @@ row in `pickerEvents` on focus and loss of focus. A `wheel-before-rebind` event 
 row just before the app replaces the list while the picker has focus. The saved zone starts
 at row 0. A null row means UIKit state was unavailable.
 
+After one swipe the driver waits for `wheel-ready` from the current sheet. This Debug event
+records the new timezone once UIKit and MAUI’s `PickerSource.SelectedIndex` agree on a changed row.
+[MAUI’s Done action](https://github.com/dotnet/maui/blob/10.0.20/src/Core/src/Handlers/Picker/PickerHandler.iOS.cs#L187-L216)
+commits that source index. The driver requires the PATCH to match the reported timezone and
+keeps the existing phase and session deadlines. A missing signal fails before confirmation.
+
 Compare these samples with MAUI’s `selected` and `closed` values. A different row at loss of
 focus with an unchanged commit points to the handoff on Done. Two zeroes cannot distinguish
 a missed swipe from a wheel that returned to its starting row. The samples add no Mac2 commands.
