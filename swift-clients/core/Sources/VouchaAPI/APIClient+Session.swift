@@ -27,6 +27,12 @@ extension APIClient {
         cookieCoordinator.fenceRequests()
     }
 
+    /// A request fence changes the epoch. Only committed credential changes replace the owner.
+    public nonisolated var sessionRequestScope: (epoch: UInt64, credentialOwnership: UInt64) {
+        let stamp = cookieCoordinator.stamp
+        return (stamp.epoch, stamp.credentialOwnership)
+    }
+
     public nonisolated var sessionEpoch: UInt64 {
         cookieCoordinator.stamp.epoch
     }
