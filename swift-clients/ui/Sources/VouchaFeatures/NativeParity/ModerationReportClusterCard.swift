@@ -46,6 +46,12 @@ struct StaffModerationReportClusterCard: View {
             } label: {
                 VStack(alignment: .leading) {
                     Text(cluster.targetLabel).font(Typography.headline)
+                    if cluster.aboutCommunityModerator == true {
+                        Text(UiMessages.string(
+                            .extractedAdminReportClusterCardAboutCommunityModerator,
+                            locale: nativeUiLocale
+                        )).font(Typography.caption)
+                    }
                     if let content = cluster.targetContent,
                        let text = NormalizedAuthoredText(
                            text: content.text,

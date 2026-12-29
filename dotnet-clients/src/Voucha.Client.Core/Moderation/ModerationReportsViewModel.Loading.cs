@@ -48,7 +48,7 @@ public sealed partial class ModerationReportsViewModel
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
       if (generation != requestGeneration) return;
-      if (!append && allowClusterFallback && IsStaff && Mode == ModerationReportsMode.Grouped)
+      if (!append && allowClusterFallback && !AboutCommunityModerator && IsStaff && Mode == ModerationReportsMode.Grouped)
       {
         mode = ModerationReportsMode.Flat;
         Notice = "Grouped reports could not load. Showing the report list instead.";
@@ -84,7 +84,7 @@ public sealed partial class ModerationReportsViewModel
   private async Task LoadClusterPageAsync(bool append, int requestGeneration, CancellationToken token)
   {
     var response = await service.FetchClusteredReportsAsync(
-        StatusValue, append ? cursor : null, cancellationToken: token).ConfigureAwait(true);
+        StatusValue, append ? cursor : null, aboutCommunityModerator: AboutCommunityModerator, cancellationToken: token).ConfigureAwait(true);
     if (generation != requestGeneration) return;
     Clusters = append ? Dedupe(Clusters, response.Clusters, item => item.Id) : response.Clusters;
     DuplicateClusters = append

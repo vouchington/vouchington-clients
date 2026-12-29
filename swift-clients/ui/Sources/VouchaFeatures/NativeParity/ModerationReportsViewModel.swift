@@ -36,6 +36,7 @@ public final class ModerationReportsViewModel {
     public internal(set) var inFlightReportIds: Set<String> = []
     public internal(set) var status: ModerationReportStatus = .pending
     public internal(set) var sort: ModerationReportSort
+    public internal(set) var aboutCommunityModerator = false
     public internal(set) var mode: ModerationReportsMode
     var reportPagination = CursorPaginationState<ModerationReportsPageToken>()
     public internal(set) var isLoading = false

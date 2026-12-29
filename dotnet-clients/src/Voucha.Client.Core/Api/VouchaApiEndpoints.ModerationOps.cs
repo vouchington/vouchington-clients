@@ -5,8 +5,10 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest ModerationReports(string? status = "pending", string? sort = null, string? after = null, int limit = 25) =>
       Get("/api/v1/reports", Query(("limit", limit), ("status", status), ("sort", sort), ("after", after)));
 
-  public static ApiRequest ClusteredModerationReports(string? status = "pending", string? after = null, int limit = 25) =>
-      Get("/api/v1/reports", Query(("limit", limit), ("cluster", "entity"), ("status", status), ("after", after)));
+  public static ApiRequest ClusteredModerationReports(
+      string? status = "pending", string? after = null, int limit = 25, bool aboutCommunityModerator = false) =>
+      Get("/api/v1/reports", Query(("limit", limit), ("cluster", "entity"), ("status", status), ("after", after),
+          ("about_community_moderator", aboutCommunityModerator ? "true" : null)));
 
   public static ApiRequest ResolveModerationReport(string reportId, ModerationReportResolution status) =>
       new(HttpMethod.Patch, $"/api/v1/reports/{Path(reportId)}") { Body = new ResolveModerationReportBody(status) };

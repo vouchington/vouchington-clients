@@ -17,6 +17,7 @@ public struct ModerationReportIndicators: Codable, Sendable {
 
 public struct StaffModerationReportEntityCluster: Codable, Identifiable, Sendable {
     public let id: String
+    public var aboutCommunityModerator: Bool?
     public let entityType: String
     public let entityId: String
     public let reportCount: Int

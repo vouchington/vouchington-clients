@@ -16,6 +16,7 @@ public sealed partial class ModerationReportsPage : ContentPage
   private readonly Label errorLabel = new() { TextColor = Colors.IndianRed };
   private readonly Label noticeLabel = new() { TextColor = Colors.DarkGoldenrod };
   private readonly Picker statusPicker = new();
+  private readonly Button moderatorFilter = new() { AutomationId = "moderator-filter" };
   private readonly Picker modePicker = new();
   private readonly Picker sortPicker = new();
   private readonly HybridPaginationControl paginationControl = new() { PaginationId = "moderation-reports" };
@@ -54,6 +55,7 @@ public sealed partial class ModerationReportsPage : ContentPage
                   ? UiMessageKey.NativeDotnetModerationRebasedMemberQueueDescription
                   : UiMessageKey.NativeDotnetModerationRebasedStaffQueueDescription),
           FilterRow(),
+          moderatorFilter,
           BulkActions(),
           noticeLabel,
           errorLabel,
@@ -113,6 +115,11 @@ public sealed partial class ModerationReportsPage : ContentPage
   private void ConfigurePickers()
   {
     statusPicker.Title = UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsStatus);
+    moderatorFilter.Clicked += async (_, _) =>
+    {
+      try { await viewModel.ToggleModeratorFilterAsync(StartLoad()).ConfigureAwait(true); }
+      catch (OperationCanceledException) { }
+    };
     modePicker.Title = UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsView);
     sortPicker.Title = UiCopy.Localize(UiMessageKey.NativeSwiftModerationReportsSort);
     statusPicker.ItemsSource = Enum.GetValues<ModerationReportStatus>().Select(StatusLabel).ToArray();

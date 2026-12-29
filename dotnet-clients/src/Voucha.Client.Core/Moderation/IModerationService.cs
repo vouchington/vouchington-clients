@@ -4,7 +4,8 @@ namespace Voucha.Client.Core.Moderation;
 
 public interface IModerationService
 {
-  Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(string? status = "pending", string? after = null, int limit = 25, CancellationToken cancellationToken = default);
+  Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(
+      string? status = "pending", string? after = null, int limit = 25, bool aboutCommunityModerator = false, CancellationToken cancellationToken = default);
 
   Task<StaffFlatModerationReportsResponse> FetchStaffReportsAsync(string? status = "pending", string? sort = null, string? after = null, int limit = 25, CancellationToken cancellationToken = default);
 

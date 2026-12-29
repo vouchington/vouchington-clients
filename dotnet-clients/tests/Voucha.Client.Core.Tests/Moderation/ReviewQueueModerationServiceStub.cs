@@ -5,7 +5,8 @@ namespace Voucha.Client.Core.Tests.Moderation;
 
 internal abstract class ReviewQueueModerationServiceStub : IModerationService
 {
-  public virtual Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(string? status = "pending", string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>
+  public virtual Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(
+      string? status = "pending", string? after = null, int limit = 25, bool aboutCommunityModerator = false, CancellationToken cancellationToken = default) =>
       throw new NotSupportedException();
 
   public virtual Task<StaffFlatModerationReportsResponse> FetchStaffReportsAsync(string? status = "pending", string? sort = null, string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>

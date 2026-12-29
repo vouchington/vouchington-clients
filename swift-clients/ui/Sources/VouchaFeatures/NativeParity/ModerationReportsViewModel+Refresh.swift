@@ -24,7 +24,9 @@ extension ModerationReportsViewModel {
         do {
             for pageIndex in 0 ..< requestedPageCount {
                 let response: StaffClusteredModerationReportsResponse = try await client.send(
-                    .clusteredModerationReports(status: status, after: cursor)
+                    .clusteredModerationReports(
+                        status: status, after: cursor, aboutCommunityModerator: aboutCommunityModerator
+                    )
                 )
                 try Task.checkCancellation()
                 guard requestGeneration == generation else { return }

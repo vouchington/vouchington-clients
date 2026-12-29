@@ -19,6 +19,7 @@ public sealed record StaffModerationReportEntityCluster(
     [property: JsonPropertyName("target_is_restricted")] bool TargetIsRestricted,
     [property: JsonPropertyName("indicators")] ModerationReportIndicators Indicators,
     [property: JsonPropertyName("reports")] IReadOnlyList<StaffModerationReport> Reports,
+    [property: JsonPropertyName("about_community_moderator")] bool? AboutCommunityModerator = null,
     [property: JsonPropertyName("target_content")] AuthoredContentText? TargetContent = null,
     [property: JsonPropertyName("report_count_capped")] bool ReportCountCapped = false,
     [property: JsonPropertyName("summary_capped")] bool SummaryCapped = false);

@@ -6,8 +6,9 @@ public sealed class ApiModerationService(VouchaApiClient client)
     : IModerationService, IModerationAppealsService, IModerationDisputesService,
       IModerationExposureService
 {
-  public Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(string? status = "pending", string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>
-      client.FetchClusteredModerationReportsAsync(status, after, limit, cancellationToken);
+  public Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(
+      string? status = "pending", string? after = null, int limit = 25, bool aboutCommunityModerator = false, CancellationToken cancellationToken = default) =>
+      client.FetchClusteredModerationReportsAsync(status, after, limit, aboutCommunityModerator, cancellationToken);
 
   public Task<StaffFlatModerationReportsResponse> FetchStaffReportsAsync(string? status = "pending", string? sort = null, string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>
       client.FetchStaffModerationReportsAsync(status, sort, after, limit, cancellationToken);
