@@ -4,6 +4,23 @@ import XCTest
 
 @MainActor
 final class DirectVideoSessionTests: XCTestCase {
+    func testOnlyFirstPlayingTransitionForCurrentVideoCounts() throws {
+        let session = DirectVideoSession(url: URL(fileURLWithPath: "/video.mp4")) {}
+        var starts = 0
+        session.start { starts += 1 }
+        let old = try XCTUnwrap(session.player.currentItem)
+        session.start { starts += 1 }
+        let current = try XCTUnwrap(session.player.currentItem)
+        session.playbackChanged(.playing, item: old)
+        session.playbackChanged(.waitingToPlayAtSpecifiedRate, item: current)
+        XCTAssertEqual(starts, 0)
+        session.playbackChanged(.playing, item: current)
+        session.playbackChanged(.paused, item: current)
+        session.playbackChanged(.playing, item: current)
+        XCTAssertEqual(starts, 1)
+        session.stop()
+    }
+
     func testPauseControlFollowsPlayback() {
         let session = DirectVideoSession(url: URL(fileURLWithPath: "/nonexistent/episode.mp4")) {}
         XCTAssertFalse(session.isPlaying)

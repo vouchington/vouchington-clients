@@ -5,6 +5,8 @@ private struct WillStartEmbeddedPlaybackKey: EnvironmentKey {
 }
 
 public extension EnvironmentValues {
+    @Entry var firstDirectVideoPlay: (@MainActor @Sendable () -> Void)?
+
     /// Runs when the user starts an embedded video, so app-wide playback such as the podcast
     /// player can pause first instead of playing over it.
     var willStartEmbeddedPlayback: (@MainActor @Sendable () -> Void)? {

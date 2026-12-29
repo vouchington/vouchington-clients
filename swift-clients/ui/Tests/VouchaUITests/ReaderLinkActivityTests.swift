@@ -11,6 +11,25 @@ final class ReaderLinkActivityTests: NativeRouteSurfaceViewModelTestCase {
     private let item = "00000000-0000-7000-8000-000000000001"
     private let post = "00000000-0000-7000-8000-000000000002"
 
+    func testDirectPlaybackUsesTheContainingPostOrItemWithoutTheMediaURL() async throws {
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .feedNews),
+            client: makeClient(),
+            isSignedIn: true
+        )
+        let embed = try JSONDecoder().decode(UrlEmbed.self, from: Data(#"{"mediaType":"video"}"#.utf8))
+        model.productQueue.enqueue(ReaderLinkActivity.article(item).firstPlay)
+        model.productQueue.enqueue(ReaderLinkActivity.post(post, embed).firstPlay)
+        XCTAssertNil(ReaderLinkActivity.references(.rssFeedItem, item).firstPlay)
+        await settleProductSignals(model)
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first?.body)
+        let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(events["events"], [
+            ["type": "play", "target_kind": "rss_feed_item", "target_id": item],
+            ["type": "play", "target_kind": "post", "target_id": post]
+        ])
+    }
+
     func testArticleAndRenderedReferencesNavigateAndShareOneRequestWithView() async throws {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .feedNews), client: client, isSignedIn: true)
