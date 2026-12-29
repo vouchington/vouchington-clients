@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tags;
 
 namespace Voucha.Client.Core.Topics;
 
-public sealed record TopicPreviewLink(string Label, string? TargetPath = null, Uri? ExternalUri = null);
+public sealed record TopicPreviewLink(UiText Label, string? TargetPath = null, Uri? ExternalUri = null);
 
-public sealed record TopicPreviewSection(string Heading, IReadOnlyList<TopicPreviewLink> Links);
+public sealed record TopicPreviewSection(UiText Heading, IReadOnlyList<TopicPreviewLink> Links);
 
 public sealed partial class TopicDetailViewModel
 {
@@ -33,7 +34,7 @@ public sealed partial class TopicDetailViewModel
               relation.DeletedAt is not null) continue;
           if (PreviewLink(tab.ObjectType, relation) is { } link) links.Add(link);
         }
-        if (links.Count > 0) sections.Add(new(tab.WithLocalization(localization).Label, links));
+        if (links.Count > 0) sections.Add(new(tab.LabelText, links));
       }
       return sections;
     }
@@ -80,7 +81,7 @@ public sealed partial class TopicDetailViewModel
       var url = Text("url");
       return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" &&
           uri.Host.Length > 0 && uri.UserInfo.Length == 0
-          ? new(url!, ExternalUri: uri) : null;
+          ? new(UiText.ProtocolValue(url), ExternalUri: uri) : null;
     }
 
     if (id.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('-' or '_'))) return null;
@@ -88,10 +89,10 @@ public sealed partial class TopicDetailViewModel
     {
       var type = Text("post_type")?.Replace('_', '-');
       return type is not null && TagManagementRoutes.PostTypes.Contains(type) && Text("title") is { Length: > 0 } title
-          ? new(title, $"/{type}/{id}") : null;
+          ? new(UiText.UserContent(title), $"/{type}/{id}") : null;
     }
 
     var prefix = Text("topic_type") == "rss_feed" ? "source" : "topic";
-    return Text("name") is { Length: > 0 } name ? new(name, $"/{prefix}/{id}") : null;
+    return Text("name") is { Length: > 0 } name ? new(UiText.UserContent(name), $"/{prefix}/{id}") : null;
   }
 }

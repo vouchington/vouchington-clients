@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Topics;
@@ -28,9 +29,9 @@ public sealed class TopicRelationPreviewTests
     Assert.Equal("/api/v1/topics/topic-3/relation-previews", handler.PathAndQuery);
     Assert.Equal(2, model.RelationPreviews.Count);
     Assert.Contains(model.RelationPreviews, section =>
-        section.Heading == "Categories" && Assert.Single(section.Links) == new TopicPreviewLink("Finance", "/topic/topic-1"));
+        section.Heading.Key == UiMessageKey.NativeDotnetTagManagementCategories && Assert.Single(section.Links) == new TopicPreviewLink(UiText.UserContent("Finance"), "/topic/topic-1"));
     Assert.Contains(model.RelationPreviews, section =>
-        section.Heading == "Related Topics" && Assert.Single(section.Links) == new TopicPreviewLink("Budgeting", "/topic/topic-2"));
+        section.Heading.Key == UiMessageKey.NativeDotnetTagManagementRelatedTopics && Assert.Single(section.Links) == new TopicPreviewLink(UiText.UserContent("Budgeting"), "/topic/topic-2"));
     model.Deactivate();
     Assert.Empty(model.RelationPreviews);
   }
@@ -79,7 +80,7 @@ public sealed class TopicRelationPreviewTests
     await model.LoadRelationPreviewsAsync(Token);
     var links = model.RelationPreviews.SelectMany(section => section.Links).ToArray();
     Assert.Equal(2, links.Length);
-    Assert.Contains(new TopicPreviewLink("Related Post", "/discussion/post-2"), links);
-    Assert.Contains(new TopicPreviewLink("https://example.org", ExternalUri: new("https://example.org")), links);
+    Assert.Contains(new TopicPreviewLink(UiText.UserContent("Related Post"), "/discussion/post-2"), links);
+    Assert.Contains(new TopicPreviewLink(UiText.ProtocolValue("https://example.org"), ExternalUri: new("https://example.org")), links);
   }
 }

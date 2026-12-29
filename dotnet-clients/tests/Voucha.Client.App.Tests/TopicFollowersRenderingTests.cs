@@ -21,13 +21,17 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(locale);
+    using var version = new UiLocaleVersion(locale);
+    Application.Current!.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(localization);
+    Application.Current.Resources["UiLocaleVersion"] = version;
     var handler = new FollowContextHandler(
         Fixture("web.topics.show.default").Replace("topic-1", "topic-3", StringComparison.Ordinal),
         Fixture("native.topics.follow-context.lower-bound-page"),
         previews: Fixture("native.topics.relation-previews"));
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var api = new VouchaApiClient(http);
-    using var model = new TopicDetailViewModel(new ApiTopicsService(api), apiClient: api);
+    using var model = new TopicDetailViewModel(new ApiTopicsService(api), localization: localization, localeController: locale, apiClient: api);
     var page = new TopicDetailPage(model, new MutableStaffSessionStore(), "alias", Recovery(locale),
         new AppConfig(new Uri("https://api.test")));
     var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -43,6 +47,11 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         button.CommandParameter is TopicPreviewLink { TargetPath: "/topic/topic-1" });
     Assert.Contains(buttons, button => button.Text == "Budgeting" &&
         button.CommandParameter is TopicPreviewLink { TargetPath: "/topic/topic-2" });
+    var heading = Assert.Single(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Categories");
+    locale.ApplySavedLocale("es");
+    Assert.NotEqual("Categories", heading.Text);
+    Assert.Equal(localization.Localize(UiMessageKey.NativeDotnetTagManagementCategories), heading.Text);
+    Assert.Contains(buttons, button => button.Text == "Finance");
   }
 
   [Fact]

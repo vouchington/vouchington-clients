@@ -21,6 +21,7 @@ public sealed class UiLocalizedValueFormatter
 
     return mode switch
     {
+      "uiText" when value is UiText text => localization.Resolve(text),
       "domainCount" => FormatDomainCount(value),
       "dateTime" => FormatDateTime(value),
       "number" => FormatNumber(value),

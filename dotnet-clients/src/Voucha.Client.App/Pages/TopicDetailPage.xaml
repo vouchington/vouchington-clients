@@ -80,11 +80,11 @@
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="topics:TopicPreviewSection">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="{Binding Heading}" Style="{StaticResource Eyebrow}" />
+                            <Label Text="{app:UiLocalizedValue Path=Heading, Format=uiText}" Style="{StaticResource Eyebrow}" />
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Links}" Spacing="8">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="topics:TopicPreviewLink">
-                                        <Button Text="{Binding Label}" CommandParameter="{Binding .}" Clicked="OnTopicPreviewClicked"
+                                        <Button Text="{app:UiLocalizedValue Path=Label, Format=uiText}" CommandParameter="{Binding .}" Clicked="OnTopicPreviewClicked"
                                                 HorizontalOptions="Start" MinimumHeightRequest="44" LineBreakMode="WordWrap" />
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
