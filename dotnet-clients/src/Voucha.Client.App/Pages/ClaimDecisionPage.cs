@@ -72,6 +72,11 @@ internal sealed class ClaimDecisionPage : ContentPage
     if (!model.IsCurrentViewer) return;
     if (model.Claim is { } claim)
     {
+      if (model.DecisionTitleKey is { } status)
+      {
+        ClearValue(TitleProperty);
+        SetDynamicResource(TitleProperty, status.Value);
+      }
       details.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.TopicName)), FontAttributes = FontAttributes.Bold });
       details.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.ClaimedRole)) });
       var reason = claim.State switch
@@ -83,7 +88,11 @@ internal sealed class ClaimDecisionPage : ContentPage
       if (!string.IsNullOrEmpty(reason)) details.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(reason)) });
     }
     else if (model.CanLoadMore) AddAction(UiMessageKey.NativeSwiftCommonLoadMore);
-    else if (model.CanRetry) AddAction(UiMessageKey.NativeCommonRetry);
+    else if (model.Error is { } error)
+    {
+      details.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
+      AddAction(UiMessageKey.NativeCommonRetry);
+    }
     else details.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftRouteSurfaceNoResults));
   }
 

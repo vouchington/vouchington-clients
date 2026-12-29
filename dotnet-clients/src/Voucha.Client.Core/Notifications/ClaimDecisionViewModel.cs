@@ -1,5 +1,7 @@
+using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Notifications;
 
@@ -26,7 +28,15 @@ public sealed class ClaimDecisionViewModel
   public bool IsCurrentViewer => viewer is not null && viewer == session.Current.Identity?.Id;
   public bool IsLoading => active is not null;
   public bool CanLoadMore { get; private set; }
-  public bool CanRetry { get; private set; }
+  public UiMessageKey? Error { get; private set; }
+  public UiMessageKey? DecisionTitleKey => Claim?.State switch
+  {
+    "verified" => UiMessageKey.NotificationsKindTopicClaimVerifiedTitle,
+    "rejected" => UiMessageKey.NotificationsKindTopicClaimRejectedTitle,
+    "revoked" => UiMessageKey.NotificationsKindTopicClaimRevokedTitle,
+    "pending" => UiMessageKey.NativeTaxonomyModerationPending,
+    _ => null,
+  };
   public TopicClaim? Claim { get; private set; }
 
   public void Clear()
@@ -35,7 +45,8 @@ public sealed class ClaimDecisionViewModel
     active = null;
     after = null;
     Claim = null;
-    CanLoadMore = CanRetry = false;
+    CanLoadMore = false;
+    Error = null;
     previous?.Cancel();
   }
 
@@ -50,7 +61,8 @@ public sealed class ClaimDecisionViewModel
     using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     active = request;
     Claim = null;
-    CanLoadMore = CanRetry = false;
+    CanLoadMore = false;
+    Error = null;
     try
     {
       var page = await client.FetchTopicClaimsAsync(topicId, mineOnly: true, after: after,
@@ -66,7 +78,14 @@ public sealed class ClaimDecisionViewModel
     }
     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
     {
-      if (active == request && IsCurrentViewer && !request.IsCancellationRequested) CanRetry = true;
+      if (active != request || !IsCurrentViewer || request.IsCancellationRequested) return;
+      Error = error switch
+      {
+        VouchaApiException { IsStaffMfaRequired: true } => UiMessageKey.SharedStaffMfaBannerTitle,
+        HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => UiMessageKey.NativeDotnetCsharpSignedOut,
+        HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => UiMessageKey.NativeDotnetModerationRebasedRestrictedTarget,
+        _ => UiMessageKey.NativeAuthoredPostUnavailable,
+      };
     }
     finally
     {

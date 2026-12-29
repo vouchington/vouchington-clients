@@ -36,6 +36,16 @@ struct ClaimDecision: Identifiable {
         let rejectionReason: String?
         let revocationReason: String?
 
+        var status: UiMessageKey? {
+            switch state {
+            case "verified": .notificationsKindTopicClaimVerifiedTitle
+            case "rejected": .notificationsKindTopicClaimRejectedTitle
+            case "revoked": .notificationsKindTopicClaimRevokedTitle
+            case "pending": .nativeTaxonomyModerationPending
+            default: nil
+            }
+        }
+
         var reason: String? {
             switch state {
             case "rejected": rejectionReason
@@ -68,15 +78,33 @@ struct ClaimDecisionView: View {
     @State
     var loading = Loading()
 
+    private func message(for failure: VouchaError) -> UiMessageKey {
+        if failure.isStaffMfaRequired { return .sharedStaffMfaBannerTitle }
+        switch failure {
+        case .unauthorized, .sessionExpired, .api(401, _), .apiMessage(401, _, _):
+            return .nativeAuthSignInToContinue
+        case .forbidden, .api(403, _), .apiMessage(403, _, _):
+            return .nativeSwiftRouteSurfaceRestricted
+        case .notFound, .network, .api, .apiMessage:
+            return .nativeAuthoredPostUnavailable
+        default:
+            return .nativeCommonSomethingWentWrong
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
-                Text(UiMessages.string(target.title, locale: locale)).font(.headline)
+                Text(UiMessages.string(loading.pages.items.first?.status ?? target.title, locale: locale))
+                    .font(.headline)
                 if let claim = loading.pages.items.first {
                     ClaimDecisionDetailView(claim: claim)
                 } else if loading.pages.isLoading {
                     ProgressView()
                 } else if loading.pages.lastError != nil || loading.pages.hasMore {
+                    if let failure = loading.pages.lastError {
+                        Text(UiMessages.string(message(for: failure), locale: locale))
+                    }
                     Button(UiMessages.string(
                         loading.pages.lastError == nil ? .nativeSwiftCommonLoadMore : .nativeCommonRetry, locale: locale
                     )) { loading.requestId = UUID() }
