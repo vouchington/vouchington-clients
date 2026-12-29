@@ -7,11 +7,11 @@ import VouchaModels
 struct RegistrationConfirmation {
     let proof: String
     let epoch: UInt64
-    let issued: Date
+    let issued: ContinuousClock.Instant
     let lifetime: TimeInterval
 
-    func isCurrent(at date: Date, epoch: UInt64) -> Bool {
-        self.epoch == epoch && (0 ..< lifetime).contains(date.timeIntervalSince(issued))
+    func isCurrent(at instant: ContinuousClock.Instant, epoch: UInt64) -> Bool {
+        self.epoch == epoch && instant >= issued && instant < issued.advanced(by: .seconds(lifetime))
     }
 }
 
@@ -41,7 +41,7 @@ public extension FreshAccountConfirmationViewModel {
             .passkeyRegistrationOptions, expectedSessionEpoch: expectedSessionEpoch
         )
         try requireOwner()
-        if registration.lifetime > 0, !registration.isCurrent(at: now(), epoch: expectedSessionEpoch) {
+        if registration.lifetime > 0, !registration.isCurrent(at: proofNow(), epoch: expectedSessionEpoch) {
             throw AccountConfirmationError.invalidProof
         }
         let credential: Credential
@@ -49,13 +49,13 @@ public extension FreshAccountConfirmationViewModel {
             credential = try await create(result.options)
         } catch is CancellationError {
             try requireOwner()
-            if registration.isCurrent(at: now(), epoch: expectedSessionEpoch) {
+            if registration.isCurrent(at: proofNow(), epoch: expectedSessionEpoch) {
                 unusedRegistration = registration
             }
             throw CancellationError()
         }
         try requireOwner()
-        if registration.lifetime > 0, !registration.isCurrent(at: now(), epoch: expectedSessionEpoch) {
+        if registration.lifetime > 0, !registration.isCurrent(at: proofNow(), epoch: expectedSessionEpoch) {
             throw AccountConfirmationError.invalidProof
         }
         let verified: PasskeyRegistrationVerification = try await client.send(
@@ -75,7 +75,7 @@ public extension FreshAccountConfirmationViewModel {
     ) async throws -> RegistrationConfirmation {
         let pending = unusedRegistration
         unusedRegistration = nil
-        if let pending, context == owner, !isPresented, pending.isCurrent(at: now(), epoch: epoch) {
+        if let pending, context == owner, !isPresented, pending.isCurrent(at: proofNow(), epoch: epoch) {
             generation = UUID()
             return pending
         }

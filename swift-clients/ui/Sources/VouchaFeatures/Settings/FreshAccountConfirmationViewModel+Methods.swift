@@ -92,7 +92,7 @@ extension FreshAccountConfirmationViewModel {
                 return nil
             }
             guard await self.hasCurrentContext(owner) else { throw CancellationError() }
-            self.verificationStarted = self.now()
+            self.verificationStarted = self.proofNow()
             let result: ReAuthTokenResponse = try await self.service.client.send(.verifyReAuthProvider(
                 provider: "google", flowId: challenge.flowId, credential: credential
             ))
@@ -159,7 +159,7 @@ extension FreshAccountConfirmationViewModel {
             let owner = generation
             await verifyOperation {
                 try await self.service.verifyPasskey(id: id, presentationAnchor: anchor) {
-                    if self.generation == owner { self.verificationStarted = self.now() }
+                    if self.generation == owner { self.verificationStarted = self.proofNow() }
                 }
             }
         }

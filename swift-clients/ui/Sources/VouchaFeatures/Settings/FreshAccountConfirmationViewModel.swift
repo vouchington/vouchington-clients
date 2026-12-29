@@ -32,7 +32,8 @@ public final class FreshAccountConfirmationViewModel {
     var continuation: CheckedContinuation<String, Error>?
     var generation = UUID()
     let now: () -> Date
-    @ObservationIgnored var verificationStarted: Date?
+    @ObservationIgnored var verificationStarted: ContinuousClock.Instant?
+    let proofNow: () -> ContinuousClock.Instant
     @ObservationIgnored var unusedRegistration: RegistrationConfirmation?
     private var resend = EmailCodeResendState()
     private var countdownTick = 0
@@ -41,9 +42,11 @@ public final class FreshAccountConfirmationViewModel {
         client: APIClient,
         broker: NativeOAuthAuthorizationCoordinator? = nil,
         googleAssertion: (any FreshProviderAssertion)? = nil,
+        proofNow: @escaping () -> ContinuousClock.Instant = { .now },
         now: @escaping () -> Date = { Date() }
     ) {
         self.now = now
+        self.proofNow = proofNow
         self.googleAssertion = googleAssertion
         self.broker = broker
         service = FreshAccountConfirmationService(client: client)
