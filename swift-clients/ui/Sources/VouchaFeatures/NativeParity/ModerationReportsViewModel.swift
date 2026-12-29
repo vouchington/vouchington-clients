@@ -59,7 +59,11 @@ public final class ModerationReportsViewModel {
         set { reportPagination.restoreContinuation(endCursor: reportPagination.endCursor, hasMore: newValue) }
     }
 
-    var pendingConfirmation: ModerationReportsConfirmation?
+    var confirmationGeneration = 0
+    var pendingConfirmation: ModerationReportsConfirmation? {
+        didSet { if pendingConfirmation != nil { confirmationGeneration = generation } }
+    }
+
     var failedWarningDrafts: [String: ModerationReportWarningDraft] = [:]
 
     let client: APIClient?
@@ -169,11 +173,6 @@ public final class ModerationReportsViewModel {
     func resetReportQueueScope() {
         acceptAuthoritativeReports()
         groupedLoadedPageCount = 0
-    }
-
-    func cancelReportPaginationForRefresh() {
-        reportPagination.reset(items: reportPagination.items)
-        activeReportPageRequest = nil
     }
 
     func isActive(_ report: StaffModerationReport) -> Bool {

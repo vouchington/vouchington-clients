@@ -169,6 +169,31 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try failedInspection.find(button: "Try again"))
     }
 
+    func testCommunityRemovalShowsAppealAndAnExplicitSecondDelete() async throws {
+        let reports = "/api/v1/reports"
+        let path = "/api/v1/posts/post-a"
+        CannedFeedURLProtocol.handlers[reports] = try (ModerationReportsTestFixtures.staffFlat(ids: ["a"]), 200)
+        let model = try ModerationReportsViewModel(client: makeClient(), viewerTier: .administrator)
+        await model.updateMode(.flat)
+        model.toggleSelection("a")
+        CannedFeedURLProtocol.handlers[reports] = try (
+            ModerationReportsTestFixtures.staffFlat(ids: ["a"], removedIds: ["a"]), 200
+        )
+        CannedFeedURLProtocol.handlers[path] = (
+            ApiFixtureLoader.data("native.moderation.delete-post.removed-from-community"), 200
+        )
+
+        await model.bulkRemoveSelected()
+
+        let inspection = try surface(model).inspect()
+        let prefix = "Deleted: 0. Removed from the community: 1. · "
+        let appeal = "Authors can appeal community removals. To delete those posts for good, delete them again."
+        XCTAssertNoThrow(try inspection.find(text: prefix + appeal))
+        try inspection.find(button: "Delete").tap()
+        XCTAssertEqual(model.pendingConfirmation?.deletesRemovedPost(in: model), true)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+    }
+
     func testBulkRemoveStagesConfirmationBeforeMutation() throws {
         let response = try JSONDecoder.vouchaFixtureDecoder.decode(
             StaffFlatModerationReportsResponse.self,
@@ -203,7 +228,9 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let viewModel = try ModerationReportsViewModel(client: makeClient(), viewerTier: .administrator)
         viewModel.duplicateClusters = removedResponse.duplicateClusters + retainedResponse.duplicateClusters
         viewModel.selectedReportIds = ["removed", "failed", "skipped"]
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-removed"] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-removed"] = (
+            ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200
+        )
         CannedFeedURLProtocol.handlers["/api/v1/posts/post-failed"] = (Data("{}".utf8), 500)
         CannedFeedURLProtocol.errors["/api/v1/reports"] = URLError(.timedOut)
 

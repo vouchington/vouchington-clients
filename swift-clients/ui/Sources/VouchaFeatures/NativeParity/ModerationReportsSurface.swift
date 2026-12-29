@@ -71,7 +71,12 @@ struct ModerationReportsSurface: View {
                 ) {
                     if let confirmation = viewModel.pendingConfirmation {
                         Button(
-                            UiMessages.string(confirmation.buttonTitle, locale: nativeUiLocale),
+                            UiMessages.string(
+                                confirmation
+                                    .deletesRemovedPost(in: viewModel) ? .message(.nativeSwiftCommonDelete) :
+                                    confirmation.buttonTitle,
+                                locale: nativeUiLocale
+                            ),
                             role: .destructive
                         ) {
                             run(confirmation)
@@ -79,6 +84,10 @@ struct ModerationReportsSurface: View {
                     }
                     Button(UiMessages.string(.nativeSwiftCommonCancel, locale: nativeUiLocale), role: .cancel) {
                         viewModel.pendingConfirmation = nil
+                    }
+                } message: {
+                    if viewModel.pendingConfirmation?.deletesRemovedPost(in: viewModel) == true {
+                        Text(UiMessages.string(.sharedPostDeletionAppeal, locale: nativeUiLocale))
                     }
                 }
         }
@@ -133,6 +142,15 @@ struct ModerationReportsSurface: View {
 
 enum ModerationReportsConfirmation {
     case bulkDismiss, bulkRemove, clusterDismiss(String), report(ModerationReportAction, String)
+
+    @MainActor
+    func deletesRemovedPost(in model: ModerationReportsViewModel) -> Bool {
+        switch self {
+        case let .report(.removeTarget, id): model.report(id: id)?.removedFromCommunity == true
+        case .bulkRemove: model.selectedReportIds.contains { model.report(id: $0)?.removedFromCommunity == true }
+        default: false
+        }
+    }
 
     var title: UiVerbatimText {
         .message(.nativeSwiftModerationReportsConfirmationTitle)

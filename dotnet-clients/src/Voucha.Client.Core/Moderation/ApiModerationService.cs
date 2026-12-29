@@ -36,8 +36,8 @@ public sealed class ApiModerationService(VouchaApiClient client)
   public Task DismissBanEvasionAsync(string communityIdOrSlug, string userId, CancellationToken cancellationToken = default) =>
       client.DismissReportBanEvasionAsync(communityIdOrSlug, userId, cancellationToken);
 
-  public Task DeleteReportTargetAsync(string entityId, CancellationToken cancellationToken = default) =>
-      client.DeletePostAsync(entityId, cancellationToken);
+  public Task<PostDeletionResponse> DeleteReportTargetAsync(string entityId, bool expectedRemoved, CancellationToken cancellationToken = default) =>
+      client.DeletePostAsync(entityId, expectedRemoved, cancellationToken);
 
   public Task<ModerationAppealListResponse> FetchMemberAppealsAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default) =>
       client.FetchMemberAppealsAsync(status: ModerationAppealStatus.Pending, limit: limit, after: after, cancellationToken: cancellationToken);

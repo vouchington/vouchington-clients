@@ -8,7 +8,8 @@ public sealed partial class ModerationReportsPage
 {
   private void RenderQueue()
   {
-    noticeLabel.Text = viewModel.Notice;
+    noticeLabel.Text = string.Join(Environment.NewLine, viewModel.DeletionNotice
+        .Select(text => UiCopy.Resolve(text)).Append(viewModel.Notice).Where(text => !string.IsNullOrEmpty(text)));
     errorLabel.Text = viewModel.ErrorMessage;
     paginationControl.IsEnabled = !viewModel.IsQueueInteractionBlocked;
     statusPicker.IsEnabled = !viewModel.IsQueueInteractionBlocked;

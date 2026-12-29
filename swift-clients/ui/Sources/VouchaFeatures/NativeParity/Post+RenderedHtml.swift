@@ -58,6 +58,7 @@ extension Post {
             placeholderState: placeholderState,
             images: images
         )
+        copy.removedFromCommunity = removedFromCommunity
         copy.inheritExperience(from: self)
         return copy
     }

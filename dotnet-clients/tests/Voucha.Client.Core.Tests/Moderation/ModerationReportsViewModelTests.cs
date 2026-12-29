@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Support;
@@ -204,6 +205,62 @@ public sealed class ModerationReportsViewModelTests
     Assert.Empty(viewModel.RowErrors);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task CommunityRemovalAndConflictRequireAnotherDecisionWithRefreshedState(bool conflict)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var removed = Ordinary("a", "post-a");
+    removed["removed_from_community"] = true;
+    var handler = Handler(
+        new RecordedResponse(StaffReports(Ordinary("a", "post-a"))),
+        conflict ? new RecordedResponse("{}", HttpStatusCode.Conflict) : Fixture("native.moderation.delete-post.removed-from-community"),
+        new RecordedResponse(StaffReports(removed)),
+        Fixture("native.moderation.delete-post.deleted"));
+    var model = ViewModel(handler, "administrator");
+    await model.SetFiltersAsync(
+        ModerationReportStatus.Pending, ModerationReportsMode.Flat, ModerationReportSort.CreatedAtDesc, token);
+    model.ToggleSelection("a");
+
+    Assert.Equal(!conflict, await model.RemoveTargetAsync("a", token));
+
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Equal("/api/v1/posts/post-a", handler.Requests[1].PathAndQuery);
+    Assert.Equal(HttpMethod.Get, handler.Requests[2].Method);
+    Assert.False(model.IsSelected("a"));
+    Assert.True(model.FindStaffReport("a")?.RemovedFromCommunity);
+    Assert.Equal(!conflict, model.DeletionNotice.Count > 0);
+    Assert.True(await model.RemoveTargetAsync("a", token));
+    Assert.Equal("/api/v1/posts/post-a?expected_removed=true", handler.Requests[3].PathAndQuery);
+    Assert.Null(model.FindStaffReport("a"));
+  }
+
+  [Fact]
+  public async Task BulkCommunityRemovalCountsDistinctPostsAndExplainsAppeals()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var removed = Ordinary("a", "post-a");
+    removed["removed_from_community"] = true;
+    var handler = Handler(
+        new RecordedResponse(StaffReports(Ordinary("a", "post-a"), Ordinary("duplicate", "post-a"))),
+        Fixture("native.moderation.delete-post.removed-from-community"),
+        new RecordedResponse(StaffReports(removed)));
+    var model = ViewModel(handler, "administrator");
+    await model.SetFiltersAsync(
+        ModerationReportStatus.Pending, ModerationReportsMode.Flat, ModerationReportSort.CreatedAtDesc, token);
+    model.ToggleSelection("a");
+    model.ToggleSelection("duplicate");
+
+    var result = await model.RemoveSelectedTargetsAsync(token);
+
+    Assert.Equal(new ModerationBulkResult(2, 0, 0), result);
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Equal("Deleted: 0. Removed from the community: 1.", UiLocalization.English.Resolve(model.DeletionNotice[0]));
+    Assert.Contains("Authors can appeal", UiLocalization.English.Resolve(model.DeletionNotice[1]), StringComparison.Ordinal);
+    Assert.True(model.FindStaffReport("a")?.RemovedFromCommunity);
+  }
+
   [Fact]
   public async Task BulkActionsSettleIndependentlyAndKeepFailedOrSkippedSelected()
   {
@@ -214,7 +271,7 @@ public sealed class ModerationReportsViewModelTests
         BanEvasion("skipped", "user-skipped"));
     var handler = Handler(
         new RecordedResponse(reports),
-        new RecordedResponse("null", HttpStatusCode.NoContent),
+        Fixture("native.moderation.delete-post.deleted"),
         new RecordedResponse("{}", HttpStatusCode.InternalServerError));
     var viewModel = ViewModel(handler, "administrator");
     await viewModel.SetFiltersAsync(

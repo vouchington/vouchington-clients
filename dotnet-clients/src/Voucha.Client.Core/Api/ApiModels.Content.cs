@@ -61,6 +61,9 @@ public sealed record Post(
     [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
     [property: JsonPropertyName("placeholder_state")] string? PlaceholderState = null)
 {
+  [JsonPropertyName("removed_from_community")]
+  public bool? RemovedFromCommunity { get; init; }
+
   [JsonPropertyName("comment_fold_reason")]
   public string? CommentFoldReason { get; init; }
 

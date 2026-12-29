@@ -54,6 +54,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public var lockedById: String?
     public let canEditContent: Bool?
     public let canDelete: Bool?
+    public var removedFromCommunity: Bool?
     public let canLock: Bool?
     public let aiSummaryMarkdown: String?
     @RequiredNullable
@@ -77,7 +78,6 @@ public struct Post: Codable, Identifiable, Sendable {
     public let postExplicitCategories: [PostExplicitCategory]?
     public let postHashtags: [PostHashtag]?
     public let images: [PostImagePlacement]?
-
     private enum TransportCodingKeys: String, CodingKey {
         case entityType = "__entityType"
         case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason
@@ -87,7 +87,7 @@ public struct Post: Codable, Identifiable, Sendable {
         case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
         case clearanceStatus, approvedAt, inReviewAt, rejectedAt
         case metrics, election, createdBy, updatedAt, deletedAt, deletedById
-        case lockedAt, lockedById, canEditContent, canDelete, canLock
+        case lockedAt, lockedById, canEditContent, canDelete, removedFromCommunity, canLock
         case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
         case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
         case spamDetectionResults, spamDetectionScore, updatedById, postExplicitCategories, postHashtags, images
@@ -191,7 +191,7 @@ extension Post {
         case provenance, staffProvenance
         case clearanceStatus, approvedAt, inReviewAt, rejectedAt
         case metrics, election, createdBy, updatedAt, deletedAt, deletedById
-        case lockedAt, lockedById, canEditContent, canDelete, canLock
+        case lockedAt, lockedById, canEditContent, canDelete, removedFromCommunity, canLock
         case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
         case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
         case spamDetectionResults, spamDetectionScore, updatedById

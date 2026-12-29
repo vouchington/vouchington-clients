@@ -168,22 +168,6 @@ public partial class PostDetailPage
     });
   }
 
-  private async void OnDeleteClicked(object? sender, EventArgs e)
-  {
-    if (!await EnsureSignedInAsync()) return;
-    var row = RowFrom(sender);
-    var confirm = await DisplayAlertAsync(
-        UiCopy.Localize(UiMessageKey.NativeDotnetCsharpDialogsDeletePost),
-        UiCopy.Localize(UiMessageKey.NativeDotnetCsharpThisCannotBeUndone),
-        UiCopy.Localize(UiMessageKey.NativeDotnetCsharpDelete),
-        UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCancel));
-    if (!confirm) return;
-    await RunMutationAsync(async () =>
-    {
-      await binding.ViewModel.DeleteAsync(row.Id);
-      binding.RefreshRows();
-    });
-  }
 
   private async void OnLockToggleClicked(object? sender, EventArgs e)
   {

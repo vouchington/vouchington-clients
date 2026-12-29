@@ -56,7 +56,9 @@ struct ModerationReportActionButtons: View {
             }
             if viewModel.actionIsAllowed(.removeTarget, for: report) {
                 Button(UiMessages.string(
-                    .nativeSwiftModerationReportsRemoveContent,
+                    report
+                        .removedFromCommunity == true ? .nativeSwiftCommonDelete :
+                        .nativeSwiftModerationReportsRemoveContent,
                     locale: nativeUiLocale
                 ), role: .destructive) {
                     onConfirm(.report(.removeTarget, report.id))

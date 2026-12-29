@@ -10,7 +10,7 @@ struct NativeCommentThreadComposerState: Identifiable {
         case reply(parentId: String)
         case edit(postId: String)
         case report(postId: String)
-        case delete(postId: String)
+        case delete(postId: String, expectedRemoved: Bool = false)
     }
 
     let id = UUID()

@@ -70,7 +70,8 @@ public sealed record StaffModerationReport(
     [property: JsonPropertyName("automatic_judgement_enabled"), JsonRequired] bool AutomaticJudgementEnabled = false,
     [property: JsonPropertyName("report_count_capped")] bool ReportCountCapped = false,
     [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
-    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null);
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null,
+    [property: JsonPropertyName("removed_from_community")] bool? RemovedFromCommunity = null);
 
 public sealed record MemberModerationReport(
     [property: JsonPropertyName("id")] string Id,

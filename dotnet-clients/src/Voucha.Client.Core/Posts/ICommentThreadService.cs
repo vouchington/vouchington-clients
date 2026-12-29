@@ -47,7 +47,8 @@ public partial interface ICommentThreadService
       ReportBody body,
       CancellationToken cancellationToken = default);
 
-  Task DeletePostAsync(
+  Task<PostDeletionResponse> DeletePostAsync(
       string postIdOrSlug,
+      bool expectedRemoved,
       CancellationToken cancellationToken = default);
 }

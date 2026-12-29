@@ -256,6 +256,7 @@ public sealed partial class PostDetailFocusedPermalinkTests
     public Task BookmarkPostAsync(string id, string predicate = "save", CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task UnbookmarkPostAsync(string id, string predicate = "save", CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ReportAsync(ReportBody body, CancellationToken cancellationToken = default) => Task.CompletedTask;
-    public Task DeletePostAsync(string id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<PostDeletionResponse> DeletePostAsync(string id, bool expectedRemoved, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new PostDeletionResponse(PostDeletionOutcome.Deleted));
   }
 }

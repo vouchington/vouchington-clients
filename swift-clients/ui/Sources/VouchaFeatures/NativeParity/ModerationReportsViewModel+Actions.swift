@@ -72,7 +72,7 @@ extension ModerationReportsViewModel {
         case .dismissBanEvasion:
             try await decideBanEvasion(report, confirm: false, client: client)
         case .removeTarget:
-            try await removeTarget(report, client: client)
+            try await deleteTarget(report, client: client)
         }
     }
 
@@ -166,13 +166,6 @@ extension ModerationReportsViewModel {
         selectedReportIds = Set(reports.map(\.id))
     }
 
-    func removeTarget(_ report: StaffModerationReport, client: APIClient) async throws {
-        let _: EmptyResponse = try await client.send(.deletePost(postId: report.entityId))
-        let targetIds = Set(allLoadedStaffReports().filter {
-            $0.entityType == report.entityType && $0.entityId == report.entityId
-        }.map(\.id))
-        evict(targetIds)
-    }
 }
 
 private enum ModerationReportLocalError: Error {

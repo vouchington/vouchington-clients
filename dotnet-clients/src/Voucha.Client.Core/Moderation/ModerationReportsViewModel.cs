@@ -156,6 +156,7 @@ public sealed partial class ModerationReportsViewModel :
     savedJudgements.Clear();
     ErrorMessage = null;
     Notice = null;
+    DeletionNotice = [];
     State = LoadState.Idle;
     OnPropertyChanged(nameof(SelectedIds));
     OnPropertyChanged(nameof(RowErrors));

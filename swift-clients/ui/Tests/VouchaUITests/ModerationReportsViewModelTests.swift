@@ -171,7 +171,7 @@ final class ModerationReportsViewModelTests: NativeRouteSurfaceViewModelTestCase
                 ids: ["a", "b", "c"], targetIds: ["a": "post-one", "b": "post-one", "c": "post-two"]
             ), 200
         )
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-one"] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-one"] = (ModerationReportsTestFixtures.deleted, 200)
         CannedFeedURLProtocol.handlers["/api/v1/posts/post-two"] = (Data("{}".utf8), 500)
         let viewModel = try ModerationReportsViewModel(client: makeClient(), viewerTier: .administrator)
         await viewModel.updateMode(.flat)
@@ -235,7 +235,7 @@ final class ModerationReportsViewModelTests: NativeRouteSurfaceViewModelTestCase
                 systemIds: ["skipped"]
             ), 200, 0)
         ]
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-success"] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-success"] = (ModerationReportsTestFixtures.deleted, 200)
         CannedFeedURLProtocol.handlers["/api/v1/posts/post-failed"] = (Data("{}".utf8), 500)
         CannedFeedURLProtocol.handlers["/api/v1/reports/failed/judgements"] = (
             ModerationReportsTestFixtures.judgement, 202
@@ -337,7 +337,7 @@ final class ModerationReportsViewModelTests: NativeRouteSurfaceViewModelTestCase
                 systemIds: ["skipped"]
             ), 200, 0)
         ]
-        CannedFeedURLProtocol.handlers["/api/v1/posts/post-success"] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-success"] = (ModerationReportsTestFixtures.deleted, 200)
         let viewModel = try ModerationReportsViewModel(client: makeClient(), viewerTier: .administrator)
         await viewModel.load()
         await viewModel.loadMore()

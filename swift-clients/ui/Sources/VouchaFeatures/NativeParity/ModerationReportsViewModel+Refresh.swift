@@ -2,6 +2,11 @@ import VouchaAPI
 import VouchaModels
 
 extension ModerationReportsViewModel {
+    func cancelReportPaginationForRefresh() {
+        reportPagination.reset(items: reportPagination.items)
+        activeReportPageRequest = nil
+    }
+
     func refreshGroupedAfterActions() async {
         guard viewerTier.isStaff, mode == .grouped, !isRefreshingGrouped, let client else { return }
         let requestedPageCount = max(groupedLoadedPageCount, 1)

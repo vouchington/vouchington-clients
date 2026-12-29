@@ -121,6 +121,9 @@ final class NativeCommentThreadViewModelTests: XCTestCase {
         XCTAssertEqual(editedComment.markdown, "Updated")
         XCTAssertEqual(editedComment.canEditContent, true)
         XCTAssertEqual(editedComment.canDelete, true)
+        CannedFeedURLProtocol.requestHandlers["DELETE /api/v1/posts/comment-a"] = (
+            ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200
+        )
         await viewModel.delete(postId: "comment-a")
         await viewModel.toggleLock(postId: "comment-a", lockedAt: nil)
         await viewModel.toggleLock(postId: "comment-a", lockedAt: Date(timeIntervalSince1970: 1))

@@ -1,6 +1,7 @@
 import Foundation
 
 enum ModerationReportsTestFixtures {
+    static let deleted = ApiFixtureLoader.data("native.moderation.delete-post.deleted")
     static let staffFlat = ApiFixtureLoader.data("native.moderation.reports.default")
     static let memberFlat = ApiFixtureLoader.data("native.moderation.reports.member.default")
     static let clustered = ApiFixtureLoader.data("native.moderation.reports.clustered.default")
@@ -10,6 +11,7 @@ enum ModerationReportsTestFixtures {
 
     static func staffFlat(
         ids: [String],
+        removedIds: Set<String> = [],
         systemIds: Set<String> = [],
         targetIds: [String: String] = [:],
         statuses: [String: String] = [:],
@@ -20,6 +22,7 @@ enum ModerationReportsTestFixtures {
         let prototype = try reportPrototype(root)
         root["results"] = ids.map { id in
             var report = prototype
+            report["removed_from_community"] = removedIds.contains(id)
             report["id"] = id
             report["entity_id"] = targetIds[id] ?? "post-\(id)"
             report["status"] = statuses[id] ?? "pending"
