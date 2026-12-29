@@ -85,7 +85,6 @@ extension RewardsProgramStatusesViewModel {
 
     func load() async {
         guard !isLoading else { return }
-        createKey.reset()
         pagination.reset(items: statuses)
         guard let request = pagination.beginNextPage() else { return }
         let readId = beginRead()

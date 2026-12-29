@@ -16,11 +16,11 @@ public sealed class FinancialEntryRecoveryTests
   [Fact]
   public async Task LostSpendingResponseAndIntentionalDuplicate()
   {
-    using var handler = new Handler("spending-categories");
+    using var handler = new Handler("spending-categories") { FailReload = true };
     using var http = Client(handler);
     using var model = new SpendingCategoriesViewModel(new ApiSpendingCategoriesService(new VouchaApiClient(http)));
     var option = new SpendingCategoryOptionRow(new("topic", "Groceries", "groceries"), UiLocalization.English);
-    await CheckCreates(handler, () =>
+    await CheckCreates(handler, () => model.RetryAsync(Token), () =>
     {
       model.CreateDraft.Amount = "3";
       return model.CreateAsync(option, Token);
@@ -53,7 +53,7 @@ public sealed class FinancialEntryRecoveryTests
     using var handler = new Handler("cards");
     using var http = Client(handler);
     using var model = new PaymentCardsViewModel(new ApiPaymentCardsService(new VouchaApiClient(http)));
-    await CheckCreates(handler, () => model.CreateAsync(new PaymentCardTopic("topic", "Card", "card"), Token));
+    await CheckCreates(handler, () => model.RetryAsync(Token), () => model.CreateAsync(new PaymentCardTopic("topic", "Card", "card"), Token));
     await model.DeleteAsync(Assert.Single(model.Rows), Token);
     Assert.Empty(model.Rows);
     Assert.False(model.HasError);
@@ -62,11 +62,11 @@ public sealed class FinancialEntryRecoveryTests
   [Fact]
   public async Task LostStatusResponseAndIntentionalDuplicate()
   {
-    using var handler = new Handler("rewards-statuses");
+    using var handler = new Handler("rewards-statuses") { FailReload = true };
     using var http = Client(handler);
     using var model = new RewardsProgramStatusesViewModel(new ApiRewardsProgramStatusesService(new VouchaApiClient(http)));
     var option = new RewardsProgramStatusOptionRow(new("topic", "Status", "status", "rewards_program_status"), UiLocalization.English);
-    await CheckCreates(handler, () => model.CreateAsync(option, Token));
+    await CheckCreates(handler, () => model.RetryAsync(Token), () => model.CreateAsync(option, Token));
     await model.DeleteAsync(Assert.Single(model.Rows), Token);
     Assert.Empty(model.Rows);
     Assert.False(model.HasError);
@@ -89,9 +89,10 @@ public sealed class FinancialEntryRecoveryTests
     Assert.False(model.HasError);
   }
 
-  private static async Task CheckCreates(Handler handler, Func<Task> add)
+  private static async Task CheckCreates(Handler handler, Func<Task> retryList, Func<Task> add)
   {
     await add();
+    await retryList();
     await add();
     Assert.Equal(2, handler.Keys.Count);
     Assert.Equal(handler.Keys[0], handler.Keys[1]);
@@ -104,6 +105,7 @@ public sealed class FinancialEntryRecoveryTests
 
   private sealed class Handler(string fixture) : HttpMessageHandler
   {
+    public bool FailReload { get; init; }
     public bool AlwaysLoseResponse { get; init; }
     public HttpStatusCode DeleteStatus { get; set; } = HttpStatusCode.NotFound;
     public List<Guid> Keys { get; } = [];
@@ -111,7 +113,9 @@ public sealed class FinancialEntryRecoveryTests
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.Method == HttpMethod.Delete) return Task.FromResult(new HttpResponseMessage(DeleteStatus));
-      var suffix = "page-1";
+      if (request.Method == HttpMethod.Get && FailReload)
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+      var suffix = Keys.Count == 0 ? "page-1" : "empty";
       if (request.Method == HttpMethod.Post)
       {
         Keys.Add(Guid.Parse(Assert.Single(request.Headers.GetValues("Idempotency-Key"))));

@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 import VouchaAPI
 import VouchaCore
 @testable import VouchaFeatures
@@ -21,7 +22,11 @@ final class FinancialEntryRecoveryTests: XCTestCase {
         var draft = SpendingCategoryDraft(locale: Locale(identifier: "en_US"))
         draft.updateAmountText("3")
         let path = "/api/v1/my/spending-categories"
-        try await checkCreates(path: path, fixture: "native.spending-categories.create.default") {
+        try await checkCreates(
+            path: path,
+            fixture: "native.spending-categories.create.default",
+            retryList: model.load
+        ) {
             _ = await model.create(spendingCategoryId: "topic", draft: draft)
         }
         let category = try XCTUnwrap(model.categories.first)
@@ -36,7 +41,7 @@ final class FinancialEntryRecoveryTests: XCTestCase {
         XCTAssertNil(model.mutationErrorMessage)
     }
 
-    func testChangedSpendingDraftAndReloadReplaceFailedKey() async throws {
+    func testChangedSpendingDraftAndReopeningReplaceFailedKey() async throws {
         let model = SpendingCategoriesViewModel(service: SpendingCategoryService(client: client()))
         var draft = SpendingCategoryDraft(locale: Locale(identifier: "en_US"))
         draft.updateAmountText("3")
@@ -47,7 +52,7 @@ final class FinancialEntryRecoveryTests: XCTestCase {
         _ = await model.create(spendingCategoryId: "topic", draft: draft)
         CannedFeedURLProtocol.errors = [:]
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.spending-categories.empty"), 200)
-        await model.load()
+        try await SpendingCategoriesSurface(viewModel: model).inspect().scrollView().callTask()
         CannedFeedURLProtocol.errors[path] = URLError(.networkConnectionLost)
         _ = await model.create(spendingCategoryId: "topic", draft: draft)
         XCTAssertEqual(try Set(keys()).count, 3)
@@ -56,7 +61,7 @@ final class FinancialEntryRecoveryTests: XCTestCase {
     func testLostCardResponseAndIntentionalDuplicate() async throws {
         let model = PaymentCardsViewModel(service: PaymentCardService(client: client()))
         let path = "/api/v1/my/cards"
-        try await checkCreates(path: path, fixture: "native.cards.create.default") {
+        try await checkCreates(path: path, fixture: "native.cards.create.default", retryList: model.load) {
             await model.create(topicId: "topic")
         }
         let card = try XCTUnwrap(model.cards.first)
@@ -69,7 +74,7 @@ final class FinancialEntryRecoveryTests: XCTestCase {
     func testLostStatusResponseAndIntentionalDuplicate() async throws {
         let model = RewardsProgramStatusesViewModel(service: RewardsProgramStatusService(client: client()))
         let path = "/api/v1/my/rewards-program-statuses"
-        try await checkCreates(path: path, fixture: "native.rewards-statuses.create.default") {
+        try await checkCreates(path: path, fixture: "native.rewards-statuses.create.default", retryList: model.load) {
             _ = await model.create(rewardsProgramStatusId: "topic")
         }
         let status = try XCTUnwrap(model.statuses.first)
@@ -101,9 +106,15 @@ final class FinancialEntryRecoveryTests: XCTestCase {
         XCTAssertFalse(model.valuations.contains { $0.id == original.id })
     }
 
-    private func checkCreates(path: String, fixture: String, add: () async -> Void) async throws {
+    private func checkCreates(
+        path: String,
+        fixture: String,
+        retryList: () async -> Void,
+        add: () async -> Void
+    ) async throws {
         CannedFeedURLProtocol.errors[path] = URLError(.networkConnectionLost)
         await add()
+        await retryList()
         CannedFeedURLProtocol.errors = [:]
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data(fixture), 200)
         await add()

@@ -16,7 +16,6 @@ public sealed partial class RewardsProgramStatusesViewModel
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
     if (IsLoading) return;
-    createKey.Reset();
     var generation = unchecked(++loadGeneration);
     var readId = BeginRead();
     IsLoading = true;

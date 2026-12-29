@@ -47,7 +47,6 @@ final class SpendingCategoriesViewModel {
 
     func load() async {
         guard !isLoading else { return }
-        createKey.reset()
         pagination.reset(items: categories)
         guard let request = pagination.beginNextPage() else { return }
         isLoading = true

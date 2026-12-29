@@ -20,7 +20,6 @@ public sealed partial class PaymentCardsViewModel
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
     if (IsLoading) return;
-    createKey.Reset();
     var generation = unchecked(++loadGeneration);
     var cardsAtStart = cards.ToDictionary(card => card.Id, StringComparer.Ordinal);
     IsLoadingMore = false;
