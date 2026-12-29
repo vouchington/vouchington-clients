@@ -61,6 +61,36 @@ public sealed class ReportJudgementPendingPageTests
   }
 
   [Fact]
+  public async Task ModeratorFilterReloadsClusteredReportsAndKeepsTheScopeOnFailure()
+  {
+    var payload = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.clustered.default"))!;
+    payload["results"]![0]!["about_community_moderator"] = true;
+    var ok = new RecordedResponse(payload.ToJsonString());
+    using var handler = new RecordingHandler([ok, new RecordedResponse("{}", System.Net.HttpStatusCode.Forbidden), ok]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ModerationReportsViewModel(new ApiModerationService(new VouchaApiClient(http)),
+        new NavigationViewer(true, ["administrator"]));
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    foreach (var key in UiMessageKey.All)
+      Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var page = new ModerationReportsPage(model);
+    await page.ReloadAsync();
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "About community moderator");
+    Buttons(page, "Only reports about community moderators").Single().SendClicked();
+    await PageTestWait.WaitUntilAsync(() => model.HasError);
+    Assert.Equal(ModerationReportsMode.Grouped, model.Mode);
+    Assert.Empty(model.Clusters);
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.Contains("about_community_moderator=true", handler.Requests[1].PathAndQuery);
+    Assert.DoesNotContain("after=", handler.Requests[1].PathAndQuery);
+    Buttons(page, "Show all reports").Single().SendClicked();
+    await PageTestWait.WaitUntilAsync(() => model.Clusters.Count > 0);
+    Assert.DoesNotContain("about_community_moderator", handler.Requests[2].PathAndQuery);
+  }
+
+  [Fact]
   public async Task AdmittedRunRendersPendingRefreshAndDisablesDuplicateAdmission()
   {
     var service = new Service();

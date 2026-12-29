@@ -11,6 +11,11 @@ public sealed partial class ModerationReportsPage
     noticeLabel.Text = string.Join(Environment.NewLine, viewModel.DeletionNotice
         .Concat(viewModel.MissingDeletionFailures)
         .Select(text => UiCopy.Resolve(text)).Append(viewModel.Notice).Where(text => !string.IsNullOrEmpty(text)));
+    moderatorFilter.IsVisible = viewModel.IsStaff && viewModel.Mode == ModerationReportsMode.Grouped;
+    moderatorFilter.IsEnabled = !viewModel.IsQueueInteractionBlocked;
+    moderatorFilter.Text = UiCopy.Localize(viewModel.AboutCommunityModerator
+        ? UiMessageKey.ExtractedAdminReportsClusteredClientShowAllReports
+        : UiMessageKey.ExtractedAdminReportsClusteredClientOnlyAboutCommunityModerators);
     errorLabel.Text = viewModel.ErrorMessage;
     paginationControl.IsEnabled = !viewModel.IsQueueInteractionBlocked;
     statusPicker.IsEnabled = !viewModel.IsQueueInteractionBlocked;
@@ -82,6 +87,8 @@ public sealed partial class ModerationReportsPage
         Reasons(viewModel.PresentationReasons(cluster)),
         Indicators(cluster.Indicators),
         FirstLatest(cluster.FirstReportedAt, cluster.LastReportedAt));
+    if (cluster.AboutCommunityModerator == true)
+      content.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.ExtractedAdminReportClusterCardAboutCommunityModerator));
     AddAuthoredContent(content, cluster.TargetContent);
     AddTargetLink(content, cluster.TargetPath ?? cluster.AdminActionPath);
     content.Children.Add(ClusterActions(cluster.Id));

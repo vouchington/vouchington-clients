@@ -36,9 +36,13 @@ public extension Endpoint {
     static func clusteredModerationReports(
         status: ModerationReportStatus? = .pending,
         after: String? = nil,
-        limit: Int = 25
+        limit: Int = 25,
+        aboutCommunityModerator: Bool = false
     ) -> Endpoint {
-        reports(status: status, limit: limit, after: after, cluster: "entity")
+        reports(
+            status: status, limit: limit, after: after, cluster: "entity",
+            aboutCommunityModerator: aboutCommunityModerator
+        )
     }
 
     static func reports(
@@ -46,7 +50,8 @@ public extension Endpoint {
         limit: Int = 25,
         after: String? = nil,
         sort: ModerationReportSort? = nil,
-        cluster: String? = nil
+        cluster: String? = nil,
+        aboutCommunityModerator: Bool = false
     ) -> Endpoint {
         var items: [URLQueryItem] = [.init(name: "limit", value: "\(limit)")]
         if let status {
@@ -60,6 +65,9 @@ public extension Endpoint {
         }
         if let cluster {
             items.append(.init(name: "cluster", value: cluster))
+            if aboutCommunityModerator {
+                items.append(.init(name: "about_community_moderator", value: "true"))
+            }
         }
         return Endpoint(.GET, path: "/api/v1/reports", queryItems: items)
     }

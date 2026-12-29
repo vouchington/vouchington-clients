@@ -22,6 +22,14 @@ struct ModerationReportsFilters: View {
             .pickerStyle(.segmented)
 
             if viewModel.viewerTier.isStaff {
+                if viewModel.mode == .grouped {
+                    Button(UiMessages.string(
+                        viewModel.aboutCommunityModerator
+                            ? .extractedAdminReportsClusteredClientShowAllReports
+                            : .extractedAdminReportsClusteredClientOnlyAboutCommunityModerators,
+                        locale: nativeUiLocale
+                    )) { Task { await viewModel.toggleModeratorFilter() } }
+                }
                 HStack {
                     Picker(
                         UiMessages.string(.nativeSwiftModerationReportsView, locale: nativeUiLocale),

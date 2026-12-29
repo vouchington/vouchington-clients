@@ -128,7 +128,7 @@ public sealed partial class ModerationReportsViewModel
       for (var page = 0; page < pageCount; page++)
       {
         var response = await service.FetchClusteredReportsAsync(
-            StatusValue, nextCursor, cancellationToken: token).ConfigureAwait(true);
+            StatusValue, nextCursor, aboutCommunityModerator: AboutCommunityModerator, cancellationToken: token).ConfigureAwait(true);
         refreshedClusters = Dedupe(refreshedClusters, response.Clusters, cluster => cluster.Id);
         refreshedDuplicates = MergeDuplicateClusters(refreshedDuplicates, response.DuplicateClusters);
         finalPageInfo = response.PageInfo;

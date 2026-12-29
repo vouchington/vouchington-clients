@@ -60,9 +60,10 @@ public sealed partial class VouchaApiClient
       string? status = "pending",
       string? after = null,
       int limit = 25,
+      bool aboutCommunityModerator = false,
       CancellationToken cancellationToken = default) =>
       SendAsync<StaffClusteredModerationReportsResponse>(
-          VouchaApiEndpoints.ClusteredModerationReports(status, after, limit),
+          VouchaApiEndpoints.ClusteredModerationReports(status, after, limit, aboutCommunityModerator),
           cancellationToken);
 
   public Task<StaffFlatModerationReportsResponse> FetchStaffModerationReportsAsync(

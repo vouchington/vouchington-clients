@@ -8,28 +8,6 @@ public extension ModerationReportsViewModel {
         await reload(reset: true, allowClusterFallback: true)
     }
 
-    func updateStatus(_ value: ModerationReportStatus) async {
-        guard !isQueueActionInProgress, value != status else { return }
-        status = value
-        await resetAndReload()
-    }
-
-    func updateMode(_ value: ModerationReportsMode) async {
-        guard !isQueueActionInProgress else { return }
-        let allowedValue = viewerTier.isStaff ? value : .flat
-        guard allowedValue != mode else { return }
-        mode = allowedValue
-        await resetAndReload()
-    }
-
-    func updateSort(_ value: ModerationReportSort) async {
-        guard !isQueueActionInProgress else { return }
-        let allowedValue = viewerTier.isStaff ? value : .createdAtDesc
-        guard allowedValue != sort else { return }
-        sort = allowedValue
-        await resetAndReload()
-    }
-
     func loadMore() async {
         guard let client, canLoadMore, let request = beginReportPage(reset: false) else { return }
         let requestGeneration = generation
@@ -37,7 +15,9 @@ public extension ModerationReportsViewModel {
         do {
             if viewerTier.isStaff, mode == .grouped {
                 let response: StaffClusteredModerationReportsResponse = try await client.send(
-                    .clusteredModerationReports(status: status, after: request.cursor)
+                    .clusteredModerationReports(
+                        status: status, after: request.cursor, aboutCommunityModerator: aboutCommunityModerator
+                    )
                 )
                 try Task.checkCancellation()
                 guard requestGeneration == generation else { return }
@@ -67,7 +47,7 @@ public extension ModerationReportsViewModel {
         }
     }
 
-    private func resetAndReload() async {
+    internal func resetAndReload() async {
         generation += 1
         selectedReportIds = []
         reportPagination.reset()
@@ -97,7 +77,7 @@ public extension ModerationReportsViewModel {
         do {
             if viewerTier.isStaff, mode == .grouped {
                 let response: StaffClusteredModerationReportsResponse = try await client.send(
-                    .clusteredModerationReports(status: status)
+                    .clusteredModerationReports(status: status, aboutCommunityModerator: aboutCommunityModerator)
                 )
                 guard requestGeneration == generation else { return }
                 clusters = response.clusters
@@ -123,7 +103,7 @@ public extension ModerationReportsViewModel {
     }
 
     private func handleReloadFailure(_ error: Error, allowClusterFallback: Bool) async {
-        guard viewerTier.isStaff, mode == .grouped, allowClusterFallback else {
+        guard viewerTier.isStaff, mode == .grouped, !aboutCommunityModerator, allowClusterFallback else {
             failActiveReportPage(error)
             loadError = message(for: error)
             return

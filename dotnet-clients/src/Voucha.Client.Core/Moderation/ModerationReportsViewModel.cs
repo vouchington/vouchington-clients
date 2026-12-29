@@ -72,6 +72,7 @@ public sealed partial class ModerationReportsViewModel :
   public ModerationReportStatus Status => status;
   public ModerationReportSort Sort => sort;
   public ModerationReportsMode Mode => mode;
+  public bool AboutCommunityModerator { get; private set; }
   public LoadState State
   {
     get => state;
@@ -132,12 +133,22 @@ public sealed partial class ModerationReportsViewModel :
     if (status == nextStatus && mode == allowedMode && sort == allowedSort) return;
     status = nextStatus;
     mode = allowedMode;
+    if (mode == ModerationReportsMode.Flat) AboutCommunityModerator = false;
     sort = allowedSort;
     OnPropertyChanged(nameof(Status));
     OnPropertyChanged(nameof(Mode));
     OnPropertyChanged(nameof(Sort));
     ResetQueue();
     await LoadAsync(cancellationToken).ConfigureAwait(true);
+  }
+
+  public Task ToggleModeratorFilterAsync(CancellationToken cancellationToken = default)
+  {
+    if (!IsStaff || Mode != ModerationReportsMode.Grouped || IsQueueInteractionBlocked) return Task.CompletedTask;
+    AboutCommunityModerator = !AboutCommunityModerator;
+    ResetQueue();
+    OnPropertyChanged(nameof(AboutCommunityModerator));
+    return LoadAsync(cancellationToken);
   }
 
   private void ResetQueue()
