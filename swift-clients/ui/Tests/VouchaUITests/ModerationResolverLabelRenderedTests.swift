@@ -49,10 +49,38 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         let decoded = try JSONDecoder.vouchaFixtureDecoder.decode(
             CommunityPendingReportsResponse.self, from: JSONSerialization.data(withJSONObject: json)
         )
-        let community = CommunityPendingReportCard(report: decoded.reports[0]) { opened.append($0) }
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .moderation)
+        model.pendingReportPagination.reset(items: decoded.reports)
+        let community = CommunityWorkspaceSurface(viewModel: model, onNavigate: { opened.append($0) })
         XCTAssertNoThrow(try community.inspect().find(text: text))
         try community.inspect().find(button: open).tap()
         XCTAssertEqual(opened, [path, path])
+    }
+
+    func testUnavailableCommunityReportShowsTitleAndPreviewWithoutAnOpenButton() throws {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.community.pending-reports.paginated")
+        ) as? [String: Any])
+        var reports = try XCTUnwrap(json["reports"] as? [[String: Any]])
+        reports[0]["target_content"] = [
+            "kind": "comment", "text": "Discussion title", "declared_language": "en",
+            "lingua_rs_detected_language": NSNull(),
+            "preview": [
+                "text": "Archived excerpt", "truncated": true, "declared_language": "en",
+                "lingua_rs_detected_language": NSNull()
+            ] as [String: Any]
+        ] as [String: Any]
+        reports[0]["target_available"] = false
+        reports[0]["target_path"] = "/post/old"
+        json["reports"] = reports
+        let decoded = try JSONDecoder.vouchaFixtureDecoder.decode(
+            CommunityPendingReportsResponse.self, from: JSONSerialization.data(withJSONObject: json)
+        )
+        let card = CommunityPendingReportCard(report: decoded.reports[0]) { _ in XCTFail("Unavailable target") }
+        let inspection = try card.inspect()
+        XCTAssertNoThrow(try inspection.find(text: "Discussion title"))
+        XCTAssertNoThrow(try inspection.find(text: "Archived excerpt"))
+        XCTAssertThrowsError(try inspection.find(button: UiMessages.string(.nativeSwiftIntegrityOpenTarget, locale: locale)))
     }
 
     private func staffCard(onNavigate: @escaping (String) -> Void = { _ in
