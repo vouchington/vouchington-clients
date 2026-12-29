@@ -31,22 +31,21 @@ final class EngineeringPostgresqlRangeControlsTests: NativeRouteSurfaceViewModel
     }
 
     func testButtonsFreezeDraftAndShowFamilySpecificConfirmationCopy() throws {
-        let classifier = NativePostgresqlRangeKeys.classifier
-        let request = NativePostgresqlRangeKeys.request
-        let cases: [(NativePostgresqlRangeFamily, UiMessageKey, UiMessageKey, EngineeringPsqlJobType)] = [
-            (.classifier, classifier.create, classifier.confirmCreate, .createPartitions),
-            (.classifier, classifier.retire, classifier.confirmRetire, .cleanupPartitions),
-            (.request, request.create, request.confirmCreate, .createPartitions),
-            (.request, request.retire, request.confirmRetire, .cleanupPartitions)
+        let cases: [(NativePostgresqlRangeFamily, EngineeringPsqlJobType)] = [
+            (.classifier, .createPartitions), (.classifier, .cleanupPartitions),
+            (.request, .createPartitions), (.request, .cleanupPartitions)
         ]
-        for (family, button, confirm, type) in cases {
+        for (family, type) in cases {
+            let keys = family == .classifier ? NativePostgresqlRangeKeys.classifier : .request
+            let button = type == .createPartitions ? keys.create : keys.retire
+            let confirm = type == .createPartitions ? keys.confirmCreate : keys.confirmRetire
             let model = try makeModel(administrator: true)
             model.rangeDrafts[family] = .init(fromDate: "2020-02-01", toDate: "2020-02-02", maxDefaultRows: "50")
             let view = NativeEngineeringPostgresqlRangeSection(viewModel: model)
             try view.inspect().find(button: UiMessages.string(button, locale: locale)).tap()
             XCTAssertEqual(model.rangeConfirmation?.family, family)
             XCTAssertEqual(model.rangeConfirmation?.type, type)
-            XCTAssertEqual(model.rangeConfirmation?.range.maxDefaultRows, type == .createPartitions ? 50 : nil)
+            XCTAssertEqual(model.rangeConfirmation?.range?.maxDefaultRows, type == .createPartitions ? 50 : nil)
             XCTAssertEqual(
                 view.dialogMessage,
                 UiMessages.string(
@@ -98,7 +97,7 @@ final class EngineeringPostgresqlRangeControlsTests: NativeRouteSurfaceViewModel
         model.rangeDrafts[.classifier] = .init(fromDate: "2020-02-01", toDate: "2020-02-02", maxDefaultRows: "abc")
         model.prepareRange(family: .classifier, retire: true)
         XCTAssertNil(model.rangeError)
-        XCTAssertNil(model.rangeConfirmation?.range.maxDefaultRows)
+        XCTAssertNil(model.rangeConfirmation?.range?.maxDefaultRows)
     }
 
     func testConfirmTapSubmitsDespiteDialogDismissalAndDismissalAloneCancels() async throws {

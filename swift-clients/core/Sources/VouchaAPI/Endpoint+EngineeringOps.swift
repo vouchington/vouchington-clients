@@ -1,3 +1,8 @@
+public enum FirstSplitFamily: String, Codable, CaseIterable, Sendable {
+    case classifier
+    case request = "user-data-request"
+}
+
 private struct EngineeringPsqlJobBody: Encodable {
     let type: EngineeringPsqlJobType
     let classifierRange: EngineeringClassifierRange?
@@ -56,6 +61,15 @@ public extension Endpoint {
 
     static var psqlPartitions: Endpoint {
         Endpoint(.GET, path: "/api/v1/psql/partitions")
+    }
+
+    static func firstPartitionSplit(_ family: FirstSplitFamily) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/psql/jobs",
+            body: ["type": "createPartitions", "firstSplit": family.rawValue],
+            bodyKeyEncodingStrategy: .useDefaultKeys
+        )
     }
 
     static func psqlJobs(type: EngineeringPsqlJobType, classifierRange: EngineeringClassifierRange? = nil) -> Endpoint {

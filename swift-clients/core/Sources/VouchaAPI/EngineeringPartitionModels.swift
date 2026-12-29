@@ -6,6 +6,8 @@ public struct EngineeringPartitionTable: Codable, Identifiable, Sendable, Hashab
     public var estimatedRows: Int?
     public var highWaterRows: Int?
     public var minimumSplitRows: Int?
+    public var firstSplitPending: Bool?
+    public var splitRefusal: String?
     public var splitOperator: String?
     public let name: String
     public let partitionCount: Int
@@ -21,6 +23,8 @@ public struct EngineeringPartitionTable: Codable, Identifiable, Sendable, Hashab
         try container.encode(estimatedRows, forKey: .estimatedRows)
         try container.encode(highWaterRows, forKey: .highWaterRows)
         try container.encode(minimumSplitRows, forKey: .minimumSplitRows)
+        try container.encodeIfPresent(firstSplitPending, forKey: .firstSplitPending)
+        try container.encodeIfPresent(splitRefusal, forKey: .splitRefusal)
         try container.encode(splitOperator, forKey: .splitOperator)
     }
 

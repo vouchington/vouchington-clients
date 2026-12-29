@@ -21,6 +21,7 @@ final class NativeEngineeringPostgresqlViewModel: NativeEngineeringActionPerform
     var actionErrorMessage: UiVerbatimText?
 
     var rangeConfirmation: NativePostgresqlRangeConfirmation?
+    var requestedSplits: Set<FirstSplitFamily> = []
     var rangeQueued = false
     var rangeError: NativePostgresqlRangeError?
     var rangeErrorFamily: NativePostgresqlRangeFamily?

@@ -37,6 +37,7 @@ struct NativeEngineeringPostgresqlRangeSection: View {
 
     private func familyControls(_ family: NativePostgresqlRangeFamily) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
+            firstSplitControls(family)
             field(key: keys(family).fromDate, text: draftBinding(family, \.fromDate))
             field(key: keys(family).toDate, text: draftBinding(family, \.toDate))
             field(key: keys(family).rows, text: draftBinding(family, \.maxDefaultRows))
@@ -54,7 +55,7 @@ struct NativeEngineeringPostgresqlRangeSection: View {
                 }
             }
             .buttonStyle(.bordered)
-            .disabled(!viewModel.canPrepareRange)
+            .disabled(!viewModel.canPrepareRange || viewModel.firstSplitStatus(family) == .pending)
         }
     }
 
