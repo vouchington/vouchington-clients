@@ -51,6 +51,9 @@ public extension NativeRouteSurfaceViewModel {
                    (destination == .userProfile && userProfile.scope == .overview) || publicLandingPage != nil {
                     clearAdminAnalytics()
                     state = .idle
+                    // A returning view may have already tried to load while this task was unwinding.
+                    // Change its task ID so only a mounted route restarts the load.
+                    if productSignalsActive { interruptedAdminLoadID = UUID() }
                     return
                 }
                 rows = loadedRows

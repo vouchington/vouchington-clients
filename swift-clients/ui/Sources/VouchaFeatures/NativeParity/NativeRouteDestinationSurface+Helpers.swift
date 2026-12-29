@@ -67,8 +67,9 @@ extension NativeRouteDestinationSurface {
             routeQuery ?? "",
             String(isSignedIn),
             String(isAdministrator),
-            String(isSiteModerator)
-        ].joined(separator: "|")
+            String(isSiteModerator),
+            viewModel.interruptedAdminLoadID?.uuidString
+        ].compactMap { $0 }.joined(separator: "|")
     }
 
     var isDedicatedStaffAppealsRoute: Bool {
