@@ -299,6 +299,25 @@ public sealed class EngineeringPartitionRangesTests
     }
   }
 
+  [Fact]
+  public async Task LeavingAfterAnAcknowledgedSplitInvalidatesTheOldLayoutAndConfirmation()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var (model, handler, _) = FirstSplitModel("classifier");
+    using (model)
+    {
+      await model.LoadAsync(token);
+      var row = Assert.Single(model.FirstSplits);
+      await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
+      Assert.Equal("Pending", Assert.Single(model.FirstSplits).Status);
+      model.EndPartitionVisit();
+      Assert.Null(model.Partitions);
+      Assert.Empty(model.FirstSplits);
+      await model.ConfirmFirstSplitAsync(row, _ => throw new InvalidOperationException("Stale layout"), token);
+      Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    }
+  }
+
   [Theory]
   [InlineData("first_split_pending", "true", "Pending")]
   [InlineData("split_refusal", "\"validate_timeout\"", "Partition validation timed out. Start a new split after cleanup.")]
