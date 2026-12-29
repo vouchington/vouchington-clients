@@ -75,7 +75,7 @@ public sealed partial class OmnisearchViewModel
         apply(() =>
         {
           if (!webPages.Fail(request, error.Message)) return;
-          ErrorMessage = error.Message;
+          ErrorMessage = localization.Resolve(UiText.Verbatim(error.Message));
           NotifyWebPage();
         });
       }
@@ -89,9 +89,10 @@ public sealed partial class OmnisearchViewModel
   {
     var title = L(localization, UiMessageKey.ExtractedIntentsProductSearchWebSearchD04fc7d7);
     return webPages.Items.Count == 0 ? [] : [new(title, webPages.Items.Select(hit =>
-        new OmnisearchResultRow(title, hit.Url.Url, hit.Snippet?
-            .Replace("⟦MARK⟧", string.Empty, StringComparison.Ordinal)
-            .Replace("⟦/MARK⟧", string.Empty, StringComparison.Ordinal) ?? string.Empty,
+        new OmnisearchResultRow(title, localization.Resolve(UiText.Verbatim(hit.Url.Url)),
+            localization.Resolve(UiText.Verbatim(hit.Snippet?
+                .Replace("⟦MARK⟧", string.Empty, StringComparison.Ordinal)
+                .Replace("⟦/MARK⟧", string.Empty, StringComparison.Ordinal) ?? string.Empty)),
             ExternalUrl: new Uri(hit.Url.Url))).ToArray())];
   }
 }

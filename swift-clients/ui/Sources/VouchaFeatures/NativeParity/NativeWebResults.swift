@@ -76,9 +76,10 @@ struct NativeWebResultsView: View {
             if let url = item.destination {
                 Link(destination: url) {
                     VStack(alignment: .leading) {
-                        Text(verbatim: item.url.url)
+                        Text(verbatim: UiMessages.string(.verbatim(item.url.url), locale: locale))
                         if let snippet = item.displaySnippet {
-                            Text(verbatim: snippet).foregroundStyle(.secondary)
+                            Text(verbatim: UiMessages.string(.verbatim(snippet), locale: locale))
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
