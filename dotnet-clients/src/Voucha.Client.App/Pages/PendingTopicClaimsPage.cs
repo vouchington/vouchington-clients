@@ -1,6 +1,7 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Moderation;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Topics;
 
@@ -75,8 +76,11 @@ internal sealed class PendingTopicClaimsPage : ContentPage
     {
       var card = new VerticalStackLayout { Spacing = 4 };
       card.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.TopicName)), FontAttributes = FontAttributes.Bold });
-      if (claim.ClaimantIsDeleted != true)
-        card.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.ClaimantDisplayName ?? claim.ClaimantUsername ?? claim.ClaimantUserId)) });
+      card.Add(new Label
+      {
+        Text = ModerationLabels.Person(claim.ClaimantDisplayName, claim.ClaimantUsername,
+            UiCopy.CurrentLocalization, claim.ClaimantIsDeleted),
+      });
       card.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.ClaimedRole)) });
       card.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.Evidence)) });
       list.Add(new Border { Content = card, Padding = 12 });

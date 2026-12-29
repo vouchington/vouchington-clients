@@ -69,6 +69,37 @@ public sealed class PendingTopicClaimsPageTests
     Assert.Empty(VisualTreeElements.Descendants<Label>(queue));
   }
 
+  [Theory]
+  [InlineData(false, "Visible", "Visible")]
+  [InlineData(false, null, "Unnamed user")]
+  [InlineData(true, "Retained name", "Deleted user")]
+  [InlineData(true, null, "Deleted user")]
+  public async Task ClaimantLabelHonorsDeletionAndClearsOnSignOut(bool deleted, string? name, string expected)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var session = new Session();
+    var payload = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"))!;
+    var claim = payload["claims"]![0]!;
+    claim["claimant_is_deleted"] = deleted;
+    claim["claimant_display_name"] = name;
+    claim["claimant_username"] = null;
+    using var handler = new RecordingHandler(payload.ToJsonString());
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = new PendingTopicClaimsPage(new VouchaApiClient(http), session);
+    await page.LoadMoreAsync();
+    var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToList();
+    Assert.Contains(expected, labels);
+    Assert.DoesNotContain("Retained name", labels);
+    Assert.DoesNotContain(claim["claimant_user_id"]!.GetValue<string>(), labels);
+    session.Current = SessionSnapshot.Anonymous;
+    page.OnSessionChanged(session, new SessionChangedEventArgs(session.Current));
+    await page.LoadMoreAsync();
+    Assert.Empty(VisualTreeElements.Descendants<Label>(page));
+    Assert.Empty(VisualTreeElements.Descendants<Button>(page));
+    Assert.Single(handler.Requests);
+  }
+
   private sealed class Session : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
