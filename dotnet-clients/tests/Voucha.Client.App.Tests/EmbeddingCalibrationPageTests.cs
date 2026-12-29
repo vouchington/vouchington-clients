@@ -1,0 +1,77 @@
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Moderation;
+using Voucha.Client.Core.Navigation;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+[Collection(MauiPageTestCollection.Name)]
+public sealed class EmbeddingCalibrationPageTests
+{
+  [Fact]
+  public async Task AdminOpensCalibrationSelectsAFieldAndLabelsAPair()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    Application.Current ??= new Application();
+    using var handler = new RecordingHandler(new[] { "report", "report", "sample", "label", "apply" }
+        .Select(name => new RecordedResponse(ApiFixtureLoader.LoadResponse($"native.calibration.{name}"))));
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var provider = new MutableNavigationViewerProvider();
+    provider.SetViewer(new NavigationViewer(true, ["administrator"], IdentityId: "admin"));
+    var client = new VouchaApiClient(http);
+    using var staff = new ModerationAppealsViewModel(new ModerationModalAppealsService(), provider.CurrentViewer,
+        viewerProvider: provider, classifierService: new ApiModerationService(client),
+        calibrationClient: client, sessionStore: new AdminSession());
+    using var reports = new ModerationAppealsPage(staff);
+    var navigation = new NavigationPage(reports);
+    ButtonOn(reports, "admin-calibration").SendClicked();
+    Assert.IsType<EmbeddingCalibrationPage>(navigation.Navigation.NavigationStack.Last());
+    var model = Assert.IsType<EmbeddingCalibrationViewModel>(staff.Calibration);
+    var confirmed = false;
+    var page = new EmbeddingCalibrationPage(model, (field, value) =>
+    {
+      confirmed = field == CalibrationField.TopicDistance && value == 0.1251;
+      return Task.FromResult(confirmed);
+    });
+    await page.ActivateAsync();
+    var fields = Assert.Single(VisualTreeElements.Descendants<Picker>(page), picker => picker.AutomationId == "calibration-fields");
+    Assert.Equal(5, fields.ItemsSource.Count);
+    fields.SelectedIndex = 1;
+    Assert.EndsWith("field=topic_distance", handler.PathAndQuery, StringComparison.Ordinal);
+    ButtonOn(page, "calibration-sample").SendClicked();
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Train travel");
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Travel by train");
+    var save = ButtonOn(page, "calibration-apply");
+    Assert.False(save.IsVisible);
+    ButtonOn(page, "calibration-00000000-0000-7000-8000-000000000941-Same").SendClicked();
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page),
+        label => label.Text?.Contains("Precision and recall describe this sample only.", StringComparison.Ordinal) == true);
+    Assert.True(save.IsVisible);
+    save.SendClicked();
+    Assert.True(confirmed);
+    Assert.Equal("/api/v1/embedding-calibration/applied-thresholds", handler.PathAndQuery);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Threshold applied.");
+    Assert.False(save.IsVisible);
+    provider.SetViewer(new NavigationViewer(true, ["moderator"], IdentityId: "admin"));
+    Assert.False(ButtonOn(reports, "admin-calibration").IsVisible);
+    Assert.Null(model.Report);
+    Assert.False(fields.IsEnabled);
+    Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Train travel");
+  }
+
+  private static Button ButtonOn(ContentPage page, string id) =>
+      Assert.Single(VisualTreeElements.Descendants<Button>(page), button => button.AutomationId == id);
+
+  private sealed class AdminSession : ISessionStore
+  {
+    public SessionSnapshot Current { get; } = new(new User("admin", "administrator", Roles: ["administrator"]));
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+}

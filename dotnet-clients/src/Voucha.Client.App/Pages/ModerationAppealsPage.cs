@@ -78,7 +78,6 @@ public sealed class ModerationAppealsPage : ContentPage, IDisposable
     loadCancellation = null;
     base.OnDisappearing();
   }
-
   private View CreateContent()
   {
     if (!viewModel.IsSignedIn)
@@ -125,6 +124,16 @@ public sealed class ModerationAppealsPage : ContentPage, IDisposable
       };
       actions.Children.Add(button);
     }
+    if (viewModel.Calibration is { } calibration)
+    {
+      var button = UiCopy.Bind(new Button { AutomationId = "admin-calibration" }, Button.TextProperty, UiMessageKey.EvalsEmbedding);
+      button.SetBinding(IsVisibleProperty, nameof(ModerationAppealsViewModel.CanCalibrate));
+      button.Clicked += async (_, _) =>
+      {
+        if (!disposed && calibration.CanAccess) await Navigation.PushAsync(new EmbeddingCalibrationPage(calibration)).ConfigureAwait(true);
+      };
+      actions.Children.Add(button);
+    }
     grid.Add(actions, 0, 1);
     grid.Add(statusLabel, 0, 2);
     grid.Add(appealsView, 0, 3);
@@ -132,7 +141,6 @@ public sealed class ModerationAppealsPage : ContentPage, IDisposable
     grid.Add(loadingIndicator, 0, 3);
     return grid;
   }
-
   private async void StatusChangedAsync(object? sender, EventArgs args)
   {
     var status = statusPicker.SelectedIndex switch
