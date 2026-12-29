@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 import VouchaAPI
 import VouchaCore
@@ -58,23 +59,27 @@ struct ClaimDecisionView: View {
     private var dismiss
     let target: ClaimDecision
     let client: APIClient
+    @Observable
+    final class Loading {
+        var pages = CursorPaginationState<ClaimDecision.Detail>()
+        var requestId = UUID()
+    }
+
     @State
-    private var pages = CursorPaginationState<ClaimDecision.Detail>()
-    @State
-    private var requestId = UUID()
+    var loading = Loading()
 
     var body: some View {
         NavigationStack {
             List {
                 Text(UiMessages.string(target.title, locale: locale)).font(.headline)
-                if let claim = pages.items.first {
+                if let claim = loading.pages.items.first {
                     ClaimDecisionDetailView(claim: claim)
-                } else if pages.isLoading {
+                } else if loading.pages.isLoading {
                     ProgressView()
-                } else if pages.lastError != nil || pages.hasMore {
+                } else if loading.pages.lastError != nil || loading.pages.hasMore {
                     Button(UiMessages.string(
-                        pages.lastError == nil ? .nativeSwiftCommonLoadMore : .nativeCommonRetry, locale: locale
-                    )) { requestId = UUID() }
+                        loading.pages.lastError == nil ? .nativeSwiftCommonLoadMore : .nativeCommonRetry, locale: locale
+                    )) { loading.requestId = UUID() }
                 } else {
                     Text(UiMessages.string(.nativeSwiftRouteSurfaceNoResults, locale: locale))
                 }
@@ -83,23 +88,24 @@ struct ClaimDecisionView: View {
                 Button(UiMessages.string(.nativeSwiftCommonDone, locale: locale)) { dismiss() }
             }
         }
-        .task(id: requestId) {
-            guard let request = pages.beginNextPage() else { return }
+        .task(id: loading.requestId) {
+            guard let request = loading.pages.beginNextPage() else { return }
             do {
                 let page = try await target.fetch(client: client, after: request.cursor)
                 try Task.checkCancellation()
                 let matches = page.results
                 let next = page.pageInfo.endCursor
-                pages.complete(
+                loading.pages.complete(
                     request, items: matches, endCursor: next,
                     hasNextPage: matches.isEmpty && page.pageInfo.hasNextPage &&
                         next?.isEmpty == false && next != request.cursor
                 )
             } catch {
                 if Task.isCancelled {
-                    pages.cancel(request)
+                    loading.pages.cancel(request)
                 } else {
-                    pages.fail(request, error: error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
+                    let failure = error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil)
+                    loading.pages.fail(request, error: failure)
                 }
             }
         }

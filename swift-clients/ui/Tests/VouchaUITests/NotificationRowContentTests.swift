@@ -85,10 +85,27 @@ final class NotificationRowContentTests: XCTestCase {
           {"id":"\(target.id)","topic_id":"\(topic)","topic_name":"Example","claimed_role":"Owner",
            "state":"rejected","rejection_reason":"Missing evidence"}],"page_info":{"has_next_page":false}}
         """
-        CannedFeedURLProtocol.handlers[path] = (Data(json.utf8), 200)
-        let page = try await target.fetch(client: model.client, after: "key+/=")
-        XCTAssertEqual(page.results.map(\.id), ["00000000-0000-7000-8000-000000000401"])
-        let view = try ClaimDecisionDetailView(claim: XCTUnwrap(page.results.first)).inspect()
+        let first = """
+        {"results":[],"page_info":{"has_next_page":true,"end_cursor":"key+/="}}
+        """
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (Data(first.utf8), 200, 0), (Data(), 503, 0), (Data(json.utf8), 200, 0)
+        ]
+        let sheet = ClaimDecisionView(target: target, client: model.client)
+        func load() async throws {
+            try await sheet.inspect().navigationStack().callTask(id: sheet.loading.requestId)
+        }
+        try await load()
+        XCTAssertTrue(sheet.loading.pages.items.isEmpty)
+        let initial = sheet.loading.requestId
+        try sheet.inspect().find(ViewType.Button.self).tap()
+        XCTAssertNotEqual(sheet.loading.requestId, initial)
+        try await load()
+        XCTAssertNotNil(sheet.loading.pages.lastError)
+        try sheet.inspect().find(button: uiEnglish(.message(.nativeCommonRetry))).tap()
+        try await load()
+        XCTAssertEqual(sheet.loading.pages.items.map(\.id), ["00000000-0000-7000-8000-000000000401"])
+        let view = try sheet.inspect().find(ClaimDecisionDetailView.self)
         XCTAssertNoThrow(try view.find(text: "Example"))
         XCTAssertNoThrow(try view.find(text: "Missing evidence"))
         let request = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
