@@ -16,6 +16,7 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
     private let detailText: UiVerbatimText
     public let externalURL: URL?
     public let targetPath: String?
+    var topicPostRoute: NativeRouteMatch?
     public let declaredLanguage: String?
     public let detectedLanguage: String?
     public let detailDeclaredLanguage: String?
@@ -85,6 +86,7 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
             && lhs.detailDeclaredLanguage == rhs.detailDeclaredLanguage
             && lhs.detailDetectedLanguage == rhs.detailDetectedLanguage
             && lhs.externalURL == rhs.externalURL && lhs.targetPath == rhs.targetPath
+            && lhs.topicPostRoute == rhs.topicPostRoute
             && lhs.provenance == rhs.provenance
             && lhs.staffProvenance == rhs.staffProvenance
             && lhs.accountType == rhs.accountType
@@ -110,5 +112,6 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
         hasher.combine(detailDetectedLanguage)
         hasher.combine(externalURL)
         hasher.combine(targetPath)
+        hasher.combine(topicPostRoute)
     }
 }

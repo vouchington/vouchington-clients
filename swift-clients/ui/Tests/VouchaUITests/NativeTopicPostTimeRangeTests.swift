@@ -5,6 +5,43 @@ import XCTest
 
 @MainActor
 final class NativeTopicPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
+    func testBrowseButtonsCarryLoadedTopicIntoPostRequestsButExternalLinksResolveSlug() async throws {
+        let client = try makeClient()
+        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (
+            Data(#"{"results":[],"posts":{},"page_info":{"has_next_page":false,"end_cursor":null}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/topics/swift"] = (
+            Data(#"{"topic":{"id":"current-id","slug":"swift","name":"Swift"}}"#.utf8), 200
+        )
+        for (section, filter) in [("posts", "topics"), ("reviews", "review_topic")] {
+            CannedFeedURLProtocol.handlers["/api/v1/topics"] = (Data("""
+            {"results":[{"id":"loaded-id"}],"topics":{"loaded-id":{"id":"loaded-id","name":"Swift","slug":"swift",
+            "topic_type":"topic","default_subpage":"\(section)"}}}
+            """.utf8), 200)
+            let browse = try NativeRouteSurfaceViewModel(entry: entry(for: .topicsBrowse), client: client)
+            await browse.load()
+            var selected: NativeRouteMatch?
+            let rows = NativeRowsSurface(
+                rows: browse.rows, state: browse.state, retry: nil,
+                onNavigate: { _ in XCTFail("The string path drops the loaded topic") },
+                navigateToTopicPosts: NavigateToTopicPostsAction { selected = $0 }
+            )
+            try rows.inspect().find(ViewType.Button.self).tap()
+            let match = try XCTUnwrap(selected)
+            XCTAssertEqual(match.path, "/topic/swift/\(section)")
+            let external = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "\(match.path)?loadedTopicId=untrusted"))
+            let offset = CannedFeedURLProtocol.capturedURLs.count
+            for route in [match, external.match] {
+                let model = NativeRouteSurfaceViewModel(entry: external.entry, client: client, routeMatch: route)
+                await model.load()
+            }
+            let urls = CannedFeedURLProtocol.capturedURLs.dropFirst(offset)
+            XCTAssertEqual(urls.map(\.path), ["/api/v1/posts", "/api/v1/topics/swift", "/api/v1/posts"])
+            XCTAssertEqual(query(filter, in: urls.first), "loaded-id")
+            XCTAssertEqual(query(filter, in: urls.last), "current-id")
+        }
+    }
+
     func testTopicCollectionsResolveSlugAndForwardTheirExactFiltersAndWindowOnEveryPage() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/topics/swift"] = (
             Data(#"{"topic":{"id":"topic-1","slug":"swift","name":"Swift"}}"#.utf8), 200

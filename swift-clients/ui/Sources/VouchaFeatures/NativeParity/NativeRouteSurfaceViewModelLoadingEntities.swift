@@ -59,7 +59,7 @@ extension NativeRouteSurfaceViewModel {
         return response.results.enumerated().map { index, result in
             let entity = response.hydratedEntity(for: result)
             let authoredTitle = entity.normalizedAuthoredTitle
-            return row(
+            var resultRow = row(
                 icon,
                 authoredTitle?.text
                     ?? .verbatim(entity.displayTitle(fallback: entity.id.ifNotEmpty ?? String(index + 1))),
@@ -71,6 +71,13 @@ extension NativeRouteSurfaceViewModel {
                 provenance: entity.provenance,
                 staffProvenance: entity.staffProvenance
             )
+            if let path = resultRow.targetPath,
+               entity.defaultSubpage == "posts" || entity.defaultSubpage == "reviews",
+               var match = NativeRouteCatalog.matchingRoute(for: path)?.match {
+                match.loadedTopicId = entity.id
+                resultRow.topicPostRoute = match
+            }
+            return resultRow
         }
     }
 

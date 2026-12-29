@@ -34,11 +34,25 @@ func nativeRetryAction(for viewModel: NativeRouteSurfaceViewModel) -> (@Sendable
     return { await viewModel.retryLoad() }
 }
 
+public struct NavigateToTopicPostsAction: Sendable {
+    let navigate: @MainActor @Sendable (NativeRouteMatch) -> Void
+
+    public init(_ navigate: @escaping @MainActor @Sendable (NativeRouteMatch) -> Void) {
+        self.navigate = navigate
+    }
+}
+
+public extension EnvironmentValues {
+    @Entry
+    var navigateToTopicPosts: NavigateToTopicPostsAction?
+}
+
 struct NativeRowsSurface: View {
     let rows: [NativeRouteDestinationRow]
     let state: LoadState
     let retry: (@Sendable () async -> Void)?
     var onNavigate: ((String) -> Void)?
+    var navigateToTopicPosts: NavigateToTopicPostsAction?
     var isStaffViewer = false
     var showStaffClient = false
 
@@ -71,7 +85,13 @@ struct NativeRowsSurface: View {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(rows) { row in
                         if let targetPath = row.targetPath, let onNavigate {
-                            Button { onNavigate(targetPath) } label: {
+                            Button {
+                                if let match = row.topicPostRoute, let navigateToTopicPosts {
+                                    navigateToTopicPosts.navigate(match)
+                                } else {
+                                    onNavigate(targetPath)
+                                }
+                            } label: {
                                 NativeSurfaceRow(
                                     row: row, isStaffViewer: isStaffViewer, showStaffClient: showStaffClient
                                 )

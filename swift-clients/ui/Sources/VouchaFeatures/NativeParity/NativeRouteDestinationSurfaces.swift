@@ -4,6 +4,8 @@ import VouchaDesignSystem
 import VouchaLocalization
 
 struct NativeListSurface: View {
+    @Environment(\.navigateToTopicPosts)
+    var navigateToTopicPosts
     @Environment(\.locale)
     var nativeUiLocale
     @Bindable
@@ -61,6 +63,7 @@ struct NativeListSurface: View {
                     state: viewModel.state,
                     retry: nativeRetryAction(for: viewModel),
                     onNavigate: onNavigateToTargetPath,
+                    navigateToTopicPosts: navigateToTopicPosts,
                     isStaffViewer: viewModel.isStaffViewer
                 )
                 if viewModel.pendingLandingAnalytics?.gaveUp == true {

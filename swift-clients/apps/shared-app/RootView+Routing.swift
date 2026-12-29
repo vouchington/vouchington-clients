@@ -32,12 +32,13 @@ extension RootView {
         selectedSection = visibleSections.first
     }
 
-    func routeNativeURL(_ url: URL) {
+    func routeNativeURL(_ url: URL, topicPostRoute: NativeRouteMatch? = nil) {
         let pathAndQuery = urlNativeRoutePathAndQuery(url)
         let parityChecker = NativeRouteParityChecker()
         guard case let .included(destination, _, _) = parityChecker.resolution(for: pathAndQuery),
               let route = NativeRouteCatalog.matchingRoute(for: pathAndQuery),
-              route.entry.destinationIdentifier == destination
+              route.entry.destinationIdentifier == destination,
+              topicPostRoute == nil || topicPostRoute?.path == route.match.path
         else {
             return
         }
@@ -84,7 +85,7 @@ extension RootView {
 
         applyNativeRouteSelection(
             entry: route.entry,
-            match: route.match,
+            match: topicPostRoute ?? route.match,
             destination: destination,
             section: section,
             url: url
