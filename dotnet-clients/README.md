@@ -17,10 +17,10 @@ This workspace contains the .NET client stack for Voucha. The product target is 
   payment-card management, news and sources, posts and compose, topics including native
   topic/source import and export plus signed-in top-hashtag recommendations and administrator
   mapping actions, profiles and friends, notifications, direct messages and support,
-  lists, referral and landing pages, media playback, search, and role-gated staff operations. This is not
-  a claim of web parity; see the Vouchington [client parity matrix](https://github.com/vouchington/vouchington/blob/main/docs/requirements/CLIENT-PARITY-MATRIX.md)
-  and [machine-readable evidence contract](https://github.com/vouchington/vouchington/blob/main/docs/requirements/client-feature-parity.json)
-  for exact capability status and tracked gaps.
+  lists, referral and landing pages, media playback, search, and role-gated staff operations. See
+  [Native Client Strategy](https://github.com/vouchington/vouchington/blob/main/docs/overview/architecture/native-clients.md)
+  for the rules and the [machine-readable evidence contract](https://github.com/vouchington/vouchington/blob/main/docs/requirements/client-feature-parity.json)
+  for capability status. Track or report gaps in [client issues](https://github.com/vouchington/vouchington-clients/issues).
 - API core: typed fixture-backed helpers plus Swift/web-route-parity endpoint factories under `src/Voucha.Client.Core/Api`.
 - Auth core: cookie-backed session state, email OTP, MFA TOTP, dev-cookie injection, and a passkey assertion seam for platform implementations. Session renewal rotates both cookies through one shared operation and persists the server-provided lifetimes before releasing requests. Buffered JSON requests and bodyless GET exports may replay once after an exact `401 AUTH_REQUIRED`; auth routes and streaming uploads do not replay. Logout clears local credentials before its network request, and session generations fence delayed responses from earlier accounts. Product refresh flows use `CookieSessionStore`; low-level `RefreshSession` requests retain their explicit body and fenced `Set-Cookie` persistence without entering automatic recovery.
 - Deep linking: `voucha` protocol activation on Windows and Mac Catalyst, with MAUI lifecycle hooks and an app-shell coordinator that selects existing native targets or opens Session for login links.

@@ -50,4 +50,4 @@ OS share sheet stay in the MAUI layer.
 
 - [Native client current footprint](reference-native-clients-current-footprint.md)
 - [Vouchington native client strategy](https://github.com/vouchington/vouchington/blob/main/docs/overview/architecture/native-clients.md)
-- [Vouchington client parity matrix](https://github.com/vouchington/vouchington/blob/main/docs/requirements/CLIENT-PARITY-MATRIX.md)
+- [Track or report native client gaps](https://github.com/vouchington/vouchington-clients/issues)
