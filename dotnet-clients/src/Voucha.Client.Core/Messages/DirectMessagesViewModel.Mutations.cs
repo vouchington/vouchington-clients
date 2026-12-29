@@ -79,12 +79,6 @@ public sealed partial class DirectMessagesViewModel
     }
   }
 
-  private readonly ReplyAttempts replies = new();
-
-  private Task<DirectMessageResponse> SendReplyAsync(string conversationId, string text, CancellationToken cancellationToken) =>
-      replies.SendAsync(conversationId, text, key => messagesService.SendDirectMessageAsync(
-          new SendDirectMessageRequest(conversationId, text, key), cancellationToken));
-
   public async Task<bool> CreateConversationAsync(
       IReadOnlyList<string>? userIds,
       string text,
@@ -93,6 +87,7 @@ public sealed partial class DirectMessagesViewModel
   {
     var trimmed = text?.Trim() ?? string.Empty;
     if (!isCurrentMember() || userIds is null || userIds.Count == 0 || trimmed.Length == 0 || createConversationLoading) return false;
+    var recipients = userIds.ToArray();
     createConversationLoading = true;
     State = LoadState.Loading;
     ErrorMessage = null;
@@ -100,7 +95,7 @@ public sealed partial class DirectMessagesViewModel
     try
     {
       createdConversation = await messagesService
-          .CreateDirectConversationAsync(new CreateDirectConversationRequest(userIds), cancellationToken)
+          .CreateDirectConversationAsync(new CreateDirectConversationRequest(recipients), cancellationToken)
           .ConfigureAwait(true);
       if (!isCurrentMember()) return false;
       var createdConversationId = createdConversation.Conversation.Id;
@@ -110,7 +105,7 @@ public sealed partial class DirectMessagesViewModel
       HasMoreMessages = true;
       Messages = [];
       Participants = createdConversation.Conversation.Participants?.Select(participant => ToRow(participant, false)).ToArray() ?? [];
-      var message = await SendReplyAsync(createdConversationId, trimmed, cancellationToken).ConfigureAwait(true);
+      var message = await SendReplyAsync(createdConversationId, trimmed, recipients, cancellationToken).ConfigureAwait(true);
       if (!isCurrentMember()) return false;
       var isStillSelected = string.Equals(SelectedConversationId, createdConversationId, StringComparison.Ordinal);
       if (isStillSelected)
@@ -146,10 +141,15 @@ public sealed partial class DirectMessagesViewModel
       if (!isCurrentMember()) return false;
       if (createdConversation is not null)
       {
-        UpsertConversationFallbackRow(ToRow(createdConversation.Conversation, recipientUsernames));
+        var created = createdConversation.Conversation;
+        UpsertConversationFallbackRow(ToRow(created, recipientUsernames));
+        if (SelectedConversationId == created.Id && IsRecipientConflict(ex))
+        {
+          await ReviewRecipientsAsync(created.Id, cancellationToken).ConfigureAwait(true);
+        }
       }
 
-      ErrorMessage = ex.Message;
+      ErrorMessage = IsRecipientConflict(ex) ? ThreadErrorMessage : ex.Message;
       State = LoadState.Error;
       return false;
     }

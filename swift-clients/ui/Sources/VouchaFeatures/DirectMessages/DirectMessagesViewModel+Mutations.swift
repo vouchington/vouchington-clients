@@ -19,7 +19,9 @@ public extension DirectMessagesViewModel {
             guard isCurrentAccount else { return .ignored }
             selectedConversationId = response.conversation.id
             createdConversationId = response.conversation.id
-            let message = try await sendReply(conversationId: response.conversation.id, text: trimmed)
+            let message = try await sendReply(
+                conversationId: response.conversation.id, text: trimmed, recipients: userIds
+            )
             let createdMessage = message.message.withLocalSenderLabel(currentUserId: currentUserId)
             clearParticipantSearch()
             await reloadInbox()
@@ -44,16 +46,19 @@ public extension DirectMessagesViewModel {
             if let createdConversationId,
                selectedConversationId == createdConversationId {
                 await loadCreatedConversationThreadAfterSendFailure(conversationId: createdConversationId)
+                if selectedConversationId == createdConversationId, vouchaError(from: error).apiStatusCode == 412 {
+                    showRecipientReview()
+                }
             }
             state = .error(vouchaError(from: error))
             return .failed(createdConversationId: createdConversationId)
         }
     }
 
-    func sendMessage(text: String) async -> Bool {
+    func sendMessage(text: String, expectedRecipientIds: [String]? = nil) async -> Bool {
         guard isCurrentAccount, let requestConversationId = selectedConversationId else { return false }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
+        guard !trimmed.isEmpty, !participantLoadFailed else { return false }
         if case .loading = threadState {
             return false
         }
@@ -64,7 +69,9 @@ public extension DirectMessagesViewModel {
         )
         messages.append(optimistic)
         do {
-            let response = try await sendReply(conversationId: requestConversationId, text: trimmed)
+            let response = try await sendReply(
+                conversationId: requestConversationId, text: trimmed, recipients: expectedRecipientIds ?? recipientIds
+            )
             guard isCurrentAccount else { return false }
             if selectedConversationId == requestConversationId {
                 confirmMessage(response.message, replacing: optimistic)
@@ -85,20 +92,22 @@ public extension DirectMessagesViewModel {
         } catch {
             guard isCurrentAccount, selectedConversationId == requestConversationId else { return false }
             messages.removeAll { $0.id == optimistic.id }
-            threadState = .error(vouchaError(from: error))
+            await handleRejectedReply(error, conversationId: requestConversationId)
             return false
         }
     }
 }
 
 private extension DirectMessagesViewModel {
-    func sendReply(conversationId: String, text: String) async throws -> DirectMessageResponse {
+    func sendReply(conversationId: String, text: String, recipients: [String]) async throws -> DirectMessageResponse {
         let key = replyAttempts.key(for: conversationId, text: text, sessionEpoch: client.sessionEpoch)
         let response: DirectMessageResponse = try await sendForAccount(.sendMyMessageConversationMessage(
             conversationId: conversationId,
             text: text,
+            expectedRecipientIds: recipients,
             idempotencyKey: key
         ))
+        if selectedConversationId == conversationId { participantNotice = nil }
         replyAttempts.confirm(key, for: conversationId)
         return response
     }

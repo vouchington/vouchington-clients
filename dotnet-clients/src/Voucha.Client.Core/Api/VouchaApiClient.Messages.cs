@@ -39,7 +39,7 @@ public sealed partial class VouchaApiClient
       SendAsync<DirectMessageResponse>(
           VouchaApiEndpoints.CreateMyMessageMessage(
               Require(request).ConversationId,
-              new SendDirectMessageBody(request.Text),
+              new SendDirectMessageBody(request.Text, request.ExpectedRecipientIds),
               request.IdempotencyKey),
           cancellationToken);
 

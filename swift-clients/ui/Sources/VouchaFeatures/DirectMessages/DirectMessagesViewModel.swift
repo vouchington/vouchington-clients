@@ -1,6 +1,7 @@
 import Observation
 import VouchaAPI
 import VouchaCore
+import VouchaLocalization
 import VouchaModels
 
 @Observable
@@ -31,7 +32,10 @@ public final class DirectMessagesViewModel {
     public internal(set) var hasMoreMessages = true
     public internal(set) var selectedConversationId: String? {
         didSet {
-            if oldValue != selectedConversationId { selectionGeneration += 1 }
+            if oldValue != selectedConversationId {
+                selectionGeneration += 1
+                participantNotice = nil
+            }
         }
     }
 
@@ -60,6 +64,7 @@ public final class DirectMessagesViewModel {
     }
 
     var changedRostersDuringInboxLoad: [String: RosterChange] = [:]
+    var participantNotice: UiMessageKey?
     var participantLoadFailed = false
     var participantRevisions: [String: Int] = [:]
     var participantMutations: [String: Task<Void, Never>] = [:]

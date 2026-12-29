@@ -72,6 +72,11 @@ public sealed partial class DirectMessagesViewModel
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
       if (!isCurrentMember() || generation != selectionGeneration) return;
+      if (ex is VouchaApiException api && ParticipantRestriction(api.ErrorCode) is { } notice)
+      {
+        await ReviewRecipientsAsync(conversationId, cancellationToken, notice).ConfigureAwait(true);
+        return;
+      }
       ThreadErrorMessage = ex.Message;
       ThreadState = LoadState.Error;
     }

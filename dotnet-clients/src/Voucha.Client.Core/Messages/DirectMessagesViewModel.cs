@@ -129,6 +129,7 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
     private set
     {
       if (string.Equals(selectedConversationId, value, StringComparison.Ordinal)) return;
+      NeedsRecipientRefresh = false;
       selectionGeneration++;
       SetProperty(ref selectedConversationId, value);
     }

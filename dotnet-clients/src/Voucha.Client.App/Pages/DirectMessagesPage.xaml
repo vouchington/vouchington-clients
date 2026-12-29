@@ -60,6 +60,11 @@
                     IsVisible="{Binding HasThreadError}"
                     Style="{StaticResource Metadata}"
                     TextColor="#B00020" />
+                <Button
+                    x:Name="RetryRecipientsButton"
+                    Text="{DynamicResource native.common.retry}"
+                    IsVisible="{Binding NeedsRecipientRefresh}"
+                    Clicked="OnRetryRecipientsClicked" />
                 <CollectionView ItemsSource="{Binding Messages}">
                     <CollectionView.EmptyView>
                         <Label Text="{DynamicResource native.dotnet.directMessages.selectPrompt}" Style="{StaticResource Body}" />
@@ -87,7 +92,12 @@
 
             <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Editor x:Name="MessageEditor" Placeholder="{DynamicResource native.swift.directMessages.writeAMessage}" AutoSize="TextChanges" />
-                <Button Grid.Column="1" Text="{DynamicResource native.swift.common.send}" Clicked="OnSendClicked" />
+                <Button
+                    x:Name="SendMessageButton"
+                    Grid.Column="1"
+                    Text="{DynamicResource native.swift.common.send}"
+                    IsEnabled="{Binding CanSendReply}"
+                    Clicked="OnSendClicked" />
             </Grid>
         </Grid>
 

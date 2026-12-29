@@ -1,6 +1,8 @@
+using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Controls;
@@ -105,6 +107,41 @@ public sealed class DirectMessageParticipantRenderingTests
     Assert.False(anonymous[1].CanRemove);
   }
 
+  [Fact]
+  public async Task RejectedReplyKeepsTheDraftWhileRetryOnlyReadsTheNewGroup()
+  {
+    InstallResources();
+    var service = DispatchProxy.Create<IDirectMessagesService, RosterService>();
+    var roster = (RosterService)(object)service;
+    using var model = new DirectMessagesViewModel(service, "me");
+    using var services = new ServiceCollection().BuildServiceProvider();
+    var page = new DirectMessagesPage(model, services);
+    await model.SelectConversationAsync("00000000-0000-7000-8000-000000000101", TestContext.Current.CancellationToken);
+    var draft = page.FindByName<Editor>("MessageEditor");
+    var send = page.FindByName<Button>("SendMessageButton");
+    var retry = page.FindByName<Button>("RetryRecipientsButton");
+    draft.Text = "Private";
+    roster.FailRosterRead = true;
+
+    send.SendClicked();
+
+    Assert.Equal("Private", draft.Text);
+    Assert.False(send.IsEnabled);
+    Assert.True(retry.IsVisible);
+    roster.FailRosterRead = false;
+    roster.Participants = new DirectMessageParticipantsResponse(
+        [new DirectMessageParticipant("p1", model.SelectedConversationId!, "bob", "member", DateTimeOffset.UnixEpoch)],
+        new PageInfo(null, false, null));
+
+    retry.SendClicked();
+
+    Assert.Equal("Private", draft.Text);
+    Assert.True(send.IsEnabled);
+    Assert.False(retry.IsVisible);
+    Assert.Equal("bob", Assert.Single(model.Participants).UserId);
+    Assert.Equal(1, roster.Sends);
+  }
+
   private static async Task<IReadOnlyList<DirectMessageParticipantRow>> LoadRoster(
       DirectMessageParticipantsResponse participants)
   {
@@ -139,6 +176,7 @@ public sealed class DirectMessageParticipantRenderingTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var app = new Application();
+    app.Resources["Headline"] = new Style(typeof(Label));
     app.Resources["Body"] = new Style(typeof(Label));
     app.Resources["Metadata"] = new Style(typeof(Label));
     app.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
@@ -153,6 +191,15 @@ public sealed class DirectMessageParticipantRenderingTests
 
   public class RosterService : DispatchProxy
   {
+    public bool FailRosterRead { get; set; }
+    public int Sends { get; private set; }
+
+    private Task<DirectMessageResponse> RejectSend()
+    {
+      Sends++;
+      return Task.FromException<DirectMessageResponse>(new VouchaApiException(HttpStatusCode.PreconditionFailed, "{}"));
+    }
+
     public DirectMessageParticipantsResponse Participants { get; set; } =
         new([], new PageInfo(null, false, null));
 
@@ -168,6 +215,9 @@ public sealed class DirectMessageParticipantRenderingTests
                   DateTimeOffset.UnixEpoch))),
           nameof(IDirectMessagesService.FetchDirectConversationMessagesAsync) => Task.FromResult(
               new DirectMessagesResponse([], new PageInfo(null, false, null))),
+          nameof(IDirectMessagesService.SendDirectMessageAsync) => RejectSend(),
+          nameof(IDirectMessagesService.FetchDirectConversationParticipantsAsync) when FailRosterRead =>
+              Task.FromException<DirectMessageParticipantsResponse>(new HttpRequestException()),
           nameof(IDirectMessagesService.FetchDirectConversationParticipantsAsync) => Task.FromResult(Participants),
           _ => targetMethod?.ReturnType == typeof(Task) ? Task.CompletedTask : null,
         };

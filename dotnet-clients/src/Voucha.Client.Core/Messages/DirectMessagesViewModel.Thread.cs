@@ -118,7 +118,9 @@ public sealed partial class DirectMessagesViewModel
   {
     var trimmed = text?.Trim() ?? string.Empty;
     var conversationId = SelectedConversationId;
-    if (!isCurrentMember() || conversationId is null || trimmed.Length == 0 || !pendingSendConversationIds.Add(conversationId)) return false;
+    if (!isCurrentMember() || conversationId is null || trimmed.Length == 0 ||
+        !CanSendReply || !pendingSendConversationIds.Add(conversationId)) return false;
+    var recipients = Participants.Select(row => row.UserId).OfType<string>().Where(id => id != currentUserId).ToArray();
     var optimistic = new DirectMessageRow(
         $"optimistic-{Guid.NewGuid():N}",
         trimmed,
@@ -129,7 +131,7 @@ public sealed partial class DirectMessagesViewModel
     Messages = [.. Messages, optimistic];
     try
     {
-      var response = await SendReplyAsync(conversationId, trimmed, cancellationToken).ConfigureAwait(true);
+      var response = await SendReplyAsync(conversationId, trimmed, recipients, cancellationToken).ConfigureAwait(true);
       if (!isCurrentMember()) return false;
 
       var isStillSelected = string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal);
@@ -165,6 +167,7 @@ public sealed partial class DirectMessagesViewModel
       }
 
       Messages = Messages.Where(row => row.Id != optimistic.Id).ToArray();
+      if (IsRecipientConflict(ex)) return await ReviewRecipientsAsync(conversationId, cancellationToken).ConfigureAwait(true);
       ThreadErrorMessage = ex.Message;
       ThreadState = LoadState.Error;
       return false;

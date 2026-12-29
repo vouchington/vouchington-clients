@@ -62,6 +62,9 @@ public partial class DirectMessagesPage : ContentPage
     }
   }
 
+  private async void OnRetryRecipientsClicked(object? sender, EventArgs e) =>
+      await RunSafelyAsync(() => viewModel.RetryRecipientsAsync());
+
   private async void OnSendClicked(object? sender, EventArgs e)
   {
     if (isSendingMessage) return;
