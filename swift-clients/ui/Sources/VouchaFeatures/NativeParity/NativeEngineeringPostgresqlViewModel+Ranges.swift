@@ -2,10 +2,7 @@ import Foundation
 import VouchaAPI
 
 /// The classifier-result and export-request ranges share one request shape but have distinct copy.
-enum NativePostgresqlRangeFamily: CaseIterable {
-    case classifier
-    case request
-}
+typealias NativePostgresqlRangeFamily = FirstSplitFamily
 
 /// Editable UTC date text (`yyyy-MM-dd`) and optional DEFAULT-row budget for one family.
 struct NativePostgresqlRangeDraft: Equatable {
@@ -22,7 +19,7 @@ enum NativePostgresqlRangeError: Equatable {
 struct NativePostgresqlRangeConfirmation {
     let family: NativePostgresqlRangeFamily
     let type: EngineeringPsqlJobType
-    let range: EngineeringClassifierRange
+    let range: EngineeringClassifierRange?
 }
 
 @MainActor
@@ -34,6 +31,7 @@ extension NativeEngineeringPostgresqlViewModel {
     func updateRangeAccess(accountId: String?, isAdministrator: Bool) {
         guard accountId != rangeAccountId || isAdministrator != rangeIsAdministrator else { return }
         cancelRangeOperation()
+        requestedSplits.removeAll()
         rangeAccountId = accountId
         rangeIsAdministrator = isAdministrator
         rangeQueued = false
@@ -129,10 +127,7 @@ extension NativeEngineeringPostgresqlViewModel {
                 actionLoadingKeys.remove("partition-range")
             }
         }
-        let endpoint: Endpoint = switch selection.family {
-        case .classifier: .psqlJobs(type: selection.type, classifierRange: selection.range)
-        case .request: .psqlJobs(type: selection.type, requestRange: selection.range)
-        }
+        guard let endpoint = partitionEndpoint(selection) else { return }
         let request = Task<EngineeringSuccessResponse, Error> {
             try await client.send(endpoint)
         }
@@ -144,11 +139,25 @@ extension NativeEngineeringPostgresqlViewModel {
                 request.cancel()
             }
             guard !Task.isCancelled, generation == rangeGeneration, isRangeAuthorized else { return }
+            if response.success, selection.range == nil {
+                requestedSplits.insert(selection.family)
+            }
             rangeQueued = response.success
             actionErrorMessage = nil
         } catch {
             guard !Task.isCancelled, generation == rangeGeneration, isRangeAuthorized else { return }
             actionErrorMessage = engineeringActionErrorMessage(for: error)
+        }
+    }
+
+    private func partitionEndpoint(_ selection: NativePostgresqlRangeConfirmation) -> Endpoint? {
+        guard let range = selection.range else {
+            guard firstSplitStatus(selection.family) == .available else { return nil }
+            return .firstPartitionSplit(selection.family)
+        }
+        return switch selection.family {
+        case .classifier: .psqlJobs(type: selection.type, classifierRange: range)
+        case .request: .psqlJobs(type: selection.type, requestRange: range)
         }
     }
 }

@@ -21,6 +21,7 @@ final class NativeEngineeringPostgresqlViewModel: NativeEngineeringActionPerform
     var actionErrorMessage: UiVerbatimText?
 
     var rangeConfirmation: NativePostgresqlRangeConfirmation?
+    var requestedSplits: Set<FirstSplitFamily> = []
     var rangeQueued = false
     var rangeError: NativePostgresqlRangeError?
     var rangeErrorFamily: NativePostgresqlRangeFamily?
@@ -48,6 +49,7 @@ final class NativeEngineeringPostgresqlViewModel: NativeEngineeringActionPerform
             async let partitionsResponse: EngineeringPartitionStatusResponse = client.send(.psqlPartitions)
             migrations = try await migrationsResponse
             partitions = try await partitionsResponse
+            requestedSplits.removeAll()
             actionErrorMessage = nil
             state = .loaded
         } catch let error as VouchaError {

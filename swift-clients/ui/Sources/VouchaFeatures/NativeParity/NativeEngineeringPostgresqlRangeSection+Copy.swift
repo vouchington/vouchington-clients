@@ -52,17 +52,25 @@ extension NativeEngineeringPostgresqlRangeSection {
     var dialogTitle: String {
         guard let selection = viewModel.rangeConfirmation else { return "" }
         let keys = keys(selection.family)
+        if selection.range == nil {
+            return UiMessages.string(.adminPostgresqlSplitFutureWrites, locale: nativeUiLocale)
+        }
         return UiMessages.string(isRetireConfirmation ? keys.retire : keys.create, locale: nativeUiLocale)
     }
 
     var dialogMessage: String {
         guard let selection = viewModel.rangeConfirmation else { return "" }
         let keys = keys(selection.family)
+        guard let range = selection.range else {
+            let tables = viewModel.partitions?.tables.filter { $0.splitOperator == selection.family.rawValue } ?? []
+            return tables.map { UiMessages.string(.verbatim($0.name), locale: nativeUiLocale) }
+                .joined(separator: ", ")
+        }
         return UiMessages.string(
             isRetireConfirmation ? keys.confirmRetire : keys.confirmCreate,
             parameters: [
-                "fromDate": UiMessages.string(.verbatim(selection.range.fromDate), locale: nativeUiLocale),
-                "toDate": UiMessages.string(.verbatim(selection.range.toDate), locale: nativeUiLocale)
+                "fromDate": UiMessages.string(.verbatim(range.fromDate), locale: nativeUiLocale),
+                "toDate": UiMessages.string(.verbatim(range.toDate), locale: nativeUiLocale)
             ],
             locale: nativeUiLocale
         )

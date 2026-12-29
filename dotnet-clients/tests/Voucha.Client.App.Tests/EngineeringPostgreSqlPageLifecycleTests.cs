@@ -119,6 +119,76 @@ public sealed class EngineeringPostgreSqlPageLifecycleTests
     Assert.Contains("RangeConfirmationMessage(body)", code, StringComparison.Ordinal);
   }
 
+  [Theory]
+  [InlineData("classifier")]
+  [InlineData("user-data-request")]
+  public async Task SplitButtonConfirmsOneFamilyAndShowsPendingAfterQueueing(string family)
+  {
+    FirstSplitRow? confirmed = null;
+    var (page, model, service, _, _) = Create(confirm: row =>
+    {
+      confirmed = row;
+      return Task.FromResult(true);
+    });
+    using (page)
+    {
+      service.Tables = [Table(family), Table("peer", family), Table("unrelated", "other", 0)];
+      await model.LoadAsync(TestContext.Current.CancellationToken);
+      var button = Assert.Single(SplitButtons(page));
+      Assert.True(button.IsEnabled);
+      button.SendClicked();
+      Assert.Equal(family, confirmed?.Family);
+      Assert.Equal($"{family}, peer", confirmed?.Tables);
+      Assert.Equal(new PsqlJobBody("createPartitions", FirstSplit: family), service.LastJob);
+      Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Pending");
+    }
+  }
+
+  [Fact]
+  public async Task PeerMinimumPendingAndRefusalBlockTheAffectedFamilyOnly()
+  {
+    var (page, model, service, _, _) = Create();
+    using (page)
+    {
+      var token = TestContext.Current.CancellationToken;
+      var peer = Table("peer", "classifier", 9);
+      service.Tables = [Table("classifier"), peer, Table("user-data-request")];
+      await model.LoadAsync(token);
+      Assert.Equal(UiMessageKey.AdminPostgresqlBelowMinimum, model.FirstSplits[0].StatusText?.Key);
+      Assert.Equal([false, true], SplitButtons(page).Select(b => b.IsEnabled));
+      Assert.Contains(VisualTreeElements.Descendants<Label>(page), l => l.Text == "peer is below its minimum row count of 10.");
+      service.Tables = [Table("classifier") with { FirstSplitPending = true }];
+      await model.LoadAsync(token);
+      Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Contains(VisualTreeElements.Descendants<Label>(page), l => l.Text == "Pending");
+      service.Tables = [Table("classifier") with { FirstSplitPending = true, SplitRefusal = "validate_timeout" }];
+      await model.LoadAsync(token);
+      Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Contains(VisualTreeElements.Descendants<Label>(page),
+          l => l.Text == "Partition validation timed out. Start a new split after cleanup.");
+      Assert.Equal(0, service.Enqueues);
+    }
+  }
+
+  [Fact]
+  public async Task ModeratorCannotSeeFirstSplitButtons()
+  {
+    var (page, model, service, _, _) = Create("moderator");
+    using (page)
+    {
+      service.Tables = [Table("classifier")];
+      await model.LoadAsync(TestContext.Current.CancellationToken);
+      Assert.Empty(SplitButtons(page));
+    }
+  }
+
+  private static PartitionTable Table(string name, string? family = null, long rows = 10) =>
+      new(name, 1, 0, [new("child", 0, Bound: "DEFAULT")], rows, MinimumSplitRows: 10, SplitOperator: family ?? name);
+
+  private static IEnumerable<Button> SplitButtons(EngineeringPostgreSqlPage page) =>
+      VisualTreeElements.Descendants<Button>(page).Where(b => b.BindingContext is FirstSplitRow);
+
   private static List<Entry> RangeEntries(EngineeringPostgreSqlPage page) =>
       VisualTreeElements.Descendants<Entry>(page).Where(entry => entry.AutomationId is null && IsInRangeBorder(entry)).ToList();
 
@@ -128,7 +198,7 @@ public sealed class EngineeringPostgreSqlPageLifecycleTests
   private static bool IsInVisibleBorder(Entry entry) => ((Border)entry.Parent!.Parent!).IsVisible;
 
   private static (EngineeringPostgreSqlPage Page, EngineeringPostgreSqlViewModel Model,
-      ServiceProxy Service, SessionStore Session, LocaleController Locale) Create(string role = "administrator")
+      ServiceProxy Service, SessionStore Session, LocaleController Locale) Create(string role = "administrator", Func<FirstSplitRow, Task<bool>>? confirm = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application
@@ -151,16 +221,23 @@ public sealed class EngineeringPostgreSqlPageLifecycleTests
       RangeFromDate = "2020-02-01",
       RangeToDate = "2020-02-02",
     };
-    return (new EngineeringPostgreSqlPage(model), model, service, session, locale);
+    return (new EngineeringPostgreSqlPage(model) { ConfirmFirstSplit = confirm }, model, service, session, locale);
   }
 
   public class ServiceProxy : DispatchProxy
   {
+    public IReadOnlyList<PartitionTable> Tables { get; set; } = [];
+    public PsqlJobBody? LastJob { get; private set; }
     public int Enqueues { get; private set; }
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
+      if (targetMethod?.Name == nameof(IEngineeringService.FetchMigrationsAsync))
+        return Task.FromResult(new PsqlMigrationsResponse([], [], 0));
+      if (targetMethod?.Name == nameof(IEngineeringService.FetchPartitionsAsync))
+        return Task.FromResult(new PartitionStatusResponse(Tables));
       if (targetMethod?.Name != nameof(IEngineeringService.EnqueuePsqlJobAsync))
         throw new InvalidOperationException($"Unexpected call: {targetMethod?.Name}");
+      LastJob = (PsqlJobBody?)args![0];
       Enqueues++;
       return Task.FromResult(new EngineeringSuccessResponse(true));
     }
