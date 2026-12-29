@@ -30,15 +30,18 @@ internal static class IntegrityPenaltyPresentation
       penalty.CreatedAt ?? default,
       penalty.RevokedAt,
       penalty.RevokedById,
-      Person(penalty.UserDisplayName, penalty.UserUsername),
-      Person(penalty.CreatorDisplayName, penalty.CreatorUsername),
-      Person(penalty.RevokerDisplayName, penalty.RevokerUsername),
+      Person(penalty.UserDisplayName, penalty.UserUsername, penalty.UserIsDeleted),
+      Person(penalty.CreatorDisplayName, penalty.CreatorUsername, penalty.CreatorIsDeleted),
+      Person(penalty.RevokerDisplayName, penalty.RevokerUsername, penalty.RevokerIsDeleted),
       penalty.SourceFlagType,
       penalty.ReviewDueAt,
       penalty.ReviewedAt);
 
-  private static UiText Person(string? displayName, string? username) =>
+  private static UiText Person(string? displayName, string? username, bool? isDeleted) =>
+      isDeleted == true ? UiText.Localized(UiMessageKey.SharedUserDeletedUser) :
       !string.IsNullOrWhiteSpace(displayName) ? UiText.UserContent(displayName.Trim()) :
       !string.IsNullOrWhiteSpace(username) ? UiText.UserContent(username.Trim()) :
-      UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedTargetUnavailable);
+      UiText.Localized(isDeleted == false
+          ? UiMessageKey.SharedUserUnnamedUser
+          : UiMessageKey.NativeDotnetModerationRebasedTargetUnavailable);
 }

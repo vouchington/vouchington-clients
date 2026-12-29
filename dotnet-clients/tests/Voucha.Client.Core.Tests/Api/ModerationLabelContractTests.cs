@@ -9,6 +9,16 @@ namespace Voucha.Client.Core.Tests.Api;
 
 public sealed class ModerationLabelContractTests
 {
+  [Theory]
+  [InlineData(false, null, null, "Unnamed user")]
+  [InlineData(false, "Name", "handle", "Name")]
+  [InlineData(false, " ", "handle", "handle")]
+  [InlineData(true, "Name", "handle", "Deleted user")]
+  public void ReportPersonUsesTheDeletionFlag(bool deleted, string? display, string? username, string expected)
+  {
+    Assert.Equal(expected, ModerationLabels.Person(display, username, UiLocalization.English, deleted));
+  }
+
   [Fact]
   public void ReportsPreserveNullableIdentityFactsAndFactualTarget()
   {
@@ -50,6 +60,30 @@ public sealed class ModerationLabelContractTests
     var label = ModerationLabels.Person(unavailable.AuthorDisplayName, unavailable.AuthorUsername, UiLocalization.English);
     Assert.DoesNotContain(unavailable.AuthorUserId!, label, StringComparison.Ordinal);
     Assert.Equal("moderator", Decode<UserModerationNoteResponse>("native.moderation.mod-notes.create.default").Note.AuthorUsername);
+  }
+
+  [Theory]
+  [InlineData(false, "Unnamed user", "Deleted user")]
+  [InlineData(true, "Deleted user", "Unnamed user")]
+  public void PenaltyPeopleHaveIndependentDeletionFlags(bool deleted, string name, string other)
+  {
+    var penalty = Decode<ReportIntegrityPenaltiesResponse>("native.moderation.report-integrity.penalties.default")
+        .Results[0] with
+    {
+      UserDisplayName = null,
+      UserUsername = null,
+      UserIsDeleted = deleted,
+      CreatorDisplayName = null,
+      CreatorUsername = null,
+      CreatorIsDeleted = !deleted,
+      RevokerDisplayName = null,
+      RevokerUsername = null,
+      RevokerIsDeleted = deleted,
+    };
+    var row = IntegrityPenaltyPresentation.Report(penalty);
+    Assert.Equal(name, UiLocalization.English.Resolve(row.UserLabel));
+    Assert.Equal(other, UiLocalization.English.Resolve(row.CreatorLabel));
+    Assert.Equal(name, UiLocalization.English.Resolve(row.RevokerLabel));
   }
 
   [Fact]

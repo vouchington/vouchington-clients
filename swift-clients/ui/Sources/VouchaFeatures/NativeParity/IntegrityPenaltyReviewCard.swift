@@ -60,6 +60,7 @@ struct IntegrityPenaltyReviewCard: View {
         moderationIdentityLabel(
             displayName: penalty.userDisplayName,
             username: penalty.userUsername,
+            isDeleted: penalty.userIsDeleted,
             locale: nativeUiLocale
         )
     }
