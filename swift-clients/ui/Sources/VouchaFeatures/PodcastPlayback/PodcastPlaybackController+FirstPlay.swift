@@ -11,6 +11,7 @@ extension PodcastPlaybackController {
               ProductEvent(playing: .rssFeedItem, id: episode) != nil else { return }
         let queue = ProductEventQueue(client: client)
         firstPlayQueue = queue
+        firstPlayEpoch = client.sessionEpoch
         firstPlayObservation = player.observe(
             \.timeControlStatus,
             options: [.new]
@@ -30,7 +31,7 @@ extension PodcastPlaybackController {
               firstPlayQueue === queue, firstPlayObservation != nil else { return }
         firstPlayObservation?.invalidate()
         firstPlayObservation = nil
-        guard sessionManager.isSignedIn else { return }
+        guard sessionManager.isSignedIn, firstPlayEpoch == client.sessionEpoch else { return }
         queue.enqueue(ProductEvent(playing: .rssFeedItem, id: episode))
     }
 }

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import VouchaAPI
 import VouchaAuth
@@ -13,6 +14,29 @@ final class ProductSignalSignOutTests: NativeRouteSurfaceViewModelTestCase {
     private let page = "00000000-0000-7000-8000-000000000001"
     private let item = "00000000-0000-7000-8000-000000000002"
     private let path = "/api/v1/events"
+
+    func testFirstPlayFromBeforeFailedSignOutIsDiscarded() async throws {
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        session.setBeforeSignOut { _ in throw CleanupFailure.failed }
+        _ = try signedInModel(session, client: client)
+        let controller = PodcastPlaybackController(client: client, sessionManager: session)
+        let source = AVPlayerItem(url: URL(fileURLWithPath: "/buffering.mp3"))
+        controller.player.replaceCurrentItem(with: source)
+        controller.observeFirstPlay(source, episode: item)
+        let stale = try XCTUnwrap(controller.firstPlayQueue)
+        await session.signOut()
+        XCTAssertNotNil(session.lastSignOutErrorMessage)
+        XCTAssertTrue(session.isSignedIn)
+        controller.playbackChanged(.playing, source: source, episode: item, queue: stale)
+        await stale.productSignalTask?.value
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 0)
+        controller.observeFirstPlay(source, episode: item)
+        let current = try XCTUnwrap(controller.firstPlayQueue)
+        controller.playbackChanged(.playing, source: source, episode: item, queue: current)
+        await current.productSignalTask?.value
+        XCTAssertEqual(try singleBatch().map { $0["target_id"] }, [item])
+    }
 
     func testOldItemLoadCannotReportAnOpenAfterFailedSignOut() async throws {
         let client = try makeClient()

@@ -64,8 +64,12 @@ struct ReaderLinkObserver: ViewModifier {
     func body(content: Content) -> some View {
         let event = activity.firstPlay
         let destination = queue
+        let epoch = destination?.client?.sessionEpoch
         content.environment(\.openURL, activity.opener(queue: queue, forwarding: openURL))
-            .environment(\.firstDirectVideoPlay) { destination?.enqueue(event) }
+            .environment(\.firstDirectVideoPlay) {
+                guard destination?.client?.sessionEpoch == epoch else { return }
+                destination?.enqueue(event)
+            }
     }
 }
 

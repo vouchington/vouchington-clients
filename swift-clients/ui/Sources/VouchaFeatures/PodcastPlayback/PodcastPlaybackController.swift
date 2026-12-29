@@ -60,6 +60,7 @@ public final class PodcastPlaybackController {
     var chapterLoadTask: Task<Void, Never>?
     var firstPlayObservation: NSKeyValueObservation?
     var firstPlayQueue: ProductEventQueue?
+    var firstPlayEpoch: UInt64?
     var periodicTimeObserver: Any?
     var playbackFinishedObserver: NSObjectProtocol?
     var currentItemStartedPlayback = false
