@@ -5,6 +5,7 @@ import VouchaModels
 struct NativeChatRepeatInfringerFact: Equatable, Identifiable {
     let id: String
     let username: String?
+    let isDeleted: Bool?
     let isOperative: Bool
     let terminationInEffect: Bool
     let hasOpenReview: Bool
@@ -28,9 +29,14 @@ extension NativeChatMCPFact {
     }
 
     private static func fact(id: String, rows: [RepeatInfringerRow]) -> NativeChatRepeatInfringerFact {
-        NativeChatRepeatInfringerFact(
+        let flags = rows.compactMap(\.accountIsDeleted)
+        let deleted = flags.contains(true)
+        return NativeChatRepeatInfringerFact(
             id: id,
-            username: rows.lazy.compactMap(\.accountUsername).first { !$0.isEmpty },
+            username: deleted ? nil : rows.lazy.compactMap(\.accountUsername).first {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            },
+            isDeleted: flags.isEmpty ? nil : deleted,
             isOperative: rows.contains(where: \.isOperative),
             terminationInEffect: rows.contains(where: \.terminationInEffect),
             hasOpenReview: rows.contains { $0.openReviewId != nil },
@@ -46,6 +52,7 @@ private struct RepeatInfringerEnvelope: Decodable {
 private struct RepeatInfringerRow: Decodable {
     let accountUserId: String
     let accountUsername: String?
+    let accountIsDeleted: Bool?
     let incidentId: String
     let isOperative: Bool
     let openReviewId: String?

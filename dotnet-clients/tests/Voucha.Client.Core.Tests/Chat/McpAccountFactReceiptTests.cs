@@ -186,6 +186,20 @@ public sealed class McpAccountFactReceiptTests
     Assert.Equal(6, lines.Length);
   }
 
+  [Theory]
+  [InlineData("true", "stale", "Deleted user")]
+  [InlineData("false", null, "Unnamed user")]
+  public void RepeatInfringerLabelsRespectDeletion(string deleted, string? username, string expected)
+  {
+    var row = Account(Id, Id, username).Insert(1, $"\"account_is_deleted\":{deleted},");
+    var receipt = Receipt("list_repeat_infringer_accounts", "{}", $$"""
+        {"copyright_repeat_infringer_accounts":[{{row}}]}
+        """);
+    var lines = McpFactReceipt.Display([receipt!], UiLocalization.English)!;
+    Assert.Contains($"Username: {expected}", lines);
+    Assert.DoesNotContain("stale", lines);
+  }
+
   [Fact]
   public void MalformedRepeatInfringerRowsRejectTheWholeFact()
   {
