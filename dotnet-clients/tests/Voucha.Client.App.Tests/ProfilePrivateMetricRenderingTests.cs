@@ -111,6 +111,10 @@ public sealed class ProfilePrivateMetricRenderingTests
     proxy.Metrics = proxy.Metrics with { ListsVisible = new Dictionary<string, bool> { ["users_followers"] = true } };
     await model.LoadPublicScopeAsync("alice",
         new(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing), TestContext.Current.CancellationToken);
+    Assert.True(model.IsOverviewScope);
+    var visibleFriends = Assert.Single(VisibleTabs(), row => row.Section == NativeUserProfileSection.Friends);
+    Assert.Equal(NativeUserProfileCollectionKind.UsersFollowers, visibleFriends.Collection);
+    await model.SelectScopeAsync(visibleFriends.Collection, TestContext.Current.CancellationToken);
     var friends = VisibleTabs().Where(row => row.Section == NativeUserProfileSection.Friends).ToArray();
     Assert.Equal(2, friends.Length);
     Assert.All(friends, row =>
