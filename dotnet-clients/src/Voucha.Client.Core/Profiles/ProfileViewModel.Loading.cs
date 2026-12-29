@@ -111,6 +111,11 @@ public sealed partial class ProfileViewModel
   private void ApplyProfile(UserResponse response)
   {
     User = response.User;
+    BlueskyHandle = response.BlueskyAccount?.Handle?.Trim().TrimStart('@') is { Length: > 0 } handle
+        ? $"@{handle}"
+        : null;
+    OnPropertyChanged(nameof(BlueskyHandle));
+    OnPropertyChanged(nameof(HasBlueskyHandle));
     userMetrics = response.UserMetrics;
     NotifyPrivateMetrics();
     BioMarkdown = response.User.Markdown ?? string.Empty;

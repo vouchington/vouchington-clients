@@ -82,9 +82,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable, IU
 
   public string UsernameLabel => User?.Username is { Length: > 0 } username ? $"@{username}" : User?.Id ?? string.Empty;
 
-  public string? BlueskyHandle => User?.BlueskyAccount?.Handle?.Trim().TrimStart('@') is { Length: > 0 } handle
-      ? $"@{handle}"
-      : null;
+  public string? BlueskyHandle { get; private set; }
 
   public bool HasBlueskyHandle => BlueskyHandle is not null;
 
@@ -168,8 +166,6 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable, IU
   {
     OnPropertyChanged(nameof(DisplayName));
     OnPropertyChanged(nameof(UsernameLabel));
-    OnPropertyChanged(nameof(BlueskyHandle));
-    OnPropertyChanged(nameof(HasBlueskyHandle));
     OnPropertyChanged(nameof(AccountTypeLabel));
     OnPropertyChanged(nameof(ProfileImageId));
     OnPropertyChanged(nameof(AvatarUrl));
