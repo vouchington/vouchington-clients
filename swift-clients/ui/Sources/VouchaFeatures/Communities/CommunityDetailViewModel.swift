@@ -49,19 +49,6 @@ final class CommunityDetailViewModel {
     @ObservationIgnored
     var inviteOperationRevision = 0
 
-    func dismissInviteCode() {
-        inviteOperationRevision += 1
-        oneTimeInviteCode = nil
-        oneTimeInviteLink = nil
-    }
-
-    func showInviteCode(_ code: String, namedRecipient: Bool = false) {
-        oneTimeInviteCode = code
-        oneTimeInviteLink = namedRecipient ? client?.baseURL.appending(path: "communities/invite").appending(
-            component: code
-        ) : nil
-    }
-
     var moderationTransparencyRange: ModerationTransparencyRange = .days30
     var moderationTransparencyBuckets: [ModerationTransparencyBucket] = []
     var moderationTransparencyNextCursor: String?
@@ -179,6 +166,19 @@ final class CommunityDetailViewModel {
 }
 
 extension CommunityDetailViewModel {
+    func dismissInviteCode() {
+        inviteOperationRevision += 1
+        oneTimeInviteCode = nil
+        oneTimeInviteLink = nil
+    }
+
+    func showInviteCode(_ code: String, namedRecipient: Bool = false) {
+        oneTimeInviteCode = code
+        oneTimeInviteLink = namedRecipient ? client?.baseURL.appending(path: "communities/invite").appending(
+            component: code
+        ) : nil
+    }
+
     var hasDurableSiteModerationAccess: Bool {
         isSiteModerator
     }
