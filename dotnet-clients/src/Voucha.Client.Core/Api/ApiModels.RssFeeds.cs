@@ -158,7 +158,8 @@ public sealed record RssFeedSource(
     [property: JsonPropertyName("podcast_show")] object? PodcastShow = null,
     [property: JsonPropertyName("__entity_type")] string? EntityType = null,
     [property: JsonPropertyName("provenance")] PublicContentProvenance? Provenance = null,
-    [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null);
+    [property: JsonPropertyName("staff_provenance")] StaffContentProvenance? StaffProvenance = null,
+    [property: JsonPropertyName("categories")] IReadOnlyList<System.Text.Json.JsonElement>? Categories = null);
 
 public sealed record RssFeedsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<RssFeedSource> Results,
