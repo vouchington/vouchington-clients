@@ -18,7 +18,8 @@ public sealed record TopicRow(
     PublicContentProvenance? Provenance = null,
     StaffContentProvenance? StaffProvenance = null,
     bool IsStaffViewer = false,
-    TopicImagePlacement? LogoImagePlacement = null)
+    TopicImagePlacement? LogoImagePlacement = null,
+    string? DefaultSubpage = null)
 {
   public string LocalizedTopicType =>
       (Localization ?? UiLocalization.English).Resolve(TopicTypeText);

@@ -23,5 +23,6 @@ public sealed partial class TopicsViewModel
           localization,
           topic.Provenance,
           topic.StaffProvenance,
-          LogoImagePlacement: topic.LogoImagePlacement);
+          LogoImagePlacement: topic.LogoImagePlacement,
+          DefaultSubpage: topic.DefaultSubpage);
 }

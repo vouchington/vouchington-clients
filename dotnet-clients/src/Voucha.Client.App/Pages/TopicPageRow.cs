@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Topics;
 
 namespace Voucha.Client.App.Pages;
@@ -8,6 +9,23 @@ namespace Voucha.Client.App.Pages;
 public sealed record TopicPageRow(TopicRow Topic, ImageSource? LogoImageSource)
 {
   public string Id => Topic.Id;
+
+  public FetchPostsRequest? DefaultPostScope(bool isAuthenticated) =>
+      Topic.DefaultSubpage is "posts" or "reviews"
+          ? new TopicPostsRoute(Id, Topic.DefaultSubpage).RequestForTopic(Id, isAuthenticated)
+          : null;
+
+  public NativeRoutePath? DefaultPath
+  {
+    get
+    {
+      if (Topic.DefaultSubpage is not ("posts" or "reviews" or "experiences" or "news" or "latest" or "referral-links"))
+        return null;
+      var path = NativeEntityDetailPaths.TopicPath(Id, string.IsNullOrWhiteSpace(Slug) ? null : Slug,
+          Topic.ProtocolTopicType, Topic.DefaultSubpage);
+      return NativeRouteCatalog.MatchingRoute(path.Value) is null ? null : path;
+    }
+  }
 
   public string Name => Topic.Name;
 

@@ -103,6 +103,19 @@ public partial class TopicsPage : ContentPage
   {
     if (sender is Button { CommandParameter: TopicPageRow item })
     {
+      // The list has the canonical ID. Let the posts page own loading and recovery.
+      if (item.DefaultPostScope(sessionStore.Current.IsAuthenticated) is { } scope)
+      {
+        var page = serviceProvider.GetRequiredService<PostsPage>();
+        page.ConfigureBrowseScope(scope, topicScope: true);
+        await Navigation.PushAsync(page);
+        return;
+      }
+      if (item.DefaultPath is { } path && Shell.Current is AppShell shell)
+      {
+        await shell.OpenNativePathAsync(path);
+        return;
+      }
       await Navigation.PushAsync(new TopicDetailPage(
           new TopicDetailViewModel(
               topicsService,

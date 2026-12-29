@@ -100,6 +100,7 @@
                                 <HorizontalStackLayout Spacing="8">
                                     <Button
                                         Text="{DynamicResource native.swift.communityActions.open}"
+                                        AutomationId="topic-open"
                                         Clicked="OnOpenClicked"
                                         CommandParameter="{Binding .}" />
                                     <Button
