@@ -127,7 +127,7 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         )
         let path = "/api/v1/communities/builders/modmail/thread-1"
         CannedFeedURLProtocol.handlers["\(path)/messages"] = (Self.messages, 200)
-        CannedFeedURLProtocol.handlers[path] = (try fixture("web.communities.modmail-thread.default"), 200)
+        CannedFeedURLProtocol.handlers[path] = try (fixture("web.communities.modmail-thread.default"), 200)
         CannedFeedURLProtocol.suspendResponse(path: path)
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let load = Task { try await model.loadModmailRows(client: client) }
@@ -145,8 +145,8 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
 
     private func checkLateReload(fails: Bool) async throws {
         registerCommunityAdminFixtures()
-        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/modmail/thread-1"] = (
-            try fixture("web.communities.modmail-thread.default"), 200
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/modmail/thread-1"] = try (
+            fixture("web.communities.modmail-thread.default"), 200
         )
         let model = try CommunityDetailViewModel(
             client: makeClient(), slug: "builders", initialTab: .modmail, modmailThreadId: "thread-1"
