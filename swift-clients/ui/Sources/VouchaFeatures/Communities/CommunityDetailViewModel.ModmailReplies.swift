@@ -66,7 +66,7 @@ extension CommunityDetailViewModel {
                 succeedModmailPagination()
                 summary.rows = modmailMessageRows(response)
             } else if modmailThreadId == nil, selectedTab == .modmail {
-                await load()
+                await load(preservingResolvedModmail: resolvedModmailId)
                 return
             }
         } catch {

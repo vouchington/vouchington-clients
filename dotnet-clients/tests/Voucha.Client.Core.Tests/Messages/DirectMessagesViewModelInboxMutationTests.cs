@@ -64,7 +64,7 @@ public sealed class DirectMessagesViewModelInboxMutationTests
     {
       ConversationsResponse = new DirectConversationsResponse(
           [Conversation("c1", "Old title")],
-          new PageInfo(null, false, null)),
+          new PageInfo("older", true, null)),
       ConversationResponse = new DirectConversationResponse(
           new DirectConversation("c1", "direct", "", Time(), Time(), null, ["Alice"], "owner_only")),
       SendResponse = new DirectMessageResponse(
@@ -84,7 +84,13 @@ public sealed class DirectMessagesViewModelInboxMutationTests
     var row = Assert.Single(viewModel.Conversations);
     Assert.Equal("Alice", row.Title);
     Assert.Equal(Time(10, 5, 0), row.UpdatedAt);
-    Assert.Equal([null, null], service.FetchRequests.Select(request => request.After));
+    Assert.True(viewModel.NeedsInboxRefresh);
+    await viewModel.LoadMoreConversationsAsync(TestContext.Current.CancellationToken);
+    Assert.True(viewModel.NeedsInboxRefresh);
+    service.FetchDirectMessagesException = null;
+    await viewModel.ReloadInboxAsync(TestContext.Current.CancellationToken);
+    Assert.False(viewModel.NeedsInboxRefresh);
+    Assert.Equal([null, null, "older", null], service.FetchRequests.Select(request => request.After));
   }
 
   [Theory]

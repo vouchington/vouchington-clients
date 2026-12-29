@@ -7,6 +7,25 @@ import XCTest
 
 @MainActor
 final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
+    func testInboxReloadRetainsVerifiedResolutionAndBlocksFurtherReplies() async throws {
+        registerCommunityAdminFixtures()
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .modmail)
+        let path = "/api/v1/communities/builders/modmail/thread-1"
+        let thread = String(decoding: ApiFixtureLoader.data("web.communities.modmail-thread.default"), as: UTF8.self)
+        let resolved = thread.replacingOccurrences(
+            of: #""resolved_at": null"#, with: #""resolved_at": "2026-01-01T00:00:00Z""#
+        )
+        CannedFeedURLProtocol.handlers[path] = (Data(resolved.utf8), 200)
+        CannedFeedURLProtocol.requestHandlers["POST \(path)/messages"] = (Data("{}".utf8), 409)
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        XCTAssertEqual(model.resolvedModmailId, "thread-1")
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        let attempts = CannedFeedURLProtocol.capturedRequests.filter {
+            $0.method == "POST" && $0.url.path == "\(path)/messages"
+        }
+        XCTAssertEqual(attempts.count, 1)
+    }
+
     func testModmailRetryReusesOnlyTheUnconfirmedReplyKey() async throws {
         registerCommunityAdminFixtures()
         let client = try makeClient()

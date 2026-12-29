@@ -63,7 +63,7 @@ public sealed partial class DirectMessagesViewModel
     catch (Exception ex) when (IsReadFailure(ex))
     {
       if (!isCurrentMember()) return;
-      NeedsInboxRefresh = replaceRows;
+      if (replaceRows) NeedsInboxRefresh = true;
       ErrorMessage = ex.Message;
       State = LoadState.Error;
     }
