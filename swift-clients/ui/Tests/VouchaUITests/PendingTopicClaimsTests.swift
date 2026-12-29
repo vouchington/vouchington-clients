@@ -1,0 +1,55 @@
+import Foundation
+import Observation
+import ViewInspector
+@testable import VouchaAPI
+import VouchaCore
+import VouchaDesignSystem
+@testable import VouchaFeatures
+import XCTest
+
+@MainActor
+final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
+    func testAdministratorContinuesFromTheRenderedQueue() async throws {
+        let path = "/api/v1/admin/topic-claims"
+        let data = ApiFixtureLoader.data("native.moderation.topic-claims.pending")
+        var first = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        first["page_info"] = ["has_next_page": true, "end_cursor": "opaque+/="]
+        let next = String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: "000000000401", with: "000000000402")
+            .replacingOccurrences(of: "Example topic", with: "Next topic")
+        CannedFeedURLProtocol.queuedHandlers[path] = try [
+            (JSONSerialization.data(withJSONObject: first), 200, 0),
+            (Data(next.utf8), 200, 0)
+        ]
+        let client = try makeClient()
+        let model = PendingTopicClaimsModel()
+        let list = PendingTopicClaimsList(model: model, client: client)
+        await model.load(client)
+        XCTAssertNoThrow(try list.inspect().find(text: "Public registry entry"))
+        let loaded = expectation(description: "second page rendered")
+        var active = true
+        defer { active = false }
+        func observe() {
+            guard active else { return }
+            if model.pages.items.count == 2 {
+                active = false
+                loaded.fulfill()
+                return
+            }
+            withObservationTracking { _ = model.pages.items } onChange: {
+                Task { @MainActor in observe() }
+            }
+        }
+        observe()
+        try list.inspect().find(HybridPaginationControl.self).find(ViewType.Button.self).tap()
+        await fulfillment(of: [loaded], timeout: 2)
+        XCTAssertNoThrow(try list.inspect().find(text: "Example topic"))
+        XCTAssertNoThrow(try list.inspect().find(text: "Next topic"))
+        XCTAssertFalse(model.pages.hasMore)
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
+        XCTAssertEqual(requests.count, 2)
+        let url = try XCTUnwrap(requests.last?.url)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        XCTAssertEqual(items?.first { $0.name == "after" }?.value, "opaque+/=")
+    }
+}
