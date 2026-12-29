@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Auth;
 
-public sealed class MfaPasskeyTests
+public sealed partial class MfaPasskeyTests
 {
   private const string Attempt = "00000000-0000-7000-8000-000000000731";
   private const string Member = "00000000-0000-7000-8000-000000000701";

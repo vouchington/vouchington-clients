@@ -228,6 +228,11 @@ cancellation to Windows, and sends an assertion (`authenticatorData`, `clientDat
 and `userHandle`) to the existing authentication verification endpoint. The configured HTTPS web
 origin must exactly match the server's relying-party ID; the release defaults use `voucha.ai`.
 
+When sign-in requires a second step, the Windows action requests options for the active login
+attempt and submits the assertion to `/api/v1/auth/mfa/passkeys/authentication/verification`.
+Unsupported devices keep the authenticator code option. Leaving before submission cancels the
+prompt. After submission, the client finishes checking the refreshed account even if the page closes.
+
 Device validation requires Windows with a passkey registered for that relying party. Open Session,
 select passkey sign-in, and complete the OS dialog with Hello or an available security key. Check
 that the authenticated session appears. Repeat with dialog cancellation, an unavailable credential,

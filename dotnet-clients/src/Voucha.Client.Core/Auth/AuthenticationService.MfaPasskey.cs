@@ -26,11 +26,12 @@ public sealed partial class AuthenticationService
     cancellationToken.ThrowIfCancellationRequested();
     if (sessionStore.Current.IsAuthenticated) throw new OperationCanceledException(cancellationToken);
 
+    // After submission the server may have installed a session. Finish reconciling it even if the page closes.
     var verified = await client.SendAsync<MfaPasskeyVerifiedResponse>(
-        VouchaApiEndpoints.VerifyMfaPasskey(attempt, assertion), cancellationToken).ConfigureAwait(false);
+        VouchaApiEndpoints.VerifyMfaPasskey(attempt, assertion), CancellationToken.None).ConfigureAwait(false);
     var id = verified.RequireMemberId();
     await CompleteSuccessfulAuthenticationAsync(
-        "Passkey verification did not establish the expected identity.", cancellationToken, id)
+        "Passkey verification did not establish the expected identity.", CancellationToken.None, id)
         .ConfigureAwait(false);
   }
 }
