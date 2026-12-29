@@ -4,6 +4,33 @@ import XCTest
 
 @MainActor
 final class NativeUserProfileListVisibilityTests: NativeRouteSurfaceViewModelTestCase {
+    func testPublicProfileShowsOnlyAProvidedBlueskyHandle() async throws {
+        let data = ApiFixtureLoader.data("native.users.profile.default")
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/user/alice"))
+        let model = try NativeRouteSurfaceViewModel(entry: route.entry, client: makeClient(), routeMatch: route.match)
+        let surface = NativeUserProfileSurface(
+            entry: route.entry, viewModel: model, isSignedIn: false, turnstileSiteKey: nil,
+            showSignIn: {}, onNavigate: { _ in }
+        )
+        for linked in [true, false] {
+            body["bluesky_account"] = linked ? ["handle": "alice.example", "did": "did:plc:test"] as Any : NSNull()
+            CannedFeedURLProtocol.handlers["/api/v1/users/alice"] = try (
+                JSONSerialization.data(withJSONObject: body),
+                200
+            )
+            model.state = .idle
+            await model.load()
+            XCTAssertNotNil(model.userProfile.header)
+            XCTAssertThrowsError(try surface.inspect().find(text: "did:plc:test"))
+            if linked {
+                XCTAssertNoThrow(try surface.inspect().find(text: "@alice.example"))
+            } else {
+                XCTAssertThrowsError(try surface.inspect().find(text: "@alice.example"))
+            }
+        }
+    }
+
     func testRestrictedFixtureHidesDeniedTabsEvenOnTheSelected404Route() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/users/restricted"] = (
             ApiFixtureLoader.data("native.users.profile.restricted"), 200

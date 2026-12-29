@@ -9,7 +9,7 @@ extension NativeRouteSurfaceViewModel {
         let response: NativePublicLandingPageResponse = try await client.send(endpoint)
         guard productSignalsActive else { return [] }
         let page = response.landingPage
-        publicLandingPage = page
+        publicLandingResponse = response
         recordProductSignalOnce(
             "landing-visit:\(page.id)",
             event: ProductEvent(page: .landingPage, id: page.id)
@@ -76,7 +76,7 @@ extension NativeRouteSurfaceViewModel {
         productSignalsActive = false
         clearAdminAnalytics()
         productQueue.invalidate()
-        publicLandingPage = nil
+        publicLandingResponse = nil
     }
 
 }

@@ -27,6 +27,12 @@ extension NativeUserProfileSurface {
                     Text(verbatim: UiMessages.string(.userContent("@\(username)"), locale: nativeUiLocale))
                         .foregroundStyle(Colors.secondaryLabel)
                 }
+                if let handle = profile.blueskyAccount?.handle?.ifNotEmpty {
+                    LabeledContent(UiMessages.string(.nativeSwiftSettingsBluesky, locale: nativeUiLocale)) {
+                        Text(verbatim: UiMessages.string(.userContent("@\(handle)"), locale: nativeUiLocale))
+                            .textSelection(.enabled)
+                    }
+                }
                 NativeHtmlContent(html: profile.userBioHtml, fallback: profile.user.markdown)
                 profileCounts(profile)
                 trustControls(profile)

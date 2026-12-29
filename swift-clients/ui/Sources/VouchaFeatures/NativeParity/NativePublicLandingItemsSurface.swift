@@ -16,6 +16,9 @@ struct NativePublicLandingItemsSurface: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
+            if let bio = viewModel.publicLandingResponse?.userBioHtml?.ifNotEmpty {
+                NativeHtmlContent(html: bio)
+            }
             ForEach(page.items) { item in
                 switch item {
                 case let .topicGroup(id, topic, entries):

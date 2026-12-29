@@ -2,11 +2,35 @@ import Foundation
 import SwiftUI
 import ViewInspector
 import VouchaAPI
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import XCTest
 
 @MainActor
 final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
+    func testPublicPageRendersOwnerHtmlAndClearsItWhenRemoved() async throws {
+        let model = try makeModel(signedIn: false)
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: publicPageData()) as? [String: Any])
+        body["user"] = ["username": "alice", "markdown": "**Raw markdown**"]
+        let path = "/api/v1/users/alice/landing-pages/bonus"
+        for html in ["<p>Reader biography</p>", nil] {
+            body["user_bio_html"] = html ?? NSNull() as Any
+            CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: body), 200)
+            model.state = .idle
+            await model.load()
+            let page = try XCTUnwrap(model.publicLandingPage)
+            let screen = NativePublicLandingItemsSurface(page: page, viewModel: model, onNavigate: { _ in })
+            XCTAssertThrowsError(try screen.inspect().find(text: "**Raw markdown**"))
+            if html != nil {
+                let content = try screen.inspect().find(ViewType.View<NativeHtmlContent>.self)
+                let rendered = try content.find(ViewType.Text.self).string()
+                XCTAssertEqual(rendered.trimmingCharacters(in: .whitespacesAndNewlines), "Reader biography")
+            } else {
+                XCTAssertThrowsError(try screen.inspect().find(ViewType.View<NativeHtmlContent>.self))
+            }
+        }
+    }
+
     func testRenderedReviewAndGroupedMemberActivateNativeRouteAndExactClickBody() async throws {
         let model = try makeModel()
         let page = try await loadPage(model)

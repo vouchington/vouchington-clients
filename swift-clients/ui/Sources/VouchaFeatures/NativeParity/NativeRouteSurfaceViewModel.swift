@@ -117,7 +117,11 @@ public final class NativeRouteSurfaceViewModel {
     var adminAnalytics = NativeAdminAnalytics()
     var pendingLandingAnalytics: NativePendingLandingAnalytics?
     var analyticsPolling = LandingPageAnalyticsPolling()
-    var publicLandingPage: NativePublicLandingPage?
+    var publicLandingResponse: NativePublicLandingPageResponse?
+    var publicLandingPage: NativePublicLandingPage? {
+        publicLandingResponse?.landingPage
+    }
+
     var productSignalsActive = true
     var productSurfaceVisible = false
     let productQueue: ProductEventQueue

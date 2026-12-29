@@ -3,6 +3,7 @@ import Foundation
 public struct UserProfileResponse: Codable, Sendable {
     public var isSearchIndexable: Bool?
     public let user: PublicUser
+    public let blueskyAccount: BlueskyAccount?
     public let userBioHtml: String?
     public let userMetrics: UserProfileMetrics?
     public let profileLinks: [ProfileLink]
