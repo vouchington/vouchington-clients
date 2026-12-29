@@ -19,13 +19,13 @@ public partial class ProfilePage
     var gainedStaffAccess = isStaffViewer && !lastStaffViewer;
     lastStaffViewer = isStaffViewer;
     var identityChanged = RefreshViewerState();
-    var reloadOwnIdentity = identityChanged && string.IsNullOrWhiteSpace(idOrUsername) &&
-        sessionStore.Current.Identity is not null;
-    if ((!gainedStaffAccess && !reloadOwnIdentity) || !hasLoaded) return;
+    var isPublic = !string.IsNullOrWhiteSpace(idOrUsername);
+    var reloadIdentity = identityChanged && (isPublic || sessionStore.Current.Identity is not null);
+    if ((!gainedStaffAccess && !reloadIdentity) || (!hasLoaded && !isPublic)) return;
     try
     {
       if (string.IsNullOrWhiteSpace(idOrUsername)) await viewModel.LoadOwnAsync().ConfigureAwait(true);
-      else await viewModel.LoadPublicScopeAsync(idOrUsername, viewModel.ProfileScope).ConfigureAwait(true);
+      else await viewModel.LoadPublicScopeAsync(idOrUsername, hasLoaded ? viewModel.ProfileScope : initialScope).ConfigureAwait(true);
     }
     catch (Exception ex)
     {

@@ -8,6 +8,8 @@ namespace Voucha.Client.Core.Profiles;
 
 public sealed partial class ProfileViewModel
 {
+  private int publicScopeRequest;
+
   public async Task LoadPublicScopeAsync(
       string idOrUsername,
       NativeUserProfileScope scope,
@@ -15,6 +17,7 @@ public sealed partial class ProfileViewModel
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(idOrUsername);
     ArgumentNullException.ThrowIfNull(scope);
+    var request = ++publicScopeRequest;
     CanEdit = false;
     Identity = null;
     ResetUserTags();
@@ -24,19 +27,23 @@ public sealed partial class ProfileViewModel
     {
       loadedIdOrUsername = idOrUsername;
       var response = await settingsService.FetchUserAsync(idOrUsername, true, cancellationToken).ConfigureAwait(true);
+      if (request != publicScopeRequest) return;
       ApplyProfile(response);
       ApplyScope(scope);
       await LoadProfileSafetyAsync(cancellationToken).ConfigureAwait(true);
+      if (request != publicScopeRequest) return;
       await LoadUserTrustContextAsync(cancellationToken).ConfigureAwait(true);
+      if (request != publicScopeRequest) return;
       await LoadScopeFirstPageAsync(cancellationToken).ConfigureAwait(true);
-      State = LoadState.Loaded;
+      if (request == publicScopeRequest) State = LoadState.Loaded;
     }
     catch (OperationCanceledException)
     {
-      State = LoadState.Idle;
+      if (request == publicScopeRequest) State = LoadState.Idle;
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
+      if (request != publicScopeRequest) return;
       ErrorMessage = ex.Message;
       State = LoadState.Error;
     }

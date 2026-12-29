@@ -15,8 +15,20 @@ public sealed partial class ProfileViewModel
       bool? canCreateUserTagVotes = null,
       bool isStaffViewer = false)
   {
-    if (!string.Equals(currentViewerUserId, userId, StringComparison.Ordinal) && userMetrics is not null)
-      userMetrics = userMetrics with { PrivateCount = null, PrivateCountCapped = null };
+    if (!string.Equals(currentViewerUserId, userId, StringComparison.Ordinal))
+    {
+      publicScopeRequest++;
+      if (userMetrics is not null)
+      {
+        userMetrics = userMetrics with
+        {
+          PrivateCount = null,
+          PrivateCountCapped = null,
+          ListsVisible = new Dictionary<string, bool>(),
+        };
+        BuildScopeTabs();
+      }
+    }
     currentViewerUserId = userId;
     NotifyPrivateMetrics();
     currentViewerUsername = username;

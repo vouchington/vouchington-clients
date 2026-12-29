@@ -395,7 +395,7 @@ public sealed partial class ProfileViewModelSafetyTests
     }
   }
 
-  private sealed class RecordingSettingsService(User user, UserMetrics? metrics = null) : ISettingsService
+  private sealed class RecordingSettingsService(User user, UserMetrics? metrics = null, Func<Task<UserResponse>>? fetch = null) : ISettingsService
   {
     public Func<bool> PinAccountSession() => () => true;
 
@@ -403,7 +403,7 @@ public sealed partial class ProfileViewModelSafetyTests
         string idOrSlug,
         bool includeBio = false,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(new UserResponse(
+        fetch?.Invoke() ?? Task.FromResult(new UserResponse(
             user,
             metrics ?? new UserMetrics(
                 "user",
