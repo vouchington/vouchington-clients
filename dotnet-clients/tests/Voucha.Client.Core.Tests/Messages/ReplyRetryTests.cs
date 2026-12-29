@@ -42,8 +42,10 @@ public sealed class ReplyRetryTests
     Assert.Equal(2, handler.Committed.Count);
   }
 
-  [Fact]
-  public async Task LostModmailReplyResponseIsReplayedOnRoutedThread()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task LostModmailReplyResponseIsReplayedOnRoutedThread(bool lateReload)
   {
     var token = TestContext.Current.CancellationToken;
     using var handler = new ReplyHandler();
@@ -55,9 +57,14 @@ public sealed class ReplyRetryTests
     handler.PendingReply = new(TaskCreationOptions.RunContinuationsAsynchronously);
     var retry = model.SendRoutedModmailMessageAsync("thread", "Hello", "thread", token);
     Assert.Equal(2, handler.Attempts);
-    await model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
+    handler.HoldReload = lateReload;
+    var reload = model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
+    if (lateReload) Assert.False(reload.IsCompleted);
+    else await reload;
     handler.PendingReply.SetResult();
     Assert.True(await retry);
+    handler.ReleasePage.SetResult();
+    await reload;
     Assert.Collection(handler.MessageQueries,
         query => Assert.DoesNotContain("consistency", query),
         query => Assert.DoesNotContain("consistency", query),
@@ -70,16 +77,19 @@ public sealed class ReplyRetryTests
     Assert.Equal(2, handler.Committed.Count);
   }
 
-  [Fact]
-  public async Task RefreshedInboxDiscardsAnOlderContinuationAndUsesTheReplacementCursor()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task RefreshedInboxDiscardsAnOlderReadAndUsesTheReplacementCursor(bool firstPage)
   {
     var token = TestContext.Current.CancellationToken;
     using var handler = new ReplyHandler();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)));
     await model.LoadSurfaceAsync("builders", CommunityDetailSurfaceSection.Modmail, token);
-    var earlier = model.LoadMoreCommunityListAsync(token);
-    Assert.Contains("after=previous", handler.InboxQueries.Last());
+    handler.HoldReload = firstPage;
+    var earlier = firstPage ? model.LoadSelectedSectionAsync(token) : model.LoadMoreCommunityListAsync(token);
+    handler.HoldReload = false;
     Assert.False(earlier.IsCompleted);
 
     Assert.False(await model.SendModmailMessageAsync("thread", "Hello", token));
@@ -90,7 +100,7 @@ public sealed class ReplyRetryTests
     await model.LoadMoreCommunityListAsync(token);
     Assert.Collection(handler.InboxQueries,
         query => Assert.DoesNotContain("after=", query),
-        query => Assert.Contains("after=previous", query),
+        query => Assert.Equal(!firstPage, query.Contains("after=previous", StringComparison.Ordinal)),
         query => Assert.DoesNotContain("after=", query),
         query => Assert.Contains("after=latest", query));
   }
@@ -102,6 +112,7 @@ public sealed class ReplyRetryTests
         """;
     public Dictionary<Guid, string> Committed { get; } = [];
     public List<string> MessageQueries { get; } = [];
+    public bool HoldReload { get; set; }
     public TaskCompletionSource? PendingReply { get; set; }
     public TaskCompletionSource ReleasePage { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public List<string> InboxQueries { get; } = [];
@@ -114,14 +125,19 @@ public sealed class ReplyRetryTests
       {
         var query = request.RequestUri.Query;
         InboxQueries.Add(query);
-        if (query.Contains("after=previous", StringComparison.Ordinal)) return PreviousPageAsync(cancellationToken);
+        if (HoldReload || query.Contains("after=previous", StringComparison.Ordinal))
+          return PreviousPageAsync(cancellationToken);
         if (query.Contains("after=latest", StringComparison.Ordinal)) return Respond(Page([]));
         var cursor = Attempts == 0 ? "previous" : "latest";
         return Respond($$$"""{"results":[],"page_info":{"has_next_page":true,"end_cursor":"{{{cursor}}}"}}""");
       }
       if (request.Method == HttpMethod.Get &&
           path is "/api/v1/my/messages/thread/messages" or "/api/v1/communities/builders/modmail/thread/messages")
+      {
         MessageQueries.Add(request.RequestUri.Query);
+        if (HoldReload && !request.RequestUri.Query.Contains("consistency", StringComparison.Ordinal))
+          return PreviousPageAsync(cancellationToken);
+      }
       if (request.Method == HttpMethod.Post && path.EndsWith("/messages", StringComparison.Ordinal) &&
           path != "/api/v1/my/messages")
       {

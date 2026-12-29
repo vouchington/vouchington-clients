@@ -4,18 +4,26 @@ import VouchaModels
 
 extension CommunityDetailViewModel {
     func loadModmailRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
+        let revision = communityLoadRevision
         if let modmailThreadId {
-            let response: CommunityModmailMessagesResponse = try await client.send(
-                .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25)
-            )
-            await loadModmailThreadHeader(client: client, threadId: modmailThreadId)
-            return modmailMessageRows(response)
+            do {
+                let response: CommunityModmailMessagesResponse = try await client.send(
+                    .communityModmailMessages(idOrSlug: slug, conversationId: modmailThreadId, limit: 25)
+                )
+                guard revision == communityLoadRevision else { return [] }
+                await loadModmailThreadHeader(client: client, threadId: modmailThreadId)
+                guard revision == communityLoadRevision, modmailPrimaryLoadRevision != revision else { return [] }
+                return modmailMessageRows(response)
+            } catch where modmailPrimaryLoadRevision == revision {
+                return []
+            }
         }
         modmailThreadPagination.reset()
         guard let request = modmailThreadPagination.beginNextPage() else { return [] }
         let response: CommunityModmailThreadsResponse = try await client.send(
             .communityModmail(idOrSlug: slug, after: request.cursor, limit: 25)
         )
+        guard revision == communityLoadRevision else { return [] }
         modmailThreadPagination.complete(
             request,
             items: response.results,

@@ -86,11 +86,14 @@ private extension CommunityDetailViewModel {
         applicationQuestions = questions
         try await hydrateVacationPreferenceIfControlsVisible(client: client, tab: tab, revision: revision)
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
-        let rows = canLoadSelectedRows(community: detail.community, membership: detail.membership)
+        let canLoad = canLoadSelectedRows(community: detail.community, membership: detail.membership)
+        let rows = canLoad
             ? try await loadInitialRows(client: client, tab: tab, revision: revision)
             : []
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
-        applyLoadedDetail(detail, tabs: tabs, rows: rows)
+        // Keep the reloaded community details even if a confirmed reply replaced its message page.
+        let keepMessages = canLoad && tab == .modmail && modmailPrimaryLoadRevision == revision
+        applyLoadedDetail(detail, tabs: tabs, rows: keepMessages ? summary.rows : rows)
     }
 
     func applyLoadedDetail(

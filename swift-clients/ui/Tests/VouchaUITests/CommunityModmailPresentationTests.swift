@@ -116,6 +116,40 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertEqual(paths, ["/user/testuser", "/communities/builders/modmail/\(thread.id)"])
     }
 
+    func testLateReloadKeepsPrimaryMessagesAndAppliesCommunityDetail() async throws {
+        registerCommunityAdminFixtures()
+        let model = try CommunityDetailViewModel(
+            client: makeClient(), slug: "builders", initialTab: .modmail, modmailThreadId: "thread-1"
+        )
+        let path = "/api/v1/communities/builders/modmail/thread-1/messages"
+        let original = try XCTUnwrap(CannedFeedURLProtocol.handlers[path])
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let sending = Task { await model.sendModmailMessage(conversationId: "thread-1", text: "Please review") }
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path) else { return XCTFail("Missing send") }
+        CannedFeedURLProtocol.handlers[path] = (
+            Data(#"{"results":[],"page_info":{"has_next_page":false,"end_cursor":null}}"#.utf8), 200
+        )
+        let reload = Task { await model.load() }
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path, minimumCount: 2) else {
+            return XCTFail("Missing ordinary read")
+        }
+        CannedFeedURLProtocol.handlers[path] = original
+        CannedFeedURLProtocol.releaseOldestResponse(path: path)
+        guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path, minimumCount: 2) else {
+            return XCTFail("Missing primary read")
+        }
+        CannedFeedURLProtocol.releaseNewestResponse(path: path)
+        let confirmed = await sending.value
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(model.modmailRowIds, ["message-1"])
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await reload.value
+        XCTAssertEqual(model.summary.title, "Builders")
+        XCTAssertEqual(model.summary.rows.map(\.detail), ["Please review"])
+        XCTAssertEqual(model.modmailRowIds, ["message-1"])
+    }
+
     func testConfirmedReplyRetriesOnlyLatestMessagesFromTheControls() async throws {
         let model = try makeThread(isSiteModerator: false)
         let path = "\(listPath)/thread-1/messages"

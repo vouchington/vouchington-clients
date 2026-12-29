@@ -228,7 +228,9 @@ final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.contains { $0?.contains(#""text":"Hello""#) == true })
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.contains { $0?.contains(#""resolved":true"#) == true })
     }
+}
 
+extension NativeRouteSurfaceViewModelTestCase {
     func registerCommunityAdminFixtures() {
         CannedFeedURLProtocol.handlers["/api/v1/communities/builders"] = (
             Data(

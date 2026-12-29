@@ -63,6 +63,7 @@ extension CommunityDetailViewModel {
             )
             guard client.sessionEpoch == epoch, revision == communityLoadRevision else { return }
             if modmailThreadId == id, selectedTab == .modmail {
+                modmailPrimaryLoadRevision = revision
                 modmailPageRequestRevision += 1
                 finishModmailPagination()
                 succeedModmailPagination()

@@ -99,6 +99,7 @@ public sealed partial class CommunityDetailViewModel
         if (!read.IsCurrent()) return;
         if (read.Route == read.Id && SelectedSection == CommunityDetailSurfaceSection.Modmail)
         {
+          Interlocked.Increment(ref modmailRefreshRevision);
           modmailThreadSurfaceId = read.Id;
           ApplyModmailMessages(response);
         }
@@ -109,6 +110,7 @@ public sealed partial class CommunityDetailViewModel
       }
       if (read.InboxOnly && SelectedSection == CommunityDetailSurfaceSection.Modmail)
       {
+        Interlocked.Increment(ref modmailRefreshRevision);
         await TryLoadRouteSpecificModerationSurfaceAsync(cancellationToken).ConfigureAwait(true);
       }
     }

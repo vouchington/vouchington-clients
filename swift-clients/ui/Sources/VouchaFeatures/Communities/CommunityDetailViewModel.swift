@@ -111,6 +111,8 @@ final class CommunityDetailViewModel {
     var pendingModmailRefresh: (id: String, epoch: UInt64)?
     var resolvedModmailId: String?
     @ObservationIgnored
+    var modmailPrimaryLoadRevision: Int?
+    @ObservationIgnored
     var modmailLoadRevision = 0
     @ObservationIgnored
     var communityLoadRevision = 0
