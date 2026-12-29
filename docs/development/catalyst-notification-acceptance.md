@@ -44,6 +44,18 @@ sets the overall deadline with `timeoutMs` and caps the mutation phase with `beg
 The [`dotnet-catalyst-gui` job](../../.github/workflows/native-dotnet-apps.yml) sets `timeout-minutes`
 on the step that launches both sessions.
 
+### Reading a timezone failure
+
+In the Debug fixture, `result.json.app.json` records the native timezone wheel’s zero-based
+row in `pickerEvents` on focus and loss of focus. A `wheel-before-rebind` event records the
+row just before the app replaces the list while the picker has focus. The saved zone starts
+at row 0. A null row means UIKit state was unavailable.
+
+Compare these samples with MAUI’s `selected` and `closed` values. A different row at loss of
+focus with an unchanged commit points to the handoff on Done. Two zeroes cannot distinguish
+a missed swipe from a wheel that returned to its starting row. The samples add no Mac2 commands.
+The persisted PATCH and reopened controls still determine whether the gesture passed.
+
 ## Local verification
 
 Run `pnpm run contracts:pull`, export its printed `VOUCHA_CONTRACT_ROOT`, run

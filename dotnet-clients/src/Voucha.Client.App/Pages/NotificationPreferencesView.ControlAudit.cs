@@ -18,7 +18,28 @@ public sealed partial class NotificationPreferencesView
     AuditPicker(NewsPicker, "news_digest_frequency", () => Value(NewsPicker));
     AuditPicker(CommunityPicker, "community_digest_frequency", () => Value(CommunityPicker));
     AuditPicker(CadencePicker, "moderation_email_cadence", () => Value(CadencePicker));
+    TimezonePicker.Focused += (_, _) => RecordTimezoneWheel("wheel-focused");
+    TimezonePicker.PropertyChanging += (_, args) =>
+    {
+      if (TimezonePicker.IsFocused && args.PropertyName == nameof(Picker.ItemsSource))
+        RecordTimezoneWheel("wheel-before-rebind");
+    };
+    TimezonePicker.Unfocused += (_, _) => RecordTimezoneWheel("wheel-unfocused");
     AuditPicker(TimezonePicker, "moderation_email_timezone", () => TimezonePicker.SelectedItem as string);
+  }
+
+  // Read UIKit independently of the MAUI selection that commits on Done.
+  // Missing native state must not be reported as an unchanged wheel.
+  private void RecordTimezoneWheel(string kind)
+  {
+    if (CatalystGuiAudit.Current is not { } audit) return;
+    string? row = null;
+#if MACCATALYST
+    if (TimezonePicker.Handler?.PlatformView is UIKit.UITextField { InputView: UIKit.UIPickerView wheel } &&
+        wheel.NumberOfComponents > 0)
+      row = wheel.SelectedRowInComponent(0).ToString(CultureInfo.InvariantCulture);
+#endif
+    audit.PickerEvent("moderation_email_timezone", kind, row);
   }
 
   // A picker saves on Done. Recording its commit and its close tells a lost Done,
