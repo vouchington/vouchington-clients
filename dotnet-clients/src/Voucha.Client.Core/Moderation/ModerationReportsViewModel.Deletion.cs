@@ -6,6 +6,12 @@ namespace Voucha.Client.Core.Moderation;
 
 public sealed partial class ModerationReportsViewModel
 {
+  private readonly Dictionary<string, string> failedDeletionTargets = new(StringComparer.Ordinal);
+
+  public IEnumerable<UiText> MissingDeletionFailures => failedDeletionTargets
+      .Where(pair => Mode == ModerationReportsMode.Flat && FindStaffReport(pair.Key) is null && rowErrors.ContainsKey(pair.Key))
+      .Select(pair => UiText.Joined(" · ", [UiText.ProtocolValue(pair.Value), rowErrors[pair.Key]]));
+
   public IReadOnlyList<UiText> DeletionNotice { get; private set; } = [];
   public int QueueGeneration => generation;
 
@@ -14,6 +20,7 @@ public sealed partial class ModerationReportsViewModel
 
   private async Task DeleteReportedTargetAsync(StaffModerationReport report, CancellationToken cancellationToken)
   {
+    failedDeletionTargets.Clear();
     PostDeletionResponse response;
     try
     {
@@ -22,6 +29,7 @@ public sealed partial class ModerationReportsViewModel
     }
     catch (VouchaApiException ex) when (IsDeletionConflict(ex))
     {
+      failedDeletionTargets[report.Id] = report.EntityId;
       selectedIds.Remove(report.Id);
       await RefreshDeletionStateAsync(cancellationToken).ConfigureAwait(true);
       throw;

@@ -18,15 +18,17 @@ extension NativeCommentThreadViewModel {
     /// previously confirmed removal to permanent deletion.
     func delete(postId: String, expectedRemoved: Bool = false) async {
         guard let client, sessionIsActive, !deletingPost else { return }
+        deletionRefusal = nil
         let epoch = threadEpoch ?? client.sessionEpoch
         let observed = postId == rootPost?.id && rootPost?.removedFromCommunity == true
         guard epoch == client.sessionEpoch, expectedRemoved == observed else {
+            deletionRefusal = .message(.nativeSwiftModerationReportsActionFailed)
             mutationState = .error(.api(statusCode: 409, preconditionCode: nil))
             return
         }
         deletingPost = true
         defer { deletingPost = false }
-        let unpublishedRoot = postId == rootPost?.id && communityReviewState != nil
+        let deletingRoot = postId == rootPost?.id
         editSequence += 1
         deletionOutcome = nil
         await mutate(operation: {
@@ -39,8 +41,13 @@ extension NativeCommentThreadViewModel {
         })
         guard sessionIsActive, epoch == client.sessionEpoch else { return }
         if case let .error(error) = mutationState, error.apiStatusCode == 409 {
+            if case let .apiMessage(_, _, message) = error, !message.isEmpty {
+                deletionRefusal = .userContent(message)
+            } else {
+                deletionRefusal = .message(.nativeSwiftModerationReportsActionFailed)
+            }
             await reloadCurrentThread()
-        } else if deletionOutcome == .deleted, unpublishedRoot {
+        } else if deletionOutcome == .deleted, deletingRoot {
             removeRootPost()
         } else if deletionOutcome != nil {
             await reloadCurrentThread()

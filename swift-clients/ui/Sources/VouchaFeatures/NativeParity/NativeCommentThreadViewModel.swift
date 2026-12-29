@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import VouchaAPI
 import VouchaCore
+import VouchaLocalization
 import VouchaModels
 
 public enum NativeCommentThreadSort: String, CaseIterable, Sendable {
@@ -48,6 +49,7 @@ public final class NativeCommentThreadViewModel {
     var threadEpoch: UInt64?
     var reviewEdit: ReviewExperienceEdit?
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
+    var deletionRefusal: UiVerbatimText?
     var deletionOutcome: PostDeletionResponse.Outcome?
     var deletingPost = false
     public internal(set) var rootPost: Post?

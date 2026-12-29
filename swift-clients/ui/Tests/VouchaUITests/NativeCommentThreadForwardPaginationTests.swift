@@ -4,6 +4,28 @@ import XCTest
 
 @MainActor
 final class NativeCommentThreadForwardPaginationTests: NativeRouteSurfaceViewModelTestCase {
+    func testDeleteRefusalRemainsVisibleWhenReloadReturnsTheSamePublishedRoot() async throws {
+        let path = "/api/v1/posts/\(CommentFixture.root)"
+        let data = ApiFixtureLoader.data("native.comments.post-detail.default")
+        let refusal = Data(#"{"message":"Under legal hold"}"#.utf8)
+        CannedFeedURLProtocol.queuedHandlers[path] = [(data, 200, 0), (refusal, 409, 0), (data, 200, 0)]
+        CannedFeedURLProtocol.handlers["\(path)/descendants"] = try (
+            descendantsPage(ids: [], cursor: nil, hasMore: false), 200
+        )
+        let model = try NativeCommentThreadViewModel(
+            client: makeClient(), rootPostId: CommentFixture.root, currentUserId: "user-1"
+        )
+        await model.loadThread()
+
+        await model.delete(postId: CommentFixture.root)
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "DELETE" }.count, 1)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 3)
+        XCTAssertEqual(model.rootPost?.id, CommentFixture.root)
+        XCTAssertNil(model.deletionMessage)
+        XCTAssertEqual(model.deletionRefusal, .userContent("Under legal hold"))
+    }
+
     func testSlugLoadsRootMetadataByPostId() async throws {
         let path = "/api/v1/posts/comment-root"
         let data = ApiFixtureLoader.data("native.comments.post-detail.default")

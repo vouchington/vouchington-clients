@@ -8,6 +8,41 @@ import XCTest
 
 @MainActor
 final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
+    func testFlatBulkRemovalShowsFailedTargetsWhenReloadReturnsToFirstPage() async throws {
+        let reports = "/api/v1/reports"
+        let first = try ModerationReportsTestFixtures.staffFlat(ids: ["first"], hasNextPage: true, endCursor: "next")
+        let next = try ModerationReportsTestFixtures.staffFlat(ids: ["ok", "failed", "stale"])
+        CannedFeedURLProtocol.handlers[reports] = (first, 200)
+        let model = try ModerationReportsViewModel(client: makeClient(), viewerTier: .administrator)
+        await model.updateMode(.flat)
+        CannedFeedURLProtocol.handlers[reports] = (next, 200)
+        await model.loadMore()
+        for id in ["ok", "failed", "stale"] {
+            model.toggleSelection(id)
+        }
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-ok"] = (
+            ApiFixtureLoader.data("native.moderation.delete-post.removed-from-community"), 200
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-failed"] = (Data("{}".utf8), 500)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-stale"] = (Data("{}".utf8), 409)
+        CannedFeedURLProtocol.handlers[reports] = (first, 200)
+
+        await model.bulkRemoveSelected()
+
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "DELETE" }.count, 3)
+        XCTAssertEqual(model.selectedReportIds, ["failed"])
+        XCTAssertEqual(model.missingDeletionFailures.map(\.id), ["failed", "stale"])
+        let inspection = try surface(model).inspect()
+        for failure in model.missingDeletionFailures {
+            let text = UiMessages.string(failure.message, locale: .english)
+            XCTAssertTrue(text.contains("post-\(failure.id)"))
+            XCTAssertNoThrow(try inspection.find(text: text))
+        }
+        CannedFeedURLProtocol.handlers[reports] = (next, 200)
+        await model.loadMore()
+        XCTAssertTrue(model.missingDeletionFailures.isEmpty)
+    }
+
     func testSignedOutReportsSurfaceRequiresSignIn() throws {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/reports"))
         let sut = NativeRouteDestinationView(

@@ -19,6 +19,7 @@ public extension ModerationReportsViewModel {
     func bulkRemoveSelected() async {
         guard viewerTier.canRemove, let client, beginQueueMutation() else { return }
         defer { isMutatingQueue = false }
+        failedDeletionTargets.removeAll()
         let loadedReports = allLoadedStaffReports()
         let selected = loadedReports.filter { selectedReportIds.contains($0.id) }
         let grouped = Dictionary(grouping: selected.filter { actionIsAllowed(.removeTarget, for: $0) }) {
@@ -53,6 +54,7 @@ public extension ModerationReportsViewModel {
                     selectedReportIds.subtract(ids)
                     conflicted = true
                 }
+                reports.forEach { failedDeletionTargets[$0.id] = $0.entityId }
                 ids.forEach { actionErrors[$0] = message(for: error) }
             }
             inFlightReportIds.subtract(ids)
