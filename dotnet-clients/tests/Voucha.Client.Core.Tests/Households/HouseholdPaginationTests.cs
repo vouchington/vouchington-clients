@@ -7,6 +7,37 @@ namespace Voucha.Client.Core.Tests.Households;
 public sealed class HouseholdPaginationTests
 {
   [Fact]
+  public async Task MembershipPreviewPredatingAConsentChangeIsReadAgain()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new FakeHouseholdService();
+    using var model = new HouseholdViewModel(service, "me");
+    static HouseholdMembershipsResponse Preview(string id, bool granted) =>
+        FakeHouseholdService.Members(FakeHouseholdService.Membership("member-" + id, id) with { FinancialAccessGranted = granted });
+    service.AccessHouseholdResults[HouseholdAccess.Member] = new([
+      () => Task.FromResult(FakeHouseholdService.PageWithMore("next", FakeHouseholdService.Household("first", "other")) with
+      {
+        MembershipPages = new Dictionary<string, HouseholdMembershipsResponse> { ["first"] = Preview("first", false) },
+      }),
+      async () =>
+      {
+        var first = Assert.Single(model.Sections);
+        await model.SetFinancialAccessAsync(first, Assert.Single(first.Members), true, token);
+        return FakeHouseholdService.Page(FakeHouseholdService.Household("second", "other")) with
+        {
+          MembershipPages = new Dictionary<string, HouseholdMembershipsResponse> { ["second"] = Preview("second", false) },
+        };
+      },
+    ]);
+    service.MembershipResults["second"] = new([() => Task.FromResult(Preview("second", true))]);
+    await model.LoadAsync(token);
+    await model.LoadMoreMemberHouseholdsAsync(token);
+    Assert.Equal("second", Assert.Single(service.MembershipCalls));
+    Assert.Equal(2, model.Sections.Count);
+    Assert.All(model.Sections, section => Assert.True(Assert.Single(section.Members).Membership.FinancialAccessGranted));
+  }
+
+  [Fact]
   public async Task OwnedProbeAndMemberStreamUseIndependentTypedQueries()
   {
     var service = new FakeHouseholdService();

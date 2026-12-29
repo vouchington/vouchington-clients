@@ -31,7 +31,9 @@ public sealed record HouseholdMembership(
 
 public sealed record HouseholdsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<Household> Results,
-    [property: JsonPropertyName("page_info")] PageInfo PageInfo);
+    [property: JsonPropertyName("page_info")] PageInfo PageInfo,
+    [property: JsonPropertyName("membership_pages")]
+    IReadOnlyDictionary<string, HouseholdMembershipsResponse>? MembershipPages = null);
 
 public sealed record HouseholdMembershipsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<HouseholdMembership> Results,

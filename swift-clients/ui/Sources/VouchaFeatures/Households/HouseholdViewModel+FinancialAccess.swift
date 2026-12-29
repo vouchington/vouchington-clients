@@ -30,7 +30,11 @@ extension HouseholdViewModel {
         else { return }
         let ownerId = section.household.ownerId
         guard financialAccessPendingOwnerIds.insert(ownerId).inserted else { return }
-        defer { financialAccessPendingOwnerIds.remove(ownerId) }
+        defer {
+            // An in-flight list can carry a preview from before the consent change.
+            financialAccessRevision = UUID()
+            financialAccessPendingOwnerIds.remove(ownerId)
+        }
         for index in sharedSectionIndices(ownerId: ownerId) {
             financialAccessNotices[sections[index].id] = nil
         }

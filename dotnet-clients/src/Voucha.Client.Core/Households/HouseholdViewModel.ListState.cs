@@ -1,8 +1,11 @@
+using Voucha.Client.Core.Api;
+
 namespace Voucha.Client.Core.Households;
 
 public sealed partial class HouseholdViewModel
 {
-  private HouseholdNotificationPlan ApplyDisplayedHouseholdsLocked()
+  private HouseholdNotificationPlan ApplyDisplayedHouseholdsLocked(
+      IReadOnlyDictionary<string, HouseholdMembershipsResponse>? previews = null)
   {
     var notifications = new HouseholdNotificationPlan { Sections = true };
     var households = ownedHousehold is null
@@ -19,6 +22,10 @@ public sealed partial class HouseholdViewModel
         return existing;
       }
       var added = new HouseholdSection(household, isOwned, localization);
+      if (!isOwned && previews is not null && previews.TryGetValue(added.Id, out var preview)
+          && preview.Results.All(member => member.HouseholdId == added.Id)
+          && added.BeginNextPage() is { } request)
+        added.ApplyMembers(request, preview.Results, preview.PageInfo, PendingRemovalIds(added.Id));
       // A reload during a change replaces the sections, and the new controls must stay disabled too.
       if (!isOwned && pendingFinancialAccessOwnerIds.Contains(household.OwnerId)) added.SetChangingFinancialAccess(true);
       return added;

@@ -15,6 +15,7 @@ final class HouseholdViewModel {
     var errorMessage: UiVerbatimText?
     var mutationErrorMessage: UiVerbatimText?
     var removingMembershipIds: Set<String> = []
+    var financialAccessRevision = UUID()
     var financialAccessPendingOwnerIds: Set<String> = []
     var financialAccessNotices: [String: HouseholdFinancialAccessNotice] = [:]
 
@@ -74,6 +75,7 @@ final class HouseholdViewModel {
     func loadNextMemberHouseholds() async {
         guard let request = memberHouseholdPagination.beginNextPage() else { return }
         do {
+            let revision = financialAccessRevision
             let page = try await service.households(access: .member, after: request.cursor, limit: 25)
             guard memberHouseholdPagination.isCurrent(request) else { return }
             let previousIds = Set(memberHouseholdPagination.items.map(\.id))
@@ -85,7 +87,8 @@ final class HouseholdViewModel {
             )
             let addedIds = Set(memberHouseholdPagination.items.map(\.id)).subtracting(previousIds)
             reconcileSections()
-            await loadInitialMemberships(householdIds: addedIds)
+            let previews = revision == financialAccessRevision ? page.membershipPages : nil
+            await loadInitialMemberships(householdIds: addedIds, previews: previews)
         } catch {
             if Task.isCancelled {
                 memberHouseholdPagination.cancel(request)
@@ -146,10 +149,25 @@ final class HouseholdViewModel {
             sections[index].fail(request, error: error)
         }
     }
+}
 
-    func loadInitialMemberships(householdIds: Set<String>) async {
+extension HouseholdViewModel {
+    func loadInitialMemberships(
+        householdIds: Set<String>,
+        previews: [String: HouseholdMembershipPage]? = nil
+    ) async {
+        var unread = householdIds
+        if let previews {
+            let excluded = removingMembershipIds.union(removedMembershipIds)
+            for index in sections.indices where unread.contains(sections[index].id) {
+                let id = sections[index].id
+                if let preview = previews[id], sections[index].applyPreview(preview, excluding: excluded) {
+                    unread.remove(id)
+                }
+            }
+        }
         await withTaskGroup(of: Void.self) { group in
-            for householdId in householdIds {
+            for householdId in unread {
                 group.addTask { await self.loadMemberships(householdId: householdId) }
             }
         }

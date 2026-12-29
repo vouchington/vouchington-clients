@@ -69,6 +69,14 @@ struct HouseholdMembershipSection: Identifiable {
         pagination.isCurrent(request)
     }
 
+    mutating func applyPreview(_ page: HouseholdMembershipPage, excluding ids: Set<String>) -> Bool {
+        guard page.results.allSatisfy({ $0.householdId == id }),
+              let request = beginInitialPageIfNeeded()
+        else { return false }
+        complete(request, page: page, excluding: ids)
+        return true
+    }
+
     mutating func complete(
         _ request: CursorPageRequest,
         page: HouseholdMembershipPage,

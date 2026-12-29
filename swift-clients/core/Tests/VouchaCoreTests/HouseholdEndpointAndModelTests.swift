@@ -5,6 +5,15 @@ import VouchaTestSupport
 import XCTest
 
 final class HouseholdEndpointAndModelTests: XCTestCase {
+    func testEmbeddedMembershipPagesKeepTheHouseholdKeyAndOpaqueCursor() throws {
+        let data = Data("""
+        {"results":[],"page_info":{"has_next_page":false},
+         "membership_pages":{"house-1":{"results":[],"page_info":{"has_next_page":true,"end_cursor":"next+/="}}}}
+        """.utf8)
+        let list = try makeVouchaDecoder().decode(HouseholdPage.self, from: data)
+        XCTAssertEqual(list.membershipPages?["house-1"]?.pageInfo.endCursor, "next+/=")
+    }
+
     func testCurrentIndividualFixtureDecodesIdentityWithoutOptionalProfileFields() throws {
         let response = try makeVouchaDecoder().decode(
             CurrentIndividualFixture<HouseholdIndividual>.self,

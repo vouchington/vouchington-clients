@@ -108,6 +108,7 @@ public sealed partial class HouseholdViewModel
     PublishNotifications(notifications);
     try
     {
+      var revision = Volatile.Read(ref financialAccessRevision);
       var response = await service.FetchHouseholdsPageAsync(
           HouseholdAccess.Member,
           pageRequest.Cursor,
@@ -124,9 +125,12 @@ public sealed partial class HouseholdViewModel
             response.PageInfo.EndCursor,
             response.PageInfo.HasNextPage)) return;
         var previousIds = Sections.Select(section => section.Id).ToHashSet(StringComparer.Ordinal);
-        notifications = ApplyDisplayedHouseholdsLocked();
+        var previews = IsSignedInAs(account) && revision == Volatile.Read(ref financialAccessRevision)
+            ? response.MembershipPages
+            : null;
+        notifications = ApplyDisplayedHouseholdsLocked(previews);
         newSectionIds = MemberOnlyHouseholds
-            .Where(section => !previousIds.Contains(section.Id))
+            .Where(section => !previousIds.Contains(section.Id) && section.State == LoadState.Idle)
             .Select(section => section.Id)
             .ToArray();
         notifications.MemberPagination = true;
