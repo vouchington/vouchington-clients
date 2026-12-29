@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
@@ -153,9 +154,55 @@ public sealed class SourceCreationTests
     using var model = Model(service);
     model.Input = input!;
     await model.CreateAsync();
-    Assert.NotNull(model.Error);
+    Assert.Equal("This is not a valid web address.", model.Error);
     Assert.True(model.CanCreate);
     Assert.Equal(0, service.Posts);
+  }
+
+  [Fact]
+  public async Task CreateInvalidUrlRejectionExplainsFailureAndAllowsResubmit()
+  {
+    var service = new FakeService
+    {
+      Post = () => throw new VouchaApiException(
+          HttpStatusCode.UnprocessableEntity,
+          "{\"error\":{\"code\":\"INVALID_URL\",\"message\":\"raw server detail\"}}"),
+    };
+    using var model = Model(service);
+    model.Input = "https://example.test/feed#x";
+    await model.CreateAsync();
+    Assert.Equal("This is not a valid web address.", model.Error);
+    Assert.Null(model.Status);
+    Assert.True(model.CanCreate);
+    Assert.False(model.CanRetry);
+    Assert.False(model.CanOpen);
+    Assert.Equal(1, service.Posts);
+    service.Post = null;
+    model.Input = "https://example.test/feed.xml";
+    await model.CreateAsync();
+    Assert.Null(model.Error);
+    Assert.True(model.CanOpen);
+    Assert.False(model.CanCreate);
+    Assert.Equal(2, service.Posts);
+  }
+
+  [Fact]
+  public async Task CreateOtherApiErrorShowsGenericFailureAndStaysSingleSubmit()
+  {
+    var service = new FakeService
+    {
+      Post = () => throw new VouchaApiException(
+          HttpStatusCode.UnprocessableEntity,
+          "{\"error\":{\"code\":\"OTHER_ERROR\",\"message\":\"raw server detail\"}}"),
+    };
+    using var model = Model(service);
+    model.Input = "https://example.test/feed.xml";
+    await model.CreateAsync();
+    Assert.Equal("Action failed", model.Error);
+    Assert.DoesNotContain("raw server detail", model.Error, StringComparison.Ordinal);
+    Assert.False(model.CanCreate);
+    Assert.False(model.CanRetry);
+    Assert.Equal(1, service.Posts);
   }
 
   [Theory]

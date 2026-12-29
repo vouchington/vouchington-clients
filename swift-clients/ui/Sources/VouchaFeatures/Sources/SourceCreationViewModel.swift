@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -76,6 +77,7 @@ final class SourceCreationViewModel {
         owner = account
         submitted = true
         isWorking = true
+        message = nil
         defer { if current(token, account) { isWorking = false } }
         do {
             let accepted = try await service.create(url)
@@ -95,6 +97,11 @@ final class SourceCreationViewModel {
             await monitor(token: token, account: account)
         } catch {
             guard current(token, account) else { return }
+            if (error as? VouchaError)?.apiCode == RssFeedImportErrorCode.invalidURL.rawValue {
+                submitted = false
+                message = .message(.sharedImportResultInvalidUrl)
+                return
+            }
             // A failed POST can have reached the server. Keep this operation single-submit.
             isTerminal = true
             message = .message(.nativeSwiftImportExportUnknownError)
@@ -140,7 +147,10 @@ extension SourceCreationViewModel {
             isTerminal = true
             message = .message(
                 .nativeSwiftImportExportFailed,
-                textParameters: ["error": .message(.nativeSwiftImportExportUnknownError)]
+                textParameters: ["error": .message(
+                    result.errorCode == .invalidURL
+                        ? .sharedImportResultInvalidUrl : .nativeSwiftImportExportUnknownError
+                )]
             )
         }
     }

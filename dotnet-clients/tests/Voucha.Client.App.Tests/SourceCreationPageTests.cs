@@ -17,6 +17,59 @@ namespace Voucha.Client.App.Tests;
 public sealed class SourceCreationPageTests
 {
   [Fact]
+  public async Task InvalidAddressShowsLocalizedReasonWithoutRetryOrNavigation()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallResources(new Application());
+    var service = new Service();
+    const string url = "https://example.test/feed.xml";
+    service.Pending.SetResult(new(new("import", 1, 0, 1, 0, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+        [new("row", url, ImportResultStatus.Error, "raw", null, null, RssFeedImportErrorCode.InvalidUrl)]));
+    using var model = new SourceCreationViewModel(service, new Session(), UiLocalization.English);
+    using var page = new LifecyclePage(model, _ => throw new InvalidOperationException());
+    page.FindByName<Entry>("UrlEntry").Text = url;
+    await page.CreateAsync();
+    Assert.Equal("Failed: This is not a valid web address.", page.FindByName<Label>("StatusLabel").Text);
+    Assert.False(model.CanOpen);
+    Assert.False(model.CanRetry);
+    Assert.False(model.CanCreate);
+    Assert.Equal(1, service.Posts);
+  }
+
+  [Fact]
+  public async Task CreateInvalidUrlRejectionExplainsFailureAndAllowsCorrection()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallResources(new Application());
+    var service = new Service
+    {
+      OnCreate = _ => throw new VouchaApiException(
+          HttpStatusCode.UnprocessableEntity,
+          "{\"error\":{\"code\":\"INVALID_URL\",\"message\":\"raw server detail\"}}"),
+    };
+    using var model = new SourceCreationViewModel(service, new Session(), UiLocalization.English);
+    using var page = new LifecyclePage(model, _ => throw new InvalidOperationException());
+    page.FindByName<Entry>("UrlEntry").Text = "https://example.test/feed#x";
+    await page.CreateAsync();
+    Assert.Equal("This is not a valid web address.", page.FindByName<Label>("ErrorLabel").Text);
+    Assert.Null(page.FindByName<Label>("StatusLabel").Text);
+    Assert.True(page.FindByName<Button>("CreateButton").IsEnabled);
+    Assert.False(page.FindByName<Button>("RetryButton").IsVisible);
+    Assert.False(page.FindByName<Button>("OpenButton").IsVisible);
+    Assert.Equal(1, service.Posts);
+    service.OnCreate = null;
+    service.Pending.SetResult(new(new("import", 1, 1, 0, 0, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+        [new("row", "https://example.test/feed.xml", ImportResultStatus.SourceCreated, null, "feed", null,
+            TopicSlug: "source-topic")]));
+    page.FindByName<Entry>("UrlEntry").Text = "https://example.test/feed.xml";
+    await page.CreateAsync();
+    Assert.Null(page.FindByName<Label>("ErrorLabel").Text);
+    Assert.Equal("Source created", page.FindByName<Label>("StatusLabel").Text);
+    Assert.True(page.FindByName<Button>("OpenButton").IsVisible);
+    Assert.Equal(2, service.Posts);
+  }
+
+  [Fact]
   public async Task RenderedControlsShowPendingRetryAndFinalNavigation()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -121,12 +174,14 @@ public sealed class SourceCreationPageTests
   private sealed class Service : ISourceCreationService
   {
     public Uri ApiOrigin { get; set; } = new("https://api.test");
+    public Func<Uri, Task<RssFeedImportSubmission>>? OnCreate { get; set; }
     public TaskCompletionSource<RssFeedImportStatus> Pending { get; } = new();
     public int Posts { get; private set; }
     private int reads;
     public Task<RssFeedImportSubmission> CreateAsync(Uri url, CancellationToken token)
     {
       Posts++;
+      if (OnCreate is not null) return OnCreate(url);
       return Task.FromResult(new RssFeedImportSubmission(new("import", 1, 0, 0, 1, null, DateTimeOffset.UtcNow),
           new Uri("/api/v1/my/import/rss-feeds/import", UriKind.Relative)));
     }

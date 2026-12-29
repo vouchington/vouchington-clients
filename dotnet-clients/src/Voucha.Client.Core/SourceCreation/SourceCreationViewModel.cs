@@ -49,7 +49,8 @@ public sealed partial class SourceCreationViewModel : ObservableObject, IDisposa
   public string? Error => error is { } value ? localization.Resolve(value) : null;
   public string? Status => result?.IsTerminalFailure() == true
       ? localization.Resolve(UiText.Localized(UiMessageKey.NativeSwiftImportExportFailed,
-          ("error", UiText.Localized(UiMessageKey.NativeDotnetCsharpActionFailed))))
+          ("error", UiText.Localized(result.ErrorCode == RssFeedImportErrorCode.InvalidUrl
+              ? UiMessageKey.SharedImportResultInvalidUrl : UiMessageKey.NativeDotnetCsharpActionFailed))))
       : result is { } row
       ? new ImportResultPresentation(row, localization).LocalizedDisplayStatus
       : importId is null ? null : localization.Localize(UiMessageKey.NativeSwiftImportExportPending);
