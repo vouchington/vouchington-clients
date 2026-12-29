@@ -155,6 +155,7 @@ public sealed class EngineeringPostgreSqlPageLifecycleTests
       var peer = Table("peer", "classifier", 9);
       service.Tables = [Table("classifier"), peer, Table("user-data-request")];
       await model.LoadAsync(token);
+      Assert.Equal(UiMessageKey.AdminPostgresqlBelowMinimum, model.FirstSplits[0].StatusText?.Key);
       Assert.Equal([false, true], SplitButtons(page).Select(b => b.IsEnabled));
       Assert.Contains(VisualTreeElements.Descendants<Label>(page), l => l.Text == "peer is below its minimum row count of 10.");
       service.Tables = [Table("classifier") with { FirstSplitPending = true }];

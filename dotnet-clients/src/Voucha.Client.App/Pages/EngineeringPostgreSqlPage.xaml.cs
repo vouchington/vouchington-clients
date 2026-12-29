@@ -58,7 +58,7 @@ public partial class EngineeringPostgreSqlPage : ContentPage, IDisposable
     if (sender is not Button { BindingContext: FirstSplitRow row }) return;
     await viewModel.ConfirmFirstSplitAsync(row, _ => ConfirmFirstSplit?.Invoke(row) ?? DisplayAlertAsync(
         UiCopy.Localize(UiMessageKey.AdminPostgresqlSplitFutureWrites),
-        UiCopy.Resolve(UiText.Verbatim($"{row.Family}\n{row.Tables}")),
+        UiCopy.Resolve(UiText.Joined(Environment.NewLine, [row.FamilyText, row.TablesText])),
         UiCopy.Localize(UiMessageKey.AdminPostgresqlSplitFutureWrites),
         UiCopy.Localize(UiMessageKey.NativeDotnetCsharpCancel))).ConfigureAwait(true);
   }

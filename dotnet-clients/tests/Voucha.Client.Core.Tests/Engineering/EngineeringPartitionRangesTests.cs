@@ -3,6 +3,7 @@ using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Engineering;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -277,6 +278,11 @@ public sealed class EngineeringPartitionRangesTests
       await model.LoadAsync(token);
       var row = Assert.Single(model.FirstSplits);
       Assert.True(row.CanStart);
+      Assert.Equal(family, row.FamilyText.VerbatimValue);
+      Assert.Equal("results", Assert.Single(row.TablesText.Parts!).VerbatimValue);
+      await model.ConfirmFirstSplitAsync(row with { TableNames = ["different"] },
+          _ => throw new InvalidOperationException("Wrong tables"), token);
+      Assert.Null(model.ErrorMessage);
       await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(false), token);
       Assert.DoesNotContain(handler.Requests, r => r.Method == HttpMethod.Post);
       await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
@@ -287,6 +293,7 @@ public sealed class EngineeringPartitionRangesTests
       Assert.Equal(2, json.RootElement.EnumerateObject().Count());
       Assert.Equal("createPartitions", json.RootElement.GetProperty("type").GetString());
       Assert.Equal(family, json.RootElement.GetProperty("firstSplit").GetString());
+      Assert.Equal(UiMessageKey.NativeDotnetEngineeringPostgresqlPending, Assert.Single(model.FirstSplits).StatusText?.Key);
       Assert.Equal("Pending", Assert.Single(model.FirstSplits).Status);
       Assert.False(model.FirstSplits.Single().CanStart);
     }
