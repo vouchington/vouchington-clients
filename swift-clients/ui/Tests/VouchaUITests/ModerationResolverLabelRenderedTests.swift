@@ -80,7 +80,10 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         let inspection = try card.inspect()
         XCTAssertNoThrow(try inspection.find(text: "Discussion title"))
         XCTAssertNoThrow(try inspection.find(text: "Archived excerpt"))
-        XCTAssertThrowsError(try inspection.find(button: UiMessages.string(.nativeSwiftIntegrityOpenTarget, locale: locale)))
+        XCTAssertThrowsError(try inspection.find(button: UiMessages.string(
+            .nativeSwiftIntegrityOpenTarget,
+            locale: locale
+        )))
     }
 
     private func staffCard(onNavigate: @escaping (String) -> Void = { _ in
