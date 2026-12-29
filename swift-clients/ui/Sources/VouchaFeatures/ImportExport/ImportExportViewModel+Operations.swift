@@ -1,4 +1,5 @@
 import Foundation
+import VouchaCore
 import VouchaModels
 
 extension ImportExportViewModel {
@@ -75,6 +76,13 @@ extension ImportExportViewModel {
         do {
             let input: SourceImportInput = format == .csv ? .csv(text) : .opml(text)
             let urls = try NativeSourceImportParser.feedURLs(in: text, format: format)
+            if urls.isEmpty {
+                try Self.validateRequestSize(input)
+                guard operationIsCurrent(token) else { return }
+                errorMessage = nil
+                errorMessageKey = .sharedImportResultNoFeedsInFile
+                return
+            }
             try await submitSourceInput(input, validating: urls, token: token)
             guard operationIsCurrent(token) else { return }
             errorMessage = nil
@@ -127,7 +135,12 @@ extension ImportExportViewModel {
 
     private func recordOperationError(_ error: Error, token: UUID) {
         guard operationIsCurrent(token) else { return }
-        errorMessage = Self.message(for: error)
+        if (error as? VouchaError)?.apiCode == "IMPORT_FILE_HAS_NO_FEEDS" {
+            errorMessage = nil
+            errorMessageKey = .sharedImportResultNoFeedsInFile
+        } else {
+            errorMessage = Self.message(for: error)
+        }
     }
 }
 
