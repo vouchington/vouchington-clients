@@ -77,6 +77,12 @@ struct CommunityWorkspaceSurface: View {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(viewModel.summary.rows) { row in
                         rowView(row)
+                        if !row.seriesMembers.isEmpty {
+                            ExperienceSeriesLinks(
+                                label: .sharedExperienceSeriesLatest, members: row.seriesMembers,
+                                currentPostId: row.id, onNavigate: onNavigate
+                            )
+                        }
                         if let labelState = viewModel.awaitedLabelState(sourceKey: row.id) {
                             CommunityAutomodLabelControls(viewModel: viewModel, sourceKey: row.id, state: labelState)
                         }

@@ -71,17 +71,16 @@ extension CommunityDetailViewModel {
         )
         let items = response.results.compactMap { result -> CommunityForwardRow? in
             guard let post = response.posts[result.id] else { return nil }
-            return .init(
+            var row = NativeRouteDestinationRow(
                 id: result.id,
-                row: .init(
-                    id: result.id,
-                    icon: "doc.text",
-                    title: .verbatim(post.title ?? post.slug ?? post.id),
-                    detail: postTypeText(post.postType),
-                    provenance: post.provenance,
-                    staffProvenance: post.staffProvenance
-                )
+                icon: "doc.text",
+                title: .verbatim(post.title ?? post.slug ?? post.id),
+                detail: postTypeText(post.postType),
+                provenance: post.provenance,
+                staffProvenance: post.staffProvenance
             )
+            row.seriesMembers = post.visibleSeries
+            return .init(id: result.id, row: row)
         }
         return .init(
             items: items,

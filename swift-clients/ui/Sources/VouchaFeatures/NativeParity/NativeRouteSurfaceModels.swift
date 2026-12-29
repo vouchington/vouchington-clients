@@ -41,6 +41,17 @@ struct NativePostFeedResult: Decodable {
 }
 
 struct NativePostSummary: Decodable, Identifiable {
+    let experienceSeriesPreview: [ExperienceSeriesMember]?
+    let clearanceStatus: ClearanceStatus?
+    let placeholderState: String?
+    let deletedAt: Date?
+
+    var visibleSeries: [ExperienceSeriesMember] {
+        guard placeholderState == nil, deletedAt == nil, clearanceStatus != .rejected,
+              let members = experienceSeriesPreview, members.contains(where: { $0.id != id }) else { return [] }
+        return members
+    }
+
     let id: String
     let slug: String?
     let postType: PostType
@@ -56,6 +67,7 @@ struct NativePostSummary: Decodable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case id, slug, postType, title, markdown, declaredLanguage, linguaRsDetectedLanguage, createdBy
+        case experienceSeriesPreview, clearanceStatus, placeholderState, deletedAt
         case rootId = "rootPostId"
         case provenance, staffProvenance
     }

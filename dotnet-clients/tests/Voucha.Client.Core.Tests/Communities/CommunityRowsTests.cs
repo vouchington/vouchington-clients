@@ -38,6 +38,22 @@ public sealed class CommunityRowsTests
   }
 
   [Fact]
+  public void CommunityPostSeriesOnlyLinksVisibleSiblings()
+  {
+    var post = new Post("one", "experience", "First", "Body", "author")
+    {
+      ExperienceSeriesPreview = [new("one", "First"), new("two", "Next")],
+    };
+
+    var latest = CommunityPostRow.FromPost(post, null).SeriesLatest;
+    Assert.Equal("/experience/two", Assert.Single(latest, row => row.IsLink).Path);
+    Assert.Empty(CommunityPostRow.FromPost(post with { DeletedAt = DateTimeOffset.UnixEpoch }, null).SeriesLatest);
+    Assert.Empty(CommunityPostRow.FromPost(post with { PlaceholderState = "hidden" }, null).SeriesLatest);
+    Assert.Empty(CommunityPostRow.FromPost(post with { ClearanceStatus = "rejected" }, null).SeriesLatest);
+    Assert.Empty(CommunityPostRow.FromPost(post with { ExperienceSeriesPreview = [new("one", "First")] }, null).SeriesLatest);
+  }
+
+  [Fact]
   public void CommunityPostRowUsesTitleSlugAndIdFallbacks()
   {
     var titled = CommunityPostRow.FromPost(
