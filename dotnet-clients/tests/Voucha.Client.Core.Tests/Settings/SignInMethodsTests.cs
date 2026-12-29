@@ -340,12 +340,13 @@ public sealed class SignInMethodsTests
   [InlineData(HttpStatusCode.RequestTimeout, false)]
   [InlineData(HttpStatusCode.ServiceUnavailable, false)]
   [InlineData(HttpStatusCode.BadRequest, true)]
-  public async Task VerificationRecoveryRequiresCompleteFreshListEvenAfterRestart(HttpStatusCode code, bool refused)
+  [InlineData(HttpStatusCode.Conflict, true, true)]
+  public async Task VerificationRecoveryRequiresCompleteFreshListEvenAfterRestart(HttpStatusCode code, bool refused, bool limit = false)
   {
     var preferences = new Dictionary<string, string?>();
     using var handler = new RecordingHandler([
         Fixture("passkeys.registration.options"),
-        new RecordedResponse("{}", code),
+        new RecordedResponse(limit ? """{"code":"PASSKEY_LIMIT_REACHED","message":"Limit"}""" : "{}", code),
         new RecordedResponse("{}", HttpStatusCode.ServiceUnavailable),
         new RecordedResponse("""
             {"results":[{"id":"prior","name":"Laptop","created_at":"2026-01-01T00:00:00Z"}],
@@ -360,6 +361,7 @@ public sealed class SignInMethodsTests
     await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "new" })));
     Assert.Equal(UiMessageKey.SettingsPasskeyRegistrationCheckFailed, model.Status);
     Assert.True(model.LoadFailed);
+    Assert.False(model.ShowPasskeyLimit);
     Assert.False(model.CanAddPasskey);
     await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected retry"));
     Assert.Single(confirmation.Prompts);
@@ -372,6 +374,7 @@ public sealed class SignInMethodsTests
     Assert.Equal(refused ? UiMessageKey.SettingsPasskeyRegistrationRefused
         : UiMessageKey.SettingsPasskeyRegistrationUnknown, reopened.Status);
     Assert.Null(Assert.Single(preferences).Value);
+    Assert.Equal(limit, reopened.ShowPasskeyLimit);
     Assert.True(reopened.CanAddPasskey);
   }
 

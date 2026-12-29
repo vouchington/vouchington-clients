@@ -23,6 +23,7 @@ public sealed partial class SignInMethodsViewModel
     string? attempt = null;
     var completed = false;
     var refused = false;
+    var limitReached = false;
     var verifying = false;
     SetBusy(true);
     Status = null;
@@ -80,6 +81,7 @@ public sealed partial class SignInMethodsViewModel
         StatusCode: >= (System.Net.HttpStatusCode)400 and < (System.Net.HttpStatusCode)500
           and not System.Net.HttpStatusCode.RequestTimeout
       };
+      limitReached = refused && ex is VouchaApiException { ErrorCode: "PASSKEY_LIMIT_REACHED" };
       if (IsCurrent() && sameSession())
         Status = ex switch
         {
@@ -94,7 +96,7 @@ public sealed partial class SignInMethodsViewModel
       {
         try
         {
-          if (!recovery.End(recoveryKey, attempt, completed, refused)) CheckFailed();
+          if (!recovery.End(recoveryKey, attempt, completed, refused, limitReached)) CheckFailed();
           else if (!completed && IsCurrent()) await CheckRegistrationAsync().ConfigureAwait(true);
         }
         catch (Exception error) when (IsStorageFailure(error)) { CheckFailed(); }

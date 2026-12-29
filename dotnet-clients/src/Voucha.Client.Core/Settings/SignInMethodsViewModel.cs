@@ -43,7 +43,15 @@ public sealed partial class SignInMethodsViewModel : ObservableObject, IDisposab
   public bool CanLoadMore => page.HasMore && page.HasLoadedPage && !loadFailed;
   public bool IsEmpty => page.HasLoadedPage && Methods.Count == 0 && !page.HasMore;
   public bool LoadFailed => loadFailed;
-  public UiMessageKey? Status { get => status; private set => SetProperty(ref status, value); }
+  public UiMessageKey? Status
+  {
+    get => status;
+    private set
+    {
+      ShowPasskeyLimit = false;
+      SetProperty(ref status, value);
+    }
+  }
 
   private bool IsCurrent() => !disposed && member.AccountId is not null && sessions.Current.MemberBinding == member;
 

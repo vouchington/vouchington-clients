@@ -10,6 +10,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label IsVisible="{Binding ShowPasskeyLimit}" Text="{DynamicResource settings.passkeyLimit}" />
             <Label x:Name="Status" />
             <VerticalStackLayout IsEnabled="{Binding CanAct}" Spacing="12">
                 <VerticalStackLayout x:Name="PasskeySetup" IsEnabled="{Binding CanAddPasskey}" IsVisible="False" Spacing="8">

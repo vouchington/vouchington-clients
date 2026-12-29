@@ -100,6 +100,34 @@ public sealed class SignInMethodsPageTests
   }
 
   [Fact]
+  public async Task VerificationLimitShowsBothAccountAndDeviceGuidanceAfterRefresh()
+  {
+    AccountTypeAuthorRenderingTests.InstallPageResources();
+    using var handler = new RecordingHandler([
+        new RecordedResponse(ApiFixtureLoader.LoadResponse("native.auth.passkeys.registration.options")),
+        new RecordedResponse("""{"code":"PASSKEY_LIMIT_REACHED","message":"Limit"}""", HttpStatusCode.Conflict),
+        new RecordedResponse(ApiFixtureLoader.LoadResponse("native.auth.passkeys.list")),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    string? marker = null;
+    var recovery = new PasskeyRegistrationRecovery(_ => marker, (_, value) => marker = value);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation()), new Sessions(), true, recovery);
+    var page = new SignInMethodsPage(model);
+    var limit = UiMessageKey.SettingsPasskeyLimit;
+    var refused = UiMessageKey.SettingsPasskeyRegistrationRefused;
+    page.Resources[limit.Value] = UiLocalization.English.Localize(limit);
+    page.Resources[refused.Value] = UiLocalization.English.Localize(refused);
+    await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "new" })));
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Single(model.Methods);
+    var labels = VisualTreeElements.Descendants<Label>(page).Where(label => label.IsVisible).Select(label => label.Text).ToList();
+    Assert.Contains(UiLocalization.English.Localize(limit), labels);
+    Assert.Contains(UiLocalization.English.Localize(refused), labels);
+    model.Dispose();
+    Assert.False(model.ShowPasskeyLimit);
+  }
+
+  [Fact]
   public async Task PendingRegistrationDisablesSetupUntilReviewAndShowsGuidance()
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
