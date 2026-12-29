@@ -81,8 +81,9 @@ public sealed partial class ApiCommunitiesService
       string idOrSlug,
       string conversationId,
       string text,
+      string idempotencyKey,
       CancellationToken cancellationToken = default) =>
-      client.SendCommunityModmailMessageAsync(idOrSlug, conversationId, new { text }, cancellationToken);
+      client.SendCommunityModmailMessageAsync(idOrSlug, conversationId, new { text }, idempotencyKey, cancellationToken);
 
   public Task<CommunityModmailThread> UpdateModmailThreadAsync(
       string idOrSlug,

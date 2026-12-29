@@ -178,7 +178,7 @@ public sealed class ApiCommunitiesServiceTests
 
     var thread = await service.OpenModmailAsync("test community", new OpenCommunityModmailRequest("user-1"), TestContext.Current.CancellationToken);
     var conversation = await service.OpenModmailForReportAsync("test community", "report-1", TestContext.Current.CancellationToken);
-    var message = await service.SendModmailMessageAsync("test community", "thread-1", "hello", TestContext.Current.CancellationToken);
+    var message = await service.SendModmailMessageAsync("test community", "thread-1", "hello", "reply-key", TestContext.Current.CancellationToken);
     var updatedThread = await service.UpdateModmailThreadAsync(
         "test community",
         "thread-1",

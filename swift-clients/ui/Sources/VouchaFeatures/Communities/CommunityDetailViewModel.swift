@@ -135,6 +135,7 @@ final class CommunityDetailViewModel {
 
     let agentPromptWorkspace: CommunityAgentPromptWorkspace
     let currentUserId: String?
+    let replyAttempts = ReplyAttempts()
     let client: APIClient?
     let isAdministrator: Bool
     let isSiteModerator: Bool
@@ -147,10 +148,6 @@ final class CommunityDetailViewModel {
             baseURL: client?.baseURL ?? AppConfig.shared.baseURL,
             imageBaseURL: client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
         )
-    }
-
-    var hasDurableSiteModerationAccess: Bool {
-        isSiteModerator
     }
 
     init(
@@ -178,6 +175,10 @@ final class CommunityDetailViewModel {
 }
 
 extension CommunityDetailViewModel {
+    var hasDurableSiteModerationAccess: Bool {
+        isSiteModerator
+    }
+
     func beginModmailPagination() {
         isLoadingMoreModmail = true
         modmailPaginationError = nil

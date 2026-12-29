@@ -87,7 +87,8 @@ public sealed record CreateDirectConversationRequest(
 
 public sealed record SendDirectMessageRequest(
     string ConversationId,
-    string Text);
+    string Text,
+    [property: JsonIgnore] string? IdempotencyKey = null);
 
 public sealed record AddDirectConversationParticipantRequest(
     string ConversationId,

@@ -7,6 +7,30 @@ import XCTest
 
 @MainActor
 final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
+    func testModmailRetryReusesOnlyTheUnconfirmedReplyKey() async throws {
+        registerCommunityAdminFixtures()
+        let client = try makeClient()
+        let model = CommunityDetailViewModel(client: client, slug: "builders", initialTab: .modmail)
+        let path = "/api/v1/communities/builders/modmail/thread-1/messages"
+        CannedFeedURLProtocol.errors[path] = URLError(.networkConnectionLost)
+        await model.sendModmailMessage(conversationId: "thread-1", text: " Hello ")
+        CannedFeedURLProtocol.errors[path] = nil
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        XCTAssertEqual(model.statusMessage, UiMessage(.nativeSwiftCommunityStatusSentModmailMessage))
+        CannedFeedURLProtocol.errors[path] = URLError(.networkConnectionLost)
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Hello")
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Another reply")
+        client.fenceSessionRequests()
+        await model.sendModmailMessage(conversationId: "thread-1", text: "Another reply")
+
+        let keys = try CannedFeedURLProtocol.capturedRequests.filter {
+            $0.method == "POST" && $0.url.path == path
+        }.map { try XCTUnwrap($0.idempotencyKey.flatMap(UUID.init(uuidString:))) }
+        XCTAssertEqual(keys.count, 5)
+        XCTAssertEqual(Set(keys.prefix(2)).count, 1)
+        XCTAssertEqual(Set(keys).count, 4)
+    }
+
     func testMemberListApplicationInviteAndPinnedActionsCallCommunityEndpoints() async throws {
         registerCommunityAdminFixtures()
         let viewModel = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .members)

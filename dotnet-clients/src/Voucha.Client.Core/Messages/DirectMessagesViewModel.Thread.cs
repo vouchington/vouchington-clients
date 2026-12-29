@@ -118,7 +118,7 @@ public sealed partial class DirectMessagesViewModel
   {
     var trimmed = text?.Trim() ?? string.Empty;
     var conversationId = SelectedConversationId;
-    if (conversationId is null || trimmed.Length == 0 || !pendingSendConversationIds.Add(conversationId)) return false;
+    if (!isCurrentMember() || conversationId is null || trimmed.Length == 0 || !pendingSendConversationIds.Add(conversationId)) return false;
     var optimistic = new DirectMessageRow(
         $"optimistic-{Guid.NewGuid():N}",
         trimmed,
@@ -129,17 +129,20 @@ public sealed partial class DirectMessagesViewModel
     Messages = [.. Messages, optimistic];
     try
     {
-      var response = await messagesService.SendDirectMessageAsync(
-          new SendDirectMessageRequest(conversationId, trimmed), cancellationToken)
-          .ConfigureAwait(true);
+      var response = await SendReplyAsync(conversationId, trimmed, cancellationToken).ConfigureAwait(true);
+      if (!isCurrentMember()) return false;
 
       var isStillSelected = string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal);
       var responseRow = ToRow(response.Message, optimistic.SenderText);
-      if (isStillSelected && Messages.Any(row => row.Id == optimistic.Id))
+      if (isStillSelected && Messages.Any(row => row.Id == responseRow.Id))
+      {
+        Messages = Messages.Where(row => row.Id != optimistic.Id).ToArray();
+      }
+      else if (isStillSelected && Messages.Any(row => row.Id == optimistic.Id))
       {
         Messages = Messages.Select(row => row.Id == optimistic.Id ? responseRow : row).ToArray();
       }
-      else if (isStillSelected && !Messages.Any(row => row.Id == responseRow.Id))
+      else if (isStillSelected)
       {
         Messages = [.. Messages, responseRow];
       }
@@ -152,8 +155,10 @@ public sealed partial class DirectMessagesViewModel
       BumpConversationInboxRowIfReloadFailed(conversationId, response.Message.UpdatedAt ?? response.Message.CreatedAt);
       return isStillSelected;
     }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
+    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException
+        or OperationCanceledException or System.Text.Json.JsonException)
     {
+      if (!isCurrentMember()) return false;
       if (!string.Equals(SelectedConversationId, conversationId, StringComparison.Ordinal))
       {
         return false;

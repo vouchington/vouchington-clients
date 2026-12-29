@@ -46,6 +46,7 @@ public final class DirectMessagesViewModel {
         isOwner || participantAddPolicy == .allMembers
     }
 
+    let replyAttempts = ReplyAttempts()
     let client: APIClient
     private let accountEpoch: UInt64
     public let currentUserId: String?

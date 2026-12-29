@@ -14,8 +14,17 @@ public extension Endpoint {
         return Endpoint(.POST, path: "/api/v1/my/messages", body: Body(userId: userId, userIds: userIds))
     }
 
-    static func sendMyMessageConversationMessage(conversationId: String, text: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/my/messages/\(pathSegment(conversationId))/messages", body: ["text": text])
+    static func sendMyMessageConversationMessage(
+        conversationId: String,
+        text: String,
+        idempotencyKey: String = UUID().uuidString
+    ) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/my/messages/\(pathSegment(conversationId))/messages",
+            headers: ["Idempotency-Key": idempotencyKey],
+            body: ["text": text]
+        )
     }
 
     static func myMessageConversationParticipants(
