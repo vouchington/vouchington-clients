@@ -33,6 +33,35 @@ public sealed class RecipientReviewTests
       ],"page_info":{"has_next_page":false}}
       """;
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task FirstReplyCanRecoverAfterTheConfirmedSendReloadFails(bool timeout)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new RecordingDirectMessagesService
+    {
+      FetchDirectConversationMessagesException = timeout ? new TaskCanceledException() : new JsonException(),
+      ParticipantsResponse = new DirectMessageParticipantsResponse(
+          [new DirectMessageParticipant("p1", "c1", "bob", "member", DateTimeOffset.UnixEpoch)], new PageInfo(null, false, null)),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+
+    Assert.True(await model.CreateConversationAsync(["bob"], "Hello", cancellationToken: token));
+    Assert.False(model.IsThreadLoading);
+    Assert.False(model.CanSendReply);
+    Assert.True(model.NeedsRecipientRefresh);
+    Assert.Equal(service.SendResponse.Message.Id, Assert.Single(model.Messages).Id);
+
+    service.FetchDirectConversationMessagesException = null;
+    service.MessagesResponse = new DirectMessagesResponse([service.SendResponse.Message], new PageInfo(null, false, null));
+    await model.RetryRecipientsAsync(token);
+    Assert.True(model.CanSendReply);
+    Assert.False(model.NeedsRecipientRefresh);
+    Assert.Equal("bob", Assert.Single(model.Participants).UserId);
+    Assert.Single(service.SendRequests);
+  }
+
   [Fact]
   public async Task PendingAndFailedInitialRosterBlockSendUntilTheReadSucceeds()
   {

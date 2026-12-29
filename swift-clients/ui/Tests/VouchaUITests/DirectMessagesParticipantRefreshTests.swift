@@ -340,11 +340,16 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
         CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = (
             ApiFixtureLoader.data("native.messages.participants.default"), 200
         )
-        let loaded = expectation(description: "Roster applied")
-        withObservationTracking { _ = model.participants } onChange: { loaded.fulfill() }
+        CannedFeedURLProtocol.suspendResponse(path: path)
         try surface.recipientReview.inspect().find(button: retry).tap()
+        let refreshing = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(refreshing)
+        let loaded = expectation(description: "Roster retry finished after the inbox row refreshed")
+        withObservationTracking { _ = model.threadState } onChange: { loaded.fulfill() }
+        CannedFeedURLProtocol.releaseResponse(path: path)
         let timeout: TimeInterval = 5
         await fulfillment(of: [loaded], timeout: timeout)
+        guard case .loaded = model.threadState else { return XCTFail("The retry did not finish") }
         XCTAssertEqual(surface.composeState.messageText(for: id), "Private")
         XCTAssertFalse(model.participants.isEmpty)
         XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))

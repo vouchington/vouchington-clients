@@ -112,7 +112,8 @@ public sealed partial class DirectMessagesViewModel
       ThreadState = LoadState.Loaded;
       return true;
     }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException
+        or OperationCanceledException or System.Text.Json.JsonException)
     {
       if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
       {
