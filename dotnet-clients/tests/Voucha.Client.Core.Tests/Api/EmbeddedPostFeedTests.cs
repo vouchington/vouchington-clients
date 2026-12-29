@@ -12,6 +12,8 @@ public sealed class EmbeddedPostFeedTests
     var feed = JsonSerializer.Deserialize<RssFeedItemFeed>(
         """{"id":"feed","title":"News","feed_type":"rss","categories":[{"name":"Science"}]}""",
         VouchaApiJson.Options);
+    var withoutCategories = feed! with { Categories = null };
+    Assert.Null(withoutCategories.Categories);
     Assert.Equal("Science", Assert.Single(feed!.Categories!).GetProperty("name").GetString());
   }
 
@@ -27,6 +29,8 @@ public sealed class EmbeddedPostFeedTests
         }
         """,
         VouchaApiJson.Options);
+    var withoutReferences = page! with { PostHackerNewsReferences = null };
+    Assert.Null(withoutReferences.PostHackerNewsReferences);
     var references = page!.PostHackerNewsReferences!["post"];
     Assert.Equal(3, references.CommentCount);
     Assert.Equal(1, references.StoryCount);
