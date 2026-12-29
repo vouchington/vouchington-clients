@@ -60,6 +60,7 @@ public sealed partial class NotificationPreferencesView
               wheel => wheel.Model is Microsoft.Maui.Handlers.PickerSource source && ReferenceEquals(source.Handler, TimezonePicker.Handler))
           : null;
       RecordTimezoneWheel("wheel-focused");
+      timezoneWheelMotion = null;
       if (timezoneWheel is { } presentedWheel) ObserveTimezoneSelection(presentedWheel);
     });
   }
@@ -73,6 +74,7 @@ public sealed partial class NotificationPreferencesView
         wheel.Model is not Microsoft.Maui.Handlers.PickerSource source ||
         !ReferenceEquals(source.Handler, TimezonePicker.Handler)) return;
 
+    RecordTimezoneMotion(audit, wheel, source);
     var row = source.SelectedIndex;
     if (row >= 0 && row != TimezonePicker.SelectedIndex && row < TimezonePicker.Items.Count &&
         wheel.NumberOfComponents > 0 && wheel.SelectedRowInComponent(0) == row)
