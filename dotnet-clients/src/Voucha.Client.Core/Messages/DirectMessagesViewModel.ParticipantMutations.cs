@@ -65,7 +65,7 @@ public sealed partial class DirectMessagesViewModel
         return;
       }
 
-      Participants = ParticipantRows(response.Participants);
+      ApplyRecipients(response.Participants);
       PublishRosterTitle(conversationId, response.Participant.CreatedAt);
       await RefreshParticipantMetadataAsync(conversationId, generation, cancellationToken).ConfigureAwait(true);
     }
@@ -118,7 +118,7 @@ public sealed partial class DirectMessagesViewModel
     var roster = await ReadCompleteRosterAsync(conversationId, cancellationToken)
         .ConfigureAwait(true);
     if (!isCurrentMember() || generation != selectionGeneration || roster is null) return;
-    Participants = ParticipantRows(roster);
+    ApplyRecipients(roster);
     var activity = addedAt ?? Conversations.FirstOrDefault(row => row.Id == conversationId)?.UpdatedAt
         ?? roster.Max(participant => (DateTimeOffset?)participant.CreatedAt);
     PublishRosterTitle(conversationId, activity);

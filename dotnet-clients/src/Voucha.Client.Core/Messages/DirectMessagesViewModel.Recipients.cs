@@ -9,14 +9,22 @@ public sealed partial class DirectMessagesViewModel
 {
   private readonly ReplyAttempts replies = new();
   private bool needsRecipientRefresh;
+  private bool hasRecipientSnapshot;
+
+  private bool HasRecipientSnapshot
+  {
+    get => hasRecipientSnapshot;
+    set => SetPropertyAndNotify(ref hasRecipientSnapshot, value, [nameof(CanSendReply), nameof(NeedsRecipientRefresh)]);
+  }
 
   public bool NeedsRecipientRefresh
   {
-    get => needsRecipientRefresh;
+    get => !IsThreadLoading && !createConversationLoading && SelectedConversationId is not null &&
+        (needsRecipientRefresh || !HasRecipientSnapshot);
     private set => SetPropertyAndNotify(ref needsRecipientRefresh, value, nameof(CanSendReply));
   }
 
-  public bool CanSendReply => !NeedsRecipientRefresh;
+  public bool CanSendReply => HasRecipientSnapshot && !IsThreadLoading && !createConversationLoading && !needsRecipientRefresh;
 
   private Task<DirectMessageResponse> SendReplyAsync(
       string conversationId,
@@ -37,16 +45,26 @@ public sealed partial class DirectMessagesViewModel
     _ => null,
   };
 
-  public Task RetryRecipientsAsync(CancellationToken cancellationToken = default) =>
-      NeedsRecipientRefresh && !IsThreadLoading && SelectedConversationId is { } id && isCurrentMember()
-          ? ReviewRecipientsAsync(id, cancellationToken)
-          : Task.CompletedTask;
+  public Task RetryRecipientsAsync(CancellationToken cancellationToken = default)
+  {
+    if (!NeedsRecipientRefresh || SelectedConversationId is not { } id || !isCurrentMember()) return Task.CompletedTask;
+    return needsRecipientRefresh
+        ? ReviewRecipientsAsync(id, cancellationToken)
+        : SelectConversationAsync(id, cancellationToken);
+  }
+
+  private void ApplyRecipients(IReadOnlyList<DirectMessageParticipant> roster)
+  {
+    Participants = ParticipantRows(roster);
+    HasRecipientSnapshot = true;
+  }
 
   // A successful re-read never means the rejected message was sent.
   private async Task<bool> ReviewRecipientsAsync(
       string conversationId, CancellationToken cancellationToken, UiMessageKey? notice = null)
   {
     var generation = selectionGeneration;
+    rosterRevision++;
     NeedsRecipientRefresh = true;
     ThreadState = LoadState.Loading;
     try
@@ -55,7 +73,7 @@ public sealed partial class DirectMessagesViewModel
       if (!isCurrentMember() || selectionGeneration != generation) return false;
       if (roster is not null)
       {
-        Participants = ParticipantRows(roster);
+        ApplyRecipients(roster);
         PublishRosterTitle(conversationId, null);
         NeedsRecipientRefresh = false;
       }
@@ -65,7 +83,7 @@ public sealed partial class DirectMessagesViewModel
     {
       if (!isCurrentMember() || selectionGeneration != generation) return false;
     }
-    SetThreadErrorMessage(UiText.Localized(notice ?? (NeedsRecipientRefresh
+    SetThreadErrorMessage(UiText.Localized(notice ?? (needsRecipientRefresh
         ? UiMessageKey.SharedRequestErrorParticipantRefresh
         : UiMessageKey.SharedRequestErrorParticipantChanged)));
     ThreadState = LoadState.Error;

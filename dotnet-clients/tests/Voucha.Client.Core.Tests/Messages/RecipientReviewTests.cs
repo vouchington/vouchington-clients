@@ -33,6 +33,62 @@ public sealed class RecipientReviewTests
       ],"page_info":{"has_next_page":false}}
       """;
 
+  [Fact]
+  public async Task PendingAndFailedInitialRosterBlockSendUntilTheReadSucceeds()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var roster = new TaskCompletionSource<DirectMessageParticipantsResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new RecordingDirectMessagesService { PendingRoster = roster.Task };
+    using var model = new DirectMessagesViewModel(service, "me");
+    var load = model.SelectConversationAsync("c1", token);
+    Assert.False(model.CanSendReply);
+    Assert.False(await model.SendMessageAsync("Private", token));
+    roster.SetException(new TaskCanceledException());
+    await load;
+    Assert.False(model.CanSendReply);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRequestErrorParticipantRefresh), model.ThreadErrorMessage);
+    Assert.True(model.NeedsRecipientRefresh);
+    Assert.False(await model.SendMessageAsync("Private", token));
+    service.PendingRoster = null;
+    service.ParticipantsResponse = new DirectMessageParticipantsResponse(
+        [new DirectMessageParticipant("p1", "c1", "bob", "member", DateTimeOffset.UnixEpoch)],
+        new PageInfo(null, false, null));
+    await model.RetryRecipientsAsync(token);
+    Assert.Empty(service.SendRequests);
+    Assert.False(model.NeedsRecipientRefresh);
+    Assert.True(model.CanSendReply);
+    Assert.True(await model.SendMessageAsync("Private", token));
+    Assert.Equal(["bob"], Assert.Single(service.SendRequests).ExpectedRecipientIds);
+  }
+
+  [Fact]
+  public async Task DelayedThreadReadCannotRestoreAnEarlierRosterAfterReview()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var metadata = new TaskCompletionSource<DirectConversationResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new RecordingDirectMessagesService
+    {
+      ParticipantsResponse = new DirectMessageParticipantsResponse(
+          [new DirectMessageParticipant("p1", "c1", "bob", "member", DateTimeOffset.UnixEpoch)], new PageInfo(null, false, null)),
+    };
+    using var model = new DirectMessagesViewModel(service, "me");
+    await model.SelectConversationAsync("c1", token);
+    var response = new TaskCompletionSource<DirectMessageResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    service.PendingSend = response.Task;
+    var send = model.SendMessageAsync("Private", token);
+    // A same-thread load has read the old roster, but has not yet published it.
+    service.PendingMetadata = metadata.Task;
+    var load = model.SelectConversationAsync("c1", token);
+    service.ParticipantsResponse = new DirectMessageParticipantsResponse(
+        [new DirectMessageParticipant("p2", "c1", "cam", "member", DateTimeOffset.UnixEpoch)], new PageInfo(null, false, null));
+    response.SetException(new VouchaApiException(HttpStatusCode.PreconditionFailed, "{}"));
+    Assert.False(await send);
+    Assert.Equal("cam", Assert.Single(model.Participants).UserId);
+    metadata.SetResult(service.ConversationResponse);
+    await load;
+    Assert.Equal("cam", Assert.Single(model.Participants).UserId);
+  }
+
   [Theory]
   [InlineData(true)]
   [InlineData(false)]

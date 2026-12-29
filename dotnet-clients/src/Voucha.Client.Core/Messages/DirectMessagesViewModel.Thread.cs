@@ -17,24 +17,21 @@ public sealed partial class DirectMessagesViewModel
       Participants = [];
       ParticipantAddPolicy = "owner_only";
     }
+    HasRecipientSnapshot = false;
     Messages = [];
     messageCursor = null;
     HasMoreMessages = true;
     ThreadState = LoadState.Loading;
     ThreadErrorMessage = null;
     ResetParticipantSearchState();
+    Task<IReadOnlyList<DirectMessageParticipant>?>? participantsTask = null;
     try
     {
       var conversationTask = messagesService.FetchDirectConversationAsync(conversationId, cancellationToken);
       var messagesTask = messagesService.FetchDirectConversationMessagesAsync(
           new FetchDirectConversationMessagesRequest(conversationId), cancellationToken);
-      var participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
+      participantsTask = ReadCompleteRosterAsync(conversationId, cancellationToken);
       await Task.WhenAll(conversationTask, messagesTask, participantsTask).ConfigureAwait(true);
-
-      if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
-      {
-        return;
-      }
 
       var conversation = await conversationTask.ConfigureAwait(true);
       var messagePage = await messagesTask.ConfigureAwait(true);
@@ -47,14 +44,16 @@ public sealed partial class DirectMessagesViewModel
       ApplyLoadedRoster(initialRosterRevision, conversation.Conversation, participantPage);
       ThreadState = LoadState.Loaded;
     }
-    catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException or System.Text.Json.JsonException)
     {
-      if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration))
+      if (!IsCurrentSelectedConversationLoad(conversationId, loadGeneration)) return;
+      if (participantsTask is { IsCompletedSuccessfully: true } &&
+          await participantsTask.ConfigureAwait(true) is { } roster && initialRosterRevision == rosterRevision)
       {
-        return;
+        ApplyRecipients(roster);
       }
-
-      ThreadErrorMessage = ex.Message;
+      if (HasRecipientSnapshot) ThreadErrorMessage = ex.Message;
+      else SetThreadErrorMessage(UiText.Localized(UiMessageKey.SharedRequestErrorParticipantRefresh));
       ThreadState = LoadState.Error;
     }
   }

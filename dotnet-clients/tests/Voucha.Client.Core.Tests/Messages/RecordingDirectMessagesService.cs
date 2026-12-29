@@ -43,6 +43,7 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
   public DirectMessageParticipantsResponse ParticipantsResponse { get; set; } =
       new([], new PageInfo(null, false, null));
 
+  public Task<DirectMessageResponse>? PendingSend { get; set; }
   public Task? PendingRemoval { get; set; }
   public Task<DirectConversationsResponse>? PendingInbox { get; set; }
   public Task<DirectConversationResponse>? PendingMetadata { get; set; }
@@ -121,7 +122,7 @@ public sealed class RecordingDirectMessagesService : IDirectMessagesService
       return Task.FromException<DirectMessageResponse>(SendDirectMessageException);
     }
 
-    return Task.FromResult(SendResponse);
+    return PendingSend ?? Task.FromResult(SendResponse);
   }
 
   public Task<DirectMessageParticipantsResponse> FetchDirectConversationParticipantsAsync(

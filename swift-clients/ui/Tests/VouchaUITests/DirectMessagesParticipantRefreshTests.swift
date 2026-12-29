@@ -322,6 +322,35 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
         XCTAssertEqual(queries, ["after=opaque-next"])
     }
 
+    func testInitialRosterFailureOffersOneVisibleRetryWithDraftIntact() async throws {
+        let model = try thread()
+        CannedFeedURLProtocol.handlers["\(path)/messages"] = (
+            Data(#"{"results":[],"page_info":{"has_next_page":false}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = (Data(), 500)
+        await model.loadThread(conversationId: id)
+        let surface = DirectMessagesSurface(
+            viewModel: model, routeMatch: nil, initialMessageText: "Private", initialSelectedConversationId: id
+        )
+        let notice = UiMessages.string(.sharedRequestErrorParticipantRefresh, locale: .english)
+        let retry = UiMessages.string(.nativeCommonRetry, locale: .english)
+        XCTAssertNoThrow(try surface.recipientReview.inspect().find(text: notice))
+        XCTAssertThrowsError(try surface.participantSection.inspect().find(button: retry))
+        XCTAssertTrue(try surface.inspect().find(button: "Send").isDisabled())
+        CannedFeedURLProtocol.requestHandlers["GET \(roster)"] = (
+            ApiFixtureLoader.data("native.messages.participants.default"), 200
+        )
+        let loaded = expectation(description: "Roster applied")
+        withObservationTracking { _ = model.participants } onChange: { loaded.fulfill() }
+        try surface.recipientReview.inspect().find(button: retry).tap()
+        let timeout: TimeInterval = 5
+        await fulfillment(of: [loaded], timeout: timeout)
+        XCTAssertEqual(surface.composeState.messageText(for: id), "Private")
+        XCTAssertFalse(model.participants.isEmpty)
+        XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))
+        XCTAssertFalse(try surface.inspect().find(button: "Send").isDisabled())
+    }
+
     func testFailedSecondPageKeepsFilteredRosterAndRetryNeverRepeatsRemoval() async throws {
         let model = try thread()
         await model.addParticipant(userId: bob)
@@ -340,13 +369,13 @@ final class DirectMessagesParticipantRefreshTests: NativeRouteSurfaceViewModelTe
         XCTAssertTrue(model.isOwner)
         let surface = DirectMessagesSurface(viewModel: model, routeMatch: nil)
         let retryTitle = UiMessages.string(.nativeCommonRetry, locale: .english)
-        XCTAssertNoThrow(try surface.participantSection.inspect().find(button: retryTitle))
+        XCTAssertNoThrow(try surface.recipientReview.inspect().find(button: retryTitle))
         await model.retryParticipants()
 
         XCTAssertFalse(model.participantLoadFailed)
         XCTAssertEqual(model.participants.map(\.username), ["alice", "fixtureuser"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(deletion), 1)
-        XCTAssertThrowsError(try surface.participantSection.inspect().find(button: retryTitle))
+        XCTAssertThrowsError(try surface.recipientReview.inspect().find(button: retryTitle))
         guard case .loaded = model.threadState else { return XCTFail("Roster retry did not restore loaded state") }
     }
 

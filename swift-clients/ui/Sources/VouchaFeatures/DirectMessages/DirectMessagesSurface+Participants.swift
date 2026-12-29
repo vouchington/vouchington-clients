@@ -7,12 +7,14 @@ import VouchaModels
 extension DirectMessagesSurface {
     @ViewBuilder
     var recipientReview: some View {
-        if let notice = viewModel.participantNotice {
+        if viewModel.participantLoadFailed || viewModel.participantNotice != nil {
+            let notice = viewModel.participantNotice ?? .sharedRequestErrorParticipantRefresh
             Text(verbatim: UiMessages.string(notice, locale: nativeUiLocale))
             if viewModel.participantLoadFailed {
                 Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
                     Task { await viewModel.retryParticipants() }
                 }
+                .disabled(viewModel.isChangingParticipants)
             } else {
                 ScrollView {
                     ForEach(viewModel.participants) { row in
@@ -58,12 +60,6 @@ extension DirectMessagesSurface {
                     participantRemovalButton(userId: participant.userId)
                         .disabled(viewModel.isChangingParticipants)
                 }
-            }
-            if viewModel.participantLoadFailed, viewModel.participantNotice == nil {
-                Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
-                    Task { await viewModel.retryParticipants() }
-                }
-                .disabled(viewModel.isChangingParticipants)
             }
             if viewModel.canAddParticipants {
                 participantSearchControls
