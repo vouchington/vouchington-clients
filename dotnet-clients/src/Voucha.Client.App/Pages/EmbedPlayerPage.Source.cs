@@ -1,17 +1,26 @@
+using Microsoft.Maui.ApplicationModel;
+using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.App.Pages;
 
-public sealed partial class EmbedPlayerPage
+/// <summary>Narrow, user-initiated player for backend-approved provider players and MP4 video.</summary>
+public sealed partial class EmbedPlayerPage : ContentPage
 {
-  internal static Button SourceButton(Uri source, Action<Uri>? recordSource, Func<Uri, Task<bool>> launch)
+  private readonly UrlEmbedPlayback playback;
+  private readonly VerticalStackLayout playerLayout;
+
+  public EmbedPlayerPage(UrlEmbedPlayback playback, Action<Uri>? recordSource = null, ILauncher? launcher = null)
   {
-    var button = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftPodcastPlaybackOpenSource);
-    button.Clicked += async (_, _) =>
+    this.playback = playback ?? throw new ArgumentNullException(nameof(playback));
+    Title = UiCopy.Localize(UiMessageKey.NativeDotnetMediaPlaybackPlay);
+    var open = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftPodcastPlaybackOpenSource);
+    open.Clicked += async (_, _) =>
     {
-      recordSource?.Invoke(source);
-      await launch(source).ConfigureAwait(true);
+      recordSource?.Invoke(playback.SourceUrl);
+      await (launcher ?? Launcher.Default).OpenAsync(playback.SourceUrl).ConfigureAwait(true);
     };
-    return button;
+    playerLayout = new VerticalStackLayout { Padding = 20, Spacing = 8, Children = { open } };
+    Content = playerLayout;
   }
 }

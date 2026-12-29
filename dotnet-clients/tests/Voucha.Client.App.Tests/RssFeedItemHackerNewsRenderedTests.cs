@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Voucha.Client.Core.Content;
 using Microsoft.Maui;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Controls;
@@ -60,9 +61,11 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     const string item = "00000000-0000-7000-8000-000000000001";
     var session = new SessionStore(new SessionSnapshot(new User("member", "ada")));
     var handler = new EventsHandler();
+    var launcher = new SourceLauncher();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var services = new ServiceCollection()
         .AddSingleton<ISessionStore>(session)
+        .AddSingleton<ILauncher>(launcher)
         .AddSingleton<IProductSurfaceAnalytics>(new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session))
         .BuildServiceProvider();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
@@ -78,19 +81,29 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     play.SendClicked();
     var player = Assert.IsType<EmbedPlayerPage>(navigation.Navigation.NavigationStack.Last());
     Assert.False(handler.Click.Task.IsCompleted);
-    var launched = new List<Uri>();
-    var open = EmbedPlayerPage.SourceButton(player.Playback.SourceUrl, player.RecordSource, url =>
-    {
-      launched.Add(url);
-      return Task.FromResult(true);
-    });
+    var open = Assert.Single(player.GetVisualTreeDescendants().OfType<Button>());
+    Assert.Empty(launcher.Opened);
     open.SendClicked();
-    Assert.Equal(embed.SourceUrl, Assert.Single(launched));
+    Assert.Equal(embed.SourceUrl, Assert.Single(launcher.Opened));
     var activity = await handler.Click.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     Assert.Equal(item, activity.GetProperty("page_id").GetString());
     Assert.Equal("rss_feed_item", activity.GetProperty("page_kind").GetString());
     Assert.Equal("article_url", activity.GetProperty("target_kind").GetString());
     Assert.False(activity.TryGetProperty("target_id", out _));
+  }
+
+  private sealed class SourceLauncher : ILauncher
+  {
+    public List<Uri> Opened { get; } = [];
+    public Task<bool> OpenAsync(Uri uri)
+    {
+      Opened.Add(uri);
+      return Task.FromResult(true);
+    }
+
+    public Task<bool> CanOpenAsync(Uri uri) => throw new NotSupportedException();
+    public Task<bool> TryOpenAsync(Uri uri) => throw new NotSupportedException();
+    public Task<bool> OpenAsync(OpenFileRequest request) => throw new NotSupportedException();
   }
 
   private sealed class EventsHandler : HttpMessageHandler

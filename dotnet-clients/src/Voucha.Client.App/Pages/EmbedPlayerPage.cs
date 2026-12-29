@@ -1,28 +1,13 @@
 using CommunityToolkit.Maui.Views;
-using Microsoft.Maui.ApplicationModel;
 using Voucha.Client.App.Controls;
-using Voucha.Client.Core.Content;
-using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.App.Pages;
 
-/// <summary>Narrow, user-initiated player for backend-approved provider players and MP4 video.</summary>
-public sealed partial class EmbedPlayerPage : ContentPage
+public sealed partial class EmbedPlayerPage
 {
-  private readonly UrlEmbedPlayback playback;
-  private readonly VerticalStackLayout playerLayout;
   private ProviderEmbedWebView? player;
   private MediaElement? video;
   private bool failed;
-
-  public EmbedPlayerPage(UrlEmbedPlayback playback, Action<Uri>? recordSource = null)
-  {
-    this.playback = playback ?? throw new ArgumentNullException(nameof(playback));
-    Title = UiCopy.Localize(UiMessageKey.NativeDotnetMediaPlaybackPlay);
-    var open = SourceButton(playback.SourceUrl, recordSource, Launcher.Default.OpenAsync);
-    playerLayout = new VerticalStackLayout { Padding = 20, Spacing = 8, Children = { open } };
-    Content = playerLayout;
-  }
 
   protected override void OnAppearing()
   {
