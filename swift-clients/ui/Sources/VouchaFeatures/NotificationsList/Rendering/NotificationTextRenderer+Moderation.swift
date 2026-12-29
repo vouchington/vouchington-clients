@@ -36,7 +36,9 @@ extension NotificationTextRenderer {
 
     static func userWarning(_ context: NotificationTextContext) -> NotificationContent {
         NotificationContent(
-            title: .message(.notificationsKindUserWarningTitle),
+            title: context.visibleCommunityName().map {
+                .message(.notificationsKindUserWarningTitleWithCommunity, textParameters: ["community": $0])
+            } ?? .message(.notificationsKindUserWarningTitle),
             body: context.publicText(context.notification.userWarningId)
                 ?? .message(.notificationsKindUserWarningBody)
         )

@@ -26,6 +26,9 @@ struct MemberAppealNoticeCard: View {
                 .font(Typography.caption)
                 .foregroundStyle(Colors.secondaryLabel)
             }
+            if let community = target.noticeCommunity {
+                Text(verbatim: community).font(Typography.subheadline)
+            }
             if let context = target.authoredContext {
                 Text(verbatim: context.value)
                     .font(Typography.body)
@@ -74,12 +77,19 @@ extension MemberAppealTarget {
         }
     }
 
+    var noticeCommunity: String? {
+        switch self {
+        case let .warning(_, _, community, _), let .ban(_, _, community, _): community
+        case .removal, .suspension: nil
+        }
+    }
+
     var context: String? {
         switch self {
-        case let .warning(_, message, community, _):
-            message ?? community
-        case let .ban(_, reason, community, _):
-            reason ?? community
+        case let .warning(_, message, _, _):
+            message
+        case let .ban(_, reason, _, _):
+            reason
         case let .removal(_, _, community, _, _, _, _):
             community
         case .suspension:

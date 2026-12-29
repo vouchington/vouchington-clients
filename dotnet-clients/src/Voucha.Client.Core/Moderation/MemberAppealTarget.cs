@@ -9,21 +9,23 @@ public sealed record MemberAppealTarget(
     ModerationAppealPostRemovalKind? PostRemovalKind,
     string? CommunitySlug,
     string? Summary,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    string? CommunityName = null)
 {
   public static MemberAppealTarget Warning(
       string id,
       string? communitySlug,
       string? summary,
-      DateTimeOffset createdAt) =>
+      DateTimeOffset createdAt,
+      string? communityName = null) =>
       new($"warning:{id}", ModerationAppealTargetType.Warning, id, null,
-          communitySlug, summary, createdAt);
+          communitySlug, summary, createdAt, communityName);
 
   public static MemberAppealTarget Ban(PersonalCommunityBan ban)
   {
     ArgumentNullException.ThrowIfNull(ban);
     return new($"ban:{ban.Id}", ModerationAppealTargetType.Ban, ban.Id, null,
-        ban.CommunitySlug, ban.Reason, ban.CreatedAt);
+        ban.CommunitySlug, ban.Reason, ban.CreatedAt, ban.CommunityName);
   }
 
   public static MemberAppealTarget Removal(PersonalRemovedPost post)

@@ -69,6 +69,17 @@ final class NotificationTextModerationTests: XCTestCase {
         XCTAssertNil(empty.body)
     }
 
+    func testWarningNamesOnlyTheHydratedCommunity() throws {
+        let fields = ["community_id": "c1", "user_warning_id": "w1"]
+        let named = try Support.render(
+            "user_warning", fields: fields,
+            hydration: ["communities": Support.community(), "public_texts": ["w1": "Be kind."]]
+        )
+        XCTAssertEqual(named, RenderedNotification(title: "You received a warning from Builders", body: "Be kind."))
+        let hidden = try Support.render("user_warning", fields: fields)
+        XCTAssertEqual(hidden.title, "You received a warning")
+    }
+
     func testUserWarningPrefersPublicTextThenFallsBack() throws {
         let sent = try Support.render(
             "user_warning",

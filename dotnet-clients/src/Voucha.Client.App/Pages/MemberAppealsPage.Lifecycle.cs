@@ -107,9 +107,12 @@ public sealed partial class MemberAppealsPage
         _ => UiMessageKey.NativeSwiftModerationAppealsUnknown,
       });
 
+  private static string? UserContextName(MemberAppealTarget target) =>
+      string.IsNullOrWhiteSpace(target.CommunityName) ? null : target.CommunityName;
+
   private static UiText TargetText(MemberAppealTarget target)
   {
-    var display = target.Summary ?? target.CommunitySlug;
+    var display = target.Summary ?? UserContextName(target) ?? target.CommunitySlug;
     return display is not null
         ? UiText.UserContent(display)
         : UiText.ProtocolValue(target.TargetType.ToString());

@@ -10,7 +10,8 @@ public sealed record MemberWarningNotice(
     [property: JsonPropertyName("community_slug")] string? CommunitySlug,
     [property: JsonPropertyName("public_message")] string? PublicMessage,
     [property: JsonPropertyName("revoked_at")] DateTimeOffset? RevokedAt,
-    [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt);
+    [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
+    [property: JsonPropertyName("community_name")] string? CommunityName = null);
 
 public sealed record MemberWarningNoticesResponse(
     [property: JsonPropertyName("warnings")] IReadOnlyList<MemberWarningNotice> Warnings,
@@ -25,7 +26,8 @@ public sealed record PersonalCommunityBan(
     [property: JsonPropertyName("expires_at")] DateTimeOffset? ExpiresAt,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt,
-    [property: JsonPropertyName("lifted_at")] DateTimeOffset? LiftedAt);
+    [property: JsonPropertyName("lifted_at")] DateTimeOffset? LiftedAt,
+    [property: JsonPropertyName("community_name")] string? CommunityName = null);
 
 public sealed record PersonalCommunityBansResponse(
     [property: JsonPropertyName("bans")] IReadOnlyList<PersonalCommunityBan> Bans,
