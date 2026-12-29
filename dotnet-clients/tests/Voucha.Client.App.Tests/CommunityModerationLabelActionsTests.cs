@@ -6,6 +6,7 @@ using Microsoft.Maui.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
@@ -305,6 +306,28 @@ public sealed class CommunityModerationLabelActionsTests
         .First(row => row.PostId is not null && row.ReviewVersion is null);
 
     Assert.False(button.IsEnabled);
+  }
+
+  [Fact]
+  public async Task RecycledReportExcerptReplacesAndClearsTheScreenReaderLanguage()
+  {
+    using var http = new HttpClient(new FixtureHandler { Preview = true }) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var list = VisualTreeElements.Descendants<CollectionView>(page)
+        .Single(view => view.ItemsSource is IReadOnlyList<CommunityModerationRow> rows && rows.Any(row => row.HasExcerpt));
+    var template = Assert.IsType<VerticalStackLayout>(list.ItemTemplate.CreateContent());
+    var row = model.PendingReportRows.First(item => item.HasExcerpt);
+    template.BindingContext = row;
+    var excerpt = Assert.Single(VisualTreeElements.Descendants<AuthoredLabel>(template));
+    Assert.Equal("ar", excerpt.LanguageTag);
+    var source = Assert.IsType<AuthoredContentText>(row.TargetContent);
+    template.BindingContext = row with { TargetContent = source with { Preview = new("Bonjour", false, null, "fr-CA") } };
+    Assert.Equal("fr", excerpt.LanguageTag);
+    Assert.Equal(FlowDirection.LeftToRight, excerpt.FlowDirection);
+    template.BindingContext = row with { TargetContent = source with { Preview = new("Plain", false, null, null) } };
+    Assert.Null(excerpt.LanguageTag);
+    Assert.Equal(FlowDirection.MatchParent, excerpt.FlowDirection);
   }
 
   private static Picker Target(Page page) => Assert.Single(VisualTreeElements.Descendants<Picker>(page),

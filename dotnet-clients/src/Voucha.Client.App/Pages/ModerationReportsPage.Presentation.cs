@@ -1,5 +1,5 @@
+using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
-using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
 
@@ -99,11 +99,8 @@ public sealed partial class ModerationReportsPage
   private static void AddAuthoredLine(VerticalStackLayout content, string text, string? declared, string? detected)
   {
     if (string.IsNullOrWhiteSpace(text)) return;
-    var language = AuthoredContentLanguage.Resolve(declared, detected);
-    var label = new Label { Text = text };
-    if (language.Direction is { } direction)
-      label.FlowDirection = direction == AuthoredTextDirection.RightToLeft
-          ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    var label = new AuthoredLabel { Text = text };
+    label.SetLanguage(declared, detected);
     content.Children.Add(label);
   }
 }

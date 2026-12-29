@@ -1,7 +1,6 @@
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
-using Voucha.Client.Core.Content;
 
 namespace Voucha.Client.App.Pages;
 
@@ -37,17 +36,12 @@ public abstract partial class CommunitySectionPage
 
   private View PendingReportTemplate()
   {
-    var excerpt = new Label { AutomationId = "report-excerpt" };
+    var excerpt = new AuthoredLabel { AutomationId = "report-excerpt" };
     excerpt.SetBinding(Label.TextProperty, nameof(CommunityModerationRow.Excerpt));
     excerpt.BindingContextChanged += (_, _) =>
     {
       var preview = (excerpt.BindingContext as CommunityModerationRow)?.TargetContent?.Preview;
-      excerpt.FlowDirection = AuthoredContentLanguage.Resolve(preview?.DeclaredLanguage, preview?.LinguaRsDetectedLanguage).Direction switch
-      {
-        AuthoredTextDirection.RightToLeft => FlowDirection.RightToLeft,
-        AuthoredTextDirection.LeftToRight => FlowDirection.LeftToRight,
-        _ => FlowDirection.MatchParent,
-      };
+      excerpt.SetLanguage(preview?.DeclaredLanguage, preview?.LinguaRsDetectedLanguage);
     };
     excerpt.SetBinding(IsVisibleProperty, nameof(CommunityModerationRow.HasExcerpt));
     var open = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetModerationRebasedOpenTarget);

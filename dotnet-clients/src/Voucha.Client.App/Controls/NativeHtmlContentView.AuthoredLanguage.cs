@@ -22,16 +22,7 @@ public sealed partial class NativeHtmlContentView
         : IsRightToLeft;
     if (direction is { } rightToLeft)
       label.FlowDirection = rightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-    label.HandlerChanged += (_, _) => ApplyPlatformLanguage(label, language.Tag);
-    ApplyPlatformLanguage(label, language.Tag);
-  }
-
-  private static void ApplyPlatformLanguage(Label label, string? tag)
-  {
-#if MACCATALYST
-    if (label.Handler?.PlatformView is UIKit.UILabel native) native.AccessibilityLanguage = tag;
-#elif WINDOWS
-    if (tag is not null && label.Handler?.PlatformView is Microsoft.UI.Xaml.FrameworkElement native) native.Language = tag;
-#endif
+    label.HandlerChanged += (_, _) => AuthoredLabel.ApplyPlatformLanguage(label, language.Tag);
+    AuthoredLabel.ApplyPlatformLanguage(label, language.Tag);
   }
 }

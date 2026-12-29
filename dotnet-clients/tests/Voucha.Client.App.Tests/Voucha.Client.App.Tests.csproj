@@ -184,6 +184,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationSummaryRow.cs" Link="Pages/ModerationSummaryRow.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationAppealsPage.cs" Link="Pages/ModerationAppealsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationDisputeCardView.cs" Link="Pages/ModerationDisputeCardView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/AuthoredLabel.cs" Link="Controls/AuthoredLabel.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/NativeHtmlContentView.AuthoredLanguage.cs" Link="Controls/NativeHtmlContentView.AuthoredLanguage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationDisputeCardView.Actions.cs" Link="Pages/ModerationDisputeCardView.Actions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationDisputeCardPresentation.cs" Link="Pages/ModerationDisputeCardPresentation.cs" />

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
@@ -38,10 +39,14 @@ public sealed class ReportJudgementPendingPageTests
     Assert.Contains(labels, text => text?.EndsWith($"source {name}", StringComparison.Ordinal) == true);
   }
 
-  [Fact]
-  public async Task ReportRendersExcerptWithItsOwnDirectionEvenWithoutTitle()
+  [Theory]
+  [InlineData("ar", "fr", "ar", FlowDirection.RightToLeft)]
+  [InlineData(null, "fr-CA", "fr", FlowDirection.LeftToRight)]
+  [InlineData(null, null, null, FlowDirection.MatchParent)]
+  public async Task ReportRendersExcerptWithItsOwnLanguageEvenWithoutTitle(
+      string? declared, string? detected, string? expected, FlowDirection direction)
   {
-    var service = new Service(preview: true);
+    var service = new Service(preview: new AuthoredContentPreview("**plain**", true, declared, detected));
     using var model = new ModerationReportsViewModel(service, new NavigationViewer(true, ["administrator"]));
     await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
         ModerationReportSort.CreatedAtDesc, TestContext.Current.CancellationToken);
@@ -51,8 +56,8 @@ public sealed class ReportJudgementPendingPageTests
     foreach (var key in UiMessageKey.All)
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
-    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label =>
-        label.Text == "**plain**" && label.FlowDirection == FlowDirection.RightToLeft);
+    Assert.Contains(VisualTreeElements.Descendants<AuthoredLabel>(page), label =>
+        label.Text == "**plain**" && label.LanguageTag == expected && label.FlowDirection == direction);
   }
 
   [Fact]
@@ -197,7 +202,7 @@ public sealed class ReportJudgementPendingPageTests
     public TaskCompletionSource AdmissionRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public ModerationReportDetailJudgement Saved => detail.Judgement!;
 
-    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false, bool? deleted = null, bool preview = false)
+    public Service(bool success = false, bool holdDetail = false, bool holdAdmission = false, bool? deleted = null, AuthoredContentPreview? preview = null)
     {
       this.success = success;
       if (holdDetail) heldDetail = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -209,11 +214,9 @@ public sealed class ReportJudgementPendingPageTests
       var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.reports.default"))!;
       list["results"]![0]!["entity_id"] = detail.Report.EntityId;
       list["results"]![0]!["entity_type"] = detail.Report.EntityType;
-      if (preview)
-        list["results"]![0]!["target_content"] = JsonNode.Parse("""
-            {"kind":"comment","text":"","declared_language":"en","lingua_rs_detected_language":null,
-            "preview":{"text":"**plain**","truncated":true,"declared_language":"ar","lingua_rs_detected_language":"fr"}}
-            """);
+      if (preview is not null)
+        list["results"]![0]!["target_content"] = JsonSerializer.SerializeToNode(
+            new AuthoredContentText("comment", "", "en") { Preview = preview }, VouchaApiJson.Options);
       if (deleted is bool isDeleted)
       {
         var report = list["results"]![0]!;
