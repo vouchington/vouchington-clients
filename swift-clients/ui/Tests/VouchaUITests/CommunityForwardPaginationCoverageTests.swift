@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 @testable import VouchaFeatures
 import VouchaLocalization
 import VouchaModels
@@ -97,6 +98,33 @@ final class CommunityForwardPaginationCoverageTests: NativeRouteSurfaceViewModel
             "after=threads-cursor&limit=25",
             "after=threads-cursor&limit=25"
         ])
+    }
+
+    func testPostListOpensAnotherExperienceByIdAndOmitsHiddenSeries() async throws {
+        let posts = "/api/v1/communities/builders/posts"
+        CannedFeedURLProtocol.handlers[posts] = (Data("""
+        {"results":[{"id":"one"},{"id":"removed"},{"id":"only"}],"posts":{
+          "one":{"id":"one","post_type":"experience","title":"First",
+                 "experience_series_preview":[{"id":"one","title":"Current"},
+                                              {"id":"two","title":"Next experience","slug":"next"}]},
+          "removed":{"id":"removed","post_type":"experience","clearance_status":"rejected",
+                     "experience_series_preview":[{"id":"hidden","title":"Hidden"}]},
+          "only":{"id":"only","post_type":"experience",
+                  "experience_series_preview":[{"id":"only","title":"No siblings"}]}
+        }}
+        """.utf8), 200)
+        let client = try makeClient()
+        let model = CommunityDetailViewModel(client: client, slug: "builders", initialTab: .posts)
+        await model.loadMoreRows()
+        var target: String?
+        let view = try CommunityWorkspaceSurface(viewModel: model, onNavigate: { target = $0 }).inspect()
+        XCTAssertEqual(model.summary.rows.count, 3)
+        XCTAssertEqual(view.findAll(ExperienceSeriesLinks.self).count, 1)
+        XCTAssertNoThrow(try view.find(text: "Current"))
+        XCTAssertThrowsError(try view.find(button: "Current"))
+        try view.find(button: "Next experience").tap()
+        XCTAssertEqual(target, "/experience/two")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(posts), 1)
     }
 
     func testForwardRowsFailurePreservesPageThenRetryAppends() async throws {

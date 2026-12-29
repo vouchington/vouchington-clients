@@ -5,6 +5,7 @@ import VouchaModels
 public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
     public let provenance: PublicContentProvenance?
     public let staffProvenance: StaffContentProvenance?
+    var seriesMembers: [ExperienceSeriesMember] = []
     public let accountType: AccountType?
     public let id: String
     public let icon: String
@@ -90,6 +91,7 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
             && lhs.provenance == rhs.provenance
             && lhs.staffProvenance == rhs.staffProvenance
             && lhs.accountType == rhs.accountType
+            && lhs.seriesMembers == rhs.seriesMembers
     }
 
     public func hash(into hasher: inout Hasher) {

@@ -163,14 +163,6 @@ struct CommunityWorkspaceSurface: View {
 
 private extension CommunityWorkspaceSurface {
     @ViewBuilder
-    var membershipAndTabs: some View {
-        CommunityActionRow(
-            viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn, onNavigate: onNavigate
-        )
-        CommunityTabControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
-    }
-
-    @ViewBuilder
     func rowView(_ row: NativeRouteDestinationRow) -> some View {
         if viewModel.selectedTab == .applications, let application = viewModel.applicationSummaries[row.id] {
             CommunityApplicationSummaryCard(viewModel: viewModel, application: application)
@@ -187,6 +179,12 @@ private extension CommunityWorkspaceSurface {
             .accessibilityFocused($focusedModlogRow, equals: row.id)
         } else {
             NativeSurfaceRow(row: row, isStaffViewer: viewModel.isAdministrator || viewModel.isSiteModerator)
+            if !row.seriesMembers.isEmpty {
+                ExperienceSeriesLinks(
+                    label: .sharedExperienceSeriesLatest, members: row.seriesMembers,
+                    currentPostId: row.id, onNavigate: onNavigate
+                )
+            }
         }
     }
 }

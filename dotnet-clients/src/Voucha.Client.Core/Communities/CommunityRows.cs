@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Content;
+using Voucha.Client.Core.ExperienceSeries;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
@@ -50,6 +51,13 @@ public sealed record CommunityPostRow(
     bool HasAuthoredTitle = false,
     StaffContentProvenance? StaffProvenance = null)
 {
+  private IReadOnlyList<ExperienceSeriesMember>? SeriesPreview { get; init; }
+
+  public IReadOnlyList<ExperienceSeriesLinkRow> SeriesLatest =>
+      SeriesPreview?.Any(member => member.Id != Id) == true
+          ? ExperienceSeriesLinkRow.From(SeriesPreview, Localization, Id)
+          : [];
+
   public string PostType => Localization.Resolve(PostTypeText);
 
   public AuthoredContentLanguage ContentLanguage => AuthoredContentLanguage.Resolve(DeclaredLanguage, DetectedLanguage);
@@ -82,6 +90,11 @@ public sealed record CommunityPostRow(
         UrlEmbedPreviews.From(embed), TrimmedText.NonEmpty(post.Title) is null ? null : post.DeclaredLanguage,
         TrimmedText.NonEmpty(post.Title) is null ? null : post.LinguaRsDetectedLanguage,
         HasAuthoredTitle: TrimmedText.NonEmpty(post.Title) is not null,
-        StaffProvenance: post.StaffProvenance);
+        StaffProvenance: post.StaffProvenance)
+    {
+      SeriesPreview = post is { DeletedAt: null, PlaceholderState: null, ClearanceStatus: not "rejected" }
+          ? post.ExperienceSeriesPreview
+          : null,
+    };
   }
 }

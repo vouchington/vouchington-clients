@@ -1,4 +1,5 @@
 using System.Globalization;
+using Voucha.Client.App.Controls;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
@@ -39,7 +40,7 @@ public abstract partial class CommunitySectionPage
             UiText.ProtocolValue(post.PostType),
             Date(post.CreatedAt), post.StaffProvenance,
             sessionStore.Current.Identity?.Roles?.Any(role =>
-                role is "administrator" or "moderator") == true)).ToArray(),
+                role is "administrator" or "moderator") == true) with { SeriesLatest = post.SeriesLatest }).ToArray(),
         CommunityDetailSurfaceSection.News => viewModel.News,
         CommunityDetailSurfaceSection.Lists => viewModel.ListItemCounts is { } counts
             ? [
@@ -108,27 +109,18 @@ public abstract partial class CommunitySectionPage
     var staffChannel = new Label { FontSize = 12, AutomationId = "CommunityPostStaffChannel" };
     staffChannel.SetBinding(Label.TextProperty, nameof(CommunitySummaryRow.StaffChannelLabel));
     staffChannel.SetBinding(IsVisibleProperty, nameof(CommunitySummaryRow.HasStaffChannel));
-    var image = new Image { HeightRequest = 160, Aspect = Aspect.AspectFit };
-    image.SetBinding(Image.SourceProperty, "EmbedPreview.ThumbnailUrl");
-    var provider = new Label { FontSize = 12 };
-    provider.SetBinding(Label.TextProperty, "EmbedPreview.Provider");
-    var embedTitle = new Label { FontAttributes = FontAttributes.Bold };
-    embedTitle.SetBinding(Label.TextProperty, "EmbedPreview.Title");
-    var description = new Label { FontSize = 12 };
-    description.SetBinding(Label.TextProperty, "EmbedPreview.Description");
-    var play = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetMediaPlaybackPlay);
-    play.SetBinding(IsVisibleProperty, "EmbedPreview.CanPlay");
-    play.Clicked += OnEmbedPlayClicked;
-    var open = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftPodcastPlaybackOpenSource);
-    open.SetBinding(IsVisibleProperty, "EmbedPreview.HasSource");
-    open.Clicked += OnEmbedOpenClicked;
-    var embed = new VerticalStackLayout { Spacing = 3, Children = { image, provider, embedTitle, description, play, open } };
-    embed.SetBinding(IsVisibleProperty, "EmbedPreview.HasPreview");
+    var embed = EmbedPreviewView();
     var text = new VerticalStackLayout
     {
       Spacing = 3,
       Children = { title, AutomodHoldView(), authoredContent, subtitle, detail, ruleAction, RecentActionRuleView(), staffChannel, LinkDestinationLabel(), embed, HeldAutomodLabelsView(), ApprovedAutomodLabelsView() },
     };
+    if (section == CommunityDetailSurfaceSection.Posts)
+    {
+      var series = new ExperienceSeriesLinksView();
+      series.SetBinding(ExperienceSeriesLinksView.RowsProperty, nameof(CommunitySummaryRow.SeriesLatest));
+      text.Add(series);
+    }
     if (section is not (CommunityDetailSurfaceSection.Members or CommunityDetailSurfaceSection.Moderation))
     {
       return text;
