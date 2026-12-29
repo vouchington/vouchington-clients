@@ -38,7 +38,14 @@ extension CommunityDetailViewModel {
             state = .error(UiMessage(.nativeSwiftCommunityStatusActionFailed))
             return false
         }
-        guard client.sessionEpoch == epoch, revision == communityLoadRevision else { return false }
+        guard client.sessionEpoch == epoch else { return false }
+        // A reload can supersede the read, but the submitted draft was still sent.
+        if revision != communityLoadRevision {
+            if selectedTab == .modmail {
+                statusMessage = UiMessage(.nativeSwiftCommunityStatusSentModmailMessage)
+            }
+            return true
+        }
         statusMessage = UiMessage(.nativeSwiftCommunityStatusSentModmailMessage)
         await refreshModmailMessages(id: id, epoch: epoch)
         return true

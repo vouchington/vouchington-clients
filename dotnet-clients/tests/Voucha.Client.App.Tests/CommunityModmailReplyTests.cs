@@ -42,6 +42,34 @@ public sealed class CommunityModmailReplyTests
     Assert.Equal(string.Empty, text.Text);
   }
 
+  [Fact]
+  public async Task FailedInboxRefreshAfterConfirmedSendRetriesOnlyTheInbox()
+  {
+    SetUpPage();
+    var session = new SessionStore();
+    var service = DispatchProxy.Create<ICommunitiesService, ReplyService>();
+    var replies = (ReplyService)(object)service;
+    using var model = new CommunityDetailViewModel(service, session);
+    var page = new CommunityModmailPage(model, session) { Slug = "builders" };
+    await model.LoadSurfaceAsync("builders", CommunityDetailSurfaceSection.Modmail, TestContext.Current.CancellationToken);
+    var fields = VisualTreeElements.Descendants<Entry>(page);
+    fields.Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesConversationId)).Text = "thread";
+    var text = fields.Single(entry => entry.Placeholder == UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpCommunitiesMessage));
+    text.Text = "Hello";
+    replies.FailInbox = true;
+    ButtonFor(page, UiMessageKey.NativeDotnetCsharpCommunitiesSend).SendClicked();
+    var retry = ButtonFor(page, UiMessageKey.NativeCommonRetry);
+    Assert.True(retry.IsVisible);
+    Assert.Equal(string.Empty, text.Text);
+
+    replies.FailInbox = false;
+    retry.SendClicked();
+    Assert.False(retry.IsVisible);
+    Assert.Equal(3, replies.InboxReads);
+    Assert.Equal([true], replies.Reads);
+    Assert.Equal(1, replies.Sends);
+  }
+
   private static void SetUpPage()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -101,6 +129,8 @@ public sealed class CommunityModmailReplyTests
   {
     public bool Resolved { get; set; }
     public bool FailRead { get; set; }
+    public bool FailInbox { get; set; }
+    public int InboxReads { get; private set; }
     public int Sends { get; private set; }
     public List<bool> Reads { get; } = [];
 
@@ -113,6 +143,8 @@ public sealed class CommunityModmailReplyTests
       switch (targetMethod?.Name)
       {
         case nameof(ICommunitiesService.FetchModmailAsync):
+          InboxReads++;
+          if (FailInbox) return Task.FromException<CommunityModmailThreadListResponse>(new TaskCanceledException());
           return Task.FromResult(new CommunityModmailThreadListResponse([], new PageInfo(null, false, null)));
         case nameof(ICommunitiesService.UpdateModmailThreadAsync):
           Resolved = ((UpdateCommunityModmailThreadRequest)args![2]!).Resolved ?? Resolved;

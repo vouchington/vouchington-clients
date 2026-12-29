@@ -6,7 +6,7 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
-  private sealed record ModmailRead(string Id, string? Route, Func<bool> IsCurrent);
+  private sealed record ModmailRead(string Id, string? Route, Func<bool> IsCurrent, bool InboxOnly = false);
   private ModmailRead? pendingModmailRefresh;
   private string? resolvedModmailId;
 
@@ -84,20 +84,27 @@ public sealed partial class CommunityDetailViewModel
     State = LoadState.Loading;
     try
     {
-      var response = await service.FetchModmailMessagesAsync(
-          communityIdOrSlug, read.Id, true, cancellationToken).ConfigureAwait(true);
-      if (!read.IsCurrent()) return;
-      if (read.Route == read.Id && SelectedSection == CommunityDetailSurfaceSection.Modmail)
+      if (!read.InboxOnly)
       {
-        Interlocked.Increment(ref communityListPageRequestId);
-        isLoadingMoreCommunityList = false;
-        CommunityListPaginationErrorMessage = null;
-        modmailThreadSurfaceId = read.Id;
-        ApplyModmailMessages(response);
+        var response = await service.FetchModmailMessagesAsync(
+            communityIdOrSlug, read.Id, true, cancellationToken).ConfigureAwait(true);
+        if (!read.IsCurrent()) return;
+        if (read.Route == read.Id && SelectedSection == CommunityDetailSurfaceSection.Modmail)
+        {
+          Interlocked.Increment(ref communityListPageRequestId);
+          isLoadingMoreCommunityList = false;
+          CommunityListPaginationErrorMessage = null;
+          modmailThreadSurfaceId = read.Id;
+          ApplyModmailMessages(response);
+        }
+        else if (read.Route is null && SelectedSection == CommunityDetailSurfaceSection.Modmail)
+        {
+          read = read with { InboxOnly = true };
+        }
       }
-      else if (read.Route is null && SelectedSection == CommunityDetailSurfaceSection.Modmail)
+      if (read.InboxOnly && SelectedSection == CommunityDetailSurfaceSection.Modmail)
       {
-        await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
+        await TryLoadRouteSpecificModerationSurfaceAsync(cancellationToken).ConfigureAwait(true);
       }
     }
     catch (Exception ex) when (IsModmailFailure(ex))

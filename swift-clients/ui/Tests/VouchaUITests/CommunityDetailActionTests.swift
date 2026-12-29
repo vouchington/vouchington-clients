@@ -7,6 +7,22 @@ import XCTest
 
 @MainActor
 final class CommunityDetailActionTests: NativeRouteSurfaceViewModelTestCase {
+    func testReloadWhileModmailIsSendingStillConfirmsTheSubmittedDraft() async throws {
+        registerCommunityAdminFixtures()
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .modmail)
+        let path = "/api/v1/communities/builders/modmail/thread-1/messages"
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let sending = Task { await model.sendModmailMessage(conversationId: "thread-1", text: "Hello") }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(suspended)
+        await model.load()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let confirmed = await sending.value
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(model.statusMessage, UiMessage(.nativeSwiftCommunityStatusSentModmailMessage))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }.map(\.method), ["POST"])
+    }
+
     func testInboxReloadRetainsVerifiedResolutionAndBlocksFurtherReplies() async throws {
         registerCommunityAdminFixtures()
         let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .modmail)

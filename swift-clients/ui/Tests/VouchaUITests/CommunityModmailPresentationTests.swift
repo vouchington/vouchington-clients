@@ -131,6 +131,8 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
 
         let latest = String(decoding: Self.messages, as: UTF8.self)
             .replacingOccurrences(of: "message-1", with: "message-2")
+            .replacingOccurrences(of: #""has_next_page":false"#, with: #""has_next_page":true"#)
+            .replacingOccurrences(of: #""end_cursor":null"#, with: #""end_cursor":"older""#)
         CannedFeedURLProtocol.handlers[path] = (Data(latest.utf8), 200)
         let applied = expectation(description: "Message page applied")
         withObservationTracking { _ = model.summary.rows } onChange: { applied.fulfill() }
@@ -139,7 +141,6 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         await fulfillment(of: [applied], timeout: timeout)
         XCTAssertNil(model.pendingModmailRefresh)
         XCTAssertEqual(model.modmailRowIds, ["message-2"])
-        model.modmailEndCursor = "older"
         await model.loadMoreModmail()
         let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
         XCTAssertEqual(requests.map(\.method), ["GET", "POST", "GET", "GET", "GET"])
