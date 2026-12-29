@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Moderation;
 
-public sealed class ModerationReportsViewModelTests
+public sealed partial class ModerationReportsViewModelTests
 {
   [Fact]
   public async Task StaffDefaultsToGroupedSeverityAndMembersLoadNewestRedactedFlat()
@@ -34,28 +34,6 @@ public sealed class ModerationReportsViewModelTests
     Assert.True(member.IsMemberReadOnly);
     Assert.Single(member.MemberReports);
     Assert.Equal("/api/v1/reports?limit=25&sort=created_at_desc&status=pending", memberHandler.Requests.Single().PathAndQuery);
-  }
-
-  [Fact]
-  public async Task ModeratorFilterPersistsAcrossPagesAndClearsInFlatMode()
-  {
-    var handler = Handler(
-        Fixture("native.moderation.reports.clustered.default"),
-        Fixture("native.moderation.reports.clustered.page-2"),
-        Fixture("native.moderation.reports.default"));
-    using var model = ViewModel(handler, "moderator");
-    var token = TestContext.Current.CancellationToken;
-    await model.ToggleModeratorFilterAsync(token);
-    await model.LoadMoreAsync(token);
-    Assert.Equal(2, handler.Requests.Count);
-    Assert.All(handler.Requests, request => Assert.Contains("about_community_moderator=true", request.PathAndQuery));
-    Assert.Contains("after=", handler.Requests[1].PathAndQuery);
-    await model.SetFiltersAsync(ModerationReportStatus.Pending, ModerationReportsMode.Flat,
-        ModerationReportSort.Severity, token);
-    Assert.False(model.AboutCommunityModerator);
-    Assert.DoesNotContain("about_community_moderator", handler.Requests[2].PathAndQuery);
-    await model.ToggleModeratorFilterAsync(token);
-    Assert.Equal(3, handler.Requests.Count);
   }
 
   [Fact]
@@ -256,39 +234,6 @@ public sealed class ModerationReportsViewModelTests
     Assert.True(await model.RemoveTargetAsync("a", token));
     Assert.Equal("/api/v1/posts/post-a?expected_removed=true", handler.Requests[3].PathAndQuery);
     Assert.Null(model.FindStaffReport("a"));
-  }
-
-  [Fact]
-  public async Task FlatQueueShowsFailedTargetsAfterBulkRemovalReloadsPageOne()
-  {
-    var token = TestContext.Current.CancellationToken;
-    var first = WithPageInfo(StaffReports(Ordinary("first", "post-first")), "next", true);
-    var next = StaffReports(Ordinary("ok", "post-ok"), Ordinary("failed", "post-failed"), Ordinary("stale", "post-stale"));
-    var handler = Handler(
-        new RecordedResponse(first),
-        new RecordedResponse(next),
-        Fixture("native.moderation.delete-post.removed-from-community"),
-        new RecordedResponse("{}", HttpStatusCode.InternalServerError),
-        new RecordedResponse("{}", HttpStatusCode.Conflict),
-        new RecordedResponse(first),
-        new RecordedResponse(next));
-    var model = ViewModel(handler, "administrator");
-    await model.SetFiltersAsync(
-        ModerationReportStatus.Pending, ModerationReportsMode.Flat, ModerationReportSort.CreatedAtDesc, token);
-    await model.LoadMoreAsync(token);
-    foreach (var id in new[] { "ok", "failed", "stale" }) model.ToggleSelection(id);
-
-    await model.RemoveSelectedTargetsAsync(token);
-
-    Assert.Equal(3, handler.Requests.Count(request => request.Method == HttpMethod.Delete));
-    Assert.False(model.IsSelected("stale"));
-    Assert.True(model.IsSelected("failed"));
-    var errors = model.MissingDeletionFailures.Select(text => UiLocalization.English.Resolve(text)).ToArray();
-    Assert.Equal(2, errors.Length);
-    Assert.Contains(errors, text => text.Contains("post-failed", StringComparison.Ordinal));
-    Assert.Contains(errors, text => text.Contains("post-stale", StringComparison.Ordinal));
-    await model.LoadMoreAsync(token);
-    Assert.Empty(model.MissingDeletionFailures);
   }
 
   [Fact]

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Net;
 using System.Text.Json;
 using Voucha.Client.Core.Support;
@@ -29,7 +31,39 @@ public sealed partial class CommunityDetailViewModel
           ? RefreshModmailAsync(read, cancellationToken)
           : Task.CompletedTask;
 
+  private readonly record struct ReplyTarget(string Community, string Thread, (string? AccountId, long Epoch)? Member);
+
+  // A thread can reopen with a different page and view model during the POST.
+  // Share only its completion signal, never the submitted text or retry key.
+  private static readonly ConditionalWeakTable<object, ConcurrentDictionary<ReplyTarget, Task>> PendingReplies = new();
+
+  private ConcurrentDictionary<ReplyTarget, Task> PendingForSession =>
+      PendingReplies.GetOrCreateValue((object?)sessionStore ?? this);
+
+  private ReplyTarget Target(string id) => new(communityIdOrSlug, id, sessionStore?.Current.MemberBinding);
+
+  public Task? PendingModmailReply(string id) =>
+      PendingForSession.TryGetValue(Target(id), out var pending) ? pending : null;
+
   private async Task<bool> SubmitModmailReplyAsync(
+      string id, string text, string? route, CancellationToken cancellationToken)
+  {
+    var pending = PendingForSession;
+    var target = Target(id);
+    var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    if (!pending.TryAdd(target, completion.Task)) return false;
+    try
+    {
+      return await SendAndRefreshModmailAsync(id, text, route, cancellationToken).ConfigureAwait(true);
+    }
+    finally
+    {
+      pending.TryRemove(target, out _);
+      completion.SetResult();
+    }
+  }
+
+  private async Task<bool> SendAndRefreshModmailAsync(
       string id, string text, string? route, CancellationToken cancellationToken)
   {
     if (IsLoading || string.IsNullOrWhiteSpace(communityIdOrSlug) || id == ResolvedModmailId) return false;

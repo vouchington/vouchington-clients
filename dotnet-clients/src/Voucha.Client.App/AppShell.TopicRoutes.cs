@@ -46,7 +46,8 @@ public sealed partial class AppShell
       return Navigation.PushAsync(new TopicRecommendationsPage(
           serviceProvider.GetRequiredService<VouchaApiClient>(),
           serviceProvider.GetRequiredService<ITopHashtagsService>(),
-          serviceProvider.GetRequiredService<ISessionStore>()));
+          serviceProvider.GetRequiredService<ISessionStore>(),
+          serviceProvider.GetRequiredService<Core.Analytics.IProductSurfaceAnalytics>()));
     }
 
     if (TopicRecommendationRoute.TryGetDetailId(resolution.Match, out var recommendationId))

@@ -53,8 +53,10 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     Assert.Empty(control.Children);
   }
 
-  [Fact]
-  public async Task VideoDetailPlayerOpensSourceAndReportsItsRssItemOnce()
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task VideoDetailPlayerReportsActualPlaybackAndSourceClickSeparately(bool direct)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application();
@@ -70,22 +72,41 @@ public sealed class RssFeedItemHackerNewsRenderedTests
         .BuildServiceProvider();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var embed = UrlEmbedPreviews.From(new UrlEmbed(
-        SourceUrl: "https://publisher.example/video", PlayerUrl: "https://player.vimeo.com/video/123"));
+        SourceUrl: "https://publisher.example/video", PlayerUrl: direct ? null : "https://player.vimeo.com/video/123",
+        Mp4Url: "https://cdn.twit.tv/test-episode.mp4"));
     var service = new DetailService(new(item, "Title", "Source", "Summary", null, DateTimeOffset.UnixEpoch,
         NewsFeedItemKind.Media, ProtocolMediaType: "video", EmbedPreview: embed));
     var page = new RssFeedItemDetailPage(service, services, item, NewsFeedItemKind.Media, new UiLocalization(locale), locale);
     var navigation = new NavigationPage(page);
     var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    var opened = await handler.Open.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    Assert.Equal(3, opened.EnumerateObject().Count());
+    Assert.Equal("rss_feed_item", opened.GetProperty("target_kind").GetString());
+    Assert.Equal(item, opened.GetProperty("target_id").GetString());
     var play = Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), button => button.AutomationId == "rss-embed-play");
     play.SendClicked();
     var player = Assert.IsType<EmbedPlayerPage>(navigation.Navigation.NavigationStack.Last());
+    Assert.False(handler.Play.Task.IsCompleted);
+    player.StartObservingVideo();
+    player.VideoStateChanged("Buffering");
+    Assert.False(handler.Play.Task.IsCompleted);
+    player.VideoStateChanged("Playing");
+    player.VideoStateChanged("Paused");
+    player.VideoStateChanged("Playing");
     Assert.False(handler.Click.Task.IsCompleted);
     var open = Assert.Single(player.GetVisualTreeDescendants().OfType<Button>());
     Assert.Empty(launcher.Opened);
     open.SendClicked();
     Assert.Equal(embed.SourceUrl, Assert.Single(launcher.Opened));
     var activity = await handler.Click.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    if (direct)
+    {
+      var firstPlay = await handler.Play.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+      Assert.Equal(item, firstPlay.GetProperty("target_id").GetString());
+      Assert.Equal("rss_feed_item", firstPlay.GetProperty("target_kind").GetString());
+    }
+    else Assert.False(handler.Play.Task.IsCompleted);
     Assert.Equal(item, activity.GetProperty("page_id").GetString());
     Assert.Equal("rss_feed_item", activity.GetProperty("page_kind").GetString());
     Assert.Equal("article_url", activity.GetProperty("target_kind").GetString());
@@ -108,6 +129,8 @@ public sealed class RssFeedItemHackerNewsRenderedTests
 
   private sealed class EventsHandler : HttpMessageHandler
   {
+    public TaskCompletionSource<JsonElement> Open { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource<JsonElement> Play { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Click { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -115,6 +138,12 @@ public sealed class RssFeedItemHackerNewsRenderedTests
       if (request.Method == HttpMethod.Post && request.RequestUri?.AbsolutePath == "/api/v1/events")
       {
         using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+        var opens = body.RootElement.GetProperty("events").EnumerateArray()
+            .Where(e => e.GetProperty("type").GetString() == "open").ToArray();
+        if (opens.Length > 0) Open.TrySetResult(opens.Single().Clone());
+        var plays = body.RootElement.GetProperty("events").EnumerateArray()
+            .Where(e => e.GetProperty("type").GetString() == "play").ToArray();
+        if (plays.Length > 0) Play.TrySetResult(plays.Single().Clone());
         var clicks = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "click").ToArray();
         if (clicks.Length > 0) Click.TrySetResult(clicks.Single().Clone());

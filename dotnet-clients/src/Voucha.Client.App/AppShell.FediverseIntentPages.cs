@@ -74,5 +74,8 @@ public sealed partial class AppShell
       match?.Path == "/instances";
 
   private Task ReplaceFediverseSearchRouteAsync(FediverseProvider provider, string? query)
-      => OpenNativePathAsync(FediverseSearchRoute.Build(provider, query));
+  {
+    serviceProvider.RecordFilter(Core.Analytics.ReaderFilter.Provider(provider));
+    return OpenNativePathAsync(FediverseSearchRoute.Build(provider, query));
+  }
 }

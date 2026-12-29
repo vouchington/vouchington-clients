@@ -47,6 +47,61 @@ public sealed class ProductSurfaceSignalTests
     Assert.Equal(target, events[3].GetProperty("target_id").GetString());
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task OnlyMatchingActiveRssDetailsCanOpenWithinTheOriginalSession(bool replaceMember)
+  {
+    const string item = "00000000-0000-7000-8000-000000000002";
+    var token = TestContext.Current.CancellationToken;
+    var session = new PublicLandingSession();
+    var handler = new SessionProductSurfaceAnalyticsTests.RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
+    var service = new HeldItems();
+    using var model = new RssFeedItemDetailViewModel(service, item, NewsFeedItemKind.Article, productSignals: signals);
+    var late = model.LoadAsync(token);
+    await signals.LastDispatch.WaitAsync(token);
+    model.Deactivate();
+    service.Release.SetResult();
+    await late;
+    Assert.False(model.HasDetail);
+    service.Id = "00000000-0000-7000-8000-000000000003";
+    await model.LoadAsync(token);
+    await signals.LastDispatch.WaitAsync(token);
+    Assert.Single(handler.Bodies);
+
+    service.Id = item;
+    service.Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    var current = model.LoadAsync(token);
+    if (replaceMember) session.Set("next");
+    service.Release.SetResult();
+    await current;
+    await model.LoadAsync(token);
+    await signals.LastDispatch.WaitAsync(token);
+    Assert.Equal(replaceMember ? 1 : 2, handler.Bodies.Count);
+    if (!replaceMember)
+    {
+      using var json = JsonDocument.Parse(handler.Bodies[1]!);
+      var opened = Assert.Single(json.RootElement.GetProperty("events").EnumerateArray());
+      Assert.Equal("open", opened.GetProperty("type").GetString());
+      Assert.Equal(item, opened.GetProperty("target_id").GetString());
+      Assert.Equal(3, opened.EnumerateObject().Count());
+    }
+  }
+
+  private sealed class HeldItems : IRssFeedItemDetailService
+  {
+    public TaskCompletionSource Release { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public string? Id { get; set; }
+
+    public async Task<RssFeedItemDetail> FetchAsync(string itemId, NewsFeedItemKind kind, CancellationToken cancellationToken = default)
+    {
+      await Release.Task.WaitAsync(cancellationToken);
+      return new(new NewsFeedItem(Id ?? itemId, "Title", "Source", "Summary", null, DateTimeOffset.UnixEpoch, kind), null);
+    }
+  }
+
   [Fact]
   public async Task RssFeedTopicRecordsOneViewAndAReloadDoesNotRepeatIt()
   {
@@ -216,6 +271,9 @@ public sealed class ProductSurfaceSignalTests
 
     public void RecordRssFeedView(string rssFeedId) => FeedViews.Add(rssFeedId);
 
+    public void RecordFilter(ReaderFilter filter) => throw new NotSupportedException();
+    public Action? PrepareItemOpen(string itemId) => null;
+    public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
 
     public void RecordRssFeedItemView(string itemId) => ItemViews.Add(itemId);

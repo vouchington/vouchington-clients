@@ -82,10 +82,10 @@ public sealed partial class AuthViewModel
     }
     await RunAsync(async () =>
     {
-      mfaChallenge = await authenticationService
+      ActiveChallenge = await authenticationService
           .VerifyEmailOtpAsync(Email, Code, cancellationToken)
           .ConfigureAwait(true);
-      StatusMessage = mfaChallenge is null
+      StatusMessage = ActiveChallenge is null
           ? localization.Localize(UiMessageKey.NativeDotnetCsharpSignedIn)
           : localization.Localize(UiMessageKey.NativeDotnetAuthMfaCodeRequired);
       OnPropertyChanged(nameof(SessionLabel));

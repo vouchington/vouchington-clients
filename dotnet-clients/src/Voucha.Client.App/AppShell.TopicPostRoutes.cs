@@ -61,5 +61,6 @@ public sealed partial class AppShell
               serviceProvider.GetRequiredService<IUiLocaleController>()),
           serviceProvider.GetRequiredService<ISessionStore>(),
           topicIdOrSlug,
-          path => OpenNativePathAsync(path));
+          path => OpenNativePathAsync(path),
+          serviceProvider.GetRequiredService<Core.Analytics.IProductSurfaceAnalytics>());
 }

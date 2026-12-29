@@ -1,6 +1,7 @@
 import SwiftUI
 import VouchaAPI
 import VouchaCore
+import VouchaDesignSystem
 import VouchaModels
 
 extension EnvironmentValues {
@@ -21,6 +22,14 @@ enum ReaderLinkActivity {
             }
             openURL(url)
             return .handled
+        }
+    }
+
+    var firstPlay: ProductEvent? {
+        switch self {
+        case let .article(id): ProductEvent(playing: .rssFeedItem, id: id)
+        case let .post(id, _): ProductEvent(playing: .post, id: id)
+        case .references: nil
         }
     }
 
@@ -53,7 +62,14 @@ struct ReaderLinkObserver: ViewModifier {
     let activity: ReaderLinkActivity
 
     func body(content: Content) -> some View {
+        let event = activity.firstPlay
+        let destination = queue
+        let epoch = destination?.client?.sessionEpoch
         content.environment(\.openURL, activity.opener(queue: queue, forwarding: openURL))
+            .environment(\.firstDirectVideoPlay) {
+                guard destination?.client?.sessionEpoch == epoch else { return }
+                destination?.enqueue(event)
+            }
     }
 }
 

@@ -47,6 +47,7 @@ public partial class PostDetailPage : ContentPage
 
 public partial class ProfilePage : ContentPage
 {
+  private IServiceProvider? serviceProvider => Handler?.MauiContext?.Services;
   private readonly ProfileViewModel viewModel;
 
   public ProfilePage() : this(null, null) { }

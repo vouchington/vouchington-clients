@@ -29,6 +29,7 @@ internal sealed class RecordingLandingPagesService : ILandingPagesService
 
   public Func<string, CancellationToken, Task<LandingPageAnalyticsResponse>>? MyLandingPageAnalyticsHandler { get; set; }
 
+  public Task<LandingPagesResponse>? PendingAdminPages { get; init; }
   public LandingPagesResponse AdminLandingPagesResponse { get; set; } = new([], new PageInfo(null, false, null));
 
   public AdminLandingPageAnalyticsResponse AdminLandingPageAnalyticsResponse { get; set; }
@@ -75,7 +76,7 @@ internal sealed class RecordingLandingPagesService : ILandingPagesService
       CancellationToken cancellationToken = default)
   {
     LastAdminUserId = userId;
-    return Task.FromResult(AdminLandingPagesResponse);
+    return PendingAdminPages ?? Task.FromResult(AdminLandingPagesResponse);
   }
 
   public Task<AdminLandingPageAnalyticsResponse> FetchAdminLandingPageAnalyticsAsync(

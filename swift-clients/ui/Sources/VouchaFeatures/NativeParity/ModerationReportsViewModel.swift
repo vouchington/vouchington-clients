@@ -164,6 +164,7 @@ public final class ModerationReportsViewModel {
         savedJudgements = savedJudgements.filter { !reportIds.contains($0.key) }
         staffReports.removeAll { reportIds.contains($0.id) }
         selectedReportIds.subtract(reportIds)
+        failedDeletionTargets = failedDeletionTargets.filter { !reportIds.contains($0.key) }
         actionErrors = actionErrors.filter { !reportIds.contains($0.key) }
     }
 
@@ -184,8 +185,8 @@ public final class ModerationReportsViewModel {
 
     func message(for error: Error) -> UiVerbatimText {
         switch error {
-        case let error as VouchaError:
-            .verbatim(String(describing: error))
+        case let VouchaError.apiMessage(_, _, message) where !message.isEmpty:
+            .userContent(message)
         case let ended as ReportJudgementRunEnded:
             .message(ended.messageKey)
         case AdminWarningValidationError.reasonTooLong:

@@ -8,6 +8,8 @@ namespace Voucha.Client.App;
 
 public sealed class PlatformPasskeyAssertionProvider(AppConfig config) : IPasskeyAssertionProvider
 {
+  public bool SupportsMfa => WindowsPasskeyAssertion.Supported(config, registrationApi);
+
   private int inProgress;
   private readonly WindowsPasskeyApi registrationApi = new();
 

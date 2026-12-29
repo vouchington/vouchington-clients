@@ -10,6 +10,7 @@ extension NativeCommentThreadSurface {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
+                let deletedRoot = viewModel.deletionOutcome == .deleted && viewModel.rootPost == nil
                 if let refusal = viewModel.deletionRefusal {
                     Label(UiMessages.string(refusal, locale: nativeUiLocale), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Colors.negativeVote)
@@ -17,7 +18,7 @@ extension NativeCommentThreadSurface {
                 if let message = viewModel.deletionMessage {
                     Text(UiMessages.string(message, locale: nativeUiLocale))
                 }
-                if viewModel.communityReviewState == nil {
+                if viewModel.communityReviewState == nil, !deletedRoot {
                     sortPicker
                 }
 
@@ -130,7 +131,7 @@ extension NativeCommentThreadSurface {
                 } else if viewModel.isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity, alignment: .center)
-                } else if let message = loadErrorMessage {
+                } else if !deletedRoot, let message = loadErrorMessage {
                     EmptyStateView(
                         icon: "exclamationmark.triangle",
                         title: .message(.nativeSwiftEmptyStateUnableToLoadThread),

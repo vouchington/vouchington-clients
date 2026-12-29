@@ -78,6 +78,23 @@ final class FediverseNativeSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         )
     }
 
+    func testProviderChangeSendsOneFilterWithoutSearchText() async throws {
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .fediverseSearch), client: makeClient(), isSignedIn: true
+        )
+        let surface = NativeSearchSurface(viewModel: model, initialQuery: "private query")
+        let button = try surface.inspect().find(button: "Mastodon")
+        try button.tap()
+        try button.tap()
+        await settleProductSignals(model)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), ["/api/v1/events"])
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first?.body)
+        let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(events["events"], [
+            ["type": "filter", "search_kind": "fediverse", "filter_name": "provider", "filter_value": "mastodon"]
+        ])
+    }
+
     func testProviderSelectionRoutesWithoutDispatchingACompetingRequest() async throws {
         let viewModel = try NativeRouteSurfaceViewModel(entry: entry(for: .fediverseSearch), client: makeClient())
         var route: String?

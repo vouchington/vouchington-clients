@@ -94,6 +94,7 @@ public sealed partial class ModerationReportsViewModel
     foreach (var id in ids)
     {
       selectedIds.Remove(id);
+      failedDeletionTargets.Remove(id);
       rowErrors.Remove(id);
       savedJudgements.Remove(id);
     }

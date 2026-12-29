@@ -17,6 +17,8 @@ public sealed class RssFeedItemDetailViewModel :
   private readonly IUiLocalization localization;
   private readonly IDisposable? localeSubscription;
   private readonly IProductSurfaceAnalytics? productSignals;
+  private int loadVersion;
+  private bool opened;
   private bool recordedItemView;
   private RssFeedItemDetail? detail;
   private string? errorMessage;
@@ -97,6 +99,8 @@ public sealed class RssFeedItemDetailViewModel :
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
     if (IsLoading) return;
+    var version = ++loadVersion;
+    var reportOpen = opened ? null : productSignals?.PrepareItemOpen(itemId);
     if (!recordedItemView)
     {
       recordedItemView = true;
@@ -106,21 +110,38 @@ public sealed class RssFeedItemDetailViewModel :
     ErrorMessage = null;
     try
     {
-      Detail = await service.FetchAsync(itemId, kind, cancellationToken).ConfigureAwait(true);
+      var result = await service.FetchAsync(itemId, kind, cancellationToken).ConfigureAwait(true);
+      if (loadVersion != version || cancellationToken.IsCancellationRequested) return;
+      Detail = result;
+      if (!opened && loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
+      {
+        opened = true;
+        reportOpen?.Invoke();
+      }
     }
     catch (Exception ex)
     {
-      ErrorMessage = ex.Message;
+      if (loadVersion == version) ErrorMessage = ex.Message;
     }
     finally
     {
-      IsLoading = false;
+      if (loadVersion == version) IsLoading = false;
     }
   }
 
   public void OnUiLocaleChanged() => RaisePresentationChanged();
 
-  public void Dispose() => localeSubscription?.Dispose();
+  public void Deactivate()
+  {
+    loadVersion++;
+    IsLoading = false;
+  }
+
+  public void Dispose()
+  {
+    Deactivate();
+    localeSubscription?.Dispose();
+  }
 
   private string? BooleanState(UiMessageKey key, bool? value) =>
       value is { } state

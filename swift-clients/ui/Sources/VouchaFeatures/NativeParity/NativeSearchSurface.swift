@@ -92,6 +92,7 @@ struct NativeSearchSurface: View {
         Button(UiMessages.string(provider.title, locale: nativeUiLocale)) {
             guard provider != viewModel.fediverseProvider else { return }
             viewModel.fediverseProvider = provider
+            viewModel.productQueue.enqueue(.init(feed: .fediverse, filter: .provider, value: provider.rawValue))
             onNavigateToTargetPath(viewModel.fediverseRoute(query: query))
         }
         .controlSize(.large)

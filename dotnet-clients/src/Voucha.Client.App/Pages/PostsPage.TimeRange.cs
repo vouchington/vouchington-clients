@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Posts;
 
@@ -34,6 +35,9 @@ public partial class PostsPage
     return LoadCurrentAsync();
   }
 
-  private async void OnTimeRangeSelected(object? sender, string value) =>
-      await viewModel.SelectBrowseTimeRangeAsync(value).ConfigureAwait(true);
+  private async void OnTimeRangeSelected(object? sender, string value)
+  {
+    if (value != viewModel.TimeRange.RequestValue) serviceProvider.RecordFilter(ReaderFilter.PostRange(value));
+    await viewModel.SelectBrowseTimeRangeAsync(value).ConfigureAwait(true);
+  }
 }

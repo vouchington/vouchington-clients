@@ -213,13 +213,64 @@ public sealed class ProfilePrivateMetricRenderingTests
     Assert.Equal(Enumerable.Repeat("alice", 5), proxy.Requests);
   }
 
+  [Theory]
+  [InlineData(null)]
+  [InlineData("member")]
+  [InlineData("admin")]
+  public async Task PublicProfileDropsAdminPagesWhenTheViewerLosesAccess(string? nextUser)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in new[] { "Body", "Eyebrow", "Headline", "Metadata" }) app.Resources[key] = new Style(typeof(Label));
+    app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    app.Resources["UiLocaleVersion"] = new UiLocaleVersion(controller);
+    app.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
+        new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri("https://images.test")), 96);
+    var service = DispatchProxy.Create<ILandingPagesService, ProfilePagesProxy>();
+    using var model = new ProfileViewModel(DispatchProxy.Create<ISettingsService, MetricSettingsProxy>(), service,
+        DispatchProxy.Create<IPostsService, ProfilePageLocalAvatarPreviewTests.PostsProxy>(),
+        DispatchProxy.Create<IImageUploadService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
+    var page = new ProfilePage(model);
+    var session = new MetricSessionStore();
+    session.ChangeIdentity("admin", ["administrator"]);
+    page.AttachMetricSession(session, "alice");
+    await model.LoadPublicScopeAsync("alice", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
+    await model.LoadAdminLandingPagesAsync("user-1", true, TestContext.Current.CancellationToken);
+    Assert.True(model.CanShowAdminLandingPages);
+    Assert.Single(model.AdminLandingPages);
+
+    session.ChangeIdentity(nextUser, ["moderator"]);
+    await page.SessionRefreshTask;
+    Assert.False(model.CanShowAdminLandingPages);
+    Assert.Empty(model.AdminLandingPages);
+
+    session.ChangeIdentity("admin", ["administrator"]);
+    await page.SessionRefreshTask;
+    Assert.True(model.CanShowAdminLandingPages);
+    Assert.Single(model.AdminLandingPages);
+  }
+
+  public class ProfilePagesProxy : DispatchProxy
+  {
+    private static LandingPagesResponse Response => new([
+        new LandingPage("page", "user-1", "Title", "Subtitle", "title", true, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch)
+    ], new PageInfo(null, false, null));
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+        targetMethod?.Name == nameof(ILandingPagesService.FetchAdminUserLandingPagesAsync)
+            ? Task.FromResult(Response)
+            : throw new InvalidOperationException();
+  }
+
   private sealed class MetricSessionStore : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged;
     public SessionSnapshot Current { get; private set; } = new(new User("user-1", "alice"));
-    public void ChangeIdentity(string? userId)
+    public void ChangeIdentity(string? userId, string[]? roles = null)
     {
-      Current = new SessionSnapshot(userId is null ? null : new User(userId, "next"));
+      Current = new SessionSnapshot(userId is null ? null : new User(userId, "next", Roles: roles));
       SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
     }
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

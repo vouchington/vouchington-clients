@@ -14,8 +14,8 @@ public partial class ProfilePage
 
   private async void OnHistoryEmbedPlayClicked(object? sender, EventArgs e)
   {
-    if (sender is Button { CommandParameter: PostRow { VisibleEmbedPreview.Playback: { } playback } })
-      await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+    if (sender is Button { CommandParameter: PostRow { VisibleEmbedPreview.Playback: { } playback } item })
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, observePlay: serviceProvider.ObservePlay("post", item.Id))).ConfigureAwait(true);
   }
 
   private async void OnHistoryEmbedOpenClicked(object? sender, EventArgs e)

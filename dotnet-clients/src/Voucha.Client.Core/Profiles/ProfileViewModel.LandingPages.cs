@@ -6,6 +6,7 @@ namespace Voucha.Client.Core.Profiles;
 public sealed partial class ProfileViewModel
 {
   private IReadOnlyList<LandingPageRow> adminLandingPages = [];
+  private int adminPagesRevision;
   private bool canViewAdminLandingPages;
   private string? adminLandingPagesError;
 
@@ -37,22 +38,32 @@ public sealed partial class ProfileViewModel
 
   public bool HasAdminLandingPagesError => !string.IsNullOrWhiteSpace(AdminLandingPagesError);
 
+  public void ClearAdminLandingPages()
+  {
+    adminPagesRevision++;
+    CanViewAdminLandingPages = false;
+    AdminLandingPages = [];
+    AdminLandingPagesError = null;
+  }
+
   public async Task LoadAdminLandingPagesAsync(
       string userId,
       bool canView,
       CancellationToken cancellationToken = default)
   {
-    CanViewAdminLandingPages = canView;
-    AdminLandingPagesError = null;
     if (!canView || string.IsNullOrWhiteSpace(userId))
     {
-      AdminLandingPages = [];
+      ClearAdminLandingPages();
       return;
     }
+    var revision = ++adminPagesRevision;
+    CanViewAdminLandingPages = true;
+    AdminLandingPagesError = null;
 
     try
     {
       var response = await landingPagesService.FetchAdminUserLandingPagesAsync(userId, cancellationToken).ConfigureAwait(true);
+      if (revision != adminPagesRevision) return;
       AdminLandingPages = response.Results.Select(LandingPageRow.FromPage).ToArray();
     }
     catch (OperationCanceledException)
@@ -60,6 +71,7 @@ public sealed partial class ProfileViewModel
     }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
+      if (revision != adminPagesRevision) return;
       AdminLandingPages = [];
       AdminLandingPagesError = ex.Message;
     }

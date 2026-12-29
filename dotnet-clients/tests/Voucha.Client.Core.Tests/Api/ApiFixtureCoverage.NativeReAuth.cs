@@ -10,6 +10,10 @@ internal static partial class ApiFixtureCoverage
 
   public static Dictionary<string, Type> WithNativeReAuthFixtures(this Dictionary<string, Type> registry)
   {
+    registry["native.auth.mfa.passkeys.options"] = typeof(MfaPasskeyOptionsResponse);
+    registry["native.auth.mfa.passkeys.verified"] = typeof(MfaPasskeyVerifiedResponse);
+    registry["native.auth.mfa.passkeys.expired"] = typeof(JsonElement);
+    registry["native.auth.mfa.passkeys.rejected"] = typeof(JsonElement);
     registry["native.auth.re-auth.methods.default"] = typeof(ReAuthMethodsResponse);
     registry["native.auth.re-auth.email.tokens"] = typeof(NativeEmailTokenResponse);
     registry["native.auth.re-auth.email.tokens.recently-sent"] = typeof(JsonElement);
@@ -44,6 +48,13 @@ internal static partial class ApiFixtureCoverage
   private static Dictionary<string, ApiRequest> WithNativeReAuthEndpoints(
       this Dictionary<string, ApiRequest> registry)
   {
+    const string attempt = "00000000-0000-7000-8000-000000000731";
+    registry["native.auth.mfa.passkeys.options"] = VouchaApiEndpoints.MfaPasskeyOptions(attempt);
+    var verify = VouchaApiEndpoints.VerifyMfaPasskey(attempt,
+        JsonSerializer.Deserialize<Voucha.Client.Core.Auth.PasskeyAssertionResponse>(PasskeyAssertion, VouchaApiJson.Options)!);
+    registry["native.auth.mfa.passkeys.verified"] = verify;
+    registry["native.auth.mfa.passkeys.expired"] = verify;
+    registry["native.auth.mfa.passkeys.rejected"] = verify;
     registry["native.auth.re-auth.methods.default"] = VouchaApiEndpoints.ReAuthMethods();
     registry["native.auth.re-auth.email.tokens"] = VouchaApiEndpoints.RequestReAuthEmailToken();
     registry["native.auth.re-auth.email.tokens.recently-sent"] = VouchaApiEndpoints.RequestReAuthEmailToken();

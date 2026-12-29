@@ -11,6 +11,68 @@ final class ReaderLinkActivityTests: NativeRouteSurfaceViewModelTestCase {
     private let item = "00000000-0000-7000-8000-000000000001"
     private let post = "00000000-0000-7000-8000-000000000002"
 
+    func testFilterEventBoundsTheCopyByUnicodeScalar() async throws {
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .feedNews),
+            client: makeClient(),
+            isSignedIn: true
+        )
+        let prefix = String(repeating: "x", count: 499) + "🚆"
+        let value = prefix + "tail"
+        XCTAssertNil(ProductEvent(feed: .posts, filter: .tab, value: ""))
+        model.productQueue.enqueue(ProductEvent(feed: .posts, filter: .tab, value: value))
+        await settleProductSignals(model)
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first?.body)
+        let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(events["events"]?.first?["filter_value"], prefix)
+        XCTAssertEqual(value.unicodeScalars.count, 504)
+    }
+
+    func testFeedFilterOnlySendsExplicitChangesAndNeverTheDraft() async throws {
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .feedNews),
+            client: makeClient(),
+            isSignedIn: true
+        )
+        var selected = false
+        let toggle = Binding(get: { selected }, set: { selected = $0 }).recordingFilter(
+            .hackerNews, feed: ContentType.news.eventFeed, queue: model.productQueue
+        ) { $0 ? "1" : "0" }
+        selected = true
+        toggle.wrappedValue = true
+        XCTAssertNil(model.productQueue.productSignalTask)
+        toggle.wrappedValue = false
+        toggle.wrappedValue = false
+        XCTAssertFalse(selected)
+        await settleProductSignals(model)
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first?.body)
+        let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(events["events"], [
+            ["type": "filter", "search_kind": "news", "filter_name": "hacker_news", "filter_value": "0"]
+        ])
+        XCTAssertEqual(ContentType.video.eventFeed, .videos)
+        XCTAssertEqual(ContentType.podcast.eventFeed, .episodes)
+    }
+
+    func testDirectPlaybackUsesTheContainingPostOrItemWithoutTheMediaURL() async throws {
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .feedNews),
+            client: makeClient(),
+            isSignedIn: true
+        )
+        let embed = try JSONDecoder().decode(UrlEmbed.self, from: Data(#"{"mediaType":"video"}"#.utf8))
+        model.productQueue.enqueue(ReaderLinkActivity.article(item).firstPlay)
+        model.productQueue.enqueue(ReaderLinkActivity.post(post, embed).firstPlay)
+        XCTAssertNil(ReaderLinkActivity.references(.rssFeedItem, item).firstPlay)
+        await settleProductSignals(model)
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first?.body)
+        let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(events["events"], [
+            ["type": "play", "target_kind": "rss_feed_item", "target_id": item],
+            ["type": "play", "target_kind": "post", "target_id": post]
+        ])
+    }
+
     func testArticleAndRenderedReferencesNavigateAndShareOneRequestWithView() async throws {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .feedNews), client: client, isSignedIn: true)

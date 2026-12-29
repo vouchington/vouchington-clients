@@ -90,6 +90,8 @@ public sealed record PasskeyAssertionAuthenticatorResponse(
 
 public interface IPasskeyAssertionProvider
 {
+  bool SupportsMfa => false;
+
   Task<PasskeyAssertionResponse> GetAssertionAsync(
       PasskeyAuthenticationOptions options,
       CancellationToken cancellationToken = default);

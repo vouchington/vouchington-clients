@@ -117,12 +117,21 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             return XCTFail("Expected retry to load the focused detail")
         }
         XCTAssertEqual(viewModel.focusedRssFeedItem?.id, fixtureItemId)
+        await settleProductSignals(viewModel)
         let paths = CannedFeedURLProtocol.capturedURLs.map(\.path)
         XCTAssertEqual(paths.filter { !$0.hasSuffix("/events") }, [
             "/api/v1/rss-feed-items/\(fixtureItemId)",
             "/api/v1/rss-feed-items/\(fixtureItemId)"
         ])
-        XCTAssertEqual(paths.filter { $0.hasSuffix("/events") }, ["/api/v1/events"])
+        let events = try CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == "/api/v1/events" }
+            .flatMap { request in
+                let data = try XCTUnwrap(request.body?.data(using: .utf8))
+                return try JSONDecoder().decode([String: [[String: String]]].self, from: data)["events"] ?? []
+            }
+        XCTAssertEqual(events, [
+            ["type": "page_view", "page_kind": "rss_feed_item", "page_id": fixtureItemId],
+            ["type": "open", "target_kind": "rss_feed_item", "target_id": fixtureItemId]
+        ])
     }
 
     func testFocusedSurfaceRendersExpandedItemPlaybackAndExternalLinkWithoutSequenceControls() async throws {
@@ -200,6 +209,12 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         await settleProductSignals(model)
         let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path }
         XCTAssertEqual(requests.count, 2)
+        let visit = try XCTUnwrap(requests.first?.body)
+        let first = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(visit.utf8))
+        XCTAssertEqual(first["events"], [
+            ["type": "page_view", "page_kind": "rss_feed_item", "page_id": fixtureItemId],
+            ["type": "open", "target_kind": "rss_feed_item", "target_id": fixtureItemId]
+        ])
         let body = try XCTUnwrap(requests.last?.body)
         let batch = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
         XCTAssertEqual(batch["events"], [[
