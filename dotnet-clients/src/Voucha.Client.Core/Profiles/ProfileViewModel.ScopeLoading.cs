@@ -35,7 +35,9 @@ public sealed partial class ProfileViewModel
       await LoadUserTrustContextAsync(cancellationToken).ConfigureAwait(true);
       if (request != publicScopeRequest) return;
       await LoadScopeFirstPageAsync(cancellationToken).ConfigureAwait(true);
-      if (request == publicScopeRequest) State = LoadState.Loaded;
+      if (request != publicScopeRequest) return;
+      State = LoadState.Loaded;
+      await LoadUserTagsAsync(cancellationToken).ConfigureAwait(true);
     }
     catch (OperationCanceledException)
     {

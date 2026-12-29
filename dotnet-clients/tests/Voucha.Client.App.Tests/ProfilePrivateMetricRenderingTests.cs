@@ -181,6 +181,14 @@ public sealed class ProfilePrivateMetricRenderingTests
         new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
     var page = new ProfilePage(model);
     var session = new MetricSessionStore();
+    var tags = new RecordingHandler(new[] { "Editor", "Member", "Author" }.Select(title => new RecordedResponse(
+        $$$$"""
+        {"results":[{"id":"relation"}],"page_info":{"has_next_page":false},
+         "entity_relations":{"relation":{"id":"relation","object_id":"topic","object_data":{"label":"{{{{title}}}}"},
+         "votes_score_net":3,"votes_count_up":3,"votes_count_down":0}},"election_votes":{}}
+        """)).ToArray());
+    using var http = new HttpClient(tags) { BaseAddress = new Uri("https://api.test") };
+    model.ConfigureUserTagClient(new VouchaApiClient(http));
     session.ChangeIdentity(null);
     page.AttachMetricSession(session, "alice");
     await model.LoadPublicScopeAsync("alice", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
@@ -188,13 +196,15 @@ public sealed class ProfilePrivateMetricRenderingTests
         button.Parent is VerticalStackLayout { IsVisible: true } &&
         button.CommandParameter is ProfileScopeTabRow { Section: NativeUserProfileSection.Friends });
     Assert.False(HasFriends());
-    foreach (var viewer in new[] { "user-2", "user-3", "user-2", null })
+    foreach (var (viewer, tag) in new[] { ("user-2", "Editor"), ("user-3", "Member"), ("user-2", "Author"), (null, null) })
     {
       var allowed = viewer == "user-2";
       proxy.Metrics = proxy.Metrics with { ListsVisible = new Dictionary<string, bool> { ["users_followers"] = allowed } };
       session.ChangeIdentity(viewer);
       await page.SessionRefreshTask;
       Assert.Equal(allowed, HasFriends());
+      if (tag is null) Assert.Empty(model.UserTags);
+      else Assert.Equal(tag, Assert.Single(model.UserTags).Title);
     }
     Assert.Equal(Enumerable.Repeat("alice", 5), proxy.Requests);
   }
