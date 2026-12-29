@@ -25,8 +25,7 @@ public sealed class NativeMarkdownEditorViewAutocompleteTests
       ApiClient = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }),
     };
 
-    Descendants<Editor>(view).First().Text = "@al";
-    await WaitForSuggestionsAsync(view, 9);
+    await ShowSuggestionsAsync(view);
 
     Assert.Equal(2, handler.Queries.Count);
     Assert.DoesNotContain("after=", handler.Queries[0]);
@@ -51,20 +50,36 @@ public sealed class NativeMarkdownEditorViewAutocompleteTests
       ApiClient = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }),
     };
 
-    Descendants<Editor>(view).First().Text = "@al";
-    await WaitForSuggestionsAsync(view, 5);
+    await ShowSuggestionsAsync(view);
 
     Assert.Equal(5, handler.Queries.Count);
     Assert.Equal(5, SuggestionButtons(view).Count());
   }
 
-  private static async Task WaitForSuggestionsAsync(NativeMarkdownEditorView view, int count)
+  private static async Task ShowSuggestionsAsync(NativeMarkdownEditorView view)
   {
-    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-    while (SuggestionButtons(view).Count() < count)
+    var layout = Assert.IsType<VerticalStackLayout>(view.Content);
+    var suggestions = Assert.Single(layout.Children.OfType<VerticalStackLayout>());
+    var editor = Assert.Single(layout.Children.OfType<Editor>());
+    var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    // RenderSuggestions makes the panel visible only after adding the last button.
+    void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
-      cancellation.Token.ThrowIfCancellationRequested();
-      await Task.Delay(10, CancellationToken.None);
+      if (args.PropertyName == nameof(VisualElement.IsVisible) && suggestions.IsVisible)
+      {
+        rendered.TrySetResult();
+      }
+    }
+
+    suggestions.PropertyChanged += OnChanged;
+    try
+    {
+      editor.Text = "@al";
+      await rendered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+    finally
+    {
+      suggestions.PropertyChanged -= OnChanged;
     }
   }
 
