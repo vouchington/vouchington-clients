@@ -4,6 +4,7 @@ import VouchaModels
 
 extension CommunityDetailViewModel {
     func load(preservingInviteOperation revision: Int? = nil) async {
+        if isApplicationFormRoute, applicationRecipientChanged { return }
         if revision == nil {
             dismissInviteCode()
         } else if revision != inviteOperationRevision {
@@ -33,11 +34,26 @@ extension CommunityDetailViewModel {
 
 private extension CommunityDetailViewModel {
     func loadApplicationRoute(client: APIClient, revision: Int, tab: CommunitySurfaceTab) async throws {
-        let questions = try await loadApplicationQuestionsIfNeeded(client: client, tab: tab)
+        let preview: ApplicationPreview = try await client.send(.community(idOrSlug: slug))
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
-        applicationQuestions = questions
+        guard let recipient = preview.application ?? preview.community, !recipient.id.isEmpty,
+              !recipient.name.isEmpty, !applicationRecipientChanged,
+              applicationRecipientID == nil || applicationRecipientID == recipient.id else {
+            rejectChangedRecipient()
+            return
+        }
+        let response: CommunityApplicationQuestionsResponse = try await client.send(
+            .communityApplicationQuestions(idOrSlug: recipient.id)
+        )
+        guard isCurrentCommunityLoad(revision, tab: tab) else { return }
+        guard response.questions.allSatisfy({ $0.communityId == recipient.id }) else {
+            rejectChangedRecipient()
+            return
+        }
+        applicationRecipientID = recipient.id
+        applicationQuestions = response.questions
         summary = CommunityWorkspaceSummary(
-            title: .message(.nativeSwiftCommunitiesCommunityApplication),
+            title: .verbatim(recipient.name),
             detail: .message(.nativeSwiftCommunitiesCommunityApplicationInstructions),
             rows: []
         )
@@ -47,6 +63,10 @@ private extension CommunityDetailViewModel {
     func loadDetailRoute(client: APIClient, revision: Int, tab: CommunitySurfaceTab) async throws {
         let detail: CommunityResponse = try await client.send(.community(idOrSlug: slug))
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
+        if let previous = applicationRecipientID, previous != detail.community.id {
+            rejectChangedRecipient()
+            return
+        }
         communityDetail = detail
         let counts = try await loadVisibleListItemCounts(client: client, detail: detail)
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
@@ -74,6 +94,7 @@ private extension CommunityDetailViewModel {
         tabs: [CommunitySurfaceTab],
         rows: [NativeRouteDestinationRow]
     ) {
+        applicationRecipientID = detail.community.id
         summary = CommunityWorkspaceSummary(
             title: .verbatim(detail.community.name),
             detail: .verbatim(detail.community.markdown ?? detail.community.slug),
@@ -124,4 +145,14 @@ private extension CommunityDetailViewModel {
         state = .loading
         return communityLoadRevision
     }
+}
+
+private struct ApplicationPreview: Decodable {
+    struct Recipient: Decodable {
+        let id: String
+        let name: String
+    }
+
+    let application: Recipient?
+    let community: Recipient?
 }

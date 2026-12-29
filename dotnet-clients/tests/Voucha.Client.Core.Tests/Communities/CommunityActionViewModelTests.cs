@@ -79,6 +79,7 @@ public sealed class CommunityActionViewModelTests
   {
     var (viewModel, handler) = CreateViewModel(
         CommunityActionKind.Apply,
+        new RecordedResponse("""{"application":{"id":"community-1","name":"Builders"}}"""),
         new RecordedResponse("""
             {
               "questions": [
@@ -107,11 +108,55 @@ public sealed class CommunityActionViewModelTests
     Assert.Equal(LoadState.Loaded, viewModel.State);
     Assert.Single(viewModel.ApplicationQuestions);
     Assert.Equal(HttpMethod.Get, handler.Requests[0].Method);
-    Assert.Equal("/api/v1/communities/test-community/application-questions", handler.Requests[0].PathAndQuery);
-    Assert.Equal(HttpMethod.Post, handler.Requests[1].Method);
-    Assert.Equal("/api/v1/communities/test-community/applications", handler.Requests[1].PathAndQuery);
-    Assert.Contains("\"answers\":{\"question-1\":\"I can help\"}", handler.Requests[1].Body!, StringComparison.Ordinal);
-    Assert.Contains("\"message\":\"Join me\"", handler.Requests[1].Body!, StringComparison.Ordinal);
+    Assert.Equal("Builders", viewModel.RecipientName);
+    Assert.Equal("/api/v1/communities/test-community", handler.Requests[0].PathAndQuery);
+    Assert.Equal("/api/v1/communities/community-1/application-questions", handler.Requests[1].PathAndQuery);
+    Assert.Contains("\"community_id\":\"community-1\"", handler.Requests[2].Body!, StringComparison.Ordinal);
+    Assert.Equal(HttpMethod.Post, handler.Requests[2].Method);
+    Assert.Equal("/api/v1/communities/test-community/applications", handler.Requests[2].PathAndQuery);
+    Assert.Contains("\"answers\":{\"question-1\":\"I can help\"}", handler.Requests[2].Body!, StringComparison.Ordinal);
+    Assert.Contains("\"message\":\"Join me\"", handler.Requests[2].Body!, StringComparison.Ordinal);
+  }
+
+  [Fact]
+  public async Task ReassignedSlugCannotReceiveQuestionlessDraft()
+  {
+    var (model, handler) = CreateViewModel(
+        CommunityActionKind.Apply,
+        new RecordedResponse("""{"application":{"id":"original","name":"Builders"}}"""),
+        new RecordedResponse("""{"questions":[]}"""),
+        new RecordedResponse("""{"code":"COMMUNITY_APPLICATION_RECIPIENT_CHANGED","message":"changed"}""", HttpStatusCode.Conflict));
+    model.CommunitySlug = "builders";
+    var token = TestContext.Current.CancellationToken;
+    Assert.False(await model.SubmitAsync(token));
+    await model.LoadApplicationQuestionsAsync(token);
+    model.Message = "Private draft";
+    Assert.False(await model.SubmitAsync(token));
+    Assert.Contains("\"community_id\":\"original\"", handler.Requests[2].Body!, StringComparison.Ordinal);
+    Assert.Contains("another community", model.ErrorMessage, StringComparison.Ordinal);
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.False(model.CanApply);
+    Assert.False(await model.SubmitAsync(token));
+    Assert.Equal("Private draft", model.Message);
+    Assert.Equal(3, handler.Requests.Count);
+  }
+
+  [Fact]
+  public async Task RefreshCannotRetargetAnExistingDraft()
+  {
+    var (model, handler) = CreateViewModel(
+        CommunityActionKind.Apply,
+        new RecordedResponse("""{"community":{"id":"original","name":"Builders"}}"""),
+        new RecordedResponse("""{"questions":[]}"""),
+        new RecordedResponse("""{"application":{"id":"other","name":"Other"}}"""));
+    model.CommunitySlug = "builders";
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadApplicationQuestionsAsync(token);
+    model.Message = "Private draft";
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.False(await model.SubmitAsync(token));
+    Assert.Equal("Private draft", model.Message);
+    Assert.Equal(3, handler.Requests.Count);
   }
 
   [Fact]

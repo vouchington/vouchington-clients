@@ -99,7 +99,19 @@ public sealed class CommunityCapConflictTests
     Assert.Single(handler.Requests);
   }
 
-  private sealed class CapHandler(string fixture) : HttpMessageHandler
+  [Fact]
+  public async Task RestrictedJoinExplainsApprovedMembersOnly()
+  {
+    using var handler = new CapHandler(null);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    await model.LoadAsync("test-community", TestContext.Current.CancellationToken);
+    Assert.False(await model.JoinAsync(TestContext.Current.CancellationToken));
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedMembershipJoinApprovedOnly), model.ErrorMessage);
+    Assert.Equal(1, handler.Writes);
+  }
+
+  private sealed class CapHandler(string? fixture) : HttpMessageHandler
   {
     public int Writes { get; private set; }
     public int Reads { get; private set; }
@@ -109,6 +121,11 @@ public sealed class CommunityCapConflictTests
       if (request.Method != HttpMethod.Get)
       {
         Writes++;
+        if (fixture is null)
+        {
+          return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)
+          { Content = new StringContent("""{"code":"COMMUNITY_APPROVED_MEMBERS_ONLY","message":"restricted"}""") });
+        }
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
         { Content = new StringContent(ApiFixtureLoader.LoadResponse(fixture)) });
       }

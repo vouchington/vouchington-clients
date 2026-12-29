@@ -4,6 +4,14 @@ namespace Voucha.Client.Core.Api;
 
 #pragma warning disable CA1054, CA1056, CA1720
 
+public sealed record CommunityApplicationRecipient(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name);
+
+public sealed record CommunityApplicationPreview(
+    [property: JsonPropertyName("application")] CommunityApplicationRecipient? Application,
+    [property: JsonPropertyName("community")] CommunityApplicationRecipient? Community);
+
 public sealed record CommunityApplicationQuestion(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("community_id")] string CommunityId,

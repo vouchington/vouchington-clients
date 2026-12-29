@@ -25,6 +25,8 @@ public partial interface ICommunitiesService
 
   Task<CommunityApplicationsResponse> FetchApplicationsAsync(string idOrSlug, CancellationToken cancellationToken = default);
 
+  Task<CommunityApplicationPreview> FetchApplicationPreviewAsync(string idOrSlug, CancellationToken cancellationToken = default);
+
   Task<CommunityApplicationQuestionsResponse> FetchApplicationQuestionsAsync(string idOrSlug, CancellationToken cancellationToken = default);
 
   Task<CommunityInvitesResponse> FetchInvitesAsync(string idOrSlug, CancellationToken cancellationToken = default);

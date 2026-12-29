@@ -241,7 +241,7 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
             (Data("{}".utf8), 200, 0),
             (makeApplicationsResponse(), 200, 0)
         ]
-        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/application-questions"] = (
+        CannedFeedURLProtocol.handlers["/api/v1/communities/community-1/application-questions"] = (
             makeApplicationQuestionsResponse(),
             200
         )
@@ -273,12 +273,17 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
             .contains { $0.path == "/api/v1/communities/builders/applications" })
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies
             .contains { $0?.contains(#""question-1":"Because SwiftUI""#) == true })
+        XCTAssertTrue(CannedFeedURLProtocol.capturedBodies
+            .contains { $0?.contains(#""community_id":"community-1""#) == true })
         XCTAssertTrue(viewModel.applicationAnswers.isEmpty)
         XCTAssertEqual(viewModel.applicationMessage, "")
     }
 
-    func testApplyRouteLoadsQuestionsWithoutPrivateDetailOrModeratorRows() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/communities/builders/application-questions"] = (
+    func testApplyRouteLoadsPreviewAndQuestionsWithoutModeratorRows() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/communities/builders"] = (
+            Data(#"{"application":{"id":"community-1","name":"Builders"}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/communities/community-1/application-questions"] = (
             makeApplicationQuestionsResponse(),
             200
         )
@@ -295,7 +300,7 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.summary.rows, [])
         XCTAssertEqual(
             CannedFeedURLProtocol.capturedURLs.map(\.path),
-            ["/api/v1/communities/builders/application-questions"]
+            ["/api/v1/communities/builders", "/api/v1/communities/community-1/application-questions"]
         )
     }
 

@@ -54,6 +54,9 @@ internal sealed partial class ScriptedCommunitiesService
           }
           """));
 
+  public Task<CommunityApplicationPreview> FetchApplicationPreviewAsync(string idOrSlug, CancellationToken cancellationToken = default) =>
+      Task.FromResult(new CommunityApplicationPreview(new CommunityApplicationRecipient("community-1", "Builders"), null));
+
   public Task<CommunityApplicationQuestionsResponse> FetchApplicationQuestionsAsync(
       string idOrSlug,
       CancellationToken cancellationToken = default) =>

@@ -2,6 +2,7 @@ import Foundation
 import VouchaModels
 
 private struct CommunityApplicationBody: Encodable {
+    let communityId: String
     let answers: [String: DecodedJSONValue]
     let message: String?
 }
@@ -48,13 +49,14 @@ public extension Endpoint {
 
     static func submitCommunityApplication(
         idOrSlug: String,
+        communityId: String,
         answers: [String: DecodedJSONValue],
         message: String? = nil
     ) -> Endpoint {
         Endpoint(
             .POST,
             path: "/api/v1/communities/\(pathSegment(idOrSlug))/applications",
-            body: CommunityApplicationBody(answers: answers, message: message)
+            body: CommunityApplicationBody(communityId: communityId, answers: answers, message: message)
         )
     }
 

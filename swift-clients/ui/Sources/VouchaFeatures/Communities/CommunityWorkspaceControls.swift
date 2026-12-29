@@ -69,6 +69,10 @@ struct CommunityTabControls: View {
     var body: some View {
         if viewModel.selectedTab == .applications {
             VStack(alignment: .leading, spacing: Spacing.sm) {
+                if viewModel.isApplicationFormRoute {
+                    Text(UiMessages.string(.nativeSwiftCommunitiesCommunityApplication, locale: nativeUiLocale))
+                        .font(.headline)
+                }
                 ForEach(viewModel.applicationQuestions) { question in
                     TextField(
                         UiMessages.string(question.label, locale: nativeUiLocale),
@@ -91,6 +95,7 @@ struct CommunityTabControls: View {
                     }
                 }
             }
+            .disabled(isSignedIn && !viewModel.canApply)
         } else if viewModel.selectedTab == .invites {
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 HStack {

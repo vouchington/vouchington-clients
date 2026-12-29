@@ -225,13 +225,13 @@ final class EndpointCommunityCoverageTests: XCTestCase {
         )
         assertEndpoint(
             Endpoint.submitCommunityApplication(
-                idOrSlug: "test community",
+                idOrSlug: "test community", communityId: "original",
                 answers: ["why": .string("Because")],
                 message: "Hello"
             ),
             method: .POST,
             path: "/api/v1/communities/test%20community/applications",
-            body: ["answers": ["why": "Because"], "message": "Hello"]
+            body: ["community_id": "original", "answers": ["why": "Because"], "message": "Hello"]
         )
         assertEndpoint(
             Endpoint.communityPinnedPosts(idOrSlug: "test community"),
