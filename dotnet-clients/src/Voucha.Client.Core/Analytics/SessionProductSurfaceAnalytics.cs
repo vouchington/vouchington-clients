@@ -16,6 +16,8 @@ public interface IProductSurfaceAnalytics
 
   void RecordFilter(ReaderFilter filter);
 
+  Action? PrepareItemOpen(string itemId);
+
   PlaybackObservation? ObservePlayback(string targetKind, string targetId);
 
   void RecordReaderClick(ReaderClick click, Uri destination);
@@ -64,6 +66,15 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
   {
     ArgumentNullException.ThrowIfNull(filter);
     Dispatch(filter.Activity);
+  }
+
+  public Action? PrepareItemOpen(string itemId)
+  {
+    var item = new ProductEvent("open", null, null, "rss_feed_item", itemId);
+    var owner = sessionStore.Current;
+    return !item.IsValid || client.GlobalPrivacyControlEnabled || !owner.IsAuthenticated
+        ? null
+        : () => Dispatch(item, owner);
   }
 
   public PlaybackObservation? ObservePlayback(string targetKind, string targetId)

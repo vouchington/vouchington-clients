@@ -46,6 +46,7 @@ internal sealed class PublicLandingSignals : IProductSurfaceAnalytics
   public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal) => Clicks.Add((landingPageId, signal));
   public void RecordRssFeedView(string rssFeedId) => throw new InvalidOperationException();
   public void RecordFilter(ReaderFilter filter) => throw new NotSupportedException();
+  public Action? PrepareItemOpen(string itemId) => null;
   public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
   public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
 

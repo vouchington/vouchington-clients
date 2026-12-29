@@ -17,7 +17,7 @@ internal sealed record ProductEvent(
 {
   internal bool IsValid => Type == "filter"
       ? !string.IsNullOrEmpty(FilterValue) && SearchKind is not null && FilterName is not null
-      : Type == "play"
+      : Type is "play" or "open"
       ? PageKind is null && PageId is null && GroupMemberId is null && TargetKind is "rss_feed_item" or "post" && IsId(TargetId)
       : IsId(PageId) && (TargetKind switch
       {

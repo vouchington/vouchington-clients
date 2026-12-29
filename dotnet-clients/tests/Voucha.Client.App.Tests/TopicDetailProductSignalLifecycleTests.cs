@@ -81,6 +81,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       if (FeedViews.Count == 2) SecondVisit.TrySetResult();
     }
     public void RecordFilter(ReaderFilter filter) => throw new NotSupportedException();
+    public Action? PrepareItemOpen(string itemId) => null;
     public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
 

@@ -80,6 +80,10 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     var navigation = new NavigationPage(page);
     var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    var opened = await handler.Open.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    Assert.Equal(3, opened.EnumerateObject().Count());
+    Assert.Equal("rss_feed_item", opened.GetProperty("target_kind").GetString());
+    Assert.Equal(item, opened.GetProperty("target_id").GetString());
     var play = Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), button => button.AutomationId == "rss-embed-play");
     play.SendClicked();
     var player = Assert.IsType<EmbedPlayerPage>(navigation.Navigation.NavigationStack.Last());
@@ -125,6 +129,7 @@ public sealed class RssFeedItemHackerNewsRenderedTests
 
   private sealed class EventsHandler : HttpMessageHandler
   {
+    public TaskCompletionSource<JsonElement> Open { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Play { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Click { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -133,6 +138,9 @@ public sealed class RssFeedItemHackerNewsRenderedTests
       if (request.Method == HttpMethod.Post && request.RequestUri?.AbsolutePath == "/api/v1/events")
       {
         using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+        var opens = body.RootElement.GetProperty("events").EnumerateArray()
+            .Where(e => e.GetProperty("type").GetString() == "open").ToArray();
+        if (opens.Length > 0) Open.TrySetResult(opens.Single().Clone());
         var plays = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "play").ToArray();
         if (plays.Length > 0) Play.TrySetResult(plays.Single().Clone());
