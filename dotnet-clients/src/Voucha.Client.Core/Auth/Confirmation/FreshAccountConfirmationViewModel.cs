@@ -16,7 +16,8 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   private readonly CancellationTokenSource cancellation;
   private readonly EmailCodeResendCountdown resend;
   private readonly TimeProvider clock;
-  private readonly DateTimeOffset started = DateTimeOffset.UtcNow;
+  private readonly long started;
+  private long verificationStarted;
   private readonly TaskCompletionSource<AccountChangeProof> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private bool busy;
   private bool disposed;
@@ -43,6 +44,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     this.localization = localization;
     descriptionKey = description ?? UiMessageKey.ExtractedMyMfaReauthDialogVerifyYourIdentityToRemoveYourE7d1fbdb;
     clock = timeProvider ?? TimeProvider.System;
+    started = clock.GetTimestamp();
     resend = new EmailCodeResendCountdown(clock, NotifyResendChanged);
     binding = captureBinding() ?? throw new OperationCanceledException();
     cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -125,15 +127,15 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   });
 
   private bool IsCurrent() => !disposed && !cancellation.IsCancellationRequested && captureBinding() == binding &&
-      DateTimeOffset.UtcNow - started < TimeSpan.FromMinutes(5);
+      clock.GetElapsedTime(started) < TimeSpan.FromMinutes(5);
   private void EnsureCurrent() { if (!IsCurrent()) throw new OperationCanceledException(); }
   private void Finish(string token)
   {
     EnsureCurrent();
     if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException();
     var originalBinding = binding;
-    completion.TrySetResult(new AccountChangeProof(token, () => captureBinding() == originalBinding &&
-        DateTimeOffset.UtcNow - started < TimeSpan.FromMinutes(5), methods?.ProofTtlSeconds, clock));
+    completion.TrySetResult(new AccountChangeProof(token, () => captureBinding() == originalBinding,
+        methods?.ProofTtlSeconds, clock, verificationStarted, started));
   }
 
   private async Task RunAsync(Func<Task> action, bool emailVerification = false)
@@ -142,6 +144,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     IsBusy = true;
     error = null;
     OnPropertyChanged(nameof(ErrorMessage));
+    verificationStarted = clock.GetTimestamp();
     try { EnsureCurrent(); await action().ConfigureAwait(true); EnsureCurrent(); }
     // HttpClient reports a network timeout as a cancellation; only that one keeps the dialog open.
     catch (OperationCanceledException exception) when (exception.InnerException is not TimeoutException) { Cancel(); }

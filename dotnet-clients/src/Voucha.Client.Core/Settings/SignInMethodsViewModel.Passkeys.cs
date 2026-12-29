@@ -40,6 +40,11 @@ public sealed partial class SignInMethodsViewModel
       var options = VouchaApiEndpoints.PasskeyRegistrationOptions() with { ExpectedSessionEpoch = member.Epoch };
       var challenge = await client.SendAsync<PasskeyRegistrationOptionsResponse>(options, token).ConfigureAwait(true);
       if (!IsCurrent() || !sameSession()) return;
+      if (proof.RegistrationExpired)
+      {
+        Status = UiMessageKey.SharedReauthConfirmationExpired;
+        return;
+      }
       cancellation = UiMessageKey.ExtractedMyPasskeyManagerPasskeyRegistrationWasCancelled230bcff5;
       // Write before calling the authenticator. The app could be terminated before it returns.
       try { attempt = recovery.Begin(recoveryKey); }

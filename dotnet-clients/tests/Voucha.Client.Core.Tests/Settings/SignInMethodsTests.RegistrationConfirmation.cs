@@ -51,6 +51,32 @@ public sealed partial class SignInMethodsTests
   }
 
   [Fact]
+  public async Task ExpiryWhileFetchingOptionsDoesNotStartCredentialCreation()
+  {
+    using var handler = new RecordingHandler([Fixture("passkeys.registration.options")]);
+    using var http = Client(handler);
+    var clock = new RegistrationClock();
+    var confirmation = new Confirmation("first")
+    {
+      Clock = clock,
+      SameBinding = () =>
+      {
+        if (handler.Requests.Count > 0) clock.Seconds = 30;
+        return true;
+      },
+    };
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true, Recovery());
+    var invoked = false;
+    await model.AddPasskeyAsync((_, _) =>
+    {
+      invoked = true;
+      throw new OperationCanceledException();
+    });
+    Assert.False(invoked);
+    Assert.Equal("/api/v1/auth/passkeys/registration/options", Assert.Single(handler.Requests).PathAndQuery);
+  }
+
+  [Fact]
   public async Task ProofExpiringInsidePlatformPromptNeverReachesVerification()
   {
     using var handler = new RecordingHandler([Fixture("passkeys.registration.options"), Fixture("passkeys.list")]);

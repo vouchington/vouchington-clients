@@ -10,6 +10,45 @@ namespace Voucha.Client.Core.Tests.Auth;
 public sealed class FreshAccountConfirmationViewModelTests
 {
   [Theory]
+  [InlineData(0, 25, 5)]
+  [InlineData(290, 2, 8)]
+  public async Task EarlierOfVerificationLifetimeAndDialogDeadlineStopsProofUse(int before, int delay, int left)
+  {
+    var clock = new ProofClock();
+    var service = new FreshAccountProofServiceStub
+    {
+      Methods = new(true, false, false, [], 30),
+      Verification = () =>
+      {
+        clock.Seconds += delay;
+        return Task.FromResult("proof");
+      },
+    };
+    var session = new ConfirmationSessionStore();
+    using var model = new FreshAccountConfirmationViewModel(service, () => session.Current.Identity?.Id, session,
+        UiLocalization.English, timeProvider: clock);
+    await model.InitializeAsync();
+    await model.SendEmailAsync();
+    model.Code = "abcdefgh23";
+    clock.Seconds = before;
+    await model.VerifyCodeAsync();
+    var proof = await model.Completion;
+    clock.Seconds += left - 1;
+    Assert.True(proof.CanResumeRegistration);
+    Assert.False(proof.RegistrationExpired);
+    clock.Seconds++;
+    Assert.False(proof.CanResumeRegistration);
+    Assert.True(proof.RegistrationExpired);
+    Assert.Throws<OperationCanceledException>(() => proof.Consume());
+  }
+
+  private sealed class ProofClock : TimeProvider
+  {
+    public int Seconds { get; set; }
+    public override long GetTimestamp() => Seconds * TimestampFrequency;
+  }
+
+  [Theory]
   [InlineData(null, false)]
   [InlineData(0, false)]
   [InlineData(-1, false)]
