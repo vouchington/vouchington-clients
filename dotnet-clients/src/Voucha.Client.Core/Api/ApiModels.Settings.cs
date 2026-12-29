@@ -57,7 +57,8 @@ public sealed record UserMetrics(
     [property: JsonPropertyName("count_capped")] UserMetricsCountCapped? CountCapped = null,
     [property: JsonPropertyName("private_count")] IReadOnlyDictionary<string, int>? PrivateCount = null,
     [property: JsonPropertyName("private_count_capped")] IReadOnlyDictionary<string, bool>? PrivateCountCapped = null,
-    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null);
+    [property: JsonPropertyName("counts_are_minimum")] bool? CountsAreMinimum = null,
+    [property: JsonPropertyName("lists_visible")] IReadOnlyDictionary<string, bool>? ListsVisible = null);
 
 public sealed record UserDataRequestResponse(
     [property: JsonPropertyName("id")] string Id,

@@ -87,19 +87,20 @@ public sealed partial class ProfileViewModel
   private void BuildScopeTabs()
   {
     var counts = ViewerVisibleCounts(userMetrics);
-    var friendsCollection = counts.UsersFollowing > 0
-        ? NativeUserProfileCollectionKind.UsersFollowing
-        : counts.UsersFollowers > 0
-            ? NativeUserProfileCollectionKind.UsersFollowers
-            : ProfileScope.Section == NativeUserProfileSection.Friends
-                ? ProfileScope.Collection
-                : NativeUserProfileCollectionKind.UsersFollowing;
+    var canFollow = CanOpenCollection(NativeUserProfileCollectionKind.UsersFollowing);
+    var canSeeFollowers = CanOpenCollection(NativeUserProfileCollectionKind.UsersFollowers);
+    var following = canFollow ? counts.UsersFollowing : 0;
+    var followers = canSeeFollowers ? counts.UsersFollowers : 0;
+    var friendsCollection = !canFollow || (canSeeFollowers && following == 0 &&
+        (followers > 0 || ProfileScope.Collection == NativeUserProfileCollectionKind.UsersFollowers))
+        ? NativeUserProfileCollectionKind.UsersFollowers
+        : NativeUserProfileCollectionKind.UsersFollowing;
     PrimaryTabs =
     [
       ScopeRow(NativeUserProfileSection.Overview, NativeUserProfileCollectionKind.None, UiMessageKey.NativeDotnetProfileOverview, 1),
       ScopeRow(NativeUserProfileSection.Posts, NativeUserProfileCollectionKind.PostsAll, UiMessageKey.NativeDotnetProfilePosts, counts.Reviews + counts.Discussions + counts.Comments),
       ScopeRow(NativeUserProfileSection.Topics, NativeUserProfileCollectionKind.TopicsFollowing, UiMessageKey.NativeDotnetProfileTopics, counts.TopicsFollowing),
-      ScopeRow(NativeUserProfileSection.Friends, friendsCollection, UiMessageKey.NativeDotnetProfileFriends, counts.UsersFollowing + counts.UsersFollowers),
+      ScopeRow(NativeUserProfileSection.Friends, friendsCollection, UiMessageKey.NativeDotnetProfileFriends, following + followers),
       ScopeRow(NativeUserProfileSection.Sources, NativeUserProfileCollectionKind.SourcesAll, UiMessageKey.NativeDotnetProfileSources, counts.RssFeedsFollowing),
       ScopeRow(NativeUserProfileSection.Communities, NativeUserProfileCollectionKind.CommunitiesMember, UiMessageKey.NativeDotnetProfileCommunities, counts.CommunitiesMember),
       ScopeRow(NativeUserProfileSection.ReferralLinks, NativeUserProfileCollectionKind.ReferralLinks, UiMessageKey.NativeDotnetReferralLinksTitle, 1),
@@ -120,5 +121,7 @@ public sealed partial class ProfileViewModel
   }
 
   private ProfileScopeTabRow ScopeRow(NativeUserProfileSection section, NativeUserProfileCollectionKind collection, UiMessageKey labelKey, int count) =>
-      new(section, collection, UiText.Localized(labelKey), count, ProfileScope.Section == section, count > 0 || ProfileScope.Section == section || section == NativeUserProfileSection.Overview, localization);
+      new(section, collection, UiText.Localized(labelKey), count, ProfileScope.Section == section,
+          CanOpenCollection(collection) && (count > 0 || ProfileScope.Section == section || section == NativeUserProfileSection.Overview),
+          localization);
 }

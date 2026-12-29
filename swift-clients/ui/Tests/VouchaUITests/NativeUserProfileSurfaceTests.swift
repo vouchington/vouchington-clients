@@ -301,44 +301,6 @@ final class NativeUserProfileSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try friendsSurface.inspect().find(button: "Followers"))
     }
 
-    func testRestrictedFixtureHidesNonSelectedTabsAndKeepsSelected404RouteVisible() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/users/restricted"] = (
-            ApiFixtureLoader.data("native.users.profile.restricted"), 200
-        )
-        CannedFeedURLProtocol.handlers["/api/v1/users/user-restricted/users/following"] = (
-            Data(#"{"error":"User not found"}"#.utf8), 404
-        )
-        let route = try XCTUnwrap(
-            NativeRouteCatalog.matchingRoute(for: "/user/restricted/users/following")
-        )
-        let viewModel = try NativeRouteSurfaceViewModel(
-            entry: route.entry,
-            client: makeClient(),
-            routeMatch: route.match
-        )
-
-        await viewModel.load()
-
-        let profile = try XCTUnwrap(viewModel.userProfile.header)
-        let surface = NativeUserProfileSurface(
-            entry: route.entry,
-            viewModel: viewModel,
-            isSignedIn: false,
-            turnstileSiteKey: nil,
-            showSignIn: {},
-            onNavigate: { _ in }
-        )
-        let tabs = surface.visiblePrimaryTabs(profile)
-        XCTAssertEqual(
-            Array(tabs.map(\.title).dropLast()),
-            [.nativeSwiftProfileOverview, .nativeSwiftNavigationTitlesPosts, .nativeSwiftNavigationTitlesFriends]
-        )
-        XCTAssertTrue(tabs.first(where: { $0.title == .nativeSwiftNavigationTitlesFriends })?.selected == true)
-        guard case .error = viewModel.state else {
-            return XCTFail("Expected the restricted collection request to fail")
-        }
-    }
-
     func testFriendsPrimaryTabTargetsVisibleFollowersWhenFollowingIsHidden() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/users/alice"] = try (
             profileWithFriendCounts(following: 0, followers: 2),

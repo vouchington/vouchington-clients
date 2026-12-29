@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Profiles;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -19,6 +20,28 @@ public sealed partial class ProfileViewModelSafetyTests
     ["topics_subscribed_news"] = "Topics Subscribed for News",
     ["rss_feed_items_hidden"] = "Hidden RSS Items",
   };
+
+  [Fact]
+  public async Task DeniedProfileTabsCannotDispatchEvenWhenAStaleButtonIsSelected()
+  {
+    var profile = LoadProfile("native.users.profile.restricted");
+    var service = new RecordingProfileCollectionsService();
+    using var model = NewViewModel(profile.User, metrics: profile.UserMetrics);
+    model.ConfigureProfileCollectionsService(service);
+    await model.LoadPublicScopeAsync("restricted", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
+    foreach (var kind in new[]
+    {
+      NativeUserProfileCollectionKind.TopicsFollowing, NativeUserProfileCollectionKind.UsersFollowing,
+      NativeUserProfileCollectionKind.UsersFollowers, NativeUserProfileCollectionKind.CommunitiesMember,
+      NativeUserProfileCollectionKind.SourcesAll, NativeUserProfileCollectionKind.SourcesNews,
+      NativeUserProfileCollectionKind.SourcesPodcasts, NativeUserProfileCollectionKind.SourcesVideos,
+    })
+    {
+      await model.SelectScopeAsync(kind, TestContext.Current.CancellationToken);
+    }
+    Assert.Empty(service.Calls);
+    Assert.True(model.IsOverviewScope);
+  }
 
   [Fact]
   public async Task OwnerFixtureRendersEveryPrivateMetricAndCappedOnesWithPlus()
