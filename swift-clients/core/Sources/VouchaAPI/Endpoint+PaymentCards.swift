@@ -51,8 +51,11 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/my/cards", after: after, limit: limit)
     }
 
-    static func createPaymentCard(body: CreatePaymentCardBody) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/my/cards", body: body)
+    static func createPaymentCard(
+        body: CreatePaymentCardBody,
+        idempotencyKey: String = UUID().uuidString.lowercased()
+    ) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/my/cards", headers: ["Idempotency-Key": idempotencyKey], body: body)
     }
 
     static func updatePaymentCard(id: String, body: UpdatePaymentCardBody) -> Endpoint {

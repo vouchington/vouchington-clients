@@ -148,7 +148,7 @@ public sealed class PaymentCardsReloadReconciliationTests
         CancellationToken cancellationToken = default) => Pages.Dequeue()();
 
     public Task<PaymentCard> CreateAsync(
-        string topicId,
+        string topicId, string idempotencyKey,
         CancellationToken cancellationToken = default) => Task.FromResult(CreateResults.Dequeue());
 
     public Task<PaymentCard> UpdateAsync(

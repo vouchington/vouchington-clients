@@ -10,8 +10,8 @@ public sealed class ApiSpendingCategoriesService(VouchaApiClient client) : ISpen
     var response = await client.FetchSpendingCategoriesAsync(after, limit, cancellationToken).ConfigureAwait(false);
     return new(response.Results.Select(SpendingCategory.FromWire).ToArray(), response.PageInfo ?? TerminalPage);
   }
-  public async Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, CancellationToken cancellationToken = default) =>
-      SpendingCategory.FromWire((await client.CreateSpendingCategoryAsync(body, cancellationToken).ConfigureAwait(false)).SpendingCategory);
+  public async Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, string idempotencyKey, CancellationToken cancellationToken = default) =>
+      SpendingCategory.FromWire((await client.CreateSpendingCategoryAsync(body, idempotencyKey, cancellationToken).ConfigureAwait(false)).SpendingCategory);
   public async Task<SpendingCategory> UpdateAsync(string id, UpdateSpendingCategoryBody body, CancellationToken cancellationToken = default) =>
       SpendingCategory.FromWire((await client.UpdateSpendingCategoryAsync(id, body, cancellationToken).ConfigureAwait(false)).SpendingCategory);
   public Task DeleteAsync(string id, CancellationToken cancellationToken = default) => client.DeleteSpendingCategoryAsync(id, cancellationToken);

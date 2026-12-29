@@ -67,6 +67,7 @@ struct PaymentCardsSurface: View {
             .padding(16)
         }
         .task {
+            viewModel.createKey.reset()
             if viewModel.cards.isEmpty, !viewModel.isLoading {
                 await viewModel.load()
             }

@@ -8,6 +8,7 @@ public sealed partial class SpendingCategoriesViewModel
   public async Task LoadAsync(CancellationToken token = default)
   {
     if (IsLoading) return;
+    createKey.Reset();
     var generation = unchecked(++loadGeneration); var readId = BeginRead();
     IsLoading = true; HasContinuationError = false; SetError(null);
     try

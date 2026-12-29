@@ -96,7 +96,7 @@ private final class RewardsProgramStatusRouteServiceStub: RewardsProgramStatusSe
         []
     }
 
-    func create(body _: CreateRewardsProgramStatusBody) async throws -> RewardsProgramStatus {
+    func create(body _: CreateRewardsProgramStatusBody, idempotencyKey _: String) async throws -> RewardsProgramStatus {
         throw RewardsProgramStatusRouteError.unexpected
     }
 

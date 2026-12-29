@@ -4,6 +4,7 @@ import VouchaCore
 extension PaymentCardsViewModel {
     func load() async {
         guard !isLoading else { return }
+        createKey.reset()
         let cardsBeforeLoad = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
         pagination.reset(items: cards)
         guard let request = pagination.beginNextPage() else { return }

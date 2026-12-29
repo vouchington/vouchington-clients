@@ -362,7 +362,7 @@ private final class RoutePaymentCardServiceStub: PaymentCardServicing {
         []
     }
 
-    func create(cardId _: String) async throws -> PaymentCard {
+    func create(cardId _: String, idempotencyKey _: String) async throws -> PaymentCard {
         throw RouteTestFailure.unexpected
     }
 

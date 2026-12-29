@@ -74,6 +74,7 @@ struct SpendingCategoriesSurface: View {
                 message(viewModel.mutationErrorMessage)
             }.padding(16)
         }.task {
+            viewModel.createKey.reset()
             if viewModel.categories.isEmpty, !viewModel.isLoading {
                 await viewModel.load()
             }

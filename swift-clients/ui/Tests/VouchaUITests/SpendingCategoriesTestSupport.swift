@@ -48,7 +48,7 @@ final class SpendingServiceStub: SpendingCategoryServicing {
         return try searchResult.get()
     }
 
-    func create(body _: CreateSpendingCategoryBody) async throws -> SpendingCategory {
+    func create(body _: CreateSpendingCategoryBody, idempotencyKey _: String) async throws -> SpendingCategory {
         createCalls += 1
         if createDelay {
             await withCheckedContinuation { createContinuation = $0 }

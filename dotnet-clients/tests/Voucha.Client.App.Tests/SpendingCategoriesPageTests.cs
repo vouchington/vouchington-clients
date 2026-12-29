@@ -66,7 +66,7 @@ public sealed class SpendingCategoriesPageTests
     public int Fetches { get; private set; }
     public Task<SpendingCategoryPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default)
     { Fetches++; return FetchErrors.TryDequeue(out var error) ? Task.FromException<SpendingCategoryPage>(error) : Task.FromResult(Pages.Dequeue()); }
-    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, string idempotencyKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<SpendingCategory> UpdateAsync(string id, UpdateSpendingCategoryBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) => DeleteResult;
     public Task<IReadOnlyList<SpendingCategoryOption>> SearchAsync(string query, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<SpendingCategoryOption>>([]);

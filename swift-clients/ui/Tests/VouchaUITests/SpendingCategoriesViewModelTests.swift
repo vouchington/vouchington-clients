@@ -325,7 +325,7 @@ final class SpendingCategoriesViewModelTests: XCTestCase {
 
         let page = try await service.categories(after: "cursor")
         let topics = try await service.searchTopics(query: "gro")
-        let created = try await service.create(body: create)
+        let created = try await service.create(body: create, idempotencyKey: UUID().uuidString)
         let updated = try await service.update(id: "entry", body: .init(note: .null))
         XCTAssertEqual(page.results.map(\.id), ["entry"])
         XCTAssertEqual(topics.map(\.id), ["topic"])

@@ -26,6 +26,7 @@ final class SpendingCategoriesViewModel {
     var isLoading = false
     var isSearching = false
     var isCreating = false
+    var createKey = FinancialCreateKey<CreateSpendingCategoryBody>()
     var mutatingIds: Set<String> = []
     var errorMessage: UiVerbatimText?
     var searchErrorMessage: UiVerbatimText?
@@ -46,6 +47,7 @@ final class SpendingCategoriesViewModel {
 
     func load() async {
         guard !isLoading else { return }
+        createKey.reset()
         pagination.reset(items: categories)
         guard let request = pagination.beginNextPage() else { return }
         isLoading = true

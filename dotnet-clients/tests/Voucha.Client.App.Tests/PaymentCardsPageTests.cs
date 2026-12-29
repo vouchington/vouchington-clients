@@ -212,7 +212,7 @@ public sealed class PaymentCardsPageTests
           ? Task.FromException<PaymentCardPage>(error)
           : Task.FromResult((PaymentCardPage)result);
     }
-    public Task<PaymentCard> CreateAsync(string topicId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<PaymentCard> CreateAsync(string topicId, string idempotencyKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<PaymentCard> UpdateAsync(string id, UpdatePaymentCardBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<PaymentCardTopic>> SearchTopicsAsync(string query, CancellationToken cancellationToken = default) =>

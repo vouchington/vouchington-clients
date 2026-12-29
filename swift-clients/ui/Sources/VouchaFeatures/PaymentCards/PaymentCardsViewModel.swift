@@ -31,6 +31,7 @@ final class PaymentCardsViewModel {
 
     var isSearching = false
     var isCreating = false
+    var createKey = FinancialCreateKey<String>()
     var mutatingIds: Set<String> = []
     var errorMessage: UiVerbatimText?
     var continuationErrorMessage: UiVerbatimText? {
@@ -61,7 +62,8 @@ final class PaymentCardsViewModel {
         mutationErrorMessage = nil
         defer { isCreating = false }
         do {
-            let createdCard = try await service.create(cardId: topicId)
+            let createdCard = try await service.create(cardId: topicId, idempotencyKey: createKey.key(for: topicId))
+            createKey.reset()
             deletedCardIds.remove(createdCard.id)
             cards = reconciledCards(cards + [createdCard])
             mutationErrorMessage = nil

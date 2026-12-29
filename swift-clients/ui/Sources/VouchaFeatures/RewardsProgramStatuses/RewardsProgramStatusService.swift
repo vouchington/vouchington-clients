@@ -1,11 +1,12 @@
 import VouchaAPI
+import VouchaCore
 import VouchaModels
 
 @MainActor
 protocol RewardsProgramStatusServicing {
     func statuses(after: String?) async throws -> RewardsProgramStatusPage
     func searchStatuses(query: String) async throws -> [TopicSearchResult]
-    func create(body: CreateRewardsProgramStatusBody) async throws -> RewardsProgramStatus
+    func create(body: CreateRewardsProgramStatusBody, idempotencyKey: String) async throws -> RewardsProgramStatus
     func update(id: String, body: UpdateRewardsProgramStatusBody) async throws -> RewardsProgramStatus
     func delete(id: String) async throws
 }
@@ -27,8 +28,11 @@ final class RewardsProgramStatusService: RewardsProgramStatusServicing {
         return response.results.filter { $0.topicType == "rewards_program_status" && $0.name != nil }
     }
 
-    func create(body: CreateRewardsProgramStatusBody) async throws -> RewardsProgramStatus {
-        let response: RewardsProgramStatusResponse = try await client.send(.createRewardsProgramStatus(body: body))
+    func create(body: CreateRewardsProgramStatusBody, idempotencyKey: String) async throws -> RewardsProgramStatus {
+        let response: RewardsProgramStatusResponse = try await client.send(.createRewardsProgramStatus(
+            body: body,
+            idempotencyKey: idempotencyKey
+        ))
         return response.rewardsProgramStatus
     }
 
@@ -41,6 +45,8 @@ final class RewardsProgramStatusService: RewardsProgramStatusServicing {
     }
 
     func delete(id: String) async throws {
-        _ = try await client.data(for: .deleteRewardsProgramStatus(id: id))
+        do {
+            _ = try await client.data(for: .deleteRewardsProgramStatus(id: id))
+        } catch VouchaError.notFound {}
     }
 }

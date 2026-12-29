@@ -393,7 +393,7 @@ private final class ControlledPaymentCardServiceStub: PaymentCardServicing {
         []
     }
 
-    func create(cardId _: String) async throws -> PaymentCard {
+    func create(cardId _: String, idempotencyKey _: String) async throws -> PaymentCard {
         throw TestFailure.expected
     }
 
@@ -446,7 +446,7 @@ private final class PaymentCardServiceStub: PaymentCardServicing {
         return []
     }
 
-    func create(cardId _: String) async throws -> PaymentCard {
+    func create(cardId _: String, idempotencyKey _: String) async throws -> PaymentCard {
         createCalls += 1
         if mutationDelayNanoseconds > 0 {
             try await Task.sleep(nanoseconds: mutationDelayNanoseconds)

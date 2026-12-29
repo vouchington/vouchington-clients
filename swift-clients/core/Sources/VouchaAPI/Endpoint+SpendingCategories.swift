@@ -1,7 +1,7 @@
 import Foundation
 import VouchaModels
 
-public struct CreateSpendingCategoryBody: Encodable, Sendable {
+public struct CreateSpendingCategoryBody: Encodable, Equatable, Sendable {
     public let spendingCategoryId: String
     public let amount: Money
     public let spendingFrequency: SpendingFrequency
@@ -46,8 +46,16 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/my/spending-categories", after: after, limit: limit)
     }
 
-    static func createSpendingCategory(body: CreateSpendingCategoryBody) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/my/spending-categories", body: body)
+    static func createSpendingCategory(
+        body: CreateSpendingCategoryBody,
+        idempotencyKey: String = UUID().uuidString.lowercased()
+    ) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/my/spending-categories",
+            headers: ["Idempotency-Key": idempotencyKey],
+            body: body
+        )
     }
 
     static func updateSpendingCategory(id: String, body: UpdateSpendingCategoryBody) -> Endpoint {

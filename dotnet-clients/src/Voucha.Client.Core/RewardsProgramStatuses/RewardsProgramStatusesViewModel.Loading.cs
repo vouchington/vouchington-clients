@@ -4,8 +4,11 @@ namespace Voucha.Client.Core.RewardsProgramStatuses;
 
 public sealed partial class RewardsProgramStatusesViewModel
 {
-  public Task EnsureLoadedAsync(CancellationToken cancellationToken = default) =>
-      hasLoaded ? Task.CompletedTask : LoadAsync(cancellationToken);
+  public Task EnsureLoadedAsync(CancellationToken cancellationToken = default)
+  {
+    createKey.Reset();
+    return hasLoaded ? Task.CompletedTask : LoadAsync(cancellationToken);
+  }
   public Task RetryAsync(CancellationToken cancellationToken = default) =>
       HasContinuationError ? LoadMoreAsync(cancellationToken) : LoadAsync(cancellationToken);
 
@@ -13,6 +16,7 @@ public sealed partial class RewardsProgramStatusesViewModel
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
     if (IsLoading) return;
+    createKey.Reset();
     var generation = unchecked(++loadGeneration);
     var readId = BeginRead();
     IsLoading = true;

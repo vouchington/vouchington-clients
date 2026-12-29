@@ -10,7 +10,11 @@ extension RewardsProgramStatusesViewModel {
         mutationErrorMessage = nil
         defer { isCreating = false }
         do {
-            let status = try await service.create(body: .init(rewardsProgramStatusId: rewardsProgramStatusId))
+            let status = try await service.create(
+                body: .init(rewardsProgramStatusId: rewardsProgramStatusId),
+                idempotencyKey: createKey.key(for: rewardsProgramStatusId)
+            )
+            createKey.reset()
             try Task.checkCancellation()
             upsert(status)
             return true
@@ -47,6 +51,7 @@ extension RewardsProgramStatusesViewModel {
         guard !mutatingIds.contains(status.id), let rank = statuses.firstIndex(where: { $0.id == status.id }) else {
             return false
         }
+        mutationErrorMessage = nil
         mutatingIds.insert(status.id)
         pendingDeletions[status.id] = .init(pendingReadIds: inFlightReadIds)
         let removedUpsert = localUpserts.removeValue(forKey: status.id)
@@ -80,6 +85,7 @@ extension RewardsProgramStatusesViewModel {
 
     func load() async {
         guard !isLoading else { return }
+        createKey.reset()
         pagination.reset(items: statuses)
         guard let request = pagination.beginNextPage() else { return }
         let readId = beginRead()

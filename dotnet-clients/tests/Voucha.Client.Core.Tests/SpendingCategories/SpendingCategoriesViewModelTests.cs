@@ -74,7 +74,7 @@ public sealed class SpendingCategoriesViewModelTests
     public int Updates { get; private set; }
     public int Deletes { get; private set; }
     public Task<SpendingCategoryPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default) => Task.FromResult(Pages.Dequeue());
-    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, string idempotencyKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<SpendingCategory> UpdateAsync(string id, UpdateSpendingCategoryBody body, CancellationToken cancellationToken = default) { Updates++; return Task.FromResult(Value(id)); }
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) { Deletes++; return DeletePending; }
     public Task<IReadOnlyList<SpendingCategoryOption>> SearchAsync(string query, CancellationToken cancellationToken = default) => SearchPending ?? Task.FromResult<IReadOnlyList<SpendingCategoryOption>>([]);

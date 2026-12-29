@@ -23,7 +23,7 @@ public sealed class SpendingCategoriesCoverageTests
     var service = new ApiSpendingCategoriesService(Client(handler));
 
     var page = await service.FetchAsync("after value", 2, TestContext.Current.CancellationToken);
-    var created = await service.CreateAsync(new("topic", new Money(150, "usd"), "monthly", Note: "note"), TestContext.Current.CancellationToken);
+    var created = await service.CreateAsync(new("topic", new Money(150, "usd"), "monthly", Note: "note"), Guid.NewGuid().ToString(), TestContext.Current.CancellationToken);
     var updated = await service.UpdateAsync("created", new(Amount: new Money(200, "usd")), TestContext.Current.CancellationToken);
     await service.DeleteAsync("created", TestContext.Current.CancellationToken);
     var topics = await service.SearchAsync("groceries", TestContext.Current.CancellationToken);
@@ -204,7 +204,7 @@ public sealed class SpendingCategoriesCoverageTests
     public int CreateCalls { get; private set; }
     public int Deletes { get; private set; }
     public Task<SpendingCategoryPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default) => Fetches.Dequeue()();
-    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, CancellationToken cancellationToken = default)
+    public Task<SpendingCategory> CreateAsync(CreateSpendingCategoryBody body, string idempotencyKey, CancellationToken cancellationToken = default)
     {
       CreateCalls++;
       return Creates.Dequeue()();

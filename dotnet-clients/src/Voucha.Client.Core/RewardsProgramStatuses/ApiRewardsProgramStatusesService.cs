@@ -10,8 +10,8 @@ public sealed class ApiRewardsProgramStatusesService(VouchaApiClient client) : I
     return new(response.Results.Select(RewardsProgramStatus.FromWire).ToArray(), response.PageInfo ?? new(null, false, null));
   }
 
-  public async Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, CancellationToken cancellationToken = default) =>
-      RewardsProgramStatus.FromWire((await client.CreateRewardsProgramStatusAsync(body, cancellationToken).ConfigureAwait(false)).RewardsProgramStatus);
+  public async Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, string idempotencyKey, CancellationToken cancellationToken = default) =>
+      RewardsProgramStatus.FromWire((await client.CreateRewardsProgramStatusAsync(body, idempotencyKey, cancellationToken).ConfigureAwait(false)).RewardsProgramStatus);
 
   public async Task<RewardsProgramStatus> UpdateAsync(string id, UpdateRewardsProgramStatusBody body, CancellationToken cancellationToken = default) =>
       RewardsProgramStatus.FromWire((await client.UpdateRewardsProgramStatusAsync(id, body, cancellationToken).ConfigureAwait(false)).RewardsProgramStatus);

@@ -486,7 +486,7 @@ public sealed class PaymentCardsViewModelTests
     public UpdatePaymentCardBody? LastUpdateBody { get; private set; }
     public Task<PaymentCardPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default)
     { Fetches.Add((after, limit)); return Pages.Dequeue()(); }
-    public Task<PaymentCard> CreateAsync(string topicId, CancellationToken cancellationToken = default)
+    public Task<PaymentCard> CreateAsync(string topicId, string idempotencyKey, CancellationToken cancellationToken = default)
     { CreatedTopicIds.Add(topicId); return CreateResults.Dequeue()(); }
     public Task<PaymentCard> UpdateAsync(string id, UpdatePaymentCardBody body, CancellationToken cancellationToken = default)
     { UpdateCalls++; LastUpdateBody = body; return UpdateResults.Dequeue()(); }

@@ -69,7 +69,7 @@ public sealed class RewardsProgramStatusesViewModelTests
     public int Updates { get; private set; }
     public Task<RewardsProgramStatusPage> FetchAsync(string? after = null, int limit = 25, CancellationToken cancellationToken = default)
     { Cursors.Add(after); return Task.FromResult(Pages.Dequeue()); }
-    public Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, CancellationToken cancellationToken = default)
+    public Task<RewardsProgramStatus> CreateAsync(CreateRewardsProgramStatusBody body, string idempotencyKey, CancellationToken cancellationToken = default)
     { Creates++; return Task.FromResult(CreateResult); }
     public Task<RewardsProgramStatus> UpdateAsync(string id, UpdateRewardsProgramStatusBody body, CancellationToken cancellationToken = default)
     { Updates++; return Task.FromResult(Status(id)); }
