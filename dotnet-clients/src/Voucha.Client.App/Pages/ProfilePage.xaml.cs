@@ -112,11 +112,6 @@ public partial class ProfilePage : ContentPage
     await Navigation.PushAsync(page).ConfigureAwait(true);
   }
 
-  private async void OnRefreshClicked(object? sender, EventArgs e)
-  {
-    await viewModel.RefreshAsync();
-  }
-
   private async void OnSaveBioClicked(object? sender, EventArgs e)
   {
     await viewModel.SaveBioAsync(viewModel.BioMarkdown);
