@@ -137,7 +137,7 @@ final class NativePostComposeImageLimitTests: XCTestCase {
         )
     }
 
-    private func limits(imagesMax: Int, markdownMax: Int = 40000) -> Data {
+    private func limits(imagesMax: Int, markdownMax: Int = 40_000) -> Data {
         Data("""
         {"post_images_max":\(imagesMax),"copyright_claimant_targets_max":20,\
         "post_markdown_max_length":\(markdownMax),"follower_distribution_recipients_max":100}
