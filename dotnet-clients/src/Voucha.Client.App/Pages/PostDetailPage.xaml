@@ -109,6 +109,10 @@
                             </Button.IsVisible>
                         </Button>
                     </HorizontalStackLayout>
+                    <Button x:Name="ShareBluesky" AutomationId="post-share-bluesky" IsVisible="False"
+                        Text="{DynamicResource extracted.posts.shareOnBlueskyMenuItem.shareOnBluesky}" Clicked="OnShareBlueskyClicked" />
+                    <Label x:Name="ShareBlueskyError" AutomationId="post-share-bluesky-error" IsVisible="False"
+                        Text="{DynamicResource native.dotnet.csharp.actionFailed}" />
                 </VerticalStackLayout>
             </Border>
 
