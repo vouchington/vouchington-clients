@@ -10,6 +10,10 @@ extension NativeCommentThreadSurface {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
+                if let refusal = viewModel.deletionRefusal {
+                    Label(UiMessages.string(refusal, locale: nativeUiLocale), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(Colors.negativeVote)
+                }
                 if let message = viewModel.deletionMessage {
                     Text(UiMessages.string(message, locale: nativeUiLocale))
                 }

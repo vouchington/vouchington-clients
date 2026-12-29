@@ -100,6 +100,13 @@ struct ModerationReportsSurface: View {
                 Label(UiMessages.string(notice, locale: nativeUiLocale), systemImage: "info.circle")
                     .foregroundStyle(.secondary)
             }
+            ForEach(viewModel.missingDeletionFailures, id: \.id) { failure in
+                Label(
+                    UiMessages.string(failure.message, locale: nativeUiLocale),
+                    systemImage: "exclamationmark.triangle"
+                )
+                .foregroundStyle(Colors.negativeVote)
+            }
             if let error = viewModel.loadError {
                 Label(UiMessages.string(error, locale: nativeUiLocale), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Colors.negativeVote)

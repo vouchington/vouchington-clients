@@ -20,7 +20,8 @@ extension ModerationReportsSurface {
     }
 
     var selectedActionErrors: some View {
-        ForEach(viewModel.selectedReportIds.sorted(), id: \.self) { reportId in
+        let missing = Set(viewModel.missingDeletionFailures.map(\.id))
+        return ForEach(viewModel.selectedReportIds.subtracting(missing).sorted(), id: \.self) { reportId in
             if let error = viewModel.actionErrors[reportId] {
                 Label(UiMessages.string(error, locale: nativeUiLocale), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Colors.negativeVote)

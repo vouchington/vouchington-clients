@@ -48,6 +48,7 @@ public final class ModerationReportsViewModel {
     public internal(set) var notice: UiVerbatimText?
     public internal(set) var loadError: UiVerbatimText?
     public internal(set) var paginationError: UiVerbatimText?
+    var failedDeletionTargets: [String: String] = [:]
     public internal(set) var actionErrors: [String: UiVerbatimText] = [:]
     public internal(set) var endCursor: String? {
         get { reportPagination.endCursor }
@@ -172,6 +173,7 @@ public final class ModerationReportsViewModel {
 
     func resetReportQueueScope() {
         acceptAuthoritativeReports()
+        failedDeletionTargets.removeAll()
         groupedLoadedPageCount = 0
     }
 

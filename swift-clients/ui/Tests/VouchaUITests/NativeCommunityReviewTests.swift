@@ -151,8 +151,7 @@ final class NativeCommunityReviewTests: XCTestCase {
             (detail(state: nil), 200, 0),
             (ApiFixtureLoader.data("native.moderation.delete-post.removed-from-community"), 200, 0),
             (Data("{\"post\": \(removed)}".utf8), 200, 0),
-            (ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200, 0),
-            (Data("{}".utf8), 404, 0)
+            (ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200, 0)
         ]
         CannedFeedURLProtocol.handlers[descendantsPath] = (descendants, 200)
         let model = try makeViewModel()
@@ -162,6 +161,7 @@ final class NativeCommunityReviewTests: XCTestCase {
         await model.delete(postId: "root-1")
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(postPath), 3)
         await model.delete(postId: "root-1", expectedRemoved: true)
+        XCTAssertNil(model.rootPost)
         let urls = CannedFeedURLProtocol.capturedURLs.filter { $0.path == postPath }
         XCTAssertEqual(urls.compactMap(\.query), ["expected_removed=true"])
     }
