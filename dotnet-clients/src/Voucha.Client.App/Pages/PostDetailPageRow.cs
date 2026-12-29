@@ -45,6 +45,14 @@ public sealed record PostDetailPageRow(
 
   public string Id => Post.Id;
 
+  public System.Windows.Input.ICommand? Reveal { get; init; }
+  public bool IsFolded => Reveal is not null;
+  public bool IsUnfolded => !IsFolded;
+  public PostDetailPageRow? VisibleComment => IsFolded ? null : this;
+  public string? FoldReason => IsFolded ? Localization.Localize(Post.CommentFoldReason == "blocked"
+      ? UiMessageKey.SharedCommentsBlocked : UiMessageKey.SharedCommentsMuted) : null;
+  public string ShowCommentLabel => Localization.Localize(UiMessageKey.SharedCommentsShow);
+
   public string ProtocolPostType => Post.PostType ?? string.Empty;
 
   public UiText TitleText => IsPlaceholder ? CommentPlaceholder.Label(Post) : string.IsNullOrWhiteSpace(Post.Title)

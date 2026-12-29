@@ -46,7 +46,8 @@ extension NativeCommentThreadSurface {
                         onReport: { startReport(post: $0) },
                         onEdit: { startEdit(post: $0) },
                         onDelete: { startDelete(post: $0) },
-                        onLock: { handleLock(post: $0) }
+                        onLock: { handleLock(post: $0) },
+                        reveals: viewModel.commentReveals
                     )
                 }
             }

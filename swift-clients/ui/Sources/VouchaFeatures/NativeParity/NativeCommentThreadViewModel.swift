@@ -57,6 +57,7 @@ public final class NativeCommentThreadViewModel {
     public internal(set) var ancestorPosts: [Post] = []
     public var focusedCommentId: String?
     public internal(set) var commentTree: [NativeCommentThreadNode] = []
+    let commentReveals = CommentReveals()
     public internal(set) var collapsedCommentIds: Set<String> = []
     public internal(set) var postElectionsById: [String: PostElection] = [:]
     public internal(set) var electionVotesById: [String: PostVote] = [:]

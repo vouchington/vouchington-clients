@@ -36,6 +36,7 @@ struct NativeCommentThreadNodeView: View {
     let onEdit: (Post) -> Void
     let onDelete: (Post) -> Void
     let onLock: (Post) -> Void
+    var reveals = CommentReveals()
 
     var body: some View {
         let post = node.post
@@ -68,7 +69,8 @@ struct NativeCommentThreadNodeView: View {
                 collapseIsLoading: inFlightCollapseIds.contains(post.id),
                 currentUserId: currentUserId,
                 isStaffViewer: isStaffViewer,
-                onViewAppeals: { onNavigate("/my/appeals") }
+                onViewAppeals: { onNavigate("/my/appeals") },
+                reveals: reveals
             )
 
             if !isCollapsed {
@@ -103,7 +105,8 @@ struct NativeCommentThreadNodeView: View {
                         onReport: onReport,
                         onEdit: onEdit,
                         onDelete: onDelete,
-                        onLock: onLock
+                        onLock: onLock,
+                        reveals: reveals
                     )
                 }
                 if let pagination = descendantPagination {

@@ -35,10 +35,16 @@ struct CommentThreadPostSection: View {
     var isStaffViewer = false
     var onViewAppeals: () -> Void = {}
     var isUnpublished = false
+    var reveals = CommentReveals()
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            if post.isCommentPlaceholder {
+            if !isRoot, let reason = reveals.reason(for: post) {
+                Text(UiMessages.string(reason, locale: nativeUiLocale))
+                Button(UiMessages.string(.sharedCommentsShow, locale: nativeUiLocale)) {
+                    reveals.ids.insert(post.id)
+                }
+            } else if post.isCommentPlaceholder {
                 CommentThreadPlaceholderHeader(
                     post: post, isRoot: isRoot, isCollapsed: isCollapsed,
                     directReplyCount: directReplyCount, collapseIsLoading: collapseIsLoading,
@@ -183,18 +189,6 @@ private extension CommentThreadPostSection {
                     .font(Typography.caption)
             }
             postMarkdown
-        }
-    }
-
-    @ViewBuilder
-    var postMarkdown: some View {
-        if let markdown = post.markdown, !markdown.isEmpty {
-            NativeHtmlContent(
-                html: post.html,
-                fallback: markdown,
-                declaredLanguage: post.declaredLanguage,
-                detectedLanguage: post.linguaRsDetectedLanguage
-            )
         }
     }
 }
