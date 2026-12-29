@@ -13,7 +13,7 @@ public sealed partial class CommunityActionPage
   private bool invitationVisible;
   private string? invitationViewer;
   private bool CurrentViewer => sessionStore is null ||
-      (invitationViewer is not null && sessionStore.Current.Identity?.Id == invitationViewer);
+      (invitationVisible && invitationViewer is not null && sessionStore.Current.Identity?.Id == invitationViewer);
 
   private void InvitationSessionChanged(object? sender, SessionChangedEventArgs args) =>
       Dispatcher.Dispatch(() =>
