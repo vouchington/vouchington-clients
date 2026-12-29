@@ -72,15 +72,15 @@ internal sealed class ClaimDecisionPage : ContentPage
     if (!model.IsCurrentViewer) return;
     if (model.Claim is { } claim)
     {
-      details.Add(new Label { Text = claim.TopicName, FontAttributes = FontAttributes.Bold });
-      details.Add(new Label { Text = claim.ClaimedRole });
+      details.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.TopicName)), FontAttributes = FontAttributes.Bold });
+      details.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(claim.ClaimedRole)) });
       var reason = claim.State switch
       {
         "rejected" => claim.RejectionReason,
         "revoked" => claim.RevocationReason,
         _ => null,
       };
-      if (!string.IsNullOrEmpty(reason)) details.Add(new Label { Text = reason });
+      if (!string.IsNullOrEmpty(reason)) details.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(reason)) });
     }
     else if (model.CanLoadMore) AddAction(UiMessageKey.NativeSwiftCommonLoadMore);
     else if (model.CanRetry) AddAction(UiMessageKey.NativeCommonRetry);
