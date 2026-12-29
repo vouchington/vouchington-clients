@@ -90,9 +90,17 @@ public sealed partial class ModerationReportsPage
 
   private static void AddAuthoredContent(VerticalStackLayout content, AuthoredContentText? source)
   {
-    if (string.IsNullOrWhiteSpace(source?.Text)) return;
-    var language = AuthoredContentLanguage.Resolve(source.DeclaredLanguage, source.LinguaRsDetectedLanguage);
-    var label = new Label { Text = source.Text };
+    if (source is null) return;
+    AddAuthoredLine(content, source.Text, source.DeclaredLanguage, source.LinguaRsDetectedLanguage);
+    if (source.Preview is { } preview)
+      AddAuthoredLine(content, preview.Text, preview.DeclaredLanguage, preview.LinguaRsDetectedLanguage);
+  }
+
+  private static void AddAuthoredLine(VerticalStackLayout content, string text, string? declared, string? detected)
+  {
+    if (string.IsNullOrWhiteSpace(text)) return;
+    var language = AuthoredContentLanguage.Resolve(declared, detected);
+    var label = new Label { Text = text };
     if (language.Direction is { } direction)
       label.FlowDirection = direction == AuthoredTextDirection.RightToLeft
           ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;

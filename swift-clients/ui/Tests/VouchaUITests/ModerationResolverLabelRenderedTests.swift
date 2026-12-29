@@ -18,7 +18,45 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         UiMessages.string(.nativeSwiftRouteSurfaceNotAvailable, locale: locale)
     }
 
-    private func staffCard(patch: ([String: Any]) -> [String: Any]) throws -> StaffModerationReportCard {
+    func testPlainExcerptWithoutTitleOpensTheExactCommentOnBothCards() throws {
+        let path = "/post/thread/comments/reply"
+        let text = "**plain** [link](https://example.invalid)"
+        let content: [String: Any] = [
+            "kind": "comment", "text": "", "declared_language": "en", "lingua_rs_detected_language": NSNull(),
+            "preview": [
+                "text": text, "truncated": true, "declared_language": NSNull(), "lingua_rs_detected_language": "ar"
+            ] as [String: Any]
+        ]
+        var opened: [String] = []
+        let staff = try staffCard(onNavigate: { opened.append($0) }) { original in
+            var report = original
+            report["target_content"] = content
+            report["target_path"] = path
+            report["target_available"] = true
+            return report
+        }
+        let open = UiMessages.string(.nativeSwiftIntegrityOpenTarget, locale: locale)
+        XCTAssertNoThrow(try staff.inspect().find(text: text))
+        try staff.inspect().find(button: open).tap()
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.community.pending-reports.paginated")
+        ) as? [String: Any])
+        var reports = try XCTUnwrap(json["reports"] as? [[String: Any]])
+        reports[0]["target_content"] = content
+        reports[0]["target_path"] = path
+        reports[0]["target_available"] = true
+        json["reports"] = reports
+        let decoded = try JSONDecoder.vouchaFixtureDecoder.decode(
+            CommunityPendingReportsResponse.self, from: JSONSerialization.data(withJSONObject: json)
+        )
+        let community = CommunityPendingReportCard(report: decoded.reports[0]) { opened.append($0) }
+        XCTAssertNoThrow(try community.inspect().find(text: text))
+        try community.inspect().find(button: open).tap()
+        XCTAssertEqual(opened, [path, path])
+    }
+
+    private func staffCard(onNavigate: @escaping (String) -> Void = { _ in
+    }, patch: ([String: Any]) -> [String: Any]) throws -> StaffModerationReportCard {
         var root = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ModerationReportsTestFixtures.staffFlat
         ) as? [String: Any])
@@ -31,7 +69,7 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         return try StaffModerationReportCard(
             report: XCTUnwrap(decoded.reports.first),
             viewModel: ModerationReportsViewModel(client: nil, viewerTier: .administrator),
-            onNavigate: { _ in },
+            onNavigate: onNavigate,
             onConfirm: { _ in }
         )
     }

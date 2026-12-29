@@ -17,6 +17,11 @@ struct StaffModerationReportClusterCard: View {
         if !reports.isEmpty {
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
+                    ReportExcerpt(
+                        content: cluster.targetContent,
+                        path: cluster.targetAvailable == false ? nil : cluster.targetPath,
+                        onNavigate: onNavigate
+                    )
                     reasons
                     indicators
                     if viewModel.status == .pending {

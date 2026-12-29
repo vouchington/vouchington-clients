@@ -113,6 +113,9 @@ struct CommunityWorkspaceSurface: View {
                 }
 
                 if viewModel.selectedTab == .moderation {
+                    ForEach(viewModel.pendingReportPagination.items) { report in
+                        CommunityPendingReportCard(report: report, onNavigate: onNavigate)
+                    }
                     HybridPaginationControl(
                         hasMore: viewModel.pendingReportPagination.hasLoadedPage
                             && viewModel.pendingReportPagination.hasMore,

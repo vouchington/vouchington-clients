@@ -31,6 +31,24 @@ public sealed class CommunityModerationLabelActionsTests
   }
 
   [Fact]
+  public async Task PendingReportRendersPlainExcerptAndOpensTheComment()
+  {
+    using var handler = new FixtureHandler { Preview = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var page = await LoadModerationPageAsync(model);
+    var list = VisualTreeElements.Descendants<CollectionView>(page)
+        .Single(view => view.ItemsSource is IReadOnlyList<CommunityModerationRow> rows && rows.Any(row => row.HasExcerpt));
+    var template = Assert.IsType<VerticalStackLayout>(list.ItemTemplate.CreateContent());
+    template.BindingContext = model.PendingReportRows[0];
+    var excerpt = VisualTreeElements.Descendants<Label>(template).Single(item => item.AutomationId == "report-excerpt");
+    Assert.Equal("**plain**", excerpt.Text);
+    Assert.Equal(FlowDirection.RightToLeft, excerpt.FlowDirection);
+    Assert.Contains(VisualTreeElements.Descendants<Button>(template), button =>
+        button.IsVisible && button.CommandParameter as string == "/post/thread/comments/reply");
+  }
+
+  [Fact]
   public async Task LoadedReportLabelsPopulatePickerAndSelectionDrivesOpaqueActionIds()
   {
     var handler = new FixtureHandler();
@@ -337,6 +355,7 @@ public sealed class CommunityModerationLabelActionsTests
     public string? MutatedPath { get; private set; }
     public string? MutatedBody { get; private set; }
     public HttpStatusCode MutationStatus { get; init; } = HttpStatusCode.NoContent;
+    public bool Preview { get; init; }
     public string? ReportVersion { get; init; }
     public bool OmitTargetUsers { get; init; }
     public bool WaitingFixtures { get; init; }
@@ -371,6 +390,18 @@ public sealed class CommunityModerationLabelActionsTests
         foreach (var field in new[] { "reporter_user_id", "reporter_username", "note", "automatic_judgement_enabled" })
           report.Remove(field);
         report["community_ban_evasion"] = new JsonObject { ["community_id"] = "c1", ["community_slug"] = "builders" };
+        body = pending.ToJsonString();
+      }
+      if (Preview && path.EndsWith("/pending", StringComparison.Ordinal))
+      {
+        var pending = JsonNode.Parse(body)!;
+        var report = pending["reports"]![0]!;
+        report["target_path"] = "/post/thread/comments/reply";
+        report["target_available"] = true;
+        report["target_content"] = JsonNode.Parse("""
+            {"kind":"comment","text":"Thread","declared_language":"en","lingua_rs_detected_language":null,
+            "preview":{"text":"**plain**","truncated":true,"declared_language":null,"lingua_rs_detected_language":"ar"}}
+            """);
         body = pending.ToJsonString();
       }
       if (ReportVersion is not null && path.EndsWith("/pending", StringComparison.Ordinal))

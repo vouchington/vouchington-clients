@@ -73,8 +73,11 @@ public sealed record CommunityModerationRow(
     string Id, string Target, string Status, string? Reason, AuthoredContentText? TargetContent = null,
     string? PostId = null, string? UserId = null, string? ReportId = null, bool HasBanEvasion = false,
     CommunityAutomodHold? AutomodHold = null, string? ReviewVersion = null, string? LinkDestination = null,
-    bool AuthorSeesRejectionReason = false)
+    bool AuthorSeesRejectionReason = false, string? TargetPath = null)
 {
+  public string? Excerpt => TargetContent?.Preview?.Text;
+  public bool HasExcerpt => !string.IsNullOrWhiteSpace(Excerpt);
+  public bool CanOpenExcerpt => HasExcerpt && TargetContent?.Preview?.Truncated == true && !string.IsNullOrWhiteSpace(TargetPath);
   public string Title => Target;
   public string Subtitle => Status;
   public string? Detail => Reason;
