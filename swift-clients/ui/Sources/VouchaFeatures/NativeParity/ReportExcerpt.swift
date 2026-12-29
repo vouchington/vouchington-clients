@@ -33,6 +33,7 @@ struct CommunityPendingReportCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(verbatim: report.targetLabel).font(Typography.headline)
+            Text(verbatim: report.reason)
             if let content = report.targetContent, !content.text.isEmpty, content.text != report.targetLabel {
                 Text(verbatim: content.text)
                     .authoredContentLanguage(
