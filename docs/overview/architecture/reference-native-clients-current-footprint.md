@@ -1,8 +1,8 @@
 # Native Client Current Footprint
 
-This page records the client-owned implementation footprint. Product parity requirements and the
-cross-surface API contract remain owned by the [Vouchington native client strategy](https://github.com/vouchington/vouchington/blob/main/docs/overview/architecture/native-clients.md)
-and [client parity matrix](https://github.com/vouchington/vouchington/blob/main/docs/requirements/CLIENT-PARITY-MATRIX.md).
+This page records what the native clients implement. See
+[Native Client Strategy](https://github.com/vouchington/vouchington/blob/main/docs/overview/architecture/native-clients.md)
+for the rules. Track or report gaps in [client issues](https://github.com/vouchington/vouchington-clients/issues).
 
 ## Swift
 

@@ -15,9 +15,9 @@
   with SkipKeychain. The effective floor is Android API 28. Play Store, Play Integrity, and broader
   product parity remain tracked in #6745 and #6620.
 
-See the Vouchington [client parity matrix](https://github.com/vouchington/vouchington/blob/main/docs/requirements/CLIENT-PARITY-MATRIX.md)
-and its [machine-readable evidence contract](https://github.com/vouchington/vouchington/blob/main/docs/requirements/client-feature-parity.json)
-for current capability status and tracked gaps.
+See [Native Client Strategy](https://github.com/vouchington/vouchington/blob/main/docs/overview/architecture/native-clients.md)
+for the rules and the [machine-readable evidence contract](https://github.com/vouchington/vouchington/blob/main/docs/requirements/client-feature-parity.json)
+for capability status. Track or report gaps in [this repository’s issue tracker](https://github.com/vouchington/vouchington-clients/issues).
 
 ## Requirements
 
