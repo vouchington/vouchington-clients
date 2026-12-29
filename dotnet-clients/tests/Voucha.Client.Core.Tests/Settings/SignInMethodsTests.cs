@@ -20,7 +20,7 @@ public sealed class SignInMethodsTests
     ]);
     using var http = Client(handler);
     var confirmation = new Confirmation("proof") { SameBinding = () => handler.Requests.Count < 2 };
-    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true, Recovery());
     await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "opaque" })));
     Assert.Equal(2, handler.Requests.Count);
     Assert.Equal("Device", Assert.Single(model.Methods).Name);
@@ -35,7 +35,7 @@ public sealed class SignInMethodsTests
     ]);
     using var http = Client(handler);
     var confirmation = new Confirmation("proof");
-    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true, Recovery());
     model.Name = new string('a', 101);
     await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected registration"));
     Assert.Empty(confirmation.Prompts);
@@ -52,12 +52,13 @@ public sealed class SignInMethodsTests
     using var handler = new RecordingHandler([
         Fixture("passkeys.registration.options"),
         Fixture("totp.remove.refused", HttpStatusCode.Forbidden),
+        new RecordedResponse("""{"results":[],"page_info":{"has_next_page":false}}"""),
         Fixture("passkeys.registration.options"),
         Fixture("passkeys.registration.verify"),
     ]);
     using var http = Client(handler);
     var confirmation = new Confirmation(null, "refused", "accepted");
-    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true, Recovery());
     int ceremonies = 0;
     Task<JsonElement> Register(PasskeyRegistrationOptions options, CancellationToken token)
     {
@@ -72,16 +73,17 @@ public sealed class SignInMethodsTests
     Assert.Equal(0, ceremonies);
     Assert.Equal(UiMessageKey.SharedReauthConfirmationCanceled, model.Status);
     await model.AddPasskeyAsync(Register);
-    Assert.Equal(UiMessageKey.SharedReauthConfirmationExpired, model.Status);
+    Assert.Equal(UiMessageKey.SettingsPasskeyRegistrationRefused, model.Status);
     Assert.Empty(model.Methods);
-    Assert.Equal(2, handler.Requests.Count);
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Equal(HttpMethod.Get, handler.Requests[2].Method);
     Assert.Equal("refused", Field(handler.Requests[1], "re_auth_token"));
     Assert.Equal(1, ceremonies);
 
     await model.AddPasskeyAsync(Register);
     Assert.Equal("Device", Assert.Single(model.Methods).Name);
-    Assert.Equal("accepted", Field(handler.Requests[3], "re_auth_token"));
-    using var body = JsonDocument.Parse(handler.Requests[3].Body!);
+    Assert.Equal("accepted", Field(handler.Requests[4], "re_auth_token"));
+    using var body = JsonDocument.Parse(handler.Requests[4].Body!);
     Assert.False(body.RootElement.TryGetProperty("name", out _));
     Assert.Equal("opaque-2", body.RootElement.GetProperty("response").GetProperty("id").GetString());
     Assert.All(confirmation.Prompts, prompt => Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerAddPasskeyFfc92f64, prompt));
@@ -95,7 +97,7 @@ public sealed class SignInMethodsTests
     using var handler = new RecordingHandler([Fixture("passkeys.registration.options")]);
     using var http = Client(handler);
     var sessions = new Sessions();
-    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation("proof")), sessions, true);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation("proof")), sessions, true, Recovery());
     await model.AddPasskeyAsync((_, token) =>
     {
       if (!replace) throw new OperationCanceledException(token);
@@ -294,6 +296,157 @@ public sealed class SignInMethodsTests
     Assert.All(handler.Requests.Skip(1), request => Assert.Equal("/api/v1/auth/passkeys?after=abc", request.PathAndQuery));
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task InterruptedCreationReconcilesOnlyUnderOriginalAccount(bool replaceSession)
+  {
+    var preferences = new Dictionary<string, string?>();
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        new RecordedResponse("""{"results":[],"page_info":{"has_next_page":false}}"""),
+        Fixture("passkeys.list"),
+    ]);
+    using var http = Client(handler);
+    var sessions = new Sessions();
+    var client = new VouchaApiClient(http, new Confirmation("single-use-proof"));
+    using var original = new SignInMethodsViewModel(client, sessions, true, Recovery(preferences));
+    await original.AddPasskeyAsync((_, _) =>
+    {
+      Assert.True(Guid.TryParseExact(Assert.Single(preferences).Value, "N", out _));
+      if (replaceSession) sessions.Replace();
+      else original.Dispose();
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = "never-forward" }));
+    });
+    Assert.Single(handler.Requests);
+    Assert.True(Guid.TryParseExact(Assert.Single(preferences).Value, "N", out _));
+    using var other = new SignInMethodsViewModel(client, new Sessions("other"), true, Recovery(preferences));
+    await other.LoadMoreAsync();
+    Assert.Null(other.Status);
+    Assert.True(other.CanAddPasskey);
+    Assert.NotNull(Assert.Single(preferences).Value);
+    using var reopened = new SignInMethodsViewModel(client, sessions, true, Recovery(preferences));
+    Assert.False(reopened.CanAddPasskey);
+    await reopened.LoadMoreAsync();
+    Assert.Equal(UiMessageKey.SettingsPasskeyRegistrationUnknown, reopened.Status);
+    Assert.Equal("Device", Assert.Single(reopened.Methods).Name);
+    Assert.True(reopened.CanAddPasskey);
+    Assert.Null(Assert.Single(preferences).Value);
+    Assert.All(handler.Requests.Skip(1), request => Assert.Equal(HttpMethod.Get, request.Method));
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.OK, false)]
+  [InlineData(HttpStatusCode.RequestTimeout, false)]
+  [InlineData(HttpStatusCode.ServiceUnavailable, false)]
+  [InlineData(HttpStatusCode.BadRequest, true)]
+  public async Task VerificationRecoveryRequiresCompleteFreshListEvenAfterRestart(HttpStatusCode code, bool refused)
+  {
+    var preferences = new Dictionary<string, string?>();
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        new RecordedResponse("{}", code),
+        new RecordedResponse("{}", HttpStatusCode.ServiceUnavailable),
+        new RecordedResponse("""
+            {"results":[{"id":"prior","name":"Laptop","created_at":"2026-01-01T00:00:00Z"}],
+             "page_info":{"end_cursor":"opaque","has_next_page":true}}
+            """),
+        Fixture("passkeys.list"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("proof");
+    var client = new VouchaApiClient(http, confirmation);
+    using var model = new SignInMethodsViewModel(client, new Sessions(), true, Recovery(preferences));
+    await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "new" })));
+    Assert.Equal(UiMessageKey.SettingsPasskeyRegistrationCheckFailed, model.Status);
+    Assert.True(model.LoadFailed);
+    Assert.False(model.CanAddPasskey);
+    await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected retry"));
+    Assert.Single(confirmation.Prompts);
+    Assert.Equal(3, handler.Requests.Count);
+    model.Dispose();
+    using var reopened = new SignInMethodsViewModel(client, new Sessions(), true, Recovery(preferences));
+    await reopened.LoadMoreAsync();
+    Assert.Equal(["Laptop", "Device"], reopened.Methods.Select(row => row.Name));
+    Assert.Equal("/api/v1/auth/passkeys?after=opaque", handler.Requests.Last().PathAndQuery);
+    Assert.Equal(refused ? UiMessageKey.SettingsPasskeyRegistrationRefused
+        : UiMessageKey.SettingsPasskeyRegistrationUnknown, reopened.Status);
+    Assert.Null(Assert.Single(preferences).Value);
+    Assert.True(reopened.CanAddPasskey);
+  }
+
+  [Fact]
+  public async Task UnwritableRecoveryMarkerPreventsPlatformCreation()
+  {
+    using var handler = new RecordingHandler([Fixture("passkeys.registration.options")]);
+    using var http = Client(handler);
+    var recovery = new PasskeyRegistrationRecovery(_ => null, (_, _) => throw new UnauthorizedAccessException());
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation("proof")),
+        new Sessions(), true, recovery);
+    await model.AddPasskeyAsync((_, _) => throw new Xunit.Sdk.XunitException("Unexpected platform call"));
+    Assert.Equal(UiMessageKey.SettingsPasskeyRegistrationCheckFailed, model.Status);
+    Assert.False(model.CanAddPasskey);
+    Assert.Single(handler.Requests);
+  }
+
+  [Fact]
+  public async Task SessionReplacementWhenAcceptedResultArrivesPreservesRecovery()
+  {
+    var preferences = new Dictionary<string, string?>();
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.verify"),
+        Fixture("passkeys.list"),
+    ]);
+    using var http = Client(handler);
+    var sessions = new Sessions();
+    var client = new VouchaApiClient(http, new Confirmation("proof"));
+    using var original = new SignInMethodsViewModel(client, sessions, true, Recovery(preferences));
+    original.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(original.Status) &&
+          original.Status == UiMessageKey.ExtractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389)
+        sessions.Replace();
+    };
+    await original.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "accepted" })));
+    Assert.Empty(original.Methods);
+    Assert.NotNull(Assert.Single(preferences).Value);
+    using var reopened = new SignInMethodsViewModel(client, sessions, true, Recovery(preferences));
+    await reopened.LoadMoreAsync();
+    Assert.Equal("Device", Assert.Single(reopened.Methods).Name);
+    Assert.Equal(UiMessageKey.SettingsPasskeyRegistrationUnknown, reopened.Status);
+    Assert.Null(Assert.Single(preferences).Value);
+    Assert.Equal(HttpMethod.Get, handler.Requests.Last().Method);
+  }
+
+  [Fact]
+  public async Task LateSuccessCannotEraseAnotherAttempt()
+  {
+    var preferences = new Dictionary<string, string?>();
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.verify"),
+    ]);
+    using var http = Client(handler);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation("proof")),
+        new Sessions(), true, Recovery(preferences));
+    var newer = Guid.NewGuid().ToString("N");
+    await model.AddPasskeyAsync((_, _) =>
+    {
+      preferences[Assert.Single(preferences).Key] = newer;
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = "earlier" }));
+    });
+    Assert.Equal(newer, Assert.Single(preferences).Value);
+    Assert.False(model.CanAddPasskey);
+  }
+
+  private static PasskeyRegistrationRecovery Recovery(Dictionary<string, string?>? values = null)
+  {
+    var preferences = values ?? [];
+    return new PasskeyRegistrationRecovery(key => preferences.GetValueOrDefault(key),
+        (key, value) => preferences[key] = value);
+  }
+
   private static RecordedResponse Fixture(string suffix, HttpStatusCode code = HttpStatusCode.OK) =>
       new(ApiFixtureLoader.LoadResponse($"native.auth.{suffix}"), code);
 
@@ -321,10 +474,10 @@ public sealed class SignInMethodsTests
     }
   }
 
-  private sealed class Sessions : ISessionStore
+  private sealed class Sessions(string accountId = "account") : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged;
-    public SessionSnapshot Current { get; private set; } = new(new User("account", "member"));
+    public SessionSnapshot Current { get; private set; } = new(new User(accountId, "member"));
     public void Replace()
     {
       Current = Current with { NativeSessionEpoch = 1 };

@@ -13,7 +13,10 @@ struct SignInFactorSection: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             if model.isCurrent {
                 factorList(.passkey, title: .extractedMyPasskeyManagerPasskeysC87ccdb4)
-                if model.createPasskey != nil {
+                if let notice = model.passkeyNotice {
+                    Text(text(notice))
+                }
+                if model.createPasskey != nil || model.needsPasskeyCheck {
                     passkeyEnrollment
                 }
                 factorList(.authenticator, title: .extractedMyTotpManagerAuthenticatorAppsF06f5e1d)
@@ -50,7 +53,8 @@ struct SignInFactorSection: View {
                     Button(text(action), role: .destructive) {
                         Task { await model.remove(kind, id: factor.id) }
                     }
-                    .disabled(model.editing || model.addingPasskey || model.busy)
+                    .disabled(model.editing || model.addingPasskey || model.busy ||
+                        (kind == .passkey && model.needsPasskeyCheck))
                 }
                 .accessibilityElement(children: .contain)
             }
@@ -98,7 +102,12 @@ struct SignInFactorSection: View {
 
     @ViewBuilder
     private var passkeyEnrollment: some View {
-        if model.addingPasskey {
+        if model.needsPasskeyCheck {
+            if model.passkeyNotice == .settingsPasskeyRegistrationCheckFailed {
+                Button(text(.nativeCommonRetry)) { Task { await model.checkInterruptedPasskey() } }
+                    .disabled(model.busy || model[.passkey].isLoading)
+            }
+        } else if model.addingPasskey {
             TextField(text(.extractedPasskeyManagerAddPasskeyFormPasskeyNameOptional0100d267), text: $model.name)
                 .disabled(model.busy)
             Button(text(.extractedPasskeyManagerAddPasskeyFormCreatePasskeyFb92febd)) {

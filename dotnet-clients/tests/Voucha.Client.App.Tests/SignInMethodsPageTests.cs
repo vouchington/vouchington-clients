@@ -71,7 +71,9 @@ public sealed class SignInMethodsPageTests
   {
     AccountTypeAuthorRenderingTests.InstallPageResources();
     using var http = Client("native.auth.passkeys.registration.options");
-    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation()), new Sessions(), passkeys);
+    string? marker = null;
+    var recovery = new PasskeyRegistrationRecovery(_ => marker, (_, value) => marker = value);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, new Confirmation()), new Sessions(), passkeys, recovery);
     var calls = 0;
     Task<JsonElement> Register(PasskeyRegistrationOptions options, CancellationToken token)
     {
@@ -95,6 +97,25 @@ public sealed class SignInMethodsPageTests
     Assert.Equal("Device", Assert.Single(model.Methods).Name);
     Assert.Equal(string.Empty, input.Text);
     Assert.Equal(UiMessageKey.ExtractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389, model.Status);
+  }
+
+  [Fact]
+  public async Task PendingRegistrationDisablesSetupUntilReviewAndShowsGuidance()
+  {
+    AccountTypeAuthorRenderingTests.InstallPageResources();
+    using var http = Client("native.auth.passkeys.list");
+    string? marker = Guid.NewGuid().ToString("N");
+    var recovery = new PasskeyRegistrationRecovery(_ => marker, (_, value) => marker = value);
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http), new Sessions(), true, recovery);
+    var page = new SignInMethodsPage(model, (_, _) => throw new Xunit.Sdk.XunitException("Unexpected registration"));
+    var key = UiMessageKey.SettingsPasskeyRegistrationUnknown;
+    page.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var setup = page.FindByName<VerticalStackLayout>("PasskeySetup");
+    Assert.False(setup.IsEnabled);
+    await model.LoadMoreAsync();
+    Assert.True(setup.IsEnabled);
+    Assert.Equal(UiLocalization.English.Localize(key), page.FindByName<Label>("Status").Text);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Device");
   }
 
   private static HttpClient Client(string fixture) =>

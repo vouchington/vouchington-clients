@@ -67,6 +67,7 @@ extension SignInFactorSettings {
     }
 
     func remove(_ kind: SignInFactorKind, id: String) async {
+        guard kind != .passkey || !needsPasskeyCheck else { return }
         guard !editing, !addingPasskey, self[kind].items.contains(where: { $0.id == id }) else { return }
         let failure: UiMessageKey = kind == .passkey ? .extractedMyPasskeyManagerFailedToRemovePasskey5c94cb38 :
             .extractedMyTotpManagerFailedToRemoveAuthenticator07cfc08f
