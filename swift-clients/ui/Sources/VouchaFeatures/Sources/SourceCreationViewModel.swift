@@ -140,7 +140,10 @@ extension SourceCreationViewModel {
             isTerminal = true
             message = .message(
                 .nativeSwiftImportExportFailed,
-                textParameters: ["error": .message(.nativeSwiftImportExportUnknownError)]
+                textParameters: ["error": .message(
+                    result.errorCode == .invalidURL
+                        ? .sharedImportResultInvalidUrl : .nativeSwiftImportExportUnknownError
+                )]
             )
         }
     }

@@ -17,6 +17,26 @@ namespace Voucha.Client.App.Tests;
 public sealed class SourceCreationPageTests
 {
   [Fact]
+  public async Task InvalidAddressShowsLocalizedReasonWithoutRetryOrNavigation()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallResources(new Application());
+    var service = new Service();
+    const string url = "https://example.test/feed.xml";
+    service.Pending.SetResult(new(new("import", 1, 0, 1, 0, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+        [new("row", url, ImportResultStatus.Error, "raw", null, null, RssFeedImportErrorCode.InvalidUrl)]));
+    using var model = new SourceCreationViewModel(service, new Session(), UiLocalization.English);
+    using var page = new LifecyclePage(model, _ => throw new InvalidOperationException());
+    page.FindByName<Entry>("UrlEntry").Text = url;
+    await page.CreateAsync();
+    Assert.Equal("Failed: This is not a valid web address.", page.FindByName<Label>("StatusLabel").Text);
+    Assert.False(model.CanOpen);
+    Assert.False(model.CanRetry);
+    Assert.False(model.CanCreate);
+    Assert.Equal(1, service.Posts);
+  }
+
+  [Fact]
   public async Task RenderedControlsShowPendingRetryAndFinalNavigation()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

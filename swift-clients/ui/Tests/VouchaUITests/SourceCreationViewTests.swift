@@ -34,6 +34,33 @@ private final class CreationReadGate {
 
 @MainActor
 final class SourceCreationViewTests: XCTestCase {
+    func testRejectedAddressExplainsFailureWithoutOpeningOrRetrying() async throws {
+        let url = "https://example.com/feed"
+        let model = try SourceCreationViewModel(service: .init(
+            create: { submitted in
+                XCTAssertEqual(submitted, url)
+                return .init(import: .fixture(
+                    id: "id", totalRows: 1, completedRows: 0, failedRows: 0, pendingRows: 1,
+                    completedAt: nil, createdAt: Date()
+                ), statusUrl: "/api/v1/my/import/rss-feeds/id")
+            },
+            status: { _ in .init(import: .fixture(
+                id: "id", totalRows: 1, completedRows: 0, failedRows: 1, pendingRows: 0,
+                completedAt: Date(), createdAt: Date()
+            ), rows: [.fixture(input: url, status: .error, error: "raw", errorCode: .invalidURL)]) },
+            topic: { _ in XCTFail("Unexpected lookup")
+                return nil
+            }
+        ), baseURL: XCTUnwrap(URL(string: "https://example.com")), identity: { "a" }, delay: {})
+        let view = SourceCreationView(model: model, navigate: { _ in XCTFail() }, close: {})
+        try view.inspect().find(ViewType.TextField.self).setInput(url)
+        await model.create()
+        XCTAssertNoThrow(try view.inspect().find(text: "Failed: This is not a valid web address."))
+        XCTAssertTrue(try view.inspect().find(button: "Create").isDisabled())
+        XCTAssertThrowsError(try view.inspect().find(button: "Try status again"))
+        XCTAssertNil(model.currentDestination)
+    }
+
     func testRenderedCreateProgressStopAndRetryControls() async throws {
         let gate = CreationReadGate()
         let accepted = RssFeedImportSubmission(import: .fixture(
