@@ -31,6 +31,31 @@ final class NativeCommentThreadAuthoredTitleTests: XCTestCase {
         }
     }
 
+    func testRevealFromAncestorAlsoUpdatesTheMatchingThreadRowOnly() throws {
+        let surface = NativeCommentThreadSurface(
+            client: nil, routeMatch: nil, currentUserId: "viewer", isSignedIn: true, showSignIn: {}
+        )
+        var ancestor = makePost(id: "ancestor")
+        ancestor.commentFoldReason = "muted"
+        var other = makePost(id: "other")
+        other.commentFoldReason = "blocked"
+        surface.viewModel.rootPost = makePost()
+        surface.viewModel.ancestorPosts = [ancestor]
+        surface.viewModel.commentTree = [.init(post: ancestor), .init(post: other)]
+
+        func foldedRows() throws -> [String] {
+            try surface.inspect().findAll(CommentThreadPostSection.self).compactMap { section in
+                guard (try? section.find(button: "Show comment")) != nil else { return nil }
+                return try section.actualView().post.id
+            }
+        }
+
+        XCTAssertEqual(try foldedRows(), ["ancestor", "ancestor", "other"])
+        try surface.inspect().find(button: "Show comment").tap()
+        XCTAssertEqual(try foldedRows(), ["other"])
+        XCTAssertEqual(try surface.inspect().findAll(CommentThreadPostSection.self).count, 4)
+    }
+
     func testOnlyRootPostTitleUsesAuthoredLanguageDirection() throws {
         let post = makePost()
         let root = makeSection(title: "عنوان", post: post, isRoot: true)
@@ -71,9 +96,9 @@ final class NativeCommentThreadAuthoredTitleTests: XCTestCase {
         )
     }
 
-    private func makePost(anonymous: Bool = false) -> Post {
+    private func makePost(id: String = "root-1", anonymous: Bool = false) -> Post {
         Post(
-            id: "root-1",
+            id: id,
             slug: nil,
             postType: .discussion,
             title: "عنوان",
