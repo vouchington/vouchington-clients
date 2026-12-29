@@ -399,6 +399,9 @@ jobs:
     needs: [build-swift-android, test-swift-android-libs, test-swift-android-host]
     if: ${{ !cancelled() && inputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
+    env:
+      ANDROID_HOME: ${{ github.workspace }}/.android-sdk
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
     timeout-minutes: 25
     permissions:
       actions: read
@@ -419,7 +422,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.revision-sha }}
-          path: candidate-clients
           persist-credentials: false
       - name: Download exact candidate Android APKs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.0
@@ -431,12 +433,7 @@ jobs:
           run-id: ${{ github.run_id }}
       - name: Reject invalid Android artifact and instrumentation results
         timeout-minutes: 1
-        run: bash candidate-clients/swift-clients/apps/android/tooling/test-cookie-restart-runner.sh
-      - name: Select job-scoped Android SDK location
-        run: |
-          android_sdk="$RUNNER_TEMP/android-sdk"
-          echo "ANDROID_HOME=$android_sdk" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$android_sdk" >> "$GITHUB_ENV"
+        run: bash swift-clients/apps/android/tooling/test-cookie-restart-runner.sh
       - name: Install Android emulator Linux runtime libraries
         timeout-minutes: 4
         run: |
@@ -444,16 +441,29 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             libx11-6 libpulse0 libpng16-16t64 libnss3 libexpat1 \
             libdrm2 libxi6 libxext6 libxkbfile1
-      - name: Install Android emulator and API 35 Google APIs image
-        timeout-minutes: 10
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      # The API 35 image alone is 1.74 GB compressed. Keep one verified entry
+      # to avoid repeating the failed Google download from run 52590636607.
+      - name: Restore the installed API 35 runtime
+        id: runtime-sdk
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          packages: >-
-            platform-tools
-            platforms;android-35
-            build-tools;36.0.0
-            emulator
-            system-images;android-35;google_apis;x86_64
+          path: .android-sdk
+          key: android-image-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/android-runtime-sdk/action.yml', '.github/actions/android-runtime-sdk/verify.sh') }}
+      - name: Restore or install Android emulator and API 35 Google APIs image
+        timeout-minutes: 10
+        uses: ./.github/actions/android-runtime-sdk
+        with:
+          cache-hit: ${{ steps.runtime-sdk.outputs.cache-hit }}
+      - name: Save the verified runtime SDK from main
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.runtime-sdk.outputs.cache-hit != 'true' }}
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .android-sdk
+          key: ${{ steps.runtime-sdk.outputs.cache-primary-key }}
       - name: Enable Linux emulator acceleration
         run: |
           set -euo pipefail
@@ -466,8 +476,8 @@ jobs:
           CANDIDATE_REVISION: ${{ inputs.revision-sha }}
         run: |
           set -euo pipefail
-          [[ "$(git -C candidate-clients rev-parse HEAD)" == "$CANDIDATE_REVISION" ]]
-          bash candidate-clients/swift-clients/apps/android/tooling/run-cookie-restart-emulator.sh \
+          [[ "$(git rev-parse HEAD)" == "$CANDIDATE_REVISION" ]]
+          bash swift-clients/apps/android/tooling/run-cookie-restart-emulator.sh \
             run "$RUNNER_TEMP/android-cookie-apks" "$CANDIDATE_REVISION"
       - name: Upload Android runtime identity and bounded failure log
         if: ${{ !cancelled() }}

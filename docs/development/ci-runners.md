@@ -166,6 +166,20 @@ cookie runtime job also reports the stable `Swift Android Skip` check: it first 
 job, host tests, and test libraries to succeed, then runs the full cookie restart proof. `Tests`
 requires the Android reusable workflow to succeed. The job budget is 35 minutes, a safety bound and not evidence
 that the under-ten-minute target has been met.
+
+On Ubuntu the cookie test uses the
+[`android-runtime-sdk`](../../.github/actions/android-runtime-sdk/action.yml) cache. Its key covers
+the OS, architecture, package list, command-line tools version and verification script. A miss runs
+`setup-android`. Only a push to main saves the verified installation, before any AVD or test run.
+A hit checks file digests and lists installed packages offline. The manual paired workflow remains isolated
+from dependency caches and continues to install its own SDK and pinned emulator.
+
+The repository shares 10 GiB across caches. Google's compressed packages totaled about 2.24 GiB
+in December 2026. Expect older rolling Gradle and superseded lockfile entries to be evicted.
+Check actual compressed size in Actions caches after a main push. On the next main push, check
+that the SDK restored, the install step was skipped and the cookie restart proof ran. If a bad
+entry fails verification, evict its exact key or update the action to rotate the key.
+
 The dedicated host job runs the planner-selected source tests with
 `run-android-host-swift-tests.sh --package-path swift-clients/apps/android --filter
 VouchaAndroidTests` on Xcode 26.6 with Swift 6.3.3. Swift 6.4 remains on the Android Gradle
