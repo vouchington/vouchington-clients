@@ -9,5 +9,6 @@ public enum ModerationRouteKind
   AdminModlog,
   AdminAnalytics,
   Transparency,
+  Classifiers,
   PersonalCases,
 }

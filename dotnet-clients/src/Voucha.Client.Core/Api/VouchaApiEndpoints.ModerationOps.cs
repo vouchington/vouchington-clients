@@ -2,6 +2,9 @@ namespace Voucha.Client.Core.Api;
 
 public static partial class VouchaApiEndpoints
 {
+  public static ApiRequest StaffClassifiers(string? after = null) =>
+      Get("/api/v1/admin/classifiers", Query(("limit", 25), ("after", after)));
+
   public static ApiRequest ModerationReports(string? status = "pending", string? sort = null, string? after = null, int limit = 25) =>
       Get("/api/v1/reports", Query(("limit", limit), ("status", status), ("sort", sort), ("after", after)));
 

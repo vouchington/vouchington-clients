@@ -6,6 +6,9 @@ public sealed class ApiModerationService(VouchaApiClient client)
     : IModerationService, IModerationAppealsService, IModerationDisputesService,
       IModerationExposureService
 {
+  public Task<ListResponse<StaffClassifier>> FetchClassifiersAsync(string? after, CancellationToken cancellationToken) =>
+      client.SendAsync<ListResponse<StaffClassifier>>(VouchaApiEndpoints.StaffClassifiers(after), cancellationToken);
+
   public Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(
       string? status = "pending", string? after = null, int limit = 25, bool aboutCommunityModerator = false, CancellationToken cancellationToken = default) =>
       client.FetchClusteredModerationReportsAsync(status, after, limit, aboutCommunityModerator, cancellationToken);
