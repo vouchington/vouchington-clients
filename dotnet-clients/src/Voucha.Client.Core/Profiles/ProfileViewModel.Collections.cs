@@ -74,6 +74,20 @@ public sealed partial class ProfileViewModel
   {
     ProfileScope = scope;
     BuildScopeTabs();
+    ClearCollectionRows();
+  }
+
+  private void ClearPublicRows()
+  {
+    NextHistoryLoadVersion();
+    Interlocked.Increment(ref collectionLoadVersion);
+    HistoryItems = [];
+    historyPageInfo = null;
+    ClearCollectionRows();
+  }
+
+  private void ClearCollectionRows()
+  {
     FriendItems = [];
     TopicItems = [];
     SourceItems = [];

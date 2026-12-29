@@ -18,6 +18,8 @@ public sealed partial class ProfileViewModel
     ArgumentException.ThrowIfNullOrWhiteSpace(idOrUsername);
     ArgumentNullException.ThrowIfNull(scope);
     var request = ++publicScopeRequest;
+    var originalScope = ProfileScope;
+    ClearPublicRows();
     CanEdit = false;
     Identity = null;
     ResetUserTags();
@@ -29,7 +31,8 @@ public sealed partial class ProfileViewModel
       var response = await settingsService.FetchUserAsync(idOrUsername, true, cancellationToken).ConfigureAwait(true);
       if (request != publicScopeRequest) return;
       ApplyProfile(response);
-      ApplyScope(scope);
+      var selected = ProfileScope == originalScope ? scope : ProfileScope;
+      ApplyScope(CanOpenCollection(selected.Collection) ? selected : NativeUserProfileScope.Overview);
       await LoadProfileSafetyAsync(cancellationToken).ConfigureAwait(true);
       if (request != publicScopeRequest) return;
       await LoadUserTrustContextAsync(cancellationToken).ConfigureAwait(true);

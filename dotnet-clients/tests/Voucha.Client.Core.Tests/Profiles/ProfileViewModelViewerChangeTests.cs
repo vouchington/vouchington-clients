@@ -41,7 +41,8 @@ public sealed partial class ProfileViewModelSafetyTests
     using var model = NewUserTrustViewModel(handler);
     var token = TestContext.Current.CancellationToken;
     var earlier = model.LoadPublicScopeAsync("bob", NativeUserProfileScope.Overview, token);
-    await handler.Started.Task.WaitAsync(token);
+    var trustRequestDeadline = TimeSpan.FromSeconds(5);
+    await handler.Started.Task.WaitAsync(trustRequestDeadline, token);
     model.SetCurrentViewer("user-3", "other");
     await model.LoadPublicScopeAsync("bob", NativeUserProfileScope.Overview, token);
     if (fails) handler.Pending.SetException(new HttpRequestException("older read"));
