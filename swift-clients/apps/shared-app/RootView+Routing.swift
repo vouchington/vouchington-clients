@@ -36,11 +36,14 @@ extension RootView {
         let pathAndQuery = urlNativeRoutePathAndQuery(url)
         let parityChecker = NativeRouteParityChecker()
         guard case let .included(destination, _, _) = parityChecker.resolution(for: pathAndQuery),
-              let route = NativeRouteCatalog.matchingRoute(for: pathAndQuery),
-              route.entry.destinationIdentifier == destination,
-              topicPostRoute == nil || topicPostRoute?.path == route.match.path
+              var route = NativeRouteCatalog.matchingRoute(for: pathAndQuery),
+              route.entry.destinationIdentifier == destination
         else {
             return
+        }
+        if let topicPostRoute {
+            guard topicPostRoute.path == route.match.path else { return }
+            route.match = topicPostRoute
         }
 
         let isSignedIn = viewModelFactory.sessionManager.isSignedIn
@@ -85,7 +88,7 @@ extension RootView {
 
         applyNativeRouteSelection(
             entry: route.entry,
-            match: topicPostRoute ?? route.match,
+            match: route.match,
             destination: destination,
             section: section,
             url: url
