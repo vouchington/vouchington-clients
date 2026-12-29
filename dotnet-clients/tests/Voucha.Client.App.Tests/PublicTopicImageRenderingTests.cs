@@ -170,6 +170,7 @@ public sealed partial class PublicTopicImageRenderingTests
   public class TopicServiceProxy : DispatchProxy
   {
     public IReadOnlyList<Topic> Topics { get; set; } = [];
+    public List<string?> RequestedTopicIds { get; } = [];
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
@@ -185,6 +186,7 @@ public sealed partial class PublicTopicImageRenderingTests
       if (targetMethod?.Name == nameof(ITopicsService.FetchTopicAsync))
       {
         var topicId = args?[0] as string;
+        RequestedTopicIds.Add(topicId);
         var topic = Topics.Single(candidate => candidate.Id == topicId);
         return Task.FromResult(new TopicResponse(topic));
       }
