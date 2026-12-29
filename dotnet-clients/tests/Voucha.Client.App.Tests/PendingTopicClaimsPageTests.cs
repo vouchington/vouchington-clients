@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
@@ -195,6 +196,108 @@ public sealed class PendingTopicClaimsPageTests
     Assert.Single(handler.Requests);
   }
 
+  [Theory]
+  [InlineData(HttpStatusCode.BadGateway, "Could not load the review queue. Try again.")]
+  [InlineData(HttpStatusCode.Unauthorized, "Signed out.")]
+  [InlineData(HttpStatusCode.Forbidden, "Restricted target")]
+  public async Task FailedPageShowsLocalizedReasonUntilRetrySucceeds(HttpStatusCode status, string message)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var handler = new RecordingHandler([
+        new("""{"message":"internal details"}""", status),
+        new(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = new PendingTopicClaimsPage(new VouchaApiClient(http), new Session());
+    await page.LoadMoreAsync();
+    var error = Assert.Single(VisualTreeElements.Descendants<Label>(page), row => row.AutomationId == "claims-error");
+    Assert.Equal(message, error.Text);
+    var retry = ButtonFor(page, "claims-more");
+    Assert.Equal("Try Again", retry.Text);
+    retry.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => HasLabel(page, "Public registry entry"));
+    Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(page), row => row.AutomationId == "claims-error");
+    Assert.Equal(2, handler.Requests.Count);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ClosingOrRevokingWithAnOutstandingReadCannotRestoreEvidence(bool close)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new HeldContinuation();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session();
+    var staff = session.Current;
+    var page = new QueuePage(new VouchaApiClient(http), session);
+    page.Appear();
+    Assert.Equal(1, session.Subscriptions);
+    await PageTestWait.WaitUntilAsync(() => HasLabel(page, "Public registry entry"));
+    var continuation = page.LoadMoreAsync();
+    await handler.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    if (close) page.Disappear();
+    else session.Change(new(new User("viewer", "member")));
+    Assert.True(handler.Cancelled);
+    Assert.Empty(VisualTreeElements.Descendants<Label>(page));
+    session.Change(new(new User("other", "other", Roles: ["administrator"])));
+    Assert.Equal(2, handler.Calls);
+    session.Change(staff);
+    if (!close)
+    {
+      await PageTestWait.WaitUntilAsync(() => HasLabel(page, "Fresh evidence"));
+      session.Change(staff);
+    }
+    handler.Release.TrySetResult();
+    await continuation;
+    Assert.False(HasLabel(page, "Late evidence"));
+    Assert.False(HasLabel(page, "Public registry entry"));
+    Assert.Equal(!close, HasLabel(page, "Fresh evidence"));
+    Assert.Equal(close ? 2 : 3, handler.Calls);
+    if (!close) page.Disappear();
+    Assert.Equal(0, session.Subscriptions);
+    Assert.Empty(VisualTreeElements.Descendants<Label>(page));
+  }
+
+  private static bool HasLabel(PendingTopicClaimsPage page, string text) =>
+      VisualTreeElements.Descendants<Label>(page).Any(row => row.Text == text);
+
+  private sealed class QueuePage(VouchaApiClient client, Session session) : PendingTopicClaimsPage(client, session)
+  {
+    public void Appear() => OnAppearing();
+    public void Disappear() => OnDisappearing();
+  }
+
+  private sealed class HeldContinuation : HttpMessageHandler
+  {
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public int Calls { get; private set; }
+    public bool Cancelled { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var call = ++Calls;
+      var page = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending"))!;
+      if (call == 1)
+        page["page_info"] = new JsonObject { ["end_cursor"] = "hold", ["has_next_page"] = true };
+      else
+      {
+        page["claims"]![0]!["id"] = call.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        page["claims"]![0]!["evidence"] = call == 2 ? "Late evidence" : "Fresh evidence";
+        if (call == 2)
+        {
+          using var registration = cancellationToken.Register(() => Cancelled = true);
+          Started.TrySetResult();
+          await Release.Task;
+        }
+      }
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(page.ToJsonString()) };
+    }
+  }
+
   private static Button ButtonFor(PendingTopicClaimsPage page, string id) =>
       Assert.Single(VisualTreeElements.Descendants<Button>(page), button => button.AutomationId == id);
 
@@ -203,7 +306,13 @@ public sealed class PendingTopicClaimsPageTests
 
   private sealed class Session : ISessionStore
   {
-    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+    public int Subscriptions => SessionChanged?.GetInvocationList().Length ?? 0;
+    public void Change(SessionSnapshot snapshot)
+    {
+      Current = snapshot;
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(snapshot));
+    }
     public SessionSnapshot Current { get; set; } = new(new User("viewer", "staff", Roles: ["administrator"]));
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

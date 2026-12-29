@@ -1,5 +1,7 @@
+using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Pagination;
 
 namespace Voucha.Client.Core.Topics;
@@ -33,11 +35,15 @@ public sealed class PendingTopicClaimsViewModel
   public bool DecisionFailed { get; private set; }
   public bool IsLoading => Pages.IsLoading || saving is not null;
   public bool HasMore => Pages.HasMore;
-  public bool HasError => Pages.LastError is not null;
+  private UiMessageKey? accessError;
+  public UiMessageKey? LoadError => accessError ?? (Pages.LastError is null
+      ? null : UiMessageKey.NativeSwiftModerationReportsReviewQueueLoadFailed);
+  public bool HasError => LoadError is not null;
   public IReadOnlyList<TopicClaim> Claims => Pages.Items;
 
   public void Clear()
   {
+    accessError = null;
     pending.Reset();
     verified.Reset();
     completed.Clear();
@@ -54,6 +60,7 @@ public sealed class PendingTopicClaimsViewModel
       return Task.CompletedTask;
     }
     if (IsLoading || cancellationToken.IsCancellationRequested) return Task.CompletedTask;
+    accessError = null;
     ShowingVerified = !ShowingVerified;
     DecisionFailed = false;
     return Pages.HasLoadedPage || HasError ? Task.CompletedTask : LoadMoreAsync(cancellationToken);
@@ -128,6 +135,7 @@ public sealed class PendingTopicClaimsViewModel
       return;
     }
     if (IsLoading || cancellationToken.IsCancellationRequested) return;
+    accessError = null;
     var pages = Pages;
     var request = pages.BeginNextPage();
     while (request is not null)
@@ -139,6 +147,7 @@ public sealed class PendingTopicClaimsViewModel
             : client.FetchPendingTopicClaimsAsync(request.Cursor, expectedSessionEpoch: viewer.Epoch, cancellationToken: cancellationToken))
             .ConfigureAwait(true);
         if (!pages.IsCurrent(request)) return;
+        cancellationToken.ThrowIfCancellationRequested();
         if (!IsAuthorized)
         {
           Clear();
@@ -155,10 +164,29 @@ public sealed class PendingTopicClaimsViewModel
       }
       catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
       {
-        pages.Fail(request, nameof(LoadMoreAsync));
+        if (!pages.IsCurrent(request)) return;
+        if (!IsAuthorized) Clear();
+        else if (cancellationToken.IsCancellationRequested) pages.Cancel(request);
+        else if (AccessError(error) is { } key)
+        {
+          // Authorization loss invalidates evidence and cursors in both queues.
+          var wasVerified = ShowingVerified;
+          Clear();
+          ShowingVerified = wasVerified;
+          accessError = key;
+        }
+        else pages.Fail(request, nameof(LoadMoreAsync));
         return;
       }
       request = pages.ContinueThroughEmptyPage();
     }
   }
+
+  private static UiMessageKey? AccessError(Exception error) => error switch
+  {
+    VouchaApiException { IsStaffMfaRequired: true } => UiMessageKey.SharedStaffMfaBannerTitle,
+    HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => UiMessageKey.NativeDotnetCsharpSignedOut,
+    HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => UiMessageKey.NativeDotnetModerationRebasedRestrictedTarget,
+    _ => null,
+  };
 }

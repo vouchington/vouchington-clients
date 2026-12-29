@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Topics;
 using Xunit;
@@ -146,6 +147,39 @@ public sealed class PendingTopicClaimsTests
     Assert.False(model.IsLoading);
     await model.LoadMoreAsync(token);
     Assert.Single(model.Claims);
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.Unauthorized, "{}", "Signed out.")]
+  [InlineData(HttpStatusCode.Forbidden, "{}", "Restricted target")]
+  [InlineData(HttpStatusCode.Forbidden, """{"code":"STAFF_MFA_REQUIRED"}""", "Sign in with two-factor to use your staff tools")]
+  public async Task AccessFailureClearsBothQueuesAndStartsFreshOnRetry(HttpStatusCode status, string body, string message)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var pending = ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.pending");
+    var verified = JsonNode.Parse(pending)!;
+    verified["claims"]![0] = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.moderation.topic-claims.verification"))!
+        ["claim"]!.DeepClone();
+    verified["page_info"] = new JsonObject { ["end_cursor"] = "stale", ["has_next_page"] = true };
+    using var handler = new RecordingHandler([
+        new(pending), new(verified.ToJsonString()), new(body, status), new("""{"claims":[]}"""), new("""{"claims":[]}""")]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new PendingTopicClaimsViewModel(new VouchaApiClient(http), new Session());
+    await model.LoadMoreAsync(token);
+    Assert.Single(model.Claims);
+    await model.SwitchQueueAsync(token);
+    Assert.Single(model.Claims);
+    await model.LoadMoreAsync(token);
+    Assert.True(model.ShowingVerified);
+    Assert.Empty(model.Claims);
+    Assert.Equal(message, UiLocalization.English.Localize(model.LoadError!.Value));
+    await model.LoadMoreAsync(token);
+    Assert.Null(model.LoadError);
+    Assert.Equal("/api/v1/admin/topic-claims?verified_only=true", handler.PathAndQuery);
+    await model.SwitchQueueAsync(token);
+    Assert.Empty(model.Claims);
+    Assert.Equal("/api/v1/admin/topic-claims", handler.PathAndQuery);
+    Assert.Equal(5, handler.Requests.Count);
   }
 
   private sealed class HeldVerification : HttpMessageHandler

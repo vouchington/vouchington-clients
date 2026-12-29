@@ -7,13 +7,15 @@ using Voucha.Client.Core.Topics;
 
 namespace Voucha.Client.App.Pages;
 
-internal sealed class PendingTopicClaimsPage : ContentPage
+internal class PendingTopicClaimsPage : ContentPage
 {
   private readonly PendingTopicClaimsViewModel model;
   private readonly ISessionStore session;
   private readonly VerticalStackLayout list = new() { Padding = 16, Spacing = 12 };
   private CancellationTokenSource? active;
   private Button? confirmation;
+  private bool visible;
+  private bool needsReload;
   private readonly List<Button> actions = [];
 
   internal PendingTopicClaimsPage(VouchaApiClient client, ISessionStore session)
@@ -27,12 +29,15 @@ internal sealed class PendingTopicClaimsPage : ContentPage
   protected override void OnAppearing()
   {
     base.OnAppearing();
+    visible = true;
+    needsReload = !model.IsAuthorized;
     session.SessionChanged += OnSessionChanged;
     _ = PageLoadGuard.RunAsync(LoadMoreAsync);
   }
 
   protected override void OnDisappearing()
   {
+    visible = false;
     session.SessionChanged -= OnSessionChanged;
     Clear();
     base.OnDisappearing();
@@ -40,7 +45,19 @@ internal sealed class PendingTopicClaimsPage : ContentPage
 
   internal void OnSessionChanged(object? sender, SessionChangedEventArgs args)
   {
-    if (!model.Allows(args.Snapshot)) Dispatcher.Dispatch(Clear);
+    Dispatcher.Dispatch(() =>
+    {
+      if (!model.Allows(args.Snapshot))
+      {
+        needsReload = true;
+        Clear();
+      }
+      else if (visible && needsReload && model.IsAuthorized)
+      {
+        needsReload = false;
+        _ = PageLoadGuard.RunAsync(LoadMoreAsync);
+      }
+    });
   }
 
   private void Clear()
@@ -112,6 +129,8 @@ internal sealed class PendingTopicClaimsPage : ContentPage
     if (model.IsLoading) list.Add(new ActivityIndicator { IsRunning = true });
     else if (model.HasMore)
     {
+      if (model.LoadError is { } error)
+        list.Add(UiCopy.Bind(new Label { AutomationId = "claims-error" }, Label.TextProperty, error));
       var button = UiCopy.Bind(new Button { AutomationId = "claims-more" }, Button.TextProperty,
           model.HasError ? UiMessageKey.NativeCommonRetry : UiMessageKey.NativeSwiftCommonLoadMore);
       button.Clicked += (_, _) => _ = PageLoadGuard.RunAsync(LoadMoreAsync);
