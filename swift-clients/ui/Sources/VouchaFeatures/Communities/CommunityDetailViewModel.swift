@@ -35,9 +35,9 @@ final class CommunityDetailViewModel {
 
     var applicationSummaries: [String: CommunityApplicationSummary] = [:]
     var applicationUsers: [String: PublicUser] = [:]
-
     var applicationRecipientID: String?
     var applicationRecipientChanged = false
+    var applicationSubmission = ApplicationSubmission.idle
     var applicationMessage = ""
     var applicationAnswers: [String: DecodedJSONValue] = [:]
     var inviteRecipient = ""
