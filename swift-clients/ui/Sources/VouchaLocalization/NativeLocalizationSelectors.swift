@@ -4,6 +4,8 @@ public enum NativeLocalizationSelectors {
         "common.*",
         "engineering.classifierRange.*",
         "engineering.requestRange.*",
+        "evals.classifier",
+        "evals.noActivePromptForThisClassifier",
         "moderation.communityBans.*",
         "moderation.modlog.*",
         "moderation.modNotes.*",

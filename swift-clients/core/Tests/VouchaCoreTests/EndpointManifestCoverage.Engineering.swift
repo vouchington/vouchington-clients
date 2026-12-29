@@ -2,6 +2,9 @@
 
 extension EndpointManifestCoverage {
     static let engineeringEndpoints: [ManifestRegisteredEndpoint] = [
+        ManifestRegisteredEndpoint(id: "engineering.admin.classifiers.list") {
+            Endpoint.staffClassifiers()
+        },
         ManifestRegisteredEndpoint(id: "web.admin.mq.queues.domains.default") {
             Endpoint.mqQueueDomains(name: "background")
         },

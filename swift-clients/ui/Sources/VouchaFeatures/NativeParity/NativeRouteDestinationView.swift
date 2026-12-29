@@ -74,7 +74,8 @@ struct NativeRouteDestinationSurface: View {
                     isSiteModerator: isSiteModerator,
                     currentUserId: currentUserId
                 )
-                .id("\(currentUserId ?? "")|\(viewModel.client?.baseURL.absoluteString ?? "")")
+                .id(moderationReportsSurfaceIdentity)
+                .id(currentUserId)
             } else if isDedicatedStaffDisputesRoute {
                 ReviewDisputesSurface(
                     client: reviewDisputesClient,
