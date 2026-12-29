@@ -458,7 +458,7 @@ extension RSSFeedListViewModelTests {
         return vm
     }
 
-    private func storyPage(ids: [String], bookmarkedItemId: String? = nil) -> Data {
+    func storyPage(ids: [String], bookmarkedItemId: String? = nil) -> Data {
         let items = ids.map { "\"\($0)\":{\"id\":\"\($0)\",\"rss_feed_id\":\"feed1\",\"title\":\"Item\"}" }
             .joined(separator: ",")
         let idsJSON = ids.map { "\"\($0)\"" }.joined(separator: ",")
