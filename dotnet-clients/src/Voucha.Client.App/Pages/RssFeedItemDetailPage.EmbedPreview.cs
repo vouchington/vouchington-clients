@@ -13,7 +13,8 @@ public sealed partial class RssFeedItemDetailPage
       Action<Uri>? recordSource = item.HasItemActions
           ? url => serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), url)
           : null;
-      var player = new EmbedPlayerPage(playback, recordSource, serviceProvider.GetService<ILauncher>());
+      var player = new EmbedPlayerPage(playback, recordSource, serviceProvider.GetService<ILauncher>(),
+          observePlay: serviceProvider.ObservePlay("rss_feed_item", item.Id));
       await Navigation.PushAsync(player).ConfigureAwait(true);
     }
   }

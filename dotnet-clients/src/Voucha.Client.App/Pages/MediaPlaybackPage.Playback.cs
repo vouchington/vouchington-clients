@@ -1,9 +1,14 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.App.Pages;
 
 public partial class MediaPlaybackPage
 {
+  private readonly IProductSurfaceAnalytics? analytics;
+  private PlaybackObservation? observation;
+  private int sourceRevision;
+
   [System.Diagnostics.CodeAnalysis.SuppressMessage(
       "Design",
       "CA1031:Do not catch general exception types",
@@ -11,6 +16,8 @@ public partial class MediaPlaybackPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    var revision = ++sourceRevision;
+    observation?.Cancel();
     isActive = true;
     isLoaded = false;
     pendingSeekSeconds = 0;
@@ -20,6 +27,7 @@ public partial class MediaPlaybackPage
       return;
     }
 
+    observation = analytics?.ObservePlayback("rss_feed_item", item.Id);
     Player.MetadataTitle = item.Title;
     Player.MetadataArtist = item.Source;
     Player.MetadataArtworkUrl = item.ThumbnailUrl?.ToString() ?? string.Empty;
@@ -35,7 +43,7 @@ public partial class MediaPlaybackPage
       try
       {
         var response = await client.FetchPodcastPlaybackPositionAsync(item.Id);
-        if (!isActive)
+        if (!isActive || revision != sourceRevision)
         {
           return;
         }
@@ -47,7 +55,7 @@ public partial class MediaPlaybackPage
       }
       catch (Exception ex)
       {
-        if (isActive)
+        if (isActive && revision == sourceRevision)
         {
           ReportPlaybackIssue(
               UiMessageKey.NativeDotnetMediaPlaybackCouldNotRestorePlaybackPosition,
@@ -56,7 +64,7 @@ public partial class MediaPlaybackPage
       }
     }
 
-    if (!isActive)
+    if (!isActive || revision != sourceRevision)
     {
       return;
     }
@@ -67,8 +75,9 @@ public partial class MediaPlaybackPage
     }
     catch (Exception ex)
     {
-      if (isActive)
+      if (isActive && revision == sourceRevision)
       {
+        observation?.Cancel();
         ReportPlaybackIssue(UiMessageKey.NativeDotnetMediaPlaybackCouldNotLoadPlayback, ex);
       }
     }
@@ -76,6 +85,8 @@ public partial class MediaPlaybackPage
 
   protected override async void OnDisappearing()
   {
+    var revision = ++sourceRevision;
+    observation?.Cancel();
     isActive = false;
 
     if (item.HasDirectPlayback)
@@ -89,6 +100,7 @@ public partial class MediaPlaybackPage
       await PersistPlaybackPositionAsync(force: true);
     }
 
+    if (revision != sourceRevision) return;
     if (item.HasDirectPlayback)
     {
       Player.Source = null;
@@ -111,6 +123,7 @@ public partial class MediaPlaybackPage
       return;
     }
 
+    var revision = sourceRevision;
     isLoaded = true;
     DurationLabel.Text = FormatTime(Player.Duration);
     SeekSlider.Maximum = Math.Max(1, Player.Duration.TotalSeconds);
@@ -129,7 +142,7 @@ public partial class MediaPlaybackPage
       }
     }
 
-    if (!isActive)
+    if (!isActive || revision != sourceRevision)
     {
       return;
     }

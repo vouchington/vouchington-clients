@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
@@ -19,7 +20,8 @@ public sealed partial class TopicRecommendationsPage : ContentPage
   public TopicRecommendationsPage(
       VouchaApiClient client,
       ITopHashtagsService hashtagsService,
-      ISessionStore sessionStore)
+      ISessionStore sessionStore,
+      IProductSurfaceAnalytics? analytics = null)
   {
     recommendations = new(client);
     hashtags = new(hashtagsService);
@@ -38,6 +40,7 @@ public sealed partial class TopicRecommendationsPage : ContentPage
         TopHashtagMapping.Linked => TopHashtagMapping.Unlinked,
         _ => TopHashtagMapping.All,
       };
+      analytics?.RecordFilter(ReaderFilter.Mapping(hashtags.Mapping));
       mapping.SetDynamicResource(Button.TextProperty, MappingKey(hashtags.Mapping).Value);
       await SearchHashtagsAsync().ConfigureAwait(true);
     };

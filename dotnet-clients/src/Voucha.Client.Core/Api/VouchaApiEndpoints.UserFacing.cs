@@ -59,7 +59,7 @@ public static partial class VouchaApiEndpoints
           "/api/v1/topics/top-hashtags",
           Query(("limit", limit), ("mapping", MappingValue(mapping)), ("q", query), ("after", after)));
 
-  private static string MappingValue(TopHashtagMapping mapping) => mapping switch
+  internal static string MappingValue(TopHashtagMapping mapping) => mapping switch
   {
     TopHashtagMapping.All => "all",
     TopHashtagMapping.Linked => "linked",

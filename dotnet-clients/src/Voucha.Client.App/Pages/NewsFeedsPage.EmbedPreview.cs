@@ -12,7 +12,8 @@ public partial class NewsFeedsPage
       Action<Uri>? recordSource = item.HasItemActions
           ? url => serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), url)
           : null;
-      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource,
+          observePlay: item.HasItemActions ? serviceProvider.ObservePlay("rss_feed_item", item.Id) : null)).ConfigureAwait(true);
     }
   }
 

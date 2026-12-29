@@ -65,17 +65,17 @@ public partial class NewsFeedsPage : ContentPage
 
   private async void OnArticleSourceFeedTypeClicked(object? sender, EventArgs e)
   {
-    await viewModel.SelectSourceFeedTypeAsync(NewsFeedSourceType.Article);
+    await ChangeSourceTypeAsync(NewsFeedSourceType.Article);
   }
 
   private async void OnPodcastSourceFeedTypeClicked(object? sender, EventArgs e)
   {
-    await viewModel.SelectSourceFeedTypeAsync(NewsFeedSourceType.Podcast);
+    await ChangeSourceTypeAsync(NewsFeedSourceType.Podcast);
   }
 
   private async void OnVideoSourceFeedTypeClicked(object? sender, EventArgs e)
   {
-    await viewModel.SelectSourceFeedTypeAsync(NewsFeedSourceType.Video);
+    await ChangeSourceTypeAsync(NewsFeedSourceType.Video);
   }
 
   private async void OnToggleSourceClicked(object? sender, EventArgs e)
@@ -171,7 +171,7 @@ public partial class NewsFeedsPage : ContentPage
         item,
         serviceProvider.GetRequiredService<VouchaApiClient>(),
         sessionStore,
-        serviceProvider.GetRequiredService<IUiLocaleController>());
+        serviceProvider.GetRequiredService<IUiLocaleController>(), serviceProvider.GetService<IProductSurfaceAnalytics>());
     await Navigation.PushAsync(page);
   }
 

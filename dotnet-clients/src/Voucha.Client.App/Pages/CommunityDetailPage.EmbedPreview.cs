@@ -33,7 +33,9 @@ public sealed partial class CommunityDetailPage
           // Read at the tap: the media may have failed since this row was drawn.
           play.Clicked += async (_, _) =>
           {
-            if (preview.Playback is { } playback) await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+            if (preview.Playback is { } playback)
+              await Navigation.PushAsync(new EmbedPlayerPage(playback,
+                  observePlay: Handler?.MauiContext?.Services.ObservePlay("post", row.Id))).ConfigureAwait(true);
           };
           content.Add(play);
         }

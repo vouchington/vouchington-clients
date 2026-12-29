@@ -115,6 +115,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
   protected override void OnDisappearing()
   {
     DetachSessionChanged();
+    viewModel.Deactivate();
     base.OnDisappearing();
   }
 
@@ -125,7 +126,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
         item,
         serviceProvider.GetRequiredService<VouchaApiClient>(),
         serviceProvider.GetRequiredService<ISessionStore>(),
-        serviceProvider.GetRequiredService<IUiLocaleController>())).ConfigureAwait(true);
+        serviceProvider.GetRequiredService<IUiLocaleController>(), serviceProvider.GetService<IProductSurfaceAnalytics>())).ConfigureAwait(true);
   }
 
   private async void OnOpenClicked(object? sender, EventArgs args)

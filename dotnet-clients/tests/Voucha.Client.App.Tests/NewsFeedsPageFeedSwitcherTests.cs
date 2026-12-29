@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.Core.Analytics;
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
@@ -22,7 +24,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var client = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
     using var model = new NewsFeedsViewModel(new ApiNewsFeedService(client, localization), NewsFeedKind.Podcasts,
         null, localization: localization, localeController: locale);
-    var page = new NewsFeedsPage(model, new AccountSession(), null!, Recovery(locale));
+    var signals = new CapturedFilters();
+    using var services = new ServiceCollection().AddSingleton<IProductSurfaceAnalytics>(signals).BuildServiceProvider();
+    var page = new NewsFeedsPage(model, new AccountSession(), services, Recovery(locale));
     var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page), view => view.AutomationId == "news-feed-picker");
 
     await ActAndLoadAsync(() => _ = page.SelectScopeAsync(NewsFeedScope.PeoplePodcasts), model, () => model.IsLoading);
@@ -33,6 +37,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Equal(localization.Localize(UiMessageKey.ExtractedFeedFeedSubFilterTabsFeedFilters57702fa5),
         SemanticProperties.GetDescription(picker));
 
+    Assert.Empty(signals.Filters);
     await ActAndLoadAsync(() => picker.SelectedIndex = 1, model, () => model.IsLoading);
 
     Assert.Equal(NewsFeedScope.TopicsPodcasts, model.SelectedScope);
@@ -45,7 +50,21 @@ public sealed partial class PublicEntityProvenanceRenderingTests
 
     await model.SelectScopeAsync(NewsFeedScope.AllPodcasts, TestContext.Current.CancellationToken);
 
+    Assert.Single(signals.Filters);
     Assert.False(picker.IsVisible);
+  }
+
+  private sealed class CapturedFilters : IProductSurfaceAnalytics
+  {
+    public List<ReaderFilter> Filters { get; } = [];
+    public void RecordFilter(ReaderFilter filter) => Filters.Add(filter);
+    public void RecordLandingPageVisit(string landingPageId) => throw new NotSupportedException();
+    public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal) => throw new NotSupportedException();
+    public void RecordRssFeedView(string rssFeedId) => throw new NotSupportedException();
+    public void RecordRssFeedItemView(string itemId) => throw new NotSupportedException();
+    public Action? PrepareItemOpen(string itemId) => null;
+    public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
+    public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
   }
 
   private sealed class NewsFeedHandler : HttpMessageHandler

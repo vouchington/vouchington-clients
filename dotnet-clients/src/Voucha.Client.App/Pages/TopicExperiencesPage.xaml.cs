@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Maui.Layouts;
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Topics;
@@ -11,6 +12,7 @@ public partial class TopicExperiencesPage : ContentPage
 {
   private const double DotSize = 28;
 
+  private readonly IProductSurfaceAnalytics? analytics;
   private readonly TopicExperiencesViewModel viewModel;
   private readonly ISessionStore sessionStore;
   private readonly string topicIdOrSlug;
@@ -21,9 +23,10 @@ public partial class TopicExperiencesPage : ContentPage
       TopicExperiencesViewModel viewModel,
       ISessionStore sessionStore,
       string topicIdOrSlug,
-      Func<NativeRoutePath, Task> openPath)
+      Func<NativeRoutePath, Task> openPath, IProductSurfaceAnalytics? analytics = null)
   {
     InitializeComponent();
+    this.analytics = analytics;
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     this.topicIdOrSlug = topicIdOrSlug;
@@ -87,11 +90,16 @@ public partial class TopicExperiencesPage : ContentPage
 
   private async void OnSortChanged(object? sender, ToggledEventArgs e)
   {
-    if (e.Value != viewModel.Hot) await RunAsync(() => viewModel.ApplyFiltersAsync(e.Value));
+    if (e.Value == viewModel.Hot) return;
+    analytics?.RecordFilter(ReaderFilter.PostSort(e.Value));
+    await RunAsync(() => viewModel.ApplyFiltersAsync(e.Value));
   }
 
-  private async void OnTimeRangeSelected(object? sender, string value) =>
-      await RunAsync(() => viewModel.SelectTimeRangeAsync(value));
+  private async void OnTimeRangeSelected(object? sender, string value)
+  {
+    if (value != viewModel.TimeRange.RequestValue) analytics?.RecordFilter(ReaderFilter.PostRange(value));
+    await RunAsync(() => viewModel.SelectTimeRangeAsync(value));
+  }
 
   private async void OnLoadMoreClicked(object? sender, EventArgs e) =>
       await RunAsync(() => viewModel.LoadMoreAsync());

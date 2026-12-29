@@ -43,13 +43,21 @@ public sealed partial class EmbedPlayerPage
   {
     if (video is not null) return;
     video = new MediaElement { HeightRequest = 240, ShouldAutoPlay = true, ShouldShowPlaybackControls = true };
+    StartObservingVideo();
+    video.StateChanged += OnVideoStateChanged;
     video.MediaFailed += OnVideoFailed;
     playerLayout.Insert(0, video);
     video.Source = MediaSource.FromUri(playback.MediaUrl);
   }
 
+  private void OnVideoStateChanged(object? sender, EventArgs args)
+  {
+    if (video is { } active && ReferenceEquals(sender, active)) VideoStateChanged(active.CurrentState.ToString());
+  }
+
   private void OnVideoFailed(object? sender, EventArgs args) => Dispatcher.Dispatch(() =>
   {
+    if (!ReferenceEquals(sender, video)) return;
     failed = true;
     playback.Fail();
     RemoveVideo();
@@ -59,6 +67,8 @@ public sealed partial class EmbedPlayerPage
   {
     if (video is not { } active) return;
     video = null;
+    observation?.Cancel();
+    active.StateChanged -= OnVideoStateChanged;
     active.MediaFailed -= OnVideoFailed;
     active.Stop();
     active.Source = null;

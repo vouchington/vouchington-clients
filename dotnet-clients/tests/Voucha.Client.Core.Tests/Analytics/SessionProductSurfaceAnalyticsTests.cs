@@ -4,12 +4,50 @@ using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Content;
+using Voucha.Client.Core.NewsFeeds;
+using Voucha.Client.Core.Search;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Analytics;
 
 public sealed class SessionProductSurfaceAnalyticsTests
 {
+  [Fact]
+  public async Task FilterBatchContainsOnlySelectionsAndTruncatesByUnicodeScalar()
+  {
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(),
+        token => flush.Task.WaitAsync(token));
+    var limit = new string('x', 499) + "🚲";
+    analytics.RecordFilter(ReaderFilter.Feed(NewsFeedKind.Podcasts, NewsItemFeed.Topics));
+    analytics.RecordFilter(ReaderFilter.HackerNews(true, NewsFeedKind.News));
+    analytics.RecordFilter(ReaderFilter.HackerNews(false));
+    analytics.RecordFilter(ReaderFilter.PostSort(true));
+    analytics.RecordFilter(ReaderFilter.Mapping(TopHashtagMapping.Linked));
+    analytics.RecordFilter(ReaderFilter.Provider(FediverseProvider.Mastodon));
+    analytics.RecordFilter(ReaderFilter.SourceType(NewsFeedSourceType.Video));
+    analytics.RecordFilter(ReaderFilter.PostFeed("follow_users"));
+    analytics.RecordFilter(ReaderFilter.PostRange(limit + "tail"));
+    analytics.RecordFilter(ReaderFilter.PostRange(""));
+    flush.SetResult();
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var filters = body.RootElement.GetProperty("events").EnumerateArray().Select(item =>
+    {
+      Assert.Equal(4, item.EnumerateObject().Count());
+      Assert.Equal("filter", item.GetProperty("type").GetString());
+      return (item.GetProperty("search_kind").GetString(), item.GetProperty("filter_name").GetString(),
+          item.GetProperty("filter_value").GetString());
+    });
+    Assert.Equal([("podcast-episodes", "feed_type", "follow_topics"), ("news", "hacker_news", "1"),
+        ("posts", "hacker_news", "0"), ("posts", "sort", "hot"), ("top-hashtags", "mapping", "linked"),
+        ("fediverse", "provider", "mastodon"), ("sources", "feed_type", "video"),
+        ("posts", "feed_type", "follow_users"), ("posts", "time_range", limit)], filters);
+  }
+
   [Fact]
   public async Task VisitAndClickUseTheSessionClientAndAFailedBatchIsNotRetried()
   {
@@ -193,6 +231,76 @@ public sealed class SessionProductSurfaceAnalyticsTests
       Assert.Equal("click", entry.GetProperty("type").GetString());
       Assert.Equal(entry.TryGetProperty("target_id", out _) ? 5 : 4, entry.EnumerateObject().Count());
     });
+  }
+
+  [Fact]
+  public async Task OnlyFirstPlayingStatePerSourceJoinsTheExistingEventsBatch()
+  {
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(), token => flush.Task.WaitAsync(token));
+    var replaced = Assert.IsType<PlaybackObservation>(analytics.ObservePlayback("rss_feed_item", Feed));
+    replaced.StateChanged("Buffering");
+    replaced.Cancel();
+    replaced.StateChanged("Playing");
+    var failed = Assert.IsType<PlaybackObservation>(analytics.ObservePlayback("post", Page));
+    failed.StateChanged("Failed");
+    failed.StateChanged("Playing");
+    var episode = Assert.IsType<PlaybackObservation>(analytics.ObservePlayback("rss_feed_item", Item));
+    episode.StateChanged("Opening");
+    episode.StateChanged("Paused");
+    Assert.True(analytics.LastDispatch.IsCompleted);
+    analytics.RecordRssFeedItemView(Item);
+    foreach (var state in new[] { "Playing", "Paused", "Playing", "Buffering", "Playing", "Stopped", "Playing" })
+      episode.StateChanged(state);
+    analytics.ObservePlayback("rss_feed_item", Feed)!.StateChanged("Playing");
+    analytics.ObservePlayback("post", Page)!.StateChanged("Playing");
+    flush.SetResult();
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal("/api/v1/events", Assert.Single(handler.Paths));
+    Assert.Equal(HttpMethod.Post, Assert.Single(handler.Methods));
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var events = body.RootElement.GetProperty("events");
+    Assert.Equal("page_view", events[0].GetProperty("type").GetString());
+    var plays = events.EnumerateArray().Skip(1).ToArray();
+    Assert.Equal([Item, Feed, Page], plays.Select(item => item.GetProperty("target_id").GetString()));
+    Assert.Equal(["rss_feed_item", "rss_feed_item", "post"], plays.Select(item => item.GetProperty("target_kind").GetString()));
+    Assert.All(plays, item =>
+    {
+      Assert.Equal(3, item.EnumerateObject().Count());
+      Assert.Equal("play", item.GetProperty("type").GetString());
+    });
+  }
+
+  [Fact]
+  public async Task OpenAndFirstPlayRequireValidTargetAndUnchangedMemberEpochAndPrivacy()
+  {
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new MutableSessionStore();
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
+    Assert.Null(analytics.ObservePlayback("post", Page));
+    session.Current = SignedInSession().Current;
+    Assert.Null(analytics.ObservePlayback("rss_feed", Feed));
+    Assert.Null(analytics.ObservePlayback("post", "missing"));
+    var open = Assert.IsType<Action>(analytics.PrepareItemOpen(Item));
+    var previous = analytics.ObservePlayback("post", Page);
+    session.Current = session.Current with { NativeSessionEpoch = 2 };
+    open();
+    previous!.StateChanged("Playing");
+    var currentOpen = Assert.IsType<Action>(analytics.PrepareItemOpen(Item));
+    var current = analytics.ObservePlayback("post", Page);
+    http.DefaultRequestHeaders.Add("Sec-GPC", "1");
+    Assert.Null(analytics.ObservePlayback("post", Page));
+    Assert.Null(analytics.PrepareItemOpen(Item));
+    currentOpen();
+    current!.StateChanged("Playing");
+    http.DefaultRequestHeaders.Remove("Sec-GPC");
+    current.StateChanged("Playing");
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(handler.Paths);
   }
 
   private static ISessionStore SignedInSession() =>

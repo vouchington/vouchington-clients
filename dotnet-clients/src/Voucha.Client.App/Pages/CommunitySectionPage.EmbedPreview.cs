@@ -34,7 +34,8 @@ public abstract partial class CommunitySectionPage
       Action<Uri>? recordSource = section == CommunityDetailSurfaceSection.News
           ? url => (serviceProvider ?? Handler?.MauiContext?.Services).RecordReaderClick(ReaderClick.Article(item.Id), url)
           : null;
-      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource,
+          observePlay: (serviceProvider ?? Handler?.MauiContext?.Services).ObservePlay("rss_feed_item", item.Id))).ConfigureAwait(true);
     }
   }
 
