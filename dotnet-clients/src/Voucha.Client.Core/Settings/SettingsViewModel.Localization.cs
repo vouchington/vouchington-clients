@@ -21,6 +21,7 @@ public sealed partial class SettingsViewModel
 
   public void Dispose()
   {
+    Fediverse.Invalidate();
     DisposeApiKeyRotationState();
     localeSubscription?.Dispose();
     if (ownsLocalLLMResponsesClient) localLLMResponsesClient.Dispose();
@@ -28,6 +29,7 @@ public sealed partial class SettingsViewModel
 
   public void OnUiLocaleChanged()
   {
+    Fediverse.Refresh();
     OnPropertyChanged(nameof(SupportedUiLocaleCount));
     OnPropertyChanged(nameof(ApiKeyTypeOptions));
     OnPropertyChanged(nameof(SelectedApiKeyTypeOption));

@@ -5,7 +5,9 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.FeatureFlags;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.LandingPages;
 using Voucha.Client.Core.Settings;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -15,6 +17,39 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class SettingsCredentialsRenderedControlsTests
 {
+  [Fact]
+  public async Task FediverseSwitchOnlyPatchesRealToggleAndCanOptOutAfterFlagRemoval()
+  {
+    PrepareMaui();
+    var token = TestContext.Current.CancellationToken;
+    var service = DispatchProxy.Create<ISettingsService, CredentialSettingsService>();
+    var fake = (CredentialSettingsService)service;
+    var session = new PublicLandingSession();
+    session.Set("user-1");
+    using var store = new FileFeatureFlagOverrideStore("unused");
+    using var flags = new FeatureFlagState(store);
+    await flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool> { ["fediverse"] = true }, token);
+    using var model = new SettingsViewModel(service, sessionStore: session, featureFlags: flags,
+        config: new Core.AppConfig(new Uri("https://api.example.test")));
+    await model.LoadAsync(token);
+    var page = new SettingsPage(model, session);
+    var section = page.FindByName<VerticalStackLayout>("FediverseSection");
+    var toggle = page.FindByName<Switch>("FediverseSwitch");
+    Assert.True(section.IsVisible);
+    Assert.True(toggle.IsEnabled);
+    Assert.False(toggle.IsToggled);
+    Assert.Empty(fake.Updates);
+    toggle.IsToggled = true;
+    Assert.True(model.Fediverse.Sharing);
+    await flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool>(), token);
+    model.Fediverse.Refresh();
+    Assert.True(toggle.IsEnabled);
+    toggle.IsToggled = false;
+    Assert.False(section.IsVisible);
+    Assert.Equal([new UpdateUserPrivacyBody(FediverseFederationEnabled: true),
+        new UpdateUserPrivacyBody(FediverseFederationEnabled: false)], fake.Updates);
+  }
+
   [Fact]
   public async Task PublishedModerationDescriptionsRenderWithoutDisablingTheScopeCatalog()
   {
@@ -263,6 +298,14 @@ public sealed class SettingsCredentialsRenderedControlsTests
 
   public class CredentialSettingsService : DispatchProxy
   {
+    public List<UpdateUserPrivacyBody> Updates { get; } = [];
+
+    private Task<UserResponse> UpdateUser(UpdateUserPrivacyBody body)
+    {
+      Updates.Add(body);
+      return Task.FromResult(new UserResponse(new User("user-1", "alice", FediverseFederationEnabled: body.FediverseFederationEnabled)));
+    }
+
     public ScopeCatalogResponse Catalog { get; set; } = new([]);
     public OAuthGrantListResponse Grants { get; set; } = new([], new PageInfo(null, false, null));
     public Task<OAuthGrantListResponse>? NextGrantPage { get; set; }
@@ -275,6 +318,7 @@ public sealed class SettingsCredentialsRenderedControlsTests
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
     {
+      nameof(ISettingsService.UpdateUserAsync) => UpdateUser((UpdateUserPrivacyBody)args![1]!),
       nameof(ISettingsService.FetchMyIdentityAsync) => Task.FromResult(new MyIdentityResponse(new User("user-1", "alice"))),
       nameof(ISettingsService.FetchUserAsync) => Task.FromResult(new UserResponse(new User("user-1", "alice"))),
       nameof(ISettingsService.FetchMyProfileAsync) => Task.FromResult(new MyProfileResponse(new MyProfile("profile-1", ""))),
