@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.ImportExport;
 using Voucha.Client.Core.Localization;
 
@@ -22,7 +23,7 @@ public sealed partial class SourceCreationViewModel
     if (create && (!Uri.TryCreate(Input.Trim(), UriKind.Absolute, out var parsed) ||
         parsed.Scheme is not ("https" or "http") || !string.IsNullOrEmpty(parsed.UserInfo)))
     {
-      Fail();
+      Fail(UiMessageKey.SharedImportResultInvalidUrl);
       return;
     }
     var operation = ++generation;
@@ -93,13 +94,22 @@ public sealed partial class SourceCreationViewModel
       }
     }
     catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    catch (VouchaApiException ex) when (create && importId is null &&
+        string.Equals(ex.ErrorCode, "INVALID_URL", StringComparison.Ordinal))
+    {
+      if (Current())
+      {
+        submitted = false;
+        Fail(UiMessageKey.SharedImportResultInvalidUrl);
+      }
+    }
     catch (Exception) { if (Current()) Fail(); }
     finally { if (operation == generation) { busy = false; Publish(); } }
   }
 
-  private void Fail()
+  private void Fail(UiMessageKey? key = null)
   {
-    error = UiText.Localized(UiMessageKey.NativeDotnetCsharpActionFailed);
+    error = UiText.Localized(key ?? UiMessageKey.NativeDotnetCsharpActionFailed);
     Publish();
   }
 }
