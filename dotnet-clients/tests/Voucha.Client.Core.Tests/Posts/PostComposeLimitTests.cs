@@ -107,6 +107,19 @@ public sealed class PostComposeLimitTests
       await AssertPublishMapsCode("POST_CATEGORY_LIMIT_REACHED", UiMessageKey.SharedPostCategoryLimit);
 
   [Fact]
+  public async Task ApiReadsImageAndMarkdownLimitsFromTheSameResponse()
+  {
+    var stub = new ReviewExperienceStub
+    {
+      Limits = """{"post_images_max":4,"post_markdown_max_length":700,"copyright_claimant_targets_max":20,"follower_distribution_recipients_max":100}""",
+    };
+
+    var limits = await stub.Service().FetchPostLimitsAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(4, limits.Images);
+    Assert.Equal(700, limits.Markdown);
+  }
+
+  [Fact]
   public async Task PostLengthWarningUsesUnicodeCodePointsAndClearsAfterCorrection()
   {
     var service = new LimitPostsService(Task.FromResult<int?>(2)) { MarkdownLimit = 2 };
@@ -115,6 +128,7 @@ public sealed class PostComposeLimitTests
     Assert.Null(model.PostLengthWarning);
     await model.LoadImageLimitAsync(TestContext.Current.CancellationToken);
     Assert.Equal("Use 2 characters or fewer.", model.PostLengthWarning);
+    Assert.PropertyChanged(model, nameof(model.PostLengthWarning), model.OnUiLocaleChanged);
     model.Markdown = "🌲e";
     Assert.Null(model.PostLengthWarning);
   }
