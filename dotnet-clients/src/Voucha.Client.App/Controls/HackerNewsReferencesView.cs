@@ -5,6 +5,7 @@ namespace Voucha.Client.App.Controls;
 public sealed class HackerNewsReferencesView : VerticalStackLayout
 {
   private readonly ILauncher launcher;
+  public Action<HackerNewsLink>? ReferenceOpened { get; set; }
   public HackerNewsReferencesView() : this(Launcher.Default) { }
   public HackerNewsReferencesView(ILauncher launcher)
   {
@@ -44,7 +45,11 @@ public sealed class HackerNewsReferencesView : VerticalStackLayout
     foreach (var link in links)
     {
       var button = new Button { Text = link.Label };
-      button.Clicked += async (_, _) => await launcher.OpenAsync(link.Url);
+      button.Clicked += async (_, _) =>
+      {
+        ReferenceOpened?.Invoke(link);
+        await launcher.OpenAsync(link.Url);
+      };
       Children.Add(button);
     }
   }

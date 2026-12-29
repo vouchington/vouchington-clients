@@ -35,6 +35,7 @@ struct NativeFocusedRssFeedItemSurface: View {
         case .loaded:
             if let item = viewModel.focusedRssFeedItem {
                 focusedContent(item)
+                    .environment(\.readerQueue, viewModel.productQueue)
             } else {
                 EmptyStateView(
                     icon: "exclamationmark.triangle",
@@ -59,8 +60,10 @@ struct NativeFocusedRssFeedItemSurface: View {
             )
             if let embed = viewModel.focusedRssFeedItemEmbed {
                 ProviderEmbedPreview(embed: embed)
+                    .readerLink(.article(item.id))
             }
             HackerNewsReferencesView(references: viewModel.focusedHackerNewsReferences, expanded: true)
+                .readerLink(.references(.rssFeedItem, item.id))
             distributionActions(for: item)
 
             NativeHtmlContent(
@@ -84,6 +87,7 @@ struct NativeFocusedRssFeedItemSurface: View {
             }
 
             playbackAccessory(for: item)
+                .readerLink(.article(item.id))
 
             if viewModel.focusedRssFeedItemEmbed?.validatedSourceURL == nil,
                let externalURLString = item.externalURLString,
@@ -94,6 +98,7 @@ struct NativeFocusedRssFeedItemSurface: View {
                         systemImage: "arrow.up.right.square"
                     )
                 }
+                .readerLink(.article(item.id))
             }
 
         }

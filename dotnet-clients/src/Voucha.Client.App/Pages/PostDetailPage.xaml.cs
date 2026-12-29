@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,11 @@ public partial class PostDetailPage : ContentPage
         serviceProvider.GetRequiredService<IUiLocalization>(),
         serviceProvider.GetRequiredService<IUiLocaleController>(),
         new AnonymousCommentCollapseStore());
+    RootReferences.ReferenceOpened = link =>
+    {
+      if (binding.RootRow is { } row)
+        serviceProvider.RecordReaderClick(ReaderClick.PostReference(row.Id, link.ItemId), link.Url);
+    };
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ =
         binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
     binding.PropertyChanged += (_, args) =>

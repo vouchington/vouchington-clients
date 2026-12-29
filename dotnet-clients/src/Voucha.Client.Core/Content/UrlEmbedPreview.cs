@@ -12,7 +12,8 @@ public sealed record UrlEmbedPreview(
     Uri? ThumbnailUrl,
     Uri? SourceUrl,
     Uri? PlayerUrl,
-    Uri? Mp4Url = null) : INotifyPropertyChanged
+    Uri? Mp4Url = null,
+    string? ArticleItemId = null) : INotifyPropertyChanged
 {
   public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -41,11 +42,11 @@ public sealed record UrlEmbedPreview(
 
   public bool Equals(UrlEmbedPreview? other) =>
       other is not null &&
-      (Title, Description, Provider, ThumbnailUrl, SourceUrl, PlayerUrl, Mp4Url) ==
-      (other.Title, other.Description, other.Provider, other.ThumbnailUrl, other.SourceUrl, other.PlayerUrl, other.Mp4Url);
+      (Title, Description, Provider, ThumbnailUrl, SourceUrl, PlayerUrl, Mp4Url, ArticleItemId) ==
+      (other.Title, other.Description, other.Provider, other.ThumbnailUrl, other.SourceUrl, other.PlayerUrl, other.Mp4Url, other.ArticleItemId);
 
   public override int GetHashCode() =>
-      HashCode.Combine(Title, Description, Provider, ThumbnailUrl, SourceUrl, PlayerUrl, Mp4Url);
+      HashCode.Combine(Title, Description, Provider, ThumbnailUrl, SourceUrl, PlayerUrl, Mp4Url, ArticleItemId);
 }
 
 /// <summary>A click-to-play source produced only by <see cref="UrlEmbedPreview.Playback"/>.</summary>
@@ -82,7 +83,8 @@ public static partial class UrlEmbedPreviews
         SafeUri(embed?.ThumbnailUrl),
         source,
         SafePlayer(embed?.PlayerUrl),
-        SafeDirectVideo(embed?.Mp4Url));
+        SafeDirectVideo(embed?.Mp4Url),
+        embed?.MediaType == "article" ? embed.RssFeedItemId : null);
   }
 
   public static bool IsApprovedPlayer(Uri? candidate) =>

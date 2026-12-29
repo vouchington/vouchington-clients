@@ -12,8 +12,7 @@ extension NativeRouteSurfaceViewModel {
         publicLandingPage = page
         recordProductSignalOnce(
             "landing-visit:\(page.id)",
-            event: ProductEvent(page: .landingPage, id: page.id),
-            client: client
+            event: ProductEvent(page: .landingPage, id: page.id)
         )
         var rows = [
             row(
@@ -42,17 +41,16 @@ extension NativeRouteSurfaceViewModel {
         return rows
     }
 
-    func recordRssFeedView(feedId: String, client: APIClient) {
+    func recordRssFeedView(feedId: String) {
         recordProductSignalOnce(
             "rss-feed-view:\(feedId)",
-            event: ProductEvent(page: .rssFeed, id: feedId),
-            client: client
+            event: ProductEvent(page: .rssFeed, id: feedId)
         )
     }
 
-    func recordProductSignalOnce(_ key: String, event: ProductEvent?, client: APIClient) {
+    func recordProductSignalOnce(_ key: String, event: ProductEvent?) {
         guard recordedProductSignalKeys.insert(key).inserted else { return }
-        dispatchProductSignal(event, client: client)
+        productQueue.enqueue(event)
     }
 
     func recordPublicLandingItemClick(
@@ -60,55 +58,19 @@ extension NativeRouteSurfaceViewModel {
         itemId: String,
         groupMemberId: String? = nil
     ) {
-        guard let client else { return }
-        dispatchProductSignal(
-            ProductEvent(landingPageId: landingPageId, itemId: itemId, groupMemberId: groupMemberId), client: client
+        productQueue.enqueue(
+            ProductEvent(landingPageId: landingPageId, itemId: itemId, groupMemberId: groupMemberId)
         )
-    }
-
-    private func dispatchProductSignal(_ event: ProductEvent?, client: APIClient) {
-        guard let event, isSignedIn, productSignalsActive, let epoch = productSessionEpoch,
-              epoch == client.sessionEpoch, !client.globalPrivacyControlEnabled,
-              pendingProductEvents.count < 100 else { return }
-        pendingProductEvents.append(event)
-        guard productSignalTask == nil else { return }
-        productSignalTask = Task {
-            defer {
-                productSignalTask = nil
-                pendingProductEvents.removeAll()
-            }
-            while !pendingProductEvents.isEmpty {
-                // Coalesce interactions without delaying navigation or extending the window on every click.
-                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
-                guard productSignalsActive, !Task.isCancelled, !client.globalPrivacyControlEnabled,
-                      epoch == client.sessionEpoch else { return }
-                let batch = pendingProductEvents
-                pendingProductEvents.removeAll()
-                await sendEvents(batch, client: client, epoch: epoch)
-            }
-        }
-    }
-
-    private func sendEvents(_ events: [ProductEvent], client: APIClient, epoch: UInt64) async {
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask {
-                let _: EmptyResponse? = try? await client.send(.productEvents(events), expectedSessionEpoch: epoch)
-            }
-            group.addTask { try? await Task.sleep(for: .seconds(5)) }
-            _ = await group.next()
-            group.cancelAll()
-        }
     }
 
     func beginProductSurfaceActivation() {
         guard !productSurfaceVisible, productSignalsActive else { return }
         productSurfaceVisible = true
         recordedProductSignalKeys.removeAll()
-        if let page = publicLandingPage, let client {
+        if let page = publicLandingPage {
             recordProductSignalOnce(
                 "landing-visit:\(page.id)",
-                event: ProductEvent(page: .landingPage, id: page.id),
-                client: client
+                event: ProductEvent(page: .landingPage, id: page.id)
             )
         }
     }
@@ -119,8 +81,7 @@ extension NativeRouteSurfaceViewModel {
 
     func invalidateProductSignals() {
         productSignalsActive = false
-        productSignalTask?.cancel()
-        pendingProductEvents.removeAll()
+        productQueue.invalidate()
         publicLandingPage = nil
     }
 

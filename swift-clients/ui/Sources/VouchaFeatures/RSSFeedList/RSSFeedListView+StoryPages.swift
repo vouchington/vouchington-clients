@@ -35,6 +35,7 @@ extension RSSFeedListView {
                     #endif
                     if let embed = viewModel.embedsByItemId[peer.id] {
                         ProviderEmbedPreview(embed: embed)
+                            .readerLink(.article(peer.id))
                     }
                 }
                 if related.pagination.hasMore {

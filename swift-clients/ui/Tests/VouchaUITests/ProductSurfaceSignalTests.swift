@@ -193,7 +193,7 @@ final class ProductSurfaceSignalTests: NativeRouteSurfaceViewModelTestCase {
         )
 
         XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.isEmpty)
-        XCTAssertNil(viewModel.productSignalTask)
+        XCTAssertNil(viewModel.productQueue.productSignalTask)
     }
 
     func testSignedOutRssSourceAndFocusedItemDoNotRecordViews() async throws {
@@ -234,7 +234,7 @@ final class ProductSurfaceSignalTests: NativeRouteSurfaceViewModelTestCase {
         )
 
         XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.isEmpty)
-        XCTAssertNil(viewModel.productSignalTask)
+        XCTAssertNil(viewModel.productQueue.productSignalTask)
     }
 
     func testLandingItemActivationPostsOneClickPerActivation() async throws {
@@ -284,7 +284,7 @@ final class ProductSurfaceSignalTests: NativeRouteSurfaceViewModelTestCase {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .landingPages), client: client, isSignedIn: true)
         CannedFeedURLProtocol.handlers["/api/v1/events"] = (Data(#"{"accepted":1,"rejected":1}"#.utf8), 200)
-        model.recordRssFeedView(feedId: "00000000-0000-7000-8000-000000000001", client: client)
+        model.recordRssFeedView(feedId: "00000000-0000-7000-8000-000000000001")
         model.recordPublicLandingItemClick(landingPageId: "00000000-0000-7000-8000-000000000002", itemId: "malformed")
         model.recordPublicLandingItemClick(
             landingPageId: "00000000-0000-7000-8000-000000000002",
@@ -309,9 +309,9 @@ final class ProductSurfaceSignalTests: NativeRouteSurfaceViewModelTestCase {
             let model = try NativeRouteSurfaceViewModel(
                 entry: entry(for: .landingPages), client: client, isSignedIn: true
             )
-            model.recordRssFeedView(feedId: "00000000-0000-7000-8000-000000000001", client: client)
+            model.recordRssFeedView(feedId: "00000000-0000-7000-8000-000000000001")
             if control == "absent" {
-                XCTAssertNotNil(model.productSignalTask)
+                XCTAssertNotNil(model.productQueue.productSignalTask)
                 client.fenceSessionRequests()
             }
             await settleProductSignals(model)

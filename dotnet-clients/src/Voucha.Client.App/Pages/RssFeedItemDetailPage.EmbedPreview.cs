@@ -1,17 +1,27 @@
+using Voucha.Client.Core.Analytics;
+
 namespace Voucha.Client.App.Pages;
 
 public sealed partial class RssFeedItemDetailPage
 {
   private async void OnEmbedPlayClicked(object? sender, EventArgs args)
   {
-    if (viewModel.Detail?.Item.EmbedPreview?.Playback is { } playback)
-      await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+    if (viewModel.Detail?.Item is { EmbedPreview.Playback: { } playback } item)
+    {
+      Action<Uri>? recordSource = item.HasItemActions
+          ? url => serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), url)
+          : null;
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+    }
   }
 
   private async void OnEmbedOpenClicked(object? sender, EventArgs args)
   {
-    if (viewModel.Detail?.Item.EmbedPreview?.SourceUrl is { } sourceUrl)
+    if (viewModel.Detail?.Item is { EmbedPreview.SourceUrl: { } sourceUrl } item)
+    {
+      serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), sourceUrl);
       await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+    }
   }
 
   private static VerticalStackLayout CreateEmbedPreview()

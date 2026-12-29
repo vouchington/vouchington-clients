@@ -68,7 +68,8 @@ for the rules. Track or report gaps in [client issues](https://github.com/vouchi
 - Public landing pages render native item actions in Swift and .NET. Signed-in viewers send one
   visit per activation and a click for each item activation, including the outer item and member
   identifiers for topic-group entries. The clients batch these with RSS source and focused-item views
-  in `POST /api/v1/events`. The server attributes the batch to the session. Each batch contains at
+  in `POST /api/v1/events`. They also report external article, post source and Hacker News clicks
+  using existing content IDs. The server attributes the batch to the session. Each batch contains at
   most 100 events and has a delivery deadline. Navigation proceeds independently. Signed-out views
   and requests with Global Privacy Control enabled send no analytics. App-open,
   foreground, and pre-sign-in installation identity/linkage remain owner and producer decisions in

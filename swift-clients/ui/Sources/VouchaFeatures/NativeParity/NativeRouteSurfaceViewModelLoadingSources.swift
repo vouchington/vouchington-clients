@@ -31,7 +31,7 @@ extension NativeRouteSurfaceViewModel {
         guard loadedResponse.results.count == 1, let feed = loadedResponse.results.first else {
             throw URLError(.resourceUnavailable)
         }
-        recordRssFeedView(feedId: feed.id, client: client)
+        recordRssFeedView(feedId: feed.id)
         await applySourceRelationBookmarks(feedId: feed.id, client: client)
         if let crawlId = routeMatch?.param("crawlId") {
             let response: NativeRssFeedCrawlResponse = try await client.send(.rssFeedCrawl(

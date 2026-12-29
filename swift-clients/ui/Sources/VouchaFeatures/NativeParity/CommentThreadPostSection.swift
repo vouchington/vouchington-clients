@@ -100,7 +100,7 @@ struct CommentThreadPostSection: View {
                     }
                     if post.canShowAuthoredMedia(isStaffViewer: isStaffViewer),
                        let embed {
-                        ProviderEmbedPreview(embed: embed)
+                        ProviderEmbedPreview(embed: embed).readerLink(.post(post.id, embed))
                     }
                 }
                 NativeCommentThreadActionRow(

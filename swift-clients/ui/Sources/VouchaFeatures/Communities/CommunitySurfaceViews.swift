@@ -84,6 +84,8 @@ struct CommunityWorkspaceSurface: View {
                         if let embed = viewModel.postEmbedsByPostId[row.id]
                             ?? viewModel.rssFeedItemEmbedsById[row.id] {
                             ProviderEmbedPreview(embed: embed)
+                                .readerLink(viewModel.postEmbedsByPostId[row.id] == nil
+                                    ? .article(row.id) : .post(row.id, embed))
                         }
                     }
                 }
@@ -162,6 +164,7 @@ struct CommunityWorkspaceSurface: View {
             }
         }
         .scrollPosition(id: $viewModel.approvalQueue.scrollPosition, anchor: .top)
+        .readerActivity(client: isSignedIn ? viewModel.client : nil)
         .task { await viewModel.load() }
         .onDisappear { viewModel.dismissInviteCode() }
     }

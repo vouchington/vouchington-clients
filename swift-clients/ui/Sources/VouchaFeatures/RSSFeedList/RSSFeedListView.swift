@@ -50,6 +50,7 @@ public struct RSSFeedListView: View {
             }
         }
         .navigationTitle(UiMessages.string(navigationTitle, locale: nativeUiLocale))
+        .readerActivity(client: isSignedIn ? viewModel.client : nil)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }

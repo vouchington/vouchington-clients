@@ -26,6 +26,8 @@ public sealed class HackerNewsReferencesViewTests
     Assert.Equal("Seen on Hacker News · 1 · Mentioned · 1", Assert.IsType<Label>(Assert.Single(compact.Children)).Text);
 
     var detail = new HackerNewsReferencesView(launcher) { Presentation = presentation };
+    var references = new List<long>();
+    detail.ReferenceOpened = link => references.Add(link.ItemId);
     detail.ShowDetails = true;
     Assert.True(detail.ShowDetails);
     Assert.Equal(["Seen on Hacker News · 1 · Mentioned · 1", "Seen on Hacker News", "Mentioned on Hacker News"],
@@ -35,6 +37,7 @@ public sealed class HackerNewsReferencesViewTests
     Assert.StartsWith("Comment on ", links[1].Text, StringComparison.Ordinal);
     links[0].SendClicked();
     links[1].SendClicked();
+    Assert.Equal([301L, 303L], references);
     await launcher.Opened.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
     Assert.Equal(["https://news.ycombinator.com/item?id=301", "https://news.ycombinator.com/item?id=303"],
         launcher.Urls.Select(url => url.AbsoluteUri));

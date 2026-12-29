@@ -113,7 +113,7 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
                 itemId: "00000000-0000-7000-8000-000000000012"
             )
         }
-        XCTAssertEqual(model.pendingProductEvents.count, 100)
+        XCTAssertEqual(model.productQueue.pendingProductEvents.count, 100)
         _ = try await barrier.wait()
         model.invalidateProductSignals()
         model.recordPublicLandingItemClick(
@@ -122,7 +122,7 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
         )
         CannedFeedURLProtocol.releaseResponse(path: path)
         await settleProductSignals(model)
-        XCTAssertNil(model.productSignalTask)
+        XCTAssertNil(model.productQueue.productSignalTask)
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
         XCTAssertEqual(try clickBodies().count, 100)
     }
@@ -151,11 +151,11 @@ final class NativePublicLandingItemsTests: NativeRouteSurfaceViewModelTestCase {
         )
         _ = try await barrier.wait()
         model.endProductSurfaceActivation()
-        XCTAssertNotNil(model.productSignalTask)
+        XCTAssertNotNil(model.productQueue.productSignalTask)
         CannedFeedURLProtocol.releaseResponse(path: path)
         await settleProductSignals(model)
         XCTAssertEqual(try clickBodies(), [["target_id": "00000000-0000-7000-8000-000000000012"]])
-        XCTAssertNil(model.productSignalTask)
+        XCTAssertNil(model.productQueue.productSignalTask)
     }
 
     func testPublicEnvelopeRequiresUserButAllowsMissingOrNullUsername() throws {

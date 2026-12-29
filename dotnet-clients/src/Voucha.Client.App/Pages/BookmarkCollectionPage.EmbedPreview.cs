@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Bookmarks;
 using Voucha.Client.Core.Localization;
 
@@ -28,13 +29,23 @@ public sealed partial class BookmarkCollectionPage
 
   private async void OnEmbedPlayClicked(object? sender, EventArgs args)
   {
-    if (sender is Button { BindingContext: BookmarkCollectionRow { EmbedPreview.Playback: { } playback } })
-      await Navigation.PushAsync(new EmbedPlayerPage(playback)).ConfigureAwait(true);
+    if (sender is Button { BindingContext: BookmarkCollectionRow { EmbedPreview.Playback: { } playback } item })
+    {
+      Action<Uri>? recordSource = item.EntityType == "rss_feed_item"
+          ? url => serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), url)
+          : null;
+      await Navigation.PushAsync(new EmbedPlayerPage(playback, recordSource)).ConfigureAwait(true);
+    }
   }
 
   private async void OnEmbedOpenClicked(object? sender, EventArgs args)
   {
-    if (sender is Button { BindingContext: BookmarkCollectionRow { EmbedPreview.SourceUrl: { } sourceUrl } })
+    if (sender is Button { BindingContext: BookmarkCollectionRow { EmbedPreview.SourceUrl: { } sourceUrl } item })
+    {
+      serviceProvider.RecordReaderClick(item.EntityType == "post"
+          ? ReaderClick.PostSource(item.Id, item.EmbedPreview?.ArticleItemId)
+          : ReaderClick.Article(item.Id), sourceUrl);
       await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+    }
   }
 }

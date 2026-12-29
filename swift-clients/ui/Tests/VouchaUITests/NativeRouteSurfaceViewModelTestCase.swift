@@ -28,7 +28,7 @@ class NativeRouteSurfaceViewModelTestCase: XCTestCase {
     }
 
     func settleProductSignals(_ viewModel: NativeRouteSurfaceViewModel) async {
-        await viewModel.productSignalTask?.value
+        await viewModel.productQueue.productSignalTask?.value
     }
 
     override func tearDown() {

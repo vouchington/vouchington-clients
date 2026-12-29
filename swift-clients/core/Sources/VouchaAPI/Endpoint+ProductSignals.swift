@@ -8,6 +8,7 @@ public struct ProductEvent: Encodable, Sendable {
         case landingPage = "landing_page"
         case rssFeed = "rss_feed"
         case rssFeedItem = "rss_feed_item"
+        case post
     }
 
     private let type: String
@@ -25,6 +26,39 @@ public struct ProductEvent: Encodable, Sendable {
         targetKind = nil
         targetId = nil
         groupMemberId = nil
+    }
+
+    public enum ReaderClick: Sendable {
+        case article(itemId: String)
+        case source(postId: String, itemId: String)
+        case hackerNews(page: Page, id: String, reference: Int)
+    }
+
+    public init?(click: ReaderClick) {
+        type = "click"
+        groupMemberId = nil
+        switch click {
+        case let .article(itemId):
+            pageKind = .rssFeedItem
+            pageId = itemId
+            targetKind = "article_url"
+            targetId = nil
+        case let .source(postId, itemId):
+            guard UUID(uuidString: itemId) != nil else { return nil }
+            pageKind = .post
+            pageId = postId
+            targetKind = "rss_feed_item"
+            targetId = itemId
+        case let .hackerNews(page, id, reference):
+            guard page == .rssFeedItem || page == .post, (1 ... 999_999_999_999_999).contains(reference) else {
+                return nil
+            }
+            pageKind = page
+            pageId = id
+            targetKind = "hacker_news"
+            targetId = String(reference)
+        }
+        guard UUID(uuidString: pageId) != nil else { return nil }
     }
 
     public init?(landingPageId: String, itemId: String, groupMemberId: String? = nil) {
