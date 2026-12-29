@@ -7,6 +7,7 @@ namespace Voucha.Client.Core.Topics;
 public sealed partial class TopicDetailViewModel
 {
   private TopicMetrics? topicMetrics;
+  private bool countsAreMinimum;
 
   public string PostsCountLabel => CategoryCount(UiMessageKey.ExtractedIntentsProductPostsPostsA80811cf,
       TopicMetricKeys.Discussions, TopicMetricKeys.Reviews, TopicMetricKeys.Experiences);
@@ -26,7 +27,7 @@ public sealed partial class TopicDetailViewModel
   {
     var publicCount = categories.Sum(category => topicMetrics?.Count?.GetValueOrDefault(category) ?? 0);
     var viewerCount = categories.Sum(category => topicMetrics?.ViewerCount?.GetValueOrDefault(category) ?? 0);
-    var capped = categories.Any(category => topicMetrics?.CountCapped?.GetValueOrDefault(category) == true ||
+    var capped = countsAreMinimum || categories.Any(category => topicMetrics?.CountCapped?.GetValueOrDefault(category) == true ||
         topicMetrics?.ViewerCountCapped?.GetValueOrDefault(category) == true);
     return localization.Format(UiMessageKey.NativeDotnetProfileProfileTabCount,
         ("label", localization.Localize(label)),

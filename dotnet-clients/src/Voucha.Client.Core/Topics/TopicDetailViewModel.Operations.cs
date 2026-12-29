@@ -138,6 +138,7 @@ public sealed partial class TopicDetailViewModel
   {
     Topic = response.Topic;
     topicMetrics = response.TopicMetrics;
+    countsAreMinimum = response.CountsAreMinimum == true;
     NotifyCategoryCountsChanged();
     TopicElection = response.TopicElection;
     ElectionVote = response.ElectionVote;

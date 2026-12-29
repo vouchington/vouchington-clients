@@ -13,6 +13,7 @@ final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase 
             var payload = try XCTUnwrap(JSONSerialization.jsonObject(
                 with: ApiFixtureLoader.data("web.topics.show.default")
             ) as? [String: Any])
+            payload["counts_are_minimum"] = false
             payload["topic_metrics"] = [
                 "count": ["discussions": 0, "reviews": 0, "experiences": 0],
                 "viewer_count_capped": [
@@ -41,10 +42,26 @@ final class TopicViewerCountRenderingTests: NativeRouteSurfaceViewModelTestCase 
         }
     }
 
+    func testMinimumFlagAppliesToEveryRenderedCountWithoutIndividualCaps() async throws {
+        for minimum in [true, false] {
+            let model = try await loadTopic(Data("""
+            {"topic":{"id":"topic-1","name":"Test Topic"},"counts_are_minimum":\(minimum),
+             "topic_metrics":{"count":{"discussions":2,"reviews":5,"experiences":1}}}
+            """.utf8))
+            let rows = model.rows.filter { $0.targetPath != nil }
+            let expected = minimum ? ["8+", "5+", "1+"] : ["8", "5", "1"]
+            XCTAssertEqual(rows.map(\.detail), expected)
+            for (row, text) in zip(rows, expected) {
+                XCTAssertNoThrow(try NativeSurfaceRow(row: row).inspect().find(text: text))
+            }
+        }
+    }
+
     func testPublicCountsAndEachIndependentBoundReachRenderedRows() async throws {
         var payload = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("web.topics.show.default")
         ) as? [String: Any])
+        payload["counts_are_minimum"] = false
         payload["topic_metrics"] = [
             "count": ["discussions": 2, "reviews": 5, "experiences": 0],
             "viewer_count": ["discussions": 3, "reviews": 1, "experiences": 0],

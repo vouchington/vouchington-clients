@@ -4,6 +4,7 @@ import VouchaModels
 
 struct NativeTopicDetailResponse: Decodable {
     let topic: NativeGenericEntity
+    let countsAreMinimum: Bool?
     let topicMetrics: TopicViewerMetrics?
     let topicElection: TopicElection?
     let electionVote: NativeViewerVote?

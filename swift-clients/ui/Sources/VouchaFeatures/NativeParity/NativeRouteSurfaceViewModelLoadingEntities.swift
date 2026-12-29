@@ -142,6 +142,7 @@ extension NativeRouteSurfaceViewModel {
         _ response: NativeTopicDetailResponse, key: String, title: UiMessageKey, path: String
     ) -> NativeRouteDestinationRow {
         let metrics = response.topicMetrics
+        let capped = key == "discussions" ? metrics?.isVisiblePostsCountCapped : metrics?.isVisibleCountCapped(key)
         return row(
             "doc.text",
             .message(title),
@@ -149,8 +150,7 @@ extension NativeRouteSurfaceViewModel {
                 .nativeSwiftRouteSurfaceNumberValue,
                 numberParameters: ["value": Double(key == "discussions" ? metrics?.visiblePostsCount ?? 0 : metrics?
                         .visibleCount(key) ?? 0)],
-                cappedNumberParameters: (key == "discussions"
-                    ? metrics?.isVisiblePostsCountCapped : metrics?.isVisibleCountCapped(key)) == true ? ["value"] : []
+                cappedNumberParameters: response.countsAreMinimum == true || capped == true ? ["value"] : []
             )),
             targetPath: "/topic/\(response.topic.slug ?? response.topic.id)/\(path)"
         )

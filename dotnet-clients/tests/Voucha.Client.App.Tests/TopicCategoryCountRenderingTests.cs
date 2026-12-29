@@ -12,14 +12,17 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Theory]
-  [InlineData(true, "Posts (0+)", "Reviews (0)", "Experiences (0)")]
-  [InlineData(false, "Posts (0+)", "Reviews (0+)", "Experiences (0+)")]
-  public async Task TopicCategoryCountsRenderIndependentBoundsAndRefreshLocale(bool discussions, string posts, string reviews, string data)
+  [InlineData(true, true, "Posts (0+)", "Reviews (0+)", "Experiences (0+)")]
+  [InlineData(false, true, "Posts (0+)", "Reviews (0)", "Experiences (0)")]
+  [InlineData(false, false, "Posts (0+)", "Reviews (0+)", "Experiences (0+)")]
+  public async Task TopicCategoryCountsRenderIndependentBoundsAndRefreshLocale(
+      bool minimum, bool discussions, string posts, string reviews, string data)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var json = JsonNode.Parse(Fixture("web.topics.show.default"))!;
+    json["counts_are_minimum"] = minimum;
     json["topic_metrics"] = new JsonObject
     {
       ["count"] = new JsonObject { ["discussions"] = 0, ["reviews"] = 0, ["experiences"] = 0 },
