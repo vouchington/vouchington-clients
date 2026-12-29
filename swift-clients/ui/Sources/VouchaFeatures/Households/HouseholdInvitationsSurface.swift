@@ -7,19 +7,21 @@ import VouchaModels
 struct HouseholdInvitationsSurface: View {
     @Environment(\.locale)
     private var locale
-    private let onAccepted: () async -> Void
+    private let reloadHouseholds: () async -> Void
     @State
     var viewModel: HouseholdInvitationsViewModel
 
-    init(client: APIClient, householdId: String? = nil, onAccepted: @escaping () async -> Void = {}) {
-        self.onAccepted = onAccepted
-        _viewModel = State(initialValue: HouseholdInvitationsViewModel(
-            service: HouseholdInvitationService(client: client), householdId: householdId
-        ))
+    init(client: APIClient, householdId: String? = nil, reloadHouseholds: @escaping () async -> Void = {}) {
+        self.init(
+            viewModel: HouseholdInvitationsViewModel(
+                service: HouseholdInvitationService(client: client), householdId: householdId
+            ),
+            reloadHouseholds: reloadHouseholds
+        )
     }
 
-    init(viewModel: HouseholdInvitationsViewModel, onAccepted: @escaping () async -> Void = {}) {
-        self.onAccepted = onAccepted
+    init(viewModel: HouseholdInvitationsViewModel, reloadHouseholds: @escaping () async -> Void = {}) {
+        self.reloadHouseholds = reloadHouseholds
         _viewModel = State(initialValue: viewModel)
     }
 
@@ -69,22 +71,23 @@ struct HouseholdInvitationsSurface: View {
             HStack {
                 if viewModel.householdId != nil {
                     Button(copy(.settingsHouseholdInvitationsRevokeInvitation)) {
-                        Task { await viewModel.update(invitation, action: .revoke) }
+                        update(invitation, action: .revoke)
                     }
                 } else {
                     Button(copy(.settingsHouseholdInvitationsAccept)) {
-                        Task {
-                            await viewModel.update(invitation, action: .accept)
-                            if viewModel.dismissedIds.contains(invitation.id) { await onAccepted() }
-                        }
+                        update(invitation, action: .accept)
                     }
                     Button(copy(.settingsHouseholdInvitationsDecline)) {
-                        Task { await viewModel.update(invitation, action: .decline) }
+                        update(invitation, action: .decline)
                     }
                 }
             }
             .disabled(viewModel.busyIds.contains(invitation.id))
         }
+    }
+
+    private func update(_ invitation: HouseholdInvitation, action: HouseholdInvitationsViewModel.Action) {
+        Task { await viewModel.update(invitation, action: action, reloadHouseholds: reloadHouseholds) }
     }
 
     private func summary(_ invitation: HouseholdInvitation) -> String {

@@ -88,6 +88,68 @@ public sealed class HouseholdInvitationsPageTests
     Assert.Contains("revoke", service.Actions);
   }
 
+  [Theory]
+  [InlineData("accept")]
+  [InlineData("decline")]
+  [InlineData("revoke")]
+  public async Task StaleDecisionDropsInvitationAndReloadsHouseholds(string action)
+  {
+    var invitation = HouseholdInvitationsTestService.Invitation();
+    var service = new HouseholdInvitationsTestService
+    {
+      Fetch = _ => Task.FromResult(HouseholdInvitationsTestService.Page(invitation)),
+      Failure = new VouchaApiException(System.Net.HttpStatusCode.Conflict, """{"code":"HOUSEHOLD_INVITATION_NOT_PENDING"}"""),
+    };
+    using var model = new HouseholdInvitationsViewModel(service);
+    var page = CreatePage(model);
+    var reloads = 0;
+    page.SetHouseholdReload(() => { reloads++; return Task.CompletedTask; });
+    if (action == "revoke") page.ConfigureSent("home");
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var key = action switch
+    {
+      "accept" => UiMessageKey.SettingsHouseholdInvitationsAccept,
+      "decline" => UiMessageKey.SettingsHouseholdInvitationsDecline,
+      _ => UiMessageKey.SettingsHouseholdInvitationsRevokeInvitation,
+    };
+    Button(page, key).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => reloads == 1 && !model.IsBusy);
+    Assert.Equal(action, Assert.Single(service.Actions));
+    Assert.Empty(model.Rows);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page),
+        label => label.Text == "This invitation was already answered or revoked.");
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(model.Rows);
+  }
+
+  [Theory]
+  [InlineData("HOUSEHOLD_INVITATION_SELF", "You can’t invite yourself.")]
+  [InlineData("HOUSEHOLD_INVITEE_ALREADY_MEMBER", "This person already belongs to the household.")]
+  [InlineData(null, "An invitation is already pending. Revoke it before sending one with a different relationship.")]
+  public async Task SendConflictExplainsProblemWithoutDroppingDraft(string? code, string feedback)
+  {
+    var status = code == "HOUSEHOLD_INVITATION_SELF"
+        ? System.Net.HttpStatusCode.UnprocessableEntity
+        : System.Net.HttpStatusCode.Conflict;
+    var service = new HouseholdInvitationsTestService
+    {
+      Existing = HouseholdInvitationsTestService.Invitation(),
+      Failure = code is null ? null : new VouchaApiException(status, $$"""{"code":"{{code}}"}"""),
+    };
+    using var model = new HouseholdInvitationsViewModel(service);
+    var page = CreatePage(model);
+    page.ConfigureSent("home");
+    page.FindByName<Entry>("UsernameEntry").Text = "invitee";
+    page.FindByName<Entry>("RelationshipEntry").Text = " sibling ";
+    Button(page, UiMessageKey.SettingsHouseholdInvitationsSendInvitation).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.IsBusy && model.Message.Length > 0);
+    Assert.Equal("sibling", service.Relationship);
+    Assert.Equal("invitee", page.FindByName<Entry>("UsernameEntry").Text);
+    Assert.Equal(" sibling ", page.FindByName<Entry>("RelationshipEntry").Text);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == feedback);
+    if (code is null) Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "partner");
+  }
+
   [Fact]
   public void SentModeUsesTheSentNavigationTitle()
   {

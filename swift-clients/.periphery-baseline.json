@@ -58,7 +58,6 @@
       "s:14VouchaFeatures24NativeChatProfileBioFactV9profileIdSSvp",
       "s:14VouchaFeatures25PodcastPlaybackControllerC26drainPersistenceOperationsyyYaF",
       "s:14VouchaFeatures26NativeDynamicConfigSurfaceV9viewModelAcA0cde4ViewH0C_tcfc",
-      "s:14VouchaFeatures27HouseholdInvitationsSurfaceV9viewModel10onAcceptedAcA0cd4ViewG0C_yyYactcfc",
       "s:14VouchaFeatures27NativeReferralProgramChoiceV4slugSSvp",
       "s:14VouchaFeatures27PersistenceOperationTrackerC5drainyyYaF",
       "s:14VouchaFeatures32NativeChatMCPSessionBoundServiceC11remoteCloseScTyyts5NeverOGSgvp",
@@ -382,7 +381,6 @@
       "s:14VouchaFeatures24ModerationAppealsSurfaceV9viewModelAcA0cd4ViewG0C_tcfc",
       "s:14VouchaFeatures24ModerationReportsSurfaceV9viewModel10isSignedIn10onNavigate08showSignJ0AcA0cd4ViewG0C_SbySScyyctcfc",
       "s:14VouchaFeatures26NativeDynamicConfigSurfaceV9viewModelAcA0cde4ViewH0C_tcfc",
-      "s:14VouchaFeatures27HouseholdInvitationsSurfaceV9viewModel10onAcceptedAcA0cd4ViewG0C_yyYactcfc",
       "s:14VouchaFeatures33NativeFeatureFlagOverridesSurfaceV9viewModelAcA0cdef4ViewI0C_tcfc"
     ],
     "Only called from MutationChallengePresenter, which compiles for iOS only; the macOS Periphery scan cannot see it.": [

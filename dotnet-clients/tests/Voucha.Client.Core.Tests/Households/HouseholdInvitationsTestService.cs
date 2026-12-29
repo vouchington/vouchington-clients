@@ -9,6 +9,7 @@ internal sealed class HouseholdInvitationsTestService : IHouseholdInvitationServ
   internal Func<string?, Task<HouseholdInvitationsResponse>> Fetch { get; set; } = _ => Task.FromResult(Page());
   internal Exception? Failure { get; set; }
   internal List<string> Actions { get; } = [];
+  internal HouseholdInvitation? Existing { get; init; }
   internal string? Username { get; private set; }
   internal string? Relationship { get; private set; }
   internal static HouseholdInvitation Invitation(string id = "invite", string? username = "invitee", string inviter = "owner") =>
@@ -30,7 +31,7 @@ internal sealed class HouseholdInvitationsTestService : IHouseholdInvitationServ
     Username = username;
     Relationship = relationship;
     Act("send");
-    return Task.FromResult(Invitation());
+    return Task.FromResult(Existing ?? Invitation() with { Relationship = relationship });
   }
   public Task RevokeAsync(string householdId, string invitationId, CancellationToken cancellationToken = default) { Act("revoke"); return Task.CompletedTask; }
   public Task<HouseholdMembership> AcceptAsync(string invitationId, CancellationToken cancellationToken = default)

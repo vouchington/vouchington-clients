@@ -51,6 +51,20 @@ final class HouseholdInvitationsViewModelTests: XCTestCase {
         XCTAssertNil(service.sentArguments?.2)
     }
 
+    func testMatchingResponseKeepsEditsMadeWhileSending() async throws {
+        let service = InvitationServiceStub()
+        service.response = try invitationFixture()
+        let model = HouseholdInvitationsViewModel(service: service, householdId: "owned")
+        model.username = "alice"
+        model.relationship = "partner"
+        service.onInvite = { [weak model] in model?.relationship = "sibling" }
+        await model.send()
+        XCTAssertEqual(service.sentArguments?.2, "partner")
+        XCTAssertEqual(model.message, .settingsHouseholdInvitationsInvitationSent)
+        XCTAssertEqual(model.username, "alice")
+        XCTAssertEqual(model.relationship, "sibling")
+    }
+
     func testDuplicateInviteReturnedOutsideFirstPageRemainsVisible() async throws {
         let service = InvitationServiceStub()
         let older = try invitationFixture(edits: ["id": "older"])

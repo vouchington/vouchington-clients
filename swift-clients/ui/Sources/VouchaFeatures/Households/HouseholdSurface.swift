@@ -10,6 +10,7 @@ struct HouseholdRouteSurface: View {
     var body: some View {
         if let client, let currentUserId, !currentUserId.isEmpty {
             HouseholdSurface(client: client)
+                .id(currentUserId)
         } else {
             EmptyStateView(
                 icon: "person.crop.circle.badge.exclamationmark",
@@ -52,10 +53,12 @@ struct HouseholdSurface: View {
                 .foregroundStyle(Colors.secondaryLabel)
 
                 if let client {
-                    HouseholdInvitationsSurface(client: client, onAccepted: { await viewModel.load() })
+                    HouseholdInvitationsSurface(client: client, reloadHouseholds: { await viewModel.load() })
                     if let householdId = viewModel.ownedHousehold?.id {
-                        HouseholdInvitationsSurface(client: client, householdId: householdId)
-                            .id(householdId)
+                        HouseholdInvitationsSurface(client: client, householdId: householdId) {
+                            await viewModel.load()
+                        }
+                        .id(householdId)
                     }
                 }
 
