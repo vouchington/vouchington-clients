@@ -104,8 +104,10 @@ struct StaffModerationSummaryRow: View {
         guard let actor else {
             return UiMessages.string(.nativeSwiftModerationReportsReviewQueueAnonymous, locale: locale)
         }
-        return [actor.verifiedDisplayName, actor.username].compactMap { $0?.trimmedOrNil }.first
-            ?? UiMessages.string(.nativeSwiftDynamicConfigFeatureFlagsDeletedUser, locale: locale)
+        let name = AccountNamePresentation.moderationActor(
+            actor.verifiedDisplayName, actor.username, isDeleted: actor.isDeleted
+        )
+        return UiMessages.string(name, locale: locale)
     }
 
 }

@@ -112,11 +112,13 @@ extension ReviewDisputeCard {
     }
 
     private var disputantLabel: String {
-        moderationIdentityLabel(
-            displayName: dispute.staffContext?.disputant.verifiedDisplayName,
-            username: dispute.staffContext?.disputant.username,
-            locale: nativeUiLocale
+        guard let actor = dispute.staffContext?.disputant else {
+            return localized(.nativeSwiftRouteSurfaceNotAvailable)
+        }
+        let name = AccountNamePresentation.moderationActor(
+            actor.verifiedDisplayName, actor.username, isDeleted: actor.isDeleted
         )
+        return UiMessages.string(name, locale: nativeUiLocale)
     }
 
     private func lifecycleRow(_ key: UiMessageKey, date: Date) -> some View {

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
@@ -151,9 +152,8 @@ internal sealed class ModerationSummaryRow : VerticalStackLayout
       appellant is null ? ModerationAppealCardPresentation.AppellantLabel(null) : Actor(appellant);
 
   private static string Actor(ModerationActorSummary? actor) =>
-      !string.IsNullOrWhiteSpace(actor?.VerifiedDisplayName) ? actor.VerifiedDisplayName :
-      !string.IsNullOrWhiteSpace(actor?.Username) ? actor.Username :
-      UiCopy.Localize(UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsDeletedUser);
+      actor is null ? UiCopy.Localize(UiMessageKey.NativeSwiftDynamicConfigFeatureFlagsDeletedUser)
+          : UiCopy.Resolve(AccountNames.ModerationActor(actor));
 
   private static Button OpenButton(string id) => UiCopy.Bind(new Button { AutomationId = id },
       Button.TextProperty, UiMessageKey.NativeSwiftModerationReportsView);

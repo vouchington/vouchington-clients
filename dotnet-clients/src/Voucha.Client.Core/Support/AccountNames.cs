@@ -6,6 +6,14 @@ namespace Voucha.Client.Core.Support;
 /// <summary>How screens name an account, matching the web. Account IDs only ever appear in link paths.</summary>
 public static class AccountNames
 {
+  public static UiText ModerationActor(ModerationActorSummary actor)
+  {
+    ArgumentNullException.ThrowIfNull(actor);
+    if (actor.IsDeleted == true) return UiText.Localized(UiMessageKey.SharedUserDeletedUser);
+    return Named(actor.VerifiedDisplayName, actor.Username) ?? UiText.Localized(
+        actor.IsDeleted == false ? UiMessageKey.SharedUserUnnamedUser : UiMessageKey.SharedUserDeletedUser);
+  }
+
   /// <summary>The first name the response includes, else "Deleted user".</summary>
   public static UiText Label(params string?[] names) =>
       First(names) ?? UiText.Localized(UiMessageKey.SharedUserDeletedUser);

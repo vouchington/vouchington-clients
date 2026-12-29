@@ -1,6 +1,7 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
@@ -15,9 +16,9 @@ internal static class ModerationDisputeCardPresentation
   public static string Context(ModerationDispute dispute)
   {
     var staff = dispute.StaffContext;
-    var disputant = staff?.Disputant.VerifiedDisplayName;
-    if (string.IsNullOrWhiteSpace(disputant)) disputant = staff?.Disputant.Username;
-    disputant = ModerationLabels.Person(disputant, null, UiCopy.CurrentLocalization);
+    var disputant = staff is null
+        ? ModerationLabels.Person(null, null, UiCopy.CurrentLocalization)
+        : UiCopy.Resolve(AccountNames.ModerationActor(staff.Disputant));
     var topic = staff?.Review.Topic?.Name;
     if (string.IsNullOrWhiteSpace(topic)) topic = UiCopy.Localize(UiMessageKey.NativeDotnetModerationRebasedTargetUnavailable);
     var rating = staff is null

@@ -54,5 +54,5 @@ internal static partial class ModerationAppealCardPresentation
           : ActorLabel(appellant);
 
   private static string ActorLabel(ModerationActorSummary actor) =>
-      UiCopy.Resolve(AccountNames.Label(actor.VerifiedDisplayName, actor.Username));
+      UiCopy.Resolve(AccountNames.ModerationActor(actor));
 }

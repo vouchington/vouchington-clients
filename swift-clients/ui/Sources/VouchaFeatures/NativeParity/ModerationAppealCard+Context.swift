@@ -70,7 +70,9 @@ extension ModerationAppealCard {
 
     private func actorLabel(_ actor: ModerationActorSummary) -> String {
         UiMessages.string(
-            AccountNamePresentation.label(actor.verifiedDisplayName, actor.username),
+            AccountNamePresentation.moderationActor(
+                actor.verifiedDisplayName, actor.username, isDeleted: actor.isDeleted
+            ),
             locale: nativeUiLocale
         )
     }

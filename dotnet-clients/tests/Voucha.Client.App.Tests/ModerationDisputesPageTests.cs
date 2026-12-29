@@ -14,6 +14,28 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class ModerationDisputesPageTests
 {
+  [Theory]
+  [InlineData(false, "Unnamed user")]
+  [InlineData(true, "Deleted user")]
+  public async Task DisputantLabelRespectsDeletionState(bool deleted, string expected)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var service = new Service();
+    var actor = new ModerationActorSummary("user-1", null, null, null, deleted);
+    service.Current = service.Current with { StaffContext = service.Current.StaffContext! with { Disputant = actor } };
+    var model = new ModerationDisputesViewModel(service, new NavigationViewer(true, ["moderator"]));
+    var page = new ModerationDisputesPage(model);
+    await page.ReloadAsync();
+    var list = Find<CollectionView>(page, "review-disputes-list");
+    var row = Assert.IsAssignableFrom<VerticalStackLayout>(list.ItemTemplate.CreateContent());
+    row.BindingContext = model.Summaries.Single() with { Disputant = actor };
+    Assert.Contains(row.Children.OfType<Label>(), label => label.Text == expected);
+    var card = new ModerationDisputeCardView(model, () => TestContext.Current.CancellationToken)
+    { BindingContext = service.Current };
+    Assert.Contains(card.Children.OfType<Label>(), label => label.Text?.Contains(expected, StringComparison.Ordinal) == true);
+  }
+
   [Fact]
   public async Task StaffPageRendersImmutableClaimSeparateDraftsAndLifecycleActions()
   {
