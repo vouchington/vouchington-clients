@@ -46,8 +46,18 @@ public sealed class CommunityModerationLabelActionsTests
     Assert.Contains(VisualTreeElements.Descendants<Label>(template), label => label.IsVisible && label.Text == "spam");
     Assert.Equal("**plain**", excerpt.Text);
     Assert.Equal(FlowDirection.RightToLeft, excerpt.FlowDirection);
-    Assert.Contains(VisualTreeElements.Descendants<Button>(template), button =>
-        button.IsVisible && button.CommandParameter as string == "/post/thread/comments/reply");
+    var shell = Assert.IsType<AppShell>(Shell.Current);
+    var open = Assert.Single(VisualTreeElements.Descendants<Button>(template), button =>
+        button.IsVisible && button.CommandParameter is string);
+    ((IButtonController)open).SendClicked();
+    Assert.Equal("/discussion/slug/comment/123", shell.LastOpenedPath);
+
+    template.BindingContext = model.PendingReportRows[0] with { TargetPath = "/discussion/thread/comment/456" };
+    ((IButtonController)open).SendClicked();
+    Assert.Equal("/discussion/thread/comment/456", shell.LastOpenedPath);
+    template.BindingContext = model.PendingReportRows[0] with { TargetPath = null };
+    Assert.False(open.IsVisible);
+    Assert.Null(open.CommandParameter);
   }
 
   [Fact]
@@ -343,12 +353,18 @@ public sealed class CommunityModerationLabelActionsTests
   private static Button Action(Page page, UiMessageKey key) => Assert.Single(VisualTreeElements.Descendants<Button>(page),
       element => element.Text == UiLocalization.English.Localize(key));
 
+  private sealed class ModerationApplication : Application
+  {
+    protected override Window CreateWindow(Microsoft.Maui.IActivationState? activationState) => new(new AppShell());
+  }
+
   private static async Task<CommunityModerationPage> LoadModerationPageAsync(
       CommunityDetailViewModel model, ISessionStore? session = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     UiCopy.UseLocalization(UiLocalization.English);
-    _ = new Application();
+    var app = new ModerationApplication();
+    ((Microsoft.Maui.IApplication)app).CreateWindow(null!);
     foreach (var key in UiMessageKey.All)
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new CommunityModerationPage(model, session ?? new Session(), new ServiceCollection().BuildServiceProvider());
@@ -420,7 +436,7 @@ public sealed class CommunityModerationLabelActionsTests
       {
         var pending = JsonNode.Parse(body)!;
         var report = pending["reports"]![0]!;
-        report["target_path"] = "/post/thread/comments/reply";
+        report["target_path"] = "/discussion/slug/comment/123";
         report["target_available"] = true;
         report["target_content"] = JsonNode.Parse("""
             {"kind":"comment","text":"Thread","declared_language":"en","lingua_rs_detected_language":null,
