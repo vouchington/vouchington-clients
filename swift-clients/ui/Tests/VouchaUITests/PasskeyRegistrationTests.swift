@@ -33,8 +33,8 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                 .utf8),
             200
         )
-        var clock = Date(timeIntervalSince1970: 10)
-        let model = FreshAccountConfirmationViewModel(client: client, now: { clock })
+        var clock = ContinuousClock.now
+        let model = FreshAccountConfirmationViewModel(client: client, proofNow: { clock })
         let task = Task {
             try await model.registerPasskey(name: nil, expectedSessionEpoch: client.sessionEpoch) { _ in
                 XCTFail("Proof expired before credential creation")
@@ -44,7 +44,7 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
         await waitForAccountConfirmationState { model.methods != nil }
         let seconds = try XCTUnwrap(model.methods?.proofTtlSeconds)
         await model.verifyOperation {
-            clock.addTimeInterval(TimeInterval(seconds))
+            clock = clock.advanced(by: .seconds(seconds))
             return "delayed-proof"
         }
         do {
@@ -64,8 +64,11 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                     .utf8),
                 200
             )
-            var clock = Date(timeIntervalSince1970: 10)
-            let model = FreshAccountConfirmationViewModel(client: client, now: { clock })
+            var clock = ContinuousClock.now
+            var wallClock = Date(timeIntervalSince1970: 7_200)
+            let model = FreshAccountConfirmationViewModel(
+                client: client, proofNow: { clock }, now: { wallClock }
+            )
             let epoch = client.sessionEpoch
             let first = Task {
                 try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ -> [String: String] in
@@ -81,12 +84,15 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                 XCTFail("Expected platform cancellation")
             } catch is CancellationError {}
             let before = CannedFeedURLProtocol.capturedPathCount(methods)
-            clock.addTimeInterval(TimeInterval(elapsed == 31 ? 29 : elapsed))
+            clock = clock.advanced(by: .seconds(elapsed == 31 ? 29 : elapsed))
             let sent = CannedFeedURLProtocol.capturedPathCount(verify)
             let previous = model.generation
             let second = Task {
                 try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in
-                    if elapsed == 31 { clock.addTimeInterval(2) }
+                    if elapsed == 31 {
+                        wallClock.addTimeInterval(-3_600)
+                        clock = clock.advanced(by: .seconds(2))
+                    }
                     return ["rawId": "synthetic"]
                 }
             }
