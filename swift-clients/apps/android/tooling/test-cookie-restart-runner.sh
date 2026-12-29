@@ -156,6 +156,25 @@ ARGS
 cmp "$test_root/expected-adb-arguments.txt" "$VOUCHA_TEST_ADB_ARGUMENTS"
 bash "$runner" verify-instrumentation-output "$test_root/instrumentation.log"
 
+cat > "$test_root/bin/adb" <<'SCRIPT'
+#!/usr/bin/env bash
+[[ "$*" == "shell dumpsys activity exit-info ai.voucha.android" ]] || exit 1
+echo "private diagnostic" >&2
+printf '  process=another.app reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9\n'
+if [[ "$VOUCHA_TEST_EXIT_HISTORY" == missing ]]; then exit 0; fi
+printf '  process=ai.voucha.android reason=5 (CRASH NATIVE) subreason=0 (UNKNOWN) status=11\r\n'
+printf '  description=private message trace=/data/private\n'
+printf '  process=ai.voucha.android reason=4 (CRASH) subreason=0 (UNKNOWN) status=0\n'
+if [[ "$VOUCHA_TEST_EXIT_HISTORY" == failed ]]; then exit 1; fi
+SCRIPT
+picker_history() {
+  VOUCHA_TEST_EXIT_HISTORY="$1" bash "$script_dir/report-picker-exit.sh" 2>&1
+}
+prefix='Picker exit history (ai.voucha.android):'
+[[ "$(picker_history native)" == "$prefix reason=5 subreason=0 status=11" ]]
+[[ "$(picker_history missing)" == "$prefix no matching record" ]]
+[[ "$(picker_history failed)" == "$prefix unavailable" ]]
+
 # This host-only check exercises the runner's real shutdown helper. It does not
 # stand in for a device or emulator test.
 cat > "$test_root/cleanup-case.sh" <<'SCRIPT'
