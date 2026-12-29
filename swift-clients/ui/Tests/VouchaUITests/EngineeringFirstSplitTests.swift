@@ -17,7 +17,7 @@ final class EngineeringFirstSplitTests: NativeRouteSurfaceViewModelTestCase {
             let view = NativeEngineeringPostgresqlRangeSection(viewModel: model)
             let count = CannedFeedURLProtocol.capturedMethods.count
             try view.inspect().find(button: UiMessages.string(.adminPostgresqlSplitFutureWrites, locale: locale)).tap()
-            XCTAssertEqual(view.dialogMessage, family.rawValue)
+            XCTAssertEqual(view.dialogMessage, "a, b")
             XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.count, count)
             model.requestRangeConfirmation()
             await model.confirmRangeOperation()
@@ -58,6 +58,7 @@ final class EngineeringFirstSplitTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("web.admin.psql.jobs.default"), 200)
         let model = try NativeEngineeringPostgresqlViewModel(client: makeClient())
         model.updateRangeAccess(accountId: "account", isAdministrator: true)
+        model.state = .loaded
         model.partitions = try tables(family)
         return model
     }

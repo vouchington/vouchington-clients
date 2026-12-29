@@ -61,7 +61,11 @@ extension NativeEngineeringPostgresqlRangeSection {
     var dialogMessage: String {
         guard let selection = viewModel.rangeConfirmation else { return "" }
         let keys = keys(selection.family)
-        guard let range = selection.range else { return selection.family.rawValue }
+        guard let range = selection.range else {
+            let tables = viewModel.partitions?.tables.filter { $0.splitOperator == selection.family.rawValue } ?? []
+            return tables.map { UiMessages.string(.verbatim($0.name), locale: nativeUiLocale) }
+                .joined(separator: ", ")
+        }
         return UiMessages.string(
             isRetireConfirmation ? keys.confirmRetire : keys.confirmCreate,
             parameters: [

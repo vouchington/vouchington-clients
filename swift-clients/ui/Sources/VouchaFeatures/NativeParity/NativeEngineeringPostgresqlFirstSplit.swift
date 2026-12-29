@@ -16,7 +16,9 @@ extension NativeEngineeringPostgresqlViewModel {
         guard !peers.isEmpty else { return .unavailable }
         if peers.contains(where: { $0.splitRefusal != nil }) { return .refused }
         if peers.contains(where: { $0.firstSplitPending == true }) { return .pending }
-        guard peers.allSatisfy({ $0.partitions.count == 1 && $0.partitions.first?.bound == "DEFAULT" })
+        guard peers.allSatisfy({
+            $0.partitionCount == 1 && $0.partitions.count == 1 && $0.partitions.first?.bound == "DEFAULT"
+        })
         else { return .unavailable }
         if requestedSplits.contains(family) { return .pending }
         for table in peers {
@@ -27,7 +29,7 @@ extension NativeEngineeringPostgresqlViewModel {
     }
 
     func prepareFirstSplit(_ family: FirstSplitFamily) {
-        guard canPrepareRange, firstSplitStatus(family) == .available else { return }
+        guard case .loaded = state, canPrepareRange, firstSplitStatus(family) == .available else { return }
         rangeQueued = false
         rangeError = nil
         rangeConfirmation = .init(family: family, type: .createPartitions, range: nil)
@@ -40,9 +42,8 @@ extension NativeEngineeringPostgresqlRangeSection {
     func firstSplitControls(_ family: FirstSplitFamily) -> some View {
         let status = viewModel.firstSplitStatus(family)
         if status != .unavailable {
-            Text(verbatim: family.rawValue)
             ForEach(viewModel.partitions?.tables.filter { $0.splitOperator == family.rawValue } ?? []) { table in
-                Text(verbatim: table.name)
+                Text(UiMessages.string(.verbatim(table.name), locale: nativeUiLocale))
                     .font(.caption)
             }
             switch status {
