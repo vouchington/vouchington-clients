@@ -277,6 +277,8 @@ internal static partial class ApiFixtureCoverage
     ["native.search.combined"] = typeof(CombinedSearchResponse),
     ["native.memberships.plans.default"] = typeof(MembershipPlansResponse),
     ["native.memberships.me.default"] = typeof(NativeMembershipOverview),
+    ["web.memberships.refundable-charges.default"] = typeof(RefundableCharges),
+    ["web.memberships.refundable-charges.unavailable"] = typeof(RefundableCharges),
     ["native.memberships.grant.default"] = typeof(GrantMembershipResponse),
     ["native.lists.default"] = typeof(ListsSearchResponse),
     ["native.list-items.default"] = typeof(ListItemsResponse),
