@@ -56,7 +56,7 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testOnlyAnUnsentUnexpiredConfirmationCanSurvivePlatformCancellation() async throws {
-        for elapsed in [29, 30, 31] {
+        for (elapsed, rollback) in [(29, 0), (30, 0), (31, 3_600), (31, 28)] {
             let client = try registration().service.client
             let methods = "/api/v1/auth/re-auth/methods"
             CannedFeedURLProtocol.handlers[methods] = (
@@ -84,13 +84,15 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                 XCTFail("Expected platform cancellation")
             } catch is CancellationError {}
             let before = CannedFeedURLProtocol.capturedPathCount(methods)
-            clock = clock.advanced(by: .seconds(elapsed == 31 ? 29 : elapsed))
+            let beforePrompt = elapsed == 31 ? 29 : elapsed
+            clock = clock.advanced(by: .seconds(beforePrompt))
+            wallClock.addTimeInterval(TimeInterval(beforePrompt))
             let sent = CannedFeedURLProtocol.capturedPathCount(verify)
             let previous = model.generation
             let second = Task {
                 try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in
                     if elapsed == 31 {
-                        wallClock.addTimeInterval(-3_600)
+                        wallClock.addTimeInterval(-TimeInterval(rollback))
                         clock = clock.advanced(by: .seconds(2))
                     }
                     return ["rawId": "synthetic"]
