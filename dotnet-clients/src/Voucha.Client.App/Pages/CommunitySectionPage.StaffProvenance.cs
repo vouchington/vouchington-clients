@@ -15,6 +15,11 @@ public abstract partial class CommunitySectionPage
   {
     base.OnAppearing();
     sessionStore.SessionChanged += sessionChangedHandler;
+    await LoadOnAppearingAsync().ConfigureAwait(true);
+  }
+
+  internal async Task LoadOnAppearingAsync()
+  {
     Render();
     if (!string.IsNullOrWhiteSpace(Slug))
     {
