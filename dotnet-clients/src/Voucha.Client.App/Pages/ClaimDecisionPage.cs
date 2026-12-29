@@ -8,22 +8,14 @@ namespace Voucha.Client.App.Pages;
 
 internal sealed class ClaimDecisionPage : ContentPage
 {
-  private readonly VouchaApiClient client;
+  private readonly ClaimDecisionViewModel model;
   private readonly ISessionStore session;
-  private readonly string? viewer;
-  private readonly string topicId;
-  private readonly string claimId;
   private readonly VerticalStackLayout details = new() { Padding = 16, Spacing = 12 };
-  private string? after;
-  private CancellationTokenSource? active;
 
   private ClaimDecisionPage(VouchaApiClient client, ISessionStore session, string topicId, string claimId, string title)
   {
-    this.client = client;
+    model = new(client, session, topicId, claimId);
     this.session = session;
-    viewer = session.Current.Identity?.Id;
-    this.topicId = topicId;
-    this.claimId = claimId;
     Title = title;
     Content = new ScrollView { Content = details };
   }
@@ -45,7 +37,7 @@ internal sealed class ClaimDecisionPage : ContentPage
   {
     base.OnAppearing();
     session.SessionChanged += OnSessionChanged;
-    after = null;
+    Clear();
     _ = PageLoadGuard.RunAsync(LoadAsync);
   }
 
@@ -59,63 +51,40 @@ internal sealed class ClaimDecisionPage : ContentPage
   private void OnSessionChanged(object? sender, SessionChangedEventArgs args) =>
       Dispatcher.Dispatch(() =>
       {
-        if (viewer != session.Current.Identity?.Id) Clear();
+        if (!model.IsCurrentViewer) Clear();
       });
 
   private void Clear()
   {
-    var previous = active;
-    active = null;
-    previous?.Cancel();
+    model.Clear();
     details.Children.Clear();
   }
 
   internal async Task LoadAsync()
   {
-    if (active is not null || viewer is null || viewer != session.Current.Identity?.Id) return;
-    using var request = new CancellationTokenSource();
-    active = request;
+    if (model.IsLoading) return;
+    var spinner = new ActivityIndicator { IsRunning = true };
     details.Children.Clear();
-    details.Add(new ActivityIndicator { IsRunning = true });
-    try
+    details.Add(spinner);
+    await model.LoadAsync().ConfigureAwait(true);
+    if (!details.Children.Contains(spinner)) return;
+    details.Children.Clear();
+    if (!model.IsCurrentViewer) return;
+    if (model.Claim is { } claim)
     {
-      var page = await client.FetchTopicClaimsAsync(topicId, mineOnly: true, after: after,
-          cancellationToken: request.Token).ConfigureAwait(true);
-      if (active != request || viewer != session.Current.Identity?.Id) return;
-      details.Children.Clear();
-      var claim = page.Results.FirstOrDefault(item => item.TopicId == topicId && item.Id == claimId);
-      if (claim is not null)
+      details.Add(new Label { Text = claim.TopicName, FontAttributes = FontAttributes.Bold });
+      details.Add(new Label { Text = claim.ClaimedRole });
+      var reason = claim.State switch
       {
-        details.Add(new Label { Text = claim.TopicName, FontAttributes = FontAttributes.Bold });
-        details.Add(new Label { Text = claim.ClaimedRole });
-        var reason = claim.State switch
-        {
-          "rejected" => claim.RejectionReason,
-          "revoked" => claim.RevocationReason,
-          _ => null,
-        };
-        if (!string.IsNullOrEmpty(reason)) details.Add(new Label { Text = reason });
-      }
-      else if (page.PageInfo.HasNextPage && page.PageInfo.EndCursor is { Length: > 0 } cursor && cursor != after)
-      {
-        after = cursor;
-        AddAction(UiMessageKey.NativeSwiftCommonLoadMore);
-      }
-      else
-      {
-        details.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftRouteSurfaceNoResults));
-      }
+        "rejected" => claim.RejectionReason,
+        "revoked" => claim.RevocationReason,
+        _ => null,
+      };
+      if (!string.IsNullOrEmpty(reason)) details.Add(new Label { Text = reason });
     }
-    catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
-    {
-      if (active != request || viewer != session.Current.Identity?.Id) return;
-      details.Children.Clear();
-      AddAction(UiMessageKey.NativeCommonRetry);
-    }
-    finally
-    {
-      if (active == request) active = null;
-    }
+    else if (model.CanLoadMore) AddAction(UiMessageKey.NativeSwiftCommonLoadMore);
+    else if (model.CanRetry) AddAction(UiMessageKey.NativeCommonRetry);
+    else details.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftRouteSurfaceNoResults));
   }
 
   private void AddAction(UiMessageKey key)
