@@ -18,6 +18,16 @@ struct APIErrorPayload: Decodable {
     let title: String?
     let nestedErrorMessage: String?
 
+    func checkLimits(status: Int) throws {
+        if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
+            || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
+            throw CommunityBanLiftFailure(statusCode: status, cap: cap)
+        }
+        if status == 422, code == "NAME_SEARCH_TOO_LONG", let limit, limit > 0 {
+            throw NameSearchLimitFailure(limit: limit)
+        }
+    }
+
     func checkSignInChallenge(url: URL?, basePath: String) throws {
         guard let code, let url,
               let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath,
