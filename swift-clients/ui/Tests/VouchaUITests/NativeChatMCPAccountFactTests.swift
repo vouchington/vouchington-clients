@@ -148,6 +148,27 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testDeletedAccountHidesStaleNamesInEitherIncidentOrder() throws {
+        let account = "0198ffff-0000-7000-8000-000000000031"
+        func row(_ incident: String, deleted: Bool) -> [String: Any] {
+            [
+                "account_user_id": account, "account_username": deleted ? "" : "stale",
+                "account_is_deleted": deleted, "incident_id": incident,
+                "is_operative": false, "open_review_id": NSNull(), "termination_in_effect": true
+            ]
+        }
+        let stale = row(account, deleted: false)
+        let deleted = row("0198ffff-0000-7000-8000-000000000032", deleted: true)
+        for rows in [[stale, deleted], [deleted, stale]] {
+            let fact = try XCTUnwrap(accounts(rows))
+            guard case let .repeatInfringers(grouped) = fact else { return XCTFail("Expected accounts") }
+            XCTAssertEqual(grouped.map(\.incidentCount), [2])
+            let texts = try renderedTexts(fact)
+            XCTAssertTrue(texts.contains("Deleted user"))
+            XCTAssertFalse(texts.contains("stale"))
+        }
+    }
+
     func testRepeatInfringerIncidentsGroupPerAccountAndPickSingularOrPlural() throws {
         let one = "0198ffff-0000-7000-8000-000000000031"
         let two = "0198ffff-0000-7000-8000-000000000032"

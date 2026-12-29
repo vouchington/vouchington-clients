@@ -200,6 +200,25 @@ public sealed class McpAccountFactReceiptTests
     Assert.DoesNotContain("stale", lines);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void DeletedAccountHidesStaleNamesInEitherIncidentOrder(bool deletedFirst)
+  {
+    var stale = Account(Id, Id, "stale").Insert(1, "\"account_is_deleted\":false,");
+    var deleted = Account(Id, "0198ffff-0000-7000-8000-000000000099", null)
+        .Insert(1, "\"account_is_deleted\":true,");
+    var rows = deletedFirst ? $"{deleted},{stale}" : $"{stale},{deleted}";
+    var receipt = Receipt("list_repeat_infringer_accounts", "{}", $$"""
+        {"copyright_repeat_infringer_accounts":[{{rows}}]}
+        """);
+    var lines = McpFactReceipt.Display([receipt!], UiLocalization.English)!.Split('\n');
+    Assert.Equal(6, lines.Length);
+    Assert.Equal("Username: Deleted user", lines[1]);
+    Assert.Equal("Incidents: 2", lines[^1]);
+    Assert.DoesNotContain(lines, line => line.Contains("stale", StringComparison.Ordinal));
+  }
+
   [Fact]
   public void MalformedRepeatInfringerRowsRejectTheWholeFact()
   {
