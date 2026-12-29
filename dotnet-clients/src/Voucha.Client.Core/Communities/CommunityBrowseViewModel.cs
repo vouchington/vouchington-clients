@@ -4,6 +4,13 @@ using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Communities;
 
+public enum CommunityBrowseSort
+{
+  Discovery,
+  Members,
+  Name,
+}
+
 public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLocaleChangeListener
 {
   private readonly ICommunitiesService service;
@@ -25,7 +32,28 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     _ = localeController?.SubscribeLocaleChanges(this);
   }
 
-  public void OnUiLocaleChanged() => Results = Results.Select(row => row with { Localization = localization }).ToArray();
+  public void OnUiLocaleChanged()
+  {
+    Results = Results.Select(row => row with { Localization = localization }).ToArray();
+    OnPropertyChanged(nameof(SortLabels));
+  }
+
+  public IReadOnlyList<string> SortLabels =>
+  [
+    localization.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersDiscovery),
+    localization.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersMostMembersE7693c16),
+    localization.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersNameAzCc664106),
+  ];
+
+  public CommunityBrowseSort Sort { get; private set; } = CommunityBrowseSort.Discovery;
+
+  public Task ChangeSortAsync(CommunityBrowseSort sort, CancellationToken cancellationToken = default)
+  {
+    if (Sort == sort) return Task.CompletedTask;
+    Sort = sort;
+    Results = [];
+    return SearchAsync(cancellationToken);
+  }
 
   public string Query
   {
@@ -74,7 +102,14 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     ErrorMessage = null;
     try
     {
-      var response = await service.SearchAsync(query.Trim(), 25, cancellationToken).ConfigureAwait(true);
+      var order = Sort switch
+      {
+        CommunityBrowseSort.Discovery => "discovery",
+        CommunityBrowseSort.Members => "members",
+        CommunityBrowseSort.Name => "name",
+        _ => throw new InvalidOperationException(),
+      };
+      var response = await service.SearchAsync(query.Trim(), 25, order, cancellationToken).ConfigureAwait(true);
       if (version != searchVersion) return;
       var activeBans = response.ActiveBanCommunityIds?.ToHashSet(StringComparer.Ordinal);
       Results = response.Results

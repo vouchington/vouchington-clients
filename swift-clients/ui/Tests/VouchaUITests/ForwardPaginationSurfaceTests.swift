@@ -15,7 +15,30 @@ final class ForwardPaginationSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         await viewModel.loadNextPage()
 
         XCTAssertEqual(viewModel.rows.map(\.id), ["one", "two"])
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.query, "limit=25&q=swift&after=next")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.query, "limit=25&q=swift&after=next&sort=discovery")
+    }
+
+    func testChangingSortRestartsBrowseAndKeepsTheSubmittedQueryForPagination() async throws {
+        CannedFeedURLProtocol.queuedHandlers["/api/v1/communities"] = [
+            (communityPage(ids: ["one"], hasMore: true, cursor: "old"), 200, 0),
+            (communityPage(ids: ["two"], hasMore: true, cursor: "next"), 200, 0),
+            (communityPage(ids: ["three"], hasMore: false, cursor: nil), 200, 0),
+            (communityPage(ids: ["four"], hasMore: false, cursor: nil), 200, 0)
+        ]
+        let model = try CommunityBrowseViewModel(client: makeClient())
+        await model.search(query: "swift")
+        await model.changeSort(to: .members)
+        model.query = "draft"
+        await model.loadNextPage()
+        XCTAssertEqual(model.rows.map(\.id), ["two", "three"])
+        await model.changeSort(to: .name)
+        XCTAssertEqual(model.rows.map(\.id), ["four"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.compactMap(\.query), [
+            "limit=25&q=swift&sort=discovery",
+            "limit=25&q=swift&sort=members",
+            "limit=25&q=swift&after=next&sort=members",
+            "limit=25&q=draft&sort=name"
+        ])
     }
 
     func testCommunityBrowseSearchResetRejectsStalePage() async throws {

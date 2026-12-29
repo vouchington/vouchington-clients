@@ -15,6 +15,7 @@ public sealed class CommunityBrowsePage : ContentPage
   private readonly AppConfig config;
   private readonly EventHandler<SessionChangedEventArgs> sessionChangedHandler;
   private readonly Entry queryEntry = UiCopy.Bind(new Entry(), Entry.PlaceholderProperty, UiMessageKey.NativeSwiftCommunitiesSearchCommunities);
+  private readonly Picker sortPicker = UiCopy.Bind(new Picker(), Picker.TitleProperty, UiMessageKey.NativeSwiftModerationReportsSort);
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
   private readonly Button searchButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpSearch);
   private readonly CollectionView resultsView = new() { ItemSizingStrategy = ItemSizingStrategy.MeasureAllItems };
@@ -87,11 +88,29 @@ public sealed class CommunityBrowsePage : ContentPage
       Children =
       {
         queryEntry,
+        SortPicker(),
         searchButton,
         errorLabel,
         resultsView,
       },
     };
+  }
+
+  private Picker SortPicker()
+  {
+    RefreshSortLabels();
+    sortPicker.SelectedIndexChanged += async (_, _) =>
+    {
+      if (sortPicker.SelectedIndex >= 0 && sortPicker.SelectedIndex != (int)viewModel.Sort)
+        await RunSearchAsync((CommunityBrowseSort)sortPicker.SelectedIndex).ConfigureAwait(true);
+    };
+    return sortPicker;
+  }
+
+  private void RefreshSortLabels()
+  {
+    sortPicker.ItemsSource = viewModel.SortLabels.ToArray();
+    sortPicker.SelectedIndex = (int)viewModel.Sort;
   }
 
   protected override async void OnAppearing()
@@ -113,11 +132,11 @@ public sealed class CommunityBrowsePage : ContentPage
   }
 
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Native page search failures are displayed in page state.")]
-  private async Task RunSearchAsync()
+  private async Task RunSearchAsync(CommunityBrowseSort? sort = null)
   {
     try
     {
-      await SearchAsync().ConfigureAwait(true);
+      await SearchAsync(sort).ConfigureAwait(true);
     }
     catch (Exception ex)
     {
@@ -126,11 +145,12 @@ public sealed class CommunityBrowsePage : ContentPage
     }
   }
 
-  private async Task SearchAsync()
+  private async Task SearchAsync(CommunityBrowseSort? sort)
   {
     var requestedAsStaff = IsStaffViewer();
     viewModel.Query = queryEntry.Text ?? string.Empty;
-    await viewModel.SearchAsync().ConfigureAwait(true);
+    if (sort.HasValue) await viewModel.ChangeSortAsync(sort.Value).ConfigureAwait(true);
+    else await viewModel.SearchAsync().ConfigureAwait(true);
     if (viewModel.State == LoadState.Loaded && requestedAsStaff == IsStaffViewer()) lastSearchWasStaff = requestedAsStaff;
     Render();
   }
@@ -151,7 +171,11 @@ public sealed class CommunityBrowsePage : ContentPage
     return true;
   }
 
-  private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e) => Render();
+  private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+  {
+    if (e.PropertyName == nameof(CommunityBrowseViewModel.SortLabels)) RefreshSortLabels();
+    else Render();
+  }
 
   private void Render()
   {

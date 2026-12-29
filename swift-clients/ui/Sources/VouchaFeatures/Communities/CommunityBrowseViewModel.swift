@@ -4,10 +4,24 @@ import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
+enum CommunityBrowseSort: String, CaseIterable {
+    case discovery, members, name
+
+    var title: UiMessageKey {
+        switch self {
+        case .discovery: .extractedCommunitiesCommunityFiltersDiscovery
+        case .members: .extractedCommunitiesCommunityFiltersMostMembersE7693c16
+        case .name: .extractedCommunitiesCommunityFiltersNameAzCc664106
+        }
+    }
+}
+
 @Observable
 @MainActor
 final class CommunityBrowseViewModel {
     var query = ""
+    private(set) var sort = CommunityBrowseSort.discovery
+    private var submittedQuery: String?
     private(set) var state: CommunitySurfaceState = .idle
     private(set) var pagination = CursorPaginationState<CommunityBrowseItem>()
 
@@ -32,8 +46,15 @@ final class CommunityBrowseViewModel {
         await search(query: query)
     }
 
+    func changeSort(to value: CommunityBrowseSort) async {
+        guard sort != value else { return }
+        sort = value
+        await search(query: query)
+    }
+
     func search(query: String) async {
         self.query = query
+        submittedQuery = query.trimmedOrNil
         pagination.reset()
         await loadNextPage()
     }
@@ -48,7 +69,7 @@ final class CommunityBrowseViewModel {
         }
         do {
             let response: CommunitiesSearchResponse = try await client.send(
-                .communities(query: query.trimmedOrNil, after: request.cursor, limit: 25)
+                .communities(query: submittedQuery, after: request.cursor, limit: 25, sort: sort.rawValue)
             )
             let bannedIDs = Set(response.activeBanCommunityIds ?? [])
             let newRows: [CommunityBrowseItem] = response.results.compactMap { result in

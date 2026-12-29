@@ -25,6 +25,18 @@ struct CommunityBrowseSurface: View {
                 .buttonStyle(.borderedProminent)
             }
 
+            Picker(
+                UiMessages.string(.nativeSwiftModerationReportsSort, locale: nativeUiLocale),
+                selection: Binding(
+                    get: { viewModel.sort },
+                    set: { sort in Task { await viewModel.changeSort(to: sort) } }
+                )
+            ) {
+                ForEach(CommunityBrowseSort.allCases, id: \.self) { sort in
+                    Text(UiMessages.string(sort.title, locale: nativeUiLocale)).tag(sort)
+                }
+            }
+
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                     ForEach(viewModel.rows) { row in

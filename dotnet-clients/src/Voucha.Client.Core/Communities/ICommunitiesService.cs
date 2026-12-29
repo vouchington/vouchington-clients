@@ -5,7 +5,11 @@ namespace Voucha.Client.Core.Communities;
 
 public partial interface ICommunitiesService
 {
-  Task<CommunitySearchResponse> SearchAsync(string query, int limit = 25, CancellationToken cancellationToken = default);
+  Task<CommunitySearchResponse> SearchAsync(
+      string query,
+      int limit = 25,
+      string? sort = null,
+      CancellationToken cancellationToken = default);
 
   Task<CommunityResponse> FetchDetailAsync(string idOrSlug, CancellationToken cancellationToken = default);
 

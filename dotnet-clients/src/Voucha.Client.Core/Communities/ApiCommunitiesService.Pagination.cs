@@ -4,6 +4,15 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class ApiCommunitiesService
 {
+  public Task<CommunitySearchResponse> SearchAsync(
+      string query,
+      int limit = 25,
+      string? sort = null,
+      CancellationToken cancellationToken = default) =>
+      client.SendAsync<CommunitySearchResponse>(
+          VouchaApiEndpoints.SearchCommunities(query, limit == 25 ? null : limit, sort: sort),
+          cancellationToken);
+
   public Task<CommunityMembersResponse> FetchMembersPageAsync(string idOrSlug, string? after, int limit, CancellationToken cancellationToken = default) =>
       client.FetchCommunityMembersAsync(idOrSlug, after, limit, cancellationToken);
 

@@ -9,6 +9,7 @@ using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -17,6 +18,28 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class CommunityPlacementRenderingTests
 {
+  [Fact]
+  public void BrowsePickerStartsWithDiscoveryAndChangesTheRequestedOrder()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var model = new CommunityBrowseViewModel(new ApiCommunitiesService(Client(Fixture("web.communities.search.default"))),
+        new UiLocalization(controller), controller);
+    var page = new CommunityBrowsePage(model, new AnonymousSessionStore(), Config());
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page));
+
+    Assert.Equal("Discovery", picker.SelectedItem);
+    Assert.Equal(new[] { "Discovery", "Most Members", "Name A-Z" }, picker.Items);
+    picker.SelectedIndex = 1;
+    Assert.Equal(CommunityBrowseSort.Members, model.Sort);
+
+    controller.ApplySavedLocale("es");
+    Assert.Equal(new[] { "Descubrimiento", "Más miembros", "Nombre A-Z" }, picker.Items);
+    Assert.Equal("Más miembros", picker.SelectedItem);
+    Assert.Equal(CommunityBrowseSort.Members, model.Sort);
+  }
+
   [Theory]
   [InlineData("https://images.test")]
   [InlineData("https://replacement-images.test")]

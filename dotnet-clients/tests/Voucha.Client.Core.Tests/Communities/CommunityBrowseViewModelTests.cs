@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -70,7 +71,7 @@ public sealed class CommunityBrowseViewModelTests
     Assert.False(viewModel.Results[0].Archived);
     Assert.True(viewModel.Results[0].HasActiveBan);
     Assert.Equal(HttpMethod.Get, handler.Method);
-    Assert.Equal("/api/v1/communities?q=test%20query", handler.PathAndQuery);
+    Assert.Equal("/api/v1/communities?q=test%20query&sort=discovery", handler.PathAndQuery);
 
     viewModel.ResetForViewerChange();
 
@@ -80,6 +81,46 @@ public sealed class CommunityBrowseViewModelTests
     Assert.Null(publicRow.StaffProvenance);
     Assert.Equal(LoadState.Idle, viewModel.State);
     Assert.False(viewModel.HasError);
+  }
+
+  [Theory]
+  [InlineData(CommunityBrowseSort.Members, "members")]
+  [InlineData(CommunityBrowseSort.Name, "name")]
+  public async Task ChangingSortPreservesTheQueryAndRequestsServerOrder(CommunityBrowseSort sort, string expected)
+  {
+    var (model, handler) = CreateViewModel(new RecordingHandler(ApiFixtureLoader.LoadResponse("web.communities.search.default")));
+    model.Query = "  gardens  ";
+
+    await model.ChangeSortAsync(sort, TestContext.Current.CancellationToken);
+
+    Assert.Equal($"/api/v1/communities?q=gardens&sort={expected}", handler.PathAndQuery);
+    Assert.Equal(LoadState.Loaded, model.State);
+    Assert.Single(model.Results);
+  }
+
+  [Fact]
+  public async Task LocaleChangeRefreshesSortLabelsAndPreservesSelectionAndResults()
+  {
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var handler = new RecordingHandler(ApiFixtureLoader.LoadResponse("web.communities.search.default"));
+    var service = new ApiCommunitiesService(new VouchaApiClient(new HttpClient(handler)
+    {
+      BaseAddress = new Uri("https://api.test"),
+    }));
+    var model = new CommunityBrowseViewModel(service, new UiLocalization(controller), controller);
+    await model.ChangeSortAsync(CommunityBrowseSort.Members, TestContext.Current.CancellationToken);
+    var previous = Assert.Single(model.Results);
+    Assert.Equal("Most Members", model.SortLabels[(int)model.Sort]);
+    var changed = new List<string?>();
+    model.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+    controller.ApplySavedLocale("es");
+
+    Assert.Contains(nameof(model.SortLabels), changed);
+    Assert.Contains(nameof(model.Results), changed);
+    Assert.Equal(CommunityBrowseSort.Members, model.Sort);
+    Assert.Equal(new[] { "Descubrimiento", "Más miembros", "Nombre A-Z" }, model.SortLabels);
+    Assert.Equal(previous.Id, Assert.Single(model.Results).Id);
   }
 
   [Fact]
@@ -99,7 +140,7 @@ public sealed class CommunityBrowseViewModelTests
     Assert.NotNull(viewModel.ErrorMessage);
     Assert.Empty(viewModel.Results);
     Assert.Equal(HttpMethod.Get, handler.Method);
-    Assert.Equal("/api/v1/communities?q=test", handler.PathAndQuery);
+    Assert.Equal("/api/v1/communities?q=test&sort=discovery", handler.PathAndQuery);
     Assert.Contains(nameof(CommunityBrowseViewModel.HasError), changed);
   }
 

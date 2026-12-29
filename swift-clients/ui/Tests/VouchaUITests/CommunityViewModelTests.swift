@@ -98,7 +98,7 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
                 profileImagePlacement: expectedPlacement
             )
         ])
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.query, "limit=25&q=native")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.first?.query, "limit=25&q=native&sort=discovery")
     }
 
     func testCreateUsesAppAttestHeadersInsteadOfTurnstile() async throws {

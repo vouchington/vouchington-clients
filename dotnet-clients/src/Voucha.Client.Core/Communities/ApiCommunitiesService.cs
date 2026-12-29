@@ -10,11 +10,6 @@ public sealed partial class ApiCommunitiesService : ICommunitiesService
   public ApiCommunitiesService(VouchaApiClient client) =>
       this.client = client ?? throw new ArgumentNullException(nameof(client));
 
-  public Task<CommunitySearchResponse> SearchAsync(string query, int limit = 25, CancellationToken cancellationToken = default) =>
-      client.SendAsync<CommunitySearchResponse>(
-          VouchaApiEndpoints.SearchCommunities(query, limit == 25 ? null : limit),
-          cancellationToken);
-
   public Task<CommunityResponse> FetchDetailAsync(string idOrSlug, CancellationToken cancellationToken = default) =>
       client.FetchCommunityAsync(new ShowCommunityRequest(idOrSlug), cancellationToken);
 

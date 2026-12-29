@@ -67,7 +67,7 @@ public sealed class PublicEntityProvenanceSurfaceTests
 
     AssertLabels(communities.Results.Select(row => row.LocalizedProvenanceLabel));
     AssertLabels(topics.Items.Select(row => row.LocalizedProvenanceLabel));
-    Assert.Equal("/api/v1/communities?q=test", communityHandler.PathAndQuery);
+    Assert.Equal("/api/v1/communities?q=test&sort=discovery", communityHandler.PathAndQuery);
     Assert.Equal("/api/v1/topics?q=test", topicHandler.PathAndQuery);
   }
 
