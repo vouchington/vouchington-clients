@@ -23,6 +23,7 @@ public sealed partial class OmnisearchViewModel
 
   public void OnUiLocaleChanged()
   {
+    if (searchWordLimit is not null) OnPropertyChanged(nameof(ErrorMessage));
     if (remapGroups is not null) Groups = remapGroups();
     OnPropertyChanged(nameof(ReportButtonText));
   }

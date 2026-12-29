@@ -1,10 +1,15 @@
 import Foundation
 import VouchaCore
 
+public struct NameSearchLimitFailure: Error {
+    public let limit: Int
+}
+
 struct APIErrorPayload: Decodable {
     let grantDetails: MembershipGrantConflict.Details?
     let code: String?
     let cap: Int?
+    let limit: Int?
     let field: String?
     let userErrorText: String?
     let message: String?
@@ -53,6 +58,7 @@ struct APIErrorPayload: Decodable {
         case details
         case code
         case cap
+        case limit
         case field
         case userErrorText
         case message
@@ -66,6 +72,7 @@ struct APIErrorPayload: Decodable {
         let nestedError = try? container.decode(APIErrorPayload.self, forKey: .error)
         grantDetails = (try? container.decode(MembershipGrantConflict.Details.self, forKey: .details))
             ?? nestedError?.grantDetails
+        limit = (try? container.decode(Int.self, forKey: .limit)) ?? nestedError?.limit
         cap = try? container.decodeIfPresent(Int.self, forKey: .cap)
         code = container.decodeStringIfPresent(forKey: .code) ?? nestedError?.code
         field = container.decodeStringIfPresent(forKey: .field) ?? nestedError?.field

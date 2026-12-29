@@ -29,7 +29,7 @@ public sealed class VouchaApiException : HttpRequestException
   {
     ResponseBody = responseBody;
     RetryAfter = retryAfter;
-    (ErrorCode, ApiMessage, ErrorField) = ParseError(responseBody);
+    (ErrorCode, ApiMessage, ErrorField, ErrorLimit) = ParseError(responseBody);
   }
 
   public string? ResponseBody { get; }
@@ -42,6 +42,8 @@ public sealed class VouchaApiException : HttpRequestException
 
   /// <summary>The structured data field a coded 422 refused, such as <c>result</c>.</summary>
   public string? ErrorField { get; }
+
+  public int? ErrorLimit { get; }
 
   public bool IsEmailVerificationRequired =>
       string.Equals(ErrorCode, "EMAIL_VERIFICATION_REQUIRED", StringComparison.Ordinal);
@@ -61,24 +63,27 @@ public sealed class VouchaApiException : HttpRequestException
   public bool IsTagLimitReached =>
       string.Equals(ErrorCode, "TAG_LIMIT_REACHED", StringComparison.Ordinal);
 
-  private static (string? Code, string? Message, string? Field) ParseError(string? responseBody)
+  private static (string? Code, string? Message, string? Field, int? Limit) ParseError(string? responseBody)
   {
-    if (string.IsNullOrWhiteSpace(responseBody)) return (null, null, null);
+    if (string.IsNullOrWhiteSpace(responseBody)) return (null, null, null, null);
     try
     {
       using var document = JsonDocument.Parse(responseBody);
       var payload = document.RootElement;
-      if (payload.ValueKind != JsonValueKind.Object) return (null, null, null);
+      if (payload.ValueKind != JsonValueKind.Object) return (null, null, null, null);
       if (payload.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object)
       {
         payload = nested;
       }
 
-      return (StringProperty(payload, "code"), StringProperty(payload, "message"), StringProperty(payload, "field"));
+      int? limit = payload.TryGetProperty("limit", out var value) &&
+          value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
+      return (StringProperty(payload, "code"), StringProperty(payload, "message"),
+          StringProperty(payload, "field"), limit);
     }
     catch (JsonException)
     {
-      return (null, null, null);
+      return (null, null, null, null);
     }
   }
 

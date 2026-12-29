@@ -140,6 +140,9 @@ extension APIClient {
                 || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
                 throw CommunityBanLiftFailure(statusCode: status, cap: payload?.cap)
             }
+            if status == 422, code == "NAME_SEARCH_TOO_LONG", let limit = payload?.limit, limit > 0 {
+                throw NameSearchLimitFailure(limit: limit)
+            }
             try EmailCodeRecentlySent.check(response: http, code: code)
             try StructuredDataFieldFailure.check(statusCode: status, code: code, field: payload?.field)
             try DynamicConfigConflictFailure.check(statusCode: status, code: code, data: data)
