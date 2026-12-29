@@ -47,6 +47,7 @@ public partial class AuthPage : ContentPage
   protected override void OnDisappearing()
   {
     DetachOAuthObservers();
+    viewModel.CancelPasskeyMfa();
     viewModel.StopResendCountdown();
     base.OnDisappearing();
   }
@@ -82,9 +83,6 @@ public partial class AuthPage : ContentPage
 
   private async void OnAppleSignInClicked(object? sender, EventArgs e) =>
       await viewModel.SignInWithAppleAsync();
-
-  private async void OnPasskeyClicked(object? sender, EventArgs e) =>
-      await viewModel.SignInWithPasskeyAsync();
 
   private async void OnSignOutClicked(object? sender, EventArgs e) =>
       await viewModel.SignOutAsync();

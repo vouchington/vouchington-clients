@@ -6,6 +6,7 @@ public sealed partial class AuthViewModel
 {
   public void Dispose()
   {
+    CancelPasskeyMfa();
     resend.Dispose();
     localeSubscription?.Dispose();
   }

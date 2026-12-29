@@ -12,6 +12,19 @@ public sealed class WindowsPasskeyAssertionTests
       new("AQID", "voucha.ai", verification, [new("BAU")]), new Uri("https://voucha.ai"));
 
   [Fact]
+  public void SecondStepRequiresTheConfiguredOriginAndCancellableWebAuthn()
+  {
+    var origin = new Uri("https://voucha.ai");
+    var config = new AppConfig(origin, WebBaseUrl: origin);
+    using var available = new FakeApi();
+    using var unavailable = new FakeApi { ApiVersion = 0 };
+    Assert.True(WindowsPasskeyAssertion.Supported(config, available));
+    Assert.False(WindowsPasskeyAssertion.Supported(config, unavailable));
+    Assert.False(WindowsPasskeyAssertion.Supported(config with { WebBaseUrl = null }, available));
+    Assert.False(WindowsPasskeyAssertion.Supported(config with { ApiBaseUrl = new Uri("https://api.test") }, available));
+  }
+
+  [Fact]
   public void NativeCallReceivesChallengeAllowlistVerificationWindowAndCancellation()
   {
     using var native = new FakeApi();

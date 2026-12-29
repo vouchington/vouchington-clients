@@ -96,6 +96,7 @@ public sealed partial class ClientMetadataHandler(
 
   private static bool IsSessionTransition(string path) => path is
       "/api/v1/auth/email-address/login" or VouchaApiEndpoints.NativeEmailLoginPath or
+      VouchaApiEndpoints.MfaPasskeyVerificationPath or
       "/api/v1/auth/mfa/totp/verification" or "/api/v1/auth/passkeys/authentication/verify" or
       "/api/v1/auth/oauth/apple/continue" or VouchaApiEndpoints.LogoutPath ||
       path.StartsWith("/api/v1/auth/oauth/authorizations/", StringComparison.Ordinal) &&
