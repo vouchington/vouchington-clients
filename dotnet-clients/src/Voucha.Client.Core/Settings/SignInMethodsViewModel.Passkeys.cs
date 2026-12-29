@@ -61,6 +61,7 @@ public sealed partial class SignInMethodsViewModel
 
       // The credential and proof are single-use. A refusal requires an explicit new ceremony.
       cancellation = UiMessageKey.SharedReauthConfirmationExpired;
+      if (proof.RegistrationExpired) throw new OperationCanceledException();
       var request = VouchaApiEndpoints.VerifyPasskeyRegistration(label, credential, proof) with
       {
         ExpectedSessionEpoch = member.Epoch,

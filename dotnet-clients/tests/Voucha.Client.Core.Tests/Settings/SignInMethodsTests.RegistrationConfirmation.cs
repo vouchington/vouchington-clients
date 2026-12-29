@@ -31,6 +31,42 @@ public sealed partial class SignInMethodsTests
     Assert.Single(model.Methods);
   }
 
+  [Fact]
+  public async Task RemovalConfirmationDiscardsCanceledRegistrationProof()
+  {
+    using var handler = new RecordingHandler([
+        Fixture("passkeys.list"),
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.options"),
+        Fixture("passkeys.registration.verify"),
+    ]);
+    using var http = Client(handler);
+    var confirmation = new Confirmation("first", null, "second") { Clock = new RegistrationClock() };
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true, Recovery());
+    await model.LoadMoreAsync();
+    await model.AddPasskeyAsync((_, _) => throw new OperationCanceledException());
+    await model.RemoveAsync(Assert.Single(model.Methods));
+    await model.AddPasskeyAsync((_, _) => Task.FromResult(JsonSerializer.SerializeToElement(new { id = "opaque" })));
+    Assert.Equal("second", Field(handler.Requests[3], "re_auth_token"));
+  }
+
+  [Fact]
+  public async Task ProofExpiringInsidePlatformPromptNeverReachesVerification()
+  {
+    using var handler = new RecordingHandler([Fixture("passkeys.registration.options"), Fixture("passkeys.list")]);
+    using var http = Client(handler);
+    var clock = new RegistrationClock();
+    var confirmation = new Confirmation("first") { Clock = clock };
+    using var model = new SignInMethodsViewModel(new VouchaApiClient(http, confirmation), new Sessions(), true, Recovery());
+    await model.AddPasskeyAsync((_, _) =>
+    {
+      clock.Seconds = 30;
+      return Task.FromResult(JsonSerializer.SerializeToElement(new { id = "opaque" }));
+    });
+    Assert.Equal(["/api/v1/auth/passkeys/registration/options", "/api/v1/auth/passkeys"],
+        handler.Requests.Select(request => request.PathAndQuery));
+  }
+
   private sealed class RegistrationClock : TimeProvider
   {
     public int Seconds { get; set; }

@@ -52,6 +52,9 @@ public extension FreshAccountConfirmationViewModel {
             throw CancellationError()
         }
         try requireOwner()
+        if registration.lifetime > 0, !registration.isCurrent(at: now(), epoch: expectedSessionEpoch) {
+            throw AccountConfirmationError.invalidProof
+        }
         let verified: PasskeyRegistrationVerification = try await client.send(
             .verifyPasskeyRegistration(name: name, proof: registration.proof, response: credential),
             expectedSessionEpoch: expectedSessionEpoch

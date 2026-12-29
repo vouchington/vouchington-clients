@@ -49,6 +49,7 @@ public sealed partial class SignInMethodsViewModel
   private async Task ChangeAsync<T>(ApiRequest request, Func<ApiRequest, CancellationToken, Task<T>> send,
       Action<T> apply, UiMessageKey failure) where T : class
   {
+    unusedRegistration = null;
     SetBusy(true);
     Status = null;
     try

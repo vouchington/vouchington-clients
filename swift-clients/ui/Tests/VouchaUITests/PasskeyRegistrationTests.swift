@@ -27,7 +27,7 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testOnlyAnUnsentUnexpiredConfirmationCanSurvivePlatformCancellation() async throws {
-        for elapsed in [29, 30] {
+        for elapsed in [29, 30, 31] {
             let client = try registration().service.client
             let methods = "/api/v1/auth/re-auth/methods"
             CannedFeedURLProtocol.handlers[methods] = (
@@ -52,10 +52,14 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                 XCTFail("Expected platform cancellation")
             } catch is CancellationError {}
             let before = CannedFeedURLProtocol.capturedPathCount(methods)
-            clock.addTimeInterval(TimeInterval(elapsed))
+            clock.addTimeInterval(TimeInterval(elapsed == 31 ? 29 : elapsed))
+            let sent = CannedFeedURLProtocol.capturedPathCount(verify)
             let previous = model.generation
             let second = Task {
-                try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in ["rawId": "synthetic"] }
+                try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in
+                    if elapsed == 31 { clock.addTimeInterval(2) }
+                    return ["rawId": "synthetic"]
+                }
             }
             await waitForAccountConfirmationState { model.isPresented || model.generation != previous }
             if model.isPresented {
@@ -64,7 +68,15 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                 model.code = "123456"
                 await model.verifyCode()
             }
-            _ = try await second.value
+            if elapsed == 31 {
+                do {
+                    _ = try await second.value
+                    XCTFail("Expected expiration during platform prompt")
+                } catch AccountConfirmationError.invalidProof {}
+                XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(verify), sent)
+            } else {
+                _ = try await second.value
+            }
             XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(methods), before + (elapsed == 30 ? 1 : 0))
             XCTAssertNil(model.unusedRegistration)
         }

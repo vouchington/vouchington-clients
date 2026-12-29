@@ -15,9 +15,11 @@ public sealed class AccountChangeProof(string token, Func<bool> isCurrent,
   private int consumed;
   private readonly long issued = (clock ?? TimeProvider.System).GetTimestamp();
 
+  internal bool RegistrationExpired => lifetimeSeconds is > 0 &&
+      (clock ?? TimeProvider.System).GetElapsedTime(issued) >= TimeSpan.FromSeconds(lifetimeSeconds.Value);
+
   internal bool CanResumeRegistration => lifetimeSeconds is > 0 && Volatile.Read(ref consumed) == 0 &&
-      (clock ?? TimeProvider.System).GetElapsedTime(issued) < TimeSpan.FromSeconds(lifetimeSeconds.Value) &&
-      isCurrent();
+      !RegistrationExpired && isCurrent();
 
   public string Consume()
   {
