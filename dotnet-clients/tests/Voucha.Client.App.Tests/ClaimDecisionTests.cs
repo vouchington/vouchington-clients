@@ -30,6 +30,7 @@ public sealed class ClaimDecisionTests
     app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
     app.Resources["UiLocaleVersion"] = new UiLocaleVersion(new UiLocaleController(new StubDeviceLanguageProvider("en")));
     app.Resources["AccentColor"] = Colors.Blue;
+    foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.topic-claims.page"))!;
     var claim = json["results"]![0]!;
     claim["state"] = state;
@@ -65,6 +66,7 @@ public sealed class ClaimDecisionTests
     var page = Assert.IsType<ClaimDecisionPage>(navigation.Navigation.NavigationStack.Last());
     Assert.Equal(title, page.Title);
     await page.LoadAsync();
+    Assert.Equal(title, page.Title);
     var texts = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
     Assert.Contains("Example topic", texts);
     Assert.Contains("Issuer", texts);
@@ -73,6 +75,47 @@ public sealed class ClaimDecisionTests
     var path = handler.Requests.Last().PathAndQuery;
     Assert.StartsWith("/api/v1/topics/00000000-0000-7000-8000-000000000301/claims?", path, StringComparison.Ordinal);
     Assert.Contains("mine_only=true", path, StringComparison.Ordinal);
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.Forbidden, "Restricted target")]
+  [InlineData(HttpStatusCode.Unauthorized, "Signed out.")]
+  [InlineData(HttpStatusCode.ServiceUnavailable, "This content is unavailable.")]
+  public async Task EarlierVerificationNoticeLoadsCurrentRevocationAfterManualRetry(HttpStatusCode status, string message)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var response = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.topic-claims.page"))!;
+    var claim = response["results"]![0]!;
+    claim["state"] = "revoked";
+    claim["revocation_reason"] = "Role ended";
+    claim["rejection_reason"] = "Wrong reason";
+    using var handler = new RecordingHandler([
+        new(ApiFixtureLoader.LoadResponse("native.notifications.topic-claims")),
+        new("""{"message":"Private details"}""", status), new(response.ToJsonString())]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    using var inbox = new NotificationsViewModel(new ApiNotificationsService(client));
+    await inbox.LoadAsync(TestContext.Current.CancellationToken);
+    var notice = Assert.Single(inbox.Items, row => row.Kind == "topic_claim_verified");
+    var page = ClaimDecisionPage.ForNotification(notice, notice.TargetPath, client, new Session());
+    Assert.NotNull(page);
+    await page.LoadAsync();
+    Assert.Equal("Your topic claim was verified", page.Title);
+    Assert.Equal(message, Assert.Single(VisualTreeElements.Descendants<Label>(page)).Text);
+    var retry = Assert.Single(VisualTreeElements.Descendants<Button>(page));
+    Assert.Equal("Try Again", retry.Text);
+    Assert.Equal(2, handler.Requests.Count);
+    retry.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => VisualTreeElements.Descendants<Label>(page).Any(l => l.Text == "Role ended"));
+    Assert.Equal("Your topic claim was revoked", page.Title);
+    var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    Assert.DoesNotContain("Wrong reason", labels);
+    Assert.DoesNotContain(message, labels);
+    Assert.Empty(VisualTreeElements.Descendants<Button>(page));
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Equal(handler.Requests[1], handler.Requests[2]);
   }
 
   private sealed class Session : ISessionStore

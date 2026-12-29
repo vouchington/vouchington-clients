@@ -103,6 +103,7 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertNotEqual(sheet.loading.requestId, initial)
         try await load()
         XCTAssertNotNil(sheet.loading.pages.lastError)
+        XCTAssertNoThrow(try sheet.inspect().find(text: "This content is unavailable."))
         try sheet.inspect().find(button: uiEnglish(.message(.nativeCommonRetry))).tap()
         try await load()
         XCTAssertEqual(sheet.loading.pages.items.map(\.id), ["00000000-0000-7000-8000-000000000401"])
@@ -113,6 +114,44 @@ final class NotificationRowContentTests: XCTestCase {
         let query = try XCTUnwrap(URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(query.first { $0.name == "mine_only" }?.value, "true")
         XCTAssertEqual(query.first { $0.name == "after" }?.value, "key+/=")
+    }
+
+    func testVerificationNoticeShowsCurrentRevocationAndClearsReadErrors() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
+            ApiFixtureLoader.data("native.notifications.topic-claims"), 200
+        )
+        let model = makeViewModel()
+        await model.load()
+        let row = try XCTUnwrap(model.items.first { $0.kind == .topicClaimVerified })
+        let target = try XCTUnwrap(ClaimDecision(row, path: row.targetPath ?? ""))
+        let path = "/api/v1/topics/\(target.topicId)/claims"
+        let json = """
+        {"results":[{"id":"\(target.id)","topic_name":"Example","claimed_role":"Owner","state":"revoked",
+                     "revocation_reason":"Role ended","rejection_reason":"Wrong reason"}],
+         "page_info":{"has_next_page":false}}
+        """
+        let refusal = Data(#"{"message":"Private details"}"#.utf8)
+        let mfa = Data(#"{"code":"STAFF_MFA_REQUIRED"}"#.utf8)
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (refusal, 403, 0), (mfa, 403, 0), (refusal, 401, 0), (Data(json.utf8), 200, 0)
+        ]
+        let sheet = ClaimDecisionView(target: target, client: model.client)
+        func load() async throws {
+            try await sheet.inspect().navigationStack().callTask(id: sheet.loading.requestId)
+        }
+        for message in ["Restricted", "Sign in with two-factor to use your staff tools", "Sign in to continue"] {
+            try await load()
+            XCTAssertNoThrow(try sheet.inspect().find(text: message))
+            XCTAssertThrowsError(try sheet.inspect().find(text: "Private details"))
+            try sheet.inspect().find(button: uiEnglish(.message(.nativeCommonRetry))).tap()
+        }
+        try await load()
+        XCTAssertNoThrow(try sheet.inspect().find(text: "Your topic claim was revoked"))
+        XCTAssertNoThrow(try sheet.inspect().find(text: "Role ended"))
+        XCTAssertThrowsError(try sheet.inspect().find(text: "Your topic claim was verified"))
+        XCTAssertThrowsError(try sheet.inspect().find(text: "Wrong reason"))
+        XCTAssertThrowsError(try sheet.inspect().find(text: "Sign in to continue"))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 4)
     }
 
     func testEachRowRendersFromItsOwnPageHydrationAndResetClearsIt() async {
