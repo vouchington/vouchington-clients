@@ -114,8 +114,8 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
 
   protected override void OnDisappearing()
   {
-    viewModel.Deactivate();
     DetachSessionChanged();
+    viewModel.Deactivate();
     base.OnDisappearing();
   }
 
