@@ -50,7 +50,9 @@ struct CommunityWorkspaceSurface: View {
                     }
                 }
 
-                CommunityActionRow(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
+                CommunityActionRow(
+                    viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn, onNavigate: onNavigate
+                )
                 CommunityTabControls(viewModel: viewModel, isSignedIn: isSignedIn, showSignIn: showSignIn)
                 CommunityDetailActionPanel(
                     viewModel: viewModel, isSignedIn: isSignedIn,

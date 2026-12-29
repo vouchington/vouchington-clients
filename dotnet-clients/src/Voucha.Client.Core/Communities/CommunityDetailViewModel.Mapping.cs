@@ -7,6 +7,8 @@ public sealed partial class CommunityDetailViewModel
 {
   private void ApplyDetail(CommunityResponse response)
   {
+    detailViewerId = sessionStore?.Current.Identity?.Id;
+    hasActiveBan = response.HasActiveBan == true;
     Community = response.Community;
     Owner = response.User;
     Membership = response.Membership;
@@ -111,6 +113,7 @@ public sealed partial class CommunityDetailViewModel
   {
     OnPropertyChanged(nameof(IsArchived));
     OnPropertyChanged(nameof(CanJoin));
+    OnPropertyChanged(nameof(HasActiveBan));
     OnPropertyChanged(nameof(CanLeave));
     OnPropertyChanged(nameof(CanArchive));
     OnPropertyChanged(nameof(CanUnarchive));

@@ -8,6 +8,8 @@ struct CommunityBrowseSurface: View {
     @State
     var viewModel: CommunityBrowseViewModel
     var isStaffViewer = false
+    var isSignedIn = true
+    var onNavigate: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
@@ -38,6 +40,9 @@ struct CommunityBrowseSurface: View {
                                 provenance: row.provenance,
                                 staffProvenance: row.staffProvenance
                             ), isStaffViewer: isStaffViewer, showsLeadingIcon: false)
+                            if isSignedIn, row.hasActiveBan {
+                                PersonalCommunityBanButton(onNavigate: onNavigate)
+                            }
                         }
                     }
 

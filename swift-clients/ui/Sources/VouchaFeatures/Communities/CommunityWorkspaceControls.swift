@@ -3,6 +3,18 @@ import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
 
+struct PersonalCommunityBanButton: View {
+    @Environment(\.locale)
+    var nativeUiLocale
+    let onNavigate: (String) -> Void
+
+    var body: some View {
+        Button(UiMessages.string(.nativeSwiftNavigationTitlesBans, locale: nativeUiLocale)) {
+            onNavigate("/my/bans")
+        }
+    }
+}
+
 struct CommunityActionRow: View {
     @Environment(\.locale)
     var nativeUiLocale
@@ -10,10 +22,13 @@ struct CommunityActionRow: View {
     var viewModel: CommunityDetailViewModel
     let isSignedIn: Bool
     let showSignIn: () -> Void
+    let onNavigate: (String) -> Void
 
     var body: some View {
         HStack {
-            if viewModel.summary.isMember {
+            if isSignedIn, viewModel.communityDetail?.hasActiveBan == true {
+                PersonalCommunityBanButton(onNavigate: onNavigate)
+            } else if viewModel.summary.isMember {
                 Button(UiMessages.string(.nativeSwiftCommunitiesLeave, locale: nativeUiLocale)) {
                     guard isSignedIn else {
                         showSignIn()

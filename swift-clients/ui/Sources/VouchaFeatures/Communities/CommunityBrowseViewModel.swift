@@ -50,6 +50,7 @@ final class CommunityBrowseViewModel {
             let response: CommunitiesSearchResponse = try await client.send(
                 .communities(query: query.trimmedOrNil, after: request.cursor, limit: 25)
             )
+            let bannedIDs = Set(response.activeBanCommunityIds ?? [])
             let newRows: [CommunityBrowseItem] = response.results.compactMap { result in
                 guard let community = response.communities[result.id] else { return nil }
                 let metrics = response.communityMetrics?[result.id]
@@ -60,7 +61,8 @@ final class CommunityBrowseViewModel {
                     metrics: .count(metrics?.memberCount ?? 0, item: "member"),
                     provenance: community.provenance,
                     staffProvenance: community.staffProvenance,
-                    profileImagePlacement: community.profileImagePlacement
+                    profileImagePlacement: community.profileImagePlacement,
+                    hasActiveBan: bannedIDs.contains(community.id)
                 )
             }
             guard pagination.complete(

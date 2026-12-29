@@ -5,6 +5,7 @@ import VouchaModels
 
 extension CommunityDetailViewModel {
     func join() async {
+        guard communityDetail?.hasActiveBan != true else { return }
         await perform(
             .joinCommunity(idOrSlug: slug),
             success: UiMessage(.nativeSwiftCommunityStatusJoinedCommunity),

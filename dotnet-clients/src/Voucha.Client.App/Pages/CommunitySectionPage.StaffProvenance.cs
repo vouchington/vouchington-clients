@@ -28,7 +28,7 @@ public abstract partial class CommunitySectionPage
   private async Task RefreshAfterSessionChangedAsync()
   {
     Render();
-    var viewerChanged = section == CommunityDetailSurfaceSection.Modlog && lastLoadedViewerId != ViewerId;
+    var viewerChanged = lastLoadedViewerId != ViewerId;
     if ((lastLoadedAsStaff == IsStaffViewer() && !viewerChanged) || string.IsNullOrWhiteSpace(Slug)) return;
     lastLoadedViewerId = ViewerId;
     lastLoadedAsStaff = IsStaffViewer();

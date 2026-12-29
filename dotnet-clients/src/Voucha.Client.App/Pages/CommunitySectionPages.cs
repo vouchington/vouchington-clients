@@ -19,6 +19,7 @@ public abstract partial class CommunitySectionPage : ContentPage
   private readonly Label metaLabel = new();
   private readonly Label provenanceLabel = new();
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
+  private readonly Button bansButton = CommunityBanLink.Create();
   private readonly Button joinButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesJoin);
   private readonly Button leaveButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesLeave);
   private readonly Button archiveButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesArchive);
@@ -93,7 +94,7 @@ public abstract partial class CommunitySectionPage : ContentPage
           staffChannelLabel,
           staffClientLabel,
           staffVerificationLabel,
-          new HorizontalStackLayout { Spacing = 8, Children = { joinButton, leaveButton, archiveButton, unarchiveButton } },
+          new HorizontalStackLayout { Spacing = 8, Children = { joinButton, bansButton, leaveButton, archiveButton, unarchiveButton } },
           actionPanel,
           transparencyRangeSelector,
           errorLabel,
@@ -171,6 +172,7 @@ public abstract partial class CommunitySectionPage : ContentPage
     errorLabel.IsVisible = CommunityModerationTransparencyControls.ShouldShowErrorLabel(
         viewModel.HasError, viewModel.HasCommunityListPaginationError, viewModel.TransparencyPaginationError);
     joinButton.IsVisible = viewModel.CanJoin;
+    bansButton.IsVisible = viewModel.HasActiveBan;
     leaveButton.IsVisible = viewModel.CanLeave;
     archiveButton.IsVisible = viewModel.CanArchive;
     unarchiveButton.IsVisible = viewModel.CanUnarchive;

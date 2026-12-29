@@ -19,6 +19,7 @@ public sealed class CommunityBrowsePage : ContentPage
   private readonly Button searchButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpSearch);
   private readonly CollectionView resultsView = new() { ItemSizingStrategy = ItemSizingStrategy.MeasureAllItems };
   private bool lastSearchWasStaff;
+  private string? viewerId;
 
   public CommunityBrowsePage(CommunityBrowseViewModel viewModel, ISessionStore sessionStore, AppConfig? config = null)
   {
@@ -26,6 +27,7 @@ public sealed class CommunityBrowsePage : ContentPage
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     this.config = config ?? AppConfig.FromAssembly(typeof(CommunityBrowsePage).Assembly);
     lastSearchWasStaff = IsStaffViewer();
+    viewerId = sessionStore.Current.Identity?.Id;
     sessionChangedHandler = (_, _) => Dispatcher.Dispatch(() => _ = RefreshAfterSessionChangedAsync());
     BindingContext = viewModel;
     SetDynamicResource(TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesCommunities.Value);
@@ -56,6 +58,8 @@ public sealed class CommunityBrowsePage : ContentPage
       var staffChannel = new Label { FontSize = 12, AutomationId = "CommunityStaffChannel" };
       staffChannel.SetBinding(Label.TextProperty, nameof(CommunityBrowseRow.StaffChannelLabel));
       staffChannel.SetBinding(IsVisibleProperty, nameof(CommunityBrowseRow.HasStaffChannel));
+      var personalBans = CommunityBanLink.Create();
+      personalBans.SetBinding(IsVisibleProperty, nameof(CommunityBrowseRow.HasActiveBan));
       var counts = new Label();
       counts.SetBinding(Label.TextProperty, new Binding(nameof(CommunityBrowseRow.MemberCount), stringFormat: "{0} members"));
       var postCount = new Label();
@@ -71,6 +75,7 @@ public sealed class CommunityBrowsePage : ContentPage
           staffChannel,
           counts,
           postCount,
+          personalBans,
         },
       };
     });
@@ -93,8 +98,9 @@ public sealed class CommunityBrowsePage : ContentPage
   {
     base.OnAppearing();
     sessionStore.SessionChanged += sessionChangedHandler;
+    var changed = ClearChangedViewer();
     Render();
-    if (viewModel.Results.Count == 0 || lastSearchWasStaff != IsStaffViewer())
+    if (changed || viewModel.Results.Count == 0 || lastSearchWasStaff != IsStaffViewer())
     {
       await RunSearchAsync().ConfigureAwait(true);
     }
@@ -131,8 +137,18 @@ public sealed class CommunityBrowsePage : ContentPage
 
   private async Task RefreshAfterSessionChangedAsync()
   {
+    var changed = ClearChangedViewer();
     Render();
-    if (lastSearchWasStaff != IsStaffViewer()) await RunSearchAsync().ConfigureAwait(true);
+    if (changed || lastSearchWasStaff != IsStaffViewer()) await RunSearchAsync().ConfigureAwait(true);
+  }
+
+  private bool ClearChangedViewer()
+  {
+    var next = sessionStore.Current.Identity?.Id;
+    if (next == viewerId) return false;
+    viewerId = next;
+    viewModel.ResetForViewerChange();
+    return true;
   }
 
   private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e) => Render();
@@ -145,6 +161,7 @@ public sealed class CommunityBrowsePage : ContentPage
     resultsView.ItemsSource = viewModel.Results.Select(row => row with
     {
       IsStaffViewer = isStaffViewer,
+      HasActiveBan = row.HasActiveBan && viewerId is not null && viewerId == sessionStore.Current.Identity?.Id,
     }).ToArray();
   }
 

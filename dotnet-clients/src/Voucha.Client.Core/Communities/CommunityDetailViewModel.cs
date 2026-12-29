@@ -119,7 +119,11 @@ public sealed partial class CommunityDetailViewModel :
 
   public bool IsArchived => Community?.ArchivedAt is not null;
 
-  public bool CanJoin => IsAuthenticated && Community is not null && !IsArchived && Membership is null && !HasPendingApplication;
+  private string? detailViewerId;
+  private bool hasActiveBan;
+  private bool HasViewerDetail => IsAuthenticated && Community is not null && detailViewerId == sessionStore?.Current.Identity?.Id;
+  public bool HasActiveBan => HasViewerDetail && hasActiveBan;
+  public bool CanJoin => HasViewerDetail && !hasActiveBan && !IsArchived && Membership is null && !HasPendingApplication;
 
   public bool CanLeave =>
       IsAuthenticated && Community is not null && !IsArchived && Membership is { Role: not "owner" };
