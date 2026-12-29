@@ -43,6 +43,7 @@ public final class NotificationsListViewModel {
     /// Each row's facts come from the page that delivered it, since a later page omits facts that are gone.
     private(set) var hydrationByNotificationId: [String: NotificationHydration] = [:]
 
+    var decision: ClaimDecision?
     let client: APIClient
 
     public init(client: APIClient) {
@@ -95,6 +96,7 @@ public final class NotificationsListViewModel {
 
     /// Reset all pagination state.
     public func reset() {
+        decision = nil
         pagination.reset()
         locallyReadIds = []
         hydrationByNotificationId = [:]

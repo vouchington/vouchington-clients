@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
 using Voucha.Client.App;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Notifications;
 using Voucha.Client.Core.Support;
@@ -14,15 +16,21 @@ public partial class NotificationsPage : ContentPage
   private readonly AppShell appShell;
   private readonly ILogger<NotificationsPage> logger;
   private bool isNavigating;
+  private readonly VouchaApiClient client;
+  private readonly ISessionStore session;
 
   public NotificationsPage(
       NotificationsViewModel viewModel,
       AppShell appShell,
+      VouchaApiClient client,
+      ISessionStore session,
       ILogger<NotificationsPage> logger)
   {
     InitializeComponent();
     this.viewModel = viewModel;
     this.appShell = appShell;
+    this.client = client;
+    this.session = session;
     this.logger = logger;
     BindingContext = new NotificationsPageBinding(viewModel, () => viewModel.ReloadAsync());
     PaginationControl.LoadNextPageRequested += OnLoadNextPageRequested;
@@ -78,6 +86,11 @@ public partial class NotificationsPage : ContentPage
       if (item is not null)
       {
         var targetPath = await viewModel.ActivateAsync(item);
+        if (ClaimDecisionPage.ForNotification(item, targetPath, client, session) is { } decision)
+        {
+          await Navigation.PushAsync(decision);
+          return;
+        }
         if (NotificationTargetPolicy.TryResolve(targetPath, out var target))
         {
           if (target.IsExternalWebLink)

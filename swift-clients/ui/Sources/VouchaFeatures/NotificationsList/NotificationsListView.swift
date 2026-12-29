@@ -20,6 +20,7 @@ public struct NotificationsListView: View {
     }
 
     public var body: some View {
+        @Bindable var model = viewModel
         Group {
             if viewModel.items.isEmpty {
                 emptyOrLoadingView
@@ -30,6 +31,9 @@ public struct NotificationsListView: View {
         .navigationTitle(UiMessages.string(.nativeSwiftNotificationsListNotifications, locale: nativeUiLocale))
         .task { await viewModel.load() }
         .refreshable { await viewModel.reload() }
+        .sheet(item: $model.decision) { target in
+            ClaimDecisionView(target: target, client: viewModel.client)
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(UiMessages.string(.nativeSwiftNotificationsListMarkAllRead, locale: nativeUiLocale)) {
@@ -82,7 +86,11 @@ public struct NotificationsListView: View {
                     Task {
                         defer { isNavigating = false }
                         if let targetPath = await viewModel.activate(notification: notification) {
-                            onNavigateToTargetPath(targetPath)
+                            if let target = ClaimDecision(notification, path: targetPath) {
+                                viewModel.decision = target
+                            } else {
+                                onNavigateToTargetPath(targetPath)
+                            }
                         }
                     }
                 }

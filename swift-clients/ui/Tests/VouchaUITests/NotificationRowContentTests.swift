@@ -67,6 +67,36 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertTrue(rows.allSatisfy { $0.body == nil })
     }
 
+    func testClaimDecisionUsesTheNotifiedClaimAndShowsTheReason() async throws {
+        let topic = "00000000-0000-7000-8000-000000000301"
+        let path = "/api/v1/topics/\(topic)/claims"
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
+            ApiFixtureLoader.data("native.notifications.topic-claims"), 200
+        )
+        let model = makeViewModel()
+        await model.load()
+        let targets = model.items.compactMap { ClaimDecision($0, path: $0.targetPath ?? "") }
+        XCTAssertEqual(targets.count, 3)
+        let target = try XCTUnwrap(targets.first { $0.title == .notificationsKindTopicClaimRejectedTitle })
+        XCTAssertNil(ClaimDecision(model.items[0], path: "/topic-claims/other/topic"))
+        let json = """
+        {"results":[
+          {"id":"other","topic_id":"\(topic)","topic_name":"Other","claimed_role":"Other","state":"pending"},
+          {"id":"\(target.id)","topic_id":"\(topic)","topic_name":"Example","claimed_role":"Owner",
+           "state":"rejected","rejection_reason":"Missing evidence"}],"page_info":{"has_next_page":false}}
+        """
+        CannedFeedURLProtocol.handlers[path] = (Data(json.utf8), 200)
+        let page = try await target.fetch(client: model.client, after: "key+/=")
+        XCTAssertEqual(page.results.map(\.id), ["00000000-0000-7000-8000-000000000401"])
+        let view = try ClaimDecisionDetailView(claim: XCTUnwrap(page.results.first)).inspect()
+        XCTAssertNoThrow(try view.find(text: "Example"))
+        XCTAssertNoThrow(try view.find(text: "Missing evidence"))
+        let request = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        let query = try XCTUnwrap(URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(query.first { $0.name == "mine_only" }?.value, "true")
+        XCTAssertEqual(query.first { $0.name == "after" }?.value, "key+/=")
+    }
+
     func testEachRowRendersFromItsOwnPageHydrationAndResetClearsIt() async {
         let path = "/api/v1/my/notifications"
         CannedFeedURLProtocol.queuedHandlers[path] = [

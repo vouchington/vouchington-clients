@@ -10,7 +10,7 @@ extension Endpoint {
         return Endpoint(.GET, path: "/api/v1/my/topic-claims", queryItems: items)
     }
 
-    static func topicClaims(
+    public static func topicClaims(
         idOrSlug: String,
         mineOnly: Bool? = nil,
         activeOnly: Bool? = nil,
