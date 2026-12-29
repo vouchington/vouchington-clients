@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import VouchaAuth
+import VouchaCore
 import VouchaLocalization
 
 @Observable
@@ -42,7 +43,14 @@ public final class MFAChallengeViewModel {
             try await signInService.verifyMFATOTP(loginAttemptId: loginAttemptId, code: code)
             didSucceed = true
         } catch {
-            errorMessage = .verbatim(error.localizedDescription)
+            switch (error as? VouchaError)?.apiCode {
+            case "MFA_CODE_INVALID":
+                errorMessage = .message(.extractedAuthMfaStepInvalidVerificationCode4ed23ad3)
+            case "LOGIN_ATTEMPT_EXPIRED":
+                errorMessage = .message(.sharedLoginAttemptExpired)
+            default:
+                errorMessage = .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+            }
         }
         isLoading = false
     }

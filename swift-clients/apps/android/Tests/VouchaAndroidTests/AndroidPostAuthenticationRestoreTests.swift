@@ -4,6 +4,7 @@ import Foundation
 #endif
 @testable import VouchaAndroid
 import VouchaCore
+import VouchaLocalization
 import VouchaTestSupport
 import XCTest
 
@@ -93,6 +94,34 @@ final class AndroidPostAuthenticationRestoreTests: XCTestCase {
         XCTAssertFalse(account.isRestoring)
         XCTAssertNil(account.sessionRestoreError)
         XCTAssertNotNil(account.authError)
+    }
+
+    func testMFAFailuresUseLocalizedRecoveryWithoutStartingSessionRestoration() async throws {
+        let failures: [(String, UiMessageKey)] = [
+            ("MFA_CODE_INVALID", .extractedAuthMfaStepInvalidVerificationCode4ed23ad3),
+            ("LOGIN_ATTEMPT_EXPIRED", .sharedLoginAttemptExpired),
+            ("PASSKEY_VERIFICATION_FAILED", .extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96),
+            ("OTHER", .extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+        ]
+        for (code, expected) in failures {
+            let host = "rejected-mfa-\(UUID().uuidString.lowercased()).example.com"
+            defer { HeldAuthenticationURLProtocol.removeRequest(host: host) }
+            let account = try makeAccount(host: host)
+            let started = HeldAuthenticationURLProtocol.expectRequest(
+                host: host, path: "/api/v1/auth/mfa/totp/verification"
+            )
+            let verification = Task { await account.verifyMFA() }
+            await fulfillment(of: [started], timeout: 3)
+            let body = try JSONSerialization.data(withJSONObject: [
+                "code": code,
+                "message": "Invalid verification code"
+            ])
+            XCTAssertTrue(HeldAuthenticationURLProtocol.respond(host: host, statusCode: 401, body: body))
+            await verification.value
+            XCTAssertEqual(account.authError, .message(expected))
+            XCTAssertFalse(account.isRestoring)
+            XCTAssertNil(account.sessionRestoreError)
+        }
     }
 
     private func makeAccount(host: String) throws -> AndroidAccount {

@@ -6,6 +6,19 @@ import XCTest
 
 @MainActor
 final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTestCase {
+    func testReservedUsernameKeepsTheDraftAndShowsLocalizedGuidance() async throws {
+        seedSettingsResponses()
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
+        await model.load()
+        model.username = "reserved"
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            Data(#"{"code":"USERNAME_RESERVED","message":"server text"}"#.utf8), 422
+        )
+        await model.saveIdentity()
+        XCTAssertEqual(model.username, "reserved")
+        XCTAssertEqual(model.statusMessage, .message(.settingsUsernameReserved))
+    }
+
     func testIdentityPrivacyAndProfileActionsSendExpectedRequests() async throws {
         seedSettingsResponses()
         let viewModel = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())

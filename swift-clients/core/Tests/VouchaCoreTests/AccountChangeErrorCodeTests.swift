@@ -7,10 +7,11 @@ import VouchaCore
 import XCTest
 
 final class AccountChangeErrorCodeTests: XCTestCase {
-    private func failure(status: Int, code: String?) async throws -> VouchaError {
+    private func failure(status: Int, code: String?, path: String = "") async throws -> VouchaError {
         let client = try APIClient(config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://voucha.test"))))
         let response = try XCTUnwrap(HTTPURLResponse(
-            url: XCTUnwrap(URL(string: "https://voucha.test")), statusCode: status, httpVersion: nil, headerFields: nil
+            url: XCTUnwrap(URL(string: "https://voucha.test" + path)),
+            statusCode: status, httpVersion: nil, headerFields: nil
         ))
         let body = try JSONSerialization.data(withJSONObject: code.map { ["code": $0] } ?? [:])
         do {
@@ -35,6 +36,19 @@ final class AccountChangeErrorCodeTests: XCTestCase {
             let error = try await failure(status: status, code: "MFA_REAUTH_REQUIRED")
             XCTAssertTrue(error.isMfaReauthRequired, "status \(status)")
             XCTAssertEqual(error.apiStatusCode, status)
+        }
+    }
+
+    func testSignInChallengeCodesAreScopedToMFAResponses() async throws {
+        for (method, code) in [
+            ("totp/verification", "MFA_CODE_INVALID"),
+            ("totp/verification", "LOGIN_ATTEMPT_EXPIRED"),
+            ("passkeys/authentication/verification", "PASSKEY_VERIFICATION_FAILED")
+        ] {
+            let error = try await failure(status: 401, code: code, path: "/api/v1/auth/mfa/" + method)
+            XCTAssertEqual(error.apiCode, code)
+            let unrelated = try await failure(status: 401, code: code, path: "/api/v1/my/identity")
+            guard case .unauthorized = unrelated else { return XCTFail("Unrelated 401 changed") }
         }
     }
 
