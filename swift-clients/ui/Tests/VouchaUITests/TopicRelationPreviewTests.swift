@@ -57,8 +57,8 @@ extension NativeRouteSurfaceViewModelTests {
             "landing_page": section(data: ["title": "Website", "url": "https://example.org/"]),
             "terms_of_service": section(data: ["title": "Terms", "url": "https://name@example.org/"])
         ]
-        CannedFeedURLProtocol.handlers[path] = (try JSONSerialization.data(withJSONObject: payload), 200)
-        let rows = await model.topicPreviewRows(client: try makeClient(), id: "travel")
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: payload), 200)
+        let rows = try await model.topicPreviewRows(client: makeClient(), id: "travel")
         XCTAssertEqual(rows.map(\.title), ["FAQ", "Website", "Terms"])
         XCTAssertEqual(rows.first?.targetPath, "/discussion/help")
         XCTAssertEqual(rows.first { $0.title == "Website" }?.externalURL?.absoluteString, "https://example.org/")
