@@ -25,7 +25,14 @@ public sealed partial class PostComposeViewModel
 
   public string Slug { get => slug; set => SetDraftProperty(ref slug, value); }
 
-  public string Markdown { get => markdown; set => SetDraftProperty(ref markdown, value); }
+  public string Markdown
+  {
+    get => markdown;
+    set
+    {
+      if (SetDraftProperty(ref markdown, value)) OnPropertyChanged(nameof(MarkdownWarning));
+    }
+  }
 
   public string CommunitySlug
   {

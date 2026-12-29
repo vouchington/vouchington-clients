@@ -30,9 +30,9 @@ public interface IPostsService
   Task<PostResponse> FetchPostAsync(string postIdOrSlug, CancellationToken cancellationToken = default) =>
       Task.FromException<PostResponse>(new NotSupportedException("Reading a post is not implemented by this posts service."));
 
-  /// <summary>The server's per-post image cap; null leaves the composer uncapped so server validation decides.</summary>
-  Task<int?> FetchPostImageLimitAsync(CancellationToken cancellationToken = default) =>
-      Task.FromResult<int?>(null);
+  /// <summary>One content-limits read supplies both composer caps. Missing caps leave validation to the server.</summary>
+  Task<(int? Images, int? Markdown)> FetchPostLimitsAsync(CancellationToken cancellationToken = default) =>
+      Task.FromResult<(int?, int?)>((null, null));
 
   /// <summary>The server's cap on experiences one review links; null leaves the picker uncapped.</summary>
   Task<int?> FetchReviewExperienceLinkLimitAsync(CancellationToken cancellationToken = default) =>

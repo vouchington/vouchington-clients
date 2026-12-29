@@ -1,3 +1,4 @@
+using System.Text;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Posts;
@@ -5,6 +6,12 @@ namespace Voucha.Client.Core.Posts;
 public sealed partial class PostComposeViewModel
 {
   private int? imageLimit;
+  private int? markdownLimit;
+
+  public string? MarkdownWarning =>
+      markdownLimit is > 0 && Markdown.EnumerateRunes().Count() > markdownLimit.Value
+          ? localization.Format(UiMessageKey.SharedCharacterLimit, ("max", markdownLimit.Value))
+          : null;
 
   /// Each load bumps this, so a response from an earlier load cannot overwrite a newer cap.
   private int imageLimitGeneration;
@@ -22,17 +29,19 @@ public sealed partial class PostComposeViewModel
   {
     int generation;
     lock (imageLimitLock) generation = ++imageLimitGeneration;
-    int? limit;
+    (int? Images, int? Markdown) limits;
     try
     {
-      limit = await postsService.FetchPostImageLimitAsync(cancellationToken).ConfigureAwait(false);
+      limits = await postsService.FetchPostLimitsAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (HttpRequestException) { limit = null; }
+    catch (HttpRequestException) { limits = default; }
     lock (imageLimitLock)
     {
       if (generation != imageLimitGeneration) return;
-      ImageLimit = limit;
+      ImageLimit = limits.Images;
+      markdownLimit = limits.Markdown;
     }
+    OnPropertyChanged(nameof(MarkdownWarning));
     OnPropertyChanged(nameof(CanAddImages));
     OnPropertyChanged(nameof(CanUploadMoreImagesInBatch));
     OnPropertyChanged(nameof(ImageCountLabel));

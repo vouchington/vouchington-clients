@@ -106,9 +106,32 @@ public sealed class PostComposeLimitTests
   public async Task PublishMapsCategoryLimitCodeToItsMessage() =>
       await AssertPublishMapsCode("POST_CATEGORY_LIMIT_REACHED", UiMessageKey.SharedPostCategoryLimit);
 
-  private static async Task AssertPublishMapsCode(string code, UiMessageKey key)
+  [Fact]
+  public async Task MarkdownWarningUsesUnicodeCodePointsAndClearsAfterCorrection()
   {
-    var failure = new VouchaApiException(HttpStatusCode.UnprocessableEntity, $"{{\"code\":\"{code}\"}}");
+    var service = new LimitPostsService(Task.FromResult<int?>(2)) { MarkdownLimit = 2 };
+    var model = NewViewModel(service);
+    model.Markdown = "🌲e\u0301";
+    Assert.Null(model.MarkdownWarning);
+    await model.LoadImageLimitAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("Use 2 characters or fewer.", model.MarkdownWarning);
+    model.Markdown = "🌲e";
+    Assert.Null(model.MarkdownWarning);
+  }
+
+  [Fact]
+  public async Task PublishMapsTitleLimit() =>
+      await AssertPublishMapsCode("POST_TITLE_TOO_LONG", UiMessageKey.SharedPostTitleLimit);
+
+  [Fact]
+  public async Task PublishMapsWriteConflict() =>
+      await AssertPublishMapsCode("POST_WRITE_SERIALIZATION_CONFLICT", UiMessageKey.SharedRequestErrorPostWriteConflict,
+          HttpStatusCode.Conflict);
+
+  private static async Task AssertPublishMapsCode(
+      string code, UiMessageKey key, HttpStatusCode status = HttpStatusCode.UnprocessableEntity)
+  {
+    var failure = new VouchaApiException(status, $"{{\"code\":\"{code}\"}}");
     var viewModel = NewViewModel(new LimitPostsService(Task.FromResult<int?>(null)) { Failure = failure });
     viewModel.Title = "Title";
     viewModel.Markdown = "Body";
@@ -117,6 +140,9 @@ public sealed class PostComposeLimitTests
     Assert.False(await viewModel.PublishAsync(TestContext.Current.CancellationToken));
 
     Assert.Equal(UiLocalization.English.Localize(key), viewModel.ErrorMessage);
+    Assert.Equal("Title", viewModel.Title);
+    Assert.Equal("Body", viewModel.Markdown);
+    Assert.Empty(viewModel.TurnstileToken);
   }
 
   private static PostComposeViewModel NewViewModel(
@@ -133,8 +159,10 @@ public sealed class PostComposeLimitTests
 
     public Exception? Failure { get; init; }
 
-    public Task<int?> FetchPostImageLimitAsync(CancellationToken cancellationToken = default) =>
-        limits[Math.Min(calls++, limits.Length - 1)];
+    public int? MarkdownLimit { get; init; }
+
+    public async Task<(int? Images, int? Markdown)> FetchPostLimitsAsync(CancellationToken cancellationToken = default) =>
+        (await limits[Math.Min(calls++, limits.Length - 1)].ConfigureAwait(false), MarkdownLimit);
 
     public Task<PostMutationResponse> CreatePostAsync(
         CreatePostBody body,

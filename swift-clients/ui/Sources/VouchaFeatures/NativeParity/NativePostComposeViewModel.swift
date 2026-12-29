@@ -60,6 +60,7 @@ public final class NativePostComposeViewModel {
     var imageUploadErrorMessage: UiVerbatimText?
     var activeImageUploadBatches = 0
     var imageUploadGeneration = 0
+    var markdownLimit: Int?
     var imageLimit: Int?
     var imageLimitGeneration = 0
     @ObservationIgnored

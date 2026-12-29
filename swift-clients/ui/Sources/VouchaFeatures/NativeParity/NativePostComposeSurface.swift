@@ -132,7 +132,10 @@ struct NativePostComposeSurface: View {
     }
 
     @ViewBuilder
-    private func composeStatus(viewModel: NativePostComposeViewModel) -> some View {
+    func composeStatus(viewModel: NativePostComposeViewModel) -> some View {
+        if let warning = viewModel.markdownWarning {
+            Text(UiMessages.string(warning, locale: nativeUiLocale)).foregroundStyle(Colors.negativeVote)
+        }
         if case let .error(error) = viewModel.state,
            let message = ImagePlacementErrorPresentation.message(for: error)
            ?? NativePostLimitErrorPresentation.message(for: error) {

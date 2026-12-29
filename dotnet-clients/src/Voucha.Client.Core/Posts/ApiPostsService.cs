@@ -19,8 +19,11 @@ public sealed partial class ApiPostsService : IPostsService, ICommentThreadServi
       CancellationToken cancellationToken = default) =>
       client.FetchPostsAsync(request, cancellationToken);
 
-  public async Task<int?> FetchPostImageLimitAsync(CancellationToken cancellationToken = default) =>
-      (await client.GetContentLimitsAsync(cancellationToken).ConfigureAwait(false)).PostImagesMax;
+  public async Task<(int? Images, int? Markdown)> FetchPostLimitsAsync(CancellationToken cancellationToken = default)
+  {
+    var limits = await client.GetContentLimitsAsync(cancellationToken).ConfigureAwait(false);
+    return (limits.PostImagesMax, limits.PostMarkdownMaxLength);
+  }
 
   public async Task<int?> FetchReviewExperienceLinkLimitAsync(CancellationToken cancellationToken = default) =>
       (await client.GetContentLimitsAsync(cancellationToken).ConfigureAwait(false)).ReviewExperienceLinksMaxItems;

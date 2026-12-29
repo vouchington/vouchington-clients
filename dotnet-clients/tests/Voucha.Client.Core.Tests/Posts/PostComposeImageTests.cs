@@ -414,8 +414,8 @@ public sealed partial class PostComposeImageTests
     public Exception? Failure { get; set; }
     public int? ImageLimit { get; init; }
 
-    public Task<int?> FetchPostImageLimitAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(ImageLimit);
+    public Task<(int? Images, int? Markdown)> FetchPostLimitsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<(int?, int?)>((ImageLimit, null));
 
     public Task<PostsFeedResponse> FetchFeedAsync(
         FetchPostsFeedRequest request,
