@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 @testable import VouchaFeatures
 import XCTest
 
@@ -20,6 +21,15 @@ extension NativeRouteSurfaceViewModelTests {
         XCTAssertEqual(finance.targetPath, "/topic/finance")
         XCTAssertEqual(budgeting.targetPath, "/topic/budgeting")
         XCTAssertNotEqual(finance.id, budgeting.id)
+        var paths: [String] = []
+        let screen = try NativeDetailSurface(
+            entry: entry(for: .topicDetail), viewModel: model, onNavigate: { paths.append($0) }
+        )
+        let buttons = try screen.inspect().findAll(ViewType.Button.self)
+        for name in ["Finance", "Budgeting"] {
+            try XCTUnwrap(buttons.first { (try? $0.labelView().find(text: name)) != nil }).tap()
+        }
+        XCTAssertEqual(paths, ["/topic/finance", "/topic/budgeting"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(previewPath), 1)
 
         CannedFeedURLProtocol.handlers[previewPath] = (Data(), 503)
