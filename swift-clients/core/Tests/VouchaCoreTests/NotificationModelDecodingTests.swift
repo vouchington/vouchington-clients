@@ -50,7 +50,7 @@ final class VouchaNotificationDecodingTests: XCTestCase {
             let n = try decoder.decode(VouchaNotification.self, from: json(kind: kind.rawValue))
             XCTAssertEqual(n.kind, kind)
         }
-        XCTAssertEqual(NotificationKind.allCases.count, 40)
+        XCTAssertEqual(NotificationKind.allCases.count, 41)
     }
 
     func testUnknownKindAndEntityTypeFallBackToUnknown() throws {
