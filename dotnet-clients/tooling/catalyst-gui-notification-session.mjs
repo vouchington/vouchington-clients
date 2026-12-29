@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
+import { waitForPickerSelection, withPickerEvents } from './catalyst-gui-picker-evidence.mjs'
 import { notificationCommand } from './catalyst-gui-deadline.mjs'
 
 const headingId = 'notification-preferences-heading'
@@ -94,28 +95,12 @@ export async function assertNotificationControls(request, sessionId, options = {
   }
   let state
   let patchCount
-  const pickerFields = new Set(['news', 'community', 'cadence', 'timezone'])
-  // A missing picker PATCH names what the app saw: no close (lost Done), a close
-  // with the old value (lost scroll), or a new selection that sent nothing.
-  const withPickerEvents = async (error, field, start) => {
-    if (pickerFields.has(field)) {
-      try {
-        // The hosted reader is synchronous; a failed read keeps the original error.
-        const latest = await options.readEvidence()
-        const events = latest?.pickerEvents?.slice(start).filter(event => event.field === fieldNames[field])
-        if (events) error.message += `; picker events: ${JSON.stringify(events)}`
-      } catch {
-        // Report the PATCH timeout without the diagnostic.
-      }
-    }
-    throw error
-  }
   const mutate = async (field, expected, action) => {
     const before = await report()
     assert.equal(before.patches.length, patchCount, 'unexpected or stale PATCH history before gesture')
     const confirmed = await action(before.pickerEvents.length)
     const after = await poll(`${field} persisted PATCH`, report, value => value.patches.length > patchCount)
-      .catch(error => withPickerEvents(error, field, before.pickerEvents.length))
+      .catch(error => withPickerEvents(error, options.readEvidence, fieldNames[field], before.pickerEvents.length))
     assert.equal(after.patches.length, patchCount + 1, `${field} gesture produced multiple PATCH requests`)
     const patch = after.patches.at(-1)
     const key = fieldNames[field]
@@ -157,16 +142,8 @@ export async function assertNotificationControls(request, sessionId, options = {
       // Resolve only the first matching button. Extra all-elements and
       // displayed queries on the open MAUI sheet exhausted the hosted step.
       const done = await find("amType == 'XCUIElementTypeButton' AND label == 'Done'", null, 'predicate string')
-      // A moving UIKit wheel can report a new row while MAUI still holds the saved
-      // selection. Done commits the MAUI source, so wait for its callback first.
-      let zone
-      if (field === 'timezone') {
-        zone = await poll('timezone wheel selection', async () => {
-          const events = (await report()).pickerEvents.slice(start)
-          return events.findLast(event => event.field === fieldNames.timezone && event.kind === 'wheel-ready')?.value
-        }, value => typeof value === 'string' && value.length > 0 && value !== state[fieldNames.timezone])
-          .catch(error => withPickerEvents(error, field, start))
-      }
+      const zone = await waitForPickerSelection(fieldNames[field], state, start, poll, report)
+        .catch(error => withPickerEvents(error, options.readEvidence, fieldNames[field], start))
       assert.equal((await report()).patches.length, patchCount, `${field} saved before picker confirmation`)
       await click(done)
       return zone

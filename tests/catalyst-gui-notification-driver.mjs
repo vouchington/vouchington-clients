@@ -121,6 +121,23 @@ export function nativeSession(fault = {}, fixture = {}) {
       })
   }
 
+  function confirmPicker() {
+    assert.ok(editor?.scrolled)
+    const [field, selected] = pickers[editor.control]
+    if (
+      fault.lostPickerScroll === field ||
+      (editor.control === 'notification-timezone' && !editor.accepted)
+    ) {
+      evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
+    } else {
+      evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
+      evidence.pickerEvents.push({ field, kind: 'closed', value: selected })
+      persist(field, selected)
+    }
+    editor = null
+    return { value: null }
+  }
+
   const request = async (method, url, body) => {
     calls.push({ method, url, body })
     assert.ok(url.startsWith('/session/native/'))
@@ -162,22 +179,7 @@ export function nativeSession(fault = {}, fixture = {}) {
       return { value: { error: 'stale element reference' } }
     if (/^\/element\/identity-\d+\/attribute\/value$/u.test(path))
       return { value: 'Signed in as alice' }
-    if (path === '/element/picker-done/click') {
-      assert.ok(editor?.scrolled)
-      const [field, selected] = pickers[editor.control]
-      if (
-        fault.lostPickerScroll === field ||
-        (editor.control === 'notification-timezone' && !editor.accepted)
-      ) {
-        evidence.pickerEvents.push({ field, kind: 'closed', value: state[field] })
-      } else {
-        evidence.pickerEvents.push({ field, kind: 'selected', value: selected })
-        evidence.pickerEvents.push({ field, kind: 'closed', value: selected })
-        persist(field, selected)
-      }
-      editor = null
-      return { value: null }
-    }
+    if (path === '/element/picker-done/click') return confirmPicker()
     const match = /^\/element\/([^/]+)\/(.*)$/u.exec(path)
     if (match) {
       const [, id, command] = match
