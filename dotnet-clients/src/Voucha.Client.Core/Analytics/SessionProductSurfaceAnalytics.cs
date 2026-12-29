@@ -21,14 +21,16 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
 {
   private readonly VouchaApiClient client;
   private readonly ISessionStore sessionStore;
+  private readonly string? webHost;
   private readonly Func<CancellationToken, Task> coalesce;
   private readonly object gate = new();
   private Batch? pending;
   private int inFlight;
 
-  public SessionProductSurfaceAnalytics(VouchaApiClient client, ISessionStore sessionStore)
+  public SessionProductSurfaceAnalytics(VouchaApiClient client, ISessionStore sessionStore, AppConfig? appConfig = null)
       : this(client, sessionStore, token => Task.Delay(TimeSpan.FromMilliseconds(50), token))
   {
+    webHost = appConfig?.WebBaseUrl is { IsAbsoluteUri: true } web ? web.Host : null;
   }
 
   internal SessionProductSurfaceAnalytics(
@@ -60,6 +62,7 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
     ArgumentNullException.ThrowIfNull(destination);
     if (destination is not { IsAbsoluteUri: true, Scheme: "http" or "https", Host.Length: > 0 } ||
         destination.Host.Equals(Site.Host, StringComparison.OrdinalIgnoreCase) ||
+        destination.Host.Equals(webHost, StringComparison.OrdinalIgnoreCase) ||
         destination.Host.Equals(client.ApiOrigin.Host, StringComparison.OrdinalIgnoreCase)) return;
     Dispatch(click.Activity);
   }

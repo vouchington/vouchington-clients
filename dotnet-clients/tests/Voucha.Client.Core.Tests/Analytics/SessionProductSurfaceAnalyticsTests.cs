@@ -129,6 +129,27 @@ public sealed class SessionProductSurfaceAnalyticsTests
   }
 
   [Fact]
+  public async Task ReaderLinksExcludeTheConfiguredWebHostAlongsideDefaultAndApiHosts()
+  {
+    var config = new AppConfig(new Uri("https://api.test"), WebBaseUrl: new Uri("https://web.test"));
+    var handler = new RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = config.ApiBaseUrl };
+    var analytics = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), SignedInSession(), config);
+    foreach (var address in new[] { "https://WEB.test/news", "https://api.test/home", "https://voucha.ai/news" })
+      analytics.RecordReaderClick(ReaderClick.Article(Page), new Uri(address));
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(handler.Paths);
+
+    analytics.RecordReaderClick(ReaderClick.Article(Item), new Uri("https://publisher.web.test/story"));
+    await analytics.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("/api/v1/events", Assert.Single(handler.Paths));
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var entry = Assert.Single(body.RootElement.GetProperty("events").EnumerateArray());
+    Assert.Equal(Item, entry.GetProperty("page_id").GetString());
+    Assert.Equal("article_url", entry.GetProperty("target_kind").GetString());
+  }
+
+  [Fact]
   public async Task ReaderLinksCoalesceWithViewsAndOnlySendIdsForValidSiblings()
   {
     var handler = new RecordingHandler();
