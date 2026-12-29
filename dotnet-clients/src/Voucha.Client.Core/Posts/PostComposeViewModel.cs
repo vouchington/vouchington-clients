@@ -91,6 +91,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
   {
     Images = Images.ToArray();
     OnPropertyChanged(nameof(Images));
+    OnPropertyChanged(nameof(PostLengthWarning));
     OnPropertyChanged(nameof(ExperienceTemplateNames));
     OnPropertyChanged(nameof(ExperienceTemplateIndex));
     ReviewExperiences.Refresh();

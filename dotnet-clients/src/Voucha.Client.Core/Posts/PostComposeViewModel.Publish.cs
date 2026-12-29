@@ -177,6 +177,8 @@ public sealed partial class PostComposeViewModel
         "IDEMPOTENCY_KEY_REUSED" => localization.Localize(
             UiMessageKey.NativeTaxonomyContributionAdmissionIdempotencyMismatch),
         "STRUCTURED_DATA_FIELD_REQUIRED" or "STRUCTURED_DATA_INVALID" => ExperienceFieldMessage(exception),
+        "POST_TITLE_TOO_LONG" => localization.Localize(UiMessageKey.SharedPostTitleLimit),
+        "POST_WRITE_SERIALIZATION_CONFLICT" => localization.Localize(UiMessageKey.SharedRequestErrorPostWriteConflict),
         "POST_IMAGE_LIMIT_REACHED" => localization.Localize(UiMessageKey.SharedPostImageLimit),
         "POST_CATEGORY_LIMIT_REACHED" => localization.Localize(UiMessageKey.SharedPostCategoryLimit),
         _ => ImagePlacementErrors.Message(exception, localization),

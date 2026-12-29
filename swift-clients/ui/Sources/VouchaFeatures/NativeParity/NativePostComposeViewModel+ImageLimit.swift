@@ -3,21 +3,26 @@ import VouchaLocalization
 import VouchaModels
 
 extension NativePostComposeViewModel {
-    /// Fetches the configured image cap. On failure the composer stays uncapped and the server's
+    /// Fetches both composer limits. On failure the composer stays uncapped and the server's
     /// validation decides. A response superseded by a newer load or by leaving the surface is dropped.
     func loadImageLimit() async {
         guard let client else { return }
         imageLimitGeneration += 1
         let generation = imageLimitGeneration
-        let limit: Int?
+        let limits: ContentLimitsResponse?
         do {
-            let limits: ContentLimitsResponse = try await client.send(.contentLimits())
-            limit = limits.postImagesMax
+            limits = try await client.send(.contentLimits())
         } catch {
-            limit = nil
+            limits = nil
         }
         guard generation == imageLimitGeneration else { return }
-        imageLimit = limit
+        imageLimit = limits?.postImagesMax
+        markdownLimit = limits?.postMarkdownMaxLength
+    }
+
+    var markdownWarning: UiMessage? {
+        guard let markdownLimit, markdownLimit > 0, bodyText.unicodeScalars.count > markdownLimit else { return nil }
+        return UiMessage(.sharedCharacterLimit, numberParameters: ["max": Double(markdownLimit)])
     }
 
     /// Only shown when the local cap blocks an upload, so `imageLimit` is set in practice.

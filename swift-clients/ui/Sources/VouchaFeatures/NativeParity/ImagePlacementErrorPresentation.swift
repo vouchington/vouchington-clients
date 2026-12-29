@@ -17,6 +17,8 @@ enum ImagePlacementErrorPresentation {
 enum NativePostLimitErrorPresentation {
     static func message(for error: Error) -> UiVerbatimText? {
         switch (error as? VouchaError)?.apiCode {
+        case "POST_TITLE_TOO_LONG": .app(UiMessage(.sharedPostTitleLimit))
+        case "POST_WRITE_SERIALIZATION_CONFLICT": .app(UiMessage(.sharedRequestErrorPostWriteConflict))
         case "POST_IMAGE_LIMIT_REACHED": .app(UiMessage(.sharedPostImageLimit))
         case "POST_CATEGORY_LIMIT_REACHED": .app(UiMessage(.sharedPostCategoryLimit))
         default: nil

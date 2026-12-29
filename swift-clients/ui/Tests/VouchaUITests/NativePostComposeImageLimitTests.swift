@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 import VouchaAPI
 import VouchaCore
 @testable import VouchaFeatures
@@ -33,6 +34,34 @@ final class NativePostComposeImageLimitTests: XCTestCase {
             vm.imageUploadErrorMessage,
             .app(UiMessage(.sharedPostImageLimitMax, numberParameters: ["max": 1]))
         )
+    }
+
+    func testMarkdownWarningCountsCodePointsAndClearsAfterCorrection() async throws {
+        CannedFeedURLProtocol.handlers[limitsPath] = (limits(imagesMax: 2, markdownMax: 2), 200)
+        let vm = makeViewModel()
+        vm.bodyText = "🌲e\u{0301}"
+        XCTAssertNil(vm.markdownWarning)
+        await vm.loadImageLimit()
+        let surface = NativePostComposeSurface(client: nil)
+        XCTAssertNoThrow(try surface.composeStatus(viewModel: vm).inspect().find(text: "Use 2 characters or fewer."))
+        vm.bodyText = "🌲e"
+        XCTAssertNil(vm.markdownWarning)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [limitsPath])
+    }
+
+    func testTitleRefusalAndRetryableConflictShowLocalizedGuidance() throws {
+        let vm = makeViewModel()
+        let surface = NativePostComposeSurface(client: nil)
+        vm.state = .error(.api(statusCode: 422, preconditionCode: "POST_TITLE_TOO_LONG"))
+        XCTAssertNoThrow(try surface.composeStatus(viewModel: vm).inspect().find(
+            text: "Title must be 255 characters or fewer"
+        ))
+        vm.state = .error(.apiMessage(
+            statusCode: 409, preconditionCode: "POST_WRITE_SERIALIZATION_CONFLICT", message: "Conflict"
+        ))
+        XCTAssertNoThrow(try surface.composeStatus(viewModel: vm).inspect().find(
+            text: "Your changes weren’t saved. Try again."
+        ))
     }
 
     func testFailedFetchLeavesTheComposerUncapped() async {
@@ -108,10 +137,10 @@ final class NativePostComposeImageLimitTests: XCTestCase {
         )
     }
 
-    private func limits(imagesMax: Int) -> Data {
+    private func limits(imagesMax: Int, markdownMax: Int = 40_000) -> Data {
         Data("""
         {"post_images_max":\(imagesMax),"copyright_claimant_targets_max":20,\
-        "post_markdown_max_length":40000,"follower_distribution_recipients_max":100}
+        "post_markdown_max_length":\(markdownMax),"follower_distribution_recipients_max":100}
         """.utf8)
     }
 

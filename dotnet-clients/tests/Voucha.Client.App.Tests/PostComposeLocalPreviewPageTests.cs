@@ -124,7 +124,7 @@ public sealed class PostComposeLocalPreviewPageTests
   }
 
   private static (PostComposePage Page, PostComposeViewModel ViewModel, UiLocaleController Locale) CreatePage(
-      IImageUploadService? uploads = null)
+      IImageUploadService? uploads = null, IPostsService? posts = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
@@ -139,7 +139,7 @@ public sealed class PostComposeLocalPreviewPageTests
       },
     };
     var viewModel = new PostComposeViewModel(
-        DispatchProxy.Create<IPostsService, UnusedService>(),
+        posts ?? DispatchProxy.Create<IPostsService, UnusedService>(),
         new AppConfig(new Uri("https://api.test"), "site-key"),
         imageUploadService: uploads);
     var page = new PostComposePage(
@@ -151,6 +151,43 @@ public sealed class PostComposeLocalPreviewPageTests
             UiLocalization.English,
             locale));
     return (page, viewModel, locale);
+  }
+
+  [Fact]
+  public async Task PostLengthWarningUsesTheSameLimitsResponseAsImages()
+  {
+    var handler = new LimitsHandler();
+    var client = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
+    var (page, model, locale) = CreatePage(posts: new ApiPostsService(client));
+    using var controller = locale;
+    using var composer = model;
+    model.Markdown = "abc";
+    await model.LoadImageLimitAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal(4, model.ImageLimit);
+    Assert.Equal(["/api/v1/content-limits"], handler.Paths);
+    var warning = Assert.Single(page.GetVisualTreeDescendants().OfType<Label>(),
+        label => label.Text == "Use 2 characters or fewer.");
+    Assert.True(warning.IsVisible);
+    model.Markdown = "ab";
+    Assert.False(warning.IsVisible);
+  }
+
+  private sealed class LimitsHandler : HttpMessageHandler
+  {
+    public List<string> Paths { get; } = [];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Paths.Add(request.RequestUri!.PathAndQuery);
+      return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+      {
+        Content = new StringContent("""
+            {"post_images_max":4,"post_markdown_max_length":2,"copyright_claimant_targets_max":5,
+             "follower_distribution_recipients_max":100}
+            """, System.Text.Encoding.UTF8, "application/json"),
+      });
+    }
   }
 
   private sealed class HeldUploadService : IImageUploadService
