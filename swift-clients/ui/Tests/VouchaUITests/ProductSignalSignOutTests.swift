@@ -14,6 +14,32 @@ final class ProductSignalSignOutTests: NativeRouteSurfaceViewModelTestCase {
     private let item = "00000000-0000-7000-8000-000000000002"
     private let path = "/api/v1/events"
 
+    func testOldItemLoadCannotReportAnOpenAfterFailedSignOut() async throws {
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        session.setBeforeSignOut { _ in throw CleanupFailure.failed }
+        try session.synchronize(with: user("member-a"))
+        let id = "00000000-0000-7000-8000-000000007886"
+        let itemPath = "/api/v1/rss-feed-items/\(id)"
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/news"))
+        let model = NativeRouteSurfaceViewModel(
+            entry: route.entry, client: client, routeMatch: route.match, routeQuery: "rss_item=\(id)",
+            isSignedIn: true, currentUserId: session.currentUserId
+        )
+        CannedFeedURLProtocol.handlers[itemPath] = (ApiFixtureLoader.data("native.rss-feed-item.detail.default"), 200)
+        CannedFeedURLProtocol.suspendResponse(path: itemPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: itemPath) }
+        let loading = Task { await model.load() }
+        let parked = await CannedFeedURLProtocol.waitForSuspendedResponse(path: itemPath)
+        XCTAssertTrue(parked)
+        await session.signOut()
+        XCTAssertNotNil(session.lastSignOutErrorMessage)
+        CannedFeedURLProtocol.releaseResponse(path: itemPath)
+        await loading.value
+        await settleProductSignals(model)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 0)
+    }
+
     func testGrantFailureDropsOldBatchAndAdmitsOneNewClick() async throws {
         let client = try makeClient()
         let session = SessionManager(client: client)
