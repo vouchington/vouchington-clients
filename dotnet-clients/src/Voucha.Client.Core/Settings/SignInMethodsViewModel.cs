@@ -19,12 +19,20 @@ public sealed partial class SignInMethodsViewModel : ObservableObject, IDisposab
   private UiMessageKey? status;
   private bool loadFailed;
 
-  public SignInMethodsViewModel(VouchaApiClient client, ISessionStore sessions, bool passkeys)
+  public SignInMethodsViewModel(VouchaApiClient client, ISessionStore sessions, bool passkeys,
+      PasskeyRegistrationRecovery? recovery = null)
   {
     this.client = client ?? throw new ArgumentNullException(nameof(client));
     this.sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
     member = sessions.Current.MemberBinding;
     Passkeys = passkeys;
+    if (passkeys && recovery is not null && member.AccountId is { } accountId)
+    {
+      this.recovery = recovery;
+      recoveryKey = PasskeyRegistrationRecovery.Key(client.ApiOrigin, accountId);
+      try { checkRequired = recovery.Pending(recoveryKey) is not null; }
+      catch (Exception error) when (IsStorageFailure(error)) { CheckFailed(); }
+    }
     sessions.SessionChanged += SessionChanged;
   }
 
@@ -41,12 +49,16 @@ public sealed partial class SignInMethodsViewModel : ObservableObject, IDisposab
 
   public async Task LoadMoreAsync()
   {
-    if (!CanAct || page.BeginNextPage() is not { } request) return;
+    if (!CanAct) return;
+    CursorPageRequest? request = null;
     SetBusy(true);
     loadFailed = false;
     Status = null;
     try
     {
+      if (await CheckRegistrationAsync().ConfigureAwait(true) || !IsCurrent()) return;
+      request = page.BeginNextPage();
+      if (request is null) return;
       while (IsCurrent())
       {
         var endpoint = VouchaApiEndpoints.SignInMethods(Passkeys, request.Cursor) with
@@ -62,7 +74,7 @@ public sealed partial class SignInMethodsViewModel : ObservableObject, IDisposab
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException or IOException)
     {
-      if (IsCurrent()) loadFailed = page.Cancel(request);
+      if (IsCurrent() && request is not null) loadFailed = page.Cancel(request);
     }
     finally
     {
@@ -74,6 +86,7 @@ public sealed partial class SignInMethodsViewModel : ObservableObject, IDisposab
   {
     busy = value;
     OnPropertyChanged(nameof(CanAct));
+    OnPropertyChanged(nameof(CanAddPasskey));
     OnPropertyChanged(nameof(IsBusy));
     OnPropertyChanged(nameof(Methods));
     OnPropertyChanged(nameof(CanLoadMore));

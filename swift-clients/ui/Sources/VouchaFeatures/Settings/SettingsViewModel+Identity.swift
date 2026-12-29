@@ -17,7 +17,9 @@ extension SettingsViewModel {
         if self.identity?.id != identity.id || signInFactors?.isCurrent != true {
             signInFactors?.invalidate()
             if let client, let freshConfirmation {
-                signInFactors = SignInFactorSettings(client: client, confirmation: freshConfirmation)
+                signInFactors = SignInFactorSettings(
+                    client: client, confirmation: freshConfirmation, accountID: identity.id
+                )
             }
         }
         self.identity = identity

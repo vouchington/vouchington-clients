@@ -24,19 +24,22 @@ extension SignInFactorSettings {
     }
 
     func addPasskey(defaultName: String) async {
-        guard addingPasskey, !editing, let createPasskey, !confirmation.isPresented else { return }
+        guard isCurrent, !busy, addingPasskey, !editing, let createPasskey,
+              !confirmation.isPresented else { return }
+        guard !needsPasskeyCheck, !recovery.needsCheck else {
+            await checkInterruptedPasskey()
+            return
+        }
         let requested = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard requested.utf16.count <= 100 else {
             message = .extractedMyPasskeyManagerFailedToAddPasskeyAe611a4c
             return
         }
         await change(failure: .extractedMyPasskeyManagerFailedToAddPasskeyAe611a4c) { token in
-            let task = Task { [confirmation, epoch] in
-                try await confirmation.registerPasskey(
-                    name: requested.isEmpty ? defaultName : requested, expectedSessionEpoch: epoch,
-                    create: createPasskey
-                )
-            }
+            let id = UUID()
+            let task = beginRegistration(
+                id: id, name: requested.isEmpty ? defaultName : requested, createPasskey: createPasskey
+            )
             registrationTask = task
             defer { if operation == token { registrationTask = nil } }
             let saved: SignInFactor
@@ -44,20 +47,58 @@ extension SignInFactorSettings {
                 saved = try await withTaskCancellationHandler {
                     try await task.value
                 } onCancel: { task.cancel() }
-            } catch is CancellationError {
-                if current(token) { message = .extractedMyPasskeyManagerPasskeyRegistrationWasCancelled230bcff5 }
-                return
-            } catch let error as VouchaError where error.apiCode == "PASSKEY_LIMIT_REACHED" {
-                if current(token) { message = .settingsPasskeyLimit }
+            } catch {
+                try await registrationFailed(error, token: token)
                 return
             }
             guard current(token) else { return }
+            try recovery.clear(id)
+            passkeyNotice = nil
             self[.passkey].invalidateRequestsPreservingPage()
             self[.passkey].replaceItems([saved] + self[.passkey].items.filter { $0.id != saved.id })
             addingPasskey = false
             name = ""
             message = .extractedMyPasskeyManagerPasskeyAddedSuccessfully6cfc7389
             if !self[.passkey].hasLoadedPage { await loadMore(.passkey) }
+        }
+    }
+
+    private func beginRegistration(
+        id: UUID, name: String, createPasskey: @escaping PasskeyCreator
+    ) -> Task<SignInFactor, Error> {
+        Task { [confirmation, epoch, recovery] in
+            do {
+                let saved = try await confirmation.registerPasskey(
+                    name: name, expectedSessionEpoch: epoch
+                ) { options in
+                    try await recovery.create(id: id) { try await createPasskey(options) }
+                }
+                guard !saved.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw AccountConfirmationError.unavailableMethod
+                }
+                recovery.finish(id, error: nil)
+                return saved
+            } catch {
+                recovery.finish(id, error: error)
+                throw error
+            }
+        }
+    }
+
+    private func registrationFailed(_ error: Error, token: UUID) async throws {
+        guard current(token) else { return }
+        let limited = (error as? VouchaError)?.apiCode == "PASSKEY_LIMIT_REACHED"
+        if recovery.needsCheck {
+            addingPasskey = false
+            name = ""
+            await checkInterruptedPasskey()
+            if limited, current(token) { message = .settingsPasskeyLimit }
+        } else if limited {
+            message = .settingsPasskeyLimit
+        } else if error is CancellationError {
+            message = .extractedMyPasskeyManagerPasskeyRegistrationWasCancelled230bcff5
+        } else {
+            throw error
         }
     }
 }

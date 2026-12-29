@@ -6,6 +6,13 @@ namespace Voucha.Client.App.Pages;
 public partial class SettingsPage
 {
   private readonly VouchaApiClient signInClient;
+  private static readonly PasskeyRegistrationRecovery PasskeyRecovery = new(
+      key => Microsoft.Maui.Storage.Preferences.Default.Get<string?>(key, null),
+      (key, value) =>
+      {
+        if (value is null) Microsoft.Maui.Storage.Preferences.Default.Remove(key);
+        else Microsoft.Maui.Storage.Preferences.Default.Set(key, value);
+      });
 
   private async void OnPasskeysClicked(object? sender, EventArgs args) => await ShowMethodsAsync(true);
 
@@ -13,7 +20,7 @@ public partial class SettingsPage
 
   private async Task ShowMethodsAsync(bool passkeys)
   {
-    var methods = new SignInMethodsViewModel(signInClient, sessionStore, passkeys);
+    var methods = new SignInMethodsViewModel(signInClient, sessionStore, passkeys, PasskeyRecovery);
     try
     {
       Func<PasskeyRegistrationOptions, CancellationToken, Task<System.Text.Json.JsonElement>>? register = null;

@@ -71,7 +71,6 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
             $0,
             as: PostEnvelope.self,
             ignoring: [
-                "author_aside.lingua_rs_detected_language",
                 "communities",
                 "election_vote",
                 "post.structured_data.topic_ids"
@@ -82,7 +81,7 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
         try assertFixtureCoversDTO(
             $0, as: PostEnvelope.self,
             ignoring: [
-                "author_aside.lingua_rs_detected_language", "communities", "election_vote",
+                "communities", "election_vote",
                 "review_editable_linked_experiences.lingua_rs_detected_language",
                 "review_linked_experiences.lingua_rs_detected_language"
             ]
@@ -96,7 +95,7 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
             $0,
             as: PostEnvelope.self,
             ignoring: [
-                "author_aside.lingua_rs_detected_language", "communities", "election_vote",
+                "communities", "election_vote",
                 "review_linked_experiences.series_preview.declared_language",
                 "review_linked_experiences.series_preview.slug"
             ]
@@ -106,7 +105,7 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
         try assertFixtureCoversDTO(
             $0,
             as: PostEnvelope.self,
-            ignoring: ["author_aside.lingua_rs_detected_language", "communities", "post.clearance_status"]
+            ignoring: ["communities", "post.clearance_status"]
         )
     },
     RegisteredFixture(id: "native.rss-feed-items.hacker-news.detail") {

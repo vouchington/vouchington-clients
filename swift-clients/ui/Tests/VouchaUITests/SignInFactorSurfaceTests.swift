@@ -15,7 +15,11 @@ final class SignInFactorSurfaceTests: NativeRouteSurfaceViewModelTestCase {
 
     private func factors() throws -> SignInFactorSettings {
         let client = try makeFreshAccountSettingsTestClient()
-        return SignInFactorSettings(client: client, confirmation: FreshAccountConfirmationViewModel(client: client))
+        return SignInFactorSettings(
+            client: client,
+            confirmation: FreshAccountConfirmationViewModel(client: client),
+            accountID: "surface-test"
+        )
     }
 
     private func text(_ key: UiMessageKey) -> String {

@@ -17,6 +17,9 @@ final class SignInFactorSettings {
     var operation: UUID?
     var awaitingConfirmation = false
     var createPasskey: PasskeyCreator?
+    let recovery: PasskeyRegistrationRecovery
+    var needsPasskeyCheck: Bool
+    var passkeyNotice: UiMessageKey?
     var registrationTask: Task<SignInFactor, Error>?
     var addingPasskey = false
     var editing = false
@@ -27,7 +30,15 @@ final class SignInFactorSettings {
     var verificationContext: AccountConfirmationContext?
     var message: UiMessageKey?
 
-    init(client: APIClient, confirmation: FreshAccountConfirmationViewModel) {
+    init(
+        client: APIClient, confirmation: FreshAccountConfirmationViewModel, accountID: String,
+        recoveryDirectory: URL = .applicationSupportDirectory
+    ) {
+        let recovery = PasskeyRegistrationRecovery(
+            origin: client.baseURL, accountID: accountID, directory: recoveryDirectory
+        )
+        self.recovery = recovery
+        needsPasskeyCheck = recovery.needsCheck
         self.client = client
         self.confirmation = confirmation
         epoch = client.sessionEpoch
@@ -57,6 +68,10 @@ final class SignInFactorSettings {
     }
 
     func loadMore(_ kind: SignInFactorKind) async {
+        if kind == .passkey, needsPasskeyCheck || recovery.needsCheck {
+            await checkInterruptedPasskey()
+            return
+        }
         guard isCurrent, let request = self[kind].beginNextPage() else { return }
         do {
             let page: Page<SignInFactor> = try await client.send(
@@ -86,6 +101,8 @@ final class SignInFactorSettings {
 
     func dismiss() {
         cancelSetup()
+        passkeyNotice = nil
+        needsPasskeyCheck = recovery.needsCheck
         passkeys.reset()
         authenticators.reset()
     }

@@ -1,6 +1,7 @@
 import Foundation
 import VouchaAPI
 import VouchaLocalization
+import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
     func loadBookmarkCollectionPage(
@@ -37,7 +38,7 @@ extension NativeRouteSurfaceViewModel {
         rankOffset: Int,
         excluding existingIds: Set<String>
     ) async throws -> NativeBookmarkPage {
-        let response: NativeBookmarkedPostsResponse = try await client.nativeBookmarkPage(
+        let response: BookmarkedPostsResponse<NativePostSummary> = try await client.nativeBookmarkPage(
             collection.route,
             after: after
         )
