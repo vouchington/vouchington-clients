@@ -71,6 +71,15 @@ public sealed class CommunityBrowseViewModelTests
     Assert.True(viewModel.Results[0].HasActiveBan);
     Assert.Equal(HttpMethod.Get, handler.Method);
     Assert.Equal("/api/v1/communities?q=test%20query", handler.PathAndQuery);
+
+    viewModel.ResetForViewerChange();
+
+    var publicRow = Assert.Single(viewModel.Results);
+    Assert.Equal("community-1", publicRow.Id);
+    Assert.False(publicRow.HasActiveBan);
+    Assert.Null(publicRow.StaffProvenance);
+    Assert.Equal(LoadState.Idle, viewModel.State);
+    Assert.False(viewModel.HasError);
   }
 
   [Fact]
