@@ -89,6 +89,35 @@ public sealed class HouseholdInvitationsPageTests
   }
 
   [Theory]
+  [InlineData("next-person", "partner")]
+  [InlineData("invitee", "sibling")]
+  public void MatchingInvitationPreservesEditsMadeDuringSend(string editedUsername, string editedRelationship)
+  {
+    var service = new HouseholdInvitationsTestService();
+    using var model = new HouseholdInvitationsViewModel(service);
+    var page = CreatePage(model);
+    page.ConfigureSent("home");
+    var username = page.FindByName<Entry>("UsernameEntry");
+    var relationship = page.FindByName<Entry>("RelationshipEntry");
+    username.Text = "invitee";
+    relationship.Text = "partner";
+
+    // Edit inside the pending request so the matching response always follows the edit.
+    service.BeforeCreateReturns = () =>
+    {
+      username.Text = editedUsername;
+      relationship.Text = editedRelationship;
+    };
+    Button(page, UiMessageKey.SettingsHouseholdInvitationsSendInvitation).SendClicked();
+
+    Assert.Equal("invitee", service.Username);
+    Assert.Equal("partner", service.Relationship);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SettingsHouseholdInvitationsInvitationSent), model.Message);
+    Assert.Equal(editedUsername, username.Text);
+    Assert.Equal(editedRelationship, relationship.Text);
+  }
+
+  [Theory]
   [InlineData("accept")]
   [InlineData("decline")]
   [InlineData("revoke")]
