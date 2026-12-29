@@ -62,9 +62,11 @@ public final class MFAChallengeViewModel {
             } catch let error as ASAuthorizationError where error.code == .canceled {
                 errorMessage = .message(.nativeSwiftAuthPasskeyCancelled)
             } catch {
-                errorMessage = (error as? VouchaError)?.apiCode == "LOGIN_ATTEMPT_EXPIRED"
-                    ? .message(.sharedLoginAttemptExpired)
-                    : .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+                if (error as? VouchaError)?.apiCode == "LOGIN_ATTEMPT_EXPIRED" {
+                    errorMessage = .message(.sharedLoginAttemptExpired)
+                } else {
+                    errorMessage = .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
+                }
             }
         }
     }
