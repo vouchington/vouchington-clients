@@ -33,6 +33,9 @@ extension EndpointManifestCoverage {
                 limit: 100
             )
         },
+        ManifestRegisteredEndpoint(id: "native.topics.relation-previews") {
+            Endpoint.topicRelationPreviews("topic-3")
+        },
         ManifestRegisteredEndpoint(id: "native.entity-relations.topic.publisher-type.topic.default") {
             Endpoint.entityRelations(
                 entityType: "topic",

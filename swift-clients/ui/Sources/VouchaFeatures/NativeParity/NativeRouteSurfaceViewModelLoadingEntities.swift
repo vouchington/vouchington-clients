@@ -116,6 +116,7 @@ extension NativeRouteSurfaceViewModel {
         }
         let response: NativeTopicDetailResponse = try await client.send(.topic(id: routeEntityId))
         applyTopicDetailResponse(response)
+        async let previews = topicPreviewRows(client: client, id: response.topic.id)
         let bookmarks: EntityBookmarksResponse? = await (try? client.send(.bookmarks(
             entityType: "topic",
             entityId: response.topic.id
@@ -134,7 +135,7 @@ extension NativeRouteSurfaceViewModel {
                 .count($0.votesCountDown, item: "negativeVote")
             ])
         } ?? appText(.nativeSwiftRouteSurfaceVoteThisTopic)
-        return [
+        return await [
             row(
                 "tag",
                 .verbatim(entity.displayTitle(fallback: routeEntityId)),
@@ -153,7 +154,7 @@ extension NativeRouteSurfaceViewModel {
                 appText(.nativeSwiftNavigationTitlesNews),
                 appText(.nativeSwiftRouteSurfaceTopicNewsAvailable)
             )
-        ]
+        ] + previews
     }
 
     private func topicCollectionRow(
