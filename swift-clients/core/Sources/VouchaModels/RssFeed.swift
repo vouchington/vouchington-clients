@@ -68,6 +68,7 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
     public let videoPlatform: String?
     public let election: RssFeedItemElection?
     public let guid: String?
+    @TolerantNullable public var linguaRsDetectedLanguage: String?
 
     public typealias RssFeedItemCategory = RssFeedItemCategoryModel
     public typealias MediaContent = RssFeedItemMediaContent
@@ -142,6 +143,7 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         case videoPlatform
         case election
         case guid
+        case linguaRsDetectedLanguage
     }
 
 }
