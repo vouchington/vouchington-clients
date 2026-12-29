@@ -1,6 +1,7 @@
 import VouchaAPI
 import VouchaCore
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
@@ -168,10 +169,10 @@ final class HouseholdInvitationsViewModelTests: XCTestCase {
 
     func testAcceptanceLimitFailuresKeepInvitationAvailableForRetry() async throws {
         let invitation = try invitationFixture()
-        for code in [
-            "HOUSEHOLD_LIMIT_REACHED",
-            "HOUSEHOLD_MEMBER_LIMIT_REACHED",
-            "INDIVIDUAL_HOUSEHOLD_LIMIT_REACHED"
+        for (code, expected) in [
+            ("HOUSEHOLD_LIMIT_REACHED", UiMessageKey.settingsHouseholdLimitsCreateLimit),
+            ("HOUSEHOLD_MEMBER_LIMIT_REACHED", .settingsHouseholdLimitsMemberLimit),
+            ("INDIVIDUAL_HOUSEHOLD_LIMIT_REACHED", .settingsHouseholdLimitsIndividualJoinLimit)
         ] {
             let service = InvitationServiceStub()
             service.error = VouchaError.api(statusCode: 409, preconditionCode: code)
@@ -179,7 +180,7 @@ final class HouseholdInvitationsViewModelTests: XCTestCase {
             let model = HouseholdInvitationsViewModel(service: service)
             model.pagination = CursorPaginationState(items: [invitation])
             await model.update(invitation, action: .accept)
-            XCTAssertEqual(model.message, .settingsHouseholdInvitationsInvitationUpdateFailed)
+            XCTAssertEqual(model.message, expected)
             XCTAssertEqual(model.invitations.map(\.id), [invitation.id])
             XCTAssertTrue(model.busyIds.isEmpty)
             service.error = nil

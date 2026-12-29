@@ -57,6 +57,12 @@ public sealed partial class HouseholdInvitationsViewModel
       message = success;
       return true;
     }
+    catch (VouchaApiException ex) when (success == UiMessageKey.SettingsHouseholdInvitationsInvitationAccepted
+        && HouseholdLimitMessage.For(ex, creating: false) is { } limit)
+    {
+      message = limit;
+      return false;
+    }
     catch (OperationCanceledException) { return false; }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {

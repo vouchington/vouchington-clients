@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Households;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Navigation;
@@ -43,6 +44,27 @@ public sealed class HouseholdInvitationsPageTests
     await PageTestWait.WaitUntilAsync(() => service.Actions.Contains(action));
     await PageTestWait.WaitUntilAsync(() => model.Rows.Count == 0);
     Assert.True(model.ShowsEmpty);
+  }
+
+  [Theory]
+  [InlineData("INDIVIDUAL_HOUSEHOLD_LIMIT_REACHED", "You can't join another household.")]
+  [InlineData("HOUSEHOLD_MEMBER_LIMIT_REACHED", "This household can't take another member.")]
+  public async Task JoinLimitExplainsFailureAndKeepsTheInvitationActionable(string code, string expected)
+  {
+    var invitation = HouseholdInvitationsTestService.Invitation();
+    var service = new HouseholdInvitationsTestService
+    {
+      Fetch = _ => Task.FromResult(HouseholdInvitationsTestService.Page(invitation)),
+      Failure = new VouchaApiException(System.Net.HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}"""),
+    };
+    using var model = new HouseholdInvitationsViewModel(service);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var page = CreatePage(model);
+    Button(page, UiMessageKey.SettingsHouseholdInvitationsAccept).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.IsBusy && model.Message.Length > 0);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.IsVisible && label.Text == expected);
+    Assert.Equal("accept", Assert.Single(service.Actions));
+    Assert.True(Button(page, UiMessageKey.SettingsHouseholdInvitationsAccept).IsEnabled);
   }
 
   [Fact]

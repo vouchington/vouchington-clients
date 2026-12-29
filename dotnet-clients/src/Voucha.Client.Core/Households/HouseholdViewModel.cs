@@ -20,7 +20,7 @@ public sealed partial class HouseholdViewModel : ObservableObject, IDisposable, 
   private IReadOnlyList<HouseholdSection> sections = [];
   private LoadState state = LoadState.Idle;
   private string? errorMessage;
-  private string? mutationErrorMessage;
+  private UiText? mutationError;
   private int listRequest;
   private bool isCreating;
   private bool hasConfirmedNoOwnedHousehold;
@@ -123,16 +123,14 @@ public sealed partial class HouseholdViewModel : ObservableObject, IDisposable, 
 
   public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-  public string? MutationErrorMessage
+  public string? MutationErrorMessage => mutationError is { } text ? localization.Resolve(text) : null;
+
+  private void SetMutationError(UiText? error)
   {
-    get => mutationErrorMessage;
-    private set
-    {
-      mutationErrorMessage = value;
-      OnPropertyChanged();
-      OnPropertyChanged(nameof(ExternalContentMutationError));
-      OnPropertyChanged(nameof(HasMutationError));
-    }
+    mutationError = error;
+    OnPropertyChanged(nameof(MutationErrorMessage));
+    OnPropertyChanged(nameof(ExternalContentMutationError));
+    OnPropertyChanged(nameof(HasMutationError));
   }
 
   public bool HasMutationError => !string.IsNullOrWhiteSpace(MutationErrorMessage);
@@ -144,6 +142,7 @@ public sealed partial class HouseholdViewModel : ObservableObject, IDisposable, 
 
   public void OnUiLocaleChanged()
   {
+    if (mutationError is not null) SetMutationError(mutationError);
     foreach (var section in Sections) section.OnUiLocaleChanged();
     OnPropertyChanged(nameof(Sections));
   }
