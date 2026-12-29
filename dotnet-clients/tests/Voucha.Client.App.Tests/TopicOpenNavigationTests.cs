@@ -69,6 +69,20 @@ public sealed partial class PublicTopicImageRenderingTests
     {
       var detail = Assert.IsType<TopicDetailPage>(destination);
       using var detailModel = Assert.IsType<TopicDetailViewModel>(detail.BindingContext);
+      var requests = ((TopicServiceProxy)service).RequestedTopicIds;
+      Assert.Empty(requests);
+      void InvokeLifecycle(string method) =>
+          typeof(TopicDetailPage).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)!
+              .Invoke(detail, null);
+      InvokeLifecycle("OnAppearing");
+      try
+      {
+        Assert.Equal(topic.Id, Assert.Single(requests));
+      }
+      finally
+      {
+        InvokeLifecycle("OnDisappearing");
+      }
       return;
     }
     var scoped = Assert.IsType<AppearingPostsPage>(destination);
