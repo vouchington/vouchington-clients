@@ -16,6 +16,7 @@ public sealed class TopicCategoryCountTests
   public async Task CategoryCountsRemainIndependentAndUsePublicCounts(bool discussions, string posts, string reviews, string data)
   {
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
+    json["counts_are_minimum"] = false;
     json["topic_metrics"] = new JsonObject
     {
       ["count"] = new JsonObject { ["discussions"] = 0, ["reviews"] = 0, ["experiences"] = 0 },
@@ -39,6 +40,7 @@ public sealed class TopicCategoryCountTests
   public async Task MissingOrNullCapFlagsRetainPublicCountsAndDetectAdditionalViewerResults(bool nullFlags)
   {
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
+    json.AsObject().Remove("counts_are_minimum");
     if (nullFlags) json["topic_metrics"]!["viewer_count_capped"] = null;
     else json["topic_metrics"]!.AsObject().Remove("viewer_count_capped");
     json["topic_metrics"]!["count"] = new JsonObject { ["reviews"] = 1234 };
@@ -59,6 +61,7 @@ public sealed class TopicCategoryCountTests
   public async Task PublicCountIsDisplayedWithOnlyItsOwnLowerBound(bool publicCap, bool viewerCap, int viewerCount, string expected)
   {
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
+    json["counts_are_minimum"] = false;
     json["topic_metrics"] = new JsonObject
     {
       ["count"] = new JsonObject { ["discussions"] = 2, ["reviews"] = 4 },
@@ -80,6 +83,7 @@ public sealed class TopicCategoryCountTests
   public async Task PostsComparesAggregateViewerAndPublicCounts(int reviewViewer, string expected)
   {
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
+    json["counts_are_minimum"] = false;
     json["topic_metrics"] = new JsonObject
     {
       ["count"] = new JsonObject { ["discussions"] = 2, ["reviews"] = 4 },
@@ -89,6 +93,22 @@ public sealed class TopicCategoryCountTests
     await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
     Assert.Equal(expected, model.PostsCountLabel);
     Assert.Equal("Reviews (4)", model.ReviewsCountLabel);
+  }
+
+  [Fact]
+  public async Task MinimumAppliesWithoutCategoryCaps()
+  {
+    var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.topics.show.default"))!;
+    json["counts_are_minimum"] = true;
+    json["topic_metrics"] = new JsonObject
+    {
+      ["count"] = new JsonObject { ["discussions"] = 2, ["reviews"] = 5, ["experiences"] = 1 },
+    };
+    using var model = Model(json.ToJsonString());
+    await model.LoadAsync("test-topic", followSource: false, TestContext.Current.CancellationToken);
+    Assert.Equal("Posts (8+)", model.PostsCountLabel);
+    Assert.Equal("Reviews (5+)", model.ReviewsCountLabel);
+    Assert.Equal("Experiences (1+)", model.ExperiencesCountLabel);
   }
 
   [Fact]
