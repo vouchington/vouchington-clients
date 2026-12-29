@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Optional, Union
 
-# Uninstall, install, and launch share one budget. Install and launch had p95 of 52 s and
+# Both uninstalls, install, and launch share one budget. Install and launch had p95 of 52 s and
 # 78 s. An unfinished uninstall blocks xcodebuild because it may still remove the app.
 BUDGET_SECONDS = 150
 # `simctl terminate` has its own budget. Measured over 140 passing gates it takes p50 4 s,
@@ -23,6 +23,7 @@ RECOVERY_SECONDS = 120
 # for reinstall under a shared recovery deadline. Reuse spare preflight time within this cap.
 GATE_SECONDS = BUDGET_SECONDS + TERMINATE_SECONDS + RECOVERY_SECONDS
 BUNDLE_ID = "ai.voucha.ios"
+RUNNER_ID = f"{BUNDLE_ID}.launch-smoke-tests.xctrunner"
 
 
 def log(message: str) -> None:
@@ -122,6 +123,11 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
+        # Xcode installs the UI test runner separately. SpringBoard refused its launch
+        # during replacement of the preceding shard's runner in main run 52462845731.
+        step = "uninstall-runner"
+        log(step)
+        run(["xcrun", "simctl", "uninstall", simulator_id, RUNNER_ID], deadline, check=True)
         step = "uninstall"
         log(step)
         run(["xcrun", "simctl", "uninstall", simulator_id, bundle_id], deadline, check=True)

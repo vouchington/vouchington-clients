@@ -10,6 +10,7 @@ function run({
   recoveryUninstall = 'exit 0',
   launch = 'true',
   pid = 4242,
+  runnerUninstall = 'exit 0',
   initialUninstall = 'exit 0',
   bundleId = 'ai.voucha.ios',
 } = {}) {
@@ -24,6 +25,17 @@ function run({
   writeFileSync(
     join(bin, 'xcrun'),
     `#!/bin/sh
+if [ "$2" = uninstall ]; then
+  case "$3:$4" in
+    SIM:ai.voucha.ios.launch-smoke-tests.xctrunner)
+      echo 'uninstall-runner' >> "${log}"
+      echo 'runner uninstall diagnostic' >&2
+      ${runnerUninstall}
+      exit 0 ;;
+    SIM:ai.voucha.ios) ;;
+    *) echo "Unexpected uninstall: $*" >&2; exit 9 ;;
+  esac
+fi
 echo "$2" >> "${log}"
 case "$2" in
   launch) ${launch}; echo "ai.voucha.ios: ${pid}" ;;
@@ -75,11 +87,13 @@ function deadPid() {
 }
 
 describe('ios launch spawn gate', () => {
-  it('stops the app when terminate succeeds', () => {
+  const throughLaunch = ['uninstall-runner', 'uninstall', 'install', 'launch']
+
+  it('removes the prior XCTest runner and app before a single launch and stop', () => {
     const result = run()
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stdout, /stopped/u)
-    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate'])
+    assert.deepEqual(result.calls, [...throughLaunch, 'terminate'])
   })
 
   it('rejects an unexpected bundle before changing the simulator', () => {
@@ -88,32 +102,44 @@ describe('ios launch spawn gate', () => {
     assert.deepEqual(result.calls, [])
   })
 
+  it('blocks the shard when runner removal fails or times out', () => {
+    for (const [runnerUninstall, status] of [
+      ['exit 7', 7],
+      ['exec sleep 30', 1],
+    ]) {
+      const result = run({ runnerUninstall })
+      assert.equal(result.status, status, result.stderr)
+      assert.match(result.stderr, /runner uninstall diagnostic/u)
+      assert.deepEqual(result.calls, ['uninstall-runner'])
+    }
+  })
+
   it('fails before installation when initial uninstall is rejected', () => {
     const result = run({ initialUninstall: 'exit 1' })
     assert.equal(result.status, 1)
     assert.match(result.stderr, /initial uninstall boom/u)
-    assert.deepEqual(result.calls, ['uninstall'])
+    assert.deepEqual(result.calls, ['uninstall-runner', 'uninstall'])
   })
 
   it('fails before installation when initial uninstall times out', () => {
     const result = run({ initialUninstall: 'exec sleep 30' })
     assert.equal(result.status, 1)
     assert.match(result.stderr, /initial uninstall boom/u)
-    assert.deepEqual(result.calls, ['uninstall'])
+    assert.deepEqual(result.calls, ['uninstall-runner', 'uninstall'])
   })
 
   it('allows xcodebuild to start after the existing launch deadline expires', () => {
     const result = run({ launch: 'echo launch-stalled >&2; exec sleep 30' })
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stderr, /continuing to xcodebuild after launch timed out: launch-stalled/u)
-    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch'])
+    assert.deepEqual(result.calls, throughLaunch)
   })
 
   it('propagates a rejected launch after one attempt', () => {
     const result = run({ launch: 'echo preflight-denied >&2; exit 7' })
     assert.equal(result.status, 7)
     assert.match(result.stderr, /preflight-denied/u)
-    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch'])
+    assert.deepEqual(result.calls, throughLaunch)
   })
 
   it('resets the app when terminate hangs and the host process is still alive', () => {
@@ -124,14 +150,7 @@ describe('ios launch spawn gate', () => {
       assert.match(result.stdout, /terminate-budget-exhausted/u)
       assert.match(result.stdout, new RegExp(`alive pid=${child.pid}`, 'u'))
       assert.match(result.stdout, /reset-install/u)
-      assert.deepEqual(result.calls, [
-        'uninstall',
-        'install',
-        'launch',
-        'terminate',
-        'uninstall',
-        'install',
-      ])
+      assert.deepEqual(result.calls, [...throughLaunch, 'terminate', 'uninstall', 'install'])
     } finally {
       child.kill()
     }
@@ -141,7 +160,7 @@ describe('ios launch spawn gate', () => {
     const result = run({ terminate: 'exec sleep 30', recoveryUninstall: 'exit 1', pid: deadPid() })
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stdout, /stopped-late/u)
-    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate'])
+    assert.deepEqual(result.calls, [...throughLaunch, 'terminate'])
   })
 
   it('uses spare preflight time to reinstall after a slow recovery uninstall', () => {
@@ -155,8 +174,9 @@ from unittest.mock import patch
 now = 0
 operations = iter([
     (0, "ai.voucha.ios"),  # bundle ID
+    (10, ""),             # previous test runner
     (0, ""),              # initial uninstall
-    (31, ""),             # initial install
+    (21, ""),             # initial install
     (int(sys.argv[2]), "ai.voucha.ios: 4242"),
     (61, ""),             # terminate times out
     (112, ""),            # recovery uninstall
@@ -192,7 +212,7 @@ with patch("time.monotonic", side_effect=lambda: now), \
     const result = run({ terminate: 'exec sleep 30', recoveryUninstall: 'exit 1', pid: 1 })
     assert.equal(result.status, 1)
     assert.doesNotMatch(result.stdout, /stopped-late/u)
-    assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate', 'uninstall'])
+    assert.deepEqual(result.calls, [...throughLaunch, 'terminate', 'uninstall'])
   })
 
   it('fails closed and logs the failing command when recovery fails', () => {
@@ -209,7 +229,7 @@ with patch("time.monotonic", side_effect=lambda: now), \
         result.stdout,
         /::warning::spawn-gate reset uninstall failed exit=1 after \ds: uninstall boom/u,
       )
-      assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate', 'uninstall'])
+      assert.deepEqual(result.calls, [...throughLaunch, 'terminate', 'uninstall'])
       assert.doesNotMatch(result.stdout, /erase/u)
     } finally {
       child.kill()
@@ -229,7 +249,7 @@ with patch("time.monotonic", side_effect=lambda: now), \
         result.stdout,
         /::warning::spawn-gate reset uninstall timed out after \ds of the 3s budget: uninstall boom/u,
       )
-      assert.deepEqual(result.calls, ['uninstall', 'install', 'launch', 'terminate', 'uninstall'])
+      assert.deepEqual(result.calls, [...throughLaunch, 'terminate', 'uninstall'])
     } finally {
       child.kill()
     }
