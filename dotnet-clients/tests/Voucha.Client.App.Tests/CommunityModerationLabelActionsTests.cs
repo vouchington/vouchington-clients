@@ -42,6 +42,7 @@ public sealed class CommunityModerationLabelActionsTests
     var template = Assert.IsType<VerticalStackLayout>(list.ItemTemplate.CreateContent());
     template.BindingContext = model.PendingReportRows[0];
     var excerpt = VisualTreeElements.Descendants<Label>(template).Single(item => item.AutomationId == "report-excerpt");
+    Assert.Contains(VisualTreeElements.Descendants<Label>(template), label => label.IsVisible && label.Text == "spam");
     Assert.Equal("**plain**", excerpt.Text);
     Assert.Equal(FlowDirection.RightToLeft, excerpt.FlowDirection);
     Assert.Contains(VisualTreeElements.Descendants<Button>(template), button =>

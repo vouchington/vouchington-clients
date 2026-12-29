@@ -79,6 +79,7 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         let card = CommunityPendingReportCard(report: decoded.reports[0]) { _ in XCTFail("Unavailable target") }
         let inspection = try card.inspect()
         XCTAssertNoThrow(try inspection.find(text: "Discussion title"))
+        XCTAssertNoThrow(try inspection.find(text: "spam"))
         XCTAssertNoThrow(try inspection.find(text: "Archived excerpt"))
         XCTAssertThrowsError(try inspection.find(button: UiMessages.string(
             .nativeSwiftIntegrityOpenTarget,
