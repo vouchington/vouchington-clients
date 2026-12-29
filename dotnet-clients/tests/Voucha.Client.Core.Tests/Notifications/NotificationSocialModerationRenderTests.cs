@@ -114,6 +114,6 @@ public sealed class NotificationSocialModerationRenderTests
       Assert.NotEqual("New notification", Render(kind).Title);
     }
 
-    Assert.Equal(39, NotificationRenderer.Kinds.Count);
+    Assert.Equal(40, NotificationRenderer.Kinds.Count);
   }
 }

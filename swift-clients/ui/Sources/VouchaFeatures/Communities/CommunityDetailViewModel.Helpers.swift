@@ -4,6 +4,13 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
+    var imageConfig: AppConfig {
+        AppConfig(
+            baseURL: client?.baseURL ?? AppConfig.shared.baseURL,
+            imageBaseURL: client?.imageBaseURL ?? AppConfig.shared.imageBaseURL
+        )
+    }
+
     func join() async {
         await perform(
             .joinCommunity(idOrSlug: slug),
@@ -51,7 +58,7 @@ extension CommunityDetailViewModel {
             guard revision == inviteOperationRevision, selectedTab == tab else { return }
             statusMessage = UiMessage(.nativeSwiftCommunityStatusInviteSent)
             inviteRecipient = ""
-            showInviteCode(response.communityInvite.code)
+            showInviteCode(response.communityInvite.code, namedRecipient: !recipient.contains("@"))
             await load(preservingInviteOperation: revision)
         } catch {
             guard revision == inviteOperationRevision, selectedTab == tab else { return }

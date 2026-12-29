@@ -9,6 +9,10 @@ public sealed partial class CommunityActionViewModel
 
   public async Task<bool> SubmitAsync(CancellationToken cancellationToken = default)
   {
+    if (kind == CommunityActionKind.RedeemInvite)
+    {
+      return await DecideInvitationAsync(true, cancellationToken).ConfigureAwait(true);
+    }
     if (kind == CommunityActionKind.Apply && !CanApply) return false;
     if (kind == CommunityActionKind.Invite &&
         Interlocked.CompareExchange(ref inviteSubmissionInProgress, 1, 0) != 0) return false;
@@ -86,6 +90,7 @@ public sealed partial class CommunityActionViewModel
             cancellationToken).ConfigureAwait(true);
         break;
       case CommunityActionKind.Invite:
+        var namedRecipient = !string.IsNullOrWhiteSpace(Username);
         var created = await service.SendInviteAsync(
             CommunitySlug,
             new SendCommunityInviteRequest(Email, Username),
@@ -94,12 +99,10 @@ public sealed partial class CommunityActionViewModel
         {
           return;
         }
+        CreatedInviteLink = namedRecipient
+            ? new Uri(appConfig.WebBaseUrl ?? appConfig.ApiBaseUrl, $"/communities/invite/{Uri.EscapeDataString(created.CommunityInvite.Code)}")
+            : null;
         CreatedInviteCode = created.CommunityInvite.Code;
-        break;
-      case CommunityActionKind.RedeemInvite:
-        await service.RedeemInviteAsync(
-            new RedeemCommunityInviteRequest(Code ?? string.Empty),
-            cancellationToken).ConfigureAwait(true);
         break;
     }
   }

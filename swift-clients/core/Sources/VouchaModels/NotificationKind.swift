@@ -25,6 +25,7 @@ public enum NotificationKind: String, Codable, Sendable, CaseIterable {
     case communityBan = "community_ban"
     case directMessage = "direct_message"
     case modmail
+    case communityInvitation = "community_invitation"
     case communityApplicationReceived = "community_application_received"
     case communityApplicationApproved = "community_application_approved"
     case communityApplicationRejected = "community_application_rejected"

@@ -112,6 +112,10 @@ public partial interface ICommunitiesService
 
   Task RevokeInviteAsync(string idOrSlug, string inviteId, CancellationToken cancellationToken = default);
 
+  Task<CommunityInvitePreviewResponse> PreviewCommunityInviteAsync(PreviewCommunityInviteRequest request, CancellationToken cancellationToken = default);
+
+  Task<CommunityInviteDecisionResponse> DecideCommunityInviteAsync(DecideCommunityInviteRequest request, CancellationToken cancellationToken = default);
+
   Task<CommunityInviteRedemptionResponse> RedeemInviteAsync(RedeemCommunityInviteRequest request, CancellationToken cancellationToken = default);
 
   Task ReviewPostAsync(string idOrSlug, string postId, ReviewCommunityPostRequest request, CancellationToken cancellationToken = default);

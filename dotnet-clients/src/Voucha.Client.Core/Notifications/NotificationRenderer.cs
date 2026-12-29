@@ -33,6 +33,7 @@ internal static class NotificationRenderer
         ["user_warning"] = NotificationModerationText.UserWarning,
         ["moderation_appeal_resolved"] = NotificationModerationText.ModerationAppealResolved,
         ["community_ban"] = NotificationModerationText.CommunityBan,
+        ["community_invitation"] = NotificationCommunityText.Invitation,
         ["community_application_received"] = NotificationCommunityText.ApplicationReceived,
         ["topic_claim_verified"] = _ => NotificationText.TitleOnly(UiText.Localized(UiMessageKey.NotificationsKindTopicClaimVerifiedTitle)),
         ["topic_claim_rejected"] = _ => NotificationText.TitleOnly(UiText.Localized(UiMessageKey.NotificationsKindTopicClaimRejectedTitle)),

@@ -126,6 +126,20 @@ final class EndpointCommunityAgentsCoverageTests: XCTestCase {
             path: "/api/v1/communities/test%20community/invites/invite-1"
         )
         assertEndpoint(
+            Endpoint.previewCommunityInvite(token: "id-invite"),
+            method: .POST,
+            path: "/api/v1/communities/invite-previews",
+            body: ["token": "id-invite"]
+        )
+        for accept in [true, false] {
+            assertEndpoint(
+                Endpoint.decideCommunityInvite(invitationId: "invite", accept: accept),
+                method: .POST,
+                path: "/api/v1/communities/invite-decisions",
+                body: ["invitation_id": "invite", "decision": accept ? "accept" : "decline"]
+            )
+        }
+        assertEndpoint(
             Endpoint.redeemCommunityInviteCode(code: "code-123"),
             method: .POST,
             path: "/api/v1/communities/invite-redemptions",

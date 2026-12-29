@@ -5,6 +5,7 @@ namespace Voucha.Client.App.Pages;
 public sealed partial class CommunityActionPage
 {
   private readonly VerticalStackLayout inviteCodeNotice = new() { Spacing = 8, AutomationId = "community-invite-code-notice" };
+  private readonly Label inviteNoticeLabel = new();
   private Entry? inviteCodeValue;
 
   private void RenderInviteCodeNotice()
@@ -18,8 +19,7 @@ public sealed partial class CommunityActionPage
 
     if (inviteCodeValue is null)
     {
-      inviteCodeNotice.Children.Add(UiCopy.Bind(
-          new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesOneTimeInviteCodeNotice));
+      inviteCodeNotice.Children.Add(inviteNoticeLabel);
       inviteCodeValue = new Entry
       {
         AutomationId = "community-created-invite-code",
@@ -35,6 +35,10 @@ public sealed partial class CommunityActionPage
       inviteCodeNotice.Children.Add(dismissButton);
     }
 
-    inviteCodeValue.Text = UiCopy.Resolve(UiText.Verbatim(viewModel.CreatedInviteCode!));
+    var link = viewModel.CreatedInviteLink;
+    inviteNoticeLabel.SetDynamicResource(Label.TextProperty, link is null
+        ? UiMessageKey.NativeDotnetCsharpCommunitiesOneTimeInviteCodeNotice.Value
+        : UiMessageKey.ExtractedCommunitiesInvitationLinkNotice.Value);
+    inviteCodeValue.Text = UiCopy.Resolve(UiText.Verbatim(link?.AbsoluteUri ?? viewModel.CreatedInviteCode!));
   }
 }

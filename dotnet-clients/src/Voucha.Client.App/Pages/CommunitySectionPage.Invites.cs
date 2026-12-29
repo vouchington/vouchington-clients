@@ -71,7 +71,7 @@ public abstract partial class CommunitySectionPage
         provider.GetRequiredService<AppConfig>(), provider.GetRequiredService<IUiLocalization>(),
         provider.GetRequiredService<IUiLocaleController>());
     var page = new CommunityActionPage(model, provider.GetRequiredService<ITurnstileTokenProvider>(),
-        provider.GetRequiredService<VouchaApiClient>());
+        provider.GetRequiredService<VouchaApiClient>(), sessionStore);
     page.SetContext(Slug);
     return Navigation.PushAsync(page);
   }

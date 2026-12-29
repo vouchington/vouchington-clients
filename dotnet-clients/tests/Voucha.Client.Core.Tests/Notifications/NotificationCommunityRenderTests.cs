@@ -8,6 +8,14 @@ public sealed class NotificationCommunityRenderTests
   private const string Communities = "\"communities\":{\"c1\":{\"id\":\"c1\",\"slug\":\"gardeners\",\"name\":\"Gardeners\"}}";
   private const string Community = "\"community_id\":\"c1\"";
 
+  [Fact]
+  public void InvitationUsesTheRecipientProjectionAndFallsBackWhenTheInviterIsGone()
+  {
+    Assert.Equal(("ada invited you to join Makers", ""),
+        Render("community_invitation", """" "params":{"username":"ada","community":"Makers"} """"));
+    Assert.Equal(("You've been invited!", ""), Render("community_invitation"));
+  }
+
   [Theory]
   [InlineData("community_ban", "You have been banned from Gardeners", "A moderator banned you. You may file an appeal if you believe this was in error.")]
   [InlineData("community_application_approved", "Your application to Gardeners was approved", "You are now a member of Gardeners.")]

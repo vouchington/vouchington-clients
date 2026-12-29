@@ -28,12 +28,27 @@ public sealed partial class CommunityActionPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    if (Kind is CommunityActionKind.Invite or CommunityActionKind.RedeemInvite && sessionStore is not null)
+    {
+      invitationVisible = true;
+      invitationViewer = sessionStore.Current.Identity?.Id;
+      sessionStore.SessionChanged += InvitationSessionChanged;
+    }
+    if (Kind == CommunityActionKind.RedeemInvite)
+    {
+      await PreviewInvitationAsync().ConfigureAwait(true);
+      return;
+    }
     await LoadApplicationQuestionsAsync().ConfigureAwait(true);
   }
 
   protected override void OnDisappearing()
   {
     viewModel.DismissInviteCode();
+    invitationVisible = false;
+    if (sessionStore is not null) sessionStore.SessionChanged -= InvitationSessionChanged;
+    invitationViewer = null;
+    viewModel.ResetInvitation();
     base.OnDisappearing();
   }
 

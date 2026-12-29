@@ -3,6 +3,7 @@ using Microsoft.Maui.ApplicationModel;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Navigation;
@@ -86,7 +87,8 @@ public sealed partial class AppShell
             serviceProvider.GetRequiredService<IUiLocalization>(),
             serviceProvider.GetRequiredService<IUiLocaleController>()),
         serviceProvider.GetRequiredService<ITurnstileTokenProvider>(),
-        serviceProvider.GetRequiredService<VouchaApiClient>());
+        serviceProvider.GetRequiredService<VouchaApiClient>(),
+        serviceProvider.GetRequiredService<ISessionStore>());
 
     if (resolution.Match?.Param("slug") is { } slug)
     {

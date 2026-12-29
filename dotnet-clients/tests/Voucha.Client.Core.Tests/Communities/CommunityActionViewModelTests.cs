@@ -14,6 +14,91 @@ public sealed class CommunityActionViewModelTests
       {"community_invite":{"id":"invite-1","community_id":"community-1","code":"fresh-code","invited_user_id":null,"invited_email":"person@example.com","invited_by_id":"moderator-1","accepted_at":null,"accepted_by_id":null,"declined_at":null,"revoked_at":null,"created_at":"2026-07-01T00:00:00Z"}}
       """;
 
+  private const string InvitationId = "6728c18b-74cf-4c2a-80bb-e7c7168c905d";
+
+  [Theory]
+  [InlineData(true, "accept")]
+  [InlineData(false, "decline")]
+  public async Task InvitationRequiresRecipientPreviewAndPostsExactlyOneDecision(bool accept, string decision)
+  {
+    var (model, handler) = CreateViewModel(CommunityActionKind.RedeemInvite,
+        new RecordedResponse("""{"name":"Makers"}"""),
+        new RecordedResponse(accept ? """{"community_id":"community-1"}""" : """{"community_id":null}"""));
+    var token = TestContext.Current.CancellationToken;
+    model.Code = $"id-{InvitationId}";
+    Assert.False(await model.SubmitAsync(token));
+    await model.PreviewInvitationAsync(token);
+    Assert.NotNull(model.InvitationMessage);
+    Assert.True(model.CanDecideInvitation);
+    Assert.True(await model.DecideInvitationAsync(accept, token));
+    Assert.False(await model.DecideInvitationAsync(!accept, token));
+    Assert.Equal(2, handler.Requests.Count);
+    var preview = handler.Requests[0];
+    Assert.Equal(HttpMethod.Post, preview.Method);
+    Assert.Equal("/api/v1/communities/invite-previews", preview.PathAndQuery);
+    Assert.Equal(model.Code, JsonSerializer.Deserialize<PreviewCommunityInviteRequest>(preview.Body!, VouchaApiJson.Options)!.Token);
+    var request = handler.Requests[1];
+    Assert.Equal(HttpMethod.Post, request.Method);
+    Assert.Equal("/api/v1/communities/invite-decisions", request.PathAndQuery);
+    using var json = JsonDocument.Parse(request.Body!);
+    Assert.Equal(InvitationId, json.RootElement.GetProperty("invitation_id").GetString());
+    Assert.Equal(decision, json.RootElement.GetProperty("decision").GetString());
+    model.ResetInvitation();
+    Assert.Null(model.InvitationMessage);
+    Assert.False(await model.SubmitAsync(token));
+  }
+
+  [Fact]
+  public async Task NamedInvitationOffersTheConfiguredWebLinkOnlyUntilDismissal()
+  {
+    var config = new AppConfig(new Uri("https://api.test"), WebBaseUrl: new Uri("https://web.test"));
+    var (model, _) = CreateViewModel(CommunityActionKind.Invite, config, new RecordedResponse(CreatedInviteResponse));
+    model.CommunitySlug = "makers";
+    model.Username = "ada";
+    Assert.True(await model.SubmitAsync(TestContext.Current.CancellationToken));
+    Assert.Equal("https://web.test/communities/invite/fresh-code", model.CreatedInviteLink?.AbsoluteUri);
+    model.DismissInviteCode();
+    Assert.Null(model.CreatedInviteLink);
+    Assert.Null(model.CreatedInviteCode);
+  }
+
+  [Fact]
+  public async Task FailedPreviewCanRetryButUnavailableAndMalformedInvitationsCannotBeRedeemed()
+  {
+    var (model, handler) = CreateViewModel(CommunityActionKind.RedeemInvite,
+        new RecordedResponse("{}", HttpStatusCode.ServiceUnavailable),
+        new RecordedResponse("""{"name":null}"""));
+    var token = TestContext.Current.CancellationToken;
+    model.Code = "id-bad";
+    await model.PreviewInvitationAsync(token);
+    Assert.False(model.CanReloadInvitation);
+    Assert.Empty(handler.Requests);
+    model.Code = $"id-{InvitationId}";
+    await model.PreviewInvitationAsync(token);
+    Assert.True(model.CanReloadInvitation);
+    Assert.False(await model.SubmitAsync(token));
+    await model.PreviewInvitationAsync(token);
+    Assert.False(model.CanReloadInvitation);
+    Assert.False(await model.SubmitAsync(token));
+    Assert.True(model.HasError);
+    Assert.Equal(2, handler.Requests.Count);
+  }
+
+  [Fact]
+  public async Task ExpirationDuringDecisionClearsPrivateNameAndStopsDecisions()
+  {
+    var (model, handler) = CreateViewModel(CommunityActionKind.RedeemInvite,
+        new RecordedResponse("""{"name":"Makers"}"""), new RecordedResponse("{}", HttpStatusCode.NotFound));
+    var token = TestContext.Current.CancellationToken;
+    model.Code = $"id-{InvitationId}";
+    await model.PreviewInvitationAsync(token);
+    Assert.False(await model.DecideInvitationAsync(false, token));
+    Assert.False(model.CanDecideInvitation);
+    Assert.Null(model.InvitationMessage);
+    Assert.True(model.HasError);
+    Assert.Equal(2, handler.Requests.Count);
+  }
+
   [Fact]
   public async Task SubmitAsyncCreatesCommunityWithBlankSlugWhenUnset()
   {
