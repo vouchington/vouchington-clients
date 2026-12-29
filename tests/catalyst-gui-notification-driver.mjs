@@ -121,6 +121,17 @@ export function nativeSession(fault = {}, fixture = {}) {
       })
   }
 
+  function movePicker(script, args) {
+    assert.ok(Object.hasOwn(pickers, editor?.control))
+    assertWheelGesture(editor.control, script, args)
+    editor.scrolled = true
+    if (editor.control === 'notification-timezone') {
+      editor.reads = fault.timezoneSelectionReads ?? 1
+      readEvidence()
+    }
+    if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
+  }
+
   function confirmPicker() {
     assert.ok(editor?.scrolled)
     const [field, selected] = pickers[editor.control]
@@ -227,14 +238,7 @@ export function nativeSession(fault = {}, fixture = {}) {
     if (path === '/execute/sync') {
       const args = body.args[0]
       if (['macos: scroll', 'macos: swipe'].includes(body.script)) {
-        assert.ok(Object.hasOwn(pickers, editor?.control))
-        assertWheelGesture(editor.control, body.script, args)
-        editor.scrolled = true
-        if (editor.control === 'notification-timezone') {
-          editor.reads = fault.timezoneSelectionReads ?? 1
-          readEvidence()
-        }
-        if (fault.persistWhileScrolling) persist(...pickers[editor.control].slice(0, 2))
+        movePicker(body.script, args)
         return { value: null }
       }
       if (body.script === 'macos: keys') {
