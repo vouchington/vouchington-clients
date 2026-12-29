@@ -66,11 +66,7 @@ let bookmarkReferralSwiftCoverage: [RegisteredFixture] = [
         )
     },
     RegisteredFixture(id: "native.bookmarks.posts.saved.default") {
-        try assertFixtureCoversDTO(
-            $0,
-            as: Page<Post>.self,
-            ignoring: ["page_info.end_cursor", "page_info.start_cursor"]
-        )
+        try assertFixtureCoversDTO($0, as: BookmarkedPostsResponse<Post>.self)
     },
     RegisteredFixture(id: "native.bookmarks.topics.muted.default") {
         try assertFixtureCoversDTO(
