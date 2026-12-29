@@ -27,7 +27,7 @@ struct ClaimDecision: Identifiable {
         id = String(event.dropFirst(prefix.count))
     }
 
-    struct Detail: Decodable, Sendable, Identifiable {
+    struct Detail: Decodable, Identifiable {
         let id: String
         let topicId: String
         let topicName: String
