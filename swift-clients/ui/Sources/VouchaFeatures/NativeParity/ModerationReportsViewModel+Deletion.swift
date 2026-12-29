@@ -19,6 +19,14 @@ extension ModerationReportsViewModel {
         (error as? VouchaError)?.apiStatusCode == 409
     }
 
+    func evictDeletedTarget(_ report: StaffModerationReport) {
+        let loaded = allLoadedStaffReports().filter {
+            $0.entityType == report.entityType && $0.entityId == report.entityId
+        }
+        let failed = failedDeletionTargets.filter { $0.value == report.entityId }
+        evict(Set(loaded.map(\.id)).union(failed.keys))
+    }
+
     func deleteTarget(_ report: StaffModerationReport, client: APIClient) async throws {
         let response: PostDeletionResponse
         do {
@@ -37,10 +45,7 @@ extension ModerationReportsViewModel {
             }
             throw error
         }
-        let targetIds = Set(allLoadedStaffReports().filter {
-            $0.entityType == report.entityType && $0.entityId == report.entityId
-        }.map(\.id))
-        evict(targetIds)
+        evictDeletedTarget(report)
         if response.outcome == .removedFromCommunity {
             if mode == .flat { await load() }
             notice = .message(.sharedPostDeletionRemoved)

@@ -263,7 +263,8 @@ public sealed class ModerationReportsViewModelTests
   {
     var token = TestContext.Current.CancellationToken;
     var first = WithPageInfo(
-        StaffReports(Ordinary("first", "post-first"), Ordinary("second", "post-second")), "next", true);
+        StaffReports(Ordinary("first", "post-first"), Ordinary("second", "post-second"),
+            Ordinary("duplicate", "post-stale")), "next", true);
     var next = StaffReports(Ordinary("ok", "post-ok"), Ordinary("failed", "post-failed"), Ordinary("stale", "post-stale"));
     var handler = Handler(
         new RecordedResponse(first),
@@ -272,6 +273,7 @@ public sealed class ModerationReportsViewModelTests
         new RecordedResponse("{}", HttpStatusCode.InternalServerError),
         new RecordedResponse("{}", HttpStatusCode.Conflict),
         new RecordedResponse(first),
+        Fixture("native.moderation.delete-post.deleted"),
         Fixture("native.moderation.delete-post.deleted"),
         Fixture("native.moderation.delete-post.deleted"),
         new RecordedResponse(next));
@@ -298,6 +300,10 @@ public sealed class ModerationReportsViewModelTests
     Assert.Equal(errors, model.MissingDeletionFailures.Select(text => UiLocalization.English.Resolve(text)));
     Assert.Equal(5, handler.Requests.Count(request => request.Method == HttpMethod.Delete));
 
+    model.ToggleSelection("duplicate");
+    await model.RemoveSelectedTargetsAsync(token);
+    Assert.Contains("post-failed", UiLocalization.English.Resolve(Assert.Single(model.MissingDeletionFailures)), StringComparison.Ordinal);
+    Assert.False(model.RowErrors.ContainsKey("stale"));
     await model.LoadMoreAsync(token);
     Assert.Empty(model.MissingDeletionFailures);
   }

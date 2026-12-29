@@ -44,10 +44,7 @@ public extension ModerationReportsViewModel {
                 case .deleted: deleted += 1
                 case .removedFromCommunity: removed += 1
                 }
-                let allTargetIds = Set(loadedReports.filter {
-                    $0.entityType == representative.entityType && $0.entityId == representative.entityId
-                }.map(\.id))
-                evict(allTargetIds)
+                evictDeletedTarget(representative)
             } catch {
                 if isDeletionConflict(error) {
                     selectedReportIds.subtract(ids)

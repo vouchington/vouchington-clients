@@ -111,11 +111,7 @@ public sealed partial class ModerationReportsViewModel
           rowErrors[report.Id] = RowError(failed.Error!);
         }
       }
-      var allReports = AllStaffReports();
-      await ApplySuccessfulMutationAsync(
-          succeeded.SelectMany(report =>
-              allReports.Where(item => item.EntityId == report.EntityId).Select(item => item.Id)),
-          cancellationToken).ConfigureAwait(true);
+      await ApplySuccessfulDeletionsAsync(succeeded, cancellationToken).ConfigureAwait(true);
       var removed = results.Count(result => result.Removed);
       var deleted = results.Count(result => result.Error is null) - removed;
       var conflicts = results.Where(result => IsDeletionConflict(result.Error)).SelectMany(result => result.Reports).ToArray();

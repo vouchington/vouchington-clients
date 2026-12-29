@@ -11,7 +11,8 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
     func testFlatBulkRemovalShowsFailedTargetsWhenReloadReturnsToFirstPage() async throws {
         let reports = "/api/v1/reports"
         let first = try ModerationReportsTestFixtures.staffFlat(
-            ids: ["first", "second"],
+            ids: ["first", "second", "duplicate"],
+            targetIds: ["duplicate": "post-stale"],
             hasNextPage: true,
             endCursor: "next"
         )
@@ -48,6 +49,10 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
             XCTAssertTrue(text.contains("post-\(failure.id)"))
             XCTAssertNoThrow(try inspection.find(text: text))
         }
+        CannedFeedURLProtocol.handlers["/api/v1/posts/post-stale"] = (ModerationReportsTestFixtures.deleted, 200)
+        await model.perform(.removeTarget, reportId: "duplicate")
+        XCTAssertEqual(model.missingDeletionFailures.map(\.id), ["failed"])
+        XCTAssertNil(model.actionErrors["stale"])
         CannedFeedURLProtocol.handlers[reports] = (next, 200)
         await model.loadMore()
         XCTAssertTrue(model.missingDeletionFailures.isEmpty)

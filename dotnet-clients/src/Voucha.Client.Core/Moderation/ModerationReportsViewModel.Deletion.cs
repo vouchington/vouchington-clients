@@ -18,6 +18,16 @@ public sealed partial class ModerationReportsViewModel
   private static bool IsDeletionConflict(Exception? error) =>
       error is VouchaApiException { StatusCode: HttpStatusCode.Conflict };
 
+  private Task ApplySuccessfulDeletionsAsync(
+      IEnumerable<StaffModerationReport> reports,
+      CancellationToken cancellationToken)
+  {
+    var targets = reports.Select(report => report.EntityId).ToHashSet(StringComparer.Ordinal);
+    var loaded = AllStaffReports().Where(report => targets.Contains(report.EntityId)).Select(report => report.Id);
+    var failed = failedDeletionTargets.Where(item => targets.Contains(item.Value)).Select(item => item.Key);
+    return ApplySuccessfulMutationAsync(loaded.Concat(failed), cancellationToken);
+  }
+
   private async Task DeleteReportedTargetAsync(StaffModerationReport report, CancellationToken cancellationToken)
   {
     PostDeletionResponse response;
@@ -33,9 +43,7 @@ public sealed partial class ModerationReportsViewModel
       await RefreshDeletionStateAsync(cancellationToken).ConfigureAwait(true);
       throw;
     }
-    await ApplySuccessfulMutationAsync(
-        AllStaffReports().Where(item => item.EntityId == report.EntityId).Select(item => item.Id),
-        cancellationToken).ConfigureAwait(true);
+    await ApplySuccessfulDeletionsAsync([report], cancellationToken).ConfigureAwait(true);
     var removed = response.Outcome == PostDeletionOutcome.RemovedFromCommunity;
     if (removed && Mode == ModerationReportsMode.Flat)
     {
