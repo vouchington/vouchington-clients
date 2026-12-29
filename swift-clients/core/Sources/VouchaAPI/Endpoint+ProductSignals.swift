@@ -51,6 +51,16 @@ public struct ProductEvent: Encodable, Sendable {
         case post
     }
 
+    public init?(openingRssItem id: String) {
+        guard UUID(uuidString: id) != nil else { return nil }
+        type = "open"
+        pageKind = nil
+        pageId = nil
+        targetKind = Playback.rssFeedItem.rawValue
+        targetId = id
+        groupMemberId = nil
+    }
+
     public init?(playing target: Playback, id: String) {
         guard UUID(uuidString: id) != nil else { return nil }
         type = "play"

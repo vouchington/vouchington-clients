@@ -17,11 +17,21 @@ extension NativeRouteSurfaceViewModel {
     }
 
     func loadFocusedRssFeedItem(client: APIClient, id: String) async throws {
-        recordProductSignalOnce(
-            "rss-item-view:\(id)",
-            event: ProductEvent(page: .rssFeedItem, id: id)
-        )
-        let response: RssFeedItemDetailResponse = try await client.send(.rssFeedItem(id: id))
+        func recordVisit() {
+            recordProductSignalOnce("rss-item-view:\(id)", event: ProductEvent(page: .rssFeedItem, id: id))
+        }
+        let response: RssFeedItemDetailResponse
+        do {
+            response = try await client.send(.rssFeedItem(id: id))
+        } catch {
+            recordVisit()
+            throw error
+        }
+        // Batch the visit with the open even when fetching the item takes longer than the queue window.
+        recordVisit()
+        if response.rssFeedItem.id == id, !Task.isCancelled {
+            recordProductSignalOnce("rss-item-open:\(id)", event: ProductEvent(openingRssItem: id))
+        }
         let thumbnailURL = VouchaURLResolver.absoluteString(
             for: response.rssFeedItemThumbnailUrl?[response.rssFeedItem.id],
             relativeTo: client.baseURL
