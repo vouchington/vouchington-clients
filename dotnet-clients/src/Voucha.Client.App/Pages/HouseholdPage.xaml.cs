@@ -24,13 +24,20 @@ public partial class HouseholdPage : ContentPage
     await PageLoadGuard.RunAsync(() => viewModel.LoadAsync());
   }
 
+  private HouseholdInvitationsPage InvitationsPage()
+  {
+    var page = Handler!.MauiContext!.Services.GetRequiredService<HouseholdInvitationsPage>();
+    page.SetHouseholdReload(() => viewModel.LoadAsync());
+    return page;
+  }
+
   private async void OnReceivedInvitationsClicked(object? sender, EventArgs e) =>
-      await Navigation.PushAsync(Handler!.MauiContext!.Services.GetRequiredService<HouseholdInvitationsPage>());
+      await Navigation.PushAsync(InvitationsPage());
 
   private async void OnSentInvitationsClicked(object? sender, EventArgs e)
   {
     if (sender is not Button { CommandParameter: string id }) return;
-    var page = Handler!.MauiContext!.Services.GetRequiredService<HouseholdInvitationsPage>();
+    var page = InvitationsPage();
     page.ConfigureSent(id);
     await Navigation.PushAsync(page);
   }

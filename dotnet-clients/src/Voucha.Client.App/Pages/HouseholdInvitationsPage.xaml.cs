@@ -16,6 +16,9 @@ public partial class HouseholdInvitationsPage : ContentPage
     BindingContext = viewModel;
   }
 
+  internal void SetHouseholdReload(Func<Task> reload) =>
+      viewModel.ReloadHouseholdsAsync = () => PageLoadGuard.RunAsync(reload);
+
   public void ConfigureSent(string householdId)
   {
     viewModel.ConfigureSent(householdId);
@@ -40,7 +43,10 @@ public partial class HouseholdInvitationsPage : ContentPage
 
   private async void OnSendClicked(object? sender, EventArgs e)
   {
-    if (await viewModel.SendAsync(UsernameEntry.Text ?? string.Empty, RelationshipEntry.Text))
+    var username = UsernameEntry.Text;
+    var relationship = RelationshipEntry.Text;
+    if (await viewModel.SendAsync(username ?? string.Empty, relationship)
+        && UsernameEntry.Text == username && RelationshipEntry.Text == relationship)
     {
       UsernameEntry.Text = string.Empty;
       RelationshipEntry.Text = string.Empty;

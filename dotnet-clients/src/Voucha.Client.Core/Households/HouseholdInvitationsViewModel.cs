@@ -24,6 +24,7 @@ public sealed partial class HouseholdInvitationsViewModel : ObservableObject, ID
     subscription = localeController?.SubscribeLocaleChanges(this);
   }
 
+  public Func<Task>? ReloadHouseholdsAsync { get; set; }
   public bool IsSent => householdId is not null;
   public bool IsReceived => !IsSent;
   public bool IsBusy => busy || pagination.IsLoading;
@@ -49,7 +50,6 @@ public sealed partial class HouseholdInvitationsViewModel : ObservableObject, ID
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
     pagination.Reset();
-    removed.Clear();
     await LoadMoreAsync(cancellationToken).ConfigureAwait(true);
   }
 

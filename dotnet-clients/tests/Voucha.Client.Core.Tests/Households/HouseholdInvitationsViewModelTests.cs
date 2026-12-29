@@ -44,7 +44,7 @@ public sealed class HouseholdInvitationsViewModelTests
   [InlineData(" partner ")]
   public async Task OwnerSendsTrimmedUsernameAndOptionalRelationshipThenRevokes(string? relationship)
   {
-    var invitation = HouseholdInvitationsTestService.Invitation();
+    var invitation = HouseholdInvitationsTestService.Invitation() with { Relationship = relationship?.Trim() };
     var service = new HouseholdInvitationsTestService { Fetch = _ => Task.FromResult(HouseholdInvitationsTestService.Page(invitation)) };
     using var model = new HouseholdInvitationsViewModel(service);
     Assert.False(await model.SendAsync("invitee", null, TestContext.Current.CancellationToken));

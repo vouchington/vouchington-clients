@@ -62,6 +62,7 @@ final class HouseholdInvitationsViewModel {
     }
 
     func send() async {
+        let draft = (username, relationship)
         let username = username.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let householdId, !username.isEmpty, !isSending else { return }
         isSending = true
@@ -69,20 +70,31 @@ final class HouseholdInvitationsViewModel {
         defer { isSending = false }
         do {
             let relationship = relationship.trimmingCharacters(in: .whitespacesAndNewlines)
+            let requested = relationship.isEmpty ? nil : relationship
             let invitation = try await service.invite(
                 householdId: householdId,
                 username: username,
-                relationship: relationship.isEmpty ? nil : relationship
+                relationship: requested
             )
-            self.username = ""
-            self.relationship = ""
-            message = .settingsHouseholdInvitationsInvitationSent
+            if invitation.relationship == requested {
+                if draft == (self.username, self.relationship) {
+                    self.username = ""
+                    self.relationship = ""
+                }
+                message = .settingsHouseholdInvitationsInvitationSent
+            } else {
+                message = .settingsHouseholdInvitationsDifferentRelationship
+            }
             // Keep every loaded page and its cursor; only fetch when nothing has loaded yet.
             await load()
             dismissedIds.remove(invitation.id)
             pagination.replaceItems([invitation] + pagination.items.filter { $0.id != invitation.id })
         } catch {
-            message = .settingsHouseholdInvitationsInvitationSendFailed
+            message = switch error.asVouchaError.apiCode {
+            case "HOUSEHOLD_INVITATION_SELF": .settingsHouseholdInvitationsInviteSelf
+            case "HOUSEHOLD_INVITEE_ALREADY_MEMBER": .settingsHouseholdInvitationsAlreadyMember
+            default: .settingsHouseholdInvitationsInvitationSendFailed
+            }
         }
     }
 
@@ -90,7 +102,11 @@ final class HouseholdInvitationsViewModel {
         case accept, decline, revoke
     }
 
-    func update(_ invitation: HouseholdInvitation, action: Action) async {
+    func update(
+        _ invitation: HouseholdInvitation,
+        action: Action,
+        reloadHouseholds: () async -> Void = {}
+    ) async {
         guard invitations.contains(where: { $0.id == invitation.id }),
               (householdId != nil) == (action == .revoke),
               busyIds.insert(invitation.id).inserted
@@ -111,6 +127,11 @@ final class HouseholdInvitationsViewModel {
                 message = .settingsHouseholdInvitationsInvitationRevoked
             }
             dismissedIds.insert(invitation.id)
+            if action == .accept { await reloadHouseholds() }
+        } catch where error.asVouchaError.apiCode == "HOUSEHOLD_INVITATION_NOT_PENDING" {
+            dismissedIds.insert(invitation.id)
+            message = .settingsHouseholdInvitationsNoLongerPending
+            await reloadHouseholds()
         } catch {
             message = .settingsHouseholdInvitationsInvitationUpdateFailed
         }

@@ -1,6 +1,8 @@
 import Foundation
+import Observation
 import ViewInspector
 import VouchaAPI
+import VouchaCore
 @testable import VouchaFeatures
 import VouchaModels
 import XCTest
@@ -74,13 +76,69 @@ final class HouseholdInvitationsSurfaceTests: XCTestCase {
             let completed = expectation(description: "Invitation action dispatched")
             service.onUpdate = { completed.fulfill() }
             var accepted = false
-            let surface = HouseholdInvitationsSurface(viewModel: model, onAccepted: { accepted = true })
+            let surface = HouseholdInvitationsSurface(viewModel: model, reloadHouseholds: { accepted = true })
             try surface.inspect().find(button: action).tap()
             await fulfillment(of: [completed], timeout: 2)
             XCTAssertEqual(service.actions.count, 1)
             XCTAssertTrue(model.invitations.isEmpty)
             XCTAssertTrue(model.busyIds.isEmpty)
             XCTAssertEqual(accepted, action == "Accept")
+        }
+    }
+
+    func testStaleDecisionRemovesOnlyThatRowAndReloadsHouseholds() async throws {
+        for button in ["Accept", "Decline", "Revoke invitation"] {
+            let service = InvitationServiceStub()
+            service.error = VouchaError.api(statusCode: 409, preconditionCode: "HOUSEHOLD_INVITATION_NOT_PENDING")
+            let model = HouseholdInvitationsViewModel(
+                service: service, householdId: button == "Revoke invitation" ? "owned" : nil
+            )
+            let invitation = try invitationFixture()
+            model.pagination = try CursorPaginationState(items: [
+                invitation, invitationFixture(edits: ["id": "other"])
+            ])
+            let refreshed = expectation(description: "Households reloaded")
+            let surface = HouseholdInvitationsSurface(viewModel: model) { refreshed.fulfill() }
+            try surface.inspect().find(button: button).tap()
+            await fulfillment(of: [refreshed], timeout: 2)
+            XCTAssertEqual(model.invitations.map(\.id), ["other"])
+            XCTAssertEqual(service.actions.count, 1)
+            XCTAssertNoThrow(try surface.inspect().find(text: "This invitation was already answered or revoked."))
+        }
+    }
+
+    func testSendExplainsConflictsAndKeepsTheRequestedRelationship() async throws {
+        for (code, feedback) in [
+            ("HOUSEHOLD_INVITATION_SELF", "You can’t invite yourself."),
+            ("HOUSEHOLD_INVITEE_ALREADY_MEMBER", "This person already belongs to the household."),
+            ("", "An invitation is already pending. Revoke it before sending one with a different relationship.")
+        ] {
+            let service = InvitationServiceStub()
+            if !code.isEmpty {
+                let status = code == "HOUSEHOLD_INVITATION_SELF" ? 422 : 409
+                service.error = VouchaError.api(statusCode: status, preconditionCode: code)
+            }
+            service.response = try invitationFixture()
+            let model = HouseholdInvitationsViewModel(service: service, householdId: "owned")
+            let surface = HouseholdInvitationsSurface(viewModel: model)
+            let fields = try surface.inspect().findAll(ViewType.TextField.self)
+            try fields[0].setInput("alice")
+            try fields[1].setInput(" sibling ")
+            let completed = expectation(description: "Send feedback available")
+            service.onInvite = { [weak model] in
+                withObservationTracking {
+                    _ = model?.isSending
+                } onChange: {
+                    completed.fulfill()
+                }
+            }
+            try surface.inspect().find(button: "Send invitation").tap()
+            await fulfillment(of: [completed], timeout: 2)
+            XCTAssertEqual(service.sentArguments?.2, "sibling")
+            XCTAssertEqual(try fields[0].input(), "alice")
+            XCTAssertEqual(try fields[1].input(), " sibling ")
+            XCTAssertNoThrow(try surface.inspect().find(text: feedback))
+            if code.isEmpty { XCTAssertNoThrow(try surface.inspect().find(text: "partner")) }
         }
     }
 

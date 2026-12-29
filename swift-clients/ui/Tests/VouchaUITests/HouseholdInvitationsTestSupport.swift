@@ -12,6 +12,7 @@ final class InvitationServiceStub: HouseholdInvitationServicing {
     var response: HouseholdInvitation?
     var membership: HouseholdMembership?
     var onLoad: (() async throws -> HouseholdInvitationPage)?
+    var onInvite: (() -> Void)?
     var onUpdate: (() async throws -> Void)?
 
     func sent(householdId: String, after: String?, limit: Int) async throws -> HouseholdInvitationPage {
@@ -31,6 +32,7 @@ final class InvitationServiceStub: HouseholdInvitationServicing {
     }
 
     func invite(householdId: String, username: String, relationship: String?) async throws -> HouseholdInvitation {
+        onInvite?()
         sentArguments = (householdId, username, relationship)
         if let error { throw error }
         guard let response else { throw HouseholdTestError.missingStub }

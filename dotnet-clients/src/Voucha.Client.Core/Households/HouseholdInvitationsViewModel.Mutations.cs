@@ -10,10 +10,12 @@ public sealed partial class HouseholdInvitationsViewModel
     if (householdId is not { } id || IsBusy || string.IsNullOrWhiteSpace(username)) return false;
     return await MutateAsync(async () =>
     {
-      var invitation = await service.CreateAsync(id, username.Trim(), string.IsNullOrWhiteSpace(relationship) ? null : relationship.Trim(), cancellationToken)
+      var requested = string.IsNullOrWhiteSpace(relationship) ? null : relationship.Trim();
+      var invitation = await service.CreateAsync(id, username.Trim(), requested, cancellationToken)
           .ConfigureAwait(true);
       removed.Remove(invitation.Id);
       pagination.ReplaceItems([invitation, .. pagination.Items.Where(item => item.Id != invitation.Id)]);
+      return string.Equals(invitation.Relationship, requested, StringComparison.Ordinal);
     }, UiMessageKey.SettingsHouseholdInvitationsInvitationSent,
         UiMessageKey.SettingsHouseholdInvitationsInvitationSendFailed).ConfigureAwait(true);
   }
@@ -38,29 +40,49 @@ public sealed partial class HouseholdInvitationsViewModel
       else if (action == "accept") await service.AcceptAsync(invitation.Id, cancellationToken).ConfigureAwait(true);
       else await service.DeclineAsync(invitation.Id, cancellationToken).ConfigureAwait(true);
       removed.Add(invitation.Id);
+      return true;
     }, action switch
     {
       "revoke" => UiMessageKey.SettingsHouseholdInvitationsInvitationRevoked,
       "accept" => UiMessageKey.SettingsHouseholdInvitationsInvitationAccepted,
       _ => UiMessageKey.SettingsHouseholdInvitationsInvitationDeclined,
-    }, UiMessageKey.SettingsHouseholdInvitationsInvitationUpdateFailed);
+    }, UiMessageKey.SettingsHouseholdInvitationsInvitationUpdateFailed, invitation.Id);
   }
 
-  private async Task<bool> MutateAsync(Func<Task> operation, UiMessageKey success, UiMessageKey failure)
+  private async Task<bool> MutateAsync(Func<Task<bool>> operation, UiMessageKey success, UiMessageKey failure,
+      string? decisionId = null)
   {
     busy = true;
     message = null;
     Publish();
     try
     {
-      await operation().ConfigureAwait(true);
-      message = success;
-      return true;
+      var confirmed = await operation().ConfigureAwait(true);
+      message = confirmed ? success : UiMessageKey.SettingsHouseholdInvitationsDifferentRelationship;
+      return confirmed;
     }
     catch (OperationCanceledException) { return false; }
+    catch (VouchaApiException ex) when (decisionId is not null && ex.ErrorCode == "HOUSEHOLD_INVITATION_NOT_PENDING")
+    {
+      removed.Add(decisionId);
+      message = UiMessageKey.SettingsHouseholdInvitationsNoLongerPending;
+      if (ReloadHouseholdsAsync is { } reload)
+      {
+        Publish();
+        await reload().ConfigureAwait(true);
+      }
+      return false;
+    }
     catch (Exception ex) when (ex is VouchaApiException or HttpRequestException or InvalidOperationException)
     {
-      message = failure;
+      message = (decisionId, ex) switch
+      {
+        (null, VouchaApiException { ErrorCode: "HOUSEHOLD_INVITATION_SELF" }) =>
+            UiMessageKey.SettingsHouseholdInvitationsInviteSelf,
+        (null, VouchaApiException { ErrorCode: "HOUSEHOLD_INVITEE_ALREADY_MEMBER" }) =>
+            UiMessageKey.SettingsHouseholdInvitationsAlreadyMember,
+        _ => failure,
+      };
       return false;
     }
     finally { busy = false; Publish(); }
