@@ -9,6 +9,27 @@ namespace Voucha.Client.Core.Tests.Notifications;
 public sealed class ApiNotificationsServiceTests
 {
   [Fact]
+  public async Task OnlyReceivedApplicationsOpenTheReviewQueueAfterMarkRead()
+  {
+    using var handler = new RecordingHandler([
+        new RecordedResponse(ApiFixtureLoader.LoadResponse("swift.notifications.default")),
+        new RecordedResponse("{}"),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var inbox = new NotificationsViewModel(new ApiNotificationsService(new VouchaApiClient(http)));
+    var token = TestContext.Current.CancellationToken;
+    await inbox.LoadAsync(token);
+    var notice = Assert.Single(inbox.Items, row => row.Kind == "community_application_received");
+    Assert.Equal("New application to join Test Community", notice.LocalizedTitle);
+    Assert.Equal("Review the applications for Test Community.", notice.LocalizedBody);
+    Assert.Equal("/communities/test-community", Assert.Single(inbox.Items,
+        row => row.Kind == "community_application_approved").TargetPath);
+    Assert.Equal("/communities/test-community/applications", await inbox.ActivateAsync(notice, token));
+    Assert.Equal(HttpMethod.Patch, handler.Method);
+    Assert.Equal("/api/v1/my/notifications/" + notice.Id, handler.PathAndQuery);
+  }
+
+  [Fact]
   public void ConstructorRejectsNullClient()
   {
     Assert.Throws<ArgumentNullException>(() => new ApiNotificationsService(null!));

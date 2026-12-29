@@ -1,11 +1,60 @@
 import Foundation
 import SwiftUI
 import ViewInspector
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import XCTest
 
 @MainActor
 final class CommunityApplicationPendingReviewTests: NativeRouteSurfaceViewModelTestCase {
+    func testTappingReceivedNotificationLoadsTheApplicationsQueue() async throws {
+        let client = try makeClient()
+        let inbox = NotificationsListViewModel(client: client)
+        let notifications = "/api/v1/my/notifications"
+        CannedFeedURLProtocol.handlers[notifications] = (ApiFixtureLoader.data("swift.notifications.default"), 200)
+        await inbox.load()
+        let notice = try XCTUnwrap(inbox.items.first { $0.kind == .communityApplicationReceived })
+        CannedFeedURLProtocol.handlers[notifications + "/" + notice.id] = (Data("{}".utf8), 204)
+        let navigated = expectation(description: "Opened the application notification")
+        var path: String?
+        let view = NotificationsListView(viewModel: inbox) {
+            path = $0
+            navigated.fulfill()
+        }
+        let cards = try view.inspect().findAll(ViewType.View<NotificationCard>.self)
+        let card = try XCTUnwrap(cards.first { try $0.actualView().notification.id == notice.id })
+        try card.callOnTapGesture()
+        await fulfillment(of: [navigated], timeout: 3)
+        XCTAssertTrue(inbox.isRead(notice))
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: XCTUnwrap(path)))
+        guard case let .detail(slug, tab, form, _) = CommunitySurfaceMode.mode(for: route.match) else {
+            return XCTFail("Expected community detail")
+        }
+        XCTAssertEqual(slug, "test-community")
+        XCTAssertEqual(tab, .applications)
+        XCTAssertFalse(form)
+        let base = "/api/v1/communities/test-community"
+        CannedFeedURLProtocol.handlers[base] = (ApiFixtureLoader.data("web.communities.show.default"), 200)
+        CannedFeedURLProtocol.handlers[base + "/list-items/counts"] = (
+            ApiFixtureLoader.data("web.communities.list-items.counts.default"), 200
+        )
+        CannedFeedURLProtocol.handlers[base + "/application-questions"] = (
+            ApiFixtureLoader.data("web.communities.application-questions.default"), 200
+        )
+        CannedFeedURLProtocol.handlers[base + "/applications"] = (
+            ApiFixtureLoader.data("web.communities.applications.default"), 200
+        )
+        let model = CommunityDetailViewModel(
+            client: client, slug: slug, initialTab: tab, isAdministrator: true, isApplicationFormRoute: form
+        )
+        await model.load()
+        XCTAssertEqual(model.state, .loaded)
+        XCTAssertEqual(model.rowPagination.items.map(\.id), ["application-1"])
+        XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.contains {
+            $0.path == base + "/applications" && $0.query?.contains("status=pending") == true
+        })
+    }
+
     func testApprovedAndRejectedApplicationsHaveNoReviewRowsOrActions() async throws {
         let client = try makeClient()
         let model = CommunityDetailViewModel(

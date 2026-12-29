@@ -3,12 +3,15 @@ using System.Net;
 using Voucha.Client.Core.Lists;
 using Voucha.Client.Core.Localization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Navigation;
+using Voucha.Client.Core.Notifications;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
@@ -17,6 +20,50 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class CommunityApplicantRenderingTests
 {
+  [Fact]
+  public async Task ApplicationReceivedOpensThePendingApplicantOnTheApplicationsPage()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var version = new UiLocaleVersion(locale);
+    var localization = new UiLocalization(locale);
+    using var copy = UiCopy.PushLocalization(localization);
+    InstallApplicationResources(localization, version);
+    static RecordedResponse Fixture(string name) => new(File.ReadAllText(ContractPaths.ApiFixture($"responses/{name}.json")));
+    var detail = JsonNode.Parse(Fixture("web.communities.show.default").Body)!;
+    detail["membership"] = JsonSerializer.SerializeToNode(
+        new CommunityMember("membership", "community-1", "moderator-1", "moderator"));
+    using var handler = new RecordingHandler([
+        Fixture("swift.notifications.default"), new RecordedResponse("{}"),
+        new RecordedResponse(detail.ToJsonString()), Fixture("web.communities.members.default"),
+        Fixture("web.communities.posts.default"), Fixture("web.communities.list-items.counts.default"),
+        Fixture("web.communities.applications.default"),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var api = new VouchaApiClient(http);
+    using var inbox = new NotificationsViewModel(new ApiNotificationsService(api));
+    var token = TestContext.Current.CancellationToken;
+    await inbox.LoadAsync(token);
+    var row = Assert.Single(inbox.Items, item => item.Kind == "community_application_received");
+    var path = await inbox.ActivateAsync(row, token);
+    Assert.True(NotificationTargetPolicy.TryResolve(path, out var target));
+    Assert.True(target.IsInternalAppLink);
+    var destination = NativeDeepLinkResolver.Resolve(target.Uri, new NavigationViewer(true, []));
+    Assert.Equal(NativeRouteDestinationId.CommunityDetail, destination.DestinationId);
+    var match = Assert.IsType<NativeRouteMatch>(destination.Match);
+    var section = CommunityRouteSections.ForPath(match.Path);
+    Assert.Equal(CommunityDetailSurfaceSection.Applications, section);
+    var session = new SessionStore();
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(api), session);
+    var page = new CommunityApplicationsPage(model, session) { Slug = match.Param("slug")! };
+    await model.LoadSurfaceAsync(page.Slug, section, token);
+
+    Assert.Equal("/api/v1/communities/test-community/applications?limit=20", handler.PathAndQuery);
+    var content = ApplicationRow(page, Assert.Single(model.ApplicationRows));
+    Assert.Contains(VisualTreeElements.Descendants<Label>(content), label => label.Text == "testuser");
+    Assert.True(FindApplicationButton(content, "approve").IsEnabled);
+  }
+
   [Theory]
   [InlineData(false, "testuser")]
   [InlineData(true, "Deleted user")]

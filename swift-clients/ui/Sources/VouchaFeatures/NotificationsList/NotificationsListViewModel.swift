@@ -124,7 +124,9 @@ public final class NotificationsListViewModel {
         guard isRead(notification) else { return nil }
         let structuredTargetPath: String? = if notification.targetEntity?.entityType == "community" {
             if let id = notification.targetEntity?.id, let community = hydration(for: notification).communities[id] {
-                "/communities/\(community.slug)"
+                notification.kind == .communityApplicationReceived
+                    ? "/communities/\(community.slug)/applications"
+                    : "/communities/\(community.slug)"
             } else {
                 "/my/notifications"
             }
