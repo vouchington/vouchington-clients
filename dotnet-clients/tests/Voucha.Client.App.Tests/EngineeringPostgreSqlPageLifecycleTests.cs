@@ -142,6 +142,16 @@ public sealed class EngineeringPostgreSqlPageLifecycleTests
       Assert.Equal(new PsqlJobBody("createPartitions", FirstSplit: family), service.LastJob);
       Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
       Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Pending");
+
+      await model.LoadAsync(TestContext.Current.CancellationToken);
+      Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
+      button.SendClicked();
+      Assert.Equal(1, service.Enqueues);
+      typeof(EngineeringPostgreSqlPage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+          .Invoke(page, null);
+      await model.LoadAsync(TestContext.Current.CancellationToken);
+      Assert.True(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Equal(1, service.Enqueues);
     }
   }
 
@@ -168,6 +178,43 @@ public sealed class EngineeringPostgreSqlPageLifecycleTests
       Assert.Contains(VisualTreeElements.Descendants<Label>(page),
           l => l.Text == "Partition validation timed out. Start a new split after cleanup.");
       Assert.Equal(0, service.Enqueues);
+    }
+  }
+
+  [Theory]
+  [InlineData(1L)]
+  [InlineData(null)]
+  public async Task AlreadySplitFamilyShowsOnlyServerPendingOrRefusedStatus(long? rows)
+  {
+    var (page, model, service, _, _) = Create(confirm: _ => Task.FromResult(true));
+    using (page)
+    {
+      var token = TestContext.Current.CancellationToken;
+      var table = Table("classifier");
+      service.Tables = [table];
+      await model.LoadAsync(token);
+      Assert.Single(SplitButtons(page)).SendClicked();
+      var split = table with
+      {
+        PartitionCount = 2,
+        EstimatedRows = rows,
+        Partitions = [new("previous", 1, Bound: "DEFAULT"), new("next", 1, Bound: "FROM (...) TO (...)")],
+      };
+      service.Tables = [split];
+      await model.LoadAsync(token);
+      Assert.Empty(SplitButtons(page));
+      service.Tables = [split with { FirstSplitPending = true }];
+      await model.LoadAsync(token);
+      Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Equal("Pending", Assert.Single(model.FirstSplits).Status);
+      service.Tables = [split with { SplitRefusal = "validate_timeout" }];
+      await model.LoadAsync(token);
+      Assert.False(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Equal(UiMessageKey.AdminPostgresqlSplitValidationTimeout, Assert.Single(model.FirstSplits).StatusText?.Key);
+      service.Tables = [table];
+      await model.LoadAsync(token);
+      Assert.True(Assert.Single(SplitButtons(page)).IsEnabled);
+      Assert.Equal(1, service.Enqueues);
     }
   }
 

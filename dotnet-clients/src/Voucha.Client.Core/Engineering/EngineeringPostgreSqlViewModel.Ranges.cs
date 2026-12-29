@@ -10,6 +10,7 @@ public sealed partial class EngineeringPostgreSqlViewModel
   private readonly ISessionStore? sessionStore;
   private CancellationTokenSource? rangeCancellation;
   private int sessionVersion;
+  private (string? AccountId, long Epoch)? splitOwner;
   private bool isDisposed;
   private string rangeFromDate = string.Empty;
   private string rangeToDate = string.Empty;
@@ -109,7 +110,10 @@ public sealed partial class EngineeringPostgreSqlViewModel
   private void OnRangeSessionChanged(object? sender, SessionChangedEventArgs e)
   {
     sessionVersion++;
-    queuedSplits.Clear();
+    if (splitOwner != e.Snapshot.MemberBinding ||
+        e.Snapshot.Identity?.Roles?.Contains("administrator", StringComparer.Ordinal) != true)
+      queuedSplits.Clear();
+    splitOwner = e.Snapshot.MemberBinding;
     Partitions = null;
     OnPropertyChanged(nameof(FirstSplits));
     rangeCancellation?.Cancel();

@@ -300,6 +300,57 @@ public sealed class EngineeringPartitionRangesTests
   }
 
   [Fact]
+  public async Task LeavingAfterAnAcknowledgedSplitInvalidatesTheOldLayoutAndConfirmation()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var (model, handler, _) = FirstSplitModel("classifier");
+    using (model)
+    {
+      await model.LoadAsync(token);
+      var row = Assert.Single(model.FirstSplits);
+      await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
+      Assert.Equal("Pending", Assert.Single(model.FirstSplits).Status);
+      model.EndPartitionVisit();
+      Assert.Null(model.Partitions);
+      Assert.Empty(model.FirstSplits);
+      await model.ConfirmFirstSplitAsync(row, _ => throw new InvalidOperationException("Stale layout"), token);
+      Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    }
+  }
+
+  [Theory]
+  [InlineData("first_split_pending", "true", "Pending")]
+  [InlineData("split_refusal", "\"validate_timeout\"", "Partition validation timed out. Start a new split after cleanup.")]
+  public async Task LocalQueueSurvivesReloadUntilAWorkerSignal(string property, string value, string status)
+  {
+    const string migrations = """{"applied":[],"pending":[],"total":0}""";
+    const string snapshot = """
+        {"tables":[{"name":"items","partition_count":1,"total_size_bytes":0,"estimated_rows":12,
+        "minimum_split_rows":10,"split_operator":"classifier","partitions":[{"name":"child","size_bytes":0,"bound":"DEFAULT"}]}]}
+        """;
+    var marked = snapshot.Replace("\"estimated_rows\":12", $"\"{property}\":{value}", StringComparison.Ordinal);
+    using var handler = new RecordingHandler([
+        new(migrations), new(snapshot), new("""{"success":true}"""),
+        new(migrations), new(snapshot), new(migrations), new(marked), new(migrations), new(snapshot)]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var session = new SessionStore();
+    using var model = new EngineeringPostgreSqlViewModel(new ApiEngineeringService(new VouchaApiClient(http)), sessionStore: session);
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(token);
+    var row = Assert.Single(model.FirstSplits);
+    await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
+    session.Set("administrator");
+    await model.LoadAsync(token);
+    Assert.Equal("Pending", Assert.Single(model.FirstSplits).Status);
+    await model.ConfirmFirstSplitAsync(row, _ => Task.FromResult(true), token);
+    Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    await model.LoadAsync(token);
+    Assert.Equal(status, Assert.Single(model.FirstSplits).Status);
+    await model.LoadAsync(token);
+    Assert.True(Assert.Single(model.FirstSplits).CanStart);
+  }
+
+  [Fact]
   public async Task ChangingAdministratorCancelsFirstSplitAndRemovesPreviousRows()
   {
     var token = TestContext.Current.CancellationToken;

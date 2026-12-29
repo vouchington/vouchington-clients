@@ -54,6 +54,52 @@ final class EngineeringFirstSplitTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(CannedFeedURLProtocol.capturedMethods.isEmpty)
     }
 
+    func testQueuedFamilySurvivesRefreshUntilTheWorkerReportsOrTheVisitEnds() async throws {
+        let model = try makeModel(.classifier)
+        CannedFeedURLProtocol.handlers["/api/v1/psql/migrations"] = (
+            Data(#"{"applied":[],"pending":[],"total":0}"#.utf8), 200
+        )
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        func reload(extra: String = "") async throws {
+            CannedFeedURLProtocol.handlers["/api/v1/psql/partitions"] = try (
+                encoder.encode(tables(.classifier, extra: extra)), 200
+            )
+            await model.load()
+            guard case .loaded = model.state else { return XCTFail("Expected successful refresh") }
+        }
+        model.prepareFirstSplit(.classifier)
+        model.requestRangeConfirmation()
+        await model.confirmRangeOperation()
+        try await reload()
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .pending)
+        model.prepareFirstSplit(.classifier)
+        XCTAssertNil(model.rangeConfirmation)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+        try await reload(extra: #","first_split_pending":true"#)
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .pending)
+        try await reload()
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .available)
+
+        model.prepareFirstSplit(.classifier)
+        model.requestRangeConfirmation()
+        await model.confirmRangeOperation()
+        try await reload(extra: #","split_refusal":"validate_timeout""#)
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .refused)
+        try await reload()
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .available)
+
+        model.prepareFirstSplit(.classifier)
+        model.requestRangeConfirmation()
+        await model.confirmRangeOperation()
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .pending)
+        model.endPartitionVisit()
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .unavailable)
+        try await reload()
+        XCTAssertEqual(model.firstSplitStatus(.classifier), .available)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 3)
+    }
+
     private func makeModel(_ family: FirstSplitFamily) throws -> NativeEngineeringPostgresqlViewModel {
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("web.admin.psql.jobs.default"), 200)
         let model = try NativeEngineeringPostgresqlViewModel(client: makeClient())

@@ -24,7 +24,7 @@ public partial class EngineeringPostgreSqlPage : ContentPage, IDisposable
 
   protected override void OnDisappearing()
   {
-    viewModel.CancelRangeOperation();
+    viewModel.EndPartitionVisit();
     base.OnDisappearing();
   }
 
