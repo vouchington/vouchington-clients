@@ -32,7 +32,18 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     _ = localeController?.SubscribeLocaleChanges(this);
   }
 
-  public void OnUiLocaleChanged() => Results = Results.Select(row => row with { Localization = localization }).ToArray();
+  public void OnUiLocaleChanged()
+  {
+    Results = Results.Select(row => row with { Localization = localization }).ToArray();
+    OnPropertyChanged(nameof(SortLabels));
+  }
+
+  public IReadOnlyList<string> SortLabels =>
+  [
+    localization.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersDiscovery),
+    localization.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersMostMembersE7693c16),
+    localization.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersNameAzCc664106),
+  ];
 
   public CommunityBrowseSort Sort { get; private set; } = CommunityBrowseSort.Discovery;
 

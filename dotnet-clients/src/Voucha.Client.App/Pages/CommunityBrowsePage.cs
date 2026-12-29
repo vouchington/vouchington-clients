@@ -15,6 +15,7 @@ public sealed class CommunityBrowsePage : ContentPage
   private readonly AppConfig config;
   private readonly EventHandler<SessionChangedEventArgs> sessionChangedHandler;
   private readonly Entry queryEntry = UiCopy.Bind(new Entry(), Entry.PlaceholderProperty, UiMessageKey.NativeSwiftCommunitiesSearchCommunities);
+  private readonly Picker sortPicker = UiCopy.Bind(new Picker(), Picker.TitleProperty, UiMessageKey.NativeSwiftModerationReportsSort);
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
   private readonly Button searchButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpSearch);
   private readonly CollectionView resultsView = new() { ItemSizingStrategy = ItemSizingStrategy.MeasureAllItems };
@@ -97,19 +98,19 @@ public sealed class CommunityBrowsePage : ContentPage
 
   private Picker SortPicker()
   {
-    var picker = UiCopy.Bind(new Picker(), Picker.TitleProperty, UiMessageKey.NativeSwiftModerationReportsSort);
-    picker.ItemsSource = new[]
+    RefreshSortLabels();
+    sortPicker.SelectedIndexChanged += async (_, _) =>
     {
-      UiCopy.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersDiscovery),
-      UiCopy.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersMostMembersE7693c16),
-      UiCopy.Localize(UiMessageKey.ExtractedCommunitiesCommunityFiltersNameAzCc664106),
+      if (sortPicker.SelectedIndex >= 0 && sortPicker.SelectedIndex != (int)viewModel.Sort)
+        await RunSearchAsync((CommunityBrowseSort)sortPicker.SelectedIndex).ConfigureAwait(true);
     };
-    picker.SelectedIndex = (int)viewModel.Sort;
-    picker.SelectedIndexChanged += async (_, _) =>
-    {
-      if (picker.SelectedIndex >= 0) await RunSearchAsync((CommunityBrowseSort)picker.SelectedIndex).ConfigureAwait(true);
-    };
-    return picker;
+    return sortPicker;
+  }
+
+  private void RefreshSortLabels()
+  {
+    sortPicker.ItemsSource = viewModel.SortLabels.ToArray();
+    sortPicker.SelectedIndex = (int)viewModel.Sort;
   }
 
   protected override async void OnAppearing()
@@ -170,7 +171,11 @@ public sealed class CommunityBrowsePage : ContentPage
     return true;
   }
 
-  private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e) => Render();
+  private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+  {
+    if (e.PropertyName == nameof(CommunityBrowseViewModel.SortLabels)) RefreshSortLabels();
+    else Render();
+  }
 
   private void Render()
   {
