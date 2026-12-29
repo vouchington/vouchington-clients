@@ -4,10 +4,14 @@
     import VouchaModels
 
     @MainActor
-    struct PlatformFreshPasskeyAssertion: FreshPasskeyAssertion {
+    public struct PlatformFreshPasskeyAssertion: FreshPasskeyAssertion {
         let anchor: ASPresentationAnchor
 
-        func assertion(options: ReAuthPasskeyOptions) async throws -> DecodedJSONObject {
+        public init(anchor: ASPresentationAnchor) {
+            self.anchor = anchor
+        }
+
+        public func assertion(options: ReAuthPasskeyOptions) async throws -> DecodedJSONObject {
             let converted = PasskeyAuthenticationOptions(
                 challenge: options.challenge, rpId: options.rpId,
                 userVerification: options.userVerification,

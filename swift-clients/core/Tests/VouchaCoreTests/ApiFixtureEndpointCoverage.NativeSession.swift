@@ -3,7 +3,14 @@
 let nativeSessionFixtureEndpoints: [String: Endpoint] = nativeSessionBaseFixtureEndpoints
     .merging(nativeReAuthFixtureEndpoints) { _, replacement in replacement }
 
+private let mfaAttempt = "00000000-0000-7000-8000-000000000731"
+private let mfaVerification = Endpoint.verifyMFAPasskey(loginAttemptId: mfaAttempt, response: ReAuthPasskeyAssertion())
+
 private let nativeSessionBaseFixtureEndpoints: [String: Endpoint] = [
+    "native.auth.mfa.passkeys.options": .mfaPasskeyOptions(loginAttemptId: mfaAttempt),
+    "native.auth.mfa.passkeys.verified": mfaVerification,
+    "native.auth.mfa.passkeys.rejected": mfaVerification,
+    "native.auth.mfa.passkeys.expired": mfaVerification,
     "native.auth.passkeys.registration.options": .passkeyRegistrationOptions,
     "native.auth.passkeys.registration.verify": .verifyPasskeyRegistration(
         name: "Device", proof: "fixture-registration-proof", response: RegistrationCredential()

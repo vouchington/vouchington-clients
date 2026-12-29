@@ -100,8 +100,9 @@ extension APIClient {
             return (data, response)
         }
         try acceptCookies(response, stamp: stamp, establishesSession: endpoint.establishesSession)
-        if endpoint.path == Self.nativeEmailLoginPath,
-           (response as? HTTPURLResponse).map({ (200 ... 299).contains($0.statusCode) }) == true {
+        if endpoint.path == Self.nativeEmailLoginPath || endpoint
+            .path == "/api/v1/auth/mfa/passkeys/authentication/verification",
+            (response as? HTTPURLResponse).map({ (200 ... 299).contains($0.statusCode) }) == true {
             try installNativeLoginTokens(from: data, stamp: stamp)
         }
         return (data, response)

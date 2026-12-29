@@ -4,6 +4,23 @@ import VouchaModels
 import XCTest
 
 let signInFactorFixtures: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.auth.mfa.passkeys.options") {
+        let data = ApiFixtureLoader.data($0)
+        let result = try makeVouchaDecoder().decode(MFAPasskeyOptionsResponse.self, from: data)
+        XCTAssertEqual(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(result)) as? NSDictionary,
+            try JSONSerialization.jsonObject(with: data) as? NSDictionary
+        )
+    },
+    RegisteredFixture(id: "native.auth.mfa.passkeys.verified") {
+        try assertFixtureCoversDTO($0, as: MFAPasskeyVerification.self)
+    },
+    RegisteredFixture(id: "native.auth.mfa.passkeys.rejected") {
+        try assertFactorRefusal($0, code: "PASSKEY_VERIFICATION_FAILED")
+    },
+    RegisteredFixture(id: "native.auth.mfa.passkeys.expired") {
+        try assertFactorRefusal($0, code: "LOGIN_ATTEMPT_EXPIRED")
+    },
     RegisteredFixture(id: "native.auth.passkeys.registration.options") {
         let data = ApiFixtureLoader.data($0)
         let result = try makeVouchaDecoder().decode(PasskeyRegistrationOptionsResponse.self, from: data)

@@ -18,7 +18,7 @@ private struct NativeLoginBodyTokens: Decodable {
 extension APIClient {
     static let nativeEmailLoginPath = "/api/v1/auth/native/email-address/login"
 
-    /// Installs the `dt`/`st` body tokens a successful native email login returns through the same
+    /// Installs the `dt`/`st` body tokens a successful native email or passkey MFA login returns through the same
     /// coordinated cookie commit as `Set-Cookie` credentials, under the stamp captured when the
     /// request was dispatched, so a sign-out or newer authentication that superseded the request
     /// rejects the install. Tokens already in the jar (for example from `Set-Cookie`) are left
