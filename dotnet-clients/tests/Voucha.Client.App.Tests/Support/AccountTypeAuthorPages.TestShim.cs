@@ -89,7 +89,6 @@ public partial class ProfilePage : ContentPage
   private void OnProfileScopeClicked(object? sender, EventArgs args) { }
   private void OnProfileSourceClicked(object? sender, EventArgs args) { }
   private void OnProfileTopicClicked(object? sender, EventArgs args) { }
-  private void OnRefreshClicked(object? sender, EventArgs args) { }
   private void OnReportUserClicked(object? sender, EventArgs args) { }
   private void OnSaveBioClicked(object? sender, EventArgs args) { }
   private void OnUserAdminClicked(object? sender, EventArgs args) { }

@@ -14,6 +14,12 @@ public partial class ProfilePage
   private bool IsAdministrator =>
       sessionStore.Current.Identity?.Roles?.Contains("administrator", StringComparer.OrdinalIgnoreCase) == true;
 
+  private async void OnRefreshClicked(object? sender, EventArgs e)
+  {
+    if (string.IsNullOrWhiteSpace(idOrUsername)) await viewModel.RefreshAsync().ConfigureAwait(true);
+    else await LoadPublicProfileAsync().ConfigureAwait(true);
+  }
+
   private async Task LoadPublicProfileAsync()
   {
     if (string.IsNullOrWhiteSpace(idOrUsername)) return;

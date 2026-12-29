@@ -42,7 +42,7 @@
                            SemanticProperties.Description="{DynamicResource images.uploadPreviewUnavailable}"
                            IsVisible="False" Style="{StaticResource Metadata}" />
                     <HorizontalStackLayout Spacing="8">
-                        <Button Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnRefreshClicked" />
+                        <Button AutomationId="refresh-profile" Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnRefreshClicked" />
                         <Button Text="{DynamicResource native.dotnet.dynamic.follow}" Clicked="OnFollowUserClicked" IsVisible="{Binding CanFollowUser}" />
                         <Button Text="{DynamicResource native.dotnet.dynamic.unfollow}" Clicked="OnFollowUserClicked" IsVisible="{Binding CanUnfollowUser}" />
                         <Button Text="{DynamicResource native.dotnet.profile.uploadAvatar}" Clicked="OnUploadAvatarClicked" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMutateAvatar}" />

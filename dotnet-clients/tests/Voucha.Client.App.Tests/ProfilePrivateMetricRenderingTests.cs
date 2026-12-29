@@ -219,14 +219,7 @@ public sealed class ProfilePrivateMetricRenderingTests
   [InlineData("admin")]
   public async Task PublicProfileDropsAdminPagesWhenTheViewerLosesAccess(string? nextUser)
   {
-    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
-    var app = new Application();
-    foreach (var key in new[] { "Body", "Eyebrow", "Headline", "Metadata" }) app.Resources[key] = new Style(typeof(Label));
-    app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
-    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    app.Resources["UiLocaleVersion"] = new UiLocaleVersion(controller);
-    app.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
-        new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri("https://images.test")), 96);
+    using var controller = PrepareAdminProfile();
     var service = DispatchProxy.Create<ILandingPagesService, ProfilePagesProxy>();
     using var model = new ProfileViewModel(DispatchProxy.Create<ISettingsService, MetricSettingsProxy>(), service,
         DispatchProxy.Create<IPostsService, ProfilePageLocalAvatarPreviewTests.PostsProxy>(),
@@ -250,6 +243,58 @@ public sealed class ProfilePrivateMetricRenderingTests
     await page.SessionRefreshTask;
     Assert.True(model.CanShowAdminLandingPages);
     Assert.Single(model.AdminLandingPages);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task PublicProfileRefreshRestoresAdminPagesAfterFailedOrPendingViewerReload(bool interrupted)
+  {
+    using var controller = PrepareAdminProfile();
+    var service = DispatchProxy.Create<ILandingPagesService, ProfilePagesProxy>();
+    var settings = DispatchProxy.Create<ISettingsService, MetricSettingsProxy>();
+    using var model = new ProfileViewModel(settings, service,
+        DispatchProxy.Create<IPostsService, ProfilePageLocalAvatarPreviewTests.PostsProxy>(),
+        DispatchProxy.Create<IImageUploadService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
+    var page = new ProfilePage(model);
+    var session = new MetricSessionStore();
+    page.AttachMetricSession(session, "alice");
+    await model.LoadPublicScopeAsync("alice", NativeUserProfileScope.Overview, TestContext.Current.CancellationToken);
+    var pending = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    ((MetricSettingsProxy)(object)settings).NextProfile = pending.Task;
+    session.ChangeIdentity("admin", ["administrator"]);
+    Assert.False(page.SessionRefreshTask.IsCompleted);
+    if (!interrupted)
+    {
+      pending.SetException(new HttpRequestException());
+      await page.SessionRefreshTask;
+    }
+    Assert.False(model.CanShowAdminLandingPages);
+    var refresh = Assert.Single(VisualTreeElements.Descendants<Button>(page), button => button.AutomationId == "refresh-profile");
+    refresh.SendClicked();
+    Assert.True(model.CanShowAdminLandingPages);
+    Assert.Single(model.AdminLandingPages);
+    if (interrupted)
+    {
+      pending.SetException(new HttpRequestException());
+      await page.SessionRefreshTask;
+      Assert.True(model.CanShowAdminLandingPages);
+      Assert.Single(model.AdminLandingPages);
+    }
+  }
+
+  private static UiLocaleController PrepareAdminProfile()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in new[] { "Body", "Eyebrow", "Headline", "Metadata" }) app.Resources[key] = new Style(typeof(Label));
+    app.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English);
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    app.Resources["UiLocaleVersion"] = new UiLocaleVersion(controller);
+    app.Resources["ProfilePlacementImageSource96"] = new PlacementImageSourceConverter(
+        new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri("https://images.test")), 96);
+    return controller;
   }
 
   public class ProfilePagesProxy : DispatchProxy
@@ -280,10 +325,16 @@ public sealed class ProfilePrivateMetricRenderingTests
   public class MetricSettingsProxy : DispatchProxy
   {
     public UserMetrics? Metrics { get; set; }
+    public Task<UserResponse>? NextProfile { get; set; }
     public List<string> Requests { get; } = [];
 
     private Task<UserResponse> ReadProfile(string profile)
     {
+      if (NextProfile is { } pending)
+      {
+        NextProfile = null;
+        return pending;
+      }
       Requests.Add(profile);
       return Task.FromResult(new UserResponse(new User("user-1", "alice"), Metrics));
     }
