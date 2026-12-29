@@ -262,6 +262,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/HouseholdPage.xaml" Link="Pages/HouseholdPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/HouseholdPage.xaml.cs" Link="Pages/HouseholdPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/MembershipGrantOptions.cs" Link="Pages/MembershipGrantOptions.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/StripeReviewsPage.cs" Link="Pages/StripeReviewsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/MembershipGrantPage.cs" Link="Pages/MembershipGrantPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/MembershipRefundPanel.cs" Link="Pages/MembershipRefundPanel.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/IdentityVerificationAttemptGrantPage.cs" Link="Pages/IdentityVerificationAttemptGrantPage.cs" />

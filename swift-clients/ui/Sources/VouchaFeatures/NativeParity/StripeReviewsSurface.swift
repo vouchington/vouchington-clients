@@ -61,7 +61,13 @@ struct StripeReviewsSurface: View {
         Section {
             Text(verbatim: invoice(review))
             Text(verbatim: string(.sharedMembershipStripeReviewCollision, [
-                "date": review.collisionAt.formatted(.dateTime.locale(locale))
+                "date": UiMessages.date(
+                    review.collisionAt,
+                    date: .abbreviated,
+                    time: .shortened,
+                    locale: locale,
+                    timeZone: .current
+                )
             ]))
             Text(verbatim: string(
                 review
@@ -70,8 +76,8 @@ struct StripeReviewsSurface: View {
                 ["plan": string(review.winningPlan == "plus" ? .nativeSwiftMembershipPlus : .nativeSwiftMembershipPro)]
             ))
             Text(verbatim: string(.sharedMembershipStripeReviewLines, [
-                "mapped": review.mappedMembershipLineCount.formatted(.number.locale(locale)),
-                "total": review.invoiceLineCount.formatted(.number.locale(locale))
+                "mapped": UiMessages.number(review.mappedMembershipLineCount, locale: locale),
+                "total": UiMessages.number(review.invoiceLineCount, locale: locale)
             ]))
         }
         if model.decision != .dismiss {

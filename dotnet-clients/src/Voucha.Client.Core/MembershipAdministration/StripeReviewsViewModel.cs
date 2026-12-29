@@ -7,18 +7,19 @@ namespace Voucha.Client.Core.MembershipAdministration;
 
 public sealed record StripeCaseDraft(string Price, string Currency, string Amount, string Start, string End)
 {
+  [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase",
+      Justification = "Money requires a three-letter lowercase ASCII currency code on the wire.")]
   public StripeReversalCase? Parse()
   {
     const string format = "yyyy-MM-dd HH:mm:ss";
-    var currency = Currency.ToLowerInvariant();
+    if (Currency.Length != 3 || !Currency.All(char.IsAsciiLetter)) return null;
     if (!long.TryParse(Amount, NumberStyles.None, CultureInfo.InvariantCulture, out var units) ||
         units is < 1 or > MoneyContract.MaximumAmount || Amount.Any(c => !char.IsAsciiDigit(c)) ||
         Price.Length is < 1 or > 255 || Price.Any(char.IsWhiteSpace) ||
-        currency.Length != 3 || !currency.All(char.IsAsciiLetterLower) ||
         !DateTime.TryParseExact(Start, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) ||
         !DateTime.TryParseExact(End, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) || end <= start)
       return null;
-    return new(new Money(units, currency), Price, Start.Replace(' ', 'T') + "Z", End.Replace(' ', 'T') + "Z");
+    return new(new Money(units, Currency.ToLowerInvariant()), Price, Start.Replace(' ', 'T') + "Z", End.Replace(' ', 'T') + "Z");
   }
 }
 
@@ -28,8 +29,8 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
   private readonly HashSet<string> resolved = new(StringComparer.Ordinal);
   private bool active = true;
 
-  public static bool CanReview(SessionSnapshot snapshot) =>
-      !snapshot.IsStaffMfaRequired && snapshot.Identity?.Roles?.Contains("administrator", StringComparer.Ordinal) == true;
+  public static bool CanReview(SessionSnapshot? snapshot) =>
+      snapshot is { IsStaffMfaRequired: false } && snapshot.Identity?.Roles?.Contains("administrator", StringComparer.Ordinal) == true;
 
   public bool Current => active && session.Current.MemberBinding == binding && CanReview(session.Current);
   public IReadOnlyList<StripePurchaseReview> Rows { get; private set; } = [];
@@ -105,6 +106,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
   public void PrepareReversal(StripeCaseDraft draft)
   {
     if (!Current || Busy || Detail is null || Decision is not null) return;
+    ArgumentNullException.ThrowIfNull(draft);
     Reversal = draft.Parse();
     Notice = Reversal is null ? UiMessageKey.SharedMembershipStripeReviewInvalid : null;
     if (Reversal is not null) Decision = UiMessageKey.SharedMembershipStripeReviewCreate;

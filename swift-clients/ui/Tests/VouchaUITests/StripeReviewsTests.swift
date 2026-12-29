@@ -49,7 +49,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         await model.confirm()
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 1)
         let data = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
-        XCTAssertEqual(try JSONSerialization.jsonObject(with: data) as? [String: String], [:])
+        XCTAssertEqual(try JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: String], [:])
         XCTAssertEqual(model.notice, .sharedMembershipStripeReviewDismissed)
         XCTAssertTrue(model.rows.isEmpty)
     }
@@ -78,7 +78,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.notice, .sharedMembershipStripeReviewCaseCreated)
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 1)
         let data = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
-        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any])
         let money = try XCTUnwrap(body["amount"] as? [String: Any])
         XCTAssertEqual(money["amount"] as? Int, 1_250)
         XCTAssertEqual(money["currency"] as? String, "usd")
