@@ -12,6 +12,40 @@ namespace Voucha.Client.App.Tests;
 public sealed class StoryRelatedArticlesViewTests
 {
   [Fact]
+  public async Task ExpandingPersonalizedStoryShowsOfficialAndFollowedArticlesOnce()
+  {
+    ConfigureResources();
+    using var handler = new PersonalizedStoryHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var service = new ApiNewsFeedService(new VouchaApiClient(http));
+    var page = await service.GetNewsFeedPageAsync(NewsFeedScope.YourFeed, cancellationToken: TestContext.Current.CancellationToken);
+    var view = new StoryRelatedArticlesView { PrimaryItem = Assert.Single(page.Items) };
+    var toggle = Find<Button>(view, "story-related-articles");
+    Assert.Equal("2 related articles", toggle.Text);
+    toggle.SendClicked();
+    Assert.Equal(["Official", "Followed"], VisualTreeElements.Descendants<Label>(view)
+        .Select(label => label.Text).Where(text => text is "Official" or "Followed"));
+    Assert.Equal(1, handler.Requests);
+  }
+
+  private sealed class PersonalizedStoryHandler : HttpMessageHandler
+  {
+    public int Requests { get; private set; }
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Requests++;
+      const string body = """
+          {"results":[{"id":"p","entity_id":"p","story_id":"s","delivery_type":"direct"}],
+           "page_info":{"has_next_page":false},
+           "story_expansions":{"s":{"item_ids":["o","p","f"]}},
+           "story_member_pages":{"s":{"item_ids":["f"],"page_info":{"has_next_page":false}}},
+           "rss_feed_items":{"p":{"id":"p","title":"Primary"},"o":{"id":"o","title":"Official"},"f":{"id":"f","title":"Followed"}}}
+          """;
+      return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
+    }
+  }
+
+  [Fact]
   public async Task HiddenStoryPeersStayInPaginationStateButNotInTheExpandedView()
   {
     ConfigureResources();

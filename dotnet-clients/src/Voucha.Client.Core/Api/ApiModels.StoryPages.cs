@@ -2,6 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace Voucha.Client.Core.Api;
 
+public sealed record StoryExpansion(
+    [property: JsonPropertyName("item_ids")] IReadOnlyList<string> ItemIds);
+
 public sealed record StoryMemberPage(
     [property: JsonPropertyName("item_ids")] IReadOnlyList<string> ItemIds,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo);
