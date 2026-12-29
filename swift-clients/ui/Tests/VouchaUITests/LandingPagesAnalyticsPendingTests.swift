@@ -287,7 +287,7 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         XCTAssertEqual(viewModel.pendingLandingAnalytics?.gaveUp, false)
     }
 
-    func testInlineAdminAnalyticsAskForAReloadInsteadOfShowingZeros() async throws {
+    func testInlineAdminAnalyticsOfferReloadOnlyAfterPollingRunsOut() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/users/alice/landing-page"] = (
             Data("""
             {"user":{"username":"alice"},"landing_page":{"id":"page-1","user_id":"user-1","title":"Home",
@@ -318,6 +318,14 @@ final class LandingPagesAnalyticsPendingTests: NativeRouteSurfaceViewModelTestCa
         await viewModel.load()
 
         XCTAssertEqual(viewModel.rows.map(\.title), ["Home", "Analytics"])
+        XCTAssertEqual(viewModel.rows.last?.detail, "Computing your analytics. This page updates when they are ready.")
+        viewModel.analyticsPolling = LandingPageAnalyticsPolling { _ in }
+        await viewModel.pollAdminAnalytics()
+        XCTAssertNil(viewModel.adminAnalyticsPollID)
+        XCTAssertEqual(
+            CannedFeedURLProtocol.capturedPathCount("/api/v1/admin/users/alice/landing-pages/home/analytics"),
+            7
+        )
         XCTAssertEqual(viewModel.rows.last?.detail, "Analytics are still being computed. Refresh in a minute.")
     }
 

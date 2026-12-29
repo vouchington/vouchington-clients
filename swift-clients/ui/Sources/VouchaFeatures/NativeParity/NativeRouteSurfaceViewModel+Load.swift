@@ -45,6 +45,14 @@ public extension NativeRouteSurfaceViewModel {
                 let loadedRows = try await loadRows(for: destination, client: client)
                 guard ownsInitialLoad(moderationTransparencyLoadRevision, filterRevision: hackerNewsFilterRevision)
                 else { return }
+                // The inline admin reads can swallow cancellation while falling back to public rows.
+                // Leave the initial load retryable when the view returns.
+                if Task.isCancelled, isAdministrator,
+                   (destination == .userProfile && userProfile.scope == .overview) || publicLandingPage != nil {
+                    clearAdminAnalytics()
+                    state = .idle
+                    return
+                }
                 rows = loadedRows
             }
             guard ownsInitialLoad(moderationTransparencyLoadRevision, filterRevision: hackerNewsFilterRevision)
@@ -77,6 +85,7 @@ public extension NativeRouteSurfaceViewModel {
         crawlHistoryPrefix = []
         crawlHistorySuffix = []
         crawlHistoryEndpoint = nil
+        clearAdminAnalytics()
         pendingLandingAnalytics = nil
         landingAnalyticsRequiresPlan = false
         focusedRssFeedItem = nil
