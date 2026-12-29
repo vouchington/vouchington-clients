@@ -4,15 +4,6 @@ import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
 
-enum NativeTopicRecommendationsTab: String, CaseIterable, Identifiable {
-    case recommendations
-    case hashtags
-
-    var id: Self {
-        self
-    }
-}
-
 struct NativeTopicRecommendationsRootSurface: View {
     @Environment(\.locale)
     private var nativeUiLocale
@@ -81,7 +72,9 @@ struct NativeTopicRecommendationsRootSurface: View {
                 }
                 .buttonStyle(.bordered)
             }
-            Picker("", selection: $model.mapping) {
+            Picker("", selection: $model.mapping.recordingFilter(
+                .mapping, feed: .topHashtags, queue: routeViewModel.productQueue
+            ) { $0.rawValue }) {
                 Text(UiMessages.string(.nativeSwiftTopHashtagsAll, locale: nativeUiLocale))
                     .tag(TopHashtagMapping.all)
                 Text(UiMessages.string(.nativeSwiftTopHashtagsLinked, locale: nativeUiLocale))

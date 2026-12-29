@@ -71,6 +71,34 @@ final class NativeTopHashtagsViewModelTests: NativeRouteSurfaceViewModelTestCase
         }
     }
 
+    func testMappingChangeReportsOnlyTheNewMapping() async throws {
+        let route = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .topicRecommendations), client: makeClient(), isSignedIn: true
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/topics/top-hashtags"] = (
+            topHashtagsData(id: "alias-1", hasNextPage: false, endCursor: nil), 200
+        )
+        let surface = NativeTopicRecommendationsRootSurface(
+            routeViewModel: route, isSignedIn: true, isAdministrator: false,
+            initialTab: .hashtags, onNavigateToTargetPath: { _ in }
+        )
+        try await ViewHosting.host(surface) {
+            try surface.inspect().find(ViewType.TextField.self).setInput("draft")
+            try surface.inspect().find(ViewType.Picker.self) { picker in
+                (try? picker.selectedValue(TopHashtagMapping.self)) == .all
+            }
+            .select(value: TopHashtagMapping.linked)
+            await settleProductSignals(route)
+        }
+        let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == "/api/v1/events" }
+        XCTAssertEqual(requests.count, 1)
+        let body = try XCTUnwrap(requests.first?.body)
+        let batch = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(batch["events"], [
+            ["type": "filter", "search_kind": "top-hashtags", "filter_name": "mapping", "filter_value": "linked"]
+        ])
+    }
+
     func testReloadFiltersAndAppendsTopHashtags() async throws {
         let firstPage = topHashtagsData(id: "alias-1", hasNextPage: true, endCursor: "cursor-1")
         let decoded = try JSONDecoder.vouchaFixtureDecoder.decode(TopHashtagsResponse.self, from: firstPage)

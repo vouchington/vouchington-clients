@@ -12,11 +12,65 @@ public struct ProductEvent: Encodable, Sendable {
     }
 
     private let type: String
-    private let pageKind: Page
-    private let pageId: String
+    private let pageKind: Page?
+    private let pageId: String?
     private let targetKind: String?
     private let targetId: String?
     private let groupMemberId: String?
+
+    private var searchKind: Feed?
+    private var filterName: Filter?
+    private var filterValue: String?
+
+    public enum Feed: String, Encodable, Sendable {
+        case news, posts, videos, fediverse
+        case topHashtags = "top-hashtags"
+        case episodes = "podcast-episodes"
+    }
+
+    public enum Filter: String, Encodable, Sendable {
+        case hackerNews = "hacker_news"
+        case timeRange = "time_range"
+        case tab, provider, mapping
+    }
+
+    public init?(feed: Feed, filter: Filter, value: String) {
+        guard !value.isEmpty else { return nil }
+        type = "filter"
+        searchKind = feed
+        filterName = filter
+        filterValue = String(value.unicodeScalars.prefix(500))
+        pageKind = nil
+        pageId = nil
+        targetKind = nil
+        targetId = nil
+        groupMemberId = nil
+    }
+
+    public enum Playback: String, Sendable {
+        case rssFeedItem = "rss_feed_item"
+        case post
+    }
+
+    public init?(openingRssItem id: String) {
+        guard UUID(uuidString: id) != nil else { return nil }
+        type = "open"
+        pageKind = nil
+        pageId = nil
+        targetKind = Playback.rssFeedItem.rawValue
+        targetId = id
+        groupMemberId = nil
+    }
+
+    public init?(playing target: Playback, id: String) {
+        guard UUID(uuidString: id) != nil else { return nil }
+        type = "play"
+        pageKind = nil
+        pageId = nil
+        targetKind = target.rawValue
+        targetId = id
+        groupMemberId = nil
+    }
 
     public init?(page: Page, id: String) {
         guard UUID(uuidString: id) != nil else { return nil }
@@ -58,7 +112,7 @@ public struct ProductEvent: Encodable, Sendable {
             targetKind = "hacker_news"
             targetId = String(reference)
         }
-        guard UUID(uuidString: pageId) != nil else { return nil }
+        guard let pageId, UUID(uuidString: pageId) != nil else { return nil }
     }
 
     public init?(landingPageId: String, itemId: String, groupMemberId: String? = nil) {

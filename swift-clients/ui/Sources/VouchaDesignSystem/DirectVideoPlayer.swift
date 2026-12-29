@@ -5,6 +5,7 @@ import VouchaLocalization
 /// Plays one server-authorized `mp4_url`. The player item is created only once the view appears,
 /// which happens after the user taps play.
 struct DirectVideoPlayer: View {
+    @Environment(\.firstDirectVideoPlay) private var firstPlay
     @State private var session: DirectVideoSession
     @Environment(\.locale) private var locale
 
@@ -15,7 +16,7 @@ struct DirectVideoPlayer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             VideoPlayer(player: session.player)
-                .onAppear { session.start() }
+                .onAppear { session.start(onFirstPlay: firstPlay) }
                 .onDisappear { session.stop() }
             Button(UiMessages.string(
                 session.isPlaying ? .nativeSwiftCommonPauseVideo : .nativeSwiftCommonPlayVideo,
@@ -52,8 +53,11 @@ final class DirectVideoSession {
         self.onFailure = onFailure
     }
 
-    func start() {
+    private var firstPlay: (@MainActor () -> Void)?
+
+    func start(onFirstPlay: (@MainActor () -> Void)? = nil) {
         stop()
+        firstPlay = onFirstPlay
         let item = AVPlayerItem(url: url)
         statusObservation = item.observe(\.status) { [weak self] item, _ in
             guard item.status == .failed else { return }
@@ -79,12 +83,24 @@ final class DirectVideoSession {
         }
         player.replaceCurrentItem(with: item)
         // The player's own controls can pause too, so the button label follows the player.
-        controlObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
-            let playing = player.timeControlStatus != .paused
-            Task { @MainActor [weak self] in self?.isPlaying = playing }
+        controlObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self, weak item] _, change in
+            guard let status = change.newValue else { return }
+            Task { @MainActor [weak self, weak item] in
+                guard let item else { return }
+                self?.playbackChanged(status, item: item)
+            }
         }
         player.play()
         isPlaying = true
+    }
+
+    func playbackChanged(_ status: AVPlayer.TimeControlStatus, item: AVPlayerItem) {
+        guard player.currentItem === item else { return }
+        isPlaying = status != .paused
+        guard status == .playing else { return }
+        let callback = firstPlay
+        firstPlay = nil
+        callback?()
     }
 
     func togglePlayback() {
@@ -102,6 +118,7 @@ final class DirectVideoSession {
     }
 
     func stop() {
+        firstPlay = nil
         statusObservation?.invalidate()
         statusObservation = nil
         controlObservation?.invalidate()

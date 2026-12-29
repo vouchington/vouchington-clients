@@ -37,7 +37,9 @@ extension PodcastPlaybackController {
         cancelProgressTask()
 
         player.pause()
-        player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        let source = AVPlayerItem(url: url)
+        player.replaceCurrentItem(with: source)
+        observeFirstPlay(source, episode: item.id)
 
         let resumeSeconds = await resumeSecondsIfNeeded(for: item, chosen: chosenSeconds)
         guard startToken == playbackStartToken else { return }
