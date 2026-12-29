@@ -1,12 +1,27 @@
 using System.Diagnostics.CodeAnalysis;
 
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
 public partial class ProfilePage
 {
   private string? lastSessionUserId;
+
+  private int profilePageRevision;
+  private bool lastAdministrator;
+  private bool IsAdministrator =>
+      sessionStore.Current.Identity?.Roles?.Contains("administrator", StringComparer.OrdinalIgnoreCase) == true;
+
+  private async Task LoadPublicProfileAsync()
+  {
+    if (string.IsNullOrWhiteSpace(idOrUsername)) return;
+    var revision = ++profilePageRevision;
+    await viewModel.LoadPublicScopeAsync(idOrUsername, hasLoaded ? viewModel.ProfileScope : initialScope).ConfigureAwait(true);
+    if (revision != profilePageRevision || viewModel.State != LoadState.Loaded) return;
+    await viewModel.LoadAdminLandingPagesAsync(viewModel.User?.Id ?? string.Empty, IsAdministrator).ConfigureAwait(true);
+  }
 
   private bool IsStaffViewer => sessionStore.Current.Identity?.Roles?.Any(role =>
       role is "administrator" or "moderator") == true;
@@ -18,14 +33,15 @@ public partial class ProfilePage
     var isStaffViewer = IsStaffViewer;
     var gainedStaffAccess = isStaffViewer && !lastStaffViewer;
     lastStaffViewer = isStaffViewer;
+    var gainedAdministrator = IsAdministrator && !lastAdministrator;
     var identityChanged = RefreshViewerState();
     var isPublic = !string.IsNullOrWhiteSpace(idOrUsername);
     var reloadIdentity = identityChanged && (isPublic || sessionStore.Current.Identity is not null);
-    if ((!gainedStaffAccess && !reloadIdentity) || (!hasLoaded && !isPublic)) return;
+    if ((!gainedStaffAccess && !gainedAdministrator && !reloadIdentity) || (!hasLoaded && !isPublic)) return;
     try
     {
       if (string.IsNullOrWhiteSpace(idOrUsername)) await viewModel.LoadOwnAsync().ConfigureAwait(true);
-      else await viewModel.LoadPublicScopeAsync(idOrUsername, hasLoaded ? viewModel.ProfileScope : initialScope).ConfigureAwait(true);
+      else await LoadPublicProfileAsync().ConfigureAwait(true);
     }
     catch (Exception ex)
     {
@@ -36,6 +52,11 @@ public partial class ProfilePage
   {
     var userId = sessionStore.Current.Identity?.Id;
     var changed = !string.Equals(lastSessionUserId, userId, StringComparison.Ordinal);
+    if (changed || lastAdministrator != IsAdministrator)
+    {
+      viewModel.ClearAdminLandingPages();
+      lastAdministrator = IsAdministrator;
+    }
     lastSessionUserId = userId;
     viewModel.SetCurrentViewer(
         sessionStore.Current.Identity?.Id,

@@ -60,6 +60,30 @@ public sealed class ProfileViewModelAdminLandingPagesTests
     Assert.Empty(viewModel.AdminLandingPages);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ClearingAdminPagesDiscardsPendingResultsAndErrors(bool failed)
+  {
+    var pending = new TaskCompletionSource<LandingPagesResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new RecordingLandingPagesService { PendingAdminPages = pending.Task };
+    using var model = new ProfileViewModel(new NoOpSettingsService(), service, new NoOpPostsService(),
+        new NoOpImageUploadService(), new AppConfig(new Uri("https://api.example.test")));
+
+    var earlier = model.LoadAdminLandingPagesAsync("user-1", true, TestContext.Current.CancellationToken);
+    Assert.Equal("user-1", service.LastAdminUserId);
+    model.ClearAdminLandingPages();
+    if (failed) pending.SetException(new HttpRequestException("offline"));
+    else pending.SetResult(new LandingPagesResponse([
+        new LandingPage("page", "user-1", "Title", "Subtitle", "title", true, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch)
+    ], new PageInfo(null, false, null)));
+    await earlier;
+
+    Assert.False(model.CanViewAdminLandingPages);
+    Assert.Empty(model.AdminLandingPages);
+    Assert.Null(model.AdminLandingPagesError);
+  }
+
   private sealed class NoOpSettingsService : ISettingsService
   {
     public Func<bool> PinAccountSession() => () => true;
