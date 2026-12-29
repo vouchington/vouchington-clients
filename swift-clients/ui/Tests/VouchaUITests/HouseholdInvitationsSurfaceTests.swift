@@ -110,6 +110,9 @@ final class HouseholdInvitationsSurfaceTests: XCTestCase {
     func testFailedRefreshAfterStaleRevokeKeepsTheSentFormMounted() async throws {
         let households = HouseholdServiceStub()
         households.ownedHouseholdPage = HouseholdPage(results: [makeHousehold(id: "owned", ownerId: "me")])
+        households.membershipPages["owned"] = HouseholdMembershipPage(results: [
+            makeHouseholdMembership(id: "member", householdId: "owned")
+        ])
         let household = HouseholdViewModel(service: households)
         await household.load()
         let service = InvitationServiceStub()
@@ -118,14 +121,11 @@ final class HouseholdInvitationsSurfaceTests: XCTestCase {
         model.username = "guest"
         service.error = VouchaError.api(statusCode: 409, preconditionCode: "HOUSEHOLD_INVITATION_NOT_PENDING")
         households.ownedHouseholdError = HouseholdTestError.failed
-        let refreshed = expectation(description: "Failed to refresh ownership")
-        let surface = HouseholdInvitationsSurface(viewModel: model) {
-            await household.load()
-            refreshed.fulfill()
-        }
-        try surface.inspect().find(button: "Revoke invitation").tap()
-        await fulfillment(of: [refreshed], timeout: 2)
+        let surface = HouseholdInvitationsSurface(viewModel: model)
+        let invitation = try XCTUnwrap(model.invitations.first)
+        await model.update(invitation, action: .revoke) { await household.load() }
         XCTAssertEqual(household.ownedHousehold?.id, "owned")
+        XCTAssertEqual(household.sections.first?.members.map(\.id), ["member"])
         XCTAssertNotNil(household.errorMessage)
         XCTAssertEqual(model.username, "guest")
         XCTAssertNoThrow(try surface.inspect().find(text: "This invitation was already answered or revoked."))

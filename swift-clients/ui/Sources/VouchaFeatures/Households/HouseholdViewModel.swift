@@ -119,17 +119,16 @@ final class HouseholdViewModel {
             isLoadingOwnedHousehold = false
             ownedHousehold = page.results.first
             hasConfirmedNoOwnedHousehold = page.results.isEmpty
-            reconcileSections()
-            if let householdId = ownedHousehold?.id {
-                await loadMemberships(householdId: householdId)
-            }
         } catch {
             guard ownedLoadGeneration == generation else { return }
             isLoadingOwnedHousehold = false
             // Keep the sent invitation form mounted until ownership is known to have changed.
             hasConfirmedNoOwnedHousehold = false
             errorMessage = .verbatim(error.householdMessage)
-            reconcileSections()
+        }
+        reconcileSections()
+        if let householdId = ownedHousehold?.id {
+            await loadMemberships(householdId: householdId)
         }
     }
 
