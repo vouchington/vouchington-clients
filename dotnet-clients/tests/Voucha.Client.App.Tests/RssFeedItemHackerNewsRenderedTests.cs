@@ -1,3 +1,5 @@
+using System.Reflection;
+using CommunityToolkit.Maui.Views;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Voucha.Client.Core.Content;
@@ -88,12 +90,24 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     play.SendClicked();
     var player = Assert.IsType<EmbedPlayerPage>(navigation.Navigation.NavigationStack.Last());
     Assert.False(handler.Play.Task.IsCompleted);
-    player.StartObservingVideo();
-    player.VideoStateChanged("Buffering");
-    Assert.False(handler.Play.Task.IsCompleted);
-    player.VideoStateChanged("Playing");
-    player.VideoStateChanged("Paused");
-    player.VideoStateChanged("Playing");
+    Lifecycle(player, "OnAppearing");
+    var videos = player.GetVisualTreeDescendants().OfType<MediaElement>();
+    if (direct)
+    {
+      var detached = Assert.Single(videos);
+      Assert.Equal(embed.Mp4Url, detached.Source);
+      Lifecycle(player, "OnDisappearing");
+      Lifecycle(player, "OnAppearing");
+      detached.Publish("Playing");
+      var active = Assert.Single(player.GetVisualTreeDescendants().OfType<MediaElement>());
+      Assert.NotSame(detached, active);
+      active.Publish("Buffering");
+      await handler.CheckNoPlayAsync(services.GetRequiredService<IProductSurfaceAnalytics>());
+      active.Publish("Playing");
+      active.Publish("Paused");
+      active.Publish("Playing");
+    }
+    else Assert.Empty(videos);
     Assert.False(handler.Click.Task.IsCompleted);
     var open = Assert.Single(player.GetVisualTreeDescendants().OfType<Button>());
     Assert.Empty(launcher.Opened);
@@ -107,11 +121,52 @@ public sealed class RssFeedItemHackerNewsRenderedTests
       Assert.Equal("rss_feed_item", firstPlay.GetProperty("target_kind").GetString());
     }
     else Assert.False(handler.Play.Task.IsCompleted);
+    Assert.Equal(direct ? 1 : 0, handler.PlayCount);
+    Lifecycle(player, "OnDisappearing");
     Assert.Equal(item, activity.GetProperty("page_id").GetString());
     Assert.Equal("rss_feed_item", activity.GetProperty("page_kind").GetString());
     Assert.Equal("article_url", activity.GetProperty("target_kind").GetString());
     Assert.False(activity.TryGetProperty("target_id", out _));
   }
+
+  [Fact]
+  public async Task RssPlaybackReportsTheFirstPlayingNotificationFromTheXamlPlayer()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in new[] { "Headline", "Eyebrow", "Body", "Metadata" })
+      app.Resources[key] = new Style(typeof(Label));
+    var session = new SessionStore(new SessionSnapshot(new User("member", "ada")));
+    var handler = new EventsHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var client = new VouchaApiClient(http);
+    var analytics = new SessionProductSurfaceAnalytics(client, session);
+    var item = new NewsFeedItem("00000000-0000-7000-8000-000000000001", "Episode", "Source", "Summary",
+        null, DateTimeOffset.UnixEpoch, NewsFeedItemKind.Media, MediaUrl: new Uri("https://media.example/item.mp3"));
+    using var page = new MediaPlaybackPage(item, client, session, locale, analytics);
+    Lifecycle(page, "OnAppearing");
+    var player = Assert.Single(page.GetVisualTreeDescendants().OfType<MediaElement>());
+    Assert.Equal(item.MediaUrl, player.Source);
+    player.Open();
+    Lifecycle(page, "OnDisappearing");
+    player.Publish("Playing");
+    Lifecycle(page, "OnAppearing");
+    player.Open();
+    player.Publish("Buffering");
+    await handler.CheckNoPlayAsync(analytics);
+    player.Publish("Playing");
+    player.Publish("Paused");
+    player.Publish("Playing");
+    var first = await handler.Play.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    Assert.Equal("rss_feed_item", first.GetProperty("target_kind").GetString());
+    Assert.Equal(item.Id, first.GetProperty("target_id").GetString());
+    Assert.Equal(1, handler.PlayCount);
+    Lifecycle(page, "OnDisappearing");
+  }
+
+  private static void Lifecycle(ContentPage page, string name) =>
+      page.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)!.Invoke(page, null);
 
   private sealed class SourceLauncher : ILauncher
   {
@@ -129,6 +184,17 @@ public sealed class RssFeedItemHackerNewsRenderedTests
 
   private sealed class EventsHandler : HttpMessageHandler
   {
+    private readonly TaskCompletionSource feedView = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int playCount;
+    public int PlayCount => Volatile.Read(ref playCount);
+
+    public async Task CheckNoPlayAsync(IProductSurfaceAnalytics analytics)
+    {
+      analytics.RecordRssFeedView("00000000-0000-7000-8000-000000000002");
+      await feedView.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+      Assert.Equal(0, PlayCount);
+    }
+
     public TaskCompletionSource<JsonElement> Open { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Play { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Click { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -143,6 +209,10 @@ public sealed class RssFeedItemHackerNewsRenderedTests
         if (opens.Length > 0) Open.TrySetResult(opens.Single().Clone());
         var plays = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "play").ToArray();
+        Interlocked.Add(ref playCount, plays.Length);
+        if (body.RootElement.GetProperty("events").EnumerateArray()
+            .Any(e => e.TryGetProperty("page_kind", out var kind) && kind.GetString() == "rss_feed"))
+          feedView.TrySetResult();
         if (plays.Length > 0) Play.TrySetResult(plays.Single().Clone());
         var clicks = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "click").ToArray();

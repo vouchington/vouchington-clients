@@ -26,6 +26,9 @@
     <Compile Include="../../src/Voucha.Client.App/MauiSecureSessionCookiePersistence.cs" Link="MauiSecureSessionCookiePersistence.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TurnstileChallengePage.xaml" Link="Pages/TurnstileChallengePage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TurnstileChallengePage.xaml.cs" Link="Pages/TurnstileChallengePage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/EmbedPlayerPage.cs" Link="Pages/EmbedPlayerPage.cs" />
+    <MauiXaml Include="../../src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml" Link="Pages/MediaPlaybackPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/MediaPlaybackPage.*.cs" Link="Pages/%(Filename)%(Extension)" />
     <Compile Include="../../src/Voucha.Client.App/Pages/EmbedPlayerPage.Source.cs" Link="Pages/EmbedPlayerPage.Source.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReaderClickExtensions.cs" Link="Pages/ReaderClickExtensions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/RssFeedItemDetailPage.cs" Link="Pages/RssFeedItemDetailPage.cs" />
