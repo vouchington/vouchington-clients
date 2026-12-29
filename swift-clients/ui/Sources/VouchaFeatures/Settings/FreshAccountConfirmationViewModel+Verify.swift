@@ -20,7 +20,7 @@ extension FreshAccountConfirmationViewModel {
         }
         do {
             guard await hasCurrentContext(request) else { return }
-            let started = now()
+            verificationStarted = now()
             let token = try await operation()
             guard await hasCurrentContext(request) else { return }
             if let token {
@@ -33,7 +33,6 @@ extension FreshAccountConfirmationViewModel {
                 brokerFlowID = nil
                 isPresented = false
                 code = ""
-                verificationStarted = started
                 waiting?.resume(returning: token)
             }
         } catch is CancellationError {

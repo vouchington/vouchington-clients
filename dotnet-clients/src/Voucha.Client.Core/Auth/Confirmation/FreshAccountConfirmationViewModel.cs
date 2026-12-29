@@ -117,18 +117,19 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
   public Task VerifyPasskeyAsync(string id) => RunAsync(async () =>
   {
     if (!CanPasskey || !Passkeys.Any(item => item.Id == id)) throw new InvalidOperationException();
-    Finish(await service.VerifyPasskeyAsync(id, cancellation.Token).ConfigureAwait(true));
+    Finish(await service.VerifyPasskeyAsync(id, cancellation.Token, StartVerification).ConfigureAwait(true));
   });
 
   public Task VerifyProviderAsync(string provider) => RunAsync(async () =>
   {
     if (methods?.Providers.Contains(provider, StringComparer.Ordinal) != true) throw new InvalidOperationException();
-    Finish(await service.VerifyProviderAsync(provider, cancellation.Token).ConfigureAwait(true));
+    Finish(await service.VerifyProviderAsync(provider, cancellation.Token, StartVerification).ConfigureAwait(true));
   });
 
   private bool IsCurrent() => !disposed && !cancellation.IsCancellationRequested && captureBinding() == binding &&
       clock.GetElapsedTime(started) < TimeSpan.FromMinutes(5);
   private void EnsureCurrent() { if (!IsCurrent()) throw new OperationCanceledException(); }
+  private void StartVerification() => verificationStarted = clock.GetTimestamp();
   private void Finish(string token)
   {
     EnsureCurrent();
@@ -144,7 +145,7 @@ public sealed partial class FreshAccountConfirmationViewModel : ObservableObject
     IsBusy = true;
     error = null;
     OnPropertyChanged(nameof(ErrorMessage));
-    verificationStarted = clock.GetTimestamp();
+    StartVerification();
     try { EnsureCurrent(); await action().ConfigureAwait(true); EnsureCurrent(); }
     // HttpClient reports a network timeout as a cancellation; only that one keeps the dialog open.
     catch (OperationCanceledException exception) when (exception.InnerException is not TimeoutException) { Cancel(); }

@@ -20,7 +20,14 @@ public sealed class FreshAccountProofServiceTests
     var client = NewClient(handler);
     var service = new FreshAccountProofService(client, new PasskeyAdapter(), sdk, new FreshAccountBroker(client, new Browser()));
 
-    var token = await service.VerifyProviderAsync(provider, TestContext.Current.CancellationToken);
+    var started = false;
+    var token = await service.VerifyProviderAsync(provider, TestContext.Current.CancellationToken, () =>
+    {
+      Assert.Single(sdk.Calls);
+      Assert.Single(handler.Requests);
+      started = true;
+    });
+    Assert.True(started);
 
     Assert.Equal("fresh-proof", token);
     Assert.Equal((provider, "server-nonce"), Assert.Single(sdk.Calls));
@@ -66,7 +73,10 @@ public sealed class FreshAccountProofServiceTests
     var client = NewClient(handler);
     var service = new FreshAccountProofService(client, adapter, new AssertionAdapter(), new FreshAccountBroker(client, new Browser()));
 
-    Assert.Equal("fresh-proof", await service.VerifyPasskeyAsync("owned-id", TestContext.Current.CancellationToken));
+    var requestsBeforeProof = 0;
+    Assert.Equal("fresh-proof", await service.VerifyPasskeyAsync("owned-id", TestContext.Current.CancellationToken,
+        () => requestsBeforeProof = handler.Requests.Count));
+    Assert.Equal(1, requestsBeforeProof);
 
     Assert.Equal("server-challenge", adapter.Options?.Challenge);
     Assert.Equal("voucha.ai", adapter.Options?.RpId);

@@ -10,7 +10,7 @@ public sealed class FreshAccountBroker(VouchaApiClient client, INativeExternalBr
   private readonly object gate = new();
   private Pending? pending;
 
-  public async Task<string> VerifyAsync(string provider, CancellationToken cancellationToken)
+  public async Task<string> VerifyAsync(string provider, CancellationToken cancellationToken, Action? willVerify = null)
   {
     if (provider is not ("facebook" or "x" or "github" or "linkedin" or "microsoft"))
       throw new NotSupportedException();
@@ -23,7 +23,7 @@ public sealed class FreshAccountBroker(VouchaApiClient client, INativeExternalBr
     if (string.IsNullOrWhiteSpace(authorization.FlowId) || authorization.RedirectUrl.Scheme != Uri.UriSchemeHttps ||
         authorization.ExpiresAt <= clock.GetUtcNow())
       throw new InvalidOperationException();
-    var flow = new Pending(provider, authorization, proof.Verifier,
+    var flow = new Pending(provider, authorization, proof.Verifier, willVerify,
         new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously));
     var remaining = authorization.ExpiresAt - clock.GetUtcNow();
     if (remaining <= TimeSpan.Zero || remaining.TotalMilliseconds > uint.MaxValue - 1) throw new InvalidOperationException();
@@ -85,6 +85,7 @@ public sealed class FreshAccountBroker(VouchaApiClient client, INativeExternalBr
         lock (gate)
           if (!ReferenceEquals(pending, flow)) return true;
         if (completion.Kind != OAuthCompletionKind.Connected) throw new InvalidOperationException();
+        flow.WillVerify?.Invoke();
         var proof = await client.SendAsync<ReAuthTokenResponse>(VouchaApiEndpoints.ProveReAuthProvider(
             flow.Provider, flow.Authorization.FlowId), linked.Token).ConfigureAwait(false);
         flow.Completion.TrySetResult(proof.ReAuthToken);
@@ -104,7 +105,7 @@ public sealed class FreshAccountBroker(VouchaApiClient client, INativeExternalBr
   }
 
   private sealed record Pending(string Provider, BeginOAuthAuthorizationResponse Authorization,
-      string Verifier, TaskCompletionSource<string> Completion)
+      string Verifier, Action? WillVerify, TaskCompletionSource<string> Completion)
   {
     public bool Claimed { get; set; }
     public CancellationToken Cancellation { get; set; }

@@ -42,10 +42,13 @@ public struct FreshAccountConfirmationService: Sendable {
     }
 
     @MainActor
-    public func verifyPasskey(id: String, assertionProvider: any FreshPasskeyAssertion) async throws -> String {
+    public func verifyPasskey(
+        id: String, assertionProvider: any FreshPasskeyAssertion, willVerify: () -> Void = {}
+    ) async throws -> String {
         let response: ReAuthPasskeyOptionsResponse = try await client.send(.reAuthPasskeyOptions(passkeyId: id))
         let assertion = try await assertionProvider.assertion(options: response.options)
         try Task.checkCancellation()
+        willVerify()
         let proof: ReAuthTokenResponse = try await client.send(.verifyReAuthPasskey(
             passkeyId: id, flowId: response.flowId, response: assertion
         ))
@@ -54,10 +57,13 @@ public struct FreshAccountConfirmationService: Sendable {
 
     #if canImport(AuthenticationServices)
         @MainActor
-        public func verifyPasskey(id: String, presentationAnchor: ASPresentationAnchor) async throws -> String {
+        public func verifyPasskey(
+            id: String, presentationAnchor: ASPresentationAnchor, willVerify: () -> Void = {}
+        ) async throws -> String {
             try await verifyPasskey(
                 id: id,
-                assertionProvider: PlatformFreshPasskeyAssertion(anchor: presentationAnchor)
+                assertionProvider: PlatformFreshPasskeyAssertion(anchor: presentationAnchor),
+                willVerify: willVerify
             )
         }
     #endif
