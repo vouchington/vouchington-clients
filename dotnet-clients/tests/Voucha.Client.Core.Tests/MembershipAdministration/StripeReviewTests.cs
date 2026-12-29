@@ -1,0 +1,107 @@
+using System.Text.Json.Nodes;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.MembershipAdministration;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.MembershipAdministration;
+
+public sealed class StripeReviewTests
+{
+  private static CancellationToken Token => TestContext.Current.CancellationToken;
+  private static string Body(string id) => ApiFixtureLoader.LoadResponse($"native.admin.stripe-reviews.{id}");
+  private static readonly StripeCaseDraft Draft = new("price_fixture_pro", "USD", "1250", "2026-11-01 00:00:00", "2026-12-01 00:00:00");
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task PaginatesAndPostsOnlyTheConfirmedDecision(bool create)
+  {
+    var handler = new RecordingHandler([new(Body("page")), new(Body("after")), new(Body("detail")),
+        new(Body(create ? "reversal" : "dismiss"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), new Store());
+    await model.LoadAsync(cancellationToken: Token);
+    var cursor = Assert.IsType<string>(model.After);
+    await model.LoadAsync(true, Token);
+    Assert.Contains("after=" + cursor, handler.PathAndQuery, StringComparison.Ordinal);
+    Assert.Null(model.After);
+    var row = Assert.Single(model.Rows);
+    await model.SelectAsync(row, Token);
+    Assert.Equal(row, model.Detail);
+    model.PrepareDismissal();
+    model.Cancel();
+    await model.ConfirmAsync(Token);
+    Assert.Equal(3, handler.Requests.Count);
+    if (create) model.PrepareReversal(Draft);
+    else model.PrepareDismissal();
+    await model.ConfirmAsync(Token);
+    await model.ConfirmAsync(Token);
+    var sent = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+    Assert.Equal($"/api/v1/admin/membership-stripe-purchase-collision-reviews/{row.Id}/disposition", sent.PathAndQuery);
+    var body = JsonNode.Parse(sent.Body!)!.AsObject();
+    if (create)
+    {
+      Assert.Equal(1250, body["amount"]!["amount"]!.GetValue<int>());
+      Assert.Equal("usd", body["amount"]!["currency"]!.GetValue<string>());
+      Assert.Equal("2026-11-01T00:00:00Z", body["period_started_at"]!.GetValue<string>());
+      Assert.Equal("2026-12-01T00:00:00Z", body["period_ends_at"]!.GetValue<string>());
+      Assert.Equal("price_fixture_pro", body["stripe_price_id"]!.GetValue<string>());
+    }
+    else Assert.Empty(body);
+    Assert.Equal(create ? UiMessageKey.SharedMembershipStripeReviewCaseCreated : UiMessageKey.SharedMembershipStripeReviewDismissed, model.Notice);
+    Assert.Empty(model.Rows);
+  }
+
+  [Fact]
+  public async Task RejectsInvalidReversalAndPreviousAdministratorSession()
+  {
+    var handler = new RecordingHandler([new(Body("page")), new(Body("detail"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var store = new Store();
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), store);
+    await model.LoadAsync(cancellationToken: Token);
+    await model.SelectAsync(Assert.Single(model.Rows), Token);
+    foreach (var invalid in new[] { Draft with { Amount = "0" }, Draft with { Currency = "€" },
+        Draft with { Start = Draft.End }, Draft with { Price = "" }, Draft with { Amount = "9007199254740992" } })
+    {
+      model.PrepareReversal(invalid);
+      Assert.Equal(UiMessageKey.SharedMembershipStripeReviewInvalid, model.Notice);
+      await model.ConfirmAsync(Token);
+    }
+    model.PrepareReversal(Draft);
+    store.Current = new(new User("other", "other", Roles: ["administrator"]));
+    await model.ConfirmAsync(Token);
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.False(StripeReviewsViewModel.CanReview(new(new User("mod", "mod", Roles: ["moderator"]))));
+  }
+
+  [Fact]
+  public async Task ConflictingReceiptRequiresFreshDetail()
+  {
+    var handler = new RecordingHandler([new(Body("page")), new(Body("detail")), new(Body("dismiss")), new(Body("detail"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), new Store());
+    await model.LoadAsync(cancellationToken: Token);
+    var row = Assert.Single(model.Rows);
+    await model.SelectAsync(row, Token);
+    model.PrepareReversal(Draft);
+    await model.ConfirmAsync(Token);
+    Assert.Equal(UiMessageKey.SharedMembershipStripeReviewUnknown, model.Notice);
+    Assert.Null(model.Detail);
+    await model.ConfirmAsync(Token);
+    await model.SelectAsync(row, Token);
+    Assert.Equal(row, model.Detail);
+    Assert.Equal(HttpMethod.Get, handler.Method);
+  }
+
+  private sealed class Store : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public SessionSnapshot Current { get; set; } = new(new User("admin", "admin", Roles: ["administrator"]));
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+}
