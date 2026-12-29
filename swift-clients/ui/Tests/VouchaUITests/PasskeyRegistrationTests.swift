@@ -65,7 +65,7 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
                 200
             )
             var clock = ContinuousClock.now
-            var wallClock = Date(timeIntervalSince1970: 7200)
+            var wallClock = Date(timeIntervalSince1970: 7_200)
             let model = FreshAccountConfirmationViewModel(
                 client: client, proofNow: { clock }, now: { wallClock }
             )
@@ -90,7 +90,7 @@ final class PasskeyRegistrationTests: NativeRouteSurfaceViewModelTestCase {
             let second = Task {
                 try await model.registerPasskey(name: nil, expectedSessionEpoch: epoch) { _ in
                     if elapsed == 31 {
-                        wallClock.addTimeInterval(-3600)
+                        wallClock.addTimeInterval(-3_600)
                         clock = clock.advanced(by: .seconds(2))
                     }
                     return ["rawId": "synthetic"]
