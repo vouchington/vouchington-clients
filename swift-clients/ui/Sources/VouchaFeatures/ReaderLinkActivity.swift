@@ -64,6 +64,7 @@ final class ReaderEventQueues {
 
     func resolve(client: APIClient?) -> ProductEventQueue? {
         if queue?.client !== client || epoch != client?.sessionEpoch {
+            queue?.invalidate()
             epoch = client?.sessionEpoch
             queue = client.map { ProductEventQueue(client: $0) }
         }

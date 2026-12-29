@@ -4,14 +4,17 @@ import VouchaAPI
 @MainActor
 final class ProductEventQueue {
     let client: APIClient?
-    private let epoch: UInt64?
+    private let credentialOwnership: UInt64?
+    private var epoch: UInt64?
     private var active = true
     private(set) var pendingProductEvents: [ProductEvent] = []
     private(set) var productSignalTask: Task<Void, Never>?
 
     init(client: APIClient?) {
         self.client = client
-        epoch = client?.sessionEpoch
+        let scope = client?.sessionRequestScope
+        credentialOwnership = scope?.credentialOwnership
+        epoch = scope?.epoch
     }
 
     func invalidate() {
@@ -21,17 +24,28 @@ final class ProductEventQueue {
     }
 
     func enqueue(_ event: ProductEvent?) {
-        guard let event, let client, let epoch, active,
-              epoch == client.sessionEpoch, !client.globalPrivacyControlEnabled,
-              pendingProductEvents.count < 100 else { return }
+        guard let event, let client, active, !client.globalPrivacyControlEnabled else { return }
+        let scope = client.sessionRequestScope
+        guard scope.credentialOwnership == credentialOwnership else { return }
+        let epoch = scope.epoch
+        if self.epoch != epoch {
+            // Sign-out can fence requests and then fail before the member's cookies are cleared.
+            productSignalTask?.cancel()
+            productSignalTask = nil
+            pendingProductEvents.removeAll()
+            self.epoch = epoch
+        }
+        guard pendingProductEvents.count < 100 else { return }
         pendingProductEvents.append(event)
         guard productSignalTask == nil else { return }
         productSignalTask = Task {
             defer {
-                productSignalTask = nil
-                pendingProductEvents.removeAll()
+                if self.epoch == epoch {
+                    productSignalTask = nil
+                    pendingProductEvents.removeAll()
+                }
             }
-            while !pendingProductEvents.isEmpty {
+            while self.epoch == epoch, !pendingProductEvents.isEmpty {
                 // Coalesce interactions without delaying navigation or extending the window on every click.
                 do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
                 guard active, !Task.isCancelled, !client.globalPrivacyControlEnabled,
