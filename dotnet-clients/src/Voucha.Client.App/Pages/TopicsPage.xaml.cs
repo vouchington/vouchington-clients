@@ -93,6 +93,12 @@ public partial class TopicsPage : ContentPage
     }
   }
 
+  private async void OnClaimsClicked(object? sender, EventArgs e)
+  {
+    if (!PendingTopicClaimsViewModel.CanReview(sessionStore.Current)) return;
+    await Navigation.PushAsync(new PendingTopicClaimsPage(apiClient, sessionStore));
+  }
+
   private async void OnCreateClicked(object? sender, EventArgs e)
   {
     if (!sessionStore.Current.CanManageTopics()) return;

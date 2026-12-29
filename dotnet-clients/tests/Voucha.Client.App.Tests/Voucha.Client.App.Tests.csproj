@@ -87,6 +87,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicsPage.xaml" Link="Pages/TopicsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicsPage.xaml.cs" Link="Pages/TopicsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicsPage.Binding.cs" Link="Pages/TopicsPage.Binding.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/PendingTopicClaimsPage.cs" Link="Pages/PendingTopicClaimsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicPageRow.cs" Link="Pages/TopicPageRow.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/FriendsPage.xaml" Link="Pages/FriendsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FriendsPage.xaml.cs" Link="Pages/FriendsPage.xaml.cs" />

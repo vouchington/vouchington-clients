@@ -14,7 +14,7 @@
         </ResourceDictionary>
     </ContentPage.Resources>
     <Grid RowDefinitions="Auto,Auto,*" Padding="20" RowSpacing="16">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
             <SearchBar
                 Placeholder="{DynamicResource native.dotnet.topicManagement.searchTopics}"
                 Text="{Binding SearchQuery}"
@@ -29,6 +29,12 @@
                 Text="{DynamicResource native.swift.importExport.title}"
                 Clicked="OnImportExportClicked"
                 IsVisible="{Binding CanImportExport}" />
+            <Button
+                Grid.Column="3"
+                AutomationId="pending-topic-claims"
+                Text="{DynamicResource extracted.intents.productOther.topicClaims_105cfd52}"
+                Clicked="OnClaimsClicked"
+                IsVisible="{Binding CanReviewClaims}" />
         </Grid>
         <Border
             Grid.Row="1"
