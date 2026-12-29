@@ -28,11 +28,11 @@ public sealed partial class OmnisearchViewModel
   private void ShowSearchError(Exception ex)
   {
     if (ex is VouchaApiException
-        {
-          StatusCode: System.Net.HttpStatusCode.UnprocessableEntity,
-          ErrorCode: "NAME_SEARCH_TOO_LONG",
-          ErrorLimit: > 0,
-        } failure)
+      {
+        StatusCode: System.Net.HttpStatusCode.UnprocessableEntity,
+        ErrorCode: "NAME_SEARCH_TOO_LONG",
+        ErrorLimit: > 0,
+      } failure)
     {
       searchWordLimit = failure.ErrorLimit;
       OnPropertyChanged(nameof(ErrorMessage));
