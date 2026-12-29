@@ -65,9 +65,9 @@ public sealed partial class DirectMessagesViewModel
     {
       if (!isCurrentMember() || selectionGeneration != generation) return false;
     }
-    ThreadErrorMessage = localization.Localize(notice ?? (NeedsRecipientRefresh
+    SetThreadErrorMessage(UiText.Localized(notice ?? (NeedsRecipientRefresh
         ? UiMessageKey.SharedRequestErrorParticipantRefresh
-        : UiMessageKey.SharedRequestErrorParticipantChanged));
+        : UiMessageKey.SharedRequestErrorParticipantChanged)));
     ThreadState = LoadState.Error;
     return false;
   }

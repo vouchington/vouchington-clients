@@ -149,7 +149,7 @@ public sealed partial class DirectMessagesViewModel
         }
       }
 
-      ErrorMessage = IsRecipientConflict(ex) ? ThreadErrorMessage : ex.Message;
+      SetErrorMessage(IsRecipientConflict(ex) ? threadErrorMessage : UiText.ExternalContent(ex.Message));
       State = LoadState.Error;
       return false;
     }

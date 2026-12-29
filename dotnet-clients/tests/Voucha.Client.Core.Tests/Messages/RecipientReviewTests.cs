@@ -10,6 +10,11 @@ namespace Voucha.Client.Core.Tests.Messages;
 
 public sealed class RecipientReviewTests
 {
+  private sealed class EnglishDevice : IDeviceLanguageProvider
+  {
+    public IReadOnlyList<string> PreferredLanguages => ["en"];
+  }
+
   private const string Conversation = """
       {"conversation":{"id":"thread","channel_type":"direct","title":"Thread","created_at":"2026-07-01T10:00:00Z","updated_at":"2026-07-01T10:00:00Z"}}
       """;
@@ -40,7 +45,10 @@ public sealed class RecipientReviewTests
       .. reads, new("{}", HttpStatusCode.PreconditionFailed), new(Updated), new("{}", HttpStatusCode.BadGateway),
     ]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
-    using var model = new DirectMessagesViewModel(new ApiDirectMessagesService(new VouchaApiClient(http)), "me");
+    using var locale = new UiLocaleController(new EnglishDevice());
+    var localization = new UiLocalization(locale);
+    using var model = new DirectMessagesViewModel(
+        new ApiDirectMessagesService(new VouchaApiClient(http)), "me", localization, locale);
     if (firstMessage)
     {
       Assert.False(await model.CreateConversationAsync(["bob"], "Private", cancellationToken: token));
@@ -54,6 +62,18 @@ public sealed class RecipientReviewTests
     Assert.Equal("thread", model.SelectedConversationId);
     Assert.Equal(["me", "bob", "cam"], model.Participants.Select(row => row.UserId));
     Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SharedRequestErrorParticipantChanged), model.ThreadErrorMessage);
+    var changed = new List<string?>();
+    model.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+    locale.ApplySavedLocale("es");
+    var translated = localization.Localize(UiMessageKey.SharedRequestErrorParticipantChanged);
+    Assert.NotEqual(UiLocalization.English.Localize(UiMessageKey.SharedRequestErrorParticipantChanged), translated);
+    Assert.Contains(nameof(model.ThreadErrorMessage), changed);
+    Assert.Equal(translated, model.ThreadErrorMessage);
+    if (firstMessage)
+    {
+      Assert.Contains(nameof(model.ErrorMessage), changed);
+      Assert.Equal(translated, model.ErrorMessage);
+    }
     Assert.Empty(model.Messages);
     Assert.Equal(["bob"], Assert.Single(SubmittedRecipients(handler)));
     Assert.False(await model.SendMessageAsync("Private", token));
