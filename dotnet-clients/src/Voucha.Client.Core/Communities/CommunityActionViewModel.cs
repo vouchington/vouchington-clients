@@ -111,6 +111,8 @@ public sealed partial class CommunityActionViewModel :
 
   public void DismissInviteCode()
   {
+    // Reappearing on the same form must still deliver an outstanding application decision.
+    if (SubmittingApplication) return;
     submissionRevision++;
     CreatedInviteCode = null;
     if (State == LoadState.Loading)

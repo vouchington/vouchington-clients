@@ -10,10 +10,12 @@ public sealed partial class CommunityActionViewModel
   private string? applicationSlug;
   private bool recipientChanged;
   private bool questionsLoaded;
+  private bool SubmittingApplication => kind == CommunityActionKind.Apply && questionsLoaded && State == LoadState.Loading;
 
   public UiText ApplicationTitle => recipient is null
       ? UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesApply)
       : UiText.Verbatim(recipient.Name);
+  public bool CanReloadApplication => kind == CommunityActionKind.Apply && !recipientChanged && !questionsLoaded && State == LoadState.Error;
   public bool CanApply => !recipientChanged && questionsLoaded && applicationSlug == CommunitySlug && State != LoadState.Loading;
 
   private void RejectChangedRecipient()
@@ -38,7 +40,7 @@ public sealed partial class CommunityActionViewModel
 
   public async Task LoadApplicationQuestionsAsync(CancellationToken cancellationToken = default)
   {
-    if (recipientChanged) return;
+    if (recipientChanged || SubmittingApplication) return;
     var revision = ++submissionRevision;
     questionsLoaded = false;
     if (kind != CommunityActionKind.Apply || string.IsNullOrWhiteSpace(CommunitySlug))

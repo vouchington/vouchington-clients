@@ -46,6 +46,50 @@ public sealed class CommunityActionInviteLifecycleTests
     Assert.Equal("current-code", viewModel.CreatedInviteCode);
   }
 
+  [Fact]
+  public async Task ReappearingDuringApplicationSubmissionKeepsTheRecipientDecision()
+  {
+    using var handler = new DeferredApplicationHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityActionViewModel(
+        new ApiCommunitiesService(new VouchaApiClient(http)), CommunityActionKind.Apply);
+    model.CommunitySlug = "builders";
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadApplicationQuestionsAsync(token);
+    model.Message = "Private draft";
+    var submit = model.SubmitAsync(token);
+    await handler.Started.Task.WaitAsync(token);
+    model.DismissInviteCode();
+    await model.LoadApplicationQuestionsAsync(token);
+    Assert.False(model.CanApply);
+    handler.Continue.SetResult();
+    Assert.False(await submit);
+    Assert.Contains("another community", model.ErrorMessage, StringComparison.Ordinal);
+    Assert.False(model.CanApply);
+    Assert.Equal("Private draft", model.Message);
+  }
+
+  private sealed class DeferredApplicationHandler : HttpMessageHandler
+  {
+    internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TaskCompletionSource Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Post)
+      {
+        Started.SetResult();
+        await Continue.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return new HttpResponseMessage(HttpStatusCode.Conflict)
+        { Content = new StringContent("""{"code":"COMMUNITY_APPLICATION_RECIPIENT_CHANGED","message":"changed"}""") };
+      }
+      var body = request.RequestUri!.AbsolutePath.EndsWith("/application-questions", StringComparison.Ordinal)
+          ? """{"questions":[]}"""
+          : """{"application":{"id":"original","name":"Builders"}}""";
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+    }
+  }
+
   private sealed class DeferredInviteHandler : HttpMessageHandler
   {
     private readonly TaskCompletionSource<HttpResponseMessage>[] responses =

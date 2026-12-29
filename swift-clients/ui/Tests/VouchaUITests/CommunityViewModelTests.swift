@@ -133,6 +133,20 @@ final class CommunityViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
     }
 
+    func testOrdinaryDetailReloadCanFollowReassignedSlugWithoutApplicationDraft() async throws {
+        registerDetailFixtures()
+        let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders")
+        await model.load()
+        XCTAssertEqual(model.communityDetail?.community.id, "community-1")
+        let path = "/api/v1/communities/builders"
+        let data = try XCTUnwrap(CannedFeedURLProtocol.handlers[path]?.0)
+        let updated = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "community-1", with: "community-2")
+        CannedFeedURLProtocol.handlers[path] = (Data(updated.utf8), 200)
+        await model.load()
+        XCTAssertEqual(model.communityDetail?.community.id, "community-2")
+        XCTAssertFalse(model.applicationRecipientChanged)
+    }
+
     func testDetailActionsCallCommunityEndpoints() async throws {
         registerDetailFixtures(membershipRole: "owner")
         let invitePath = "/api/v1/communities/builders/invites"

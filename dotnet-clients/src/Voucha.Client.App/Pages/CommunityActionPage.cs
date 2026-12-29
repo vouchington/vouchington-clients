@@ -23,6 +23,7 @@ public sealed partial class CommunityActionPage : ContentPage
   private readonly VerticalStackLayout questionFields = new() { Spacing = 8 };
   private readonly Dictionary<string, Entry> answerEntries = new(StringComparer.Ordinal);
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
+  private readonly Button reloadApplication = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeCommonRetry);
   private readonly Button submitButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit);
   private string renderedQuestionKey = "";
   private bool isSubmitInProgress;
@@ -38,6 +39,7 @@ public sealed partial class CommunityActionPage : ContentPage
     BindingContext = viewModel;
     SetDynamicResource(TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesCommunities.Value);
     viewModel.PropertyChanged += OnPropertyChanged;
+    reloadApplication.Clicked += async (_, _) => await LoadApplicationQuestionsAsync().ConfigureAwait(true);
     submitButton.Clicked += async (_, _) => await SubmitAsync().ConfigureAwait(true);
 
     Content = new ScrollView
@@ -61,6 +63,7 @@ public sealed partial class CommunityActionPage : ContentPage
           submitButton,
           inviteCodeNotice,
           errorLabel,
+          reloadApplication,
         },
       },
     };
@@ -133,6 +136,7 @@ public sealed partial class CommunityActionPage : ContentPage
     submitButton.SetDynamicResource(Button.TextProperty, UiMessageKey.NativeDotnetCsharpSubmit.Value);
     errorLabel.Text = viewModel.ErrorMessage ?? string.Empty;
     errorLabel.IsVisible = viewModel.HasError;
+    reloadApplication.IsVisible = viewModel.CanReloadApplication;
     submitButton.IsEnabled = viewModel.State != Voucha.Client.Core.Support.LoadState.Loading &&
         (viewModel.Kind != CommunityActionKind.Apply || viewModel.CanApply) &&
         (viewModel.Kind != CommunityActionKind.Invite || viewModel.CreatedInviteCode is null);

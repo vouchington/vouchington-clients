@@ -39,6 +39,12 @@ final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
         let barrier = CannedFeedURLProtocol.requestBarrier(path: path + "/applications", method: "POST")
         try surface.inspect().find(button: "Apply").tap()
         _ = try await barrier.wait()
+        let questions = "/api/v1/communities/original/application-questions"
+        CannedFeedURLProtocol.suspendResponse(path: questions)
+        defer { CannedFeedURLProtocol.releaseResponse(path: questions) }
+        let reloadBarrier = CannedFeedURLProtocol.requestBarrier(path: questions, method: "GET")
+        let reload = Task { await model.load() }
+        _ = try await reloadBarrier.wait()
         let changed = expectation(description: "Application rejected")
         withObservationTracking {
             _ = model.applicationRecipientChanged
@@ -47,6 +53,8 @@ final class CommunityLimitActionTests: NativeRouteSurfaceViewModelTestCase {
         }
         CannedFeedURLProtocol.releaseResponse(path: path + "/applications")
         await fulfillment(of: [changed], timeout: 2)
+        CannedFeedURLProtocol.releaseResponse(path: questions)
+        await reload.value
         XCTAssertTrue(try surface.inspect().find(button: "Apply").isDisabled())
         XCTAssertEqual(model.state, .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged)))
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies

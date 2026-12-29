@@ -4,7 +4,10 @@ import VouchaModels
 
 extension CommunityDetailViewModel {
     func load(preservingInviteOperation revision: Int? = nil) async {
-        if isApplicationFormRoute, applicationRecipientChanged { return }
+        if selectedTab == .applications, applicationRecipientChanged {
+            rejectChangedRecipient()
+            return
+        }
         if revision == nil {
             dismissInviteCode()
         } else if revision != inviteOperationRevision {
@@ -63,7 +66,8 @@ private extension CommunityDetailViewModel {
     func loadDetailRoute(client: APIClient, revision: Int, tab: CommunitySurfaceTab) async throws {
         let detail: CommunityResponse = try await client.send(.community(idOrSlug: slug))
         guard isCurrentCommunityLoad(revision, tab: tab) else { return }
-        if let previous = applicationRecipientID, previous != detail.community.id {
+        if tab == .applications, hasApplicationDraft,
+           let previous = applicationRecipientID, previous != detail.community.id {
             rejectChangedRecipient()
             return
         }
@@ -94,7 +98,7 @@ private extension CommunityDetailViewModel {
         tabs: [CommunitySurfaceTab],
         rows: [NativeRouteDestinationRow]
     ) {
-        applicationRecipientID = detail.community.id
+        if !hasApplicationDraft { applicationRecipientID = detail.community.id }
         summary = CommunityWorkspaceSummary(
             title: .verbatim(detail.community.name),
             detail: .verbatim(detail.community.markdown ?? detail.community.slug),

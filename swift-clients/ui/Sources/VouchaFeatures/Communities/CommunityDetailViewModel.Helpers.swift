@@ -34,9 +34,14 @@ extension CommunityDetailViewModel {
     }
 
     func rejectChangedRecipient() {
+        communityLoadRevision += 1
         applicationRecipientChanged = true
         statusMessage = nil
         state = .error(UiMessage(.extractedCommunitiesApplicationFormRecipientChanged))
+    }
+
+    var hasApplicationDraft: Bool {
+        !applicationMessage.isEmpty || !applicationAnswers.isEmpty
     }
 
     var canApply: Bool {
