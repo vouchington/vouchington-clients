@@ -4,6 +4,9 @@ import VouchaAuth
 import VouchaCore
 @testable import VouchaFeatures
 import XCTest
+#if canImport(AuthenticationServices)
+    import AuthenticationServices
+#endif
 
 extension FreshAccountConfirmationTests {
     func testAppleCallbackMustMatchTheInitiatingFreshChallenge() async throws {
@@ -178,6 +181,34 @@ extension FreshAccountConfirmationTests {
             XCTFail("Canceled retry must fail")
         } catch is CancellationError {}
     }
+
+    #if canImport(AuthenticationServices)
+        func testPasskeyOptionsFailureKeepsConfirmationOpenWithoutSubmittingProof() async throws {
+            let fixture = try makeFixture()
+            CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/methods"] = (
+                Data(#"{"has_email":false,"has_passkey":true,"has_totp":false,"providers":[]}"#.utf8), 200
+            )
+            CannedFeedURLProtocol.handlers["/api/v1/auth/passkeys"] = (
+                Data(#"{"results":[{"id":"owned","name":"Device"}],"page_info":{"has_next_page":false}}"#.utf8), 200
+            )
+            let options = "/api/v1/auth/re-auth/passkeys/options"
+            CannedFeedURLProtocol.handlers[options] = (Data("{}".utf8), 503)
+            let waiting = Task { try await fixture.model.authorize() }
+            await waitForAccountConfirmationState { fixture.model.passkeys.count == 1 }
+            let anchor = ASPresentationAnchor()
+            await fixture.model.verifyPasskey(id: "other", anchor: anchor)
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(options), 0)
+            await fixture.model.verifyPasskey(id: "owned", anchor: anchor)
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(options), 1)
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/auth/re-auth/passkeys/verification"), 0)
+            XCTAssertTrue(fixture.model.isPresented)
+            XCTAssertNotNil(fixture.model.errorMessage)
+            fixture.model.cancel()
+            do { _ = try await waiting.value
+                XCTFail("Failed options must not authorize the change")
+            } catch is CancellationError {}
+        }
+    #endif
 
     func testOwnedPasskeyChooserForwardsAndAppendsOpaqueCursor() async throws {
         let fixture = try makeFixture()
