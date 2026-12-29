@@ -154,7 +154,7 @@ public sealed class PostComposeLocalPreviewPageTests
   }
 
   [Fact]
-  public async Task MarkdownWarningUsesTheSameLimitsResponseAsImages()
+  public async Task PostLengthWarningUsesTheSameLimitsResponseAsImages()
   {
     var handler = new LimitsHandler();
     var client = new VouchaApiClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });

@@ -30,7 +30,7 @@ public sealed partial class PostComposeViewModel
     get => markdown;
     set
     {
-      if (SetDraftProperty(ref markdown, value)) OnPropertyChanged(nameof(MarkdownWarning));
+      if (SetDraftProperty(ref markdown, value)) OnPropertyChanged(nameof(PostLengthWarning));
     }
   }
 

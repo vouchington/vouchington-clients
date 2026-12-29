@@ -39,9 +39,9 @@
             <controls:NativeMarkdownEditorView
                 x:Name="MarkdownEditor"
                 Markdown="{Binding Markdown}" />
-            <Label Text="{Binding MarkdownWarning}" TextColor="#991B1B" Style="{StaticResource Metadata}">
+            <Label Text="{Binding PostLengthWarning}" TextColor="#991B1B" Style="{StaticResource Metadata}">
                 <Label.Triggers>
-                    <DataTrigger TargetType="Label" Binding="{Binding MarkdownWarning}" Value="{x:Null}">
+                    <DataTrigger TargetType="Label" Binding="{Binding PostLengthWarning}" Value="{x:Null}">
                         <Setter Property="IsVisible" Value="False" />
                     </DataTrigger>
                 </Label.Triggers>

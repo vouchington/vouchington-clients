@@ -8,7 +8,7 @@ public sealed partial class PostComposeViewModel
   private int? imageLimit;
   private int? markdownLimit;
 
-  public string? MarkdownWarning =>
+  public string? PostLengthWarning =>
       markdownLimit is > 0 && Markdown.EnumerateRunes().Count() > markdownLimit.Value
           ? localization.Format(UiMessageKey.SharedCharacterLimit, ("max", markdownLimit.Value))
           : null;
@@ -41,7 +41,7 @@ public sealed partial class PostComposeViewModel
       ImageLimit = limits.Images;
       markdownLimit = limits.Markdown;
     }
-    OnPropertyChanged(nameof(MarkdownWarning));
+    OnPropertyChanged(nameof(PostLengthWarning));
     OnPropertyChanged(nameof(CanAddImages));
     OnPropertyChanged(nameof(CanUploadMoreImagesInBatch));
     OnPropertyChanged(nameof(ImageCountLabel));

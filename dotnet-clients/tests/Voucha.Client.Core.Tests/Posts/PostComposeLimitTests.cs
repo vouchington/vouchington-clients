@@ -107,16 +107,16 @@ public sealed class PostComposeLimitTests
       await AssertPublishMapsCode("POST_CATEGORY_LIMIT_REACHED", UiMessageKey.SharedPostCategoryLimit);
 
   [Fact]
-  public async Task MarkdownWarningUsesUnicodeCodePointsAndClearsAfterCorrection()
+  public async Task PostLengthWarningUsesUnicodeCodePointsAndClearsAfterCorrection()
   {
     var service = new LimitPostsService(Task.FromResult<int?>(2)) { MarkdownLimit = 2 };
     var model = NewViewModel(service);
     model.Markdown = "🌲e\u0301";
-    Assert.Null(model.MarkdownWarning);
+    Assert.Null(model.PostLengthWarning);
     await model.LoadImageLimitAsync(TestContext.Current.CancellationToken);
-    Assert.Equal("Use 2 characters or fewer.", model.MarkdownWarning);
+    Assert.Equal("Use 2 characters or fewer.", model.PostLengthWarning);
     model.Markdown = "🌲e";
-    Assert.Null(model.MarkdownWarning);
+    Assert.Null(model.PostLengthWarning);
   }
 
   [Fact]
