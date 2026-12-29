@@ -26,17 +26,10 @@ extension NativeRouteSurfaceViewModel {
             )
         ]
         if isAdministrator, let username = response.user.username {
-            if let analytics: AdminLandingPageAnalyticsResponse = try? await client.send(
-                .adminLandingPageAnalytics(username: username, slug: page.slug)
-            ) {
-                // This inline admin block does not poll, so it asks for a reload.
-                rows.append(contentsOf: analytics.analytics.isPending
-                    ? [computingAnalyticsRow(
-                        appText(.nativeSwiftNavigationTitlesAnalytics),
-                        .nativeLandingPagesAnalyticsStillComputing
-                    )]
-                    : landingPageAnalyticsRows(analytics.analytics))
-            }
+            let target = NativeAdminAnalyticsTarget(
+                username: username, pageID: page.id, slug: page.slug, summary: nil
+            )
+            await rows.append(contentsOf: adminLandingPageAnalyticsRows(client: client, targets: [target]))
         }
         return rows
     }
@@ -81,6 +74,7 @@ extension NativeRouteSurfaceViewModel {
 
     func invalidateProductSignals() {
         productSignalsActive = false
+        clearAdminAnalytics()
         productQueue.invalidate()
         publicLandingPage = nil
     }

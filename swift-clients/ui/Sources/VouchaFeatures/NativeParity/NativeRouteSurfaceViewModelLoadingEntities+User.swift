@@ -79,62 +79,21 @@ extension NativeRouteSurfaceViewModel {
                   .adminUserLandingPages(userId: profile.user.id)
               )
         else { return result }
-        result.append(row(
+        let heading = row(
             "chart.line.uptrend.xyaxis",
             appText(.nativeSwiftNavigationTitlesAnalytics),
             countText(landingPages.results.count, item: "page")
+        )
+        let targets = landingPages.results.compactMap { page in
+            profile.user.username.map { NativeAdminAnalyticsTarget(
+                username: $0, pageID: page.id, slug: page.slug, summary: page
+            ) }
+        }
+        await result.append(contentsOf: adminLandingPageAnalyticsRows(
+            client: client,
+            targets: targets,
+            heading: heading
         ))
-        if let username = profile.user.username {
-            await result.append(contentsOf: adminLandingPageAnalyticsRows(
-                client: client, username: username, pages: landingPages.results
-            ))
-        }
         return result
-    }
-
-    func adminLandingPageAnalyticsRows(
-        client: APIClient,
-        username: String,
-        pages: [LandingPageSummary]
-    ) async -> [NativeRouteDestinationRow] {
-        var rows: [NativeRouteDestinationRow] = []
-        for start in stride(from: 0, to: pages.count, by: 4) {
-            let batch = Array(pages[start ..< min(start + 4, pages.count)])
-            let ordered = await withTaskGroup(of: (Int, NativeRouteDestinationRow).self) { group in
-                for (index, page) in batch.enumerated() {
-                    group.addTask {
-                        guard let analytics: AdminLandingPageAnalyticsResponse = try? await client.send(
-                            .adminLandingPageAnalytics(username: username, slug: page.slug)
-                        ) else {
-                            return (index, NativeRouteDestinationRow(
-                                icon: "chart.bar.xaxis",
-                                title: .userContent(page.title),
-                                detail: .joined([page.slug, page.subtitle]
-                                    .compactMap { $0 }
-                                    .map(UiVerbatimText.userContent))
-                            ))
-                        }
-                        return (index, NativeRouteDestinationRow(
-                            icon: "chart.bar.xaxis",
-                            title: .userContent(analytics.landingPage.title),
-                            detail: analytics.analytics.isPending
-                                ? .message(.nativeLandingPagesAnalyticsStillComputing)
-                                : .joined([
-                                    .count(analytics.analytics.totalVisits, item: "visit"),
-                                    .count(analytics.analytics.totalClicks, item: "click"),
-                                    .count(analytics.analytics.conversionFunnel.totalSignups, item: "signup")
-                                ])
-                        ))
-                    }
-                }
-                var batchRows: [(Int, NativeRouteDestinationRow)] = []
-                for await item in group {
-                    batchRows.append(item)
-                }
-                return batchRows.sorted { $0.0 < $1.0 }.map(\.1)
-            }
-            rows.append(contentsOf: ordered)
-        }
-        return rows
     }
 }

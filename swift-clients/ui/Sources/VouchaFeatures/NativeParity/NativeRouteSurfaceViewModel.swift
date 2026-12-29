@@ -112,6 +112,7 @@ public final class NativeRouteSurfaceViewModel {
     /// Internal links already know the ID. A deep link resolves its slug once before retrying by ID.
     var landingAnalyticsPageId: String?
     var landingAnalyticsRequiresPlan = false
+    var adminAnalytics = NativeAdminAnalytics()
     var pendingLandingAnalytics: NativePendingLandingAnalytics?
     var analyticsPolling = LandingPageAnalyticsPolling()
     var publicLandingPage: NativePublicLandingPage?

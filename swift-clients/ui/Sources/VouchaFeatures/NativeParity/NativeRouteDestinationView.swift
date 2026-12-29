@@ -106,6 +106,9 @@ struct NativeRouteDestinationSurface: View {
             viewModel.beginProductSurfaceActivation()
             await viewModel.load()
         }
+        .task(id: viewModel.adminAnalyticsPollID) {
+            await viewModel.pollAdminAnalytics()
+        }
         .task(id: viewModel.pendingLandingAnalytics?.pollID) {
             await viewModel.pollPendingLandingAnalytics()
         }

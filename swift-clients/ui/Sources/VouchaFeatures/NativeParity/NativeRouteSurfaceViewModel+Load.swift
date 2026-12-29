@@ -77,6 +77,7 @@ public extension NativeRouteSurfaceViewModel {
         crawlHistoryPrefix = []
         crawlHistorySuffix = []
         crawlHistoryEndpoint = nil
+        clearAdminAnalytics()
         pendingLandingAnalytics = nil
         landingAnalyticsRequiresPlan = false
         focusedRssFeedItem = nil
