@@ -60,6 +60,7 @@ public sealed partial class DirectMessagesViewModel
       long revision, DirectConversation conversation, IReadOnlyList<DirectMessageParticipant>? roster)
   {
     if (revision != rosterRevision || roster is null) return;
+    NeedsRecipientRefresh = false;
     ParticipantAddPolicy = conversation.ParticipantAddPolicy ?? "owner_only";
     Participants = ParticipantRows(roster);
   }
@@ -69,7 +70,7 @@ public sealed partial class DirectMessagesViewModel
     var isOwner = roster.Any(participant =>
         string.Equals(participant.UserId, currentUserId, StringComparison.Ordinal) &&
         string.Equals(participant.Role, "owner", StringComparison.Ordinal));
-    return roster.Select(participant => ToRow(participant, isOwner)).ToArray();
+    return roster.Where(participant => participant.RemovedAt is null).Select(participant => ToRow(participant, isOwner)).ToArray();
   }
 
   private DirectMessageParticipantRow ToRow(

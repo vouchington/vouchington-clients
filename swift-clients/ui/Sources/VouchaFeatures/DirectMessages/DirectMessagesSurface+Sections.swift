@@ -85,6 +85,7 @@ extension DirectMessagesSurface {
             .padding(.horizontal, Spacing.md)
 
             messagesList
+            recipientReview
             participantSection
             HStack {
                 TextField(
@@ -97,6 +98,7 @@ extension DirectMessagesSurface {
                     let conversationId = activeConversationId
                     let text = composeState.messageText(for: conversationId)
                     guard !isSendingThreadMessage else { return }
+                    let recipients = viewModel.recipientIds
                     isSendingThreadMessage = true
                     Task {
                         defer {
@@ -104,7 +106,8 @@ extension DirectMessagesSurface {
                                 isSendingThreadMessage = false
                             }
                         }
-                        if await viewModel.sendMessage(text: text) {
+                        guard viewModel.selectedConversationId == conversationId else { return }
+                        if await viewModel.sendMessage(text: text, expectedRecipientIds: recipients) {
                             await MainActor.run {
                                 composeState.clearMessageTextIfUnchanged(text, for: conversationId)
                             }
@@ -113,7 +116,7 @@ extension DirectMessagesSurface {
                 }
                 .disabled(composeState.messageText(for: activeConversationId)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .isEmpty || isSendingThreadMessage)
+                    .isEmpty || isSendingThreadMessage || viewModel.participantLoadFailed)
             }
             .padding(.horizontal, Spacing.md)
         }

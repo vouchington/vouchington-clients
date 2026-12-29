@@ -1,4 +1,5 @@
 import VouchaAPI
+import VouchaLocalization
 import VouchaModels
 
 extension DirectMessagesViewModel {
@@ -47,13 +48,19 @@ extension DirectMessagesViewModel {
             guard isCurrentAccount, selectedConversationId == conversationId else { return }
             participantRevisions[conversationId, default: 0] += 1
             participantLoadFailed = false
-            participants = response.participants
+            participantNotice = nil
+            participants = response.participants.filter { $0.removedAt == nil }
             let names = updateRosterNames(conversationId: conversationId)
             await reloadConversationInInbox(conversationId: conversationId, rosterNames: names)
         } catch {
             guard isCurrentAccount, selectedConversationId == conversationId,
                   selectionGeneration == generation else { return }
-            threadState = .error(vouchaError(from: error))
+            let failure = vouchaError(from: error)
+            threadState = .error(failure)
+            let notice = participantRestriction(failure.apiCode)
+            if let notice {
+                await reviewRecipients(conversationId, restriction: notice)
+            }
         }
     }
 

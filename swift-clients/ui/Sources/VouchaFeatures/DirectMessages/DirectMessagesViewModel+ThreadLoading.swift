@@ -98,7 +98,7 @@ extension DirectMessagesViewModel {
             let roster = try await fetchParticipantRoster(conversationId: conversationId)
             guard isCurrentAccount, selectedConversationId == conversationId, threadLoadGeneration == generation,
                   participantRevisions[conversationId] == revision else { return }
-            participants = roster
+            participants = roster.filter { $0.removedAt == nil }
             if refreshInbox {
                 let names = updateRosterNames(conversationId: conversationId)
                 await reloadConversationInInbox(conversationId: conversationId, rosterNames: names)
@@ -117,6 +117,7 @@ extension DirectMessagesViewModel {
         threadState = .loading
         await loadParticipants(conversationId: id, generation: generation, refreshInbox: true)
         guard isCurrentAccount, selectedConversationId == id, threadLoadGeneration == generation else { return }
+        if participantNotice == .sharedRequestErrorParticipantRefresh { showRecipientReview() }
         if case .loading = threadState { threadState = .loaded }
     }
 

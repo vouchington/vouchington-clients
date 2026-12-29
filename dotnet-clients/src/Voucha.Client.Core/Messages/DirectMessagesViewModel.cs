@@ -18,8 +18,8 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
   private IReadOnlyList<DirectMessageUserRow> participantUserResults = [];
   private LoadState state = LoadState.Idle;
   private LoadState threadState = LoadState.Idle;
-  private string? errorMessage;
-  private string? threadErrorMessage;
+  private UiText? errorMessage;
+  private UiText? threadErrorMessage;
   private string? messageCursor;
   private string? selectedConversationId;
   private string participantAddPolicy = "owner_only";
@@ -56,6 +56,8 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
 
   public void OnUiLocaleChanged()
   {
+    OnPropertyChanged(nameof(ErrorMessage));
+    OnPropertyChanged(nameof(ThreadErrorMessage));
     OnPropertyChanged(nameof(ComposerUserResults));
     OnPropertyChanged(nameof(ParticipantUserResults));
     Messages = Messages.ToArray();
@@ -113,15 +115,21 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
 
   public string? ErrorMessage
   {
-    get => errorMessage;
-    private set => SetPropertyAndNotify(ref errorMessage, value, nameof(HasError));
+    get => errorMessage is { } text ? localization.Resolve(text) : null;
+    private set => SetErrorMessage(value is null ? null : UiText.ExternalContent(value));
   }
 
   public string? ThreadErrorMessage
   {
-    get => threadErrorMessage;
-    private set => SetPropertyAndNotify(ref threadErrorMessage, value, nameof(HasThreadError));
+    get => threadErrorMessage is { } text ? localization.Resolve(text) : null;
+    private set => SetThreadErrorMessage(value is null ? null : UiText.ExternalContent(value));
   }
+
+  private void SetErrorMessage(UiText? value) =>
+      SetPropertyAndNotify(ref errorMessage, value, nameof(HasError), nameof(ErrorMessage));
+
+  private void SetThreadErrorMessage(UiText? value) =>
+      SetPropertyAndNotify(ref threadErrorMessage, value, nameof(HasThreadError), nameof(ThreadErrorMessage));
 
   public string? SelectedConversationId
   {
@@ -129,6 +137,7 @@ public sealed partial class DirectMessagesViewModel : ObservableObject, IDisposa
     private set
     {
       if (string.Equals(selectedConversationId, value, StringComparison.Ordinal)) return;
+      NeedsRecipientRefresh = false;
       selectionGeneration++;
       SetProperty(ref selectedConversationId, value);
     }

@@ -52,6 +52,10 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityBrowsePage.cs" Link="Pages/CommunityBrowsePage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PlacementImageSourceConverter.cs" Link="Pages/PlacementImageSourceConverter.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.ImagePreview.cs" Link="Pages/ProfilePage.ImagePreview.cs" />
+    <MauiXaml Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.xaml" Link="Pages/DirectMessagesPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.xaml.cs" Link="Pages/DirectMessagesPage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.Routing.cs" Link="Pages/DirectMessagesPage.Routing.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.SafeRun.cs" Link="Pages/DirectMessagesPage.SafeRun.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Controls/DirectMessageParticipantView.xaml" Link="Controls/DirectMessageParticipantView.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Controls/DirectMessageParticipantView.xaml.cs" Link="Controls/DirectMessageParticipantView.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityApplicationDetailPage.cs" Link="Pages/CommunityApplicationDetailPage.cs" />

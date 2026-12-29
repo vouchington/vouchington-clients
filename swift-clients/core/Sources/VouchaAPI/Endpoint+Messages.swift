@@ -17,13 +17,18 @@ public extension Endpoint {
     static func sendMyMessageConversationMessage(
         conversationId: String,
         text: String,
+        expectedRecipientIds: [String]? = nil,
         idempotencyKey: String = UUID().uuidString
     ) -> Endpoint {
-        Endpoint(
+        struct Body: Encodable {
+            let text: String
+            let expectedRecipientIds: [String]?
+        }
+        return Endpoint(
             .POST,
             path: "/api/v1/my/messages/\(pathSegment(conversationId))/messages",
             headers: ["Idempotency-Key": idempotencyKey],
-            body: ["text": text]
+            body: Body(text: text, expectedRecipientIds: expectedRecipientIds)
         )
     }
 

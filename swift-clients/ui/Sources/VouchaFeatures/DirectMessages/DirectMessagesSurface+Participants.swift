@@ -5,6 +5,28 @@ import VouchaLocalization
 import VouchaModels
 
 extension DirectMessagesSurface {
+    @ViewBuilder
+    var recipientReview: some View {
+        if let notice = viewModel.participantNotice {
+            Text(verbatim: UiMessages.string(notice, locale: nativeUiLocale))
+            if viewModel.participantLoadFailed {
+                Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
+                    Task { await viewModel.retryParticipants() }
+                }
+            } else {
+                ScrollView {
+                    ForEach(viewModel.participants) { row in
+                        if let id = row.userId, id != viewModel.currentUserId {
+                            Text(verbatim: row.username.map { "@\($0)" }
+                                ?? UiMessages.string(.nativeSwiftDirectMessagesMember, locale: nativeUiLocale))
+                        }
+                    }
+                }
+                .frame(maxHeight: 100)
+            }
+        }
+    }
+
     var participantSection: some View {
         DisclosureGroup(UiMessages.string(.nativeSwiftDirectMessagesParticipants, locale: nativeUiLocale)) {
             ForEach(viewModel.participants, id: \.id) { participant in
@@ -37,7 +59,7 @@ extension DirectMessagesSurface {
                         .disabled(viewModel.isChangingParticipants)
                 }
             }
-            if viewModel.participantLoadFailed {
+            if viewModel.participantLoadFailed, viewModel.participantNotice == nil {
                 Button(UiMessages.string(.nativeCommonRetry, locale: nativeUiLocale)) {
                     Task { await viewModel.retryParticipants() }
                 }
