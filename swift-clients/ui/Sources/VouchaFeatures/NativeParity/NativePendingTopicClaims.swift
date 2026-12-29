@@ -15,7 +15,6 @@ final class PendingTopicClaimsModel {
         let claimantIsDeleted: Bool
         let claimantDisplayName: String?
         let claimantUsername: String?
-        let claimantUserId: String
         let evidence: String
     }
 
@@ -82,9 +81,10 @@ struct PendingTopicClaimsList: View {
                 ForEach(model.pages.items) { claim in
                     VStack(alignment: .leading) {
                         Text(verbatim: claim.topicName).bold()
-                        if !claim.claimantIsDeleted {
-                            Text(verbatim: claim.claimantDisplayName ?? claim.claimantUsername ?? claim.claimantUserId)
-                        }
+                        Text(verbatim: moderationIdentityLabel(
+                            displayName: claim.claimantDisplayName, username: claim.claimantUsername,
+                            isDeleted: claim.claimantIsDeleted, locale: locale
+                        ))
                         Text(verbatim: claim.claimedRole)
                         Text(verbatim: claim.evidence)
                     }

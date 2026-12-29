@@ -25,6 +25,27 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testClaimantLabelDistinguishesDeletedFromUnnamed() async throws {
+        let path = "/api/v1/admin/topic-claims"
+        let data = ApiFixtureLoader.data("native.moderation.topic-claims.pending")
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var row = try XCTUnwrap((payload["claims"] as? [[String: Any]])?.first)
+        let userId = try XCTUnwrap(row["claimant_user_id"] as? String)
+        let client = try makeClient()
+        for deleted in [false, true] {
+            row["claimant_is_deleted"] = deleted
+            row["claimant_username"] = deleted ? "retained" : nil
+            payload["claims"] = [row]
+            CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: payload), 200)
+            let model = PendingTopicClaimsModel()
+            await model.load(client)
+            let list = try PendingTopicClaimsList(model: model, client: client).inspect()
+            XCTAssertNoThrow(try list.find(text: deleted ? "Deleted user" : "Unnamed user"))
+            XCTAssertThrowsError(try list.find(text: "retained"))
+            XCTAssertThrowsError(try list.find(text: userId))
+        }
+    }
+
     func testAdministratorContinuesFromTheRenderedQueue() async throws {
         let path = "/api/v1/admin/topic-claims"
         let data = ApiFixtureLoader.data("native.moderation.topic-claims.pending")
