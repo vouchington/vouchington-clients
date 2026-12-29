@@ -12,9 +12,13 @@ public sealed partial class AppShell : Shell
 
   public string? LastOpenedPath { get; private set; }
 
-  public Task OpenNativePathAsync(string targetPath)
+  public Uri? LastAppLink { get; private set; }
+
+  private Task HandleAppLinkAsync(Uri link)
   {
-    LastOpenedPath = targetPath;
+    LastAppLink = link;
+    if (Core.Navigation.NativeDeepLinkResolver.TryNormalize(link, out var path, out _))
+      LastOpenedPath = path;
     return Task.CompletedTask;
   }
 }

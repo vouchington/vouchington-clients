@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../src/Voucha.Client.App/AppShell.NativePaths.cs" Link="AppShell.NativePaths.cs" />
     <Compile Include="../../src/Voucha.Client.App/AppShell.ShellContentEnumeration.cs" Link="AppShell.ShellContentEnumeration.cs" />
     <Compile Include="../../src/Voucha.Client.App/AppShell.SettingsIntentPages.cs" Link="AppShell.SettingsIntentPages.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.NotificationFocus.cs" Link="Pages/SettingsPage.NotificationFocus.cs" />
