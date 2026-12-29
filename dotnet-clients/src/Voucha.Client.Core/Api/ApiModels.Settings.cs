@@ -9,7 +9,8 @@ public sealed record UserResponse(
     [property: JsonPropertyName("user_metrics")] UserMetrics? UserMetrics = null,
     [property: JsonPropertyName("profile_links")] IReadOnlyList<ProfileLink>? ProfileLinks = null,
     [property: JsonPropertyName("user_bio_html")] string? UserBioHtml = null,
-    [property: JsonPropertyName("is_search_indexable")] bool? IsSearchIndexable = null);
+    [property: JsonPropertyName("is_search_indexable")] bool? IsSearchIndexable = null,
+    [property: JsonPropertyName("bluesky_account")] BlueskyAccount? BlueskyAccount = null);
 
 public sealed record EmailPreferences(
     [property: JsonPropertyName("is_engagement_emails_enabled")] bool EngagementEmailsEnabled,

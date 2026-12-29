@@ -1,7 +1,11 @@
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.LandingPages;
 using Voucha.Client.Core.Tests.LandingPages;
 using Xunit;
@@ -11,6 +15,29 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class PublicLandingPagePageTests
 {
+  [Fact]
+  public async Task OwnerBioRendersAsNativeContentAndClearsWhenWithheld()
+  {
+    var json = JsonNode.Parse(PublicLandingPageTestData.PublicUnitJson())!.AsObject();
+    json["user_bio_html"] = "<p>Owner biography</p>";
+    json["user_bio_markdown"] = "Unrendered source";
+    var response = json.Deserialize<PublicLandingPageResponse>(VouchaApiJson.Options)!;
+    using var model = new PublicLandingPageViewModel(_ => Task.FromResult(response), new PublicLandingSession(), new PublicLandingSignals());
+    using var page = CreatePage(model, []);
+    Lifecycle(page, "OnAppearing");
+    var layout = Assert.IsType<VerticalStackLayout>(Assert.IsType<ScrollView>(page.Content).Content);
+    var view = Assert.Single(layout.Children.OfType<NativeHtmlContentView>());
+    var label = Assert.IsType<Label>(Assert.Single(Assert.IsType<VerticalStackLayout>(view.Content).Children));
+    Assert.Equal("Owner biography", Assert.Single(label.FormattedText.Spans).Text);
+    Assert.Null(view.Fallback);
+
+    json["user_bio_html"] = null;
+    response = json.Deserialize<PublicLandingPageResponse>(VouchaApiJson.Options)!;
+    await model.ReloadAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(layout.Children.OfType<NativeHtmlContentView>());
+    Assert.DoesNotContain(layout.Children.OfType<Label>(), item => item.Text == "Unrendered source");
+  }
+
   [Fact]
   public void RenderedItemActivationsNavigateOnceAndGroupHeadingHasNoAction()
   {

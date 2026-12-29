@@ -16,6 +16,9 @@ public sealed record PublicLandingPageResponse
   [JsonPropertyName("user"), JsonRequired]
   public PublicLandingPageUser User { get; init; }
 
+  [JsonPropertyName("user_bio_html"), JsonRequired]
+  public string? UserBioHtml { get; init; }
+
   [JsonPropertyName("landing_page"), JsonRequired]
   public LandingPage LandingPage { get; init; }
 }

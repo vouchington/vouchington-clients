@@ -392,7 +392,7 @@ public sealed partial class ProfileViewModelTests
     public User ResponseUser { get; set; } =
         new("user-1", "alice", "Hello", Name: "Alice", ProfileImageId: "avatar-1",
             ProfileImagePlacement: new TopicImagePlacement("avatar-1", "avatar-placement", 2));
-
+    public UserResponse? ProfileResponse { get; set; }
     public string? LastFetchedUserIdOrSlug { get; private set; }
     public bool LastIncludeBio { get; private set; }
 
@@ -459,7 +459,7 @@ public sealed partial class ProfileViewModelTests
         throw new InvalidOperationException("Profile failed");
       }
 
-      return Task.FromResult(new UserResponse(
+      return Task.FromResult(ProfileResponse ?? new UserResponse(
           ResponseUser,
           new UserMetrics(
               "user",

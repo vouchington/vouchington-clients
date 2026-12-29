@@ -3,6 +3,7 @@ import VouchaAPI
 struct NativePublicLandingPageResponse: Decodable {
     let landingPage: NativePublicLandingPage
     let user: NativeLandingPageOwner
+    let userBioHtml: String?
 }
 
 typealias NativePublicLandingPage = LandingPageDetail

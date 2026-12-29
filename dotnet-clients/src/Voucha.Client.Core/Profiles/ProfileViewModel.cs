@@ -82,6 +82,10 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable, IU
 
   public string UsernameLabel => User?.Username is { Length: > 0 } username ? $"@{username}" : User?.Id ?? string.Empty;
 
+  public string? BlueskyHandle { get; private set; }
+
+  public bool HasBlueskyHandle => BlueskyHandle is not null;
+
   public string? AccountTypeLabel => AccountTypeLabels.Resolve(User?.AccountType, localization);
 
   public string? ProfileImageId => Identity?.ProfileImageId ?? User?.ProfileImageId;

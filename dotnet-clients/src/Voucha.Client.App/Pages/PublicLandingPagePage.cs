@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.LandingPages;
 using Voucha.Client.Core.Localization;
@@ -46,6 +47,10 @@ public sealed class PublicLandingPagePage : ContentPage, IDisposable
       content.Add(new Label { Text = UiCopy.Resolve(UiText.UserContent(page.Title)), FontSize = 24 });
       content.Add(new Label { Text = UiCopy.Resolve(UiText.UserContent(page.Subtitle)) });
       content.Add(new Label { Text = UiCopy.Resolve(UiText.UserContent(model.Owner?.DisplayName)) });
+      if (!string.IsNullOrWhiteSpace(model.OwnerBioHtml))
+      {
+        content.Add(new NativeHtmlContentView { Html = model.OwnerBioHtml });
+      }
       foreach (var item in page.Items ?? []) AddItem(item, null);
     }
     content.Add(new ActivityIndicator { IsRunning = model.IsLoading, IsVisible = model.IsLoading });
