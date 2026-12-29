@@ -33,6 +33,11 @@ public sealed partial class PostComposeViewModel
   public void ResetDraft()
   {
     if (IsPublishing) return;
+    if (postingLimit is not null)
+    {
+      ErrorMessage = null;
+      State = LoadState.Idle;
+    }
     if (experiencePublished)
     {
       experiencePublished = false;

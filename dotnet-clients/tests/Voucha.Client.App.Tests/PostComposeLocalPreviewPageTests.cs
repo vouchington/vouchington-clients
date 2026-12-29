@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
@@ -11,6 +12,7 @@ using Voucha.Client.Core.Images;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -123,20 +125,57 @@ public sealed class PostComposeLocalPreviewPageTests
         image.IsVisible && image.Source is StreamImageSource);
   }
 
+  [Theory]
+  [InlineData("native.posts.create.cooldown", false)]
+  [InlineData("native.posts.create.quota", true)]
+  public void PublishedLimitShowsRetryAndOnlyOffersPlansForAnUpgradeableQuota(string fixture, bool upgrade)
+  {
+    using var handler = new RecordingHandler(ApiFixtureLoader.LoadResponse(fixture), HttpStatusCode.TooManyRequests);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var app = new ShellTestApplication();
+    ((Microsoft.Maui.IApplication)app).CreateWindow(null);
+    var (page, model, locale) = CreatePage(posts: new ApiPostsService(new VouchaApiClient(http)), app: app);
+    using var controller = locale;
+    using var composer = model;
+    var error = page.FindByName<Label>("ComposeError");
+    var plans = page.FindByName<Button>("ViewPlansButton");
+    Assert.False(plans.IsVisible);
+    model.Title = "Travel plans";
+    model.Markdown = "Where should we go?";
+    model.TurnstileToken = "test-token";
+    page.FindByName<Button>("PublishButton").SendClicked();
+
+    var request = Assert.Single(handler.Requests);
+    Assert.Equal(HttpMethod.Post, request.Method);
+    Assert.Equal("/api/v1/posts", request.PathAndQuery);
+    Assert.Contains("Travel plans", request.Body);
+    Assert.False(string.IsNullOrWhiteSpace(handler.IdempotencyKey));
+    Assert.True(error.IsVisible);
+    Assert.StartsWith("You have reached the posting limit. You can try again ", error.Text);
+    Assert.Equal(upgrade, plans.IsVisible);
+    plans.SendClicked();
+    Assert.Equal(upgrade ? "/plans" : null, app.Root.LastOpenedPath);
+    Assert.Equal("Where should we go?", model.Markdown);
+    Assert.Empty(model.TurnstileToken);
+
+    model.ResetDraft();
+    Assert.False(error.IsVisible);
+    Assert.False(plans.IsVisible);
+  }
+
   private static (PostComposePage Page, PostComposeViewModel ViewModel, UiLocaleController Locale) CreatePage(
-      IImageUploadService? uploads = null, IPostsService? posts = null)
+      IImageUploadService? uploads = null, IPostsService? posts = null, Application? app = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    _ = new Application
+    app ??= new Application();
+    app.Resources = new ResourceDictionary
     {
-      Resources =
-      {
-        ["UiLocaleVersion"] = new UiLocaleVersion(locale),
-        ["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English),
-        ["Body"] = new Style(typeof(Label)),
-        ["Metadata"] = new Style(typeof(Label)),
-      },
+      ["UiLocaleVersion"] = new UiLocaleVersion(locale),
+      ["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English),
+      ["Body"] = new Style(typeof(Label)),
+      ["Metadata"] = new Style(typeof(Label)),
     };
     var viewModel = new PostComposeViewModel(
         posts ?? DispatchProxy.Create<IPostsService, UnusedService>(),

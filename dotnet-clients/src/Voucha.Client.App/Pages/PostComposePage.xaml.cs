@@ -90,6 +90,12 @@ public partial class PostComposePage : ContentPage
     }
   }
 
+  private async void OnViewPlansClicked(object? sender, EventArgs e)
+  {
+    if (viewModel.CanViewPlans && Shell.Current is AppShell shell)
+      await shell.OpenNativePathAsync("/plans").ConfigureAwait(true);
+  }
+
   private void OnClearClicked(object? sender, EventArgs e)
   {
     imageSelectionBatchCancellationSource?.Cancel();

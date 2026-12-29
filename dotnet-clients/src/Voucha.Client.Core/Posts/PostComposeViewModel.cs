@@ -58,13 +58,15 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
       int imageUploadPollAttempts = 30,
       IUiLocalization? localization = null,
       IUiLocaleController? localeController = null,
-      VouchaApiClient? experienceClient = null)
+      VouchaApiClient? experienceClient = null,
+      TimeProvider? clock = null)
   {
     this.postsService = postsService ?? throw new ArgumentNullException(nameof(postsService));
     this.appConfig = appConfig ?? throw new ArgumentNullException(nameof(appConfig));
     this.relationsService = relationsService;
     this.sessionStore = sessionStore;
     this.experienceClient = experienceClient;
+    this.clock = clock ?? TimeProvider.System;
     experienceAccount = sessionStore?.Current.MemberBinding;
     Fields.Changed += ExperienceValuesChanged;
     this.imageUploadService = imageUploadService;
@@ -89,6 +91,7 @@ public sealed partial class PostComposeViewModel : ObservableObject, IDisposable
 
   public void OnUiLocaleChanged()
   {
+    if (postingLimit is not null) OnPropertyChanged(nameof(ErrorMessage));
     Images = Images.ToArray();
     OnPropertyChanged(nameof(Images));
     OnPropertyChanged(nameof(PostLengthWarning));
