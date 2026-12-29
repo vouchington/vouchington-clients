@@ -37,4 +37,31 @@ extension NativeRouteSurfaceViewModelTests {
         XCTAssertEqual(rows.first?.title, "Travel")
         XCTAssertFalse(rows.contains { $0.title == "Finance" })
     }
+
+    func testTopicPreviewTargetsStayWithinTheRequestedSubject() async throws {
+        let path = "/api/v1/topics/travel/relation-previews"
+        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .topicDetail), client: makeClient())
+        func section(subject: String = "travel", data: [String: String]) -> [String: Any] {
+            [
+                "page_info": ["has_next_page": false], "results": [["id": "r"]],
+                "entity_relations": ["r": [
+                    "id": "r", "subject_id": subject, "object_id": "target", "object_data": data,
+                    "created_by_id": NSNull(), "created_at": "2026-06-01T12:00:00Z"
+                ]]
+            ]
+        }
+        let payload = [
+            "faq": section(data: ["title": "FAQ", "post_type": "discussion", "slug": "help"]),
+            "related": section(subject: "other", data: ["name": "Unrelated"]),
+            "category": section(data: ["name": "Mismatch", "id": "different"]),
+            "landing_page": section(data: ["title": "Website", "url": "https://example.org/"]),
+            "terms_of_service": section(data: ["title": "Terms", "url": "https://name@example.org/"])
+        ]
+        CannedFeedURLProtocol.handlers[path] = (try JSONSerialization.data(withJSONObject: payload), 200)
+        let rows = await model.topicPreviewRows(client: try makeClient(), id: "travel")
+        XCTAssertEqual(rows.map(\.title), ["FAQ", "Website", "Terms"])
+        XCTAssertEqual(rows.first?.targetPath, "/discussion/help")
+        XCTAssertEqual(rows.first { $0.title == "Website" }?.externalURL?.absoluteString, "https://example.org/")
+        XCTAssertNil(rows.last?.externalURL)
+    }
 }

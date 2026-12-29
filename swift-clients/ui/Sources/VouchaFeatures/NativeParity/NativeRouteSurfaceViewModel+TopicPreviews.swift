@@ -11,6 +11,9 @@ extension NativeRouteSurfaceViewModel {
             guard let section = sections[tab.predicate] else { return [] }
             return section.results.compactMap { reference in
                 guard let relation = section.entityRelations[reference.id],
+                      relation.id == reference.id, relation.subjectId == id, relation.deletedAt == nil,
+                      let objectId = relation.objectId, !objectId.isEmpty,
+                      relation.objectData.id == nil || relation.objectData.id == objectId,
                       let title = relation.objectData.displayTitle else { return nil }
                 let data = relation.objectData
                 return NativeRouteDestinationRow(
@@ -38,7 +41,7 @@ extension NativeRouteSurfaceViewModel {
     }
 
     private func previewURL(_ value: String?) -> URL? {
-        guard let value, let url = URL(string: value), url.host != nil,
+        guard let value, let url = URL(string: value), url.host?.isEmpty == false, url.user == nil, url.password == nil,
               url.scheme == "https" || url.scheme == "http" else { return nil }
         return url
     }
