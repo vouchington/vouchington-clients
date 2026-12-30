@@ -60,7 +60,7 @@ extension NativeCommentThreadSurface {
                     if let client {
                         BlueskyPostShare(
                             post: rootPost, baseURL: client.baseURL, enabled: fediverseEnabled,
-                            underReview: viewModel.communityReviewState != nil
+                            isSignedIn: isSignedIn, underReview: viewModel.communityReviewState != nil
                         )
                     }
                     HackerNewsReferencesView(

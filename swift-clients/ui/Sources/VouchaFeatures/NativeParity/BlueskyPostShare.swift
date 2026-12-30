@@ -6,6 +6,7 @@ struct BlueskyPostShare: View {
     let post: Post
     let baseURL: URL
     let enabled: Bool
+    let isSignedIn: Bool
     let underReview: Bool
     @Environment(\.locale) private var locale
 
@@ -19,7 +20,7 @@ struct BlueskyPostShare: View {
     }
 
     var destination: URL? {
-        guard enabled, !underReview, post.privacy == .public, post.broadcast == .everyone,
+        guard enabled, isSignedIn, !underReview, post.privacy == .public, post.broadcast == .everyone,
               post.clearanceStatus == .approved,
               post.placeholderState == nil,
               let path = NativeBookmarkRow.postPath(type: post.postType, id: post.id, slug: post.slug),

@@ -28,7 +28,8 @@ final class BlueskyPostShareTests: XCTestCase {
 
     func testRestrictedPostsNeverOfferAnExternalComposer() throws {
         for view in try [
-            share(enabled: false), share(underReview: true), share(scope: .users), share(scope: .followers),
+            share(isSignedIn: false), share(enabled: false), share(underReview: true), share(scope: .users),
+            share(scope: .followers),
             share(privacy: .private), share(clearance: .pending), share(clearance: nil), share(type: .comment)
         ] {
             XCTAssertNil(view.destination)
@@ -37,7 +38,8 @@ final class BlueskyPostShareTests: XCTestCase {
     }
 
     private func share(
-        title: String = "C++ & tea", enabled: Bool = true, underReview: Bool = false,
+        title: String = "C++ & tea", enabled: Bool = true, isSignedIn: Bool = true,
+        underReview: Bool = false,
         scope: BroadcastScope = .everyone, privacy: PostPrivacy = .public,
         clearance: ClearanceStatus? = .approved, type: PostType = .discussion
     ) throws -> BlueskyPostShare {
@@ -49,7 +51,7 @@ final class BlueskyPostShareTests: XCTestCase {
         )
         return try BlueskyPostShare(
             post: post, baseURL: XCTUnwrap(URL(string: "https://example.org?hidden=1")),
-            enabled: enabled, underReview: underReview
+            enabled: enabled, isSignedIn: isSignedIn, underReview: underReview
         )
     }
 }

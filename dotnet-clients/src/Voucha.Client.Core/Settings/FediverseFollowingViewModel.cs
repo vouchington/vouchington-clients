@@ -30,7 +30,7 @@ public sealed class FediverseFollowingViewModel(
   public bool CanToggle => Visible && !pending.HasValue && (enabled || (Permitted && !NeedsUsername));
   public bool NeedsUsername => string.IsNullOrWhiteSpace(username);
   public string? Address => Visible && !NeedsUsername && !string.IsNullOrWhiteSpace(hostname)
-      ? $"@{username}@{hostname}"
+      ? localization.Resolve(UiText.Verbatim($"@{username}@{hostname}"))
       : null;
   public bool HasAddress => Address is not null;
   public bool HasNotice => Notice is not null;
