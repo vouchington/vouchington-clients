@@ -112,6 +112,35 @@ public sealed class EmbeddingCalibrationPageTests
     Assert.Single(handler.Requests);
   }
 
+  [Fact]
+  public async Task SampleRefusalIsVisibleAndReloadClearsTheExplanation()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    Application.Current ??= new Application();
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var report = new RecordedResponse(ApiFixtureLoader.LoadResponse("native.calibration.report"));
+    using var handler = new RecordingHandler([
+        report, new("""{"message":"Calibration sample changed. Please retry."}""", System.Net.HttpStatusCode.Conflict),
+        report, new("""{"message":"private diagnostic"}""", System.Net.HttpStatusCode.InternalServerError),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    using var staff = new ModerationAppealsViewModel(new ModerationModalAppealsService(),
+        new NavigationViewer(true, ["administrator"], IdentityId: "admin"),
+        classifierService: new ApiModerationService(client), calibrationClient: client, sessionStore: new AdminSession());
+    var page = new EmbeddingCalibrationPage(staff.Calibration!);
+    await page.ActivateAsync();
+    var status = Assert.Single(VisualTreeElements.Descendants<Label>(page), label => label.AutomationId == "calibration-status");
+    ButtonOn(page, "calibration-sample").SendClicked();
+    Assert.Equal("Calibration sample changed. Please retry.", status.Text);
+    Assert.False(ButtonOn(page, "calibration-apply").IsVisible);
+    ButtonOn(page, "calibration-refresh").SendClicked();
+    Assert.True(string.IsNullOrEmpty(status.Text));
+    ButtonOn(page, "calibration-sample").SendClicked();
+    Assert.Equal(UiCopy.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), status.Text);
+    Assert.Equal(4, handler.Requests.Count);
+  }
+
   private static Button ButtonOn(ContentPage page, string id) =>
       Assert.Single(VisualTreeElements.Descendants<Button>(page), button => button.AutomationId == id);
 

@@ -88,7 +88,7 @@ public sealed class EmbeddingCalibrationPage : ContentPage
     sample.IsEnabled = model.CanUpdate;
     apply.IsVisible = model.CanApply;
     status.Text = model.IsBusy ? UiCopy.Localize(UiMessageKey.NativeDotnetResidualLoading)
-        : model.Status is { } key ? UiCopy.Localize(key) : null;
+        : model.Status is { } result ? UiCopy.Resolve(result) : null;
     summary.Text = null;
     options = [];
     pairPicker.ItemsSource = null;

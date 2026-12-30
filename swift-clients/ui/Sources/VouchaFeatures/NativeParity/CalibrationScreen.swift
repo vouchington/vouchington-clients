@@ -66,8 +66,11 @@ struct CalibrationScreen: View {
                 Button(copy(.nativeSwiftCommonConfirm)) { model.submit(.apply(threshold)) }
                 Button(copy(.nativeSwiftCommonCancel)) { model.cancelConfirmation() }
             } else {
-                Button { model.requestConfirmation() } label: {
-                    LabeledContent(copy(.evalsCalibrationSuggestedThreshold), value: number(point.threshold))
+                let value = LabeledContent(copy(.evalsCalibrationSuggestedThreshold), value: number(point.threshold))
+                if model.applicableThreshold != nil {
+                    Button { model.requestConfirmation() } label: { value }
+                } else {
+                    value
                 }
             }
         }
