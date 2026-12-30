@@ -33,6 +33,7 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
       "LocaleVersion", typeof(int), typeof(ReviewRatingEditor), 0,
       propertyChanged: static (view, _, _) => ((ReviewRatingEditor)view).Render());
   private readonly ReviewRatingEdits model;
+  private bool submitting;
   internal bool CanEdit => model.CanEdit;
 
   internal ReviewRatingEditor(ReviewRatingEdits model)
@@ -84,6 +85,12 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
       }
       Add(scores);
     }
+    if (submitting)
+    {
+      Add(new ActivityIndicator { IsRunning = true });
+      Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeTaxonomyDataRequestProcessing));
+      return;
+    }
     var refresh = model.NeedsRefresh;
     var action = UiCopy.Bind(new Button { IsEnabled = refresh || model.CanSave }, Button.TextProperty,
         refresh ? UiMessageKey.NativeDotnetCommonRefresh : UiMessageKey.NativeSwiftCommonSave);
@@ -99,16 +106,20 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
 
   private async Task SubmitAsync(bool refresh)
   {
+    if (submitting) return;
+    submitting = true;
     IsEnabled = false;
     try
     {
+      Render();
       if (refresh) await model.RefreshAsync().ConfigureAwait(true);
       else await model.SaveAsync().ConfigureAwait(true);
-      Render();
     }
     finally
     {
+      submitting = false;
       IsEnabled = true;
+      Render();
     }
   }
 }

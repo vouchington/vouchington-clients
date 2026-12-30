@@ -57,11 +57,15 @@ public sealed class ReviewRatingEdits
   {
     // The thread can still carry the pre-save snapshot after a successful ratings PUT.
     var previous = Ratings;
+    if (refreshed.ReviewTopicRatings!.Any(row => previous.Any(old =>
+        old.TopicId == row.TopicId && old.UpdatedAt > row.UpdatedAt))) return;
     post = refreshed;
     if (previous.Select(Version).SequenceEqual(Ratings.Select(Version))) return;
     var next = Scores(refreshed);
     if (original.OrderBy(r => r.TopicId, StringComparer.Ordinal)
-        .SequenceEqual(next.OrderBy(r => r.TopicId, StringComparer.Ordinal))) return;
+        .SequenceEqual(next.OrderBy(r => r.TopicId, StringComparer.Ordinal))
+        && !(NeedsRefresh && Ratings.Any(row => previous.Any(old =>
+            old.TopicId == row.TopicId && old.UpdatedAt < row.UpdatedAt)))) return;
 
     foreach (var topicId in edits.Keys.ToArray())
     {
@@ -142,10 +146,7 @@ public sealed class ReviewRatingEdits
       NeedsRefresh = true;
       await LoadCurrentAsync(cancellationToken).ConfigureAwait(true);
     }
-    finally
-    {
-      Saving = false;
-    }
+    finally { Saving = false; }
   }
 
   public async Task RefreshAsync(CancellationToken cancellationToken = default)
@@ -156,10 +157,14 @@ public sealed class ReviewRatingEdits
     {
       await LoadCurrentAsync(cancellationToken).ConfigureAwait(true);
     }
-    finally
-    {
-      Saving = false;
-    }
+    finally { Saving = false; }
+  }
+
+  private void DisableEditing()
+  {
+    post = post with { CanEditContent = false };
+    NeedsRefresh = false;
+    Message = null;
   }
 
   private async Task LoadCurrentAsync(CancellationToken cancellationToken)
@@ -175,7 +180,7 @@ public sealed class ReviewRatingEdits
       }
       if (CommunityReviewNotice.IsReadOnly(detail.CommunityReviewState) || !AllowsEdits(refreshed))
       {
-        post = post with { CanEditContent = false };
+        DisableEditing();
         return;
       }
       ApplyRatings(refreshed);
@@ -185,7 +190,10 @@ public sealed class ReviewRatingEdits
     }
     catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException or IOException)
     {
-      if (CanEdit && NeedsRefresh) Message = UiMessageKey.NativeDotnetCsharpActionFailed;
+      if (!CanEdit || !NeedsRefresh) return;
+      if (error is HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Gone })
+        DisableEditing();
+      else Message = UiMessageKey.NativeDotnetCsharpActionFailed;
     }
   }
 }
