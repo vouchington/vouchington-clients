@@ -233,6 +233,12 @@
                 TextColor="#991B1B"
                 Style="{StaticResource Metadata}" />
 
+            <Label
+                x:Name="PlansFailure"
+                Text="{DynamicResource native.swift.membership.plansLoadFailure}"
+                IsVisible="False"
+                Style="{StaticResource Metadata}" />
+
             <Button
                 x:Name="ViewPlansButton"
                 Text="{DynamicResource native.dotnet.csharpTags.viewPlans}"

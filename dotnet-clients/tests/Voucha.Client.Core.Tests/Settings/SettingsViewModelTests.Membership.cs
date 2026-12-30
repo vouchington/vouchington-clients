@@ -1,11 +1,26 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Tests.NativeBilling;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Settings;
 
 public sealed partial class SettingsViewModelTests
 {
+  [Fact]
+  public void PublicPlanCardsExplainTheContributionCapacityForEachTier()
+  {
+    var response = MembershipFixture.Decode<MembershipPlansResponse>("native.memberships.plans.default");
+    var comparison = new MembershipPlanComparison(UiLocalization.English);
+    var plans = comparison.Cards(Assert.IsType<MembershipBenefitCatalog>(response.BenefitCatalog));
+
+    Assert.Equal(["Free", "Plus", "Pro"], plans.Select(plan => UiLocalization.English.Localize(plan.Name)));
+    Assert.Equal(["Contribution capacity: Standard", "Contribution capacity: More", "Contribution capacity: Most"],
+        plans.Select(plan => Assert.Single(plan.Benefits, benefit =>
+            benefit.Text.StartsWith("Contribution capacity:", StringComparison.Ordinal)).Text));
+  }
+
   [Fact]
   public async Task LoadAsyncMarksFreeAsTheCurrentPlanWhenNoMembershipExists()
   {
