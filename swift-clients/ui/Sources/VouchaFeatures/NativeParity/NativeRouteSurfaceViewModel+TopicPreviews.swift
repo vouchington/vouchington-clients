@@ -4,6 +4,15 @@ import VouchaLocalization
 import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
+    func appendTopicPreviews(client: APIClient) async {
+        guard detailRelationEntityType == "topic", let id = detailRelationEntityId, !Task.isCancelled else { return }
+        let revision = topicPreviewRevision
+        let previews = await topicPreviewRows(client: client, id: id)
+        guard !Task.isCancelled, revision == topicPreviewRevision,
+              detailRelationEntityId == id, case .loaded = state else { return }
+        rows.append(contentsOf: previews)
+    }
+
     func topicPreviewRows(client: APIClient, id: String) async -> [NativeRouteDestinationRow] {
         guard let sections: [String: EntityRelationsResponse] = try? await client.send(.topicRelationPreviews(id))
         else { return [] }
@@ -32,12 +41,20 @@ extension NativeRouteSurfaceViewModel {
 
     private func previewPath(_ relation: EntityRelation, type: String) -> String? {
         let data = relation.objectData
-        guard let id = data.id ?? relation.objectId else { return nil }
+        guard let id = data.id ?? relation.objectId, validSegment(id) else { return nil }
+        let slug = data.slug.flatMap { validSegment($0) ? $0 : nil }
         if type == "topic" {
-            return NativeEntityDetailPath.topic(id: id, slug: data.slug, topicType: data.topicType)
+            if let topicType = data.topicType, !topicType.isEmpty, !validSegment(topicType) { return nil }
+            return NativeEntityDetailPath.topic(id: id, slug: slug, topicType: data.topicType)
         }
         guard type == "post", let postType = data.postType.flatMap(PostType.init(rawValue:)) else { return nil }
-        return NativeBookmarkRow.postPath(type: postType, id: id, slug: data.slug)
+        return NativeBookmarkRow.postPath(type: postType, id: id, slug: slug)
+    }
+
+    private func validSegment(_ value: String) -> Bool {
+        !value.isEmpty && value.allSatisfy {
+            $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_")
+        }
     }
 
     private func previewURL(_ value: String?) -> URL? {

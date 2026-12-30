@@ -15,7 +15,14 @@ extension NativeRouteSurfaceViewModelTests {
         let model = try NativeRouteSurfaceViewModel(
             entry: entry(for: .topicDetail), client: makeClient(), routeMatch: match
         )
-        await model.load()
+        CannedFeedURLProtocol.suspendResponse(path: previewPath)
+        async let loading: Void = model.load()
+        let suspended = await ModerationAppealsTestSupport.waitForSuspendedCannedFeedResponse(path: previewPath)
+        XCTAssertTrue(suspended)
+        XCTAssertEqual(model.rows.first?.title, "Travel")
+        if case .loaded = model.state {} else { XCTFail("A slow preview blocked the main topic") }
+        CannedFeedURLProtocol.releaseResponse(path: previewPath)
+        await loading
         let finance = try XCTUnwrap(model.rows.first { $0.title == "Finance" })
         let budgeting = try XCTUnwrap(model.rows.first { $0.title == "Budgeting" })
         XCTAssertEqual(finance.targetPath, "/topic/finance")
@@ -33,9 +40,38 @@ extension NativeRouteSurfaceViewModelTests {
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(previewPath), 1)
 
         CannedFeedURLProtocol.handlers[previewPath] = (Data(), 503)
-        let rows = try await model.loadEntityRows(for: .topicDetail, client: makeClient())
-        XCTAssertEqual(rows.first?.title, "Travel")
-        XCTAssertFalse(rows.contains { $0.title == "Finance" })
+        let failed = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .topicDetail), client: makeClient(), routeMatch: match
+        )
+        await failed.load()
+        XCTAssertEqual(failed.rows.first?.title, "Travel")
+        XCTAssertFalse(failed.rows.contains { $0.title == "Finance" })
+    }
+
+    func testLatePreviewsCannotAppendAfterAnotherLoadStarts() async throws {
+        let path = "/api/v1/topics/topic-3/relation-previews"
+        CannedFeedURLProtocol.handlers["/api/v1/topics/travel"] = (
+            Data(#"{"topic":{"id":"topic-3","slug":"travel","name":"Travel"}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.topics.relation-previews"), 200)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let match = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/travel")?.match)
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .topicDetail), client: makeClient(), routeMatch: match
+        )
+        async let loading: Void = model.load()
+        let suspended = await ModerationAppealsTestSupport.waitForSuspendedCannedFeedResponse(path: path)
+        XCTAssertTrue(suspended)
+        model.state = .idle
+        CannedFeedURLProtocol.handlers["/api/v1/topics/travel"] = (
+            Data(#"{"topic":{"id":"topic-4","slug":"travel","name":"Updated"}}"#.utf8), 200
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/topics/topic-4/relation-previews"] = (Data("{}".utf8), 200)
+        await model.load()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await loading
+        XCTAssertEqual(model.rows.first?.title, "Updated")
+        XCTAssertFalse(model.rows.contains { $0.title == "Finance" })
     }
 
     func testTopicPreviewTargetsStayWithinTheRequestedSubject() async throws {
@@ -63,5 +99,14 @@ extension NativeRouteSurfaceViewModelTests {
         XCTAssertEqual(rows.first?.targetPath, "/discussion/help")
         XCTAssertEqual(rows.first { $0.title == "Website" }?.externalURL?.absoluteString, "https://example.org/")
         XCTAssertNil(rows.last?.externalURL)
+
+        let malformed = [
+            "faq": section(data: ["title": "FAQ", "post_type": "discussion", "slug": "other#ignored"]),
+            "related": section(data: ["name": "Related", "slug": ""])
+        ]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: malformed), 200)
+        let repaired = try await model.topicPreviewRows(client: makeClient(), id: "travel")
+        XCTAssertEqual(repaired.first { $0.title == "FAQ" }?.targetPath, "/discussion/target")
+        XCTAssertEqual(repaired.first { $0.title == "Related" }?.targetPath, "/topic/target")
     }
 }

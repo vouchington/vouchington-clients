@@ -61,6 +61,9 @@ public extension NativeRouteSurfaceViewModel {
             guard ownsInitialLoad(moderationTransparencyLoadRevision, filterRevision: hackerNewsFilterRevision)
             else { return }
             state = .loaded
+            if destination == .topicDetail {
+                await appendTopicPreviews(client: client)
+            }
         } catch let error as VouchaError {
             guard ownsInitialLoad(moderationTransparencyLoadRevision, filterRevision: hackerNewsFilterRevision)
             else { return }
@@ -79,6 +82,7 @@ public extension NativeRouteSurfaceViewModel {
 
     private func prepareForLoad(preservingProfileHeader: Bool) {
         state = .loading
+        topicPreviewRevision += 1
         resetBookmarkDestinationResolution()
         bookmarkRows = []
         bookmarkEmbedsByEntityId = [:]
