@@ -161,9 +161,15 @@ final class StaffReportRecords: Identifiable {
     }
 }
 
+struct StaffReportReadBinding {
+    let accountId: String?
+    let scope: (epoch: UInt64, credentialOwnership: UInt64)
+}
+
 extension ModerationReportsViewModel {
     func showRecords(_ source: StaffReportSource) {
-        guard viewerTier.isStaff, let client, let recordsEpoch, client.sessionEpoch == recordsEpoch else { return }
+        guard viewerTier.isStaff, let client, let binding = recordsBinding,
+              let recordsEpoch = client.readEpoch(accountId: binding.accountId, scope: binding.scope) else { return }
         let records = StaffReportRecords(source: source, client: client, epoch: recordsEpoch)
         records.observation = client.observeSessionEpochChanges { [weak self, weak records] in
             guard let records else { return }
