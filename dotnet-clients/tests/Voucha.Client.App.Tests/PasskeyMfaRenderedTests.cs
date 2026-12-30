@@ -46,6 +46,48 @@ public sealed class PasskeyMfaRenderedTests
   }
 
   [Fact]
+  public async Task AuthenticatorCodeShowsTheDeadlineThenGenericGuidanceOnTheNextRefusal()
+  {
+    PrepareMaui();
+    using var handler = new CodeCooldown();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://voucha.ai") };
+    var store = new AnonymousSessionStore();
+    using var model = new AuthViewModel(
+        new AuthenticationService(new VouchaApiClient(http), store, new Provider(false)), store, timeProvider: new Clock());
+    var page = new AuthPage(model);
+    model.AcceptMfaChallenge("attempt");
+    model.TotpCode = "123456";
+    var button = Assert.Single(VisualTreeElements.Descendants<Button>(page),
+        item => item.Text == UiLocalization.English.Localize(UiMessageKey.NativeDotnetAuthVerifyMfa));
+    await TapAsync(button, model);
+    var guidance = UiLocalization.English.Localize(UiMessageKey.SharedRateLimitRetryLater);
+    var deadline = DateTimeOffset.UnixEpoch.AddSeconds(75).ToString("G", UiLocalization.English.Culture);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == guidance + " " + deadline);
+    Assert.Equal("123456", model.TotpCode);
+    await TapAsync(button, model);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == guidance);
+    Assert.Equal(2, handler.Count);
+  }
+
+  private sealed class Clock : TimeProvider
+  {
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+  }
+
+  private sealed class CodeCooldown : HttpMessageHandler
+  {
+    public int Count { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+      if (++Count == 1) response.Headers.RetryAfter = new(TimeSpan.FromSeconds(75));
+      return Task.FromResult(response);
+    }
+  }
+
+  [Fact]
   public void UnsupportedDeviceKeepsTheCodeActionWithoutOfferingAnotherFirstFactor()
   {
     PrepareMaui();

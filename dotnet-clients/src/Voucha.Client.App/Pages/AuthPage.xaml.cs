@@ -75,9 +75,6 @@ public partial class AuthPage : ContentPage
   private async void OnResendEmailCodeClicked(object? sender, EventArgs e) =>
       await RequestEmailOtpAsync();
 
-  private async void OnVerifyTotpClicked(object? sender, EventArgs e)
-    => await viewModel.VerifyTotpAsync();
-
   private async void OnVerifyEmailOtpClicked(object? sender, EventArgs e) =>
       await viewModel.VerifyEmailOtpAsync();
 

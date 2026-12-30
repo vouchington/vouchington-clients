@@ -147,6 +147,11 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
             .VerifyMfaTotpAsync(ActiveChallenge.LoginAttemptId, TotpCode, cancellationToken)
             .ConfigureAwait(true);
       }
+      catch (VouchaApiException error) when (error.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+      {
+        ShowMfaRetry(error);
+        return;
+      }
       catch (VouchaApiException error)
       {
         if (error.ErrorCode == "LOGIN_ATTEMPT_EXPIRED") ClearMfaChallenge();
