@@ -76,6 +76,7 @@ public extension SettingsViewModel {
     func createProfileLink() async {
         guard let client else { return }
         await mutate {
+            try validateProfileHandle(profileLinkHandle, type: profileLinkType)
             let response: SettingsProfileLinkResponse = try await client.send(
                 .createMyProfileLink(
                     linkType: profileLinkType,
@@ -91,6 +92,12 @@ public extension SettingsViewModel {
         }
     }
 
+    private func validateProfileHandle(_ handle: String?, type: ProfileLinkType) throws {
+        if type != .url, handle?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
+            throw VouchaError.api(statusCode: 422, preconditionCode: "PROFILE_LINK_HANDLE_INVALID")
+        }
+    }
+
     func updateProfileLink(
         id: String,
         url: String?,
@@ -100,6 +107,9 @@ public extension SettingsViewModel {
     ) async {
         guard let client else { return }
         await mutate {
+            if let link = profileLinks.first(where: { $0.id == id }) {
+                try validateProfileHandle(handle, type: link.linkType)
+            }
             let response: SettingsProfileLinkResponse = try await client.send(
                 .updateMyProfileLink(id: id, url: url, handle: handle, name: name, imageId: imageId)
             )
@@ -168,6 +178,8 @@ extension SettingsViewModel {
         if let error = failure as? VouchaError {
             if error.apiCode == "USERNAME_RESERVED" {
                 statusMessage = .message(.settingsUsernameReserved)
+            } else if error.apiCode == "PROFILE_LINK_HANDLE_INVALID" {
+                statusMessage = .message(.settingsProfileLinksInvalidHandle)
             } else {
                 statusMessage = ImagePlacementErrorPresentation.message(for: error)
                     ?? error.errorDescription.map(UiVerbatimText.verbatim)

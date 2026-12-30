@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaCore
 @testable import VouchaFeatures
@@ -83,6 +84,33 @@ final class SettingsViewModelActionCoverageTests: NativeRouteSurfaceViewModelTes
 
         XCTAssertEqual(viewModel.profileMarkdown, "Updated bio")
         XCTAssertEqual(uiEnglish(viewModel.statusMessage), "Profile saved")
+    }
+
+    func testPlatformHandleRequiredBeforeSubmissionAndServerRefusalKeepsDraft() async throws {
+        seedSettingsResponses()
+        let model = try SettingsViewModel(client: makeFreshAccountSettingsTestClient())
+        await model.load()
+        let path = "/api/v1/my/profile/links"
+        CannedFeedURLProtocol.handlers[path] = (
+            Data(#"{"code":"PROFILE_LINK_HANDLE_INVALID","message":"raw"}"#.utf8), 422
+        )
+        model.profileLinkType = .github
+        model.profileLinkHandle = "  "
+        await model.createProfileLink()
+        XCTAssertEqual(model.statusMessage, .message(.settingsProfileLinksInvalidHandle))
+        XCTAssertFalse(CannedFeedURLProtocol.capturedRequests.contains { $0.url.path == path && $0.method == "POST" })
+        model.profileLinkHandle = "@name"
+        await model.createProfileLink()
+        XCTAssertEqual(model.statusMessage, .message(.settingsProfileLinksInvalidHandle))
+        XCTAssertEqual(model.profileLinkHandle, "@name")
+        let banner = SettingsSurface(viewModel: model).statusBanner
+        XCTAssertNoThrow(try banner.inspect().find(
+            text: "Enter just the username. It can have letters, numbers, dots, hyphens and underscores."
+        ))
+        XCTAssertEqual(
+            CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path && $0.method == "POST" }.count,
+            1
+        )
     }
 
     func testProfileLinkActionsCreateAndUpdateEntries() async throws {

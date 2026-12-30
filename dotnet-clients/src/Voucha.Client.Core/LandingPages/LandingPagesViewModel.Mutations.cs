@@ -167,9 +167,13 @@ public sealed partial class LandingPagesViewModel
     }
 
     IsItemLimitReached = ex is VouchaApiException { ErrorCode: "LANDING_PAGE_ITEM_LIMIT_REACHED" };
-    ErrorMessage = IsItemLimitReached && ex is VouchaApiException api
-        ? localization.Resolve(UiText.Verbatim(api.ApiMessage ?? ex.Message))
-        : ex.Message;
+    SetError(ex switch
+    {
+      VouchaApiException { ErrorCode: "LANDING_PAGE_SLUG_TAKEN" } =>
+          UiText.Localized(UiMessageKey.ExtractedApiLandingPageMessagesSlugTakenF237ba04),
+      VouchaApiException api when IsItemLimitReached => UiText.Verbatim(api.ApiMessage ?? ex.Message),
+      _ => UiText.Verbatim(ex.Message),
+    });
     State = LoadState.Error;
     return true;
   }

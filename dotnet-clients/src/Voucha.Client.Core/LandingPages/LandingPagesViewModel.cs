@@ -17,7 +17,7 @@ public sealed partial class LandingPagesViewModel :
   private LandingPageCandidates candidates = new(false, [], [], []);
   private LandingPage? selectedPage;
   private LoadState state = LoadState.Idle;
-  private string? errorMessage;
+  private UiText? error;
   private string? initialSlug;
 
   public LandingPagesViewModel(
@@ -95,10 +95,8 @@ public sealed partial class LandingPagesViewModel :
 
   public bool HasError => State == LoadState.Error;
 
-  public string? ErrorMessage
-  {
-    get => errorMessage;
-    private set => SetProperty(ref errorMessage, value);
-  }
+  public string? ErrorMessage => error is { } text ? localization.Resolve(text) : null;
+
+  private void SetError(UiText? message) => SetProperty(ref error, message, nameof(ErrorMessage));
 
 }

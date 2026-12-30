@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
 import XCTest
@@ -120,6 +121,19 @@ final class LandingPagesViewModelRegressionTests: NativeRouteSurfaceViewModelTes
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.contains {
             $0.path == "/api/v1/my/landing-pages/landing-page-2"
         })
+    }
+
+    func testTakenSlugShowsRecoveryOnLandingPage() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (
+            Data(#"{"code":"LANDING_PAGE_SLUG_TAKEN","message":"raw"}"#.utf8), 409
+        )
+        let model = try LandingPagesViewModel(client: makeClient())
+        await model.createPage(title: "Travel", slug: "travel", subtitle: nil)
+        let view = LandingPagesView(viewModel: model)
+        XCTAssertNoThrow(try view.inspect().find(
+            text: "You already have a landing page with this slug. Choose another one."
+        ))
+        XCTAssertNil(model.selectedPage)
     }
 
     func testCreatePageUpdatesRouteSlugBeforeReloading() async throws {

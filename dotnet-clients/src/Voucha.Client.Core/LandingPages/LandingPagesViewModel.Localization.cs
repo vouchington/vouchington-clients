@@ -4,6 +4,7 @@ public sealed partial class LandingPagesViewModel
 {
   public void OnUiLocaleChanged()
   {
+    OnPropertyChanged(nameof(ErrorMessage));
     OnPropertyChanged(nameof(SelectedAnalyticsItemClicks));
     DraftItems = [.. DraftItems];
     ItemTypeOptions = [.. ItemTypeOptions];

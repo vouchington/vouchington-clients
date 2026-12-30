@@ -1,5 +1,7 @@
 import Foundation
+import ViewInspector
 import VouchaAPI
+import VouchaCore
 @testable import VouchaFeatures
 @testable import VouchaModels
 import VouchaTestSupport
@@ -63,7 +65,7 @@ final class ImportExportViewModelTests: XCTestCase {
 
         for csv in ["", " \t\r\n "] {
             await viewModel.importFileContents(csv, format: .csv)
-            XCTAssertEqual(viewModel.errorMessage, "Enter at least one value.")
+            XCTAssertEqual(viewModel.errorText, .message(.sharedImportResultNoFeedsInFile))
         }
 
         await viewModel.importFileContents(String(repeating: "x", count: 2_097_152), format: .csv)
@@ -113,6 +115,23 @@ final class ImportExportViewModelTests: XCTestCase {
         XCTAssertEqual(submittedOpml, .opml(opml))
         XCTAssertNil(opmlViewModel.errorMessage)
         opmlViewModel.cancelOperations()
+    }
+
+    func testNoFeedsAlertForParsedAndServerRefusedFiles() async throws {
+        let recorder = ImportExportRecorder()
+        var service = recorder.service()
+        service.importSources = { _ in
+            throw VouchaError.api(statusCode: 422, preconditionCode: "IMPORT_FILE_HAS_NO_FEEDS")
+        }
+        let model = ImportExportViewModel(route: .sources(initialExportFilter: nil), service: service)
+        for text in ["url", "url\nhttps://example.test/feed"] {
+            await model.importFileContents(text, format: .csv)
+            let view = ImportExportView(route: model.route, viewModel: model)
+            let alert = try view.inspect().form().alert()
+            XCTAssertEqual(try alert.message().text().string(), "No feeds were found in this file.")
+            XCTAssertNil(model.batchId)
+            model.errorMessage = nil
+        }
     }
 
     func testFileImportCountsOnlyParsedFeedURLs() async {

@@ -51,14 +51,15 @@ public sealed partial class ImportExportViewModel : ObservableObject, IDisposabl
     Option(SourceExportFeedType.Podcast, UiMessageKey.NativeSwiftImportExportPodcast),
     Option(SourceExportFeedType.Video, UiMessageKey.NativeSwiftImportExportVideo),
   ];
+  [System.Diagnostics.CodeAnalysis.AllowNull]
   public UiProtocolOption SelectedSourceExportFeedTypeOption
   {
     get => SourceExportFeedTypeOptions.Single(option =>
         option.ProtocolValue == SelectedSourceExportFeedType.ToString());
     set
     {
-      ArgumentNullException.ThrowIfNull(value);
-      if (!Enum.TryParse<SourceExportFeedType>(value.ProtocolValue, out var parsed)) return;
+      // MAUI clears SelectedItem while rebinding the localized options. Keep the current filter.
+      if (value is null || !Enum.TryParse<SourceExportFeedType>(value.ProtocolValue, out var parsed)) return;
       SelectedSourceExportFeedType = parsed;
       OnPropertyChanged();
     }
