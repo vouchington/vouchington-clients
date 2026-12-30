@@ -7,8 +7,6 @@ namespace Voucha.Client.Core.MembershipAdministration;
 
 public sealed record StripeCaseDraft(string Price, string Currency, string Amount, string Start, string End)
 {
-  [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase",
-      Justification = "Money requires a three-letter lowercase ASCII currency code on the wire.")]
   public StripeReversalCase? Parse()
   {
     const string format = "yyyy-MM-dd HH:mm:ss";
@@ -19,7 +17,10 @@ public sealed record StripeCaseDraft(string Price, string Currency, string Amoun
         !DateTime.TryParseExact(Start, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) ||
         !DateTime.TryParseExact(End, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) || end <= start)
       return null;
+    // The Money wire format requires three lowercase ASCII currency letters.
+#pragma warning disable CA1308
     return new(new Money(units, Currency.ToLowerInvariant()), Price, Start.Replace(' ', 'T') + "Z", End.Replace(' ', 'T') + "Z");
+#pragma warning restore CA1308
   }
 }
 
