@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
+using Voucha.Client.Core.Localization;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -17,7 +18,9 @@ public sealed partial class CommunityModerationLabelActionsTests
     using var handler = new FixtureHandler { Deleted = deleted };
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var session = new Session { Roles = [role] };
-    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(locale);
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session, localization, locale);
     var page = await LoadModerationPageAsync(model, session);
     var list = VisualTreeElements.Descendants<CollectionView>(page)
         .Single(view => view.ItemsSource is IReadOnlyList<CommunityModerationRow> { Count: > 0 });
@@ -41,6 +44,19 @@ public sealed partial class CommunityModerationLabelActionsTests
       Assert.Contains($"source {name}", text, StringComparison.Ordinal);
     }
     if (name is null) return;
+    var queue = VisualTreeElements.Descendants<CollectionView>(page)
+        .Single(view => view.ItemsSource is IReadOnlyList<CommunitySummaryRow> rows && rows.Any(item => item.Id == row.Id));
+    var previous = queue.ItemsSource;
+    var pending = list.ItemsSource;
+    locale.ApplySavedLocale("es");
+    Assert.NotSame(pending, list.ItemsSource);
+    Assert.NotSame(previous, queue.ItemsSource);
+    template.BindingContext = Assert.IsAssignableFrom<IReadOnlyList<CommunityModerationRow>>(list.ItemsSource)[0];
+    var translated = localization.Format(UiMessageKey.NativeSwiftModerationReportsReporter,
+        ("reporter", localization.Localize(deleted ? UiMessageKey.SharedUserDeletedUser : UiMessageKey.SharedUserUnnamedUser)));
+    Assert.NotEqual($"Reporter: {name}", translated);
+    Assert.Contains(translated, detail.Text, StringComparison.Ordinal);
+    Assert.Contains(translated, summary.Detail, StringComparison.Ordinal);
     session.LoseAccess();
     Assert.Empty(model.PendingReportRows);
     Assert.Empty(model.ModerationRows);

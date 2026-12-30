@@ -21,6 +21,7 @@ public sealed partial class CommunityDetailViewModel
           AuthorSeesRejectionReason: report.AuthorSeesRejectionReason,
           TargetPath: report.TargetAvailable == false ? null : report.TargetPath)
       {
+        ReportLocalization = localization,
         StaffIdentities = ReportIdentities(
             new(report.ReporterDisplayName, report.ReporterUsername, report.ReporterIsDeleted),
             new(report.ResolverDisplayName, report.ResolverUsername, report.ResolverIsDeleted),

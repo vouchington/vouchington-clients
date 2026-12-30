@@ -142,7 +142,7 @@ public sealed partial class CommunityDetailViewModel
           row.Id,
           UiText.Verbatim(row.Target),
           UiText.Verbatim(row.Status),
-          Verbatim(row.Detail),
+          row.DetailText,
           authoredContent: row.TargetContent) with
       {
         AutomodHold = row.AutomodHold,

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
-using Voucha.Client.Core.Moderation;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Communities;
 
@@ -9,7 +9,13 @@ public sealed partial class CommunityDetailViewModel
 {
   private readonly record struct ReportAccount(string? Name, string? Username, bool? Deleted)
   {
-    public string Label(IUiLocalization localization) => ModerationLabels.Person(Name, Username, localization, Deleted);
+    public UiText Label => Deleted == true ? UiText.Localized(UiMessageKey.SharedUserDeletedUser) :
+        AccountNames.Named(Name?.Trim(), Username?.Trim()) ?? UiText.Localized(UiMessageKey.SharedUserUnnamedUser);
+  }
+
+  private readonly record struct MatchScore(decimal Value, IUiLocalization Localization)
+  {
+    public override string ToString() => Localization.FormatPercent(Value);
   }
 
   private CommunityModerationRow QueueRow(CommunityModerationQueueEntry entry)
@@ -18,6 +24,7 @@ public sealed partial class CommunityDetailViewModel
     if (row.ReportId is null) return row;
     return row with
     {
+      ReportLocalization = localization,
       StaffIdentities = ReportIdentities(
           new(entry.ReporterDisplayName, entry.ReporterUsername, entry.ReporterIsDeleted),
           new(entry.ResolverDisplayName, entry.ResolverUsername, entry.ResolverIsDeleted),
@@ -25,16 +32,16 @@ public sealed partial class CommunityDetailViewModel
     };
   }
 
-  private string? ReportIdentities(ReportAccount reporter, ReportAccount resolver, JsonElement? context)
+  private UiText? ReportIdentities(ReportAccount reporter, ReportAccount resolver, JsonElement? context)
   {
     if (!HasDurableSiteModerationRole || !IsCurrentAgentPromptSession) return null;
-    List<string> lines = [];
+    List<UiText> lines = [];
     if (reporter.Deleted.HasValue)
-      lines.Add(localization.Resolve(UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReporter,
-          ("reporter", reporter.Label(localization)))));
+      lines.Add(UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReporter,
+          ("reporter", reporter.Label)));
     if (resolver.Deleted.HasValue)
-      lines.Add(localization.Resolve(UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedResolvedBy,
-          ("actor", resolver.Label(localization)))));
+      lines.Add(UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedResolvedBy,
+          ("actor", resolver.Label)));
     // Community moderators only receive the community reference. Do not infer an account from it.
     if (context is { ValueKind: JsonValueKind.Object } source &&
         source.TryGetProperty("source_is_deleted", out var deleted) &&
@@ -45,10 +52,10 @@ public sealed partial class CommunityDetailViewModel
     {
       var account = new ReportAccount(TextField(source, "source_display_name"),
           TextField(source, "source_username"), deleted.GetBoolean());
-      lines.Add(localization.Resolve(UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedBanEvasionDetail,
-          ("community", community), ("score", localization.FormatPercent(value)), ("source", account.Label(localization)))));
+      lines.Add(UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedBanEvasionDetail,
+          ("community", UiText.UserContent(community)), ("score", new MatchScore(value, localization)), ("source", account.Label)));
     }
-    return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
+    return lines.Count == 0 ? null : UiText.Joined(Environment.NewLine, lines);
   }
 
   private static string? TextField(JsonElement source, string key) =>

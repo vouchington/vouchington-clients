@@ -80,9 +80,13 @@ public sealed record CommunityModerationRow(
   public bool CanOpenExcerpt => HasExcerpt && TargetContent?.Preview?.Truncated == true && !string.IsNullOrWhiteSpace(TargetPath);
   public string Title => Target;
   public string Subtitle => Status;
-  internal string? StaffIdentities { get; init; }
-  public string? Detail => string.IsNullOrWhiteSpace(Reason) ? StaffIdentities ?? Reason :
-      StaffIdentities is null ? Reason : string.Concat(Reason, Environment.NewLine, StaffIdentities);
+  internal IUiLocalization? ReportLocalization { get; init; }
+  internal UiText? StaffIdentities { get; init; }
+  internal UiText? DetailText => StaffIdentities is not { } identities
+      ? Reason is null ? null : UiText.UserContent(Reason)
+      : string.IsNullOrWhiteSpace(Reason) ? identities :
+          UiText.Joined(Environment.NewLine, [UiText.UserContent(Reason), identities]);
+  public string? Detail => DetailText is { } detail && ReportLocalization is { } locale ? locale.Resolve(detail) : Reason;
   public string? AuthoredContent => TargetContent?.Text;
   public string? AuthoredContentFlowDirection => TargetContent is null
       ? null
