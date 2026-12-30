@@ -54,14 +54,18 @@ final class CalibrationModel {
     }
 
     var suggestion: CalibrationReport.Point? {
-        guard let report, report.setId != nil, let point = report.suggestion,
+        report?.suggestion
+    }
+
+    var applicableThreshold: Double? {
+        guard let report, report.setId?.isEmpty == false, let point = suggestion,
               point.precision != nil, point.recall != nil, point.threshold != report.current else { return nil }
-        return point
+        return point.threshold
     }
 
     func requestConfirmation() {
         guard !busy, epoch == client.sessionEpoch else { return }
-        confirmation = suggestion?.threshold
+        confirmation = applicableThreshold
     }
 
     func cancelConfirmation() {
@@ -77,7 +81,7 @@ final class CalibrationModel {
 
     private func canPerform(_ action: CalibrationAction) -> Bool {
         switch action {
-        case let .apply(value): confirmation == value && suggestion?.threshold == value
+        case let .apply(value): confirmation == value && applicableThreshold == value
         case let .label(id, _): report?.rows.contains(where: { $0.id == id && !$0.stale }) == true
         case .sample, .report: true
         }

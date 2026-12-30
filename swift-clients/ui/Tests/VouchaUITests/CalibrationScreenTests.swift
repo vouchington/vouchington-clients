@@ -45,9 +45,33 @@ final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
         try screen.inspect().find(button: "Confirm").tap()
         await model.operation?.value
         XCTAssertTrue(model.applied)
-        XCTAssertNil(model.suggestion)
+        XCTAssertEqual(model.suggestion?.threshold, threshold)
+        XCTAssertNil(model.applicableThreshold)
+        XCTAssertEqual(model.suggestion?.precision?.rate, 1)
+        XCTAssertEqual(model.suggestion?.recall?.rate, 1)
+        XCTAssertNoThrow(try screen.inspect().find(text: "Precision and recall describe this sample only."))
+        model.requestConfirmation()
+        XCTAssertNil(model.confirmation)
+        await model.perform(.apply(threshold))
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path + "/applied-thresholds"), 1)
         XCTAssertNoThrow(try screen.inspect().find(text: "Threshold applied."))
+    }
+
+    func testUnboundSuggestionStaysVisibleWithoutAnApplyAction() async throws {
+        let data = ApiFixtureLoader.data("native.calibration.label")
+        var response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        response["setId"] = NSNull()
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: response), 200)
+        let model = try CalibrationModel(client: makeClient())
+        let screen = CalibrationScreen(model: model)
+        await model.select(.topic)
+        XCTAssertEqual(model.suggestion?.threshold, 0.1251)
+        XCTAssertNil(model.applicableThreshold)
+        XCTAssertNoThrow(try screen.inspect().find(text: "Precision and recall describe this sample only."))
+        model.requestConfirmation()
+        XCTAssertNil(model.confirmation)
+        await model.perform(.apply(0.1251))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path + "/applied-thresholds"), 0)
     }
 
     func testRefreshSuggestionOnlyAppearsForAnApplyConflict() async throws {
