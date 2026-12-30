@@ -25,10 +25,14 @@ public extension SettingsViewModel {
 
         do {
             let epoch = client.sessionEpoch
+            let overlappingSave = federationSave
             let identityResponse: SettingsIdentityResponse = try await client.send(.myIdentity)
             guard isCurrentSettingsLoad(generation),
                   ownerInvalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
             apply(identity: identityResponse.identity)
+            if let overlappingSave {
+                reconcileFederation(overlappingSave)
+            }
             if identityResponse.identity.verificationStatus == "identity_pending", client.sessionEpoch == epoch {
                 identityResume.epoch = epoch
             }

@@ -22,8 +22,8 @@ public final class SettingsViewModel {
     public internal(set) var apiKeyRotationInFlight: Set<String> = []
     @ObservationIgnored
     var apiKeyRotationOwnerState = ApiKeyRotationOwnerState()
-    @ObservationIgnored
-    var activeMainSettingsLoadGeneration: Int?
+    @ObservationIgnored var activeMainSettingsLoadGeneration: Int?
+    var federationSave: FederationSave?
     @ObservationIgnored
     var createdApiKeysDuringMainLoad: [ApiKey] = []
     @ObservationIgnored var credentialLoadGeneration = 0
