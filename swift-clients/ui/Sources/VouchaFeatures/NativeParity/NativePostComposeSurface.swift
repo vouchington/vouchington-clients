@@ -18,7 +18,6 @@ struct NativePostComposeSurface: View {
     var showingImageImporter = false
     private let client: APIClient?
     private let turnstileSiteKey: String?
-    private let navigate: (String) -> Void
 
     init(
         client: APIClient?,
@@ -27,11 +26,9 @@ struct NativePostComposeSurface: View {
         isAdministrator: Bool = false,
         turnstileSiteKey: String? = nil,
         followUp: ExperienceFollowUp? = nil,
-        currentUserId: String? = nil,
-        navigate: @escaping (String) -> Void = { _ in }
+        currentUserId: String? = nil
     ) {
         self.client = client
-        self.navigate = navigate
         self.turnstileSiteKey = turnstileSiteKey
         _composeViewModel = State(
             initialValue: NativePostComposeViewModel(
@@ -43,6 +40,10 @@ struct NativePostComposeSurface: View {
                 currentUserId: currentUserId
             )
         )
+    }
+
+    var plansDestination: NativeRouteDestinationView {
+        NativeRouteDestinationView(entry: NativeParityCatalog.entry(for: .plans), client: client)
     }
 
     func turnstileChallenge(viewModel: NativePostComposeViewModel) -> NativeTurnstileChallengeView {
@@ -66,7 +67,7 @@ struct NativePostComposeSurface: View {
                 UiMessages.string(.nativeSwiftPresentationType, locale: nativeUiLocale),
                 selection: $viewModel.postType
             ) {
-                ForEach(postTypes, id: \.self) { type in
+                ForEach(viewModel.availablePostTypes, id: \.self) { type in
                     Text(UiMessages.string(type.titleKey, locale: nativeUiLocale))
                         .tag(type)
                 }
@@ -101,6 +102,18 @@ struct NativePostComposeSurface: View {
         }
         .sheet(isPresented: $showingTurnstile) {
             turnstileChallenge(viewModel: viewModel)
+        }
+        .sheet(isPresented: $viewModel.showingPlans) {
+            NavigationStack {
+                plansDestination
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(UiMessages.string(.nativeSwiftCommonDone, locale: nativeUiLocale)) {
+                                viewModel.showingPlans = false
+                            }
+                        }
+                    }
+            }
         }
         .fileImporter(
             isPresented: $showingImageImporter,
@@ -153,7 +166,7 @@ extension NativePostComposeSurface {
             Text(limit.message(locale: nativeUiLocale))
             if limit.canUpgrade {
                 Button(UiMessages.string(.nativeSwiftTagManagementViewPlans, locale: nativeUiLocale)) {
-                    navigate("/plans")
+                    viewModel.showingPlans = true
                 }
             }
         } else if case let .error(.api(_, code)) = viewModel.state,
@@ -182,11 +195,5 @@ extension NativePostComposeSurface {
             .font(Typography.subheadline)
             .foregroundStyle(Colors.secondaryLabel)
         }
-    }
-}
-
-extension NativePostComposeSurface {
-    private var postTypes: [PostType] {
-        composeViewModel.availablePostTypes
     }
 }

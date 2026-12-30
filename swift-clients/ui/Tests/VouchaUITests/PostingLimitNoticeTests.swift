@@ -12,11 +12,11 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
         let model = NativePostComposeViewModel(client: client)
         model.title = "Travel plans"
         model.bodyText = "Where should we go? #travel"
-        var destination: String?
-        let surface = NativePostComposeSurface(client: client, navigate: { destination = $0 })
-        for kind in ["quota", "cooldown"] {
+        let surface = NativePostComposeSurface(client: client)
+        for kind in ["quota", "nested", "cooldown"] {
+            let fixture = ApiFixtureLoader.data("native.posts.create." + (kind == "nested" ? "quota" : kind))
             CannedFeedURLProtocol.handlers["/api/v1/posts"] = (
-                ApiFixtureLoader.data("native.posts.create." + kind),
+                kind == "nested" ? Data(#"{"error":"#.utf8) + fixture + Data("}".utf8) : fixture,
                 429
             )
             model.turnstileToken = "test-token"
@@ -33,9 +33,13 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
                 limit.message(locale: surface.nativeUiLocale)
             ))
             let plans = uiEnglish(.nativeSwiftTagManagementViewPlans)
-            if kind == "quota" {
+            if kind != "cooldown" {
                 try status.find(button: plans).tap()
-                XCTAssertEqual(destination, "/plans")
+                XCTAssertTrue(model.showingPlans)
+                XCTAssertEqual(surface.plansDestination.entry.destinationIdentifier, .plans)
+                model.showingPlans = false
+                XCTAssertEqual(model.title, "Travel plans")
+                XCTAssertEqual(model.bodyText, "Where should we go? #travel")
             } else {
                 XCTAssertThrowsError(try status.find(button: plans))
             }

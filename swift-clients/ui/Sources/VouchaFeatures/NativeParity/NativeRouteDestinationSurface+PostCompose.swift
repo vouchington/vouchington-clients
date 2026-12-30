@@ -25,7 +25,7 @@ extension NativeRouteDestinationSurface {
                 initialPostType: NativeRouteSurfaceViewModel.composePostType(for: viewModel.routeMatch?.path),
                 isAdministrator: isAdministrator,
                 turnstileSiteKey: resolvedTurnstileSiteKey,
-                currentUserId: currentUserId, navigate: onNavigateToTargetPath
+                currentUserId: currentUserId
             )
             .id(currentUserId)
         }
@@ -46,7 +46,7 @@ extension NativeRouteDestinationSurface {
                     client: client,
                     turnstileSiteKey: resolvedTurnstileSiteKey,
                     followUp: followUp,
-                    currentUserId: currentUserId, navigate: onNavigateToTargetPath
+                    currentUserId: currentUserId
                 )
             }
             .id("\(anchorId)|\(currentUserId ?? "")")

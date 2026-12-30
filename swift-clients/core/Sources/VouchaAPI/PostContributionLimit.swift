@@ -7,10 +7,15 @@ public struct PostContributionLimit: Codable, Sendable {
     public let canUpgrade: Bool?
 }
 
+private struct PostingLimitEnvelope: Decodable {
+    let error: PostContributionLimit
+}
+
 public extension ContributionAdmissionFailure {
     var postingLimit: PostContributionLimit? {
         guard statusCode == 429, code == "POSTING_COOLDOWN" || code == "CONTRIBUTION_QUOTA_EXCEEDED",
-              let payload = try? APIClient.makeDecoder().decode(PostContributionLimit.self, from: responseBody),
+              let payload = (try? APIClient.makeDecoder().decode(PostingLimitEnvelope.self, from: responseBody))?.error
+              ?? (try? APIClient.makeDecoder().decode(PostContributionLimit.self, from: responseBody)),
               payload.code == code else { return nil }
         return payload
     }

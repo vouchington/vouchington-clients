@@ -69,6 +69,7 @@ public final class NativePostComposeViewModel {
     public internal(set) var publishedPostId: String?
     public internal(set) var state: NativePostComposeState = .idle
     var postingLimit: PostingLimitNotice?
+    var showingPlans = false
     let emailVerificationGate = EmailVerificationGatedMutation()
 
     let client: APIClient?
