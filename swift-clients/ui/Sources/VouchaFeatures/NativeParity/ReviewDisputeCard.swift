@@ -82,7 +82,10 @@ struct ReviewDisputeCard: View {
             if viewModel.canEdit(dispute) {
                 let count = viewModel.publicDraft(for: dispute).unicodeScalars.count
                 let limit = ReviewDisputesViewModel.responseScalarLimit
-                Text(verbatim: "\(count)/\(limit)")
+                Text(localized(.nativeSwiftModerationReportsCharacterLimit, parameters: [
+                    "count": UiMessages.number(count, locale: nativeUiLocale),
+                    "limit": UiMessages.number(limit, locale: nativeUiLocale)
+                ]))
                     .font(Typography.caption)
                     .foregroundStyle(count > limit ? Color.red : Color.secondary)
             }
