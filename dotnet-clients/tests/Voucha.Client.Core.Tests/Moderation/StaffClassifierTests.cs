@@ -88,6 +88,21 @@ public sealed class StaffClassifierTests
     }
   }
 
+  [Fact]
+  public async Task EmptyClassifierStateRequiresACompletedPageAndClearsOnDismissal()
+  {
+    using var handler = new RecordingHandler("""{"results":[],"page_info":{"has_next_page":false}}""");
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var service = new ApiModerationService(new VouchaApiClient(http));
+    using var staff = new ModerationAppealsViewModel(service, new NavigationViewer(true, ["moderator"]), classifierService: service);
+    var list = Assert.IsType<ModerationViewModel>(staff.Classifiers);
+    Assert.False(list.ShowEmptyClassifiers);
+    await list.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.True(list.ShowEmptyClassifiers);
+    staff.Dispose();
+    Assert.False(list.ShowEmptyClassifiers);
+  }
+
   [Theory]
   [InlineData(false, "administrator")]
   [InlineData(true, "developer")]

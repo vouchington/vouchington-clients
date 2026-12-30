@@ -2,6 +2,7 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Tests.Api;
@@ -12,6 +13,40 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class ModerationClassifierPageTests
 {
+  [Fact]
+  public async Task EmptyStateOnlyAppearsAfterTheFinalSuccessfulClassifierPage()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    Application.Current ??= new Application();
+    using var handler = new RecordingHandler([
+      new RecordedResponse("""{"results":[],"page_info":{"has_next_page":true,"end_cursor":"next"}}"""),
+      new RecordedResponse("""{"results":[],"page_info":{"has_next_page":false}}"""),
+      new RecordedResponse("{}", System.Net.HttpStatusCode.ServiceUnavailable),
+      new RecordedResponse(ApiFixtureLoader.LoadResponse("engineering.admin.classifiers.list")),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ModerationAppealsViewModel(new ModerationModalAppealsService(),
+        new NavigationViewer(true, ["moderator"]), classifierService: new ApiModerationService(new VouchaApiClient(http)));
+    var list = Assert.IsType<ModerationViewModel>(model.Classifiers);
+    var page = new ModerationPage(list);
+    var key = UiMessageKey.NativeSwiftRouteSurfaceNoResults;
+    page.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var empty = Assert.Single(VisualTreeElements.Descendants<Label>(page), label => label.Text == "No results");
+    var token = TestContext.Current.CancellationToken;
+    Assert.False(empty.IsVisible);
+    await list.LoadAsync(token);
+    Assert.True(list.HasMore);
+    Assert.False(empty.IsVisible);
+    await list.LoadMoreAsync(token);
+    Assert.True(empty.IsVisible);
+    await list.LoadAsync(token);
+    Assert.True(list.HasError);
+    Assert.False(empty.IsVisible);
+    await list.LoadAsync(token);
+    Assert.Single(list.Items);
+    Assert.False(empty.IsVisible);
+  }
+
   [Theory]
   [InlineData("administrator")]
   [InlineData("moderator")]
