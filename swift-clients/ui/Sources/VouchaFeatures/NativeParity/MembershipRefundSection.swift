@@ -48,8 +48,8 @@ private struct RefundOperationRow: View {
         UiMessages.string(key, locale: locale)
     }
 
-    private var warning: String {
-        text(operation.cancellationPending ? .sharedMembershipRefundDrop : .sharedMembershipRefundOpen)
+    private var warning: UiVerbatimText {
+        .message(operation.cancellationPending ? .sharedMembershipRefundDrop : .sharedMembershipRefundOpen)
     }
 
     var body: some View {
@@ -58,11 +58,13 @@ private struct RefundOperationRow: View {
             Text(operation.requestedAt, format: .dateTime.year().month().day().hour().minute())
             Text(verbatim: text(operation.stopped ? .sharedMembershipRefundStopped : .sharedMembershipRefundOpen))
             if operation.cancellationPending {
-                Text(verbatim: warning).foregroundStyle(.red)
+                Text(verbatim: UiMessages.string(warning, locale: locale)).foregroundStyle(.red)
             }
             if let amount = operation.amount.knownCurrencyMajorUnitDecimal {
-                let value = amount.formatted(.currency(code: operation.amount.currency.uppercased()).locale(locale))
-                Text(verbatim: UiMessages.string(.verbatim(value), locale: locale))
+                let value = UiVerbatimText.verbatim(UiMessages.currency(
+                    amount, code: operation.amount.currency.uppercased(), locale: locale
+                ))
+                Text(verbatim: UiMessages.string(value, locale: locale))
                 resolution(value)
             } else {
                 Text(verbatim: text(.extractedAdminMembershipRefundPanelChargesUnavailable))
@@ -70,7 +72,7 @@ private struct RefundOperationRow: View {
         }
     }
 
-    private func resolution(_ value: String) -> some View {
+    private func resolution(_ value: UiVerbatimText) -> some View {
         Group {
             Picker(text(.sharedMembershipRefundResolution), selection: $reason) {
                 Text(verbatim: text(.sharedMembershipRefundChoose)).tag(RefundResolution?.none)
@@ -88,7 +90,8 @@ private struct RefundOperationRow: View {
                     }
                 } message: {
                     Text(verbatim: UiMessages.string(
-                        .verbatim("\(value) · \(operation.id)\n\(warning)"), locale: locale
+                        .joined([.joined([value, .protocolValue(operation.id)]), warning], separator: "\n"),
+                        locale: locale
                     ))
                 }
         }

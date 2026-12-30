@@ -133,7 +133,8 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
             await model.load()
             let operation = try XCTUnwrap(model.operations.first)
             CannedFeedURLProtocol.handlers[resolution] = (
-                Data("{\"code\":\"MEMBERSHIP_REFUND_\(code)\",\"message\":\"raw\"}".utf8), code == "NOT_FOUND" ? 404 : 409
+                Data("{\"code\":\"MEMBERSHIP_REFUND_\(code)\",\"message\":\"raw\"}".utf8),
+                code == "NOT_FOUND" ? 404 : 409
             )
             await model.close(operation, reason: .other, revision: model.revision)
             XCTAssertEqual(model.message, message)

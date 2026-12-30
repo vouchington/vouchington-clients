@@ -27,7 +27,11 @@ public extension Endpoint {
 }
 
 public extension APIClient {
-    func resolveMembershipRefund(operationID: String, reason: RefundResolution, expectedSessionEpoch: UInt64) async throws {
+    func resolveMembershipRefund(
+        operationID: String,
+        reason: RefundResolution,
+        expectedSessionEpoch: UInt64
+    ) async throws {
         try await ensureSessionBootstrap()
         let endpoint = Endpoint.closeMembershipRefund(operationID: operationID, reason: reason)
         let (data, response) = try await mutationData(
