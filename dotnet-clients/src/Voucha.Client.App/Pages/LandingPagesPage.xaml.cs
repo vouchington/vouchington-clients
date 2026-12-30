@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.LandingPages;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 using Microsoft.Maui.Controls;
 
@@ -115,6 +116,25 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
     if (sender is CheckBox { BindingContext: LandingPageGroupMemberOption option })
     {
       viewModel.SetGroupMemberSelected(option, e.Value);
+    }
+  }
+
+  internal Func<string, string, string, string, Task<bool>>? ConfirmDiscardAsync { get; set; }
+
+  private async void OnDiscardItemEditsClicked(object? sender, EventArgs e)
+  {
+    if (viewModel.IsLoading || viewModel.ItemConflictMessage is not { } message) return;
+    var page = viewModel.SelectedPage;
+    var items = viewModel.DraftItems;
+    var confirm = ConfirmDiscardAsync ?? DisplayAlertAsync;
+    if (await confirm(
+            UiCopy.Localize(UiMessageKey.SharedLandingPageEditorLeaveTitle),
+            message,
+            UiCopy.Localize(UiMessageKey.NativeLandingPagesDiscardAndReload),
+            UiCopy.Localize(UiMessageKey.CommonCancel)).ConfigureAwait(true)
+        && ReferenceEquals(page, viewModel.SelectedPage) && ReferenceEquals(items, viewModel.DraftItems))
+    {
+      await viewModel.DiscardAndReloadItemsAsync().ConfigureAwait(true);
     }
   }
 

@@ -5,7 +5,13 @@ namespace Voucha.Client.Core.LandingPages;
 
 public sealed partial class LandingPagesViewModel
 {
-  public async Task LoadAsync(CancellationToken cancellationToken = default)
+  public Task LoadAsync(CancellationToken cancellationToken = default) =>
+      LoadAsync(null, cancellationToken);
+
+  public Task DiscardAndReloadItemsAsync(CancellationToken cancellationToken = default) =>
+      HasItemConflict && SelectedPage is { } page ? LoadAsync(page.Id, cancellationToken) : Task.CompletedTask;
+
+  private async Task LoadAsync(string? discardItemsForPageId, CancellationToken cancellationToken)
   {
     if (IsLoading) return;
     BeginLoad();
@@ -18,7 +24,7 @@ public sealed partial class LandingPagesViewModel
       var candidateResponse = await candidatesTask.ConfigureAwait(true);
       var stagedCandidates = candidateResponse.Candidates;
       var stagedItemLimit = candidateResponse.ItemLimit;
-      var selectedId = SelectStagedPageId(stagedPages);
+      var selectedId = discardItemsForPageId ?? SelectStagedPageId(stagedPages);
       LandingPage? stagedPage = null;
       if (selectedId is not null)
       {
@@ -26,9 +32,17 @@ public sealed partial class LandingPagesViewModel
         stagedPage = detail.LandingPage;
         stagedItemLimit = detail.ItemLimit;
       }
+      cancellationToken.ThrowIfCancellationRequested();
+      if (discardItemsForPageId is not null && stagedPage?.Id != discardItemsForPageId)
+      {
+        State = LoadState.Error;
+        return;
+      }
       ItemLimit = stagedItemLimit;
       CandidatePageInfo = candidateResponse.PageInfo;
-      CommitLoad(stagedPages, stagedCandidates, stagedPage);
+      CommitLoad(stagedPages, stagedCandidates, stagedPage, discardItemsForPageId is not null);
+      if (discardItemsForPageId is not null && stagedPage is not null && !string.IsNullOrWhiteSpace(initialSlug))
+        initialSlug = stagedPage.Slug;
       CompleteLoad();
     }
     catch (OperationCanceledException)
@@ -43,6 +57,7 @@ public sealed partial class LandingPagesViewModel
   public async Task SelectPageAsync(string pageId, CancellationToken cancellationToken = default)
   {
     if (IsLoading) return;
+    if (HasItemConflict && SelectedPage?.Id == pageId) return;
     BeginLoad();
     try
     {

@@ -88,6 +88,63 @@ public sealed class StaffReviewReaderTests
     Assert.Equal(handler.Requests[0], handler.Requests[1]);
   }
 
+  [Theory]
+  [InlineData(true, "author_is_deleted")]
+  [InlineData(false, "uploaded_by_is_deleted")]
+  [InlineData(true, "has_next_page")]
+  [InlineData(false, "has_next_page")]
+  [InlineData(false, "staydown_matches_has_more")]
+  public async Task MissingStaffFlagsWithholdTheWholePageUntilRetry(bool notes, string key)
+  {
+    var payload = notes ? Notes() : Notices();
+    var notice = payload["copyright_notices"]?[1];
+    var owner = key switch
+    {
+      "author_is_deleted" => payload["notes"]![0],
+      "uploaded_by_is_deleted" => notice!["staydown_matches"]![0],
+      "staydown_matches_has_more" => notice,
+      _ => payload["page_info"],
+    };
+    if (key.EndsWith("_is_deleted", StringComparison.Ordinal))
+      Assert.False(string.IsNullOrWhiteSpace(owner![notes ? "author_username" : "uploaded_by_username"]!.GetValue<string>()));
+    Assert.True(owner!.AsObject().Remove(key));
+    using var handler = new RecordingHandler([new(payload.ToJsonString()), new((notes ? Notes() : Notices()).ToJsonString())]);
+    using var http = Http(handler);
+    var reader = Reader(http, notes ? UserId : null);
+    await reader.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(reader.Rows);
+    Assert.True(reader.Failed);
+    Assert.False(reader.Clipped);
+    await reader.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.False(reader.Failed);
+    Assert.Equal(2, reader.Rows.Count);
+    Assert.Equal(handler.Requests[0], handler.Requests[1]);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ExplicitNullDeletionFlagIsStillACompletePage(bool notes)
+  {
+    var page = notes ? Notes() : Notices();
+    var actor = notes ? page["notes"]![0]! : page["copyright_notices"]![1]!["staydown_matches"]![0]!;
+    actor[notes ? "author_is_deleted" : "uploaded_by_is_deleted"] = null;
+    using var handler = new RecordingHandler(page.ToJsonString());
+    using var http = Http(handler);
+    var reader = Reader(http, notes ? UserId : null);
+    await reader.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.False(reader.Failed);
+    Assert.Equal(2, reader.Rows.Count);
+    Assert.Null(reader.Rows[0].Deleted);
+  }
+
+  [Fact]
+  public void NonStaffPagesStillAcceptHasMoreWithoutHasNextPage()
+  {
+    var page = System.Text.Json.JsonSerializer.Deserialize<PageInfo>("""{"has_more":true}""", VouchaApiJson.Options);
+    Assert.True(page!.HasMorePages);
+  }
+
   [Fact]
   public async Task ForeignNotesAndMissingContinuationAreNotPartiallyDisplayed()
   {

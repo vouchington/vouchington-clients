@@ -60,7 +60,9 @@ public final class LandingPagesViewModel {
     @ObservationIgnored
     var analyticsLoadGeneration = 0
     var persistedMetadataBaseline = LandingPageMetadataBaseline.empty
-    var persistedItemInputBaseline: [LandingPageItemInput] = []
+    var persistedItems: [LandingPageItem] = []
+    var itemSaveConflict: UiMessageKey?
+    var confirmingItemDiscard = false
 
     public init(
         client: APIClient?,
@@ -88,7 +90,14 @@ public final class LandingPagesViewModel {
         initialSlug == nil
     }
 
-    public func load() async {
+}
+
+public extension LandingPagesViewModel {
+    func load() async {
+        await load(discardItemEdits: false)
+    }
+
+    private func load(discardItemEdits: Bool) async {
         guard !isLoading, let client = requireClient() else { return }
         state = .loading
         errorMessage = nil
@@ -100,10 +109,20 @@ public final class LandingPagesViewModel {
             let stagedPages = try await pagesResponse.results
             let candidateResponse = try await candidatesResponse
             let stagedCandidates = candidateResponse.candidates
-            let pageID = selectedPageIDForLoad(in: stagedPages, selectedPageID: selectedPageID)
+            let pageID: String?
+            if discardItemEdits {
+                guard let selectedPageID, stagedPages.contains(where: { $0.id == selectedPageID }) else {
+                    throw VouchaError.notFound
+                }
+                pageID = selectedPageID
+            } else {
+                pageID = selectedPageIDForLoad(in: stagedPages, selectedPageID: selectedPageID)
+            }
             let stagedPage: LandingPageWithItems?
             if let pageID {
                 let response: LandingPageWithItemsResponse = try await client.send(.myLandingPage(id: pageID))
+                guard response.landingPage.id == pageID else { throw VouchaError.notFound }
+                if discardItemEdits, initialSlug != nil { initialSlug = response.landingPage.slug }
                 stagedPage = response.landingPage
                 itemLimit = response.itemLimit
             } else {
@@ -111,20 +130,30 @@ public final class LandingPagesViewModel {
             }
             if stagedPage == nil { itemLimit = candidateResponse.itemLimit }
             candidatePageInfo = candidateResponse.pageInfo
-            commitLoad(pages: stagedPages, candidates: stagedCandidates, page: stagedPage)
+            commitLoad(
+                pages: stagedPages, candidates: stagedCandidates, page: stagedPage, discardItemEdits: discardItemEdits
+            )
             state = .loaded
         } catch {
             handle(error)
+            if discardItemEdits { errorMessage = .message(.nativeSwiftEmptyStateUnableToLoad) }
         }
     }
 
-    public func reload() async {
+    func reload() async {
         await load()
         guard case .loaded = state else { return }
         await reloadSelectedPageAnalytics()
     }
 
-    public func selectPage(id: String) async {
+    internal func discardItemEditsAndReload(pageID: String) async {
+        guard itemSaveConflict != nil, selectedPage?.id == pageID, !isLoading else { return }
+        await load(discardItemEdits: true)
+        guard case .loaded = state else { return }
+        await reloadSelectedPageAnalytics()
+    }
+
+    func selectPage(id: String) async {
         guard !isLoading, requireClient() != nil else { return }
         let isReselectingCurrentPage = selectedPage?.id == id
         state = .loading
@@ -141,7 +170,7 @@ public final class LandingPagesViewModel {
         }
     }
 
-    public func setActivePage(_ page: LandingPageWithItems?) {
+    func setActivePage(_ page: LandingPageWithItems?) {
         acceptServerPage(page)
     }
 
@@ -155,7 +184,7 @@ public final class LandingPagesViewModel {
         return pages.first?.id
     }
 
-    func loadPage(id: String, preservingSamePageDrafts: Bool = false) async throws {
+    internal func loadPage(id: String, preservingSamePageDrafts: Bool = false) async throws {
         guard let client else { throw LandingPagesViewModelError.missingClient }
         let detail: LandingPageWithItemsResponse = try await client.send(.myLandingPage(id: id))
         itemLimit = detail.itemLimit

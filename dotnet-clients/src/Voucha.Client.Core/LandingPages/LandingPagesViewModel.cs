@@ -93,9 +93,9 @@ public sealed partial class LandingPagesViewModel :
         ]);
   }
 
-  public bool HasError => State == LoadState.Error;
+  public bool HasError => State == LoadState.Error || HasItemConflict;
 
-  public string? ErrorMessage => error is { } text ? localization.Resolve(text) : null;
+  public string? ErrorMessage => error is { } text ? localization.Resolve(text) : ItemConflictMessage;
 
   private void SetError(UiText? message) => SetProperty(ref error, message, nameof(ErrorMessage));
 

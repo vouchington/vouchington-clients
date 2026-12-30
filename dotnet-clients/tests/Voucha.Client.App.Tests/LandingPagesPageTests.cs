@@ -34,6 +34,47 @@ public sealed class LandingPagesPageTests
   }
 
   [Fact]
+  public async Task ItemConflictRequiresExplicitConfirmationBeforeReloadingOnlyContent()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new Service
+    {
+      SaveError = new VouchaApiException(System.Net.HttpStatusCode.Conflict,
+          """{"error":{"code":"LANDING_PAGE_ITEMS_CHANGED"}}"""),
+    };
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(token);
+    var page = CreatePage(model);
+    var button = Find<Button>(page, "landing-pages-discard-item-edits");
+    Assert.False(button.IsVisible);
+    model.Title = "Updated";
+    Assert.True(model.AddLink("Draft", "https://example.com/draft"));
+    Assert.False(await model.SaveContentAsync(token));
+    Assert.True(button.IsVisible);
+    const string guidance = "This page changed elsewhere. Copy your edits and reload before saving again.";
+    Assert.Contains(Descendants<Label>(page), label => label.Text == guidance);
+    var accepted = false;
+    var prompts = new List<string[]>();
+    page.ConfirmDiscardAsync = (title, message, accept, cancel) =>
+    {
+      prompts.Add([title, message, accept, cancel]);
+      return Task.FromResult(accepted);
+    };
+
+    button.SendClicked();
+    Assert.Equal(["Discard your changes?", guidance, "Discard item edits and reload", "Cancel"], Assert.Single(prompts));
+    Assert.Single(model.DraftItems);
+    Assert.Equal(1, service.DetailFetchCount);
+    accepted = true;
+    button.SendClicked();
+    Assert.Equal(2, prompts.Count);
+    Assert.Equal(2, service.DetailFetchCount);
+    Assert.Empty(model.DraftItems);
+    Assert.Equal("Updated", model.Title);
+    Assert.False(button.IsVisible);
+  }
+
+  [Fact]
   public async Task RendersLoadMoreOnlyWhileCandidatesContinueAndShowsLimit()
   {
     var service = new Service { CandidatePageInfo = new("next", true, null) };
@@ -343,7 +384,8 @@ public sealed class LandingPagesPageTests
     public Task<LandingPageDetailResponse> SetDefaultAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> ReplaceItemsAsync(string pageId, ReplaceLandingPageItemsBody body, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 });
+        SaveError is null ? Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 })
+            : Task.FromException<LandingPageDetailResponse>(SaveError);
     public Task<LandingPagesResponse> FetchAdminUserLandingPagesAsync(string userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<AdminLandingPageAnalyticsResponse> FetchAdminLandingPageAnalyticsAsync(string username, string slug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

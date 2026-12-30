@@ -1,5 +1,7 @@
 import Foundation
 import VouchaAPI
+import VouchaCore
+import VouchaLocalization
 
 public extension LandingPagesViewModel {
     func createPage(title: String? = nil, slug: String? = nil, subtitle: String? = nil) async {
@@ -123,20 +125,26 @@ public extension LandingPagesViewModel {
         do {
             let response: LandingPageWithItemsResponse = try await client.send(.replaceMyLandingPageItems(
                 id: selectedPage.id,
+                expectedItemIds: persistedItems.map(\.id),
                 items: draftItems.map(\.input)
             ))
             itemLimit = response.itemLimit
-            draftItems = response.landingPage.items
-            persistedItemInputBaseline = response.landingPage.items.map(\.input)
+            acceptServerItems(response.landingPage.items)
             replaceSelectedSummary(response.landingPage.summary, items: draftItems, preservingDraftMetadata: true)
             clearSelectedPageAnalytics()
             pages = sortedReplacing(page: response.landingPage.summary, in: pages)
             state = .loaded
+        } catch let error as VouchaError {
+            switch (error.apiStatusCode, error.apiCode) {
+            case (409, "LANDING_PAGE_ITEMS_CHANGED"): itemSaveConflict = .settingsContentChanged
+            case (400, "LANDING_PAGE_SELECTION_UNAVAILABLE"): itemSaveConflict = .settingsEntryUnavailable
+            default: return handle(error)
+            }
+            state = .error(error)
         } catch {
             handle(error)
         }
     }
-
 }
 
 private struct LandingPageEmptyResponse: Decodable {}

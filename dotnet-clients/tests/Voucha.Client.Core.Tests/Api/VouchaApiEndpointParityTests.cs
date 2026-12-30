@@ -297,7 +297,7 @@ public sealed partial class VouchaApiEndpointParityTests
     yield return Case("updateMyLandingPage", VouchaApiEndpoints.UpdateMyLandingPage("landing page 1", new UpdateLandingPageBody(Title: "Updated")), HttpMethod.Patch, "/api/v1/my/landing-pages/landing%20page%201", Query(), true);
     yield return Case("setDefaultMyLandingPage", VouchaApiEndpoints.SetDefaultMyLandingPage("landing page 1"), HttpMethod.Patch, "/api/v1/my/landing-pages/landing%20page%201", Query(), true);
     yield return Case("deleteMyLandingPage", VouchaApiEndpoints.DeleteMyLandingPage("landing page 1"), HttpMethod.Delete, "/api/v1/my/landing-pages/landing%20page%201", Query());
-    yield return Case("replaceMyLandingPageItems", VouchaApiEndpoints.ReplaceMyLandingPageItems("landing page 1", new ReplaceLandingPageItemsBody([new LandingPageLinkItemInput("Newsletter", new Uri("https://example.com/newsletter"))])), HttpMethod.Put, "/api/v1/my/landing-pages/landing%20page%201/items", Query(), true);
+    yield return Case("replaceMyLandingPageItems", VouchaApiEndpoints.ReplaceMyLandingPageItems("landing page 1", new ReplaceLandingPageItemsBody([], [new LandingPageLinkItemInput("Newsletter", new Uri("https://example.com/newsletter"))])), HttpMethod.Put, "/api/v1/my/landing-pages/landing%20page%201/items", Query(), true);
     yield return Case("logout", VouchaApiEndpoints.Logout(), HttpMethod.Post, "/api/v1/auth/logout", Query());
     yield return Case("userFollowing", VouchaApiEndpoints.UserFollowing("user 1", 15), HttpMethod.Get, "/api/v1/users/user%201/users/following", Query(("limit", "15")));
     yield return Case("userFollowers", VouchaApiEndpoints.UserFollowers("user-1", 16), HttpMethod.Get, "/api/v1/users/user-1/users/followers", Query(("limit", "16")));

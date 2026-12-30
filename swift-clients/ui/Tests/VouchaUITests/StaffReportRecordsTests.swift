@@ -68,6 +68,45 @@ final class StaffReportRecordsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.isEmpty)
     }
 
+    func testStaffRecordsAcceptNullActorFlagsButRejectOmittedFlagsWithRetainedNames() async throws {
+        for source in [StaffReportSource.notes(userId: userId), .copyright] {
+            let model = try makeRecords(source)
+            let path = source == .copyright ? queue : notes
+            for value in [nil, NSNull()] {
+                let data = try changingActorFlag(source, to: value)
+                CannedFeedURLProtocol.handlers[path] = (data, 200)
+                await model.load()
+                if value == nil {
+                    XCTAssertNotNil(model.page.lastError)
+                    XCTAssertTrue(model.page.items.isEmpty)
+                } else {
+                    XCTAssertNil(model.page.lastError)
+                    XCTAssertEqual(model.page.items.count, 2)
+                    XCTAssertNil(model.page.items.first?.deleted)
+                }
+            }
+        }
+    }
+
+    private func changingActorFlag(_ source: StaffReportSource, to value: NSNull?) throws -> Data {
+        switch source {
+        case .notes:
+            var root = try object(notesData)
+            var rows = try XCTUnwrap(root["notes"] as? [[String: Any]])
+            rows[0]["author_is_deleted"] = value
+            root["notes"] = rows
+            return try JSONSerialization.data(withJSONObject: root)
+        case .copyright:
+            var root = try object(queueData)
+            var cases = try XCTUnwrap(root["copyright_notices"] as? [[String: Any]])
+            var matches = try XCTUnwrap(cases[1]["staydown_matches"] as? [[String: Any]])
+            matches[0]["uploaded_by_is_deleted"] = value
+            cases[1]["staydown_matches"] = matches
+            root["copyright_notices"] = cases
+            return try JSONSerialization.data(withJSONObject: root)
+        }
+    }
+
     func testNotesReadLastIdIgnoreDeletedNoteBodiesAndDistinguishUnnamedFromDeleted() async throws {
         let model = try makeRecords(.notes(userId: userId))
         var root = try object(notesData)
