@@ -18,6 +18,45 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class ClaimDecisionTests
 {
+  [Fact]
+  public async Task ThrottledClaimLookupShowsOnlyTheCurrentWait()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var app = new Application();
+    foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var inboxHttp = new HttpClient(new RecordingHandler(ApiFixtureLoader.LoadResponse("native.notifications.topic-claims")))
+        { BaseAddress = new Uri("https://api.test") };
+    using var inbox = new NotificationsViewModel(new ApiNotificationsService(new VouchaApiClient(inboxHttp)));
+    await inbox.LoadAsync(TestContext.Current.CancellationToken);
+    var notice = Assert.Single(inbox.Items, row => row.Kind == "topic_claim_verified");
+    using var http = new HttpClient(new ThrottledClaims()) { BaseAddress = new Uri("https://api.test") };
+    var page = ClaimDecisionPage.ForNotification(notice, notice.TargetPath, new VouchaApiClient(http), new Session(), new Clock());
+    Assert.NotNull(page);
+    await page.LoadAsync();
+    var guidance = UiLocalization.English.Localize(UiMessageKey.SharedRateLimitRetryLater);
+    var expected = DateTimeOffset.UnixEpoch.AddSeconds(75).ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
+    Assert.Equal([guidance, expected], VisualTreeElements.Descendants<Label>(page).Select(label => label.Text));
+    await page.LoadAsync();
+    Assert.Equal(guidance, Assert.Single(VisualTreeElements.Descendants<Label>(page)).Text);
+  }
+
+  private sealed class Clock : TimeProvider
+  {
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+  }
+
+  private sealed class ThrottledClaims : HttpMessageHandler
+  {
+    private bool first = true;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+      if (first) response.Headers.RetryAfter = new(TimeSpan.FromSeconds(75));
+      first = false;
+      return Task.FromResult(response);
+    }
+  }
+
   [Theory]
   [InlineData("verified", "Your topic claim was verified")]
   [InlineData("rejected", "Your topic claim was rejected")]
