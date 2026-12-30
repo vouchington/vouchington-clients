@@ -206,7 +206,7 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
         )
     }
 
-    func testTopicDetailLoadsBookmarkRelationStateWithCanonicalId() async throws {
+    private func makeTopicDetail() throws -> NativeRouteSurfaceViewModel {
         CannedFeedURLProtocol.handlers["/api/v1/topics/hello-world"] = (
             Data(#"{"topic":{"id":"topic-1","name":"Hello World","slug":"hello-world","topic_type":"topic"}}"#.utf8),
             200
@@ -215,39 +215,33 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
             Data(#"{"bookmarks":{"follow":true,"mute":false}}"#.utf8),
             200
         )
+        CannedFeedURLProtocol.handlers["/api/v1/topics/topic-1/relation-previews"] = (Data("{}".utf8), 200)
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/hello-world"))
-        let viewModel = try NativeRouteSurfaceViewModel(
+        return try NativeRouteSurfaceViewModel(
             entry: route.entry,
             client: makeClient(),
             routeMatch: route.match
         )
+    }
+
+    func testTopicDetailLoadsBookmarkRelationStateWithCanonicalId() async throws {
+        let viewModel = try makeTopicDetail()
 
         await viewModel.load()
 
         XCTAssertEqual(viewModel.detailRelationEntityType, "topic")
         XCTAssertEqual(viewModel.detailRelationEntityId, "topic-1")
         XCTAssertTrue(viewModel.isDetailRelationActive("follow"))
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [
-            "/api/v1/topics/hello-world",
-            "/api/v1/bookmarks/topic/topic-1"
+        let paths = CannedFeedURLProtocol.capturedURLs.map(\.path)
+        XCTAssertEqual(paths.first, "/api/v1/topics/hello-world")
+        XCTAssertEqual(paths.dropFirst().sorted(), [
+            "/api/v1/bookmarks/topic/topic-1",
+            "/api/v1/topics/topic-1/relation-previews"
         ])
     }
 
     func testDetailMuteClearsFollowStateAndRollsBackOnFailure() async throws {
-        CannedFeedURLProtocol.handlers["/api/v1/topics/hello-world"] = (
-            Data(#"{"topic":{"id":"topic-1","name":"Hello World","slug":"hello-world","topic_type":"topic"}}"#.utf8),
-            200
-        )
-        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/topic-1"] = (
-            Data(#"{"bookmarks":{"follow":true,"mute":false}}"#.utf8),
-            200
-        )
-        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/hello-world"))
-        let viewModel = try NativeRouteSurfaceViewModel(
-            entry: route.entry,
-            client: makeClient(),
-            routeMatch: route.match
-        )
+        let viewModel = try makeTopicDetail()
         await viewModel.load()
 
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/topic/topic-1/mute"] = (Data("{}".utf8), 500)

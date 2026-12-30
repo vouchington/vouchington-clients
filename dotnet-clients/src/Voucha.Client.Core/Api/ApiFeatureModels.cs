@@ -73,7 +73,8 @@ public sealed record TopicResponse(
     [property: JsonPropertyName("topic_children_page_info")] PageInfo? TopicChildrenPageInfo = null,
     [property: JsonPropertyName("topic_parents_page_info")] PageInfo? TopicParentsPageInfo = null,
     [property: JsonPropertyName("topic_children_total_count")] int? TopicChildrenTotalCount = null,
-    [property: JsonPropertyName("topic_parents_total_count")] int? TopicParentsTotalCount = null);
+    [property: JsonPropertyName("topic_parents_total_count")] int? TopicParentsTotalCount = null,
+    [property: JsonPropertyName("experiences_indexable")] bool? ExperiencesIndexable = null);
 
 public sealed record ReferralProgramAttributes(
     [property: JsonPropertyName("company_topic_id")] string? CompanyTopicId = null,

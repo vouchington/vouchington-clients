@@ -21,6 +21,7 @@ public sealed partial class TopicDetailViewModel
   {
     isActive = false;
     if (State == LoadState.Loading) State = LoadState.Idle;
+    ResetRelationPreviews();
     Followers.Reset();
     activationVersion++;
     recordedRssFeedId = null;

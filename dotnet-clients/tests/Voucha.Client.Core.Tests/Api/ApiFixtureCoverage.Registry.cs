@@ -211,6 +211,7 @@ internal static partial class ApiFixtureCoverage
     ["web.topics.show.default"] = typeof(TopicResponse),
     ["web.topics.mutation.default"] = typeof(TopicMutationResponse),
     ["web.topics.publisher-types.default"] = typeof(PublisherTypeTopicsResponse),
+    ["native.topics.relation-previews"] = typeof(IReadOnlyDictionary<string, EntityRelationsResponse>),
     ["native.topics.user-tags.default"] = typeof(UserTagTopicsResponse),
     ["web.topics.search.referral-programs.default"] = typeof(TopicSearchResponse),
     ["web.rss-feed-items.feed.default"] = typeof(RssFeedItemsFeedResponse),

@@ -419,6 +419,18 @@ let relationApiFixtureCoverage: [RegisteredFixture] = [
             ]
         )
     },
+    RegisteredFixture(id: "native.topics.relation-previews") {
+        let sections = ["category", "related", "faq", "landing_page", "terms_of_service"]
+        let omitted = sections.flatMap { section in
+            [
+                "\(section).page_info.end_cursor",
+                "\(section).page_info.start_cursor",
+                "\(section).results.__entity_type",
+                "\(section).entity_relation_elections.70000000-0000-7000-8000-000000005651.__entity_type"
+            ]
+        }
+        try assertFixtureCoversDTO($0, as: [String: EntityRelationsResponse].self, ignoring: Set(omitted))
+    },
     RegisteredFixture(id: "native.entity-relations.topic.publisher-type.topic.default") {
         try assertFixtureCoversDTO(
             $0,

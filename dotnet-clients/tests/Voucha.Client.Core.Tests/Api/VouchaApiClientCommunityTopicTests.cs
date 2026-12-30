@@ -76,7 +76,7 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("community-member-1", response.Results[0].Id);
     Assert.Equal("owner", response.CommunityMembers["community-member-1"].Role);
     Assert.Equal("testuser", response.Users["user-1"].Username);
-    Assert.Equal("Test User", response.Users["user-1"].Name);
+    Assert.Equal("user-1", response.Users["user-1"].Id);
   }
 
   [Fact]

@@ -216,6 +216,7 @@ internal static partial class ApiFixtureCoverage
         ["native.topic-recommendation.detail.default"] =
             VouchaApiEndpoints.Post("recommendation-1"),
         ["web.topics.publisher-types.default"] = VouchaApiEndpoints.PublisherTypes(),
+        ["native.topics.relation-previews"] = VouchaApiEndpoints.TopicRelationPreviews("topic-3"),
         ["native.topics.user-tags.default"] = VouchaApiEndpoints.UserTags(),
         ["native.entity-relations.post.category.topic.default"] = VouchaApiEndpoints.EntityRelations(
             "post",

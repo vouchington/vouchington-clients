@@ -69,6 +69,10 @@ private struct TopicMergeBody: Encodable {
 }
 
 public extension Endpoint {
+    static func topicRelationPreviews(_ id: String) -> Endpoint {
+        Endpoint(.GET, path: "/api/v1/topics/\(pathSegment(id))/relation-previews")
+    }
+
     static func topic(id: String) -> Endpoint {
         Endpoint(.GET, path: "/api/v1/topics/\(pathSegment(id))")
     }

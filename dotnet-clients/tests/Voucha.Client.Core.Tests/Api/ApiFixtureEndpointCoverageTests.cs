@@ -233,6 +233,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["web.growth-metrics.default"] = VouchaApiEndpoints.GrowthMetrics(GrowthMetricsRange.ThirtyDays),
         ["shared.currencies.list.default"] = VouchaApiEndpoints.Currencies(),
         ["web.topics.publisher-types.default"] = VouchaApiEndpoints.PublisherTypes(),
+        ["native.topics.relation-previews"] = VouchaApiEndpoints.TopicRelationPreviews("topic-3"),
         ["native.topics.user-tags.default"] = VouchaApiEndpoints.UserTags(),
         ["native.entity-relations.post.category.topic.default"] =
             VouchaApiEndpoints.EntityRelations(

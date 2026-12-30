@@ -76,6 +76,23 @@
                 HasError="{Binding HasSourceCrawlsContinuationError}"
                 LoadNextPageRequested="OnLoadMoreSourceCrawlsClicked"
                 PaginationId="source-crawls" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding RelationPreviews}" Spacing="12">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="topics:TopicPreviewSection">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{app:UiLocalizedValue Path=Heading, Format=uiText}" Style="{StaticResource Eyebrow}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Links}" Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="topics:TopicPreviewLink">
+                                        <Button Text="{app:UiLocalizedValue Path=Label, Format=uiText}" CommandParameter="{Binding .}" Clicked="OnTopicPreviewClicked"
+                                                HorizontalOptions="Start" MinimumHeightRequest="44" LineBreakMode="WordWrap" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
             <VerticalStackLayout AutomationId="topic-followers" IsVisible="{Binding Followers.IsVisible}" Spacing="8">
                 <Label Text="{DynamicResource extracted.topics.topicFollowContext.fromPeopleYouFollow_b18bce42}" Style="{StaticResource Eyebrow}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Followers.VoteGroups}" Spacing="8">

@@ -32,6 +32,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest Topic(string topicId) =>
       Get($"/api/v1/topics/{Path(topicId)}");
 
+  public static ApiRequest TopicRelationPreviews(string topicIdOrSlug) =>
+      Get($"/api/v1/topics/{Path(topicIdOrSlug)}/relation-previews");
+
   public static ApiRequest CreateTopic(CreateTopicRequest request) =>
       new(HttpMethod.Post, "/api/v1/topics") { Body = request };
 

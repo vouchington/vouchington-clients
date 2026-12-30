@@ -16,6 +16,45 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Fact]
+  public async Task TopicPageRendersEachPreviewWithItsOwnDestination()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(locale);
+    using var version = new UiLocaleVersion(locale);
+    Application.Current!.Resources["UiLocalizedValue"] = new UiLocalizedValueConverter(localization);
+    Application.Current.Resources["UiLocaleVersion"] = version;
+    var handler = new FollowContextHandler(
+        Fixture("web.topics.show.default").Replace("topic-1", "topic-3", StringComparison.Ordinal),
+        Fixture("native.topics.follow-context.lower-bound-page"),
+        previews: Fixture("native.topics.relation-previews"));
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var api = new VouchaApiClient(http);
+    using var model = new TopicDetailViewModel(new ApiTopicsService(api), localization: localization, localeController: locale, apiClient: api);
+    var page = new TopicDetailPage(model, new MutableStaffSessionStore(), "alias", Recovery(locale),
+        new AppConfig(new Uri("https://api.test")));
+    var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    model.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(model.RelationPreviews) && model.RelationPreviews.Count > 0) loaded.TrySetResult();
+    };
+    Appear(page);
+    await loaded.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+    var buttons = VisualTreeElements.Descendants<Button>(page).ToList();
+    Assert.Contains(buttons, button => button.Text == "Finance" &&
+        button.CommandParameter is TopicPreviewLink { TargetPath: "/topic/topic-1" });
+    Assert.Contains(buttons, button => button.Text == "Budgeting" &&
+        button.CommandParameter is TopicPreviewLink { TargetPath: "/topic/topic-2" });
+    var heading = Assert.Single(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Categories");
+    locale.ApplySavedLocale("es");
+    Assert.NotEqual("Categories", heading.Text);
+    Assert.Equal(localization.Localize(UiMessageKey.NativeDotnetTagManagementCategories), heading.Text);
+    Assert.Contains(buttons, button => button.Text == "Finance");
+  }
+
+  [Fact]
   public async Task SignedInTopicDetailRendersTheLowerBoundFollowerPreview()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -93,12 +132,13 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         button.Text == "Friendly User" && button.CommandParameter as string == "/user/friend"));
   }
 
-  private sealed class FollowContextHandler(string topic, string followContext, string? continuation = null) : HttpMessageHandler
+  private sealed class FollowContextHandler(string topic, string followContext, string? continuation = null, string? previews = null) : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
         Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
           Content = new StringContent(
+              request.RequestUri!.AbsolutePath.EndsWith("/relation-previews", StringComparison.Ordinal) ? previews! :
               !request.RequestUri!.AbsolutePath.EndsWith("/follow-context", StringComparison.Ordinal) ? topic :
               string.IsNullOrEmpty(request.RequestUri.Query) ? followContext : continuation ?? followContext,
               Encoding.UTF8,
