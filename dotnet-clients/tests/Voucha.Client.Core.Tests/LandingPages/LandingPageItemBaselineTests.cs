@@ -46,6 +46,27 @@ public sealed class LandingPageItemBaselineTests
     Assert.False(model.HasUnsavedItems);
   }
 
+  [Fact]
+  public async Task RefreshAfterARemoteRenameKeepsTheDraftOnItsOriginalPage()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new LandingPagesFeatureService { Page = LandingPagesFeatureTestData.FixturePage([Link("A")]) };
+    using var model = new LandingPagesViewModel(service);
+    model.SetInitialSlug(service.Page.Slug);
+    await model.LoadAsync(token);
+    model.Title = "Draft title";
+    model.Slug = "draft-slug";
+    model.RemoveItem(Assert.Single(model.DraftItems));
+    service.Page = service.Page with { Slug = "renamed" };
+    await model.LoadAsync(token);
+    await model.LoadAsync(token);
+    Assert.Equal(service.Page.Id, model.SelectedPage?.Id);
+    Assert.Equal("Draft title", model.Title);
+    Assert.Equal("draft-slug", model.Slug);
+    Assert.True(model.HasUnsavedItems);
+    Assert.Empty(model.DraftItems);
+  }
+
   [Theory]
   [InlineData(HttpStatusCode.Conflict, "LANDING_PAGE_ITEMS_CHANGED", "This page changed elsewhere. Copy your edits and reload before saving again.")]
   [InlineData(HttpStatusCode.BadRequest, "LANDING_PAGE_SELECTION_UNAVAILABLE", "This entry is no longer available. Copy your changes before reloading.")]

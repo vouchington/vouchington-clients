@@ -122,7 +122,7 @@ public extension LandingPagesViewModel {
             if let pageID {
                 let response: LandingPageWithItemsResponse = try await client.send(.myLandingPage(id: pageID))
                 guard response.landingPage.id == pageID else { throw VouchaError.notFound }
-                if discardItemEdits, initialSlug != nil { initialSlug = response.landingPage.slug }
+                if initialSlug != nil { initialSlug = response.landingPage.slug }
                 stagedPage = response.landingPage
                 itemLimit = response.itemLimit
             } else {
@@ -175,7 +175,7 @@ public extension LandingPagesViewModel {
     }
 
     private func selectedPageIDForLoad(in pages: [LandingPage], selectedPageID: String?) -> String? {
-        if let initialSlug {
+        if let initialSlug, selectedPageID == nil || initialSlug != persistedMetadataBaseline.slug {
             return pages.first { $0.slug == initialSlug }?.id
         }
         if let selectedPageID {
