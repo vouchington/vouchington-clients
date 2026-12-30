@@ -106,10 +106,7 @@ public partial class SettingsPage
     dataRequestPollingTask = PollDataRequestAsync(dataRequestPollingCts);
   }
 
-  private void StopDataRequestPolling()
-  {
-    dataRequestPollingCts?.Cancel();
-  }
+  private void StopDataRequestPolling() => dataRequestPollingCts?.Cancel();
 
   private async Task PollDataRequestAsync(CancellationTokenSource pollingCts)
   {
