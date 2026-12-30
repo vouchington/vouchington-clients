@@ -62,6 +62,41 @@ public sealed class IntegrityPenaltyReviewPageTests
     Assert.Equal(2, labels.Count(text => text == name));
   }
 
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ReviewDatesKeepCreationAndRevocationDistinctFromTheDueDate(bool revoked)
+  {
+    Setup();
+    var source = ReportDue();
+    var created = DateTimeOffset.UnixEpoch;
+    var ended = created.AddDays(12);
+    var due = created.AddYears(1);
+    var penalty = source.Results[0] with { CreatedAt = created, RevokedAt = revoked ? ended : null, ReviewDueAt = due };
+    var reviews = new PenaltyReviewTestService();
+    reviews.ReportDue.Enqueue(() => Task.FromResult(source with { Results = [penalty] }));
+    var model = new ReportIntegrityPenaltyReviewViewModel(Ledger, reviews, Admin);
+    var section = new IntegrityPenaltyReviewSection(model, "report");
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    var labels = VisualTreeElements.Descendants<Label>(section).Select(label => label.Text).ToList();
+    void AssertDate(UiMessageKey key, DateTimeOffset value)
+    {
+      var index = labels.IndexOf(UiLocalization.English.Localize(key));
+      Assert.True(index >= 0);
+      Assert.Equal(UiCopy.FormatDateTime(value), labels[index + 1]);
+    }
+    AssertDate(UiMessageKey.ModerationPenaltyReviewsDue, due);
+    AssertDate(UiMessageKey.NativeSwiftIntegrityCreated, created);
+    if (revoked)
+      AssertDate(UiMessageKey.NativeSwiftIntegrityRevoked, ended);
+    else
+    {
+      Assert.DoesNotContain(UiLocalization.English.Localize(UiMessageKey.NativeSwiftIntegrityRevoked), labels);
+      Assert.DoesNotContain(UiCopy.FormatDateTime(ended), labels);
+    }
+  }
+
   [Fact]
   public async Task ReportPageRendersDueQueueMoreConfirmAndCommittedReviewDate()
   {
