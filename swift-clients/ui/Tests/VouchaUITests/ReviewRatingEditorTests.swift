@@ -306,6 +306,52 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(model.canSave)
     }
 
+    func testRecoveryDistinguishesNewerIdenticalScoresFromLostAccess() async throws {
+        for status in [200, 403, 404, 410] {
+            let editor = try await makeEditor()
+            let model = editor.model
+            let post = "/api/v1/posts/\(model.postId)"
+            let first = model.original[0]
+            model.select(5, for: first)
+            CannedFeedURLProtocol.handlers[post + "/ratings"] = (Data(), 409)
+            let result = try refreshedRatings([4, 2], newer: true)
+            CannedFeedURLProtocol.handlers[post] = (status == 200 ? result : Data(), status)
+            model.save()
+            await model.saveTask?.value
+            XCTAssertFalse(model.needsRefresh)
+            XCTAssertEqual(model.canSave, status == 200)
+            if status == 200 {
+                XCTAssertEqual(model.edits[first.topicId], 5)
+                CannedFeedURLProtocol.handlers[post + "/ratings"] = (Data(), 204)
+                model.save()
+                await model.saveTask?.value
+                XCTAssertEqual(model.original.first?.rating, 5)
+            } else {
+                XCTAssertThrowsError(try editor.inspect().find(ViewType.Button.self))
+                model.refresh()
+                XCTAssertNil(model.saveTask)
+            }
+        }
+    }
+
+    func testSavingProgressLastsUntilTheWriteCompletes() async throws {
+        let editor = try await makeEditor()
+        let model = editor.model
+        let path = "/api/v1/posts/\(model.postId)/ratings"
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "PUT")
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        model.select(5, for: model.original[0])
+        model.save()
+        _ = try await barrier.wait()
+        XCTAssertNoThrow(try editor.inspect().find(ViewType.ProgressView.self))
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await model.saveTask?.value
+        XCTAssertThrowsError(try editor.inspect().find(ViewType.ProgressView.self))
+        XCTAssertNoThrow(try editor.inspect().find(button: uiEnglish(.nativeSwiftCommonSave)))
+    }
+
     private func makeEditor() async throws -> ReviewRatingEditor {
         let client = try makeClient()
         CannedFeedURLProtocol.handlers["/api/v1/posts/two-topic-review"] = (
@@ -315,7 +361,7 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         return try XCTUnwrap(ReviewRatingEditor(client: client, post: response.post, viewer: response.post.createdById))
     }
 
-    private func refreshedRatings(_ scores: [Int], editable: Bool = true) throws -> Data {
+    private func refreshedRatings(_ scores: [Int], editable: Bool = true, newer: Bool = false) throws -> Data {
         let data = ApiFixtureLoader.data("native.posts.author-review.ratings")
         var envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         var post = try XCTUnwrap(envelope["post"] as? [String: Any])
@@ -323,6 +369,7 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         for (index, score) in scores.enumerated() {
             ratings[index]["rating"] = score
         }
+        if newer { ratings[0]["updated_at"] = "2026-01-02T00:00:00Z" }
         post["can_edit_content"] = editable
         post["review_topic_ratings"] = ratings
         envelope["post"] = post

@@ -13,6 +13,42 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class PostDetailFocusedPermalinkTests
 {
+  private sealed class HeldRatingSave : HttpMessageHandler
+  {
+    public TaskCompletionSource<HttpResponseMessage> Response { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Assert.Equal(HttpMethod.Put, request.Method);
+      return Response.Task.WaitAsync(cancellationToken);
+    }
+  }
+
+  [Fact]
+  public async Task RatingSaveShowsProgressUntilTheWriteFinishes()
+  {
+    PrepareCollapseResources();
+    var post = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!.Post;
+    var session = new SessionStore(new(new User(post.CreatedById!, "author")));
+    using var handler = new HeldRatingSave();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
+    var editor = new ReviewRatingEditor(model);
+    Button[] Buttons() => editor.GetVisualTreeDescendants().OfType<Button>().ToArray();
+    Buttons()[4].SendClicked();
+    Buttons()[10].SendClicked();
+    try
+    {
+      await PageTestWait.WaitUntilAsync(() => model.Saving);
+      Assert.True(Assert.Single(editor.Children.OfType<ActivityIndicator>()).IsRunning);
+      Assert.False(editor.IsEnabled);
+    }
+    finally { handler.Response.SetResult(new(HttpStatusCode.NoContent)); }
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled);
+    Assert.Empty(editor.Children.OfType<ActivityIndicator>());
+    Assert.False(Buttons()[10].IsEnabled);
+  }
+
   [Fact]
   public async Task RatingQuotaPreservesStarsAndShowsTheDeadlineOrFallbackBeforeRetry()
   {
