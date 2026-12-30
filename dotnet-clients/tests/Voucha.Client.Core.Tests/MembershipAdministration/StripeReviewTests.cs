@@ -56,6 +56,32 @@ public sealed class StripeReviewTests
   }
 
   [Fact]
+  public async Task ReviewKeepsTheInvoiceLineageUntilTheAdministratorLeaves()
+  {
+    var handler = new RecordingHandler([new(Body("page")), new(Body("detail"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), new Store());
+    await model.LoadAsync(cancellationToken: Token);
+    await model.SelectAsync(Assert.Single(model.Rows), Token);
+    var review = Assert.IsType<StripePurchaseReview>(model.Detail);
+    Assert.Equal("70000000-0000-7000-8000-000000008412", review.MembershipSourceId);
+    Assert.Equal("70000000-0000-7000-8000-000000008413", review.MembershipProviderLineageId);
+    Assert.Equal("70000000-0000-7000-8000-000000008414", review.MembershipLineageBindingId);
+    Assert.Equal(new DateTimeOffset(2026, 11, 18, 12, 30, 0, TimeSpan.Zero), review.CollisionAt);
+    Assert.Equal(3, review.InvoiceLineCount);
+    Assert.Equal(2, review.MappedMembershipLineCount);
+
+    model.PrepareReversal(Draft);
+    model.Invalidate();
+    await model.ConfirmAsync(Token);
+    Assert.Empty(model.Rows);
+    Assert.Null(model.Detail);
+    Assert.Null(model.Decision);
+    Assert.Null(model.Reversal);
+    Assert.Equal(2, handler.Requests.Count);
+  }
+
+  [Fact]
   public async Task RejectsInvalidReversalAndPreviousAdministratorSession()
   {
     var handler = new RecordingHandler([new(Body("page")), new(Body("detail"))]);

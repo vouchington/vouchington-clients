@@ -32,13 +32,69 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         return model
     }
 
+    func testMembershipGrantsOnlyShowsReviewsForTheSignedInAdministrator() throws {
+        for admin in [false, true] {
+            let surface = try NativeRouteDestinationSurface(
+                entry: entry(for: .membershipGrants),
+                client: makeClient(),
+                routeMatch: nil,
+                routeQuery: nil,
+                isSignedIn: true,
+                currentUserId: "staff",
+                isAdministrator: admin,
+                isSiteModerator: true,
+                showSignIn: {}
+            )
+            let reviews = try? surface.membershipGrantContent.inspect().find(button: "Stripe purchase reviews")
+            XCTAssertEqual(reviews != nil, admin)
+        }
+    }
+
+    func testReviewListLoadsAnInvoiceAndKeepsItOnFailedContinuation() async throws {
+        let model = try StripeReviewsViewModel(client: makeClient())
+        let surface = StripeReviewsSurface(model: model)
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.admin.stripe-reviews.page"), 200)
+        try await surface.inspect().navigationStack().callTask()
+        let cursor = try XCTUnwrap(model.after)
+        XCTAssertNoThrow(try surface.inspect().find(button: "Invoice in_fixture_collision"))
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+        await model.load(more: true)
+        XCTAssertEqual(model.after, cursor)
+        XCTAssertEqual(model.notice, .nativeSwiftModerationReportsActionFailed)
+        XCTAssertNoThrow(try surface.inspect().find(button: "Invoice in_fixture_collision"))
+        XCTAssertNoThrow(try surface.inspect().find(button: "Load more"))
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.admin.stripe-reviews.after"), 200)
+        await model.load()
+        XCTAssertNoThrow(try surface.inspect().find(text: "No Stripe purchases need review."))
+        try surface.inspect().navigationStack().callOnDisappear()
+    }
+
+    func testUnavailableOrMismatchedDetailCannotBeConfirmed() async throws {
+        let model = try await loaded()
+        model.cancel()
+        let row = try XCTUnwrap(model.rows.first)
+        let detail = ApiFixtureLoader.data("native.admin.stripe-reviews.detail")
+        let changed = String(decoding: detail, as: UTF8.self)
+            .replacingOccurrences(of: id, with: "70000000-0000-7000-8000-000000008412")
+        for (data, status) in [(Data("{}".utf8), 403), (Data(changed.utf8), 200)] {
+            CannedFeedURLProtocol.handlers[path + "/" + id] = (data, status)
+            await model.select(row)
+            XCTAssertNil(model.detail)
+            XCTAssertEqual(model.notice, .nativeSwiftModerationReportsActionFailed)
+            model.prepare(.dismiss)
+            await model.confirm()
+        }
+        XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))
+    }
+
     func testEmptyDismissalNeedsConfirmationAndIsNotRepeated() async throws {
         let model = try await loaded()
         let surface = StripeReviewsSurface(model: model)
         XCTAssertNoThrow(try surface.inspect().find(text: "Invoice in_fixture_collision"))
         XCTAssertNoThrow(try surface.inspect().find(button: "Close without reversal"))
-        model.prepare(.dismiss)
-        model.cancel()
+        try surface.inspect().find(button: "Close without reversal").tap()
+        XCTAssertNotNil(model.decision)
+        try surface.inspect().find(button: "Cancel").tap()
         await model.confirm()
         XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))
         model.prepare(.dismiss)
@@ -70,7 +126,12 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
             await model.confirm()
         }
         model.draft.amount = "1250"
-        model.prepare(.create)
+        let surface = StripeReviewsSurface(model: model)
+        try surface.inspect().find(button: "Create reversal case").tap()
+        XCTAssertNoThrow(try surface.inspect().find(
+            text: "Check the invoice and your decision before confirming. This closes the review."
+        ))
+        XCTAssertTrue(try surface.inspect().findAll(ViewType.TextField.self).isEmpty)
         CannedFeedURLProtocol.handlers[path + "/" + id + "/disposition"] = (
             ApiFixtureLoader.data("native.admin.stripe-reviews.reversal"), 200
         )
