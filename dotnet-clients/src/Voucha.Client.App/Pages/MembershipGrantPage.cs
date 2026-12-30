@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.MembershipAdministration;
 using Voucha.Client.Core.Users;
@@ -53,7 +53,14 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
     retryButton = LocalizedButton(UiMessageKey.NativeSwiftMembershipRetry, OnRetryClicked); retryButton.AutomationId = "membership-grant-retry";
     results.ItemTemplate = new DataTemplate(() => UserButton());
     results.SetBinding(ItemsView.ItemsSourceProperty, nameof(MembershipGrantViewModel.Results));
-    Content = new ScrollView { Content = BuildLayout() };
+    var layout = BuildLayout();
+    if (client is not null && session is not null && StripeReviewsViewModel.CanReview(session.Current))
+    {
+      var reviews = StripeReviewsPage.EntryButton(session,
+          () => Navigation.PushAsync(new StripeReviewsPage(client, session, localization, localeController)));
+      layout.Children.Insert(0, reviews);
+    }
+    Content = new ScrollView { Content = layout };
     Refresh();
   }
 
@@ -71,7 +78,7 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
     base.OnDisappearing();
   }
 
-  private View BuildLayout() => new VerticalStackLayout
+  private VerticalStackLayout BuildLayout() => new VerticalStackLayout
   {
     Padding = 16, Spacing = 10,
     Children =

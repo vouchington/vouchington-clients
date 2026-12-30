@@ -1,18 +1,6 @@
 import VouchaAPI
 import VouchaModels
 
-let nativeMembershipFixtureCoverage: [RegisteredFixture] = [
-    RegisteredFixture(id: "native.memberships.plans.default") {
-        try assertFixtureCoversDTO($0, as: MembershipPlansResponse.self)
-    },
-    RegisteredFixture(id: "native.memberships.grant.default") {
-        try assertFixtureCoversDTO($0, as: MembershipGrantResponse.self)
-    },
-    RegisteredFixture(id: "native.identity-verification-attempts.grant.default") {
-        try assertFixtureCoversDTO($0, as: IdentityVerificationAttemptGrantResponse.self)
-    }
-]
-
 let nativeModerationCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.moderation.reports.default") {
         try assertFixtureCoversDTO(

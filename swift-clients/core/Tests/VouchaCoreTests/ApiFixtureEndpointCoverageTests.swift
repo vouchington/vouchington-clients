@@ -443,6 +443,17 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 policy: .ownerOnly
             ),
             "native.messages.user-search.default": Endpoint.searchUsers(query: "bo", limit: 10),
+            "native.admin.stripe-reviews.page": .stripeReviews(),
+            "native.admin.stripe-reviews.after": .stripeReviews(
+                after: "eyJpZCI6IjcwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwODQxMSIsInNjb3BlIjoic3RyaXBlLXB1cmNoYXNlLWNvbGxpc2lvbi1yZXZpZXdzOmlkLWRlc2MifQ"
+            ),
+            "native.admin.stripe-reviews.detail": .stripeReview("70000000-0000-7000-8000-000000008411"),
+            "native.admin.stripe-reviews.dismiss": .dismissStripeReview("70000000-0000-7000-8000-000000008411"),
+            "native.admin.stripe-reviews.reversal": .createStripeReversalCase(
+                "70000000-0000-7000-8000-000000008411",
+                amount: try! Money(amount: 1_250, currency: "usd"),
+                price: "price_fixture_pro", start: "2026-11-01T00:00:00Z", end: "2026-12-01T00:00:00Z"
+            ),
             "native.memberships.plans.default": Endpoint.membershipPlans,
             "native.memberships.grant.default": Endpoint.grantMembership(
                 userId: "00000000-0000-7000-8000-000000000003",
