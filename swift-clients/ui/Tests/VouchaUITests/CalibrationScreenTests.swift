@@ -50,6 +50,31 @@ final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try screen.inspect().find(text: "Threshold applied."))
     }
 
+    func testRefreshSuggestionOnlyAppearsForAnApplyConflict() async throws {
+        let model = try CalibrationModel(client: makeClient())
+        let screen = CalibrationScreen(model: model)
+        let copy = "Refresh the report before applying the threshold."
+        CannedFeedURLProtocol.handlers[path] = (Data(), 409)
+        await model.select(.topic)
+        XCTAssertNotNil(model.failure)
+        XCTAssertThrowsError(try screen.inspect().find(text: copy))
+
+        for status in [409, 503] {
+            stub("", "label")
+            await model.perform(.report)
+            model.requestConfirmation()
+            let threshold = try XCTUnwrap(model.confirmation)
+            CannedFeedURLProtocol.handlers[path + "/applied-thresholds"] = (Data(), status)
+            await model.perform(.apply(threshold))
+            XCTAssertNotNil(model.failure)
+            if status == 409 {
+                XCTAssertNoThrow(try screen.inspect().find(text: copy))
+            } else {
+                XCTAssertThrowsError(try screen.inspect().find(text: copy))
+            }
+        }
+    }
+
     func testRefusalAndSessionReplacementDiscardTheConfirmation() async throws {
         let client = try makeClient()
         let model = CalibrationModel(client: client)

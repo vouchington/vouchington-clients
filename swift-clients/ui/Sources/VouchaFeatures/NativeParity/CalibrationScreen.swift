@@ -32,7 +32,7 @@ struct CalibrationScreen: View {
                 }
                 if model.busy { ProgressView() }
                 if let failure = model.failure {
-                    Text(copy(.evalsCalibrationRefreshSuggestion))
+                    if model.applyConflict { Text(copy(.evalsCalibrationRefreshSuggestion)) }
                     ErrorStateView(error: failure) { await model.perform(.report) }
                 }
                 if let report = model.report {

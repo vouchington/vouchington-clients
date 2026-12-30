@@ -101,10 +101,12 @@ public sealed class EmbeddingCalibrationViewModel
       Report = report;
       if (applying is not null) Status = UiMessageKey.EvalsThresholdApplied;
     }
-    catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or NotSupportedException)
+    catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException
+        or NotSupportedException or UnauthorizedAccessException)
     {
-      if (revision != expected || !CanAccess) return;
+      if (revision != expected) return;
       Report = null;
+      if (!CanAccess) return;
       Status = applying is not null && ex is HttpRequestException { StatusCode: HttpStatusCode.Conflict }
           ? UiMessageKey.EvalsCalibrationRefreshSuggestion
           : UiMessageKey.NativeDotnetCsharpActionFailed;

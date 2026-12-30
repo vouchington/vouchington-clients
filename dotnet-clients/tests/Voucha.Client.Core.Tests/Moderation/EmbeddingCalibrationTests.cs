@@ -117,6 +117,34 @@ public sealed class EmbeddingCalibrationTests
     Assert.Equal(3, handler.Requests.Count);
   }
 
+  [Fact]
+  public async Task FailedSessionRenewalDuringApplyClearsTheReportAndAllowsAReload()
+  {
+    using var handler = new ExpiredSessionHandler();
+    using var http = Http(handler);
+    using var staff = Admin(http);
+    var model = staff.Calibration!;
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(Topic, token);
+    Assert.True(model.CanApply);
+    await model.ApplyAsync((_, _) => Task.FromResult(true), token);
+    Assert.False(model.IsBusy);
+    Assert.False(model.CanApply);
+    Assert.Null(model.Report);
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, model.Status);
+    await model.LoadAsync(Topic, token);
+    Assert.True(model.CanApply);
+    Assert.Null(model.Status);
+  }
+
+  private sealed class ExpiredSessionHandler : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        request.Method == HttpMethod.Get
+            ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Fixture("label")) })
+            : Task.FromException<HttpResponseMessage>(new UnauthorizedAccessException());
+  }
+
   private static HttpClient Http(HttpMessageHandler handler) => new(handler) { BaseAddress = new Uri("https://api.test") };
 
   private static ModerationAppealsViewModel Admin(HttpClient http, Core.Auth.ISessionStore? session = null)

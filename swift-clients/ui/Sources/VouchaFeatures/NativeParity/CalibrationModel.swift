@@ -25,6 +25,7 @@ final class CalibrationModel {
     private(set) var report: CalibrationReport?
     private(set) var busy = false
     private(set) var failure: VouchaError?
+    private(set) var applyConflict = false
     private(set) var applied = false
     private(set) var confirmation: Double?
 
@@ -39,6 +40,7 @@ final class CalibrationModel {
         operation = nil
         report = nil
         failure = nil
+        applyConflict = false
         confirmation = nil
         applied = false
         busy = false
@@ -66,6 +68,13 @@ final class CalibrationModel {
         confirmation = nil
     }
 
+    private static func isConflict(_ error: VouchaError) -> Bool {
+        switch error {
+        case .api(409, _), .apiMessage(409, _, _): true
+        default: false
+        }
+    }
+
     private func canPerform(_ action: CalibrationAction) -> Bool {
         switch action {
         case let .apply(value): confirmation == value && suggestion?.threshold == value
@@ -82,6 +91,7 @@ final class CalibrationModel {
         guard !busy, canPerform(action) else { return }
         confirmation = nil
         failure = nil
+        applyConflict = false
         busy = true
         applied = false
         let current = generation
@@ -106,7 +116,9 @@ final class CalibrationModel {
             let showError = epoch == client.sessionEpoch && !Task.isCancelled
             clear()
             if showError {
-                failure = error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil)
+                let reason = error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil)
+                failure = reason
+                if case .apply = action { applyConflict = Self.isConflict(reason) }
             }
         }
     }
