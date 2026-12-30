@@ -24,30 +24,7 @@ struct IntegrityPenaltyCard: View {
                     value: penalty.sourceFlagType ?? text(.nativeSwiftRouteSurfaceNotAvailable)
                 )
             }
-            LabeledContent(
-                text(.nativeSwiftIntegrityCreatedBy),
-                value: moderationIdentityLabel(
-                    displayName: penalty.creatorDisplayName,
-                    username: penalty.creatorUsername,
-                    isDeleted: penalty.creatorIsDeleted,
-                    locale: nativeUiLocale
-                )
-            )
-            LabeledContent(text(.nativeSwiftIntegrityCreated), value: date(penalty.createdAt))
-            if let revokedAt = penalty.revokedAt {
-                LabeledContent(text(.nativeSwiftIntegrityRevokedAt), value: date(revokedAt))
-            }
-            if penalty.revokedAt != nil {
-                LabeledContent(
-                    text(.nativeSwiftIntegrityRevokedBy),
-                    value: moderationIdentityLabel(
-                        displayName: penalty.revokerDisplayName,
-                        username: penalty.revokerUsername,
-                        isDeleted: penalty.revokerIsDeleted,
-                        locale: nativeUiLocale
-                    )
-                )
-            }
+            IntegrityPenaltyAttribution(penalty: penalty)
             if let error = viewModel.mutationErrors[penalty.id] {
                 Text(text(error.messageKey)).foregroundStyle(.red)
                     .accessibilityIdentifier("integrity-penalty-\(penalty.id)-error")
@@ -88,14 +65,48 @@ struct IntegrityPenaltyCard: View {
         text(.nativeSwiftIntegrityOpenTarget, parameters: ["target": target])
     }
 
-    private func date(_ value: Date) -> String {
-        UiMessages.abbreviatedDateTime(
-            value,
-            locale: nativeUiLocale
-        )
-    }
-
     private func text(_ key: UiMessageKey, parameters: [String: String] = [:]) -> String {
         UiMessages.string(key, parameters: parameters, locale: nativeUiLocale)
+    }
+}
+
+struct IntegrityPenaltyAttribution: View {
+    @Environment(\.locale)
+    private var nativeUiLocale
+    let penalty: IntegrityPenaltyRow
+
+    var body: some View {
+        Group {
+            LabeledContent(
+                UiMessages.string(.nativeSwiftIntegrityCreatedBy, locale: nativeUiLocale),
+                value: moderationIdentityLabel(
+                    displayName: penalty.creatorDisplayName,
+                    username: penalty.creatorUsername,
+                    isDeleted: penalty.creatorIsDeleted,
+                    locale: nativeUiLocale
+                )
+            )
+            LabeledContent(
+                UiMessages.string(.nativeSwiftIntegrityCreated, locale: nativeUiLocale),
+                value: UiMessages.abbreviatedDateTime(penalty.createdAt, locale: nativeUiLocale)
+            )
+            if let revokedAt = penalty.revokedAt {
+                LabeledContent(
+                    UiMessages.string(.nativeSwiftIntegrityRevokedAt, locale: nativeUiLocale),
+                    value: UiMessages.abbreviatedDateTime(revokedAt, locale: nativeUiLocale)
+                )
+            }
+            if penalty.revokedAt != nil {
+                LabeledContent(
+                    UiMessages.string(.nativeSwiftIntegrityRevokedBy, locale: nativeUiLocale),
+                    value: moderationIdentityLabel(
+                        displayName: penalty.revokerDisplayName,
+                        username: penalty.revokerUsername,
+                        isDeleted: penalty.revokerIsDeleted,
+                        locale: nativeUiLocale
+                    )
+                )
+            }
+        }
     }
 }

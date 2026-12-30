@@ -15,6 +15,7 @@ struct IntegrityPenaltyReviewCard: View {
             LabeledContent(text(.nativeSwiftIntegrityUser)) {
                 Button(userText) { onNavigate("/user/\(penalty.userId)") }
             }
+            IntegrityPenaltyAttribution(penalty: penalty)
             if let due = penalty.reviewDueAt {
                 LabeledContent(
                     text(UiMessageKey.moderationPenaltyReviewsDue),

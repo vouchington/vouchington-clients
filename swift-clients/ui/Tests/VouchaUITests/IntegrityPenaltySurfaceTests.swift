@@ -23,10 +23,6 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
             )
             row.userDisplayName = deleted ? "Former member" : nil
             row.userUsername = deleted ? "former_member" : nil
-            reviews.penalties = [row]
-            let section = try IntegrityPenaltyReviewSection(viewModel: reviews).inspect()
-            XCTAssertNoThrow(try section.find(button: name))
-
             row.creatorDisplayName = deleted ? nil : "Former creator"
             row.creatorUsername = deleted ? nil : "former_creator"
             row.creatorIsDeleted = !deleted
@@ -34,6 +30,12 @@ final class IntegrityPenaltySurfaceTests: XCTestCase {
             row.revokerDisplayName = deleted ? "Former revoker" : nil
             row.revokerUsername = deleted ? "former_revoker" : nil
             row.revokerIsDeleted = deleted
+            reviews.penalties = [row]
+            let section = try IntegrityPenaltyReviewSection(viewModel: reviews).inspect()
+            XCTAssertNoThrow(try section.find(button: name))
+
+            XCTAssertNoThrow(try section.find(text: other))
+            XCTAssertEqual(try section.findAll(ViewType.Text.self).filter { try $0.string() == name }.count, 2)
             let card = try IntegrityPenaltyCard(
                 viewModel: ledger, penalty: row, onNavigate: { _ in }, onRequestRevoke: {}
             ).inspect()
