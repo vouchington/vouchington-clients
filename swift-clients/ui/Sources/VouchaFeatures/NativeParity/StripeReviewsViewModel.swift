@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import VouchaAPI
+import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -117,9 +118,16 @@ final class StripeReviewsViewModel {
                 return
             }
             detail = selected
+        } catch VouchaError.notFound {
+            if current { removeUnavailable(review.id) }
         } catch {
             if current { notice = .nativeSwiftModerationReportsActionFailed }
         }
+    }
+
+    private func removeUnavailable(_ id: String) {
+        rows.removeAll { $0.id == id }
+        notice = .sharedMembershipStripeReviewUnavailable
     }
 
     func prepare(_ choice: Decision) {
@@ -170,9 +178,22 @@ final class StripeReviewsViewModel {
                 .sharedMembershipStripeReviewDismissed
         } catch {
             guard current else { return }
-            notice = .sharedMembershipStripeReviewUnknown
+            if case .notFound = error as? VouchaError {
+                removeUnavailable(selected.id)
+            } else {
+                notice = choice == .create ? reversalFailure(error) : .sharedMembershipStripeReviewUnknown
+                if notice == .sharedMembershipStripeReviewInvalid { return }
+            }
         }
         detail = nil
         draft = StripeCaseDraft()
+    }
+}
+
+private func reversalFailure(_ error: Error) -> UiMessageKey {
+    switch error as? VouchaError {
+    case .api(400, "INVALID_INPUT"), .apiMessage(400, "INVALID_INPUT", _): .sharedMembershipStripeReviewInvalid
+    case .api(409, "CONFLICT"), .apiMessage(409, "CONFLICT", _): .sharedMembershipStripeReviewDuplicate
+    default: .sharedMembershipStripeReviewUnknown
     }
 }

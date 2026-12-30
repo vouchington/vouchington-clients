@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
@@ -102,6 +103,53 @@ public sealed class StripeReviewTests
     await model.ConfirmAsync(Token);
     Assert.Equal(2, handler.Requests.Count);
     Assert.False(StripeReviewsViewModel.CanReview(new(new User("mod", "mod", Roles: ["moderator"]))));
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.BadRequest, "INVALID_INPUT", true)]
+  [InlineData(HttpStatusCode.Conflict, "CONFLICT", false)]
+  [InlineData(HttpStatusCode.ServiceUnavailable, "CONFLICT", false)]
+  public async Task CorrectablePriceFailurePreservesOnlyTheReviewForEditing(HttpStatusCode status, string code, bool editable)
+  {
+    var handler = new RecordingHandler([new(Body("page")), new(Body("detail")), new($"{{\"code\":\"{code}\"}}", status)]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), new Store());
+    await model.LoadAsync(cancellationToken: Token);
+    var row = Assert.Single(model.Rows);
+    await model.SelectAsync(row, Token);
+    model.PrepareReversal(Draft with { Price = "price_wrong" });
+    await model.ConfirmAsync(Token);
+    Assert.Equal(editable ? row : null, model.Detail);
+    Assert.Null(model.Decision);
+    Assert.Null(model.Reversal);
+    var expected = status switch
+    {
+      HttpStatusCode.BadRequest => UiMessageKey.SharedMembershipStripeReviewInvalid,
+      HttpStatusCode.Conflict => UiMessageKey.SharedMembershipStripeReviewDuplicate,
+      _ => UiMessageKey.SharedMembershipStripeReviewUnknown,
+    };
+    Assert.Equal(expected, model.Notice);
+    await model.ConfirmAsync(Token);
+    Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task MissingReviewIsRemovedOnReadOrDecision(bool write)
+  {
+    var missing = new RecordedResponse("{}", HttpStatusCode.NotFound);
+    var handler = new RecordingHandler([new(Body("page")), write ? new(Body("detail")) : missing, missing]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), new Store());
+    await model.LoadAsync(cancellationToken: Token);
+    await model.SelectAsync(Assert.Single(model.Rows), Token);
+    model.PrepareDismissal();
+    await model.ConfirmAsync(Token);
+    Assert.Null(model.Detail);
+    Assert.Empty(model.Rows);
+    Assert.Equal(UiMessageKey.SharedMembershipStripeReviewUnavailable, model.Notice);
+    Assert.Equal(write ? 3 : 2, handler.Requests.Count);
   }
 
   [Fact]

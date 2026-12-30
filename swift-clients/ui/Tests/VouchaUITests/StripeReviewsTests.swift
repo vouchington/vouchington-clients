@@ -148,6 +148,68 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(body["stripe_price_id"] as? String, "price_fixture_pro")
     }
 
+    func testPriceMismatchRetainsAnEditableDraftAndDuplicateIsDistinct() async throws {
+        let model = try await loaded()
+        let draft = StripeCaseDraft(
+            price: "price_wrong", currency: "USD", amount: "1250",
+            start: "2026-11-01 00:00:00", end: "2026-12-01 00:00:00"
+        )
+        let disposition = path + "/" + id + "/disposition"
+        model.draft = draft
+        model.prepare(.create)
+        CannedFeedURLProtocol.handlers[disposition] = (Data(#"{"code":"INVALID_INPUT","message":"private"}"#.utf8), 400)
+        await model.confirm()
+        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewInvalid)
+        XCTAssertNil(model.decision)
+        XCTAssertEqual(model.draft, draft)
+        let surface = StripeReviewsSurface(model: model)
+        XCTAssertEqual(try surface.inspect().findAll(ViewType.TextField.self).count, 5)
+        XCTAssertThrowsError(try surface.inspect().find(text: "private"))
+        await model.confirm()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(disposition), 1)
+        model.draft.price = "price_fixture_pro"
+        model.prepare(.create)
+        CannedFeedURLProtocol.handlers[disposition] = (Data(#"{"code":"CONFLICT"}"#.utf8), 409)
+        await model.confirm()
+        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewDuplicate)
+        XCTAssertNil(model.detail)
+        XCTAssertEqual(model.draft, StripeCaseDraft())
+        XCTAssertNoThrow(try surface.inspect().find(text: "A reversal case already exists for this invoice."))
+    }
+
+    func testMissingReviewLeavesNoStaleActionAfterReadOrDecision() async throws {
+        for duringWrite in [false, true] {
+            let model = try await loaded()
+            let route = path + "/" + id
+            if duringWrite {
+                model.prepare(.dismiss)
+                CannedFeedURLProtocol.handlers[route + "/disposition"] = (Data("{}".utf8), 404)
+                await model.confirm()
+            } else {
+                model.cancel()
+                CannedFeedURLProtocol.handlers[route] = (Data("{}".utf8), 404)
+                let row = try XCTUnwrap(model.rows.first)
+                await model.select(row)
+            }
+            XCTAssertTrue(model.rows.isEmpty)
+            XCTAssertNil(model.detail)
+            XCTAssertEqual(model.notice, .sharedMembershipStripeReviewUnavailable)
+        }
+    }
+
+    func testServerFailureDoesNotClaimAConfirmedRefusal() async throws {
+        let model = try await loaded()
+        model.draft = StripeCaseDraft(
+            price: "price_fixture_pro", currency: "USD", amount: "1250",
+            start: "2026-11-01 00:00:00", end: "2026-12-01 00:00:00"
+        )
+        model.prepare(.create)
+        CannedFeedURLProtocol.handlers[path + "/" + id + "/disposition"] = (Data(#"{"code":"CONFLICT"}"#.utf8), 503)
+        await model.confirm()
+        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewUnknown)
+        XCTAssertNil(model.detail)
+    }
+
     func testUncertainResultAndDeactivationPreventReplay() async throws {
         let model = try await loaded()
         model.prepare(.dismiss)

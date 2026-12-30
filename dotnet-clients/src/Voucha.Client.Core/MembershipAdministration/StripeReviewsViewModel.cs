@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
@@ -75,6 +76,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
 
   public Task SelectAsync(StripePurchaseReview row, CancellationToken cancellationToken = default)
   {
+    ArgumentNullException.ThrowIfNull(row);
     if (!Current || Busy || Detail is not null || !Rows.Contains(row)) return Task.CompletedTask;
     return ReadAsync(async () =>
     {
@@ -82,19 +84,28 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
       if (!Current) return;
       if (!Valid(detail) || detail.Id != row.Id) throw new InvalidDataException();
       Detail = detail;
-    });
+    }, row.Id);
   }
 
-  private async Task ReadAsync(Func<Task> read)
+  private async Task ReadAsync(Func<Task> read, string? reviewId = null)
   {
     Busy = true;
     Notice = null;
     try { await read().ConfigureAwait(true); }
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidDataException or UnauthorizedAccessException)
     {
-      if (Current) Notice = UiMessageKey.NativeSwiftModerationReportsActionFailed;
+      if (!Current) return;
+      if (reviewId is not null && ex is VouchaApiException { StatusCode: HttpStatusCode.NotFound })
+        RemoveUnavailable(reviewId);
+      else Notice = UiMessageKey.NativeSwiftModerationReportsActionFailed;
     }
     finally { Busy = false; }
+  }
+
+  private void RemoveUnavailable(string id)
+  {
+    Rows = Rows.Where(row => row.Id != id).ToArray();
+    Notice = UiMessageKey.SharedMembershipStripeReviewUnavailable;
   }
 
   public void PrepareDismissal()
@@ -129,6 +140,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
         ? VouchaApiEndpoints.CreateStripeReversalCase(detail.Id, reversal)
         : VouchaApiEndpoints.DismissStripeReview(detail.Id);
     Busy = true;
+    var correctable = false;
     try
     {
       var receipt = await SendAsync<StripeReviewReceipt>(request, cancellationToken).ConfigureAwait(true);
@@ -141,11 +153,27 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
     }
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidDataException or UnauthorizedAccessException)
     {
-      if (Current) Notice = UiMessageKey.SharedMembershipStripeReviewUnknown;
+      if (!Current) return;
+      switch (ex)
+      {
+        case VouchaApiException { StatusCode: HttpStatusCode.NotFound }:
+          RemoveUnavailable(detail.Id);
+          break;
+        case VouchaApiException { StatusCode: HttpStatusCode.BadRequest, ErrorCode: "INVALID_INPUT" } when Reversal is not null:
+          Notice = UiMessageKey.SharedMembershipStripeReviewInvalid;
+          correctable = true;
+          break;
+        case VouchaApiException { StatusCode: HttpStatusCode.Conflict, ErrorCode: "CONFLICT" } when Reversal is not null:
+          Notice = UiMessageKey.SharedMembershipStripeReviewDuplicate;
+          break;
+        default:
+          Notice = UiMessageKey.SharedMembershipStripeReviewUnknown;
+          break;
+      }
     }
     finally
     {
-      Detail = null;
+      if (!correctable) Detail = null;
       Reversal = null;
       Decision = null;
       Busy = false;
