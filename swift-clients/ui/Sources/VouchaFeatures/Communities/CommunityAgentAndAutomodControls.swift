@@ -42,6 +42,10 @@ extension CommunityAgentAndAutomodControls {
         return VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(UiMessages.string(.nativeSwiftCommunitiesAiAgentsAndAutomod, locale: nativeUiLocale))
                 .font(Typography.headline)
+            if let client = viewModel.client, isSignedIn {
+                CommunitySlotControl(client: client, slug: viewModel.slug)
+                    .id(viewModel.slug)
+            }
 
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(UiMessages.string(.nativeSwiftCommunitiesAiAgents, locale: nativeUiLocale))

@@ -140,6 +140,15 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "web.communities.ai-agents.default") {
             Endpoint.communityAiAgents(idOrSlug: "test-community")
         },
+        ManifestRegisteredEndpoint(id: "web.communities.classifier-slot.default") {
+            Endpoint.communityClassifierSlot(idOrSlug: "test-community")
+        },
+        ManifestRegisteredEndpoint(id: "web.communities.classifier-slot.claim") {
+            Endpoint.claimClassifierSlot(idOrSlug: "test-community")
+        },
+        ManifestRegisteredEndpoint(id: "web.communities.classifier-slot.release") {
+            Endpoint.releaseClassifierSlot(idOrSlug: "test-community")
+        },
         ManifestRegisteredEndpoint(id: "web.communities.agent-prompts.default") {
             Endpoint.communityAgentPrompts(idOrSlug: "test-community")
         },
