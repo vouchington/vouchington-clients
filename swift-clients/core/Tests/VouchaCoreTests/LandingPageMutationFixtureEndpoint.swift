@@ -3,6 +3,7 @@
 func nativeLandingPageItemsMutationEndpoint() -> Endpoint {
     Endpoint.replaceMyLandingPageItems(
         id: "landing-page-1",
+        expectedItemIds: [],
         items: [
             .profileLink(id: "profile-link-1"),
             .review(id: "review-1"),

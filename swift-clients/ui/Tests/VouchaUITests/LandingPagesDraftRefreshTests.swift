@@ -1,4 +1,6 @@
 import Foundation
+import Observation
+import ViewInspector
 @testable import VouchaFeatures
 import XCTest
 
@@ -181,6 +183,129 @@ final class LandingPagesDraftRefreshTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.linkUrl, "https://example.com/unsubmitted")
         XCTAssertEqual(viewModel.persistedMetadataBaseline, metadataBaseline)
         XCTAssertEqual(viewModel.persistedItemInputBaseline, itemBaseline)
+    }
+
+    func testEmptySaveAndSecondSaveUseReturnedOrderedIDsInsteadOfLocalDraftIDs() async throws {
+        let model = try LandingPagesViewModel(client: makeClient())
+        try model.setActivePage(decodeDetail().replacingItems([]))
+        model.linkLabel = "Draft"
+        model.linkUrl = "https://example.com/draft"
+        XCTAssertTrue(model.addLinkItem())
+        CannedFeedURLProtocol.handlers["\(detailPath)/items"] = (
+            ApiFixtureLoader.data("native.landing-page-items-mutation.default"), 200
+        )
+        await model.saveContent()
+        XCTAssertEqual(try lastExpectedIDs(), [])
+
+        model.moveItem(id: "item-link-1", direction: -1)
+        model.removeItem(id: "item-review-1")
+        await model.saveContent()
+        XCTAssertEqual(try lastExpectedIDs(), [
+            "item-profile-1", "item-review-1", "item-referral-1", "item-topic-group-1", "item-link-1"
+        ])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["PUT", "PUT"])
+        XCTAssertFalse(model.hasUnsavedItems)
+    }
+
+    func testRemoteRemovalCannotBeReintroducedByRetainingDraftDuringRefresh() async throws {
+        let model = try await loadedViewModel()
+        let original = model.draftItems.map(\.id)
+        model.title = "Unpublished title"
+        model.moveItem(id: "item-link-1", direction: -1)
+        let edited = model.draftItems
+        XCTAssertTrue(model.hasUnsavedItems)
+        CannedFeedURLProtocol.handlers[detailPath] = try (detailWithoutLink(), 200)
+        await model.reload()
+        await model.selectPage(id: "landing-page-1")
+        XCTAssertEqual(model.draftItems, edited)
+        CannedFeedURLProtocol.handlers["\(detailPath)/items"] = (
+            Data(#"{"code":"LANDING_PAGE_ITEMS_CHANGED","message":"raw conflict"}"#.utf8), 409
+        )
+        await model.saveContent()
+        XCTAssertEqual(try lastExpectedIDs(), original)
+        XCTAssertEqual(model.draftItems, edited)
+        XCTAssertEqual(model.title, "Unpublished title")
+        let view = LandingPagesView(viewModel: model)
+        let warning = "This page changed elsewhere. Copy your edits and reload before saving again."
+        XCTAssertNoThrow(try view.inspect().find(text: warning))
+        XCTAssertThrowsError(try view.inspect().find(text: "raw conflict"))
+
+        let discard = "Discard item edits and reload"
+        let control = try view.inspect().find(LandingPageDiscardControl.self).actualView()
+        try control.inspect().find(button: discard).tap()
+        let dialog = try control.inspect().find(ViewType.Button.self).confirmationDialog()
+        XCTAssertEqual(try dialog.title().string(), "Discard your changes?")
+        XCTAssertNoThrow(try dialog.message().find(text: warning))
+        let before = CannedFeedURLProtocol.capturedURLs
+        try dialog.actions().find(button: "Cancel").tap()
+        XCTAssertFalse(model.confirmingItemDiscard)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs, before)
+        XCTAssertEqual(model.draftItems, edited)
+
+        try control.inspect().find(button: discard).tap()
+        let confirmation = try control.inspect().find(ViewType.Button.self).confirmationDialog()
+        let updated = expectation(description: "Discard only after canonical items arrive")
+        withObservationTracking {
+            _ = model.itemSaveConflict
+        } onChange: {
+            updated.fulfill()
+        }
+        try confirmation.actions().find(button: discard).tap()
+        await fulfillment(of: [updated], timeout: 3)
+        XCTAssertNil(model.itemSaveConflict)
+        XCTAssertFalse(model.hasUnsavedItems)
+        XCTAssertEqual(model.draftItems.map(\.id), Array(original.dropLast()))
+        XCTAssertEqual(model.title, "Unpublished title")
+        XCTAssertTrue(model.hasUnsavedMetadata)
+        XCTAssertThrowsError(try view.inspect().find(button: discard))
+    }
+
+    func testUnavailableSelectionAndFailedReloadPreserveEditsAndOriginalBaseline() async throws {
+        let model = try await loadedViewModel()
+        let original = model.draftItems.map(\.id)
+        model.removeItem(id: "item-review-1")
+        let edited = model.draftItems
+        CannedFeedURLProtocol.handlers["\(detailPath)/items"] = (
+            Data(#"{"code":"LANDING_PAGE_SELECTION_UNAVAILABLE","message":"raw failure"}"#.utf8), 400
+        )
+        await model.saveContent()
+        let view = LandingPagesView(viewModel: model)
+        XCTAssertNoThrow(try view.inspect().find(
+            text: "This entry is no longer available. Copy your changes before reloading."
+        ))
+        XCTAssertThrowsError(try view.inspect().find(text: "raw failure"))
+        CannedFeedURLProtocol.handlers[detailPath] = (Data("{}".utf8), 500)
+        await model.discardItemEditsAndReload(pageID: "landing-page-1")
+        XCTAssertEqual(model.draftItems, edited)
+        XCTAssertEqual(model.persistedItems.map(\.id), original)
+        XCTAssertNotNil(model.itemSaveConflict)
+        XCTAssertNoThrow(try view.inspect().find(text: "Unable to load"))
+        let requests = CannedFeedURLProtocol.capturedURLs
+        await model.discardItemEditsAndReload(pageID: "another-page")
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs, requests)
+        CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (missingSelectedPageList, 200)
+        await model.discardItemEditsAndReload(pageID: "landing-page-1")
+        XCTAssertEqual(model.draftItems, edited)
+        XCTAssertNotNil(model.itemSaveConflict)
+        CannedFeedURLProtocol.handlers["\(detailPath)/items"] = try (detailWithoutLink(), 200)
+        await model.saveContent()
+        XCTAssertEqual(try lastExpectedIDs(), original)
+        XCTAssertNil(model.itemSaveConflict)
+        XCTAssertEqual(model.persistedItems.map(\.id), Array(original.dropLast()))
+    }
+
+    private func lastExpectedIDs() throws -> [String] {
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])
+        return try XCTUnwrap(json["expected_item_ids"] as? [String])
+    }
+
+    private func detailWithoutLink() throws -> Data {
+        let data = ApiFixtureLoader.data("native.landing-page-detail.default")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let page = try XCTUnwrap(root["landing_page"] as? [String: Any])
+        let items = try XCTUnwrap(page["items"] as? [[String: Any]])
+        return try detailData(title: "Updated links", items: items.filter { $0["type"] as? String != "link" })
     }
 
     private let detailPath = "/api/v1/my/landing-pages/landing-page-1"

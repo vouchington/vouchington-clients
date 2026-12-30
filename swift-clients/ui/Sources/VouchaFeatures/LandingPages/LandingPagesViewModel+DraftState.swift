@@ -27,6 +27,17 @@ extension LandingPagesViewModel {
         LandingPageMetadataBaseline(title: title, subtitle: subtitle, slug: slug) != persistedMetadataBaseline
     }
 
+    var persistedItemInputBaseline: [LandingPageItemInput] {
+        persistedItems.map(\.input)
+    }
+
+    func acceptServerItems(_ items: [LandingPageItem]) {
+        persistedItems = items
+        draftItems = items
+        itemSaveConflict = nil
+        confirmingItemDiscard = false
+    }
+
     public var hasUnsavedItems: Bool {
         draftItems.map(\.input) != persistedItemInputBaseline
     }
@@ -35,8 +46,7 @@ extension LandingPagesViewModel {
         selectedPage = page
         clearSelectedPageAnalytics()
         persistedMetadataBaseline = page.map(LandingPageMetadataBaseline.init(page:)) ?? .empty
-        persistedItemInputBaseline = page?.items.map(\.input) ?? []
-        draftItems = page?.items ?? []
+        acceptServerItems(page?.items ?? [])
         title = page?.title ?? ""
         subtitle = page?.subtitle ?? ""
         slug = page?.slug ?? ""
@@ -46,13 +56,13 @@ extension LandingPagesViewModel {
     func commitLoad(
         pages stagedPages: [LandingPage],
         candidates stagedCandidates: LandingPageCandidates,
-        page stagedPage: LandingPageWithItems?
+        page stagedPage: LandingPageWithItems?,
+        discardItemEdits: Bool = false
     ) {
         let samePage = stagedPage?.id == selectedPage?.id && stagedPage != nil
         let preservedMetadata = LandingPageMetadataBaseline(title: title, subtitle: subtitle, slug: slug)
-        let preservedItems = draftItems
         let preserveMetadata = samePage && hasUnsavedMetadata
-        let preserveItems = samePage && hasUnsavedItems
+        let preserveItems = samePage && hasUnsavedItems && !discardItemEdits
         let priorPageID = selectedPage?.id
 
         pages = stagedPages
@@ -67,7 +77,6 @@ extension LandingPagesViewModel {
             clearSelectedPageAnalytics()
         }
         persistedMetadataBaseline = LandingPageMetadataBaseline(page: stagedPage)
-        persistedItemInputBaseline = stagedPage.items.map(\.input)
         if preserveMetadata {
             title = preservedMetadata.title
             subtitle = preservedMetadata.subtitle
@@ -77,7 +86,8 @@ extension LandingPagesViewModel {
             subtitle = stagedPage.subtitle ?? ""
             slug = stagedPage.slug
         }
-        draftItems = preserveItems ? preservedItems : stagedPage.items
+        // A retained draft must keep the IDs it was based on, even if another session removed a link.
+        if !preserveItems { acceptServerItems(stagedPage.items) }
         replaceSelectedSummary(stagedPage.summary, items: draftItems, preservingDraftMetadata: true)
         if samePage {
             reconcilePickerSelections()
