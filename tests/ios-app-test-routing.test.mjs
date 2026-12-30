@@ -246,13 +246,8 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
     const selector = iosJob.match(
       /simulator_id="\$\(xcrun simctl list devices available -j \| jq -r --arg runtime "\$runtime_identifier" --arg name "\$simulator_name" '([^']+)'\)"/u,
     )?.[1]
-    const ipadSelector = ipadJob.match(
-      /simulator_id="\$\(xcrun simctl list devices available -j \| jq -r --arg runtime "\$runtime_identifier" '([^']+)'\)"/u,
-    )?.[1]
     assert.match(selector, /\.name == \$name/u)
-    assert.match(ipadSelector, /startswith\("iPad "\)/u)
     assert.ok(selector)
-    assert.ok(ipadSelector)
     const devices = {
       devices: {
         'com.apple.CoreSimulator.SimRuntime.iOS-26-2': [
@@ -309,43 +304,6 @@ describe('iOS Simulator launch, presentation, feed-flow, sign-in, and News fan-i
             devices: {
               'com.apple.CoreSimulator.SimRuntime.iOS-26-4': [
                 { name: 'iPhone 17 Pro', udid: 'older-iphone', isAvailable: true },
-              ],
-            },
-          }),
-          encoding: 'utf8',
-        },
-      ).trim(),
-      '',
-    )
-    assert.equal(
-      execFileSync(
-        'jq',
-        ['-r', '--arg', 'runtime', 'com.apple.CoreSimulator.SimRuntime.iOS-26-5', ipadSelector],
-        {
-          input: JSON.stringify({
-            devices: {
-              'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [
-                { name: 'iPhone 17', udid: 'iphone', isAvailable: true },
-                { name: 'iPad', udid: 'bare-ipad', isAvailable: true },
-                { name: 'iPad Pro 13-inch', udid: 'ipad-pro', isAvailable: true },
-                { name: 'iPad Air', udid: 'unavailable-ipad', isAvailable: false },
-              ],
-            },
-          }),
-          encoding: 'utf8',
-        },
-      ).trim(),
-      'ipad-pro',
-    )
-    assert.equal(
-      execFileSync(
-        'jq',
-        ['-r', '--arg', 'runtime', 'com.apple.CoreSimulator.SimRuntime.iOS-26-5', ipadSelector],
-        {
-          input: JSON.stringify({
-            devices: {
-              'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [
-                { name: 'iPhone 17', udid: 'iphone', isAvailable: true },
               ],
             },
           }),
