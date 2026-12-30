@@ -25,9 +25,12 @@ public sealed partial class ModerationReportsPage : ContentPage
   private CancellationToken JudgementToken => (judgementCancellation ??= new()).Token;
   private bool applyingPickerState;
 
-  public ModerationReportsPage(ModerationReportsViewModel viewModel)
+  public ModerationReportsPage(ModerationReportsViewModel viewModel, VouchaApiClient? client = null,
+      Core.Auth.ISessionStore? sessions = null)
   {
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+    if (viewModel.IsStaff && sessions is not null && client is not null)
+      reviewAccess = new StaffReviewAccess(client, sessions, viewModel.ViewerId);
     Title = UiCopy.Localize(UiMessageKey.NativeDotnetModerationReports);
     BindingContext = viewModel;
     ConfigurePickers();
@@ -56,6 +59,7 @@ public sealed partial class ModerationReportsPage : ContentPage
                   : UiMessageKey.NativeDotnetModerationRebasedStaffQueueDescription),
           FilterRow(),
           moderatorFilter,
+          matchQueue,
           BulkActions(),
           noticeLabel,
           errorLabel,
@@ -69,6 +73,7 @@ public sealed partial class ModerationReportsPage : ContentPage
       if (args.ScrollY >= Math.Max(0, scrollView.ContentSize.Height - scrollView.Height - 200))
         paginationControl.TryLoadAutomatically();
     };
+    ConfigureStaffReading();
     Content = scrollView;
     RenderQueue();
   }
@@ -88,11 +93,14 @@ public sealed partial class ModerationReportsPage : ContentPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    if (reviewAccess is not null) reviewAccess.Sessions.SessionChanged += OnStaffSessionChanged;
+    RefreshStaffLinks();
     if (viewModel.State == LoadState.Idle) await ReloadAsync().ConfigureAwait(true);
   }
 
   protected override void OnDisappearing()
   {
+    if (reviewAccess is not null) reviewAccess.Sessions.SessionChanged -= OnStaffSessionChanged;
     loadCancellation?.Cancel();
     judgementCancellation?.Cancel();
     judgementCancellation?.Dispose();
