@@ -82,12 +82,91 @@ public sealed class ReviewRatingEditsTests
   }
 
   [Fact]
+  public async Task StaleWriteLoadsCurrentRatingsAndRequiresReselectingOnlyOverlappingChanges()
+  {
+    var detail = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!;
+    var post = detail.Post;
+    var first = post.ReviewTopicRatings![0];
+    var second = post.ReviewTopicRatings[1];
+    var fresh = detail with { Post = post with { ReviewTopicRatings = [first with { Rating = 3 }, second] } };
+    using var handler = new RecordingHandler([
+      new("{}", HttpStatusCode.Conflict),
+      new(JsonSerializer.Serialize(fresh, VouchaApiJson.Options)),
+      new("", HttpStatusCode.NoContent),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new DeletionSessionStore();
+    session.Change(post.CreatedById, 1);
+    var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
+    model.Select(first.TopicId, 5);
+    model.Select(second.TopicId, 1);
+
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+
+    Assert.Equal([HttpMethod.Put, HttpMethod.Get], handler.Requests.Select(r => r.Method));
+    Assert.Equal($"/api/v1/posts/{post.Id}", handler.PathAndQuery);
+    Assert.True(model.HasConflict(first.TopicId));
+    Assert.False(model.HasConflict(second.TopicId));
+    Assert.Equal(5, model.Value(first.TopicId));
+    Assert.Equal(1, model.Value(second.TopicId));
+    Assert.False(model.CanSave);
+    model.Select(first.TopicId, 5);
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(HttpMethod.Put, handler.Method);
+    using var json = JsonDocument.Parse(handler.RequestBody!);
+    Assert.Equal(3, json.RootElement.GetProperty("expected_ratings")[0].GetProperty("rating").GetInt32());
+    Assert.Equal(5, json.RootElement.GetProperty("ratings")[0].GetProperty("rating").GetInt32());
+    Assert.Equal(1, json.RootElement.GetProperty("ratings")[1].GetProperty("rating").GetInt32());
+  }
+
+  [Fact]
+  public async Task FailedOrUnchangedRefreshCanOnlyRepeatTheReadBeforeSavingTheReconciledDraft()
+  {
+    var fixture = ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings");
+    var detail = JsonSerializer.Deserialize<PostResponse>(fixture, VouchaApiJson.Options)!;
+    var post = detail.Post;
+    var first = post.ReviewTopicRatings![0];
+    var second = post.ReviewTopicRatings[1];
+    var fresh = detail with { Post = post with { ReviewTopicRatings = [first, second with { Rating = 3 }] } };
+    using var handler = new RecordingHandler([
+      new("{}", HttpStatusCode.Conflict), new("{}", HttpStatusCode.ServiceUnavailable),
+      new(fixture), new(JsonSerializer.Serialize(fresh, VouchaApiJson.Options)), new("", HttpStatusCode.NoContent),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new DeletionSessionStore();
+    session.Change(post.CreatedById, 1);
+    var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
+    model.Select(first.TopicId, 5);
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.NeedsRefresh);
+    Assert.False(model.CanSave);
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, model.Message);
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+    await model.RefreshAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.NeedsRefresh);
+    Assert.False(model.CanSave);
+    await model.RefreshAsync(TestContext.Current.CancellationToken);
+    Assert.False(model.NeedsRefresh);
+    Assert.True(model.TryRefresh(post));
+    Assert.Equal(5, model.Value(first.TopicId));
+    Assert.Equal(3, model.Value(second.TopicId));
+    Assert.True(model.CanSave);
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+    Assert.Equal([HttpMethod.Put, HttpMethod.Get, HttpMethod.Get, HttpMethod.Get, HttpMethod.Put],
+        handler.Requests.Select(r => r.Method));
+    using var json = JsonDocument.Parse(handler.RequestBody!);
+    Assert.Equal(3, json.RootElement.GetProperty("expected_ratings")[1].GetProperty("rating").GetInt32());
+    Assert.Equal(3, json.RootElement.GetProperty("ratings")[1].GetProperty("rating").GetInt32());
+  }
+
+  [Fact]
   public async Task FailedEditKeepsScoresAndOnlySuccessfulWritesMoveTheBaseline()
   {
     var post = JsonSerializer.Deserialize<PostResponse>(
         ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!.Post;
     using var handler = new RecordingHandler([
-        new("{}", HttpStatusCode.Conflict), new("", HttpStatusCode.NoContent), new("", HttpStatusCode.NoContent)
+        new("""{"code":"POST_WRITE_SERIALIZATION_CONFLICT"}""", HttpStatusCode.Conflict), new("", HttpStatusCode.NoContent), new("", HttpStatusCode.NoContent)
     ]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var session = new DeletionSessionStore();

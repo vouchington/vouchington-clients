@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
@@ -6,6 +8,7 @@ namespace Voucha.Client.Core.Posts;
 
 public sealed class ReviewRatingEdits
 {
+  private Post threadSnapshot;
   private Post post;
   private readonly (string? AccountId, long Epoch) viewer;
   private readonly ISessionStore session;
@@ -17,6 +20,7 @@ public sealed class ReviewRatingEdits
   public ReviewRatingEdits(Post post, ISessionStore session, VouchaApiClient client)
   {
     ArgumentNullException.ThrowIfNull(post);
+    threadSnapshot = post;
     this.post = post;
     ArgumentNullException.ThrowIfNull(session);
     this.session = session;
@@ -26,7 +30,8 @@ public sealed class ReviewRatingEdits
   }
 
   public bool CanEdit => AllowsEdits(post);
-  public bool CanSave => CanEdit && !Saving && edits.Count > 0 && conflicts.Count == 0;
+  public bool NeedsRefresh { get; private set; }
+  public bool CanSave => CanEdit && !Saving && !NeedsRefresh && edits.Count > 0 && conflicts.Count == 0;
 
   private bool AllowsEdits(Post candidate) =>
       candidate is { CanEditContent: true, PostType: "review", CreatedById: not null, ReviewTopicRatings.Count: > 0 }
@@ -41,12 +46,22 @@ public sealed class ReviewRatingEdits
   {
     ArgumentNullException.ThrowIfNull(refreshed);
     if (refreshed.Id != post.Id || !AllowsEdits(refreshed)) return false;
+    // A local row redraw can still carry the thread snapshot from before a conflict read.
+    if (ReferenceEquals(threadSnapshot, refreshed)) return true;
+    threadSnapshot = refreshed;
+    ApplyRatings(refreshed);
+    return true;
+  }
+
+  private void ApplyRatings(Post refreshed)
+  {
     // The thread can still carry the pre-save snapshot after a successful ratings PUT.
     var previous = Ratings;
     post = refreshed;
-    if (previous.Select(Version).SequenceEqual(Ratings.Select(Version))) return true;
+    if (previous.Select(Version).SequenceEqual(Ratings.Select(Version))) return;
     var next = Scores(refreshed);
-    if (original.SequenceEqual(next)) return true;
+    if (original.OrderBy(r => r.TopicId, StringComparer.Ordinal)
+        .SequenceEqual(next.OrderBy(r => r.TopicId, StringComparer.Ordinal))) return;
 
     foreach (var topicId in edits.Keys.ToArray())
     {
@@ -63,8 +78,8 @@ public sealed class ReviewRatingEdits
       }
     }
     original = next;
+    NeedsRefresh = false;
     Message = null;
-    return true;
   }
 
   private static (string, int, int, DateTimeOffset) Version(ReviewRating rating) =>
@@ -105,12 +120,60 @@ public sealed class ReviewRatingEdits
     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
     {
       if (!CanEdit || !ReferenceEquals(original, expected)) return;
-      Message = error is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Conflict }
-          ? UiMessageKey.SharedRequestErrorPostWriteConflict : UiMessageKey.NativeDotnetCsharpActionFailed;
+      if (error is not HttpRequestException { StatusCode: HttpStatusCode.Conflict })
+      {
+        Message = UiMessageKey.NativeDotnetCsharpActionFailed;
+        return;
+      }
+      Message = UiMessageKey.SharedRequestErrorPostWriteConflict;
+      if (error is VouchaApiException { ErrorCode: "POST_WRITE_SERIALIZATION_CONFLICT" }) return;
+      NeedsRefresh = true;
+      await LoadCurrentAsync(cancellationToken).ConfigureAwait(true);
     }
     finally
     {
       Saving = false;
+    }
+  }
+
+  public async Task RefreshAsync(CancellationToken cancellationToken = default)
+  {
+    if (!CanEdit || Saving || !NeedsRefresh) return;
+    Saving = true;
+    try
+    {
+      await LoadCurrentAsync(cancellationToken).ConfigureAwait(true);
+    }
+    finally
+    {
+      Saving = false;
+    }
+  }
+
+  private async Task LoadCurrentAsync(CancellationToken cancellationToken)
+  {
+    try
+    {
+      var detail = await client.FetchPostAsync(post.Id, cancellationToken).ConfigureAwait(true);
+      if (!CanEdit || !NeedsRefresh) return;
+      if (detail?.Post is not { } refreshed || refreshed.Id != post.Id)
+      {
+        Message = UiMessageKey.NativeDotnetCsharpActionFailed;
+        return;
+      }
+      if (CommunityReviewNotice.IsReadOnly(detail.CommunityReviewState) || !AllowsEdits(refreshed))
+      {
+        post = post with { CanEditContent = false };
+        return;
+      }
+      ApplyRatings(refreshed);
+      // An eventually consistent read may still contain the rejected scores.
+      if (NeedsRefresh || CanEdit && conflicts.Count == 0 && edits.Count > 0)
+        Message = UiMessageKey.SharedRequestErrorPostWriteConflict;
+    }
+    catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException or IOException)
+    {
+      if (CanEdit && NeedsRefresh) Message = UiMessageKey.NativeDotnetCsharpActionFailed;
     }
   }
 }

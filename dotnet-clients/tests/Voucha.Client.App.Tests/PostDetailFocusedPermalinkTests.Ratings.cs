@@ -88,6 +88,40 @@ public sealed partial class PostDetailFocusedPermalinkTests
   }
 
   [Fact]
+  public async Task ConflictReadFailureOffersRefreshInsteadOfAnotherWrite()
+  {
+    PrepareCollapseResources();
+    Application.Current!.Resources["native.dotnet.common.refresh"] = "Refresh";
+    Application.Current.Resources["native.swift.common.save"] = "Save";
+    var detail = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!;
+    var post = detail.Post;
+    var topics = post.ReviewTopicRatings!;
+    var fresh = detail with { Post = post with { ReviewTopicRatings = [topics[0] with { Rating = 3 }, topics[1]] } };
+    using var handler = new RecordingHandler([
+      new("{}", HttpStatusCode.Conflict), new("{}", HttpStatusCode.ServiceUnavailable),
+      new(JsonSerializer.Serialize(fresh, VouchaApiJson.Options)),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new SessionStore(new(new User(post.CreatedById!, "author")));
+    var page = new PostDetailPage();
+    var host = page.FindByName<ContentView>("RatingHost");
+    host.Content = new ReviewRatingEditor(new ReviewRatingEdits(post, session, new VouchaApiClient(http)));
+    Button[] Buttons() => host.GetVisualTreeDescendants().OfType<Button>().ToArray();
+    Buttons()[4].SendClicked();
+    Buttons()[10].SendClicked();
+    await PageTestWait.WaitUntilAsync(() => Buttons()[10].Text == "Refresh");
+    Assert.Equal("★", Buttons()[4].Text);
+    Buttons()[10].SendClicked();
+    await PageTestWait.WaitUntilAsync(() => Buttons()[10].Text == "Save");
+    Assert.Equal([HttpMethod.Put, HttpMethod.Get, HttpMethod.Get], handler.Requests.Select(r => r.Method));
+    Assert.Contains(host.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "Rating: 3");
+    Assert.False(Buttons()[10].IsEnabled);
+    Buttons()[4].SendClicked();
+    Assert.True(Buttons()[10].IsEnabled);
+  }
+
+  [Fact]
   public async Task SaveTwoScoresKeepsOriginalPositionsAcrossHiddenTopics()
   {
     PrepareCollapseResources();

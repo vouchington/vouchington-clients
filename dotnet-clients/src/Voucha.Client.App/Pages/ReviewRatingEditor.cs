@@ -73,18 +73,21 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
       }
       Add(scores);
     }
-    var save = UiCopy.Bind(new Button { IsEnabled = model.CanSave }, Button.TextProperty, UiMessageKey.NativeSwiftCommonSave);
-    save.Clicked += (_, _) => _ = PageLoadGuard.RunAsync(SaveAsync);
-    Add(save);
+    var refresh = model.NeedsRefresh;
+    var action = UiCopy.Bind(new Button { IsEnabled = refresh || model.CanSave }, Button.TextProperty,
+        refresh ? UiMessageKey.NativeDotnetCommonRefresh : UiMessageKey.NativeSwiftCommonSave);
+    action.Clicked += (_, _) => _ = PageLoadGuard.RunAsync(() => SubmitAsync(refresh));
+    Add(action);
     if (model.Message is { } message) Add(UiCopy.Bind(new Label(), Label.TextProperty, message));
   }
 
-  private async Task SaveAsync()
+  private async Task SubmitAsync(bool refresh)
   {
     IsEnabled = false;
     try
     {
-      await model.SaveAsync().ConfigureAwait(true);
+      if (refresh) await model.RefreshAsync().ConfigureAwait(true);
+      else await model.SaveAsync().ConfigureAwait(true);
       Render();
     }
     finally
