@@ -1,3 +1,4 @@
+using System.Globalization;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
@@ -71,6 +72,23 @@ internal class StaffReviewReaderPage : ContentPage
     }
   }
 
+  private static Label LocalizedLabel(Func<string> text)
+  {
+    if (UiCopy.LocaleVersion is not { } version) return new Label { Text = text() };
+    var label = new Label();
+    label.SetBinding(Label.TextProperty, new Binding(nameof(UiLocaleVersion.Version),
+        converter: new RowTextConverter(text), source: version));
+    return label;
+  }
+
+  private sealed class RowTextConverter(Func<string> text) : IValueConverter
+  {
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => text();
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+  }
+
   private void Render()
   {
     list.Children.Clear();
@@ -83,15 +101,14 @@ internal class StaffReviewReaderPage : ContentPage
     foreach (var row in model.Rows)
     {
       var card = new VerticalStackLayout { Spacing = 4 };
-      card.Add(new Label
-      {
-        FontAttributes = FontAttributes.Bold,
-        Text = ModerationLabels.Person(row.DisplayName, row.Username, UiCopy.CurrentLocalization, row.Deleted),
-      });
-      card.Add(new Label { Text = UiCopy.FormatDateTime(row.At) });
+      var person = LocalizedLabel(() =>
+          ModerationLabels.Person(row.DisplayName, row.Username, UiCopy.CurrentLocalization, row.Deleted));
+      person.FontAttributes = FontAttributes.Bold;
+      card.Add(person);
+      card.Add(LocalizedLabel(() => UiCopy.FormatDateTime(row.At)));
       if (row.NoticeId is { } notice && row.ImageId is { } image)
       {
-        card.Add(new Label { Text = UiCopy.Format(UiMessageKey.NativeCopyrightNoticesCase, ("id", UiText.Verbatim(notice))) });
+        card.Add(LocalizedLabel(() => UiCopy.Format(UiMessageKey.NativeCopyrightNoticesCase, ("id", UiText.Verbatim(notice)))));
         card.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftSettingsImageId));
         card.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(image)) });
       }

@@ -76,6 +76,48 @@ public sealed class StaffReviewReaderPageTests
   }
 
   [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ChangingLanguageRefreshesExistingStaffRowsWithoutLoadingAnotherPage(bool notes)
+  {
+    Prepare();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var version = new UiLocaleVersion(locale);
+    var copy = new UiLocalization(locale);
+    using var scope = UiCopy.PushLocalization(copy);
+    Application.Current!.Resources["UiLocaleVersion"] = version;
+    using var handler = new RecordingHandler(notes ? Notes() : Notices());
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var reader = new StaffReviewReaderPage(new StaffReviewAccess(new VouchaApiClient(http), new Session(), "staff"),
+        notes ? Target : null);
+    await reader.LoadMoreAsync();
+    var before = VisualTreeElements.Descendants<Label>(reader).ToArray();
+    var more = ButtonFor(reader, "staff-read-more");
+    var instant = notes ? new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero)
+        : new DateTimeOffset(2026, 7, 1, 11, 45, 0, TimeSpan.Zero);
+    var previousDate = copy.FormatDateTime(instant, TimeZoneInfo.Local);
+    Assert.Contains(previousDate, Labels(reader));
+    locale.ApplySavedLocale("fr");
+
+    var labels = Labels(reader);
+    Assert.Contains("Utilisateur sans nom", labels);
+    Assert.Contains("Utilisateur supprimé", labels);
+    Assert.DoesNotContain("former-handle", labels);
+    Assert.Contains(copy.FormatDateTime(instant, TimeZoneInfo.Local), labels);
+    Assert.DoesNotContain(previousDate, labels);
+    if (notes) Assert.Contains("Observed repeated spam.", labels);
+    else
+    {
+      Assert.Contains("Dossier notice-one", labels);
+      Assert.DoesNotContain("Case notice-one", labels);
+      Assert.Contains("second-image", labels);
+    }
+    Assert.Equal(before, VisualTreeElements.Descendants<Label>(reader));
+    Assert.Same(more, ButtonFor(reader, "staff-read-more"));
+    Assert.Single(handler.Requests);
+  }
+
+  [Theory]
   [InlineData(true, "No moderator notes on this page.")]
   [InlineData(false, "No matches on this page.")]
   public async Task StaffPagesHideDeletedNotesAndShowAnEmptyResult(bool notes, string empty)
