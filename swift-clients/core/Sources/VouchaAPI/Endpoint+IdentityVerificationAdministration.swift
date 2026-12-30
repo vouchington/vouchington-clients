@@ -5,6 +5,10 @@ private struct IdentityVerificationAttemptGrantBody: Encodable {
 }
 
 public extension Endpoint {
+    static var identityVerificationSession: Endpoint {
+        Endpoint(.POST, path: "/api/v1/my/identity-verification/session-url")
+    }
+
     static func grantIdentityVerificationAttempt(userId: String, note: String) -> Endpoint {
         Endpoint(
             .POST,

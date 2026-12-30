@@ -7,7 +7,7 @@ extension NativeParityCatalog {
             summary: UiMessage(.nativeSwiftRouteFamilyDirectoryModerationSummary),
             icon: "shield.lefthalf.filled",
             entries: entries(for: .moderationReports),
-            requiredRoles: ["administrator"]
+            requiredRoles: ["administrator", "moderator"]
         ),
         .init(
             title: UiMessage(.nativeSwiftRouteFamilyDirectoryAppealsTitle),

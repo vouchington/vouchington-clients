@@ -29,6 +29,7 @@ internal static partial class ApiFixtureCoverage
             "test-community", "00000000-0000-7000-8000-000000000904", new UpdateCommunityMemberRoleRequest("moderator")),
         ["native.memberships.plans.default"] = VouchaApiEndpoints.MembershipPlans(),
         ["native.memberships.grant.default"] = VouchaApiEndpoints.GrantMembership(new GrantMembershipBody("00000000-0000-7000-8000-000000000003", MembershipGrantPlanSlug.Plus, "00000000-0000-7000-8000-000000000701", 30)),
+        ["native.my.identity-verification.session-url"] = VouchaApiEndpoints.IdentityVerificationSession(),
         ["native.identity-verification-attempts.grant.default"] = VouchaApiEndpoints.GrantIdentityVerificationAttempt(
             "00000000-0000-7000-8000-000000000003",
             new GrantIdentityVerificationAttemptBody("Provider terminal error reviewed by support.")),

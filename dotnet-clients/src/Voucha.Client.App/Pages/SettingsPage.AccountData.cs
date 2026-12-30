@@ -17,6 +17,7 @@ public partial class SettingsPage
     base.OnAppearing();
     isPageVisible = true;
     AttachFediverseObservers(serviceProvider.GetRequiredService<Core.FeatureFlags.FeatureFlagState>());
+    sessionStore.SessionChanged += OnVerificationSessionChanged;
     AttachBlueskyObservers();
     AttachOAuthObservers();
     await SettingsPageInitialLoad.RunAsync(
@@ -33,6 +34,8 @@ public partial class SettingsPage
     notificationRouteEpoch.Invalidate();
     notificationAccessibility.Deactivate();
     DetachFediverseObservers();
+    sessionStore.SessionChanged -= OnVerificationSessionChanged;
+    verificationRequest?.Cancel();
     DetachBlueskyObservers();
     DetachOAuthObservers();
     StopDataRequestPolling();

@@ -4,6 +4,9 @@ namespace Voucha.Client.Core.Settings;
 
 public partial interface ISettingsService
 {
+  Task<IdentityVerificationSessionResponse> ResumeIdentityVerificationAsync(
+      long sessionEpoch, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
   Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default);
 
   Task<MyIdentityResponse> UpdateMyIdentityAsync(

@@ -16,13 +16,13 @@ final class MFAChallengeViewModelTests: XCTestCase {
         CannedFeedURLProtocol.reset()
     }
 
-    func makeViewModel(loginAttemptId: String = "attempt-123") -> MFAChallengeViewModel {
+    func makeViewModel(loginAttemptId: String = "attempt-123", now: Date = Date()) -> MFAChallengeViewModel {
         let config = AppConfig(baseURL: URL(string: "http://localhost:2999")!, turnstileSiteKey: "test-site-key")
         let cookieStorage = HTTPCookieStorage()
         let apiClient = APIClient(
             config: config,
             cookieStorage: cookieStorage,
-            protocolClasses: [CannedFeedURLProtocol.self]
+            protocolClasses: [CannedFeedURLProtocol.self], now: { now }
         )
         let sessionManager = SessionManager(client: apiClient)
         let service = SignInService(client: apiClient, sessionManager: sessionManager)
@@ -79,7 +79,7 @@ final class MFAChallengeViewModelTests: XCTestCase {
         }
     }
 
-    private struct TestAssertion: FreshPasskeyAssertion {
+    struct TestAssertion: FreshPasskeyAssertion {
         func assertion(options: ReAuthPasskeyOptions) async throws -> DecodedJSONObject {
             XCTAssertEqual(options.rpId, "voucha.ai")
             return try JSONDecoder().decode(

@@ -61,6 +61,9 @@ extension EndpointManifestCoverage {
                 durationDays: 30
             )
         },
+        ManifestRegisteredEndpoint(id: "native.my.identity-verification.session-url") {
+            Endpoint.identityVerificationSession
+        },
         ManifestRegisteredEndpoint(id: "native.identity-verification-attempts.grant.default") {
             Endpoint.grantIdentityVerificationAttempt(
                 userId: "00000000-0000-7000-8000-000000000003",

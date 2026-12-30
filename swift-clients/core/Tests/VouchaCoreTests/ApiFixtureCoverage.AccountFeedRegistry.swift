@@ -6,6 +6,9 @@ private struct NotificationRedirectTargetCoverageResponse: Codable {
 }
 
 let accountFeedFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.my.identity-verification.session-url") {
+        try assertFixtureCoversDTO($0, as: IdentityVerificationSessionResponse.self)
+    },
     RegisteredFixture(id: "swift.posts.feed.default") {
         try assertFixtureCoversDTO(
             $0,

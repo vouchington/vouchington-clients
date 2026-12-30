@@ -50,7 +50,11 @@ struct ModerationReportsSurface: View {
             Button(UiMessages.string(.nativeSwiftEmptyStateSignIn, locale: nativeUiLocale), action: showSignIn)
                 .buttonStyle(.borderedProminent)
         } else {
+            @Bindable var model = viewModel
             reportsContent
+                .sheet(item: $model.presentedRecords) { records in
+                    StaffReportRecordsSheet(records: records)
+                }
                 .task { await viewModel.load() }
                 .onDisappear { viewModel.invalidateReportReads() }
                 .confirmationDialog(
@@ -95,6 +99,11 @@ struct ModerationReportsSurface: View {
 
     private var reportsContent: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
+            if viewModel.viewerTier.isStaff, viewModel.client != nil {
+                Button(UiMessages.string(.nativeCopyrightNoticesStaydownMatches, locale: nativeUiLocale)) {
+                    viewModel.showRecords(.copyright)
+                }
+            }
             ModerationReportsFilters(viewModel: viewModel)
             if let notice = viewModel.notice {
                 Label(UiMessages.string(notice, locale: nativeUiLocale), systemImage: "info.circle")

@@ -59,6 +59,7 @@ extension NativeRouteDestinationSurface {
                     showSignIn: showSignIn
                 )
                 .id(moderationReportsSurfaceIdentity)
+                .id(currentUserId)
             case .feedPosts, .feedNews, .feedPodcasts, .feedVideos, .feedReferralLinks,
                  .fediverseInstances, .postsBrowse, .storiesBrowse, .topicsBrowse, .sourcesBrowse, .domainsBrowse,
                  .urlsBrowse, .usersBrowse, .notifications,

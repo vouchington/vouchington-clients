@@ -229,6 +229,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SettingsPage.xaml" Link="Pages/SettingsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Fediverse.cs" Link="Pages/SettingsPage.Fediverse.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Credentials.cs" Link="Pages/SettingsPage.Credentials.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.IdentityVerification.cs" Link="Pages/SettingsPage.IdentityVerification.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.OAuth.cs" Link="Pages/SettingsPage.OAuth.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/AuthPage.xaml" Link="Pages/AuthPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/AuthPage.Passkeys.cs" Link="Pages/AuthPage.Passkeys.cs" />
@@ -299,6 +300,8 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.cs" Link="Pages/ModerationReportsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Actions.cs" Link="Pages/ModerationReportsPage.Actions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Cards.cs" Link="Pages/ModerationReportsPage.Cards.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.StaffReading.cs" Link="Pages/ModerationReportsPage.StaffReading.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/StaffReviewReaderPage.cs" Link="Pages/StaffReviewReaderPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Filters.cs" Link="Pages/ModerationReportsPage.Filters.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Presentation.cs" Link="Pages/ModerationReportsPage.Presentation.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReportIntegrityPage.cs" Link="Pages/ReportIntegrityPage.cs" />

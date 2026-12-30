@@ -14,6 +14,24 @@ final class APIClientAccountBoundRequestTests: XCTestCase {
         super.tearDown()
     }
 
+    @MainActor
+    func testPeerRequestFenceNotifiesOnlyLiveEpochObserversWithoutInvalidatingTheAccount() async throws {
+        let storage = IsolatedHTTPCookieStorage.make()
+        let config = try AppConfig(baseURL: XCTUnwrap(URL(string: "http://localhost:2999")), turnstileSiteKey: "test")
+        let client = APIClient(config: config, cookieStorage: storage)
+        let peer = APIClient(config: config, cookieStorage: storage)
+        let changed = expectation(description: "peer fenced requests")
+        let observation = client.observeSessionEpochChanges { changed.fulfill() }
+        let invalidation = client.observeSessionInvalidation { _, _ in XCTFail("A fence does not clear cookies") }
+        do {
+            let removed = client.observeSessionEpochChanges { XCTFail("Observer was removed") }
+            withExtendedLifetime(removed) {}
+        }
+        peer.fenceSessionRequests()
+        await fulfillment(of: [changed], timeout: 3)
+        withExtendedLifetime((observation, invalidation)) {}
+    }
+
     func testRequestBoundToAReplacedSessionIsNotSent() async throws {
         InvitationURLProtocol.reset()
         InvitationURLProtocol.requestHandlers = ["DELETE /account": (Data("{}".utf8), 200)]
