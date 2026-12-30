@@ -21,10 +21,12 @@ public sealed class ModerationClassifierPageTests
     using var handler = new RecordingHandler([
       new RecordedResponse("""{"results":[],"page_info":{"has_next_page":true,"end_cursor":"next"}}"""),
       new RecordedResponse("""{"results":[],"page_info":{"has_next_page":false}}"""),
+      new RecordedResponse("""{"results":[],"page_info":{"has_next_page":false}}"""),
       new RecordedResponse("{}", System.Net.HttpStatusCode.ServiceUnavailable),
       new RecordedResponse(ApiFixtureLoader.LoadResponse("engineering.admin.classifiers.list")),
     ]);
-    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var gate = new RefreshGate(handler);
+    using var http = new HttpClient(gate) { BaseAddress = new Uri("https://api.test") };
     using var model = new ModerationAppealsViewModel(new ModerationModalAppealsService(),
         new NavigationViewer(true, ["moderator"]), classifierService: new ApiModerationService(new VouchaApiClient(http)));
     var list = Assert.IsType<ModerationViewModel>(model.Classifiers);
@@ -39,12 +41,47 @@ public sealed class ModerationClassifierPageTests
     Assert.False(empty.IsVisible);
     await list.LoadMoreAsync(token);
     Assert.True(empty.IsVisible);
+
+    gate.HoldNext = true;
+    var refresh = list.LoadAsync(token);
+    try
+    {
+      await gate.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+      Assert.True(list.IsLoading);
+      Assert.False(empty.IsVisible);
+    }
+    finally
+    {
+      gate.Release.TrySetResult();
+      await refresh;
+    }
+
+    Assert.False(list.IsLoading);
+    Assert.True(empty.IsVisible);
     await list.LoadAsync(token);
     Assert.True(list.HasError);
     Assert.False(empty.IsVisible);
     await list.LoadAsync(token);
     Assert.Single(list.Items);
     Assert.False(empty.IsVisible);
+  }
+
+  private sealed class RefreshGate(HttpMessageHandler inner) : DelegatingHandler(inner)
+  {
+    public bool HoldNext { get; set; }
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (HoldNext)
+      {
+        HoldNext = false;
+        Started.TrySetResult();
+        await Release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+      }
+      return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+    }
   }
 
   [Theory]
