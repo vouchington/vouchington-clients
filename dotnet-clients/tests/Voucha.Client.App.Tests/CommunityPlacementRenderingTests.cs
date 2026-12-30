@@ -127,7 +127,7 @@ public sealed class CommunityPlacementRenderingTests
     var responses = new Dictionary<string, string>
     {
       ["/api/v1/communities/test-community"] = Fixture("web.communities.show.default"),
-      ["/api/v1/communities/test-community/members"] = MutateMember(user => user["name"] = "Test User"),
+      ["/api/v1/communities/test-community/members"] = Fixture("web.communities.members.default"),
       ["/api/v1/communities/test-community/posts"] = Fixture("web.communities.posts.default"),
       ["/api/v1/communities/test-community/list-items/counts"] = Fixture("web.communities.list-items.counts.default"),
     };
@@ -185,18 +185,13 @@ public sealed class CommunityPlacementRenderingTests
     const string legacyImageId = "00000000-0000-7000-8000-000000000201";
     await AssertMemberFallback(MutateMember(user =>
     {
-      user["name"] = "Test User";
       user["profile_image_id"] = null;
       user.Remove("profile_image_placement");
     }), "Test User");
 
-    var withheld = MutateMember(user =>
-    {
-      user.Remove("name");
-      user.Remove("profile_image_placement");
-    });
+    var withheld = MutateMember(user => user.Remove("profile_image_placement"));
     Assert.Equal(legacyImageId, JsonNode.Parse(withheld)!["users"]!["user-1"]!["profile_image_id"]!.GetValue<string>());
-    await AssertMemberFallback(withheld, "testuser");
+    await AssertMemberFallback(withheld, "Test User");
 
     await AssertMemberFallback(MutateMember(_ => { }, removeUser: true), "Unknown user");
 

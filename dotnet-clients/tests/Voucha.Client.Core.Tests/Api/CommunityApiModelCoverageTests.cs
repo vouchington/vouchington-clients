@@ -45,9 +45,7 @@ public sealed class CommunityApiModelCoverageTests
     Assert.Equal("community-member-1", members.Results[0].Id);
     Assert.Equal("community-1", members.CommunityMembers["community-member-1"].CommunityId);
     Assert.Equal("owner", members.CommunityMembers["community-member-1"].Role);
-    using var roster = JsonDocument.Parse(ApiFixtureLoader.LoadResponse("web.communities.members.default"));
-    var member = roster.RootElement.GetProperty("users").GetProperty("user-1");
-    Assert.Equal(member.TryGetProperty("name", out var name) ? name.GetString() : null, members.Users["user-1"].Name);
+    Assert.Equal("Test User", members.Users["user-1"].Name);
     Assert.Equal("00000000-0000-7000-8000-000000000301", members.Users["user-1"].ProfileImagePlacement?.PlacementId);
     Assert.Equal(2, members.Users["user-1"].ProfileImagePlacement?.PlacementRevision);
     Assert.Equal("post-1", posts.Results[0].Id);

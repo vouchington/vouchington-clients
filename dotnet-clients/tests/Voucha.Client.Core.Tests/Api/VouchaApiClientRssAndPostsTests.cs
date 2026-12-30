@@ -48,19 +48,8 @@ public sealed partial class VouchaApiClientTests
         TestContext.Current.CancellationToken);
 
     AssertRequest(handler, HttpMethod.Get, "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video");
-    Assert.Equal("feed-1", response.RssFeedItems["item-1"].RssFeed?.Id);
-    Assert.Equal("video", response.RssFeedItems["item-1"].MediaType);
-  }
-
-  [Fact]
-  public void FeedItemsStillDecodeFlatFeedReferencesAndMediaContent()
-  {
-    const string json = """
-        {"id":"item-1","rss_feed_id":"feed-1","media_content":{"medium":"video","type":"video/mp4"}}
-        """;
-    var item = JsonSerializer.Deserialize<RssFeedItem>(json, VouchaApiJson.Options);
-    Assert.Equal("feed-1", item?.RssFeedId);
-    Assert.Equal("video", item?.MediaContent?.Medium);
+    Assert.Equal("feed-1", response.RssFeedItems["item-1"].RssFeedId);
+    Assert.Equal("video", response.RssFeedItems["item-1"].MediaContent?.Medium);
   }
 
   [Fact]

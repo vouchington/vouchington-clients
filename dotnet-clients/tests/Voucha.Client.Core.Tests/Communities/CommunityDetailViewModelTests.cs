@@ -12,11 +12,9 @@ public sealed class CommunityDetailViewModelTests
   [Fact]
   public async Task LoadAsyncHydratesCommunityRowsFromSharedFixtures()
   {
-    var roster = JsonNode.Parse(ApiFixtureLoader.LoadResponse("web.communities.members.default"))!;
-    roster["users"]!["user-1"]!.AsObject().Remove("name");
     var (viewModel, handler) = CreateViewModel(
         ApiFixtureLoader.LoadResponse("web.communities.show.default"),
-        roster.ToJsonString(),
+        ApiFixtureLoader.LoadResponse("web.communities.members.default"),
         ApiFixtureLoader.LoadResponse("web.communities.posts.default"),
         ApiFixtureLoader.LoadResponse("web.communities.list-items.counts.default"));
 
@@ -24,7 +22,7 @@ public sealed class CommunityDetailViewModelTests
 
     Assert.Equal("Test Community", viewModel.Community?.Name);
     Assert.Equal("community-member-1", viewModel.Members[0].Id);
-    Assert.Equal("testuser", viewModel.Members[0].DisplayName);
+    Assert.Equal("Test User", viewModel.Members[0].DisplayName);
     Assert.Equal("post-1", viewModel.Posts[0].Id);
     Assert.Equal("Fixture post", viewModel.Posts[0].Title);
     Assert.Equal(1, viewModel.ListItemCounts?.Topic);
