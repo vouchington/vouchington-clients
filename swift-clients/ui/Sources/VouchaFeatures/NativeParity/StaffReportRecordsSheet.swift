@@ -49,6 +49,11 @@ struct StaffReportRecordsSheet: View {
                 displayName: row.name, username: row.username, isDeleted: row.deleted, locale: nativeUiLocale
             )).font(.headline)
             Text(UiMessages.abbreviatedDateTime(row.date, locale: nativeUiLocale)).font(.caption)
+            if let notice = row.noticeId, let image = row.imageId {
+                Text(UiMessages.string(.nativeCopyrightNoticesCase, parameters: ["id": notice], locale: nativeUiLocale))
+                Text(UiMessages.string(.nativeSwiftSettingsImageId, locale: nativeUiLocale))
+                Text(verbatim: image)
+            }
             if let community = row.community {
                 Text(verbatim: community).foregroundStyle(.secondary)
             }

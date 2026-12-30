@@ -56,6 +56,10 @@ public sealed class StaffReviewReaderPageTests
     }
     else
     {
+      Assert.Contains("Case notice-one", labels);
+      Assert.Contains("Image ID", labels);
+      Assert.Contains("first-image", labels);
+      Assert.Contains("second-image", labels);
       Assert.Contains("Only some matches are shown.", labels);
       Assert.Equal("/api/v1/copyright-notices/review-queue?limit=20", Assert.Single(handler.Requests).PathAndQuery);
     }
@@ -165,6 +169,13 @@ public sealed class StaffReviewReaderPageTests
     var notice = data["copyright_notices"]![1]!;
     notice["staydown_matches"]![0]!["uploaded_by_username"] = null;
     notice["staydown_matches"]![1]!["uploaded_by_username"] = "former-handle";
+    notice["id"] = "notice-one";
+    var matches = notice["staydown_matches"]!.AsArray();
+    matches[0]!["image_id"] = "first-image";
+    var second = matches[0]!.DeepClone();
+    second["id"] = "another-match";
+    second["image_id"] = "second-image";
+    matches.Add(second);
     notice["staydown_matches_has_more"] = true;
     notice["claimant"]!["contact"] = "private@example.test";
     notice["work_description"] = "private material";
