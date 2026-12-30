@@ -51,6 +51,7 @@ public final class NativeCommentThreadViewModel {
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
     var deletionRefusal: UiVerbatimText?
     var deletionOutcome: PostDeletionResponse.Outcome?
+    var didDeleteRoot = false
     var deletingPost = false
     public internal(set) var rootPost: Post?
     /// Community review hides voting, saving and discussion for both authors and moderators.

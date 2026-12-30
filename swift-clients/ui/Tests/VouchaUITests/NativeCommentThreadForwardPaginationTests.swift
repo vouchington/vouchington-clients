@@ -34,6 +34,42 @@ final class NativeCommentThreadForwardPaginationTests: NativeRouteSurfaceViewMod
         }
     }
 
+    func testDeletedReplyDoesNotHideMissingRootAfterEdit() async throws {
+        let path = "/api/v1/posts/\(CommentFixture.root)"
+        let original = ApiFixtureLoader.data("native.comments.post-detail.default")
+        var detail = try XCTUnwrap(JSONSerialization.jsonObject(with: original) as? [String: Any])
+        var post = try XCTUnwrap(detail["post"] as? [String: Any])
+        post["community_id"] = "community-1"
+        detail["post"] = post
+        let data = try JSONSerialization.data(withJSONObject: detail)
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (data, 200, 0), (data, 200, 0), (data, 200, 0), (Data(), 404, 0)
+        ]
+        CannedFeedURLProtocol.queuedHandlers["\(path)/descendants"] = try [
+            (descendantsPage(ids: [CommentFixture.a], cursor: nil, hasMore: false), 200, 0),
+            (descendantsPage(ids: [], cursor: nil, hasMore: false), 200, 0)
+        ]
+        CannedFeedURLProtocol.handlers["/api/v1/posts/\(CommentFixture.a)"] = (
+            ApiFixtureLoader.data("native.moderation.delete-post.deleted"), 200
+        )
+        let surface = try NativeCommentThreadSurface(
+            client: makeClient(),
+            routeMatch: NativeRouteCatalog.matchingRoute(for: "/discussion/\(CommentFixture.root)")?.match,
+            currentUserId: "user-1", isSignedIn: true, showSignIn: {}
+        )
+        await surface.viewModel.loadThread()
+        await surface.viewModel.delete(postId: CommentFixture.a)
+        XCTAssertEqual(surface.viewModel.deletionMessage, .sharedPostDeletionDeleted)
+        XCTAssertEqual(surface.viewModel.rootPost?.id, CommentFixture.root)
+        let saved = await surface.viewModel.edit(postId: CommentFixture.root, markdown: "Updated root")
+        XCTAssertTrue(saved)
+        XCTAssertNil(surface.viewModel.rootPost)
+        XCTAssertNotNil(surface.loadErrorMessage)
+        XCTAssertNil(surface.viewModel.deletionMessage)
+        let view = try surface.inspect()
+        XCTAssertNoThrow(try view.find(text: "Unable to load thread"))
+    }
+
     func testDeleteRefusalRemainsVisibleWhenReloadReturnsTheSamePublishedRoot() async throws {
         let path = "/api/v1/posts/\(CommentFixture.root)"
         let data = ApiFixtureLoader.data("native.comments.post-detail.default")

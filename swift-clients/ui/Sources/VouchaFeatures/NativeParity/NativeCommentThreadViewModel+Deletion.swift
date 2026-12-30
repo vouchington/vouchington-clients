@@ -48,7 +48,7 @@ extension NativeCommentThreadViewModel {
             }
             await reloadCurrentThread()
         } else if deletionOutcome == .deleted, deletingRoot {
-            removeRootPost()
+            removeRootPost(permanentlyDeleted: true)
         } else if deletionOutcome != nil {
             await reloadCurrentThread()
         }

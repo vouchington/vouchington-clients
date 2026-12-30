@@ -54,7 +54,9 @@ extension NativeCommentThreadViewModel {
         }
     }
 
-    func removeRootPost() {
+    func removeRootPost(permanentlyDeleted: Bool = false) {
+        didDeleteRoot = permanentlyDeleted
+        if !permanentlyDeleted { deletionOutcome = nil }
         rootPost = nil
         reviewEdit = nil
         reviewLinkedExperiences = []
