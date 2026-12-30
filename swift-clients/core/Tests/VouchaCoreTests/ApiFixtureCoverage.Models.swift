@@ -86,7 +86,7 @@ public struct PostFeedResponse: Codable, Sendable {
     public let electionVotes: [String: ScoreVote]?
     public let bookmarks: [String: [String: Bool]]?
     public let users: [String: PublicUser]?
-    public let communities: [String: Community]?
+    public let communities: [String: NotificationCommunity]?
 }
 
 public struct PostFeedResult: Codable, Identifiable, Sendable {

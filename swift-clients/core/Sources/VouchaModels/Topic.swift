@@ -7,7 +7,7 @@ public struct Topic: Codable, Identifiable, Sendable {
     public let slug: String
     public let markdown: String?
     public let topicType: String
-    public var experienceTemplateKey: String?
+    @TolerantNullable public var experienceTemplateKey: String?
     public var defaultSubpage: String?
     public let aliases: [String]?
     public let allowReviews: Bool?
@@ -30,7 +30,7 @@ public struct Topic: Codable, Identifiable, Sendable {
     public var linguaRsDetectedLanguage: String?
     @RequiredNullable
     public var referralProgramId: String?
-    @RequiredNullable
+    @TolerantNullable
     public var referralProgramSlug: String?
     @RequiredNullable
     public var rewardsProgramId: String?
@@ -60,6 +60,26 @@ public struct TopicHostname: Codable, Identifiable, Sendable {
 }
 
 public struct TopicReference: Codable, Identifiable, Sendable {
+    public let entityType: String?
+    @TolerantNullable public var createdAt: Date?
+    @TolerantNullable public var experienceTemplateKey: String?
+    @TolerantNullable public var homepageUrlId: String?
+    @TolerantNullable public var hostnameId: String?
+    public let isNoindexed: Bool?
+    @TolerantNullable public var linguaRsDetectedLanguage: String?
+    @TolerantNullable public var markdown: String?
+    @TolerantNullable public var referralProgramId: String?
+    @TolerantNullable public var referralProgramSlug: String?
+    @TolerantNullable public var rewardsProgramId: String?
+    public let shouldAllowReviews: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case entityType = "__entityType"
+        case id, name, slug, topicType, createdBy, updatedBy, createdAt, experienceTemplateKey
+        case homepageUrlId, hostnameId, isNoindexed, linguaRsDetectedLanguage, markdown
+        case referralProgramId, referralProgramSlug, rewardsProgramId, shouldAllowReviews
+    }
+
     public let id: String
     public let name: String
     public let slug: String

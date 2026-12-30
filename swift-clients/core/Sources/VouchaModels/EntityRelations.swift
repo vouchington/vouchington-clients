@@ -6,8 +6,8 @@ public struct EntityRelation: Codable, Identifiable, Sendable {
     public let objectId: String?
     public let createdAt: Date
     @RequiredNullable public var createdById: String?
-    public let deletedAt: Date?
-    public let deletedById: String?
+    @TolerantNullable public var deletedAt: Date?
+    @TolerantNullable public var deletedById: String?
     public let orderIndex: Int?
     public let votesCountUp: Int?
     public let votesCountDown: Int?

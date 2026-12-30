@@ -1,6 +1,7 @@
 import Foundation
 
 public struct TopicDetailResponse: Codable, Sendable {
+    public var experiencesIndexable: Bool?
     public var countsAreMinimum: Bool?
     public var topicChildrenPageInfo: Page<TopicSearchResult>.PageInfo?
     public var topicParentsPageInfo: Page<TopicSearchResult>.PageInfo?
