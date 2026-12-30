@@ -20,6 +20,7 @@ final class CalibrationModel {
             if current == generation { operation = nil }
         }
     }
+
     private(set) var field: CalibrationField = .story
     private(set) var report: CalibrationReport?
     private(set) var busy = false
@@ -65,19 +66,20 @@ final class CalibrationModel {
         confirmation = nil
     }
 
+    private func canPerform(_ action: CalibrationAction) -> Bool {
+        switch action {
+        case let .apply(value): confirmation == value && suggestion?.threshold == value
+        case let .label(id, _): report?.rows.contains(where: { $0.id == id && !$0.stale }) == true
+        case .sample, .report: true
+        }
+    }
+
     func perform(_ action: CalibrationAction) async {
         guard epoch == client.sessionEpoch else {
             clear()
             return
         }
-        guard !busy else { return }
-        switch action {
-        case let .apply(value):
-            guard confirmation == value, suggestion?.threshold == value else { return }
-        case let .label(id, _):
-            guard report?.rows.contains(where: { $0.id == id && !$0.stale }) == true else { return }
-        case .sample, .report: break
-        }
+        guard !busy, canPerform(action) else { return }
         confirmation = nil
         failure = nil
         busy = true

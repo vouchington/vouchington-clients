@@ -22,12 +22,12 @@ public struct CalibrationReport: Codable, Sendable {
         public let stale: Bool
     }
 
-    public struct Rate: Codable, Sendable {
-        public struct Bounds: Codable, Sendable {
-            public let low: Double
-            public let high: Double
-        }
+    public struct Bounds: Codable, Sendable {
+        public let low: Double
+        public let high: Double
+    }
 
+    public struct Rate: Codable, Sendable {
         public let rate: Double
         public let confidence95: Bounds
     }
@@ -41,7 +41,7 @@ public struct CalibrationReport: Codable, Sendable {
         public let missedThreshold: Int
         @RequiredNullable public var precision: Rate?
         @RequiredNullable public var recall: Rate?
-        public let f1: Double
+        public let f1Score: Double
         @RequiredNullable public var cleared: Double?
     }
 
@@ -55,4 +55,11 @@ public struct CalibrationReport: Codable, Sendable {
     @RequiredNullable public var topK: Double?
     @RequiredNullable public var suggestion: Point?
     public let points: [Point]
+}
+
+extension CalibrationReport.Point {
+    private enum CodingKeys: String, CodingKey {
+        case threshold, predicted, correct, relevant, missedLimit, missedThreshold, precision, recall, cleared
+        case f1Score = "f1"
+    }
 }
