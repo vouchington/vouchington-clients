@@ -61,17 +61,25 @@ public sealed partial class CommunityDetailViewModel
   private static string? TextField(JsonElement source, string key) =>
       source.TryGetProperty(key, out var field) && field.ValueKind == JsonValueKind.String ? field.GetString() : null;
 
-  private void InvalidateReportIdentities()
+  private void ClearReportRows()
   {
     ModerationRows = [];
+    Moderation = [];
+  }
+
+  private void InvalidateReportIdentities()
+  {
     pendingReportPages.Reset();
     // Other sections share this model and must not redraw in response to a hidden queue.
-    if (SelectedSection != CommunityDetailSurfaceSection.Moderation) return;
+    if (SelectedSection != CommunityDetailSurfaceSection.Moderation)
+    {
+      ModerationRows = [];
+      return;
+    }
+    ClearReportRows();
     OnPropertyChanged(nameof(ModerationRows));
     NotifyPendingReportPagination();
     InvalidateCommunityListRequests();
     SetCommunityContinuation(null);
-    Moderation = [];
-    OnPropertyChanged(nameof(Moderation));
   }
 }
