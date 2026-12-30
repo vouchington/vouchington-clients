@@ -1,10 +1,13 @@
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -78,6 +81,56 @@ public sealed class ExperienceSummaryRenderingTests
       root.SetValue(binding, next);
       Assert.Equal(visible, label.IsVisible);
     }
+  }
+
+  [Fact]
+  public void ProofBadgeTracksTheServerFlagAcrossReusedCardsAndThreadDetail()
+  {
+    AccountTypeAuthorRenderingTests.InstallPageResources();
+    var cards = new ContentPage[] { new ProfilePage(), new PostsPage() }
+        .Select(page => Named<CollectionView>(page, "authored-post-collection"))
+        .Select(collection => Assert.IsAssignableFrom<View>(collection.ItemTemplate.CreateContent())).ToList();
+    var page = new PostDetailPage();
+    var binding = new PostDetailPageBinding(
+        new CommentThreadViewModel(
+            DispatchProxy.Create<ICommentThreadService, AccountTypeAuthorRenderingTests.ThrowingProxy>(), "post"),
+        new AnonymousSessionStore());
+    var root = typeof(PostDetailPageBinding).GetProperty(nameof(PostDetailPageBinding.RootRow))!;
+    page.BindingContext = binding;
+    var verified = FixturePost("native.posts.review-linked-experiences");
+    var unverified = FixturePost("native.posts.review-editable-experiences");
+    Assert.True(verified.ProofVerified);
+    Assert.False(unverified.ProofVerified);
+    var label = UiLocalization.English.Localize(UiMessageKey.SharedProofVerified);
+    foreach (var (post, visible) in new[]
+    {
+      (verified, true),
+      (unverified, false),
+      (verified, true),
+      (Report(null), false),
+      (verified with { PlaceholderState = "unmoderated" }, false),
+      (verified with { DeletedAt = DateTimeOffset.UnixEpoch }, false),
+    })
+    {
+      foreach (var card in cards)
+      {
+        card.BindingContext = PostRows.From(post, null, null, null);
+        AssertBadge(card, visible);
+      }
+      root.SetValue(binding, DetailRow(post));
+      AssertBadge(page, visible);
+      Assert.Equal(visible ? label : null, CommunityPostRow.FromPost(post, null, localization: UiLocalization.English).ProofVerifiedLabel);
+    }
+
+    void AssertBadge(Element element, bool visible)
+    {
+      var badge = Named<Label>(element, "proof-verified");
+      Assert.Equal(visible, badge.IsVisible);
+      Assert.Equal(visible ? label : null, badge.Text);
+    }
+
+    static Post FixturePost(string fixture) => JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse(fixture), VouchaApiJson.Options)!.Post;
   }
 
   private static T Named<T>(Element root, string id) where T : VisualElement =>

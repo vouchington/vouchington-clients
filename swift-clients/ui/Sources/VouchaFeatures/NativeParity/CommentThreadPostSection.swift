@@ -79,6 +79,10 @@ struct CommentThreadPostSection: View {
                                 }
                             }
                         }
+                        if isRoot, showsBodyContent, post.proofVerified == true,
+                           post.deletedAt == nil, post.placeholderState == nil {
+                            ProofVerifiedBadge()
+                        }
                         AccountTypeBadge(accountType: post.isAnonymous || post.deletedAt != nil ? nil : post.createdBy?
                             .accountType)
                         ProvenanceBadge(

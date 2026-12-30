@@ -5,6 +5,7 @@ import VouchaModels
 public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
     public let provenance: PublicContentProvenance?
     public let staffProvenance: StaffContentProvenance?
+    let showsProofBadge: Bool
     var seriesMembers: [ExperienceSeriesMember] = []
     public let accountType: AccountType?
     public let id: String
@@ -38,10 +39,12 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
         targetPath: String? = nil,
         provenance: PublicContentProvenance? = nil,
         staffProvenance: StaffContentProvenance? = nil,
-        accountType: AccountType? = nil
+        accountType: AccountType? = nil,
+        showsProofBadge: Bool = false
     ) {
         self.provenance = provenance
         self.staffProvenance = staffProvenance
+        self.showsProofBadge = showsProofBadge
         self.accountType = accountType
         self.id = id
         self.icon = icon
@@ -90,6 +93,7 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
             && lhs.topicPostRoute == rhs.topicPostRoute
             && lhs.provenance == rhs.provenance
             && lhs.staffProvenance == rhs.staffProvenance
+            && lhs.showsProofBadge == rhs.showsProofBadge
             && lhs.accountType == rhs.accountType
             && lhs.seriesMembers == rhs.seriesMembers
     }
@@ -102,6 +106,7 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
         hasher.combine(provenance?.app?.clientId)
         hasher.combine(provenance?.app?.clientName)
         hasher.combine(staffProvenance)
+        hasher.combine(showsProofBadge)
         hasher.combine(accountType)
         hasher.combine(icon)
         hasher.combine(imageURL)
