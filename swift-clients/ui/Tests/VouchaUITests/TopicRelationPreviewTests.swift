@@ -110,5 +110,10 @@ extension NativeRouteSurfaceViewModelTests {
         XCTAssertEqual(repaired.first { $0.title == "FAQ" }?.targetPath, "/discussion/target")
         XCTAssertEqual(repaired.first { $0.title == "Related" }?.targetPath, "/topic/target")
         XCTAssertEqual(repaired.first { $0.title == "Server" }?.targetPath, "/instance/target")
+
+        let source = ["related": section(data: ["name": "Feed", "topic_type": "rss_feed", "slug": "news-feed"])]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: source), 200)
+        let related = try await model.topicPreviewRows(client: makeClient(), id: "travel")
+        XCTAssertEqual(related.first?.targetPath, "/source/news-feed")
     }
 }
