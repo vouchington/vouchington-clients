@@ -102,9 +102,11 @@ public sealed partial class MembershipGrantPageTests
     var later = open.Replace("019fafb8-a44c-73e2-890a-497ff3dd27a9", "019fafb8-a44c-73e2-890a-497ff3dd27aa", StringComparison.Ordinal);
     var refusal = new Dictionary<string, string> { ["code"] = "OTHER" };
     if (explanation is not null) refusal["message"] = explanation;
+    var warning = ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.unavailable");
     using var handler = new RecordingHandler([
-      new(ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.unavailable")),
-      new(status == HttpStatusCode.NoContent ? "" : System.Text.Json.JsonSerializer.Serialize(refusal), status), new(open), new(later), new(open)]);
+      new(warning),
+      new(status == HttpStatusCode.NoContent ? "" : System.Text.Json.JsonSerializer.Serialize(refusal), status),
+      new(status == HttpStatusCode.Conflict ? warning : open), new(later), new(open)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), session);
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));
@@ -145,6 +147,8 @@ public sealed partial class MembershipGrantPageTests
     Assert.Equal("""{"reason":"lost_dispute"}""", Assert.Single(handler.Requests, r => r.Method == HttpMethod.Post).Body);
     Find("refund-refresh").SendClicked();
     await PageTestWait.WaitUntilAsync(() => Descendants<Picker>(panel).Any());
+    if (status == HttpStatusCode.Conflict)
+      Has(localization.Localize(UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable));
     Assert.DoesNotContain(Descendants<Label>(panel), label => label.Text == "Check the invoice.");
     var stale = Review();
     model.SelectUser(new UserSearchResult("other", "other"));
