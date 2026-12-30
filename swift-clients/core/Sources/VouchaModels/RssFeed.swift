@@ -59,7 +59,7 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
     public let rssFeedSources: [RssFeedSource]?
     public let rssFeed: RssFeedSource?
     public let mediaContent: MediaContent?
-    public let thumbnailURL: String?
+    public internal(set) var thumbnailURL: String?
     public let mediaType: String?
     public let enclosureURL: String?
     public let enclosureType: String?

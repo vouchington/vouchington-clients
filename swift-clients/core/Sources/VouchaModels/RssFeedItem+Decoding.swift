@@ -47,6 +47,7 @@ extension RssFeedItem {
         videoPlatform = Self.trimmedNonEmpty(decodedVideoPlatform)
         election = try container.decodeIfPresent(RssFeedItemElection.self, forKey: .election)
         guid = try container.decodeIfPresent(String.self, forKey: .guid)
+        linguaRsDetectedLanguage = try container.decodeIfPresent(String.self, forKey: .linguaRsDetectedLanguage)
     }
 
     private static func trimmedNonEmpty(_ value: String?) -> String? {

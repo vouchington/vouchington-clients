@@ -56,6 +56,9 @@ public sealed partial class OmnisearchViewModel
         var response = await client.SendAsync<WebPage>(
             VouchaApiEndpoints.WebSearch(term, 10, request.Cursor), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
+        if (response is not { PageInfo: not null, Results: not null } ||
+            response.Results.Any(hit => hit?.Url is null || string.IsNullOrWhiteSpace(hit.Url.Id)))
+          throw new System.Text.Json.JsonException();
         apply(() =>
         {
           var cursor = response.PageInfo.EndCursor;

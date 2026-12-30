@@ -8,6 +8,25 @@ namespace Voucha.Client.Core.Tests.Search;
 
 public sealed partial class OmnisearchViewModelTests
 {
+  [Theory]
+  [InlineData("{}")]
+  [InlineData("""{"results":[null],"page_info":{}}""")]
+  [InlineData("""{"results":[{"url":null}],"page_info":{}}""")]
+  public async Task InvalidWebPageCanRetryWithoutShowingPartialRows(string payload)
+  {
+    using var handler = new RecordingHandler([new(payload), new("""{"results":[],"page_info":{"has_next_page":false}}""")]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new OmnisearchViewModel(new VouchaApiClient(http)) { Query = "tree" };
+    var token = TestContext.Current.CancellationToken;
+    await model.SearchWebAsync(token);
+    Assert.True(model.HasError);
+    Assert.Empty(model.Groups);
+    Assert.Equal("Try Again", model.WebPageAction);
+    await model.MoreWebResultsAsync(token);
+    Assert.False(model.HasError);
+    Assert.Equal(2, handler.Requests.Count);
+  }
+
   [Fact]
   public async Task MoreWebResultsPreservesThePageAcrossFailureAndRetriesTheSameCursor()
   {

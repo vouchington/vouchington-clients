@@ -60,27 +60,9 @@ public extension RssFeedItem {
     }
 
     func replacingThumbnailURL(_ newThumbnailURL: String?) -> RssFeedItem {
-        RssFeedItem(
-            id: id,
-            rssFeedId: rssFeedId,
-            title: title,
-            link: link,
-            url: url,
-            publishedAt: publishedAt,
-            creator: creator,
-            categories: categories,
-            data: data,
-            rssFeed: rssFeed,
-            mediaContent: mediaContent,
-            thumbnailURL: newThumbnailURL ?? thumbnailURL,
-            mediaType: mediaType,
-            enclosureURL: enclosureURL,
-            enclosureType: enclosureType,
-            durationSeconds: durationSeconds,
-            videoID: videoID,
-            videoPlatform: videoPlatform,
-            election: election
-        )
+        var copy = self
+        copy.thumbnailURL = newThumbnailURL ?? thumbnailURL
+        return copy
     }
 
     private func normalizedNonEmpty(_ value: String?) -> String? {
