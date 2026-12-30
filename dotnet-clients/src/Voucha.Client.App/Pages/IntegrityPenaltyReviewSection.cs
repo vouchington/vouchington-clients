@@ -76,6 +76,9 @@ public sealed class IntegrityPenaltyReviewSection : VerticalStackLayout
   {
     var content = IntegrityPageViews.CardLines(
         UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityReason), LocalizedReason(row.Reason),
+        UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityCreatedBy), UiCopy.Resolve(row.CreatorLabel),
+        row.RevokedAt is null ? string.Empty : UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityRevokedBy),
+        row.RevokedAt is null ? string.Empty : UiCopy.Resolve(row.RevokerLabel),
         UiCopy.Localize(UiMessageKey.ModerationPenaltyReviewsDue),
         row.ReviewDueAt is { } due ? UiCopy.FormatDateTime(due) : string.Empty);
     content.Children.Insert(2, IntegrityPageViews.Entity(new(row.UserLabel, row.UserId, $"/user/{row.UserId}")));

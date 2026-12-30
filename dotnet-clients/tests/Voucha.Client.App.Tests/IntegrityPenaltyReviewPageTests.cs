@@ -30,6 +30,13 @@ public sealed class IntegrityPenaltyReviewPageTests
     var source = ReportDue();
     var user = source.Results[0] with
     {
+      CreatorDisplayName = deleted ? null : "Former creator",
+      CreatorUsername = deleted ? null : "former_creator",
+      CreatorIsDeleted = !deleted,
+      RevokerDisplayName = deleted ? "Former revoker" : null,
+      RevokerUsername = deleted ? "former_revoker" : null,
+      RevokerIsDeleted = deleted,
+      RevokedAt = DateTimeOffset.UnixEpoch,
       UserIsDeleted = deleted,
       UserDisplayName = deleted ? "Former member" : null,
       UserUsername = deleted ? "former_member" : null,
@@ -41,16 +48,7 @@ public sealed class IntegrityPenaltyReviewPageTests
     {
       FetchReportPenalties = (_, _, _) => Task.FromResult(source with
       {
-        Results = [user with
-        {
-          CreatorDisplayName = deleted ? null : "Former creator",
-          CreatorUsername = deleted ? null : "former_creator",
-          CreatorIsDeleted = !deleted,
-          RevokerDisplayName = deleted ? "Former revoker" : null,
-          RevokerUsername = deleted ? "former_revoker" : null,
-          RevokerIsDeleted = deleted,
-          RevokedAt = DateTimeOffset.UnixEpoch,
-        }],
+        Results = [user],
       }),
     };
     var page = Create(new ReportIntegrityPenaltiesPage(new ReportIntegrityPenaltyViewModel(ledger, Admin), model));
@@ -60,8 +58,8 @@ public sealed class IntegrityPenaltyReviewPageTests
     var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
     var buttons = VisualTreeElements.Descendants<Button>(page).Select(button => button.Text);
     Assert.DoesNotContain(labels.Concat(buttons), text => text?.Contains("former", StringComparison.OrdinalIgnoreCase) == true);
-    Assert.Contains(other, labels);
-    Assert.Contains(name, labels);
+    Assert.Equal(2, labels.Count(text => text == other));
+    Assert.Equal(2, labels.Count(text => text == name));
   }
 
   [Fact]
