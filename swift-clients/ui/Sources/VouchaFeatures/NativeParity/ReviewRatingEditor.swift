@@ -10,6 +10,7 @@ import VouchaModels
 final class ReviewRatingEdits {
     let client: APIClient
     let postId: String
+    private let authorId: String
     let epoch: UInt64
     var original: [ReviewRating]
     var edits: [String: Int] = [:]
@@ -18,24 +19,41 @@ final class ReviewRatingEdits {
         saveTask != nil
     }
 
+    private(set) var conflicts: Set<String> = []
+    private(set) var needsRefresh = false
+    var canSave: Bool {
+        !saving && !needsRefresh && conflicts.isEmpty && !edits.isEmpty && epoch == client.sessionEpoch
+    }
+
     var message: UiMessageKey?
 
-    init(client: APIClient, postId: String, ratings: [ReviewRating]) {
+    init(client: APIClient, postId: String, authorId: String, ratings: [ReviewRating]) {
         self.client = client
         self.postId = postId
+        self.authorId = authorId
         epoch = client.sessionEpoch
         original = ratings
     }
 
     func select(_ score: Int, for rating: ReviewRating) {
-        guard !saving, (1 ... 5).contains(score) else { return }
+        guard !saving, !needsRefresh, epoch == client.sessionEpoch,
+              (1 ... 5).contains(score), original.contains(rating) else { return }
+        conflicts.remove(rating.topicId)
         message = nil
         edits[rating.topicId] = score == rating.rating ? nil : score
     }
 
     func save() {
-        guard !saving, !edits.isEmpty, epoch == client.sessionEpoch else { return }
+        guard canSave else { return }
         saveTask = Task { await submit() }
+    }
+
+    func refresh() {
+        guard needsRefresh, !saving, epoch == client.sessionEpoch else { return }
+        saveTask = Task {
+            defer { saveTask = nil }
+            await reloadRatings()
+        }
     }
 
     private func submit() async {
@@ -43,7 +61,8 @@ final class ReviewRatingEdits {
         guard epoch == client.sessionEpoch else { return }
         do {
             let _: EmptyResponse = try await client.send(
-                .replaceReviewRatings(postId: postId, original: original, edits: edits)
+                .replaceReviewRatings(postId: postId, original: original, edits: edits),
+                expectedSessionEpoch: epoch
             )
             guard client.sessionEpoch == epoch else { return }
             for index in original.indices {
@@ -54,11 +73,48 @@ final class ReviewRatingEdits {
         } catch {
             guard client.sessionEpoch == epoch else { return }
             switch error {
-            case VouchaError.api(409, _), VouchaError.apiMessage(409, _, _):
+            case let VouchaError.api(409, code), let VouchaError.apiMessage(409, code, _):
                 message = .sharedRequestErrorPostWriteConflict
+                if code != "POST_WRITE_SERIALIZATION_CONFLICT" {
+                    needsRefresh = true
+                    await reloadRatings()
+                }
             default:
                 message = .nativeCommonSomethingWentWrong
             }
+        }
+    }
+
+    private func reloadRatings() async {
+        do {
+            let response: PostEnvelope = try await client.send(
+                .post(idOrSlug: postId), expectedSessionEpoch: epoch
+            )
+            let post = response.post
+            guard epoch == client.sessionEpoch,
+                  post.id == postId, post.createdById == authorId, post.postType == .review,
+                  post.canEditContent == true, let latest = post.reviewTopicRatings, !latest.isEmpty,
+                  Set(latest.map(\.topicId)).count == latest.count else { return }
+
+            // A repeated snapshot would send exactly the same rejected expected_ratings again.
+            let previous = Dictionary(original.map { ($0.topicId, $0) }, uniquingKeysWith: { first, _ in first })
+            guard latest.count != original.count || latest.contains(where: {
+                previous[$0.topicId]?.rating != $0.rating || previous[$0.topicId]?.orderIndex != $0.orderIndex
+            }) else { return }
+            var draft: [String: Int] = [:]
+            for rating in latest {
+                let id = rating.topicId
+                guard let score = edits[id], score != rating.rating else { continue }
+                draft[id] = score
+                if previous[id]?.rating != rating.rating { conflicts.insert(id) }
+            }
+            original = latest
+            edits = draft
+            needsRefresh = false
+            message = conflicts.isEmpty && !draft.isEmpty ? .sharedRequestErrorPostWriteConflict : nil
+        } catch {
+            guard epoch == client.sessionEpoch else { return }
+            message = .nativeCommonSomethingWentWrong
         }
     }
 }
@@ -72,7 +128,12 @@ struct ReviewRatingEditor: View {
     init?(client: APIClient, post: Post, viewer: String?) {
         guard post.postType == .review, post.canEditContent == true, let viewer, viewer == post.createdById,
               let ratings = post.reviewTopicRatings, !ratings.isEmpty else { return nil }
-        _model = State(initialValue: ReviewRatingEdits(client: client, postId: post.id, ratings: ratings))
+        _model = State(initialValue: ReviewRatingEdits(
+            client: client,
+            postId: post.id,
+            authorId: viewer,
+            ratings: ratings
+        ))
     }
 
     var body: some View {
@@ -80,6 +141,15 @@ struct ReviewRatingEditor: View {
             ForEach(model.original, id: \.topicId) { rating in
                 let selected = model.edits[rating.topicId] ?? rating.rating
                 Text(verbatim: rating.topic.name).bold()
+                if model.conflicts.contains(rating.topicId) {
+                    Label(
+                        UiMessages.string(.sharedRequestErrorPostWriteConflict, locale: locale),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    Text(UiMessages.string(
+                        .nativeSwiftReviewDisputesRating, parameters: ["rating": String(rating.rating)], locale: locale
+                    ))
+                }
                 HStack {
                     ForEach(1 ... 5, id: \.self) { score in
                         Button { model.select(score, for: rating) } label: {
@@ -92,11 +162,15 @@ struct ReviewRatingEditor: View {
                         .accessibilityAddTraits(score == selected ? .isSelected : [])
                     }
                 }
+                .disabled(model.needsRefresh)
             }
-            Button(UiMessages.string(.nativeSwiftCommonSave, locale: locale)) {
-                model.save()
+            Button(UiMessages.string(
+                model.needsRefresh ? .nativeSwiftModerationReportsReviewQueueRefresh : .nativeSwiftCommonSave,
+                locale: locale
+            )) {
+                if model.needsRefresh { model.refresh() } else { model.save() }
             }
-            .disabled(model.edits.isEmpty)
+            .disabled(!model.needsRefresh && !model.canSave)
             if let message = model.message { Text(UiMessages.string(message, locale: locale)) }
         }
         .disabled(model.saving)

@@ -55,4 +55,160 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(json["ratings"]?.compactMap { $0["order_index"] as? Int }, [0, 2])
         XCTAssertTrue(editor.model.edits.isEmpty)
     }
+
+    func testStaleSaveReloadsScoresAndRequiresANewChoiceOnlyOnTheConflictingTopic() async throws {
+        let editor = try await makeEditor()
+        let model = editor.model
+        let post = "/api/v1/posts/\(model.postId)"
+        let path = post + "/ratings"
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"message":"stale ratings"}"#.utf8), 409)
+        CannedFeedURLProtocol.handlers[post] = try (refreshedRatings([3, 2]), 200)
+        let stars = try editor.inspect().findAll(ViewType.Button.self)
+        try stars[4].tap()
+        try stars[5].tap()
+        try editor.inspect().vStack().button(1).tap()
+        await model.saveTask?.value
+        XCTAssertEqual(model.original.map(\.rating), [3, 2])
+        XCTAssertEqual(model.original.map { model.edits[$0.topicId] }, [5, 1])
+        XCTAssertTrue(try editor.inspect().vStack().button(1).isDisabled())
+        XCTAssertNoThrow(try editor.inspect().find(text: "Rating: 3"))
+        model.save()
+        await model.saveTask?.value
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET"])
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        try editor.inspect().findAll(ViewType.Button.self)[4].tap()
+        try editor.inspect().vStack().button(1).tap()
+        await model.saveTask?.value
+        XCTAssertEqual(model.message, .nativeSwiftCommonSaved)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET", "PUT"])
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last?.body)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: [[String: Any]]])
+        XCTAssertEqual(json["expected_ratings"]?.compactMap { $0["rating"] as? Int }, [3, 2])
+        XCTAssertEqual(json["ratings"]?.compactMap { $0["rating"] as? Int }, [5, 1])
+    }
+
+    func testRefreshRetriesOnlyReadsUntilThereIsANewEditableSnapshot() async throws {
+        let editor = try await makeEditor()
+        let model = editor.model
+        let post = "/api/v1/posts/\(model.postId)"
+        let path = post + "/ratings"
+        model.select(5, for: model.original[0])
+        CannedFeedURLProtocol.handlers[path] = (Data(), 409)
+        CannedFeedURLProtocol.handlers[post] = (Data(), 503)
+        model.save()
+        await model.saveTask?.value
+        XCTAssertTrue(model.needsRefresh)
+        XCTAssertFalse(model.canSave)
+        XCTAssertEqual(model.message, .nativeCommonSomethingWentWrong)
+        model.save()
+        XCTAssertNil(model.saveTask)
+        model.select(1, for: model.original[0])
+        XCTAssertEqual(model.edits[model.original[0].topicId], 5)
+        let refresh = uiEnglish(.nativeSwiftModerationReportsReviewQueueRefresh)
+        for stale in try [refreshedRatings([4, 2]), refreshedRatings([4, 3], editable: false)] {
+            CannedFeedURLProtocol.handlers[post] = (stale, 200)
+            try editor.inspect().find(button: refresh).tap()
+            await model.saveTask?.value
+            XCTAssertFalse(model.canSave)
+            XCTAssertEqual(model.edits[model.original[0].topicId], 5)
+        }
+        CannedFeedURLProtocol.handlers[post] = try (refreshedRatings([4, 3]), 200)
+        try editor.inspect().find(button: refresh).tap()
+        await model.saveTask?.value
+        XCTAssertEqual(model.original.map(\.rating), [4, 3])
+        XCTAssertTrue(model.canSave)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET", "GET", "GET", "GET"])
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        try editor.inspect().vStack().button(1).tap()
+        await model.saveTask?.value
+        XCTAssertEqual(model.original.map(\.rating), [5, 3])
+    }
+
+    func testEachConflictingTopicRequiresAChoiceAndConvergedEditsAreClean() async throws {
+        let model = try await makeEditor().model
+        let post = "/api/v1/posts/\(model.postId)"
+        let path = post + "/ratings"
+        CannedFeedURLProtocol.handlers[path] = (Data(), 409)
+        CannedFeedURLProtocol.handlers[post] = try (refreshedRatings([3, 4]), 200)
+        model.select(5, for: model.original[0])
+        model.select(1, for: model.original[1])
+        model.save()
+        await model.saveTask?.value
+        XCTAssertEqual(model.conflicts.count, 2)
+        model.select(3, for: model.original[0])
+        XCTAssertFalse(model.canSave)
+        XCTAssertEqual(model.edits.count, 1)
+        model.select(1, for: model.original[1])
+        XCTAssertTrue(model.canSave)
+        CannedFeedURLProtocol.handlers[post] = try (refreshedRatings([3, 1]), 200)
+        model.save()
+        await model.saveTask?.value
+        XCTAssertTrue(model.edits.isEmpty)
+        XCTAssertTrue(model.conflicts.isEmpty)
+        XCTAssertFalse(model.needsRefresh)
+        XCTAssertFalse(model.canSave)
+    }
+
+    func testSerializationConflictAllowsRetryWithoutRereadingRatings() async throws {
+        let model = try await makeEditor().model
+        let path = "/api/v1/posts/\(model.postId)/ratings"
+        model.select(5, for: model.original[0])
+        let error = Data(#"{"code":"POST_WRITE_SERIALIZATION_CONFLICT","message":"conflict"}"#.utf8)
+        CannedFeedURLProtocol.handlers[path] = (error, 409)
+        model.save()
+        await model.saveTask?.value
+        XCTAssertTrue(model.canSave)
+        XCTAssertEqual(model.message, .sharedRequestErrorPostWriteConflict)
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        model.save()
+        await model.saveTask?.value
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "PUT"])
+        XCTAssertEqual(model.original.map(\.rating), [5, 2])
+    }
+
+    func testSessionChangeWhileRefreshingDoesNotApplyAnotherAccountsScores() async throws {
+        let model = try await makeEditor().model
+        let post = "/api/v1/posts/\(model.postId)"
+        let path = post + "/ratings"
+        CannedFeedURLProtocol.handlers[path] = (Data(), 409)
+        CannedFeedURLProtocol.handlers[post] = try (refreshedRatings([3, 1]), 200)
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: post, method: "GET")
+        CannedFeedURLProtocol.suspendResponse(path: post)
+        defer { CannedFeedURLProtocol.releaseResponse(path: post) }
+        model.select(5, for: model.original[0])
+        model.save()
+        _ = try await barrier.wait()
+        model.client.fenceSessionRequests()
+        CannedFeedURLProtocol.releaseResponse(path: post)
+        await model.saveTask?.value
+        XCTAssertEqual(model.original.map(\.rating), [4, 2])
+        model.refresh()
+        model.save()
+        XCTAssertNil(model.saveTask)
+        XCTAssertFalse(model.canSave)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET"])
+    }
+
+    private func makeEditor() async throws -> ReviewRatingEditor {
+        let client = try makeClient()
+        CannedFeedURLProtocol.handlers["/api/v1/posts/two-topic-review"] = (
+            ApiFixtureLoader.data("native.posts.author-review.ratings"), 200
+        )
+        let response: PostEnvelope = try await client.send(.post(idOrSlug: "two-topic-review"))
+        return try XCTUnwrap(ReviewRatingEditor(client: client, post: response.post, viewer: response.post.createdById))
+    }
+
+    private func refreshedRatings(_ scores: [Int], editable: Bool = true) throws -> Data {
+        let data = ApiFixtureLoader.data("native.posts.author-review.ratings")
+        var envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var post = try XCTUnwrap(envelope["post"] as? [String: Any])
+        var ratings = try XCTUnwrap(post["review_topic_ratings"] as? [[String: Any]])
+        for (index, score) in scores.enumerated() {
+            ratings[index]["rating"] = score
+        }
+        post["can_edit_content"] = editable
+        post["review_topic_ratings"] = ratings
+        envelope["post"] = post
+        return try JSONSerialization.data(withJSONObject: envelope)
+    }
 }
