@@ -29,6 +29,9 @@ internal sealed class ReviewRatingHost(ContentView host, ISessionStore session, 
 
 internal sealed class ReviewRatingEditor : VerticalStackLayout
 {
+  private static readonly BindableProperty LocaleVersionProperty = BindableProperty.Create(
+      "LocaleVersion", typeof(int), typeof(ReviewRatingEditor), 0,
+      propertyChanged: static (view, _, _) => ((ReviewRatingEditor)view).Render());
   private readonly ReviewRatingEdits model;
   internal bool CanEdit => model.CanEdit;
 
@@ -36,6 +39,8 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
   {
     this.model = model;
     Spacing = 8;
+    if (UiCopy.LocaleVersion is { } version)
+      SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
     Render();
   }
 
@@ -63,7 +68,13 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
       foreach (var score in Enumerable.Range(1, 5))
       {
         var button = new Button { Text = score <= selected ? "★" : "☆", MinimumWidthRequest = 44 };
-        SemanticProperties.SetDescription(button, UiCopy.Format(UiMessageKey.NativeSwiftReviewDisputesRating, ("rating", score)));
+        var name = UiText.Joined(" · ", [
+            UiText.UserContent(row.Topic.Name),
+            UiText.Localized(UiMessageKey.NativeSwiftReviewDisputesRating, ("rating", score)),
+        ]);
+        SemanticProperties.SetDescription(button, score == selected
+            ? UiCopy.Format(UiMessageKey.NativeDotnetProfileSelectedAccessibility, ("label", name))
+            : UiCopy.Resolve(name));
         button.Clicked += (_, _) =>
         {
           model.Select(row.TopicId, score);
