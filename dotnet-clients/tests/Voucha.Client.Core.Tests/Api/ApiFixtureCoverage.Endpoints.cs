@@ -20,6 +20,8 @@ internal static partial class ApiFixtureCoverage
         ["native.my.financial-profile.member"] = VouchaApiEndpoints.ExperienceProfile(ExperienceFixtureRequests.Member),
         ["native.my.financial-profile.update"] = ExperienceFixtureRequests.Update(),
         ["native.my.experience-profile-records.save"] = VouchaApiEndpoints.SaveExperienceRecord(ExperienceFixtureRequests.Post),
+        ["native.posts.create.cooldown"] = PostLimitRequest.Create(),
+        ["native.posts.create.quota"] = PostLimitRequest.Create(),
         ["native.posts.experience.create"] = ExperienceFixtureRequests.Create(),
         ["native.topics.search.experience"] = VouchaApiEndpoints.SearchTopics("card"),
         ["native.communities.membership-cap.join.conflict"] = VouchaApiEndpoints.JoinCommunity("test-community"),
