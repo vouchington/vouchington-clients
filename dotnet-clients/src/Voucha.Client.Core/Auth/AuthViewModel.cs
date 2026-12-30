@@ -33,7 +33,8 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     this.uiLocaleController = uiLocaleController;
     this.localization = localization ?? UiLocalization.English;
-    resend = new EmailCodeResendCountdown(timeProvider ?? TimeProvider.System, NotifyResendChanged);
+    clock = timeProvider ?? TimeProvider.System;
+    resend = new EmailCodeResendCountdown(clock, NotifyResendChanged);
     localeSubscription = uiLocaleController?.SubscribeLocaleChanges(this);
     syncContext = SynchronizationContext.Current;
     sessionStore.SessionChanged += (_, _) =>
@@ -94,7 +95,7 @@ public sealed partial class AuthViewModel : ObservableObject, IDisposable, IUiLo
 
   public string? StatusMessage
   {
-    get => localizedStatusMessage is UiText text ? localization.Resolve(text) : statusMessage;
+    get => localizedStatusMessage is UiText text ? ResolveStatusMessage(text) : statusMessage;
     private set
     {
       var wasLocalized = localizedStatusMessage.HasValue;

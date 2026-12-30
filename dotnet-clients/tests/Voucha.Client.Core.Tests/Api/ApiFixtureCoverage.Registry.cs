@@ -18,6 +18,8 @@ internal static partial class ApiFixtureCoverage
     ["native.my.financial-profile.member"] = typeof(ExperienceProfileResponse),
     ["native.my.financial-profile.update"] = typeof(ExperienceProfileResponse),
     ["native.my.experience-profile-records.save"] = typeof(JsonElement),
+    ["native.posts.create.cooldown"] = typeof(JsonElement),
+    ["native.posts.create.quota"] = typeof(JsonElement),
     ["native.posts.experience.create"] = typeof(PostMutationResponse),
     ["native.topics.search.experience"] = typeof(TopicSearchResponse),
     ["native.communities.membership-cap.join.conflict"] = typeof(JsonElement),
