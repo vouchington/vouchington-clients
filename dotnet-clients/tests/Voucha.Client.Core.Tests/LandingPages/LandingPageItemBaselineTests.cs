@@ -46,20 +46,28 @@ public sealed class LandingPageItemBaselineTests
     Assert.False(model.HasUnsavedItems);
   }
 
-  [Fact]
-  public async Task RefreshAfterARemoteRenameKeepsTheDraftOnItsOriginalPage()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task RefreshAfterARemoteRenameKeepsTheDraftOnItsOriginalPage(bool reselect)
   {
     var token = TestContext.Current.CancellationToken;
     var service = new LandingPagesFeatureService { Page = LandingPagesFeatureTestData.FixturePage([Link("A")]) };
     using var model = new LandingPagesViewModel(service);
     model.SetInitialSlug(service.Page.Slug);
     await model.LoadAsync(token);
+    var other = service.Page with { Id = "other" };
+    service.Page = service.Page with { Slug = "renamed" };
+    service.PagesGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    service.PagesGate.SetResult(LandingPagesFeatureTestData.Pages(other, service.Page));
+    if (reselect) await model.SelectPageAsync(service.Page.Id, token);
     model.Title = "Draft title";
     model.Slug = "draft-slug";
     model.RemoveItem(Assert.Single(model.DraftItems));
-    service.Page = service.Page with { Slug = "renamed" };
     await model.LoadAsync(token);
+    Assert.Equal(service.Page.Id, service.LastDetailPageId);
     await model.LoadAsync(token);
+    Assert.Equal(service.Page.Id, service.LastDetailPageId);
     Assert.Equal(service.Page.Id, model.SelectedPage?.Id);
     Assert.Equal("Draft title", model.Title);
     Assert.Equal("draft-slug", model.Slug);

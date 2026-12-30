@@ -187,6 +187,7 @@ public extension LandingPagesViewModel {
     internal func loadPage(id: String, preservingSamePageDrafts: Bool = false) async throws {
         guard let client else { throw LandingPagesViewModelError.missingClient }
         let detail: LandingPageWithItemsResponse = try await client.send(.myLandingPage(id: id))
+        if initialSlug != nil { initialSlug = detail.landingPage.slug }
         itemLimit = detail.itemLimit
         if preservingSamePageDrafts, selectedPage?.id == detail.landingPage.id {
             commitLoad(pages: pages, candidates: candidates, page: detail.landingPage)

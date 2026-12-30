@@ -317,6 +317,11 @@ final class LandingPagesDraftRefreshTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     func testRefreshFollowsRenamedPageEvenIfAnotherPageReusesItsSlug() async throws {
+        try await verifyRenamedDraft(reselect: false)
+        try await verifyRenamedDraft(reselect: true)
+    }
+
+    private func verifyRenamedDraft(reselect: Bool) async throws {
         let model = try await loadedViewModel()
         model.initialSlug = "links"
         model.title = "Draft title"
@@ -332,10 +337,14 @@ final class LandingPagesDraftRefreshTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages/landing-page-2"] = try (
             detailData(id: "landing-page-2", title: "Other", items: []), 200
         )
+        if reselect {
+            await model.selectPage(id: "landing-page-1")
+            model.title = "After reselect"
+        }
         await model.load()
         await model.load()
         XCTAssertEqual(model.selectedPage?.id, "landing-page-1")
-        XCTAssertEqual(model.title, "Draft title")
+        XCTAssertEqual(model.title, reselect ? "After reselect" : "Draft title")
         XCTAssertEqual(model.slug, "draft-slug")
         XCTAssertEqual(model.draftItems, edited)
         XCTAssertEqual(model.initialSlug, "renamed")

@@ -65,6 +65,7 @@ public sealed partial class LandingPagesViewModel
       ItemLimit = detail.ItemLimit;
       var page = detail.LandingPage;
       ApplySelected(page);
+      if (!string.IsNullOrWhiteSpace(initialSlug)) initialSlug = page.Slug;
       CompleteLoad();
     }
     catch (OperationCanceledException)
