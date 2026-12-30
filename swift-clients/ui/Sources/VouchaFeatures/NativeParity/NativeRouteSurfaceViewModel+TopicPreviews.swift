@@ -48,7 +48,7 @@ extension NativeRouteSurfaceViewModel {
             let path = NativeEntityDetailPath.topic(id: id, slug: slug, topicType: data.topicType)
             guard let route = NativeRouteCatalog.matchingRoute(for: path),
                   route.entry.destinationIdentifier == .topicDetail || route.entry
-                  .destinationIdentifier == .topicRecommendations
+                  .destinationIdentifier == .sourceDetail || route.entry.destinationIdentifier == .topicRecommendations
             else { return nil }
             return path
         }
