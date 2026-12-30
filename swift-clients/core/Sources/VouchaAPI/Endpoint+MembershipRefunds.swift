@@ -1,4 +1,8 @@
 import Foundation
+#if !canImport(Darwin)
+    import FoundationNetworking
+#endif
+import VouchaCore
 
 public enum RefundResolution: String, Codable, CaseIterable, Sendable {
     case outside = "refunded_outside_app"
@@ -19,5 +23,18 @@ public extension Endpoint {
             .POST, path: "/api/v1/memberships/refund-operations/\(pathSegment(operationID))/resolution",
             body: ["reason": reason.rawValue]
         )
+    }
+}
+
+public extension APIClient {
+    func resolveMembershipRefund(operationID: String, reason: RefundResolution, expectedSessionEpoch: UInt64) async throws {
+        try await ensureSessionBootstrap()
+        let endpoint = Endpoint.closeMembershipRefund(operationID: operationID, reason: reason)
+        let (data, response) = try await mutationData(
+            for: buildRequest(endpoint), endpoint: endpoint, expectedEpoch: expectedSessionEpoch
+        )
+        try validate(response: response, data: data, endpointPath: endpoint.path)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 204 else { throw VouchaError.api(statusCode: status, preconditionCode: nil) }
     }
 }

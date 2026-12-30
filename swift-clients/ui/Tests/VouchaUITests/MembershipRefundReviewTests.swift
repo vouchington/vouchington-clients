@@ -98,6 +98,23 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: data), ["reason": "lost_dispute"])
     }
 
+    func testAnUnexpectedSuccessStatusDoesNotConfirmOrSuppressTheRefundOnReload() async throws {
+        let model = try MembershipRefundReview(client: makeClient(), userID: userID)
+        CannedFeedURLProtocol.handlers[path] = (
+            ApiFixtureLoader.data("web.memberships.refundable-charges.default"), 200
+        )
+        CannedFeedURLProtocol.handlers[resolution] = (Data("{}".utf8), 200)
+        await model.load()
+        let operation = try XCTUnwrap(model.operations.first)
+        await model.close(operation, reason: .outside, revision: model.revision)
+        XCTAssertEqual(model.message, .sharedMembershipRefundCloseFailed)
+        XCTAssertTrue(model.operations.isEmpty)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+        await model.load()
+        XCTAssertEqual(model.operations, [operation])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(resolution), 1)
+    }
+
     func testRefusalRequiresReloadAndSelectionChangeInvalidatesOldOperation() async throws {
         let grant = try MembershipGrantViewModel(client: makeClient())
         grant.selectedUser = try JSONDecoder().decode(
@@ -116,7 +133,7 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
             await model.load()
             let operation = try XCTUnwrap(model.operations.first)
             CannedFeedURLProtocol.handlers[resolution] = (
-                Data("{\"code\":\"MEMBERSHIP_REFUND_\(code)\",\"message\":\"raw\"}".utf8), 409
+                Data("{\"code\":\"MEMBERSHIP_REFUND_\(code)\",\"message\":\"raw\"}".utf8), code == "NOT_FOUND" ? 404 : 409
             )
             await model.close(operation, reason: .other, revision: model.revision)
             XCTAssertEqual(model.message, message)

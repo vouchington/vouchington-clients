@@ -106,8 +106,8 @@ final class MembershipRefundReview {
         operations.removeAll { $0.id == operation.id }
         defer { busy = false }
         do {
-            let _: EmptyResponse = try await client.send(
-                .closeMembershipRefund(operationID: operation.id, reason: reason), expectedSessionEpoch: epoch
+            try await client.resolveMembershipRefund(
+                operationID: operation.id, reason: reason, expectedSessionEpoch: epoch
             )
             guard current else { return }
             confirmed.insert(operation.id)
@@ -123,7 +123,9 @@ final class MembershipRefundReview {
     }
 
     private func closureFailure(_ error: Error) -> UiMessageKey {
-        switch (error as? VouchaError)?.apiCode {
+        // The API client normalizes HTTP 404 to notFound before the error code reaches the form.
+        if case VouchaError.notFound = error { return .sharedMembershipRefundGone }
+        return switch (error as? VouchaError)?.apiCode {
         case "MEMBERSHIP_REFUND_BUSY": .sharedMembershipRefundBusy
         case "MEMBERSHIP_REFUND_STOPPED": .sharedMembershipRefundStopped
         case "MEMBERSHIP_REFUND_CLOSED": .sharedMembershipRefundClosed
