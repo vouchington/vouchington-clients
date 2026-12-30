@@ -24,10 +24,14 @@ public extension SettingsViewModel {
         statusMessage = nil
 
         do {
+            let epoch = client.sessionEpoch
             let identityResponse: SettingsIdentityResponse = try await client.send(.myIdentity)
             guard isCurrentSettingsLoad(generation),
                   ownerInvalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
             apply(identity: identityResponse.identity)
+            if identityResponse.identity.verificationStatus == "identity_pending", client.sessionEpoch == epoch {
+                identityResume.epoch = epoch
+            }
             activeMainSettingsLoadGeneration = generation
             await loadMainSettings(
                 client: client,

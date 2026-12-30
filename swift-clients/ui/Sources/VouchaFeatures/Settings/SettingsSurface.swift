@@ -16,6 +16,8 @@ public struct SettingsSurface: View {
     @State
     var pendingSessionRevocation: AuthSession?
     @State
+    var verificationTask: Task<Void, Never>?
+    @State
     var confirmingAllSessionRevocation = false
     @Environment(\.scenePhase)
     var scenePhase

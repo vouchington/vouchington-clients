@@ -112,6 +112,7 @@ extension SettingsViewModel {
         createdApiKeysDuringMainLoad = []
         credentialLoadGeneration += 1
         oauthGrantLoadGeneration += 1
+        identityResume = IdentityResumeState()
         signInFactors?.invalidate()
         signInFactors = nil
         identity = nil

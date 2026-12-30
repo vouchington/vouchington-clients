@@ -38,6 +38,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "native.import-export.rss-feeds.submit.default": .importRssFeeds(
                 .urls(["https://example.test/feed.xml", "https://invalid.example.test/feed.xml"])
             ),
+            "native.my.identity-verification.session-url": .identityVerificationSession,
             "native.identity-verification-attempts.grant.default": .grantIdentityVerificationAttempt(
                 userId: "00000000-0000-7000-8000-000000000003",
                 note: "Provider terminal error reviewed by support."
