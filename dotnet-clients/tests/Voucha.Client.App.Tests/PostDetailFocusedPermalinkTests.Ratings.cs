@@ -17,6 +17,10 @@ public sealed partial class PostDetailFocusedPermalinkTests
   public async Task RatingQuotaPreservesStarsAndShowsTheDeadlineOrFallbackBeforeRetry()
   {
     PrepareCollapseResources();
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var scope = UiCopy.PushLocalization(new UiLocalization(controller));
+    using var version = new UiLocaleVersion(controller);
+    Application.Current!.Resources["UiLocaleVersion"] = version;
     var post = JsonSerializer.Deserialize<PostResponse>(
         ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!.Post;
     var session = new SessionStore(new(new User(post.CreatedById!, "author")));
@@ -41,6 +45,11 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.InRange(deadline, earliest, DateTimeOffset.UtcNow.AddSeconds(420));
     var wait = deadline.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
     Assert.Equal($"You can try again {wait}.", LastLabel());
+    controller.ApplySavedLocale("es");
+    var spanishWait = deadline.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
+    Assert.Equal($"Puedes volver a intentarlo {spanishWait}.", LastLabel());
+    Assert.Single(handler.Requests);
+    controller.ApplySavedLocale("en");
     Assert.Equal("★", Buttons()[4].Text);
     Assert.Equal("☆", Buttons()[6].Text);
     Assert.True(Buttons()[10].IsEnabled);
