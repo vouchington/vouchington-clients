@@ -141,6 +141,25 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(resolution), 1)
     }
 
+    func testMissingRefundExplanationsRestoreTheLocalizedFallback() async throws {
+        let model = try MembershipRefundReview(client: makeClient(), userID: userID)
+        CannedFeedURLProtocol.handlers[path] = (
+            ApiFixtureLoader.data("web.memberships.refundable-charges.default"), 200
+        )
+        for explanation in ["Check the invoice.", nil, "   "] {
+            await model.load()
+            XCTAssertNil(model.refusal)
+            let operation = try XCTUnwrap(model.operations.first)
+            var payload = ["code": "OTHER"]
+            payload["message"] = explanation
+            CannedFeedURLProtocol.handlers[resolution] = try (JSONEncoder().encode(payload), 409)
+            await model.close(operation, reason: .other, revision: model.revision)
+            let expected = explanation == "Check the invoice."
+                ? "Check the invoice." : uiEnglish(.sharedMembershipRefundCloseFailed)
+            XCTAssertNoThrow(try MembershipRefundSection(model: model).inspect().find(text: expected))
+        }
+    }
+
     func testRefusalRequiresReloadAndSelectionChangeInvalidatesOldOperation() async throws {
         let grant = try MembershipGrantViewModel(client: makeClient())
         grant.selectedUser = try JSONDecoder().decode(
