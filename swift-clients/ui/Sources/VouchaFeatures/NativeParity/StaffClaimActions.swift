@@ -1,5 +1,6 @@
 import SwiftUI
 import VouchaAPI
+import VouchaCore
 import VouchaLocalization
 
 enum StaffClaimDecision {
@@ -32,7 +33,7 @@ final class StaffClaimForm {
 
     var selection: StaffClaimDecision?
     var reason = ""
-    var failed = false
+    var failure: UiVerbatimText?
     private(set) var task: Task<Void, Never>?
 
     var canConfirm: Bool {
@@ -44,7 +45,7 @@ final class StaffClaimForm {
         guard canConfirm, let selection, model.verified == (selection == .revoke),
               let epoch = model.owner, epoch == client.sessionEpoch else { return }
         let endpoint = selection.endpoint(id: id, reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
-        failed = false
+        failure = nil
         task = Task {
             defer { task = nil }
             guard epoch == client.sessionEpoch, model.owner == epoch,
@@ -53,12 +54,20 @@ final class StaffClaimForm {
                 let response: Response = try await client.send(endpoint, expectedSessionEpoch: epoch)
                 guard model.owner == epoch, client.sessionEpoch == epoch else { return }
                 guard response.claim.id == id else {
-                    failed = true
+                    failure = .message(.nativeCommonSomethingWentWrong)
                     return
                 }
-                model.pages.remove { $0.id == id }
+                model.retire(id: id)
             } catch {
-                if model.owner == epoch, client.sessionEpoch == epoch { failed = true }
+                guard model.owner == epoch, client.sessionEpoch == epoch else { return }
+                switch error {
+                case VouchaError.notFound:
+                    model.retire(id: id, unavailable: true)
+                case let VouchaError.apiMessage(_, _, message):
+                    failure = .userContent(message)
+                default:
+                    failure = .message(.nativeCommonSomethingWentWrong)
+                }
             }
         }
     }
@@ -81,7 +90,10 @@ struct StaffClaimActions: View {
                 if choice != .verify {
                     TextField(UiMessages.string(.nativeSwiftIntegrityReason, locale: locale), text: $draft.reason)
                 }
-                if form.failed { Text(UiMessages.string(.nativeCommonSomethingWentWrong, locale: locale)) }
+                if form.task != nil { ProgressView() }
+                if let failure = form.failure {
+                    Text(verbatim: UiMessages.string(failure, locale: locale))
+                }
                 HStack {
                     Button(UiMessages.string(.nativeSwiftCommonConfirm, locale: locale)) {
                         form.confirm(model: model, client: client, id: id)
@@ -89,7 +101,7 @@ struct StaffClaimActions: View {
                     .disabled(!form.canConfirm)
                     Button(UiMessages.string(.nativeSwiftCommonCancel, locale: locale)) {
                         form.selection = nil
-                        form.failed = false
+                        form.failure = nil
                         form.reason = ""
                     }
                 }

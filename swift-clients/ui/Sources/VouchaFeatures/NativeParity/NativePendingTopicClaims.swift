@@ -24,6 +24,8 @@ final class PendingTopicClaimsModel {
     }
 
     var pages = CursorPaginationState<Claim>()
+    var unavailableTopic: String?
+    private var retiredIDs: Set<String> = []
     let verified: Bool
     private(set) var owner: UInt64?
 
@@ -34,6 +36,16 @@ final class PendingTopicClaimsModel {
     func clear() {
         pages.reset()
         owner = nil
+        unavailableTopic = nil
+        retiredIDs.removeAll()
+    }
+
+    func retire(id: String, unavailable: Bool = false) {
+        if unavailable {
+            unavailableTopic = pages.items.first { $0.id == id }?.topicName
+        }
+        retiredIDs.insert(id)
+        pages.remove { $0.id == id }
     }
 
     func load(_ client: APIClient) async {
@@ -51,7 +63,7 @@ final class PendingTopicClaimsModel {
             }
             let cursor = result.pageInfo.endCursor
             pages.complete(
-                request, items: result.claims, endCursor: cursor,
+                request, items: result.claims.filter { !retiredIDs.contains($0.id) }, endCursor: cursor,
                 hasNextPage: result.pageInfo.hasNextPage && cursor?.isEmpty == false && cursor != request.cursor
             )
         } catch {
@@ -135,7 +147,25 @@ struct PendingTopicClaimsList: View {
             }
             .padding()
         }
-        .safeAreaInset(edge: .top) { StaffDetailDismissButton() }
+        .safeAreaInset(edge: .top) {
+            VStack {
+                StaffDetailDismissButton()
+                if let topic = model.unavailableTopic {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(UiMessages.string(.nativeSwiftReviewDisputesClaim, locale: locale))
+                            Text(verbatim: topic).bold()
+                            Text(UiMessages.string(.nativeSwiftRouteSurfaceUnavailable, locale: locale))
+                        }
+                        Spacer()
+                        Button(UiMessages.string(.nativeCommonOk, locale: locale)) {
+                            model.unavailableTopic = nil
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+            }
+        }
         .task {
             if !model.pages.hasLoadedPage, model.pages.lastError == nil { await model.load(client) }
         }
