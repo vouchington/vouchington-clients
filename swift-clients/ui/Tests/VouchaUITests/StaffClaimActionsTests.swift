@@ -40,7 +40,7 @@ final class StaffClaimActionsTests: NativeRouteSurfaceViewModelTestCase {
             try row.inspect().find(button: uiEnglish(.nativeSwiftCommonConfirm)).tap()
             let failed = try XCTUnwrap(row.form.task)
             await failed.value
-            XCTAssertTrue(row.form.failed)
+            XCTAssertNotNil(row.form.failure)
             XCTAssertEqual(model.pages.items.first?.id, id)
             XCTAssertEqual(row.form.reason, action == .verify ? "" : "  Evidence changed  ")
             try row.inspect().find(button: uiEnglish(.nativeSwiftCommonConfirm)).tap()
@@ -76,6 +76,99 @@ final class StaffClaimActionsTests: NativeRouteSurfaceViewModelTestCase {
         try row.inspect().find(button: uiEnglish(.nativeSwiftCommonConfirm)).tap()
         XCTAssertNil(row.form.task)
         XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.map(\.method), ["GET"])
+    }
+
+    func testMissingClaimLeavesQueueWithNoticeAfterHeldDecision() async throws {
+        for verified in [false, true] {
+            let client = try makeClient()
+            let model = PendingTopicClaimsModel(verified: verified)
+            let list = PendingTopicClaimsList(model: model, client: client)
+            var page = try claimPage(verified: verified)
+            let path = "/api/v1/admin/topic-claims"
+            let finalPage = try JSONSerialization.data(withJSONObject: page)
+            page["page_info"] = ["has_next_page": true, "end_cursor": "overlap"]
+            CannedFeedURLProtocol.queuedHandlers[path] = try [
+                (JSONSerialization.data(withJSONObject: page), 200, 0), (finalPage, 200, 0)
+            ]
+            await model.load(client)
+            let claim = try XCTUnwrap(model.pages.items.first)
+            let action: StaffClaimDecision = verified ? .revoke : .verify
+            let operation = verified ? "revocation" : "verification"
+            let decision = "\(path)/\(claim.id)/\(operation)"
+            CannedFeedURLProtocol.handlers[decision] = (Data(), 404)
+            CannedFeedURLProtocol.suspendResponse(path: decision)
+            defer { CannedFeedURLProtocol.releaseResponse(path: decision) }
+            let row = StaffClaimActions(model: model, client: client, id: claim.id)
+            try row.inspect().find(button: uiEnglish(action.title)).tap()
+            if verified {
+                try row.inspect().find(ViewType.TextField.self).setInput("Changed")
+            }
+            try row.inspect().find(button: uiEnglish(.nativeSwiftCommonConfirm)).tap()
+            let task = try XCTUnwrap(row.form.task)
+            let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: decision)
+            XCTAssertTrue(held)
+            XCTAssertNoThrow(try row.inspect().find(ViewType.ProgressView.self))
+            XCTAssertFalse(row.form.canConfirm)
+            CannedFeedURLProtocol.releaseResponse(path: decision)
+            await task.value
+            XCTAssertTrue(model.pages.items.isEmpty)
+            XCTAssertThrowsError(try list.inspect().find(StaffClaimActions.self))
+            XCTAssertNoThrow(try list.inspect().find(text: uiEnglish(.nativeSwiftRouteSurfaceUnavailable)))
+            XCTAssertNoThrow(try list.inspect().find(text: claim.topicName))
+            try list.inspect().find(button: uiEnglish(.nativeCommonOk)).tap()
+            XCTAssertThrowsError(try list.inspect().find(text: uiEnglish(.nativeSwiftRouteSurfaceUnavailable)))
+            XCTAssertTrue(model.pages.hasMore)
+            await model.load(client)
+            XCTAssertFalse(model.pages.hasMore)
+            XCTAssertTrue(model.pages.items.isEmpty)
+        }
+    }
+
+    func testRefusedReasonRemainsEditableWithServerFeedback() async throws {
+        let client = try makeClient()
+        let path = "/api/v1/admin/topic-claims"
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.moderation.topic-claims.pending"), 200)
+        let model = PendingTopicClaimsModel()
+        await model.load(client)
+        let id = try XCTUnwrap(model.pages.items.first?.id)
+        let row = StaffClaimActions(model: model, client: client, id: id)
+        let rejection = "\(path)/\(id)/rejection"
+        CannedFeedURLProtocol.handlers[rejection] = (Data(#"{"message":"Reason too short"}"#.utf8), 422)
+        try row.inspect().find(button: uiEnglish(StaffClaimDecision.reject.title)).tap()
+        try row.inspect().find(ViewType.TextField.self).setInput("Short")
+        try row.inspect().find(button: uiEnglish(.nativeSwiftCommonConfirm)).tap()
+        let task = try XCTUnwrap(row.form.task)
+        await task.value
+        XCTAssertNoThrow(try row.inspect().find(text: "Reason too short"))
+        XCTAssertEqual(row.form.reason, "Short")
+        XCTAssertTrue(row.form.canConfirm)
+        XCTAssertEqual(model.pages.items.first?.id, id)
+    }
+
+    func testLateMissingClaimFromAnotherSessionDoesNotChangeTheQueue() async throws {
+        let client = try makeClient()
+        let path = "/api/v1/admin/topic-claims"
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.moderation.topic-claims.pending"), 200)
+        let model = PendingTopicClaimsModel()
+        await model.load(client)
+        let id = try XCTUnwrap(model.pages.items.first?.id)
+        let decision = "\(path)/\(id)/verification"
+        CannedFeedURLProtocol.handlers[decision] = (Data(), 404)
+        CannedFeedURLProtocol.suspendResponse(path: decision)
+        defer { CannedFeedURLProtocol.releaseResponse(path: decision) }
+        let form = StaffClaimForm()
+        form.selection = .verify
+        form.confirm(model: model, client: client, id: id)
+        let task = try XCTUnwrap(form.task)
+        let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: decision)
+        XCTAssertTrue(held)
+        client.fenceSessionRequests()
+        await model.load(client)
+        CannedFeedURLProtocol.releaseResponse(path: decision)
+        await task.value
+        XCTAssertEqual(model.pages.items.first?.id, id)
+        XCTAssertNil(model.unavailableTopic)
+        XCTAssertNil(form.failure)
     }
 
     private func claimPage(verified: Bool) throws -> [String: Any] {
