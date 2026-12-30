@@ -9,8 +9,11 @@ struct MembershipGrantSurface: View {
     @State
     private var viewModel: MembershipGrantViewModel
 
-    init(client: APIClient?) {
+    private var administrator = false
+
+    init(client: APIClient?, administrator: Bool) {
         self.init(viewModel: MembershipGrantViewModel(client: client))
+        self.administrator = administrator
     }
 
     init(viewModel: MembershipGrantViewModel) {
@@ -46,6 +49,10 @@ struct MembershipGrantSurface: View {
                     Text(verbatim: UiMessages.string(error, locale: locale))
                 }
             } header: { Text(verbatim: localized(.nativeSwiftMembershipUser)) }
+            if administrator, let refunds = viewModel.refunds {
+                MembershipRefundSection(model: refunds)
+                    .id(ObjectIdentifier(refunds))
+            }
             Section {
                 Picker(localized(.nativeSwiftMembershipSelectPlan), selection: $viewModel.selectedPlan) {
                     Text(verbatim: localized(.nativeSwiftMembershipSelectPlan)).tag(MembershipPlanSlug?.none)
@@ -85,6 +92,7 @@ struct MembershipGrantSurface: View {
                 }
             }
         }
+        .onDisappear { viewModel.resetRefundReview() }
         .task { await viewModel.loadPlans() }
         .navigationTitle(localized(.nativeSwiftMembershipMembershipGrant))
     }
