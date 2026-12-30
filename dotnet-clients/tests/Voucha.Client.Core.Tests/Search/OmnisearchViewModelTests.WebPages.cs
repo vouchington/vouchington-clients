@@ -48,6 +48,9 @@ public sealed partial class OmnisearchViewModelTests
   [InlineData("{}")]
   [InlineData("""{"results":[null],"page_info":{}}""")]
   [InlineData("""{"results":[{"url":null}],"page_info":{}}""")]
+  [InlineData("""{"results":[],"page_info":{}}""")]
+  [InlineData("""{"results":[{"url":{"id":"one"}}],"page_info":{"has_next_page":false}}""")]
+  [InlineData("""{"results":[{"url":{"id":"one","url":" "}}],"page_info":{"has_next_page":false}}""")]
   public async Task InvalidWebPageCanRetryWithoutShowingPartialRows(string payload)
   {
     using var handler = new RecordingHandler([new(payload), new("""{"results":[],"page_info":{"has_next_page":false}}""")]);
@@ -63,8 +66,12 @@ public sealed partial class OmnisearchViewModelTests
     Assert.Equal(2, handler.Requests.Count);
   }
 
-  [Fact]
-  public async Task MoreWebResultsPreservesThePageAcrossFailureAndRetriesTheSameCursor()
+  [Theory]
+  [InlineData("{}", HttpStatusCode.ServiceUnavailable)]
+  [InlineData("""{"results":[],"page_info":{}}""", HttpStatusCode.OK)]
+  [InlineData("""{"results":[{"url":{"id":"two"}}],"page_info":{"has_next_page":false}}""", HttpStatusCode.OK)]
+  public async Task MoreWebResultsPreservesThePageAcrossFailureAndRetriesTheSameCursor(
+      string failure, HttpStatusCode status)
   {
     const string first = """
         {"results":[{"url":{"id":"one","url":"https://example.test/one"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
@@ -76,7 +83,7 @@ public sealed partial class OmnisearchViewModelTests
                     {"url":{"id":"two","url":"https://example.test/two"}}],
          "page_info":{"has_next_page":false}}
         """;
-    using var handler = new RecordingHandler([new(first), new("{}", HttpStatusCode.ServiceUnavailable), new(next)]);
+    using var handler = new RecordingHandler([new(first), new(failure, status), new(next)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new OmnisearchViewModel(new VouchaApiClient(http)) { Query = "  green tree " };
     var token = TestContext.Current.CancellationToken;
