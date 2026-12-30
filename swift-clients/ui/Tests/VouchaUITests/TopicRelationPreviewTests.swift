@@ -102,11 +102,13 @@ extension NativeRouteSurfaceViewModelTests {
 
         let malformed = [
             "faq": section(data: ["title": "FAQ", "post_type": "discussion", "slug": "other#ignored"]),
-            "related": section(data: ["name": "Related", "slug": ""])
+            "related": section(data: ["name": "Related", "slug": ""]),
+            "category": section(data: ["name": "Server", "topic_type": "fediverse_instance"])
         ]
         CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: malformed), 200)
         let repaired = try await model.topicPreviewRows(client: makeClient(), id: "travel")
         XCTAssertEqual(repaired.first { $0.title == "FAQ" }?.targetPath, "/discussion/target")
         XCTAssertEqual(repaired.first { $0.title == "Related" }?.targetPath, "/topic/target")
+        XCTAssertEqual(repaired.first { $0.title == "Server" }?.targetPath, "/instance/target")
     }
 }

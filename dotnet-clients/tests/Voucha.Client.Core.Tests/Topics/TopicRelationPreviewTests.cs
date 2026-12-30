@@ -54,6 +54,26 @@ public sealed class TopicRelationPreviewTests
     Assert.Equal(2, model.RelationPreviews.Count);
   }
 
+  [Theory]
+  [InlineData("fediverse_instance", "/instance/topic-2")]
+  [InlineData("rss_feed", "/source/topic-2")]
+  [InlineData("topic_recommendation", "/topic-recommendations/topic-2")]
+  [InlineData("other/path", null)]
+  public async Task RelatedTopicUsesItsOwnRouteType(string type, string? expected)
+  {
+    var body = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.topics.relation-previews"))!;
+    body["related"]!["entity_relations"]!.AsObject().Single().Value!["object_data"]!["topic_type"] = type;
+    var handler = new RecordingHandler([new(Topic), new(body.ToJsonString())]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var api = new VouchaApiClient(http);
+    using var model = new TopicDetailViewModel(new ApiTopicsService(api), apiClient: api);
+    await model.LoadAsync("alias", Token);
+    await model.LoadRelationPreviewsAsync(Token);
+    var related = model.RelationPreviews.SingleOrDefault(section =>
+        section.Heading.Key == UiMessageKey.NativeDotnetTagManagementRelatedTopics);
+    Assert.Equal(expected, related?.Links.Single().TargetPath);
+  }
+
   [Fact]
   public async Task OnlyWellFormedSupportedTargetsArePresented()
   {

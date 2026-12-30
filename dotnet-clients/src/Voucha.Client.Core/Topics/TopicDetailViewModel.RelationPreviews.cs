@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tags;
 
@@ -92,7 +93,10 @@ public sealed partial class TopicDetailViewModel
           ? new(UiText.UserContent(title), $"/{type}/{id}") : null;
     }
 
-    var prefix = Text("topic_type") == "rss_feed" ? "source" : "topic";
-    return Text("name") is { Length: > 0 } name ? new(UiText.UserContent(name), $"/{prefix}/{id}") : null;
+    var topicType = Text("topic_type");
+    if (topicType is { Length: > 0 } and not ("rss_feed" or "fediverse_instance" or "topic_recommendation") &&
+        !TagManagementRoutes.TopicTypes.Contains(topicType.Replace('_', '-'))) return null;
+    return Text("name") is { Length: > 0 } name
+        ? new(UiText.UserContent(name), NativeEntityDetailPaths.Topic(id, null, topicType)) : null;
   }
 }

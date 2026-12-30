@@ -45,7 +45,12 @@ extension NativeRouteSurfaceViewModel {
         let slug = data.slug.flatMap { validSegment($0) ? $0 : nil }
         if type == "topic" {
             if let topicType = data.topicType, !topicType.isEmpty, !validSegment(topicType) { return nil }
-            return NativeEntityDetailPath.topic(id: id, slug: slug, topicType: data.topicType)
+            let path = NativeEntityDetailPath.topic(id: id, slug: slug, topicType: data.topicType)
+            guard let route = NativeRouteCatalog.matchingRoute(for: path),
+                  route.entry.destinationIdentifier == .topicDetail || route.entry
+                  .destinationIdentifier == .topicRecommendations
+            else { return nil }
+            return path
         }
         guard type == "post", let postType = data.postType.flatMap(PostType.init(rawValue:)) else { return nil }
         return NativeBookmarkRow.postPath(type: postType, id: id, slug: slug)
