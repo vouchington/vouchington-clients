@@ -48,7 +48,7 @@ public sealed partial class SettingsViewModelTests
     model.Username = "draft";
     model.ProfileMarkdown = "draft biography";
     Assert.True(federation.CanToggle);
-    Assert.Equal("@alice@api.example.test", federation.Address);
+    Assert.Equal("@alice@voucha.ai", federation.Address);
     await federation.SaveAsync(true, token);
     Assert.True(federation.Sharing);
     Assert.Equal("user-1", service.LastUpdatedUserIdOrSlug);
@@ -57,6 +57,74 @@ public sealed partial class SettingsViewModelTests
     Assert.Equal("draft biography", model.ProfileMarkdown);
     await federation.SaveAsync(true, token);
     Assert.Equal(1, service.UserUpdateCount);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RenameAndFederationPatchKeepTheirOwnChanges(bool renameFirst)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var patch = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var reload = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new FakeSettingsService { UserTask = Account("alice", true), FederationUpdate = patch.Task };
+    using var flags = new FeatureFlagState(new EmptyFlags());
+    await flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool> { ["fediverse"] = true }, token);
+    using var model = new SettingsViewModel(service, sessionStore: SignedIn("user-1"), featureFlags: flags,
+        config: new AppConfig(new Uri("https://api.test"), WebBaseUrl: new Uri("https://site.test")));
+    await model.LoadAsync(token);
+    var saving = model.Fediverse.SaveAsync(false, token);
+    Assert.False(model.Fediverse.CanToggle);
+    service.UserTask = reload.Task;
+    service.UserFetchStarted = started;
+    service.VerificationIdentity = new MyIdentityResponse(new User("user-1", "renamed"));
+    model.Username = "renamed";
+    var renaming = model.SaveIdentityAsync(token);
+    await started.Task.WaitAsync(token);
+    if (renameFirst)
+    {
+      reload.SetResult(await Account("renamed", true));
+      await renaming;
+      Assert.Equal("@renamed@site.test", model.Fediverse.Address);
+      Assert.False(model.Fediverse.CanToggle);
+    }
+    patch.SetResult(await Account("alice", false));
+    await saving;
+    if (!renameFirst)
+    {
+      reload.SetResult(await Account("renamed", true));
+      await renaming;
+    }
+    Assert.Equal("@renamed@site.test", model.Fediverse.Address);
+    Assert.True(model.Fediverse.CanToggle);
+    Assert.False(model.Fediverse.Sharing);
+    Assert.True(model.Fediverse.HasNotice);
+    Assert.Equal(1, service.UserUpdateCount);
+  }
+
+  [Fact]
+  public async Task FederationReplyCannotChangeTheNextAccountsNameOrSharing()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var patch = new TaskCompletionSource<UserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var session = SignedIn("user-1");
+    var service = new FakeSettingsService { UserTask = Account("alice", true), FederationUpdate = patch.Task };
+    using var model = new SettingsViewModel(service, sessionStore: session,
+        config: new AppConfig(new Uri("https://api.test"), WebBaseUrl: new Uri("https://site.test")));
+    await model.LoadAsync(token);
+    var saving = model.Fediverse.SaveAsync(false, token);
+    session.Change("user-2", 2);
+    var next = new User("user-2", "bob", FediverseFederationEnabled: true);
+    service.VerificationIdentity = new MyIdentityResponse(next);
+    service.UserTask = Task.FromResult(new UserResponse(next));
+    await model.LoadAsync(token);
+    patch.SetResult(await Account("alice", false));
+    await saving;
+    Assert.Equal("@bob@site.test", model.Fediverse.Address);
+    Assert.True(model.Fediverse.Sharing);
+    Assert.False(model.Fediverse.HasNotice);
+    Assert.Equal("user-1", service.LastUpdatedUserIdOrSlug);
   }
 
   [Fact]

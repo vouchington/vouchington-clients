@@ -65,7 +65,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     this.localLLMFeaturePolicy = localLLMFeaturePolicy ?? new LocalLLMFeaturePolicy();
     this.uiLocaleController = uiLocaleController;
     this.localization = localization ?? UiLocalization.English;
-    Fediverse = new(settingsService, sessionStore, featureFlags, config?.ApiBaseUrl.Host, this.localization);
+    Fediverse = new(settingsService, sessionStore, featureFlags, (config?.WebBaseUrl ?? new Uri(AppConfig.DefaultWebBaseUrl)).Host, this.localization);
     this.now = now ?? (() => DateTimeOffset.UtcNow);
     membershipActionNotice = this.localization.Localize(UiMessageKey.NativeDotnetResidualBillingUnavailable);
     localeSubscription = uiLocaleController?.SubscribeLocaleChanges(this);
