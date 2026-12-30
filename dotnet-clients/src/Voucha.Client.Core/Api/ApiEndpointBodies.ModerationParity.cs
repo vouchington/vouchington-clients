@@ -7,8 +7,7 @@ public sealed record UpdateDisputeBody(
     [property: JsonPropertyName("internal_notes")] string? InternalNotes);
 
 public sealed record ResolveDisputeBody(
-    [property: JsonPropertyName("action")] ModerationDisputeResolutionAction Action,
-    [property: JsonPropertyName("body_text")] string? BodyText);
+    [property: JsonPropertyName("action")] ModerationDisputeResolutionAction Action);
 
 public sealed record ModerationRevealBody(
     [property: JsonPropertyName("postId")] string? PostId,

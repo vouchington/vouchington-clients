@@ -29,7 +29,6 @@ public sealed partial class VouchaApiClientTests
     await client.ResolveDisputeAsync(
         "dispute-1",
         ModerationDisputeResolutionAction.Annotate,
-        "Visible annotation",
         token);
     var rerun = await client.RerunDisputeResolutionDraftAsync("dispute-1", token);
     var exposure = await client.FetchModerationExposureAsync(token);
@@ -46,7 +45,7 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("/api/v1/disputes/dispute-1/approval", handler.Requests[2].PathAndQuery);
     Assert.Equal("/api/v1/disputes/dispute-1/delivery", handler.Requests[3].PathAndQuery);
     Assert.Equal(
-        """{"action":"annotate","body_text":"Visible annotation"}""",
+        """{"action":"annotate"}""",
         handler.Requests[4].Body);
     Assert.Equal(
         "/api/v1/disputes/dispute-1/resolution-drafts",

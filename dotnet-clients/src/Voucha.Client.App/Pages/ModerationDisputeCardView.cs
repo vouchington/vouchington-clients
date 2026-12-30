@@ -24,14 +24,6 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
       new Editor { AutoSize = EditorAutoSizeOption.TextChanges },
       Editor.PlaceholderProperty,
       UiMessageKey.NativeSwiftReviewDisputesPublicResponse);
-  private readonly Editor annotation = UiCopy.Bind(
-      new Editor
-      {
-        AutoSize = EditorAutoSizeOption.TextChanges,
-        MaxLength = ModerationDisputesViewModel.AnnotationBodyMaximumLength,
-      },
-      Editor.PlaceholderProperty,
-      UiMessageKey.NativeSwiftReviewDisputesAnnotation);
   private readonly Button save = ButtonFor(
       UiMessageKey.NativeSwiftReviewDisputesSave,
       "review-dispute-save");
@@ -82,11 +74,6 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
         Label.TextProperty,
         UiMessageKey.NativeSwiftReviewDisputesPublicResponse));
     Children.Add(publicResponse);
-    Children.Add(UiCopy.Bind(
-        new Label { FontAttributes = FontAttributes.Bold },
-        Label.TextProperty,
-        UiMessageKey.NativeSwiftReviewDisputesAnnotation));
-    Children.Add(annotation);
     Children.Add(new HorizontalStackLayout
     {
       Spacing = 6,
@@ -103,12 +90,6 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
     {
       if (Dispute is not { } dispute) return;
       viewModel.SetPublicResponseDraft(dispute, publicResponse.Text ?? string.Empty);
-      UpdateActions();
-    };
-    annotation.TextChanged += (_, _) =>
-    {
-      if (Dispute is not { } dispute) return;
-      viewModel.SetAnnotationDraft(dispute, annotation.Text ?? string.Empty);
       UpdateActions();
     };
     ConfigureActions();
@@ -156,7 +137,6 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
         UiMessageKey.NativeSwiftReviewDisputesInternalNotes,
         dispute.InternalNotes);
     publicResponse.Text = viewModel.PublicResponseDraftFor(dispute);
-    annotation.Text = viewModel.AnnotationDraftFor(dispute);
     UpdateActions();
   }
 
@@ -164,14 +144,11 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
   {
     if (Dispute is not { } dispute) return;
     publicResponse.IsEnabled = viewModel.CanEdit(dispute);
-    annotation.IsEnabled = viewModel.CanEditAnnotation(dispute);
-    save.IsEnabled = viewModel.CanEdit(dispute);
+    save.IsEnabled = viewModel.CanSave(dispute);
     approve.IsEnabled = viewModel.CanApprove(dispute);
     deliver.IsEnabled = viewModel.CanDeliver(dispute);
     rerun.IsEnabled = viewModel.CanRerun(dispute);
-    remove.IsEnabled = viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Remove);
-    annotate.IsEnabled = viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Annotate);
-    dismiss.IsEnabled = viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Dismiss);
+    remove.IsEnabled = annotate.IsEnabled = dismiss.IsEnabled = viewModel.CanResolve(dispute);
     refresh.IsVisible = viewModel.IsMutationAmbiguous(dispute);
   }
 

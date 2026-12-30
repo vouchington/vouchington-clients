@@ -31,27 +31,11 @@ public static partial class VouchaApiEndpoints
 
   public static ApiRequest DisputeResolution(
       string id,
-      ModerationDisputeResolutionAction action,
-      string? bodyText = null)
+      ModerationDisputeResolutionAction action)
   {
-    if (action == ModerationDisputeResolutionAction.Annotate &&
-        string.IsNullOrWhiteSpace(bodyText))
-    {
-      throw new ArgumentException(
-          "An annotation body is required for annotate resolutions.",
-          nameof(bodyText));
-    }
-
-    if (action != ModerationDisputeResolutionAction.Annotate && bodyText is not null)
-    {
-      throw new ArgumentException(
-          "An annotation body is only valid for annotate resolutions.",
-          nameof(bodyText));
-    }
-
     return new(HttpMethod.Post, $"/api/v1/disputes/{Path(id)}/resolution")
     {
-      Body = new ResolveDisputeBody(action, bodyText),
+      Body = new ResolveDisputeBody(action),
     };
   }
 

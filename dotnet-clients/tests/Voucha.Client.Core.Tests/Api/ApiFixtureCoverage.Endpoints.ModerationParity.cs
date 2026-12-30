@@ -47,8 +47,7 @@ internal static partial class ApiFixtureCoverage
         ModerationDisputeResolutionAction.Remove);
     registry["native.moderation.disputes.resolution.annotate"] = VouchaApiEndpoints.DisputeResolution(
         Id("native.moderation.disputes.resolution.annotate"),
-        ModerationDisputeResolutionAction.Annotate,
-        "This review reflects a disputed experience.");
+        ModerationDisputeResolutionAction.Annotate);
     registry["native.moderation.disputes.resolution.dismiss"] = VouchaApiEndpoints.DisputeResolution(
         Id("native.moderation.disputes.resolution.dismiss"),
         ModerationDisputeResolutionAction.Dismiss);

@@ -30,7 +30,6 @@ public interface IModerationDisputesService
   Task<ModerationDisputeResponse> ResolveAsync(
       string id,
       ModerationDisputeResolutionAction action,
-      string? annotation,
       CancellationToken cancellationToken = default);
 
   Task<ModerationDisputeQueueResponse> RerunResolutionDraftAsync(
