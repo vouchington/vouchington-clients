@@ -9,6 +9,22 @@ import XCTest
 final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
     private let path = "/api/v1/embedding-calibration"
 
+    private func suggestionButtons(_ screen: CalibrationScreen) throws -> [InspectableView<ViewType.Button>] {
+        try screen.inspect().findAll(ViewType.Button.self).filter { button in
+            (try? button.labelView().find(text: "Suggested threshold")) != nil
+        }
+    }
+
+    private func assertReadOnlyMetrics(_ screen: CalibrationScreen) throws {
+        for (title, value) in [("Suggested threshold", "0.1251"), ("Precision", "1"), ("Recall", "1")] {
+            let metric = try screen.inspect().find(ViewType.LabeledContent.self) {
+                try $0.labelView().text().string() == title
+            }
+            XCTAssertEqual(try metric.text(0).string(), value, title)
+        }
+        XCTAssertTrue(try suggestionButtons(screen).isEmpty)
+    }
+
     func testOnlyAdministratorsCanOpenCalibrationFromAppeals() throws {
         for admin in [true, false] {
             let view = try ModerationAppealsSurface(
@@ -37,7 +53,7 @@ final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
         let threshold = try XCTUnwrap(model.suggestion?.threshold)
         await model.perform(.apply(threshold))
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path + "/applied-thresholds"), 0)
-        model.requestConfirmation()
+        try XCTUnwrap(suggestionButtons(screen).first).tap()
         XCTAssertNoThrow(try screen.inspect().find(text: "Apply the suggested threshold to all users?"))
         try screen.inspect().find(button: "Cancel").tap()
         XCTAssertNil(model.confirmation)
@@ -50,6 +66,7 @@ final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.suggestion?.precision?.rate, 1)
         XCTAssertEqual(model.suggestion?.recall?.rate, 1)
         XCTAssertNoThrow(try screen.inspect().find(text: "Precision and recall describe this sample only."))
+        try assertReadOnlyMetrics(screen)
         model.requestConfirmation()
         XCTAssertNil(model.confirmation)
         await model.perform(.apply(threshold))
@@ -68,6 +85,7 @@ final class CalibrationScreenTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.suggestion?.threshold, 0.1251)
         XCTAssertNil(model.applicableThreshold)
         XCTAssertNoThrow(try screen.inspect().find(text: "Precision and recall describe this sample only."))
+        try assertReadOnlyMetrics(screen)
         model.requestConfirmation()
         XCTAssertNil(model.confirmation)
         await model.perform(.apply(0.1251))
