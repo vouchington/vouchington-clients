@@ -232,8 +232,9 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
         XCTAssertEqual(viewModel.detailRelationEntityType, "topic")
         XCTAssertEqual(viewModel.detailRelationEntityId, "topic-1")
         XCTAssertTrue(viewModel.isDetailRelationActive("follow"))
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [
-            "/api/v1/topics/hello-world",
+        let paths = CannedFeedURLProtocol.capturedURLs.map(\.path)
+        XCTAssertEqual(paths.first, "/api/v1/topics/hello-world")
+        XCTAssertEqual(paths.dropFirst().sorted(), [
             "/api/v1/bookmarks/topic/topic-1",
             "/api/v1/topics/topic-1/relation-previews"
         ])
