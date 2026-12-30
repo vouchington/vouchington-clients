@@ -66,7 +66,7 @@ final class ReviewDisputesSurfaceTests: XCTestCase {
         XCTAssertNoThrow(try inspection.find(button: "Deliver"))
         XCTAssertNoThrow(try inspection.find(button: "Re-run AI"))
         XCTAssertNoThrow(try inspection.find(button: "Remove"))
-        XCTAssertNoThrow(try inspection.find(button: "Annotate"))
+        XCTAssertNoThrow(try inspection.find(button: "Public annotation"))
         XCTAssertNoThrow(try inspection.find(button: "Dismiss"))
     }
 
