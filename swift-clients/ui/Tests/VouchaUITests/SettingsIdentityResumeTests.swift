@@ -8,16 +8,19 @@ import XCTest
 final class SettingsIdentityResumeTests: NativeRouteSurfaceViewModelTestCase, CompleteSettingsResponseSeeding {
     private let path = "/api/v1/my/identity-verification/session-url"
 
+    private var opened: [URL] = []
+
+    private func recordOpen(_ url: URL) -> Bool {
+        opened.append(url)
+        return true
+    }
+
     func testOnlyAnExplicitPendingMemberRequestOpensTheVerificationDestination() async throws {
         let model = try await ready()
         let surface = SettingsSurface(viewModel: model)
         XCTAssertTrue(requests.isEmpty)
         XCTAssertNoThrow(try surface.identitySection.inspect().find(button: "Continue Verification"))
-        var opened: [URL] = []
-        await model.resumeVerification {
-            opened.append($0)
-            return true
-        }
+        await model.resumeVerification(open: recordOpen)
         XCTAssertEqual(opened.map(\.absoluteString), ["https://verify.stripe.com/vs_test"])
         XCTAssertEqual(requests.count, 1)
         XCTAssertEqual(requests.first?.method, "POST")
@@ -27,20 +30,16 @@ final class SettingsIdentityResumeTests: NativeRouteSurfaceViewModelTestCase, Co
         CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (PrivateUserTestFixture.identityEnvelope(), 200)
         await model.load()
         XCTAssertThrowsError(try surface.identitySection.inspect().find(button: "Continue Verification"))
-        await model.resumeVerification { _ in
-            XCTFail("Verified members cannot resume")
-            return true
-        }
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertEqual(opened.count, 1)
         XCTAssertEqual(requests.count, 1)
     }
 
     func testUnsignedSessionCannotResumeEvenWithPendingIdentityData() async throws {
         let model = try await ready(client: makeClient())
         XCTAssertFalse(model.canShowVerification)
-        await model.resumeVerification { _ in
-            XCTFail("No session")
-            return true
-        }
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertTrue(opened.isEmpty)
         XCTAssertTrue(requests.isEmpty)
     }
 
@@ -53,17 +52,13 @@ final class SettingsIdentityResumeTests: NativeRouteSurfaceViewModelTestCase, Co
         ] {
             let reply = try JSONEncoder().encode(["url": raw])
             CannedFeedURLProtocol.requestHandlers["POST \(path)"] = (reply, 200)
-            await model.resumeVerification { _ in
-                XCTFail("Unexpected browser request")
-                return true
-            }
+            await model.resumeVerification(open: recordOpen)
+            XCTAssertTrue(opened.isEmpty)
             XCTAssertTrue(model.identityResume.failed)
         }
         CannedFeedURLProtocol.requestHandlers["POST \(path)"] = (Data("{}".utf8), 409)
-        await model.resumeVerification { _ in
-            XCTFail("Request failed")
-            return true
-        }
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertTrue(opened.isEmpty)
         let surface = SettingsSurface(viewModel: model)
         XCTAssertNoThrow(try surface.identitySection.inspect().find(text: "Failed to retrieve verification session."))
         XCTAssertFalse(try surface.identitySection.inspect().find(button: "Continue Verification").isDisabled())
@@ -93,21 +88,30 @@ final class SettingsIdentityResumeTests: NativeRouteSurfaceViewModelTestCase, Co
         CannedFeedURLProtocol.suspendResponse(path: path)
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let running = Task {
-            await model.resumeVerification { _ in
-                XCTFail("Stale account")
-                return true
-            }
+            await model.resumeVerification(open: self.recordOpen)
         }
         let waiting = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
         XCTAssertTrue(waiting)
-        await model.resumeVerification { _ in
-            XCTFail("Duplicate")
-            return true
-        }
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertTrue(opened.isEmpty)
         XCTAssertEqual(requests.count, 1)
         model.client?.fenceSessionRequests()
         CannedFeedURLProtocol.releaseResponse(path: path)
         await running.value
+        XCTAssertTrue(opened.isEmpty)
+        XCTAssertFalse(model.canShowVerification)
+        XCTAssertFalse(model.identityResume.failed)
+        XCTAssertNil(model.identityResume.attempt)
+    }
+
+    func testInvalidatingTheOwnerWhileTheBrowserIsOpeningSuppressesTheLateFailure() async throws {
+        let model = try await ready()
+        await model.resumeVerification { url in
+            XCTAssertEqual(url.absoluteString, "https://verify.stripe.com/vs_test")
+            model.invalidateApiKeyRotationOwner()
+            return false
+        }
+        XCTAssertEqual(requests.count, 1)
         XCTAssertFalse(model.canShowVerification)
         XCTAssertFalse(model.identityResume.failed)
         XCTAssertNil(model.identityResume.attempt)
