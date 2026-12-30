@@ -34,6 +34,7 @@ extension SettingsSurface {
 
     var identitySection: some View {
         section(.nativeSwiftSettingsAccount, systemImage: "person.crop.circle") {
+            identityVerificationAction
             HStack(alignment: .top, spacing: Spacing.md) {
                 Avatar(
                     imageURL: viewModel.identity?.profileImageId == viewModel.profileImageId.trimmed

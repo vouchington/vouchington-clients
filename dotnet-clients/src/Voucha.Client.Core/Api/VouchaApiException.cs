@@ -36,6 +36,8 @@ public sealed class VouchaApiException : HttpRequestException
 
   public TimeSpan? RetryAfter { get; }
 
+  internal DateTimeOffset? RetryAfterDate { get; init; }
+
   public string? ErrorCode { get; }
 
   public string? ApiMessage { get; }

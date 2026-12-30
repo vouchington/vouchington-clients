@@ -195,7 +195,7 @@ final class NativeParityCatalogTests: XCTestCase {
         )
         XCTAssertEqual(
             filteredDestinations(in: .moderation, isSignedIn: true, userRoles: ["moderator"]),
-            [.moderationAppeals, .moderationDisputes, .moderationCases]
+            [.moderationReports, .moderationAppeals, .moderationDisputes, .moderationCases]
         )
     }
 

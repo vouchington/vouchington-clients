@@ -1,6 +1,7 @@
 import AuthenticationServices
 import Foundation
 import Observation
+import VouchaAPI
 import VouchaAuth
 import VouchaCore
 import VouchaLocalization
@@ -68,6 +69,14 @@ public final class MFAChallengeViewModel {
     }
 
     private func recovery(for error: Error, authenticator: Bool) -> UiVerbatimText {
+        if let limit = error as? MFAChallengeRateLimit {
+            return .joined([
+                .message(.sharedRateLimitRetryLater),
+                .message(.nativeSwiftRouteSurfaceDateValue, dateParameters: [
+                    "date": .init(limit.retryAt, dateStyle: .numeric, timeStyle: .standard)
+                ])
+            ], separator: " ")
+        }
         let failure = error as? VouchaError
         if error is URLError || failure?.apiStatusCode == 408 {
             return .message(.extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233)

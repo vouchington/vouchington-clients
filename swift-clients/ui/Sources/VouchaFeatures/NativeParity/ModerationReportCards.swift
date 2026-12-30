@@ -99,6 +99,13 @@ struct StaffModerationReportCard: View {
                         locale: nativeUiLocale
                     ))
                 }
+                if report.entityType == "user", viewModel.viewerTier.isStaff, viewModel.client != nil {
+                    Button(UiMessages.string(
+                        .extractedModerationUserModNotesCellViewModeratorNotesC7c79aa4, locale: nativeUiLocale
+                    )) {
+                        viewModel.showRecords(.notes(userId: report.entityId))
+                    }
+                }
                 judgement
                 banEvasion
                 if let error = viewModel.actionErrors[report.id] {

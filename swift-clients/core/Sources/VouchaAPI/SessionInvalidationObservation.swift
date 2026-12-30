@@ -39,6 +39,20 @@ public extension APIClient {
         cookieCoordinator.observeInvalidation(observer)
     }
 
+    /// Includes request fences before sign-out cleanup, even if cleanup fails.
+    /// Unlike a session invalidation, a fence alone must not sign the account out.
+    nonisolated func observeSessionEpochChanges(
+        _ observer: @escaping @MainActor @Sendable () -> Void
+    ) -> SessionInvalidationObservation {
+        let id = UUID()
+        let coordinator = cookieCoordinator
+        coordinator.lock.withLock { coordinator.epochObservers[id] = observer }
+        return SessionInvalidationObservation { [weak coordinator] in
+            guard let coordinator else { return }
+            _ = coordinator.lock.withLock { coordinator.epochObservers.removeValue(forKey: id) }
+        }
+    }
+
     nonisolated var sessionRevision: UInt64 {
         cookieCoordinator.stamp.revision
     }
