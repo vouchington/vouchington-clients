@@ -74,6 +74,7 @@ extension NativeCommentThreadViewModel {
             images: mutationPost.images
         )
         merged.removedFromCommunity = mutationPost.removedFromCommunity ?? existingPost.removedFromCommunity
+        merged.reviewTopicRatings = mutationPost.reviewTopicRatings ?? existingPost.reviewTopicRatings
         merged.inheritExperience(from: mutationPost)
         merged.inheritExperience(from: existingPost)
         return merged

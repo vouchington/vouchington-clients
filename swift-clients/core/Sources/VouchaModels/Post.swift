@@ -5,6 +5,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public let id: String
     public let slug: String?
     public let placeholderState: String?
+    public var reviewTopicRatings: [ReviewRating]?
     public var commentFoldReason: String?
     public let postType: PostType
     public var experienceReferralTopics: [ExperienceReferralTopic]?
@@ -80,7 +81,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public let images: [PostImagePlacement]?
     private enum TransportCodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason
+        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason, reviewTopicRatings
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"
@@ -183,12 +184,11 @@ extension Post {
 
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason
+        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason, reviewTopicRatings
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"
-        case createdById, createdAt, broadcast, privacy, isAnonymous, communityId
-        case provenance, staffProvenance
+        case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
         case clearanceStatus, approvedAt, inReviewAt, rejectedAt
         case metrics, election, createdBy, updatedAt, deletedAt, deletedById
         case lockedAt, lockedById, canEditContent, canDelete, removedFromCommunity, canLock

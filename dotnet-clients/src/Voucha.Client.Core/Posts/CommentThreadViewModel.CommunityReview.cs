@@ -50,6 +50,8 @@ public sealed partial class CommentThreadViewModel
     {
       Post = saved with
       {
+        // A text or link PATCH can omit the scores. Keep the draft's baseline until an authoritative read.
+        ReviewTopicRatings = saved.ReviewTopicRatings ?? before.Post.ReviewTopicRatings,
         CanEditContent = saved.CanEditContent ?? before.Post.CanEditContent,
         CanDelete = saved.CanDelete ?? before.Post.CanDelete,
         CanLock = saved.CanLock ?? before.Post.CanLock,
@@ -74,7 +76,8 @@ public sealed partial class CommentThreadViewModel
       rootPostResponse = root;
       if (wasUnpublished) await LoadPublishedDiscussionAsync(cancellationToken).ConfigureAwait(true);
     }
-    catch (VouchaApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+    catch (VouchaApiException ex) when (ex.StatusCode is
+        HttpStatusCode.NotFound or HttpStatusCode.Gone or HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
     {
       if (Superseded()) return;
       rootPostResponse = null;
