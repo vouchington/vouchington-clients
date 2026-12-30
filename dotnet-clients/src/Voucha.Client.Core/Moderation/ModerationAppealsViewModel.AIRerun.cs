@@ -160,6 +160,8 @@ public sealed partial class ModerationAppealsViewModel
   private void ResetForViewerChange()
   {
     if (Volatile.Read(ref admissionObserverDisposed) != 0) return;
+    OnPropertyChanged(nameof(CanCalibrate));
+    Calibration?.Reset();
     Classifiers?.ClearClassifiers();
     OnPropertyChanged(nameof(CanAccess));
     drafts.Clear();

@@ -47,6 +47,7 @@ func assertFixtureCoversDTO<T: Codable>(
     _ fixtureId: String,
     as _: T.Type,
     ignoring: Set<String> = [],
+    keyEncodingStrategy: JSONEncoder.KeyEncodingStrategy = .convertToSnakeCase,
     file: StaticString = #filePath,
     line: UInt = #line
 ) throws {
@@ -54,7 +55,7 @@ func assertFixtureCoversDTO<T: Codable>(
     let dto = try makeVouchaDecoder().decode(T.self, from: original)
 
     let encoder = JSONEncoder()
-    encoder.keyEncodingStrategy = .convertToSnakeCase
+    encoder.keyEncodingStrategy = keyEncodingStrategy
     let reEncoded = try encoder.encode(dto)
 
     var missing = JsonKeyPaths.extract(original)
