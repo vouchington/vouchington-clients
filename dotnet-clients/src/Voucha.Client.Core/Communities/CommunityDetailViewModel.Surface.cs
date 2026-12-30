@@ -70,7 +70,10 @@ public sealed partial class CommunityDetailViewModel
     private set
     {
       if (selectedSection != value && selectedSection == CommunityDetailSurfaceSection.AgentPrompts)
+      {
+        DismissClassifierSlot();
         ReleaseAgentPromptMutationState();
+      }
       if (selectedSection != value && selectedSection == CommunityDetailSurfaceSection.Moderation)
         ClearReportRows();
       if (SetProperty(ref selectedSection, value))

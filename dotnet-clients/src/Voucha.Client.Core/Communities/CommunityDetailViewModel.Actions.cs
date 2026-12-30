@@ -84,6 +84,11 @@ public sealed partial class CommunityDetailViewModel
     {
       var response = await mutation().ConfigureAwait(true);
       Community = PreserveCreationFacts(response.Community);
+      if (IsArchived && (ClassifierSlot is not null || IsClassifierSlotBusy))
+      {
+        DismissClassifierSlot();
+        await LoadClassifierSlotAsync(cancellationToken).ConfigureAwait(true);
+      }
       CompleteLoad();
       return true;
     }

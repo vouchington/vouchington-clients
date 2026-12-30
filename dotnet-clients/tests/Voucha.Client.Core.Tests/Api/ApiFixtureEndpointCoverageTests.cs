@@ -214,6 +214,9 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["native.moderation.report-integrity.penalties.revoke"] = VouchaApiEndpoints.RevokeReportIntegrityPenalty("019f7000-0000-7000-8000-000000000101"),
         ["web.communities.ai-agents.default"] = VouchaApiEndpoints.CommunityAiAgents("test-community"),
         ["web.communities.agent-prompts.default"] = VouchaApiEndpoints.CommunityAgentPrompts("test-community"),
+        ["web.communities.classifier-slot.default"] = VouchaApiEndpoints.CommunityClassifierSlot("test-community"),
+        ["web.communities.classifier-slot.claim"] = VouchaApiEndpoints.ClaimCommunityClassifierSlot("test-community"),
+        ["web.communities.classifier-slot.release"] = VouchaApiEndpoints.ReleaseCommunityClassifierSlot("test-community"),
         ["web.communities.agent-prompts.history.default"] = VouchaApiEndpoints.CommunityAgentPromptHistory("test-community"),
         ["web.communities.automod-simulate.default"] = VouchaApiEndpoints.SimulateCommunityAutomod("test-community", CommunityAutomodSimulationFixtureBody()),
         ["web.communities.automod-recent-actions.default"] =

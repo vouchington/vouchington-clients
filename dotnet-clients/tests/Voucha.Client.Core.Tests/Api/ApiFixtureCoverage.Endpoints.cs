@@ -1,5 +1,4 @@
 using Voucha.Client.Core.Api;
-
 namespace Voucha.Client.Core.Tests.Api;
 
 internal static partial class ApiFixtureCoverage
@@ -206,6 +205,9 @@ internal static partial class ApiFixtureCoverage
         ["native.moderation.report-integrity.penalties.revoke"] = VouchaApiEndpoints.RevokeReportIntegrityPenalty("019f7000-0000-7000-8000-000000000101"),
         ["web.communities.ai-agents.default"] = VouchaApiEndpoints.CommunityAiAgents("test-community"),
         ["web.communities.agent-prompts.default"] = VouchaApiEndpoints.CommunityAgentPrompts("test-community"),
+        ["web.communities.classifier-slot.default"] = VouchaApiEndpoints.CommunityClassifierSlot("test-community"),
+        ["web.communities.classifier-slot.claim"] = VouchaApiEndpoints.ClaimCommunityClassifierSlot("test-community"),
+        ["web.communities.classifier-slot.release"] = VouchaApiEndpoints.ReleaseCommunityClassifierSlot("test-community"),
         ["web.communities.agent-prompts.history.default"] = VouchaApiEndpoints.CommunityAgentPromptHistory("test-community"),
         ["web.communities.automod-simulate.default"] = VouchaApiEndpoints.SimulateCommunityAutomod("test-community", new CommunityAutomodSimulationRequest("prompt-1")),
         ["web.growth-metrics.default"] = VouchaApiEndpoints.GrowthMetrics(GrowthMetricsRange.ThirtyDays),
