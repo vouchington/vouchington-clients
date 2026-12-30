@@ -2,6 +2,11 @@ namespace Voucha.Client.Core.Api;
 
 public sealed partial class VouchaApiClient
 {
+  public Task<IdentityVerificationSessionResponse> ResumeIdentityVerificationAsync(
+      long sessionEpoch, CancellationToken cancellationToken = default) =>
+      SendAsync<IdentityVerificationSessionResponse>(
+          VouchaApiEndpoints.IdentityVerificationSession() with { ExpectedSessionEpoch = sessionEpoch }, cancellationToken);
+
   public Task<EmailAddressListResponse> FetchEmailAddressesAsync(
       CancellationToken cancellationToken = default) =>
       SendAsync<EmailAddressListResponse>(VouchaApiEndpoints.EmailAddresses(), cancellationToken);

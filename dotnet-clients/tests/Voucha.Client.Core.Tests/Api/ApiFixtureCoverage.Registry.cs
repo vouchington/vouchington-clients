@@ -45,6 +45,7 @@ internal static partial class ApiFixtureCoverage
     ["native.rss-feed-items.followers.share"] = typeof(FollowerDistributionAcceptedResponse),
     ["native.rss-feed-items.followers.send-selected"] = typeof(FollowerDistributionAcceptedResponse),
     ["native.admin-ai-costs.default"] = typeof(AiCostTotalsResponse),
+    ["native.my.identity-verification.session-url"] = typeof(IdentityVerificationSessionResponse),
     ["native.identity-verification-attempts.grant.default"] = typeof(GrantIdentityVerificationAttemptResponse),
     ["native.admin-ai-costs.page-2"] = typeof(AiCostTotalsResponse),
     ["native.admin-ai-costs.empty"] = typeof(AiCostTotalsResponse),

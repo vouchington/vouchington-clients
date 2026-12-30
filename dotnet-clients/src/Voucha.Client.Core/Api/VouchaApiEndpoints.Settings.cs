@@ -22,6 +22,9 @@ public static partial class VouchaApiEndpoints
         Body = new VerifyEmailAddressBody(Auth.EmailVerificationCode.RequireValid(token), reAuthToken),
       }.ConfirmWith(reAuthToken, proof => VerifyEmailAddress(emailAddress, token, proof));
 
+  public static ApiRequest IdentityVerificationSession() =>
+      new(HttpMethod.Post, "/api/v1/my/identity-verification/session-url");
+
   public static ApiRequest UpdateMyIdentity(UpdateMyIdentityBody body) =>
       new(HttpMethod.Patch, "/api/v1/my/identity") { Body = body };
 

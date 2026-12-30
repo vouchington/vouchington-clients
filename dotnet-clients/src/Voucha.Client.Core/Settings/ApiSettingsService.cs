@@ -11,6 +11,10 @@ public sealed partial class ApiSettingsService : ISettingsService, INotification
   public ApiSettingsService(VouchaApiClient client) =>
       this.client = client ?? throw new ArgumentNullException(nameof(client));
 
+  public Task<IdentityVerificationSessionResponse> ResumeIdentityVerificationAsync(
+      long sessionEpoch, CancellationToken cancellationToken = default) =>
+      client.ResumeIdentityVerificationAsync(sessionEpoch, cancellationToken);
+
   public Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default) =>
       client.FetchMyIdentityAsync(cancellationToken);
 

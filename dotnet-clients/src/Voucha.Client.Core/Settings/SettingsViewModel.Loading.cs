@@ -15,6 +15,8 @@ public sealed partial class SettingsViewModel
   {
     var generation = Interlocked.Increment(ref settingsLoadGeneration);
     var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
+    var member = sessionStore?.Current.MemberBinding;
+    ClearIdentityVerification();
     BeginApiKeyOwnerIdentityLoad();
     RetainVisibleApiKeyDisclosureForRefresh();
     ApiKeySecret = null;
@@ -42,6 +44,7 @@ public sealed partial class SettingsViewModel
       var userIdOrSlug = identity.Identity.Id;
       ConfirmApiKeyOwnerIdentity(generation, userIdOrSlug);
       ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
+      ApplyIdentityVerification(member, identity.Identity);
       Username = identity.Identity.Username ?? string.Empty;
       DisplayNameSource = identity.Identity.DisplayNameSource ?? "username";
       ProfileImageId = identity.Identity.ProfileImageId;
