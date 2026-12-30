@@ -56,15 +56,8 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
     var layout = BuildLayout();
     if (client is not null && session is not null && StripeReviewsViewModel.CanReview(session.Current))
     {
-      var reviews = UiCopy.Bind(new Button { AutomationId = "stripe-reviews" }, Button.TextProperty,
-          UiMessageKey.SharedMembershipStripeReviewTitle);
-      reviews.Clicked += async (_, _) =>
-      {
-        if (!StripeReviewsViewModel.CanReview(session.Current) || !reviews.IsEnabled) return;
-        reviews.IsEnabled = false;
-        try { await Navigation.PushAsync(new StripeReviewsPage(client, session, localization, localeController)); }
-        finally { reviews.IsEnabled = true; }
-      };
+      var reviews = StripeReviewsPage.EntryButton(session,
+          () => Navigation.PushAsync(new StripeReviewsPage(client, session, localization, localeController)));
       layout.Children.Insert(0, reviews);
     }
     Content = new ScrollView { Content = layout };

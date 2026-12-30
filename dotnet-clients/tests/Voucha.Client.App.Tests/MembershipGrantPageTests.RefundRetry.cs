@@ -34,6 +34,7 @@ public sealed partial class MembershipGrantPageTests
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), new RefundSession());
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));
+    Assert.Single(Descendants<Button>(page), button => button.AutomationId == "stripe-reviews");
     IEnumerable<Button> Buttons(string id) => Descendants<Button>(panel).Where(button => button.AutomationId == id);
     panel.Start();
     model.SelectUser(new UserSearchResult("019fafb8-a44c-73e2-890a-497ff3dd27a6", "alice"));

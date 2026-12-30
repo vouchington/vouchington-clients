@@ -29,6 +29,20 @@ public sealed class StripeReviewsPage : ContentPage, IUiLocaleChangeListener
     Content = new ScrollView { Content = stack };
   }
 
+  internal static Button EntryButton(ISessionStore session, Func<Task> open)
+  {
+    var reviews = UiCopy.Bind(new Button { AutomationId = "stripe-reviews" }, Button.TextProperty,
+        UiMessageKey.SharedMembershipStripeReviewTitle);
+    reviews.Clicked += async (_, _) =>
+    {
+      if (!StripeReviewsViewModel.CanReview(session.Current) || !reviews.IsEnabled) return;
+      reviews.IsEnabled = false;
+      try { await open().ConfigureAwait(true); }
+      finally { reviews.IsEnabled = true; }
+    };
+    return reviews;
+  }
+
   protected override void OnAppearing()
   {
     base.OnAppearing();
