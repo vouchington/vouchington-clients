@@ -1,0 +1,66 @@
+using System.Net;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.LandingPages;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.LandingPages;
+
+public sealed class LandingPageItemBaselineTests
+{
+  [Fact]
+  public async Task ConsecutiveSavesUseEmptyThenOrderedServerIdsDespiteDraftChanges()
+  {
+    var cancellationToken = TestContext.Current.CancellationToken;
+    var service = new LandingPagesFeatureService();
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(cancellationToken);
+    Assert.True(model.AddLink("B", "https://example.com/B"));
+    Assert.True(model.AddLink("A", "https://example.com/A"));
+    service.Page = service.Page with { Items = [Link("B"), Link("A")] };
+
+    Assert.True(await model.SaveContentAsync(cancellationToken));
+    Assert.Empty(service.LastReplaceBody!.ExpectedItemIds);
+    model.MoveItem(model.DraftItems[1], -1);
+    Assert.True(model.AddLink("C", "https://example.com/C"));
+    service.Page = service.Page with { Items = [Link("A"), Link("B"), Link("C")] };
+
+    Assert.True(await model.SaveContentAsync(cancellationToken));
+    Assert.Equal(["id-B", "id-A"], service.LastReplaceBody.ExpectedItemIds);
+    Assert.Equal(["A", "B", "C"], service.LastReplaceBody.Items.Select(item => item.Label));
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.Conflict, "LANDING_PAGE_ITEMS_CHANGED", "This page changed elsewhere. Copy your edits and reload before saving again.")]
+  [InlineData(HttpStatusCode.BadRequest, "LANDING_PAGE_SELECTION_UNAVAILABLE", "This entry is no longer available. Copy your changes before reloading.")]
+  public async Task RemoteRemovalPreservesDraftAndOriginalPreconditionUntilExplicitReload(
+      HttpStatusCode status, string code, string guidance)
+  {
+    var cancellationToken = TestContext.Current.CancellationToken;
+    var service = new LandingPagesFeatureService { Page = LandingPagesFeatureTestData.FixturePage([Link("Old")]) };
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(cancellationToken);
+    Assert.True(model.AddLink("Draft", "https://example.com/Draft"));
+    service.Page = service.Page with { Items = [] };
+    service.ReplaceFailure = new VouchaApiException(status, $$"""{"code":"{{code}}","message":"raw failure"}""");
+    await model.LoadAsync(cancellationToken);
+
+    Assert.False(await model.SaveContentAsync(cancellationToken));
+    Assert.Equal(["id-Old"], service.LastReplaceBody!.ExpectedItemIds);
+    Assert.Equal(["Old", "Draft"], model.DraftItems.Cast<LandingPageLinkItem>().Select(item => item.Label));
+    Assert.True(model.HasUnsavedItems);
+    Assert.Equal(guidance, model.ErrorMessage);
+
+    Assert.False(await model.SaveContentAsync(cancellationToken));
+    Assert.Equal(["id-Old"], service.LastReplaceBody.ExpectedItemIds);
+    await model.SelectPageAsync(service.Page.Id, cancellationToken);
+    Assert.Empty(model.DraftItems);
+    Assert.Null(model.ErrorMessage);
+    Assert.True(model.AddLink("New", "https://example.com/New"));
+    service.ReplaceFailure = null;
+    service.Page = service.Page with { Items = [Link("New")] };
+    Assert.True(await model.SaveContentAsync(cancellationToken));
+    Assert.Empty(service.LastReplaceBody.ExpectedItemIds);
+  }
+
+  private static LandingPageLinkItem Link(string name) => new($"id-{name}", name, new Uri($"https://example.com/{name}"));
+}

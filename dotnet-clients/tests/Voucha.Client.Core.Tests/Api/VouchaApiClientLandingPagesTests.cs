@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Xunit;
 
@@ -141,7 +142,7 @@ public sealed partial class VouchaApiClientTests
     await client.DeleteMyLandingPageAsync("landing-page-2", TestContext.Current.CancellationToken);
     await client.ReplaceMyLandingPageItemsAsync(
         "landing-page-1",
-        new ReplaceLandingPageItemsBody([
+        new ReplaceLandingPageItemsBody(["previous-b", "previous-a"], [
             new LandingPageProfileLinkItemInput("profile-link-1"),
             new LandingPageReviewItemInput("review-1"),
             new LandingPageReferralLinkItemInput("referral-link-1"),
@@ -184,6 +185,9 @@ public sealed partial class VouchaApiClientTests
         {
           Assert.Equal(HttpMethod.Put, request.Method);
           Assert.Equal("/api/v1/my/landing-pages/landing-page-1/items", request.PathAndQuery);
+          using var payload = JsonDocument.Parse(request.Body!);
+          Assert.Equal(["previous-b", "previous-a"],
+              payload.RootElement.GetProperty("expected_item_ids").EnumerateArray().Select(id => id.GetString()));
           Assert.Contains("\"profile_link_id\":\"profile-link-1\"", request.Body!, StringComparison.Ordinal);
           Assert.Contains("\"review_post_id\":\"review-1\"", request.Body!, StringComparison.Ordinal);
           Assert.Contains("\"referral_link_id\":\"referral-link-1\"", request.Body!, StringComparison.Ordinal);

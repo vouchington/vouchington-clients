@@ -11,7 +11,7 @@ public sealed partial class VouchaApiClientTests
   public async Task ReplaceLandingPageItemsMatchesSharedFiveTypeFixture()
   {
     var (client, handler) = CreateClient("native.landing-page-items-mutation.default");
-    var body = new ReplaceLandingPageItemsBody([
+    var body = new ReplaceLandingPageItemsBody([], [
         new LandingPageProfileLinkItemInput("profile-link-1"),
         new LandingPageReviewItemInput("review-1"),
         new LandingPageReferralLinkItemInput("referral-link-1"),

@@ -54,6 +54,8 @@ public sealed partial class LandingPagesViewModel
     if (!string.Equals(previousId, stagedPage.Id, StringComparison.Ordinal)) ClearSelectedPageAnalytics();
     persistedMetadataBaseline = LandingPageMetadataBaseline.From(stagedPage);
     persistedItemInputBaseline = Inputs(stagedPage.Items);
+    // A background refresh must not authorize a retained draft against content the editor never displayed.
+    if (!preserveItems) expectedItemIds = ItemIds(stagedPage);
     Title = preserveMetadata ? draftTitle : stagedPage.Title;
     Subtitle = preserveMetadata ? draftSubtitle : stagedPage.Subtitle ?? "";
     Slug = preserveMetadata ? draftSlug : stagedPage.Slug;

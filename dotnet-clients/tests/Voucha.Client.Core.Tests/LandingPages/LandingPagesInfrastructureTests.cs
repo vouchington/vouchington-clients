@@ -38,7 +38,7 @@ public sealed class LandingPagesInfrastructureTests
     await service.DeleteAsync("landing-page-2", TestContext.Current.CancellationToken);
     await service.ReplaceItemsAsync(
         "landing-page-1",
-        new ReplaceLandingPageItemsBody([
+        new ReplaceLandingPageItemsBody([], [
             new LandingPageProfileLinkItemInput("profile-link-1"),
             new LandingPageReviewItemInput("review-1"),
             new LandingPageReferralLinkItemInput("referral-link-1"),
