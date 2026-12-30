@@ -102,6 +102,7 @@ public final class NativeRouteSurfaceViewModel {
     var fediverseInstanceItems: [FediverseInstanceListItem] = []
     var searchWordLimit: Int?
     var searchGeneration = 0
+    var searchDraft = ""
     var searchGroup: OmnisearchGroup?
     var webResults = NativeWebResults()
     var openedSearchList: NativeRouteDestinationRow?

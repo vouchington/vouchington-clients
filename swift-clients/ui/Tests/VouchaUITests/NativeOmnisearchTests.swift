@@ -42,39 +42,62 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: client)
         let view = NativeSearchSurface(viewModel: model)
-        XCTAssertNoThrow(try view.inspect().find(button: "Web Search"))
-        model.webResults.selected = true
-        CannedFeedURLProtocol.handlers[path] = (Data("""
-        {"results":[{"url":{"id":"a","url":"https://example.com/a"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
-                    {"url":{"id":"bad","url":"file:///private"}}],
-         "page_info":{"has_next_page":true,"end_cursor":"xy+/="}}
-        """.utf8), 200)
-        await model.search(query: "  trees  ")
-        XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a"])
-        XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
-        XCTAssertNoThrow(try view.inspect().find(button: "Load more"))
-        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
-        await model.webResults.load(query: "trees", client: client)
-        XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
-        XCTAssertNoThrow(try view.inspect().find(button: "Try Again"))
-        CannedFeedURLProtocol.handlers[path] = (Data("""
-        {"results":[{"url":{"id":"a","url":"https://example.com/a"}},
-                    {"url":{"id":"b","url":"https://example.com/b"},"snippet":"Next hit"}],
-         "page_info":{"has_next_page":false}}
-        """.utf8), 200)
-        await model.webResults.load(query: "trees", client: client)
-        XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a", "b"])
-        XCTAssertNoThrow(try view.inspect().find(text: "Next hit"))
-        XCTAssertThrowsError(try view.inspect().find(button: "Load more"))
-        let urls = CannedFeedURLProtocol.capturedURLs
-        XCTAssertEqual(urls.map(\.path), [path, path, path])
-        for url in urls.suffix(2) {
-            let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
-            XCTAssertEqual(query.first { $0.name == "after" }?.value, "xy+/=")
-            XCTAssertEqual(query.first { $0.name == "query" }?.value, "trees")
+        try await ViewHosting.host(view) {
+            CannedFeedURLProtocol.handlers[path] = (Data("""
+            {"results":[{"url":{"id":"a","url":"https://example.com/a"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
+                        {"url":{"id":"bad","url":"file:///private"}}],
+             "page_info":{"has_next_page":true,"end_cursor":"xy+/="}}
+            """.utf8), 200)
+            try view.inspect().find(ViewType.TextField.self).setInput("  trees  ")
+            try view.inspect().find(button: "Web Search").tap()
+            await waitForPage { model.webResults.pages.hasLoadedPage }
+            XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a"])
+            XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
+            XCTAssertNoThrow(try view.inspect().find(button: "Load more"))
+            CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+            try view.inspect().find(button: "Load more").tap()
+            await waitForPage { model.webResults.pages.lastError != nil }
+            XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
+            XCTAssertNoThrow(try view.inspect().find(button: "Try Again"))
+            CannedFeedURLProtocol.handlers[path] = (Data("""
+            {"results":[{"url":{"id":"a","url":"https://example.com/a"}},
+                        {"url":{"id":"b","url":"https://example.com/b"},"snippet":"Next hit"}],
+             "page_info":{"has_next_page":false}}
+            """.utf8), 200)
+            try view.inspect().find(button: "Try Again").tap()
+            await waitForPage { model.webResults.pages.items.count == 2 }
+            XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a", "b"])
+            XCTAssertNoThrow(try view.inspect().find(text: "Next hit"))
+            XCTAssertThrowsError(try view.inspect().find(button: "Load more"))
+            let urls = CannedFeedURLProtocol.capturedURLs
+            XCTAssertEqual(urls.map(\.path), [path, path, path])
+            for url in urls.suffix(2) {
+                let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+                XCTAssertEqual(query.first { $0.name == "after" }?.value, "xy+/=")
+                XCTAssertEqual(query.first { $0.name == "query" }?.value, "trees")
+            }
+            try view.inspect().find(ViewType.TextField.self).setInput("")
+            try view.inspect().find(button: "All").tap()
+            XCTAssertFalse(model.webResults.selected)
         }
-        try view.inspect().find(button: "All").tap()
-        XCTAssertFalse(model.webResults.selected)
+    }
+
+    private func waitForPage(_ condition: @escaping @MainActor () -> Bool) async {
+        let ready = expectation(description: "Web result state changed")
+        var active = true
+        defer { active = false }
+        func observe() {
+            guard active else { return }
+            let matched = withObservationTracking { condition() } onChange: {
+                Task { @MainActor in observe() }
+            }
+            if matched {
+                active = false
+                ready.fulfill()
+            }
+        }
+        observe()
+        await fulfillment(of: [ready], timeout: 2)
     }
 
     func testCombinedResultsOpenProfilesSourcesAndReadOnlyLists() async throws {

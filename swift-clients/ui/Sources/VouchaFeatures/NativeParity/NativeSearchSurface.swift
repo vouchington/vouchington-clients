@@ -11,8 +11,6 @@ struct NativeSearchSurface: View {
     let initialQuery: String?
     let onNavigateToTargetPath: (String) -> Void
     @State
-    private var query = ""
-    @State
     private var appliedInitialQuery = false
     @State
     private var searchTask: Task<Void, Never>?
@@ -35,18 +33,22 @@ struct NativeSearchSurface: View {
                 groupFilters
             }
             HStack(spacing: Spacing.sm) {
-                TextField(UiMessages.string(.nativeSwiftCommonSearch, locale: nativeUiLocale), text: $query)
-                    .textFieldStyle(.roundedBorder)
+                TextField(
+                    UiMessages.string(.nativeSwiftCommonSearch, locale: nativeUiLocale),
+                    text: $viewModel.searchDraft
+                )
+                .textFieldStyle(.roundedBorder)
                 Button(UiMessages.string(.nativeSwiftCommonSearch, locale: nativeUiLocale)) { performSearch() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isLoading)
+                    .disabled(viewModel.searchDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel
+                        .isLoading)
             }
             results
         }
         .task {
             guard !appliedInitialQuery, let initialQuery, !initialQuery.isEmpty else { return }
             appliedInitialQuery = true
-            query = initialQuery
+            viewModel.searchDraft = initialQuery
             await viewModel.search(query: initialQuery)
         }
         .onDisappear { searchTask?.cancel() }
@@ -107,7 +109,7 @@ struct NativeSearchSurface: View {
             guard provider != viewModel.fediverseProvider else { return }
             viewModel.fediverseProvider = provider
             viewModel.productQueue.enqueue(.init(feed: .fediverse, filter: .provider, value: provider.rawValue))
-            onNavigateToTargetPath(viewModel.fediverseRoute(query: query))
+            onNavigateToTargetPath(viewModel.fediverseRoute(query: viewModel.searchDraft))
         }
         .controlSize(.large)
         .accessibilityIdentifier("fediverse-provider-filter-\(provider.rawValue)")
@@ -122,7 +124,7 @@ struct NativeSearchSurface: View {
             Text(UiMessages.string(.sharedSearchWordLimit, parameters: ["max": String(limit)], locale: nativeUiLocale))
         } else if viewModel.searchSections.isEmpty {
             NativeRowsSurface(rows: viewModel.rows, state: viewModel.state) {
-                await viewModel.search(query: query)
+                await viewModel.search(query: viewModel.searchDraft)
             }
         } else {
             VStack(alignment: .leading, spacing: Spacing.md) {
@@ -158,6 +160,6 @@ struct NativeSearchSurface: View {
 
     private func performSearch() {
         searchTask?.cancel()
-        searchTask = Task { await viewModel.search(query: query) }
+        searchTask = Task { await viewModel.search(query: viewModel.searchDraft) }
     }
 }
