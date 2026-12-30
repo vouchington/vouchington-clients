@@ -19,6 +19,7 @@ public partial class SettingsPage
     var priorEpoch = notificationRouteEpoch.Value;
     notificationRouteEpoch.Apply(notificationRouteApplied);
     if (priorEpoch != notificationRouteEpoch.Value) notificationAccessibility.Deactivate();
+    if (notificationRouteApplied) verificationRequest?.Cancel();
     notificationSettingsFocused = notificationRouteApplied;
     ApplyNotificationSettingsFocus();
 #if DEBUG

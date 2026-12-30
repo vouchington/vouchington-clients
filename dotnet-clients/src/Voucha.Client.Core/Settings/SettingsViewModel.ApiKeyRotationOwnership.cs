@@ -104,6 +104,7 @@ public sealed partial class SettingsViewModel
     Interlocked.Increment(ref apiKeyOwnerInvalidationGeneration);
     rotatingApiKeyIds.Clear();
     currentUserIdOrSlug = null;
+    ClearIdentityVerification();
     // The phrase was typed for that account; it must not delete the next one.
     DeleteConfirmation = string.Empty;
     Volatile.Write(ref settingsIdentityLoadGeneration, 0);

@@ -227,6 +227,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsOAuthGrantsView.xaml.cs" Link="Pages/SettingsOAuthGrantsView.xaml.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SettingsPage.xaml" Link="Pages/SettingsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Credentials.cs" Link="Pages/SettingsPage.Credentials.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.IdentityVerification.cs" Link="Pages/SettingsPage.IdentityVerification.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.OAuth.cs" Link="Pages/SettingsPage.OAuth.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/AuthPage.xaml" Link="Pages/AuthPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/AuthPage.Passkeys.cs" Link="Pages/AuthPage.Passkeys.cs" />
