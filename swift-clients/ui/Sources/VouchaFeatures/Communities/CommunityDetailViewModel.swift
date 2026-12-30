@@ -18,6 +18,8 @@ final class CommunityDetailViewModel {
             pendingReportPagination.invalidateRequestsPreservingPage()
             pendingModmailRefresh = nil
             resolvedModmailId = nil
+            modmailThreadHeader = nil
+            modmailLoadRevision += 1
             modmailPageRequestRevision += 1
             moderationTransparencyContinuationToken += 1
             moderationTransparencyIsLoadingOlder = false

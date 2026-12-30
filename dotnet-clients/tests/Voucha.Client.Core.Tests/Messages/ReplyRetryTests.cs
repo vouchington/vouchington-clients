@@ -81,8 +81,10 @@ public sealed class ReplyRetryTests
     Assert.Equal(2, handler.Committed.Count);
   }
 
-  [Fact]
-  public async Task ModmailHeaderCannotCrossAReplacementSessionForTheSameMember()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ModmailHeaderCannotCrossAnInboxNavigationOrReplacementSession(bool openInbox)
   {
     var token = TestContext.Current.CancellationToken;
     var store = new DeletionSessionStore();
@@ -90,10 +92,30 @@ public sealed class ReplyRetryTests
     using var handler = new ReplyHandler { HoldHeader = true };
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), store);
+    var headerRequestDeadline = TimeSpan.FromSeconds(5);
+    var requested = handler.HeaderRequested.Task.WaitAsync(headerRequestDeadline, token);
     var load = model.LoadModmailThreadSurfaceAsync("builders", "thread", token);
-    await handler.HeaderRequested.Task.WaitAsync(token);
-    store.Change("member", 2);
-    handler.ReleasePage.SetResult();
+    try
+    {
+      try
+      {
+        await requested;
+      }
+      catch (TimeoutException)
+      {
+        Assert.Fail("Missing modmail header request.");
+      }
+      if (openInbox)
+      {
+        await model.LoadSurfaceAsync("builders", CommunityDetailSurfaceSection.Modmail, token);
+        Assert.Single(handler.InboxQueries);
+      }
+      else store.Change("member", 2);
+    }
+    finally
+    {
+      handler.ReleasePage.SetResult();
+    }
     await load;
     Assert.Null(model.ModmailThreadHeader);
   }
