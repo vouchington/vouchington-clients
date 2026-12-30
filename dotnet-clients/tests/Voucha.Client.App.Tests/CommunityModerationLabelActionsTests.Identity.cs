@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
+using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
@@ -63,11 +65,46 @@ public sealed partial class CommunityModerationLabelActionsTests
       Assert.Empty(model.Moderation);
       Assert.Empty(model.ModerationRows);
     }
-    session.LoseAccess();
+    session.SetRoles();
     Assert.Empty(model.PendingReportRows);
     Assert.Empty(model.ModerationRows);
     Assert.Empty(model.Moderation);
     Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<CommunityModerationRow>>(list.ItemsSource));
+  }
+
+  [Theory]
+  [InlineData("administrator", "moderator")]
+  [InlineData("member", "contributor")]
+  public async Task VisibleQueueReloadsBothListsWhenTheSameViewerChangesRoles(string initial, string replacement)
+  {
+    using var handler = new FixtureHandler { Deleted = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session { Roles = [initial] };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
+    var page = await LoadModerationPageAsync(model, session);
+    page.Slug = "test-community";
+    void Lifecycle(string name) => typeof(CommunitySectionPage)
+        .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)!.Invoke(page, null);
+    var previous = model.ModerationRows;
+    Lifecycle("OnAppearing");
+    try
+    {
+      await PageTestWait.WaitUntilAsync(() => !ReferenceEquals(previous, model.ModerationRows) &&
+          model.ModerationRows.Count != 0 && model.PendingReportRows.Count != 0 && model.Moderation.Count != 0);
+      var queue = Assert.Single(model.ModerationRows);
+      var pending = Assert.Single(model.PendingReportRows);
+      session.SetRoles(replacement);
+      await PageTestWait.WaitUntilAsync(() => model.ModerationRows.Count != 0 &&
+          model.PendingReportRows.Count != 0 && model.Moderation.Count != 0);
+      Assert.NotSame(queue, Assert.Single(model.ModerationRows));
+      Assert.Equal(pending.Detail, Assert.Single(model.PendingReportRows).Detail);
+      var summary = Assert.Single(model.Moderation, row => row.Id == queue.Id);
+      Assert.Equal(queue.Detail, summary.Detail);
+    }
+    finally
+    {
+      Lifecycle("OnDisappearing");
+    }
   }
 
   private static string WithIdentities(string body, bool deleted, bool pending)

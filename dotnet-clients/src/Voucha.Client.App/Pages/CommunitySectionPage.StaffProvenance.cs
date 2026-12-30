@@ -5,6 +5,7 @@ namespace Voucha.Client.App.Pages;
 
 public abstract partial class CommunitySectionPage
 {
+  private long lastModerationAccessRevision;
   private bool lastLoadedAsStaff;
   private string? lastLoadedViewerId;
   private readonly Label staffChannelLabel = new() { AutomationId = "CommunitySectionStaffChannel" };
@@ -24,8 +25,7 @@ public abstract partial class CommunitySectionPage
     if (!string.IsNullOrWhiteSpace(Slug))
     {
       // Recorded before the load, so a change while it runs still reads as a change.
-      lastLoadedViewerId = ViewerId;
-      lastLoadedAsStaff = IsStaffViewer();
+      RememberViewer();
       await LoadAsync(Slug).ConfigureAwait(true);
     }
   }
@@ -34,10 +34,18 @@ public abstract partial class CommunitySectionPage
   {
     Render();
     var viewerChanged = lastLoadedViewerId != ViewerId;
-    if ((lastLoadedAsStaff == IsStaffViewer() && !viewerChanged) || string.IsNullOrWhiteSpace(Slug)) return;
+    var queueInvalidated = section == CommunityDetailSurfaceSection.Moderation &&
+        lastModerationAccessRevision != viewModel.ModerationAccessRevision;
+    if (string.IsNullOrWhiteSpace(Slug) || (!queueInvalidated && !viewerChanged && lastLoadedAsStaff == IsStaffViewer())) return;
+    RememberViewer();
+    await LoadAsync(Slug).ConfigureAwait(true);
+  }
+
+  private void RememberViewer()
+  {
     lastLoadedViewerId = ViewerId;
     lastLoadedAsStaff = IsStaffViewer();
-    await LoadAsync(Slug).ConfigureAwait(true);
+    lastModerationAccessRevision = viewModel.ModerationAccessRevision;
   }
 
   private string? ViewerId => sessionStore.Current.Identity?.Id;

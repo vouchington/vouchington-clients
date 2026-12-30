@@ -385,9 +385,9 @@ public sealed partial class CommunityModerationLabelActionsTests
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged;
     public IReadOnlyList<string> Roles { get; set; } = ["administrator"];
-    public void LoseAccess()
+    public void SetRoles(params string[] roles)
     {
-      Roles = [];
+      Roles = roles;
       SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
     }
     public SessionSnapshot Current => new(new User("moderator-1", "moderator", Roles: Roles));

@@ -55,7 +55,9 @@ public sealed class CommunityReportIdentityTests
     service.PendingReportRequests.Enqueue(_ => response.Task);
     var load = model.LoadMorePendingReportsAsync(TestContext.Current.CancellationToken);
     Assert.True(model.IsLoadingMorePendingReports);
+    var revision = model.ModerationAccessRevision;
     session.RemoveStaffRole();
+    Assert.NotEqual(revision, model.ModerationAccessRevision);
     Assert.Empty(model.ModerationRows);
     Assert.Empty(model.Moderation);
     Assert.Empty(model.PendingReportRows);

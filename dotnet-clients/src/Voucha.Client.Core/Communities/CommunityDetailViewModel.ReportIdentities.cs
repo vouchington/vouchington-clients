@@ -7,6 +7,9 @@ namespace Voucha.Client.Core.Communities;
 
 public sealed partial class CommunityDetailViewModel
 {
+  // The shared session observer invalidates the queue on every change in identity or roles.
+  public long ModerationAccessRevision => Volatile.Read(ref agentPromptSessionRevision);
+
   private readonly record struct ReportAccount(string? Name, string? Username, bool? Deleted)
   {
     public UiText Label => Deleted == true ? UiText.Localized(UiMessageKey.SharedUserDeletedUser) :
