@@ -9,14 +9,11 @@ import VouchaModels
 import VouchaTestSupport
 import XCTest
 
-// MARK: - MFAChallengeViewModel
-
 @MainActor
 final class MFAChallengeViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        CannedFeedURLProtocol.handlers = [:]
-        CannedFeedURLProtocol.capturedURLs = []
+        CannedFeedURLProtocol.reset()
     }
 
     func makeViewModel(loginAttemptId: String = "attempt-123") -> MFAChallengeViewModel {
@@ -162,7 +159,8 @@ final class MFAChallengeViewModelTests: XCTestCase {
         CannedFeedURLProtocol.handlers[base + "options"] = (
             ApiFixtureLoader.data("native.auth.mfa.passkeys.options"), 200
         )
-        let failures: [(Int, UiMessageKey)] = [
+        let failures: [(Int?, UiMessageKey)] = [
+            (nil, .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233),
             (429, .sharedRateLimitRetryLater),
             (503, .extractedCommunitiesPersonalEvalsUnavailable),
             (408, .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233)
@@ -170,12 +168,14 @@ final class MFAChallengeViewModelTests: XCTestCase {
         for (status, key) in failures {
             for passkey in [true, false] {
                 let path = passkey ? base + "verification" : "/api/v1/auth/mfa/totp/verification"
-                CannedFeedURLProtocol.handlers[path] = (Data(#"{"message":"raw"}"#.utf8), status)
+                defer { CannedFeedURLProtocol.errors[path] = nil }
+                CannedFeedURLProtocol.handlers[path] = status.map { (Data(#"{"message":"raw"}"#.utf8), $0) }
+                CannedFeedURLProtocol.errors[path] = status == nil ? URLError(.notConnectedToInternet) : nil
                 let model = makeViewModel()
                 let view = MFAChallengeView(viewModel: model) {}
                 if passkey {
                     model.passkeyProvider = { TestAssertion() }
-                    model.startPasskey()
+                    try view.inspect().find(button: "Use a Passkey").tap()
                     await model.passkeyTask?.value
                 } else {
                     model.code = "123456"
