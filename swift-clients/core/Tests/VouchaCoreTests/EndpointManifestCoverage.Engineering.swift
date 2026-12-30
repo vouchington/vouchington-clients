@@ -2,6 +2,18 @@
 
 extension EndpointManifestCoverage {
     static let engineeringEndpoints: [ManifestRegisteredEndpoint] = [
+        ManifestRegisteredEndpoint(id: "native.calibration.report") {
+            Endpoint.calibration(.topic, .report)
+        },
+        ManifestRegisteredEndpoint(id: "native.calibration.sample") {
+            Endpoint.calibration(.topic, .sample)
+        },
+        ManifestRegisteredEndpoint(id: "native.calibration.label") {
+            Endpoint.calibration(.topic, .label("00000000-0000-7000-8000-000000000941", .same))
+        },
+        ManifestRegisteredEndpoint(id: "native.calibration.apply") {
+            Endpoint.calibration(.topic, .apply(0.1251))
+        },
         ManifestRegisteredEndpoint(id: "engineering.admin.classifiers.list") {
             Endpoint.staffClassifiers()
         },

@@ -1,6 +1,36 @@
+import Foundation
 import VouchaModels
 
+/// Calibration returns camel-case metrics alongside two database columns on each pair.
+private enum PairColumn: String, CodingKey {
+    case left = "left_text"
+    case right = "right_text"
+}
+
+private func checkCalibration(_ id: String) throws {
+    try assertFixtureCoversDTO(id, as: CalibrationReport.self, keyEncodingStrategy: .custom { path in
+        let key = path[path.count - 1]
+        switch key.stringValue {
+        case "leftText": return PairColumn.left
+        case "rightText": return PairColumn.right
+        default: return key
+        }
+    })
+}
+
 let moderationParityFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.calibration.report") {
+        try checkCalibration($0)
+    },
+    RegisteredFixture(id: "native.calibration.sample") {
+        try checkCalibration($0)
+    },
+    RegisteredFixture(id: "native.calibration.label") {
+        try checkCalibration($0)
+    },
+    RegisteredFixture(id: "native.calibration.apply") {
+        try checkCalibration($0)
+    },
     RegisteredFixture(id: "engineering.admin.classifiers.list") {
         try assertFixtureCoversDTO($0, as: Page<StaffClassifier>.self)
     },

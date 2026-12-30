@@ -32,7 +32,7 @@ public sealed class StaffReviewAccess
 
 public sealed record StaffReviewEntry(
     string Id, string? DisplayName, string? Username, bool? Deleted, DateTimeOffset At,
-    string? Community = null, string? Body = null);
+    string? Community = null, string? Body = null, string? NoticeId = null, string? ImageId = null);
 
 public sealed class StaffReviewReader
 {
@@ -139,6 +139,6 @@ public sealed class StaffReviewReader
       throw new InvalidDataException();
     return new([.. notices.SelectMany(notice => notice.StaydownMatches.Select(match =>
         new StaffReviewEntry(match.Id, null, match.UploadedByUsername, match.UploadedByIsDeleted,
-            match.MatchedAt)))], info.EndCursor, info.HasNextPage, notices.Any(notice => notice.StaydownMatchesHasMore));
+            match.MatchedAt, NoticeId: notice.Id, ImageId: match.ImageId)))], info.EndCursor, info.HasNextPage, notices.Any(notice => notice.StaydownMatchesHasMore));
   }
 }

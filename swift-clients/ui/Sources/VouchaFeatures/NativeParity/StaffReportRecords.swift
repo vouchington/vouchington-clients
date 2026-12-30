@@ -18,6 +18,8 @@ struct StaffReportRow: Identifiable {
     let date: Date
     let community: String?
     let body: String?
+    var noticeId: String?
+    var imageId: String?
 }
 
 private struct StaffNotes: Decodable {
@@ -40,11 +42,13 @@ private struct StaffNotes: Decodable {
 
 private struct StaffCopyright: Decodable {
     struct Notice: Decodable {
+        let id: String
         let staydownMatches: [Match]
         let staydownMatchesHasMore: Bool
     }
 
     struct Match: Decodable {
+        let imageId: String
         let id: String
         let uploadedByUsername: String?
         let uploadedByIsDeleted: Bool
@@ -147,11 +151,14 @@ final class StaffReportRecords: Identifiable {
             let result: StaffCopyright = try await client.send(
                 .copyrightStaffReviewQueue(after: after, limit: 20), expectedSessionEpoch: epoch
             )
-            let rows = result.copyrightNotices.flatMap(\.staydownMatches).map {
-                StaffReportRow(
-                    id: $0.id, name: nil, username: $0.uploadedByUsername,
-                    deleted: $0.uploadedByIsDeleted, date: $0.matchedAt, community: nil, body: nil
-                )
+            let rows = result.copyrightNotices.flatMap { notice in
+                notice.staydownMatches.map { match in
+                    StaffReportRow(
+                        id: match.id, name: nil, username: match.uploadedByUsername,
+                        deleted: match.uploadedByIsDeleted, date: match.matchedAt, community: nil, body: nil,
+                        noticeId: notice.id, imageId: match.imageId
+                    )
+                }
             }
             return RecordsPage(
                 rows: rows, cursor: result.pageInfo.endCursor, more: result.pageInfo.hasNextPage,
@@ -161,9 +168,15 @@ final class StaffReportRecords: Identifiable {
     }
 }
 
+struct StaffReportReadBinding {
+    let accountId: String?
+    let scope: (epoch: UInt64, credentialOwnership: UInt64)
+}
+
 extension ModerationReportsViewModel {
     func showRecords(_ source: StaffReportSource) {
-        guard viewerTier.isStaff, let client, let recordsEpoch, client.sessionEpoch == recordsEpoch else { return }
+        guard viewerTier.isStaff, let client, let binding = recordsBinding,
+              let recordsEpoch = client.readEpoch(accountId: binding.accountId, scope: binding.scope) else { return }
         let records = StaffReportRecords(source: source, client: client, epoch: recordsEpoch)
         records.observation = client.observeSessionEpochChanges { [weak self, weak records] in
             guard let records else { return }
