@@ -22,7 +22,7 @@ struct BlueskyPostShare: View {
     var destination: URL? {
         guard enabled, isSignedIn, !underReview, post.privacy == .public, post.broadcast == .everyone,
               post.clearanceStatus == .approved,
-              post.placeholderState == nil,
+              post.deletedAt == nil, post.placeholderState == nil,
               let path = NativeBookmarkRow.postPath(type: post.postType, id: post.id, slug: post.slug),
               let origin = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
               origin.scheme == "https", let host = origin.host else { return nil }

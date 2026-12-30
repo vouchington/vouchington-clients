@@ -30,7 +30,8 @@ final class BlueskyPostShareTests: XCTestCase {
         for view in try [
             share(isSignedIn: false), share(enabled: false), share(underReview: true), share(scope: .users),
             share(scope: .followers),
-            share(privacy: .private), share(clearance: .pending), share(clearance: nil), share(type: .comment)
+            share(deleted: true), share(privacy: .private), share(clearance: .pending), share(clearance: nil),
+            share(type: .comment)
         ] {
             XCTAssertNil(view.destination)
             XCTAssertThrowsError(try view.inspect().find(ViewType.Link.self))
@@ -41,13 +42,14 @@ final class BlueskyPostShareTests: XCTestCase {
         title: String = "C++ & tea", enabled: Bool = true, isSignedIn: Bool = true,
         underReview: Bool = false,
         scope: BroadcastScope = .everyone, privacy: PostPrivacy = .public,
-        clearance: ClearanceStatus? = .approved, type: PostType = .discussion
+        deleted: Bool = false, clearance: ClearanceStatus? = .approved, type: PostType = .discussion
     ) throws -> BlueskyPostShare {
         let post = Post(
             id: "post-1", slug: "test", postType: type, title: title, declaredLanguage: "en",
             markdown: nil, html: nil, parentId: nil, rootId: nil, createdById: "user-1",
             createdAt: Date(timeIntervalSince1970: 10), broadcast: scope, privacy: privacy,
-            isAnonymous: false, communityId: nil, clearanceStatus: clearance
+            isAnonymous: false, communityId: nil, clearanceStatus: clearance,
+            deletedAt: deleted ? Date(timeIntervalSince1970: 20) : nil
         )
         return try BlueskyPostShare(
             post: post, baseURL: XCTUnwrap(URL(string: "https://example.org?hidden=1")),
