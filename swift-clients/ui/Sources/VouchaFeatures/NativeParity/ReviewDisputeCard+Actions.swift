@@ -9,7 +9,7 @@ extension ReviewDisputeCard {
             Button(localized(.nativeSwiftReviewDisputesSave)) {
                 Task { await viewModel.savePublicResponse(for: dispute) }
             }
-            .disabled(!viewModel.canEdit(dispute))
+            .disabled(!viewModel.canSave(dispute))
             Button(localized(.nativeSwiftReviewDisputesApprove)) {
                 Task { await viewModel.approve(dispute) }
             }

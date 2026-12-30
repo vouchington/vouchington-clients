@@ -10,9 +10,6 @@ extension ReviewDisputesViewModel {
         }
         publicResponseDrafts[dispute.id] = publicDraftSeed(for: dispute)
         locallyEditedPublicResponseIds.remove(dispute.id)
-        if annotationDrafts[dispute.id] == nil {
-            annotationDrafts[dispute.id] = ""
-        }
         summaryPagination.replaceItems(summaryPagination.items.compactMap { summary in
             guard summary.id == dispute.id else { return summary }
             return dispute.status == selectedStatus ? summary.updating(from: dispute) : nil
@@ -35,6 +32,7 @@ extension ReviewDisputesViewModel {
         targetedOutcomeRevision += 1
         let localDraft = publicResponseDrafts[dispute.id]
         let shouldPreserveDraft = preservingUnconfirmedPublicDraft
+            && dispute.approvedAt == nil && dispute.sentAt == nil
             && locallyEditedPublicResponseIds.contains(dispute.id)
             && dispute.publicResponse != localDraft
         replace(with: dispute)
@@ -45,6 +43,7 @@ extension ReviewDisputesViewModel {
     }
 
     func setPublicResponseDraft(_ draft: String, for dispute: ReviewDispute) {
+        guard canEdit(dispute) else { return }
         publicResponseDrafts[dispute.id] = draft
         if draft == publicDraftSeed(for: dispute) {
             locallyEditedPublicResponseIds.remove(dispute.id)
@@ -53,22 +52,9 @@ extension ReviewDisputesViewModel {
         }
     }
 
-    func setAnnotationDraft(_ draft: String, for dispute: ReviewDispute) {
-        annotationDrafts[dispute.id] = draft.prefixByUTF16Length(Self.annotationBodyUTF16Limit)
-    }
-
     func publicDraft(for dispute: ReviewDispute) -> String {
-        publicResponseDrafts[dispute.id] ?? publicDraftSeed(for: dispute)
-    }
-
-    func annotationDraft(for dispute: ReviewDispute) -> String {
-        annotationDrafts[dispute.id] ?? ""
-    }
-
-    func annotationBody(for dispute: ReviewDispute) -> String? {
-        let body = annotationDraft(for: dispute).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, body.utf16.count <= Self.annotationBodyUTF16Limit else { return nil }
-        return body
+        if dispute.approvedAt != nil || dispute.sentAt != nil { return dispute.publicResponse ?? "" }
+        return publicResponseDrafts[dispute.id] ?? publicDraftSeed(for: dispute)
     }
 
     func message(for error: Error) -> UiVerbatimText {

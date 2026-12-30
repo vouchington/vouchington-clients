@@ -7,7 +7,7 @@ import VouchaModels
 extension ReviewDisputesViewModel {
     @discardableResult
     func savePublicResponse(for dispute: ReviewDispute) async -> Bool {
-        guard canEdit(dispute), let client else { return false }
+        guard canSave(dispute), let client else { return false }
         let draft = publicDraft(for: dispute)
         guard draft != (dispute.publicResponse ?? "") else {
             setPublicResponseDraft(draft, for: dispute)
@@ -48,16 +48,9 @@ extension ReviewDisputesViewModel {
 
     func resolve(_ dispute: ReviewDispute, action: ReviewDisputeResolutionAction) async {
         guard canResolve(dispute, action: action), let client else { return }
-        let body: String?
-        if action == .annotate {
-            guard let annotationBody = annotationBody(for: dispute) else { return }
-            body = annotationBody
-        } else {
-            body = nil
-        }
         _ = await withMutation(dispute.id, marksAmbiguous: true) {
             let response: ReviewDisputeResponse = try await client.send(
-                .disputeResolution(id: dispute.id, action: action, bodyText: body)
+                .disputeResolution(id: dispute.id, action: action)
             )
             replaceWithTargetedOutcome(response.dispute)
         }

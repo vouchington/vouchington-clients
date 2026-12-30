@@ -7,7 +7,7 @@ import VouchaModels
 @Observable
 @MainActor
 final class ReviewDisputesViewModel {
-    static let annotationBodyUTF16Limit = 2_000
+    static let responseScalarLimit = 2_000
 
     let client: APIClient?
     let isSignedIn: Bool
@@ -39,7 +39,6 @@ final class ReviewDisputesViewModel {
     var ambiguousDisputeIds: Set<String> = []
     var selectedStatus: ReviewDisputeStatus = .pending
     var publicResponseDrafts: [String: String] = [:]
-    var annotationDrafts: [String: String] = [:]
     var locallyEditedPublicResponseIds: Set<String> = []
     var loadRevision = 0
     var targetedOutcomeRevision = 0
@@ -81,8 +80,12 @@ final class ReviewDisputesViewModel {
         mutatingDisputeId != nil
     }
 
+    func canSave(_ dispute: ReviewDispute) -> Bool {
+        canEdit(dispute) && publicDraft(for: dispute).unicodeScalars.count <= Self.responseScalarLimit
+    }
+
     func canApprove(_ dispute: ReviewDispute) -> Bool {
-        canMutate(dispute) && dispute.approvedAt == nil && dispute.sentAt == nil
+        canSave(dispute)
             && !publicDraft(for: dispute).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -92,11 +95,11 @@ final class ReviewDisputesViewModel {
             && publicDraft(for: dispute) == (dispute.publicResponse ?? "")
     }
 
-    func canResolve(_ dispute: ReviewDispute, action: ReviewDisputeResolutionAction) -> Bool {
+    func canResolve(_ dispute: ReviewDispute, action _: ReviewDisputeResolutionAction) -> Bool {
         guard canMutate(dispute), dispute.sentAt != nil,
               !ambiguousDisputeIds.contains(dispute.id)
         else { return false }
-        return action != .annotate || annotationBody(for: dispute) != nil
+        return true
     }
 
     func canRerun(_ dispute: ReviewDispute) -> Bool {
@@ -105,7 +108,8 @@ final class ReviewDisputesViewModel {
     }
 
     func canEdit(_ dispute: ReviewDispute) -> Bool {
-        canMutate(dispute) && dispute.sentAt == nil
+        canMutate(dispute) && dispute.approvedAt == nil && dispute.sentAt == nil
+            && !disputes.contains { $0.id == dispute.id && ($0.approvedAt != nil || $0.sentAt != nil) }
     }
 
     func canMutate(_ dispute: ReviewDispute) -> Bool {

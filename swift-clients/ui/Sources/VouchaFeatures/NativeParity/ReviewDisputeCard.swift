@@ -79,17 +79,13 @@ struct ReviewDisputeCard: View {
                     Text(draft).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            Text(localized(.nativeSwiftReviewDisputesAnnotation)).font(Typography.subheadline)
-            TextEditor(text: Binding(
-                get: { viewModel.annotationDraft(for: dispute) },
-                set: { viewModel.setAnnotationDraft($0, for: dispute) }
-            ))
-            .frame(minHeight: 80)
-            .disabled(!(viewModel.canMutate(dispute) && dispute.sentAt != nil))
-            .accessibilityLabel(localized(
-                .nativeSwiftReviewDisputesAnnotationAccessibility,
-                parameters: ["id": dispute.postLabel]
-            ))
+            if viewModel.canEdit(dispute) {
+                let count = viewModel.publicDraft(for: dispute).unicodeScalars.count
+                let limit = ReviewDisputesViewModel.responseScalarLimit
+                Text(verbatim: "\(count)/\(limit)")
+                    .font(Typography.caption)
+                    .foregroundStyle(count > limit ? Color.red : Color.secondary)
+            }
         }
     }
 

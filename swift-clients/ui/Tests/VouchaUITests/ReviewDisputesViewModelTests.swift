@@ -29,7 +29,7 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.summaryPagination.items.map(\.id), ["dismissed"])
     }
 
-    func testPublicAndAnnotationDraftsRemainIndependentAndClaimIsImmutable() async throws {
+    func testPublicDraftLeavesClaimImmutable() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/disputes"] = (
             Support.staffList([Support.dispute()]), 200
         )
@@ -39,11 +39,9 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         let dispute = try XCTUnwrap(viewModel.disputes.first)
 
         viewModel.setPublicResponseDraft("Member response", for: dispute)
-        viewModel.setAnnotationDraft("Public annotation", for: dispute)
 
         XCTAssertEqual(dispute.claimText, "The published rating uses the wrong total.")
         XCTAssertEqual(viewModel.publicResponseDrafts[dispute.id], "Member response")
-        XCTAssertEqual(viewModel.annotationDrafts[dispute.id], "Public annotation")
     }
 
     func testDraftStatePreservesLocalEditsAndReplacesRowsBySelectedStatus() throws {
@@ -51,12 +49,10 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         let original = try decodeDispute(Support.dispute())
         viewModel.replace(with: original)
         viewModel.setPublicResponseDraft("Local edit", for: original)
-        viewModel.setAnnotationDraft("Keep annotation", for: original)
 
         let refreshed = try decodeDispute(Support.dispute(aiPublicResponse: "New AI draft"))
         viewModel.replaceWithTargetedOutcome(refreshed, preservingUnconfirmedPublicDraft: true)
         XCTAssertEqual(viewModel.publicDraft(for: refreshed), "Local edit")
-        XCTAssertEqual(viewModel.annotationDraft(for: refreshed), "Keep annotation")
 
         viewModel.setPublicResponseDraft("New AI draft", for: refreshed)
         XCTAssertFalse(viewModel.locallyEditedPublicResponseIds.contains(refreshed.id))
@@ -167,6 +163,9 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
             )), 200
         )
 
+        XCTAssertFalse(viewModel.canEdit(dispute))
+        viewModel.setPublicResponseDraft("Unsaved change", for: dispute)
+        XCTAssertEqual(viewModel.publicDraft(for: dispute), "Ready")
         await viewModel.deliver(dispute)
 
         XCTAssertNotNil(viewModel.disputes.first?.sentAt)
@@ -226,7 +225,7 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(viewModel.canApprove(dispute))
     }
 
-    func testResolutionActionsRequireDeliveryAndAnnotationBody() async throws {
+    func testAnnotationPublishesDeliveredTextWithoutAnotherBody() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/disputes"] = (
             Support.staffList([Support.dispute(sentAt: "2026-07-01T12:00:00Z")]), 200
         )
@@ -234,8 +233,6 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
         await viewModel.load()
         await Support.openDetails(in: viewModel)
         let dispute = try XCTUnwrap(viewModel.disputes.first)
-        XCTAssertFalse(viewModel.canResolve(dispute, action: .annotate))
-        viewModel.setAnnotationDraft("Rating corrected on July 1.", for: dispute)
         XCTAssertTrue(viewModel.canResolve(dispute, action: .annotate))
 
         CannedFeedURLProtocol.handlers["/api/v1/disputes/dispute-1/resolution"] = (
@@ -245,8 +242,8 @@ final class ReviewDisputesViewModelTests: NativeRouteSurfaceViewModelTestCase {
             )), 200
         )
         await viewModel.resolve(dispute, action: .annotate)
-        XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.compactMap { $0 }.last?
-            .contains("Rating corrected on July 1.") == true)
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.compactMap { $0 }.last)
+        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: Data(body.utf8)), ["action": "annotate"])
         XCTAssertTrue(viewModel.disputes.isEmpty)
     }
 
