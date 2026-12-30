@@ -5,6 +5,10 @@ public struct NameSearchLimitFailure: Error {
     public let limit: Int
 }
 
+public struct CommunityFeedLimitFailure: Error {
+    public let limit: Int
+}
+
 struct APIErrorPayload: Decodable {
     let grantDetails: MembershipGrantConflict.Details?
     let code: String?
@@ -22,6 +26,11 @@ struct APIErrorPayload: Decodable {
         if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
             || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
             throw CommunityBanLiftFailure(statusCode: status, cap: cap)
+        }
+        if status == 422, code == "community_list_feed_limit_reached",
+           let endpointPath, endpointPath.hasPrefix("/api/v1/communities/"),
+           endpointPath.hasSuffix("/list-items/rss-feeds"), let limit, limit > 0 {
+            throw CommunityFeedLimitFailure(limit: limit)
         }
         if status == 422, endpointPath == "/api/v1/search", code == "NAME_SEARCH_TOO_LONG",
            let limit, limit > 0 {

@@ -82,6 +82,12 @@ extension CommunityDetailViewModel {
             statusMessage = success
             await load()
             return true
+        } catch let failure as CommunityFeedLimitFailure where endpoint.method == .POST {
+            state = .error(UiMessage(
+                .extractedCommunitiesAddCommunityListItemFormFeedLimitReachedF93c20b1,
+                numberParameters: ["limit": Double(failure.limit)]
+            ))
+            return false
         } catch let error as VouchaError where error.apiCode == "COMMUNITY_APPLICATION_RECIPIENT_CHANGED" {
             rejectChangedRecipient()
             return false
