@@ -94,9 +94,13 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         durationSeconds: Int? = nil,
         videoID: String? = nil,
         videoPlatform: String? = nil,
-        election: RssFeedItemElection? = nil
+        election: RssFeedItemElection? = nil,
+        entityType: String? = nil,
+        rssFeedSources: [RssFeedSource]? = nil,
+        guid: String? = nil,
+        linguaRsDetectedLanguage: String? = nil
     ) {
-        entityType = nil
+        self.entityType = entityType
         self.id = id
         self.rssFeedId = rssFeedId
         self.title = title
@@ -106,7 +110,7 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         self.creator = creator
         self.categories = categories
         self.data = data
-        rssFeedSources = nil
+        self.rssFeedSources = rssFeedSources
         self.rssFeed = rssFeed
         self.mediaContent = mediaContent
         self.thumbnailURL = thumbnailURL
@@ -117,7 +121,8 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         self.videoID = videoID
         self.videoPlatform = videoPlatform
         self.election = election
-        guid = nil
+        self.guid = guid
+        self.linguaRsDetectedLanguage = linguaRsDetectedLanguage
     }
 
     enum CodingKeys: String, CodingKey {
