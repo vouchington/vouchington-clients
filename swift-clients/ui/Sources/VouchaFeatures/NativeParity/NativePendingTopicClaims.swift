@@ -89,7 +89,10 @@ struct PendingTopicClaimsList: View {
                         Text(verbatim: claim.evidence)
                     }
                 }
-                if model.pages.items.isEmpty, !model.pages.hasMore {
+                if model.pages.isLoading, !model.pages.hasLoadedPage {
+                    ProgressView()
+                }
+                if model.pages.hasLoadedPage, model.pages.items.isEmpty, !model.pages.hasMore {
                     Text(UiMessages.string(.nativeSwiftRouteSurfaceNoResults, locale: locale))
                 }
                 HybridPaginationControl(

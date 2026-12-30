@@ -99,12 +99,28 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(model.pages.items.isEmpty)
     }
 
+    func testEmptyStateRequiresASuccessfulTerminalPage() throws {
+        let model = PendingTopicClaimsModel()
+        let list = try PendingTopicClaimsList(model: model, client: makeClient())
+        let empty = uiEnglish(.nativeSwiftRouteSurfaceNoResults)
+        XCTAssertThrowsError(try list.inspect().find(text: empty))
+        let request = try XCTUnwrap(model.pages.beginNextPage())
+        XCTAssertThrowsError(try list.inspect().find(text: empty))
+        XCTAssertNoThrow(try list.inspect().find(ViewType.ProgressView.self))
+        model.pages.complete(request, items: [], endCursor: nil, hasNextPage: false)
+        XCTAssertNoThrow(try list.inspect().find(text: empty))
+        XCTAssertThrowsError(try list.inspect().find(ViewType.ProgressView.self))
+    }
+
     func testPendingQueueReleasesItsRequestAfterFailure() async throws {
         let path = "/api/v1/admin/topic-claims"
         CannedFeedURLProtocol.handlers[path] = (Data(), 503)
         let client = try makeClient()
         let model = PendingTopicClaimsModel()
         await model.load(client)
+        let list = PendingTopicClaimsList(model: model, client: client)
+        XCTAssertThrowsError(try list.inspect().find(text: uiEnglish(.nativeSwiftRouteSurfaceNoResults)))
+        XCTAssertNoThrow(try list.inspect().find(text: uiEnglish(.nativeCommonRetry)))
         XCTAssertNotNil(model.pages.lastError)
         XCTAssertFalse(model.pages.isLoading)
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.moderation.topic-claims.pending"), 200)
