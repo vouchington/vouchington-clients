@@ -43,7 +43,7 @@ final class PendingTopicClaimsModel {
         guard let request = pages.beginNextPage() else { return }
         do {
             let result: Response = try await client.send(
-                .pendingTopicClaims(after: request.cursor, verifiedOnly: verified)
+                .pendingTopicClaims(after: request.cursor, verifiedOnly: verified), expectedSessionEpoch: epoch
             )
             guard client.sessionEpoch == epoch, !Task.isCancelled else {
                 pages.cancel(request)

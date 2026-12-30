@@ -50,7 +50,7 @@ final class StaffClaimForm {
             guard epoch == client.sessionEpoch, model.owner == epoch,
                   model.pages.items.contains(where: { $0.id == id }) else { return }
             do {
-                let response: Response = try await client.send(endpoint)
+                let response: Response = try await client.send(endpoint, expectedSessionEpoch: epoch)
                 guard model.owner == epoch, client.sessionEpoch == epoch else { return }
                 guard response.claim.id == id else {
                     failed = true

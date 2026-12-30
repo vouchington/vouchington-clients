@@ -57,6 +57,27 @@ final class StaffClaimActionsTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testCancelAndSessionChangePreventAClaimDecision() async throws {
+        let client = try makeClient()
+        let list = "/api/v1/admin/topic-claims"
+        CannedFeedURLProtocol.handlers[list] = (ApiFixtureLoader.data("native.moderation.topic-claims.pending"), 200)
+        let model = PendingTopicClaimsModel()
+        await model.load(client)
+        let id = try XCTUnwrap(model.pages.items.first?.id)
+        let row = StaffClaimActions(model: model, client: client, id: id)
+        try row.inspect().find(button: uiEnglish(StaffClaimDecision.reject.title)).tap()
+        try row.inspect().find(ViewType.TextField.self).setInput("Private decision note")
+        try row.inspect().find(button: uiEnglish(.nativeSwiftCommonCancel)).tap()
+        XCTAssertNil(row.form.selection)
+        XCTAssertTrue(row.form.reason.isEmpty)
+
+        try row.inspect().find(button: uiEnglish(StaffClaimDecision.verify.title)).tap()
+        client.fenceSessionRequests()
+        try row.inspect().find(button: uiEnglish(.nativeSwiftCommonConfirm)).tap()
+        XCTAssertNil(row.form.task)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.map(\.method), ["GET"])
+    }
+
     private func claimPage(verified: Bool) throws -> [String: Any] {
         var page = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("native.moderation.topic-claims.pending")
