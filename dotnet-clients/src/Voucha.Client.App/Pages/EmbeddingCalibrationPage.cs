@@ -16,13 +16,13 @@ public sealed class EmbeddingCalibrationPage : ContentPage
   private readonly Picker pairPicker = new() { AutomationId = "calibration-pairs" };
   private CalibrationPair[] options = [];
   private readonly VerticalStackLayout pairs = new() { Spacing = 8 };
-  private readonly Func<CalibrationField, double, Task<bool>> confirm;
+  private readonly Func<string, Task<bool>> confirm;
   private static readonly CalibrationField[] Options = Enum.GetValues<CalibrationField>();
 
-  public EmbeddingCalibrationPage(EmbeddingCalibrationViewModel model, Func<CalibrationField, double, Task<bool>>? confirm = null)
+  public EmbeddingCalibrationPage(EmbeddingCalibrationViewModel model, Func<string, Task<bool>>? confirm = null)
   {
     this.model = model ?? throw new ArgumentNullException(nameof(model));
-    this.confirm = confirm ?? ConfirmAsync;
+    this.confirm = confirm ?? ShowConfirmationAsync;
     SetDynamicResource(TitleProperty, UiMessageKey.EvalsEmbedding.Value);
     fields.ItemsSource = Options.Select(Name).ToArray();
     fields.SelectedIndex = Array.IndexOf(Options, model.Field);
@@ -34,7 +34,7 @@ public sealed class EmbeddingCalibrationPage : ContentPage
     pairPicker.SelectedIndexChanged += (_, _) => RenderPair();
     refresh.Clicked += async (_, _) => await model.LoadAsync(model.Field).ConfigureAwait(true);
     sample.Clicked += async (_, _) => await model.SampleAsync().ConfigureAwait(true);
-    apply.Clicked += async (_, _) => await model.ApplyAsync(this.confirm).ConfigureAwait(true);
+    apply.Clicked += async (_, _) => await model.ApplyAsync(ConfirmAsync).ConfigureAwait(true);
     Content = new ScrollView
     {
       Content = new VerticalStackLayout
@@ -87,8 +87,8 @@ public sealed class EmbeddingCalibrationPage : ContentPage
     if (model.IsBusy) return;
     options = report.Rows.Where(row => !row.Stale).OrderBy(row => row.Label is not null).ToArray();
     pairPicker.ItemsSource = options.Select((row, index) => row.Label is { } label
-        ? $"{index + 1} · {UiCopy.Localize(LabelKey(label))}"
-        : $"{index + 1}").ToArray();
+        ? $"{UiCopy.FormatNumber(index + 1)} · {UiCopy.Localize(LabelKey(label))}"
+        : UiCopy.FormatNumber(index + 1)).ToArray();
     pairPicker.IsVisible = options.Length > 0;
     pairPicker.SelectedIndex = options.Length > 0 ? 0 : -1;
     RenderPair();
@@ -118,17 +118,21 @@ public sealed class EmbeddingCalibrationPage : ContentPage
 
   private static string Summary(CalibrationReport report)
   {
-    var text = $"{UiCopy.Localize(UiMessageKey.EvalsCalibrationCurrentThreshold)} {report.Current}\n" +
-        $"{UiCopy.Localize(UiMessageKey.EvalsPrecisionFloor)} {report.Floor:P0}";
+    var text = $"{UiCopy.Localize(UiMessageKey.EvalsCalibrationCurrentThreshold)} {UiCopy.FormatNumber((decimal)report.Current)}\n" +
+        $"{UiCopy.Localize(UiMessageKey.EvalsPrecisionFloor)} {UiCopy.FormatPercent((decimal)report.Floor)}";
     if (report.Suggestion is not { Precision: { } precision, Recall: { } recall } suggestion) return text;
-    return $"{text}\n{UiCopy.Localize(UiMessageKey.EvalsCalibrationSuggestedThreshold)} {suggestion.Threshold}\n" +
-        $"{UiCopy.Localize(UiMessageKey.EvalsPrecision)} {precision.Rate:P1} · {UiCopy.Localize(UiMessageKey.EvalsRecall)} {recall.Rate:P1}\n" +
+    return $"{text}\n{UiCopy.Localize(UiMessageKey.EvalsCalibrationSuggestedThreshold)} {UiCopy.FormatNumber((decimal)suggestion.Threshold)}\n" +
+        $"{UiCopy.Localize(UiMessageKey.EvalsPrecision)} {UiCopy.FormatPercent((decimal)precision.Rate)} · " +
+        $"{UiCopy.Localize(UiMessageKey.EvalsRecall)} {UiCopy.FormatPercent((decimal)recall.Rate)}\n" +
         UiCopy.Localize(UiMessageKey.EvalsCalibrationSampleOnly);
   }
 
   private Task<bool> ConfirmAsync(CalibrationField field, double threshold) =>
+      confirm($"{Name(field)} · {UiCopy.FormatNumber((decimal)threshold)}");
+
+  private Task<bool> ShowConfirmationAsync(string message) =>
       DisplayAlertAsync(UiCopy.Localize(UiMessageKey.EvalsCalibrationApplyThreshold),
-          $"{Name(field)} · {threshold}", UiCopy.Localize(UiMessageKey.CommonSave), UiCopy.Localize(UiMessageKey.CommonCancel));
+          message, UiCopy.Localize(UiMessageKey.CommonSave), UiCopy.Localize(UiMessageKey.CommonCancel));
 
   private static string Name(CalibrationField field) => UiCopy.Localize(field switch
   {

@@ -3,6 +3,7 @@ using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Moderation;
 using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Tests.Api;
@@ -33,9 +34,9 @@ public sealed class EmbeddingCalibrationPageTests
     Assert.IsType<EmbeddingCalibrationPage>(navigation.Navigation.NavigationStack.Last());
     var model = Assert.IsType<EmbeddingCalibrationViewModel>(staff.Calibration);
     var confirmed = false;
-    var page = new EmbeddingCalibrationPage(model, (field, value) =>
+    var page = new EmbeddingCalibrationPage(model, message =>
     {
-      confirmed = field == CalibrationField.TopicDistance && value == 0.1251;
+      confirmed = message == $"{UiCopy.Localize(UiMessageKey.EvalsCalibrationTopicSearch)} · 0.1251";
       return Task.FromResult(confirmed);
     });
     await page.ActivateAsync();
@@ -62,6 +63,42 @@ public sealed class EmbeddingCalibrationPageTests
     Assert.Null(model.Report);
     Assert.False(fields.IsEnabled);
     Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Train travel");
+  }
+
+  [Fact]
+  public async Task SummaryAndConfirmationUseTheSavedLocaleOnAnEnglishDevice()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    Application.Current ??= new Application();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    locale.ApplySavedLocale("fr");
+    var copy = new UiLocalization(locale);
+    using var scope = UiCopy.PushLocalization(copy);
+    using var handler = new RecordingHandler([new RecordedResponse(ApiFixtureLoader.LoadResponse("native.calibration.label"))]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var provider = new MutableNavigationViewerProvider();
+    provider.SetViewer(new NavigationViewer(true, ["administrator"], IdentityId: "admin"));
+    var client = new VouchaApiClient(http);
+    using var staff = new ModerationAppealsViewModel(new ModerationModalAppealsService(), provider.CurrentViewer,
+        viewerProvider: provider, classifierService: new ApiModerationService(client),
+        calibrationClient: client, sessionStore: new AdminSession());
+    var model = Assert.IsType<EmbeddingCalibrationViewModel>(staff.Calibration);
+    string? confirmation = null;
+    var page = new EmbeddingCalibrationPage(model, message =>
+    {
+      confirmation = message;
+      return Task.FromResult(false);
+    });
+    await page.ActivateAsync();
+
+    var summary = Assert.Single(VisualTreeElements.Descendants<Label>(page), label => label.AutomationId == "calibration-summary");
+    Assert.Contains("0,75", summary.Text, StringComparison.Ordinal);
+    Assert.Contains("0,1251", summary.Text, StringComparison.Ordinal);
+    Assert.Contains(copy.FormatPercent((decimal)model.Report!.Floor), summary.Text, StringComparison.Ordinal);
+    Assert.Contains(copy.FormatPercent((decimal)model.Report.Suggestion!.Precision!.Rate), summary.Text, StringComparison.Ordinal);
+    ButtonOn(page, "calibration-apply").SendClicked();
+    Assert.Equal($"{copy.Localize(UiMessageKey.EvalsStoryClustering)} · 0,1251", confirmation);
+    Assert.Single(handler.Requests);
   }
 
   private static Button ButtonOn(ContentPage page, string id) =>
