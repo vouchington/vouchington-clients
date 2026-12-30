@@ -10,6 +10,8 @@ public sealed class SettingsViewModelProfileLinksTests
   [Theory]
   [InlineData("...", false)]
   [InlineData("bad@name", false)]
+  [InlineData("@", false)]
+  [InlineData("@@ana", false)]
   [InlineData("valid-name", true)]
   public async Task InvalidHandlesCanBeCorrectedAndResubmitted(string handle, bool submitted)
   {
@@ -28,14 +30,16 @@ public sealed class SettingsViewModelProfileLinksTests
     Assert.Single(model.ProfileLinks);
   }
 
-  [Fact]
-  public async Task SaveProfileLinkAsyncCreatesANewLinkFromTheDraft()
+  [Theory]
+  [InlineData(" alice ", "alice")]
+  [InlineData(" @ana.gomez ", "@ana.gomez")]
+  public async Task SaveProfileLinkAsyncCreatesANewLinkFromTheDraft(string input, string expected)
   {
     var service = new RecordingSettingsService();
     var viewModel = new SettingsViewModel(service)
     {
       ProfileLinkType = "github",
-      ProfileLinkHandle = " alice ",
+      ProfileLinkHandle = input,
       ProfileLinkName = " GitHub ",
     };
 
@@ -43,7 +47,7 @@ public sealed class SettingsViewModelProfileLinksTests
 
     Assert.NotNull(service.LastCreateProfileLinkBody);
     Assert.Equal("github", service.LastCreateProfileLinkBody!.LinkType);
-    Assert.Equal("alice", service.LastCreateProfileLinkBody.Handle);
+    Assert.Equal(expected, service.LastCreateProfileLinkBody.Handle);
     Assert.Equal("GitHub", service.LastCreateProfileLinkBody.Name);
     Assert.Single(viewModel.ProfileLinks);
     Assert.Null(viewModel.EditingProfileLinkId);

@@ -104,9 +104,12 @@ public sealed partial class SettingsViewModel
     }
   }
 
-  private static bool ValidPlatformHandle(string handle) =>
-      handle.Any(character => character != '.') &&
-      handle.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-');
+  private static bool ValidPlatformHandle(string input)
+  {
+    var handle = input.StartsWith('@') ? input[1..] : input;
+    return handle.Any(character => character != '.') &&
+        handle.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-');
+  }
 
   private void ShowInvalidProfileHandle()
   {
