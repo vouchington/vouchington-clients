@@ -24,9 +24,15 @@ public extension SessionManager {
         signingOut = true
         generation &+= 1
         let signingOutGeneration = generation
-        defer { if generation == signingOutGeneration { signingOut = false } }
-        client.fenceSessionRequests()
-        let signingOutEpoch = client.sessionEpoch
+        let signingOutEpoch = client.fenceSessionRequests(forSignOut: true)
+        defer {
+            if generation == signingOutGeneration {
+                signingOut = false
+                if lastSignOutErrorMessage != nil, let accountId = currentUserId {
+                    client.retainAccount(accountId, afterFailedSignOutAt: signingOutEpoch)
+                }
+            }
+        }
         refreshTask = nil
         isRefreshing = false
         lastSignOutErrorMessage = nil

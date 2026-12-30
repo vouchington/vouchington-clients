@@ -69,7 +69,7 @@ public final class ModerationReportsViewModel {
 
     var failedWarningDrafts: [String: ModerationReportWarningDraft] = [:]
 
-    let recordsEpoch: UInt64?
+    let recordsBinding: StaffReportReadBinding?
     let client: APIClient?
     public let viewerTier: ModerationReportsViewerTier
     var generation = 0
@@ -100,7 +100,7 @@ public final class ModerationReportsViewModel {
             baseURL: client?.baseURL
         )
         self.client = client
-        recordsEpoch = client?.sessionEpoch
+        recordsBinding = client.map { StaffReportReadBinding(accountId: currentUserId, scope: $0.sessionRequestScope) }
         self.viewerTier = viewerTier
         self.judgementRunReads = judgementRunReads
         self.judgementRunDelay = judgementRunDelay

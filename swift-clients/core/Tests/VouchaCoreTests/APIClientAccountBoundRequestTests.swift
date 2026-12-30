@@ -32,6 +32,31 @@ final class APIClientAccountBoundRequestTests: XCTestCase {
         withExtendedLifetime((observation, invalidation)) {}
     }
 
+    func testFailedSignOutAllowsFreshReadsOnlyForItsRetainedAccountAndCredentialOwner() async throws {
+        let storage = IsolatedHTTPCookieStorage.make()
+        let config = try AppConfig(baseURL: XCTUnwrap(URL(string: "http://localhost:2999")), turnstileSiteKey: "test")
+        let client = APIClient(config: config, cookieStorage: storage)
+        let peer = APIClient(config: config, cookieStorage: storage)
+        let original = client.sessionRequestScope
+        XCTAssertEqual(client.readEpoch(accountId: "a", scope: original), original.epoch)
+        let earlier = peer.fenceSessionRequests(forSignOut: true)
+        let current = peer.fenceSessionRequests(forSignOut: true)
+        peer.retainAccount("a", afterFailedSignOutAt: earlier)
+        XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
+        XCTAssertNil(client.readEpoch(accountId: "a", scope: client.sessionRequestScope))
+        peer.retainAccount("a", afterFailedSignOutAt: current)
+        XCTAssertNil(client.readEpoch(accountId: nil, scope: original))
+        XCTAssertNil(client.readEpoch(accountId: "b", scope: original))
+        XCTAssertEqual(client.readEpoch(accountId: "a", scope: original), current)
+        peer.fenceSessionRequests()
+        XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
+
+        try await peer.clearSessionCookiesChecked()
+        let replacement = peer.fenceSessionRequests(forSignOut: true)
+        peer.retainAccount("a", afterFailedSignOutAt: replacement)
+        XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
+    }
+
     func testRequestBoundToAReplacedSessionIsNotSent() async throws {
         InvitationURLProtocol.reset()
         InvitationURLProtocol.requestHandlers = ["DELETE /account": (Data("{}".utf8), 200)]
