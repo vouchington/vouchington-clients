@@ -8,7 +8,9 @@ extension NativeCommentThreadViewModel {
     var authorProofPostId: String? {
         guard isSignedIn, sessionIsActive, let currentUserId, !currentUserId.isEmpty,
               let client, client.sessionEpoch == threadEpoch, let post = rootPost,
-              post.postType != .comment, post.deletedAt == nil, post.createdById == currentUserId,
+              communityReviewState?.isReadOnly != true,
+              post.postType != .comment, post.postType != .topicRecommendation,
+              post.deletedAt == nil, post.createdById == currentUserId,
               UUID(uuidString: post.id) != nil else { return nil }
         return post.id
     }

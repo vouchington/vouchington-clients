@@ -51,6 +51,14 @@ final class AuthorProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         for other in try [surface(viewer: nil), surface(viewer: "other"), surface(type: .comment)] {
             XCTAssertThrowsError(try other.inspect().find(AuthorProofPanel.self))
         }
+        XCTAssertThrowsError(try surface(type: .topicRecommendation).inspect().find(AuthorProofPanel.self))
+        let reviewed = try surface()
+        for state in [CommunityReviewState.communityRejected, .communityRemoved] {
+            reviewed.viewModel.communityReviewState = state
+            XCTAssertThrowsError(try reviewed.inspect().find(AuthorProofPanel.self))
+        }
+        reviewed.viewModel.communityReviewState = .automodHeld
+        _ = try reviewed.inspect().find(AuthorProofPanel.self)
         let signedOut = try surface()
         signedOut.viewModel.invalidateSession()
         XCTAssertThrowsError(try signedOut.inspect().find(AuthorProofPanel.self))
