@@ -4,13 +4,18 @@ import VouchaLocalization
 import VouchaModels
 
 struct NativeSearchSurface: View {
-    @Environment(\.locale) var nativeUiLocale
-    @Bindable var viewModel: NativeRouteSurfaceViewModel
+    @Environment(\.locale)
+    var nativeUiLocale
+    @Bindable
+    var viewModel: NativeRouteSurfaceViewModel
     let initialQuery: String?
     let onNavigateToTargetPath: (String) -> Void
-    @State private var query = ""
-    @State private var appliedInitialQuery = false
-    @State private var searchTask: Task<Void, Never>?
+    @State
+    private var query = ""
+    @State
+    private var appliedInitialQuery = false
+    @State
+    private var searchTask: Task<Void, Never>?
 
     init(
         viewModel: NativeRouteSurfaceViewModel,
@@ -56,6 +61,14 @@ struct NativeSearchSurface: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.sm) {
                 groupButton(nil)
+                Button(UiMessages.string(.extractedWebSearchPageWebSearchD04fc7d7, locale: nativeUiLocale)) {
+                    viewModel.searchGroup = nil
+                    viewModel.webResults.selected = true
+                    performSearch()
+                }
+                .buttonStyle(.bordered)
+                .tint(viewModel.webResults.selected ? Color.accentColor : Color.secondary)
+                .accessibilityAddTraits(viewModel.webResults.selected ? .isSelected : [])
                 ForEach(viewModel.searchGroups, id: \.self) { group in
                     groupButton(group)
                 }
@@ -65,13 +78,14 @@ struct NativeSearchSurface: View {
 
     private func groupButton(_ group: OmnisearchGroup?) -> some View {
         Button(UiMessages.string(group?.title ?? .nativeSwiftCommonAll, locale: nativeUiLocale)) {
-            guard group != viewModel.searchGroup else { return }
+            guard group != viewModel.searchGroup || viewModel.webResults.selected else { return }
+            viewModel.webResults.selected = false
             viewModel.searchGroup = group
             performSearch()
         }
         .buttonStyle(.bordered)
-        .tint(group == viewModel.searchGroup ? Color.accentColor : Color.secondary)
-        .accessibilityAddTraits(group == viewModel.searchGroup ? .isSelected : [])
+        .tint(!viewModel.webResults.selected && group == viewModel.searchGroup ? Color.accentColor : Color.secondary)
+        .accessibilityAddTraits(!viewModel.webResults.selected && group == viewModel.searchGroup ? .isSelected : [])
     }
 
     private var providerFilters: some View {
@@ -100,8 +114,11 @@ struct NativeSearchSurface: View {
         .accessibilityAddTraits(provider == viewModel.fediverseProvider ? .isSelected : [])
     }
 
-    @ViewBuilder private var results: some View {
-        if let limit = viewModel.searchWordLimit {
+    @ViewBuilder
+    private var results: some View {
+        if viewModel.webResults.selected, let client = viewModel.client {
+            NativeWebResultsView(results: viewModel.webResults, client: client)
+        } else if let limit = viewModel.searchWordLimit {
             Text(UiMessages.string(.sharedSearchWordLimit, parameters: ["max": String(limit)], locale: nativeUiLocale))
         } else if viewModel.searchSections.isEmpty {
             NativeRowsSurface(rows: viewModel.rows, state: viewModel.state) {

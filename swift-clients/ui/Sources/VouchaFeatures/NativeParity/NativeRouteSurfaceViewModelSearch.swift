@@ -11,6 +11,7 @@ extension NativeRouteSurfaceViewModel {
         searchWordLimit = nil
         searchGeneration += 1
         let generation = searchGeneration
+        webResults.reset()
         guard !trimmed.isEmpty else {
             searchSections = []
             rows = destination?.nativeRows ?? []
@@ -20,22 +21,14 @@ extension NativeRouteSurfaceViewModel {
 
         searchSections = []
         rows = []
+        if destination == .webSearch, webResults.selected {
+            state = .idle
+            await webResults.load(query: trimmed, client: client)
+            return
+        }
         state = .loading
         do {
-            let sections: [NativeSearchSection]
-            if destination == .fediverseSearch {
-                let response: FediverseSearchResponse = try await client.send(.fediverseSearch(
-                    query: trimmed,
-                    providers: fediverseProviders,
-                    limit: 10
-                ))
-                sections = groupedFediverseSections(from: response)
-            } else {
-                let response: OmnisearchResponse = try await client.send(.combinedSearch(
-                    query: trimmed, limit: 10, group: searchGroup
-                ))
-                sections = groupedSearchSections(from: response)
-            }
+            let sections = try await fetchSearchSections(query: trimmed, client: client)
             guard generation == searchGeneration, !Task.isCancelled else { return }
             searchSections = sections
             rows = searchSections.flatMap(\.rows)
@@ -53,6 +46,19 @@ extension NativeRouteSurfaceViewModel {
             searchSections = []
             state = .error(.api(statusCode: 0, preconditionCode: nil))
         }
+    }
+
+    private func fetchSearchSections(query: String, client: APIClient) async throws -> [NativeSearchSection] {
+        if destination == .fediverseSearch {
+            let response: FediverseSearchResponse = try await client.send(.fediverseSearch(
+                query: query, providers: fediverseProviders, limit: 10
+            ))
+            return groupedFediverseSections(from: response)
+        }
+        let response: OmnisearchResponse = try await client.send(.combinedSearch(
+            query: query, limit: 10, group: searchGroup
+        ))
+        return groupedSearchSections(from: response)
     }
 
     func groupedSearchSections(from response: OmnisearchResponse) -> [NativeSearchSection] {

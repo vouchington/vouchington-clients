@@ -33,6 +33,28 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   }
 
   [Fact]
+  public void WebSearchButtonAndContinuationDisplayBothPages()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var client = Client(
+        """{"results":[{"url":{"id":"a","url":"https://example.test/a"}}],"page_info":{"has_next_page":true,"end_cursor":"more"}}""",
+        """{"results":[{"url":{"id":"b","url":"https://example.test/b"}}],"page_info":{"has_next_page":false}}""");
+    using var model = new OmnisearchViewModel(client) { Query = "test" };
+    var page = new OmnisearchPage(model, DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(), Recovery(locale), null);
+    var buttons = VisualTreeElements.Descendants<Button>(page).ToList();
+    var more = Assert.Single(buttons, button => button.AutomationId == "web-page");
+    Assert.False(more.IsVisible);
+    Assert.Single(buttons, button => button.AutomationId == "search-web").SendClicked();
+    Assert.True(more.IsVisible);
+    Assert.Equal("Load more", more.Text);
+    more.SendClicked();
+    Assert.False(more.IsVisible);
+    Assert.Equal(["https://example.test/a", "https://example.test/b"], Assert.Single(model.Groups).Rows.Select(row => row.Title));
+  }
+
+  [Fact]
   public async Task OmnisearchRendersOnlyAvailableGroupsAndOpensTheirNativePaths()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

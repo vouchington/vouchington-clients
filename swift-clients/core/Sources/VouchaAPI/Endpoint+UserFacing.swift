@@ -37,11 +37,12 @@ public extension Endpoint {
         return Endpoint(.GET, path: "/api/v1/users/\(pathSegment(idOrSlug))", queryItems: items)
     }
 
-    static func webSearch(query: String, limit: Int? = nil) -> Endpoint {
+    static func webSearch(query: String, limit: Int? = nil, after: String? = nil) -> Endpoint {
         var items: [URLQueryItem] = [.init(name: "query", value: query)]
         if let limit {
             items.append(.init(name: "limit", value: "\(limit)"))
         }
+        if let after { items.append(.init(name: "after", value: after)) }
         return Endpoint(.GET, path: "/api/v1/web-search", queryItems: items)
     }
 

@@ -25,6 +25,7 @@ public sealed partial class OmnisearchViewModel
   {
     if (searchWordLimit is not null) OnPropertyChanged(nameof(ErrorMessage));
     if (remapGroups is not null) Groups = remapGroups();
+    NotifyWebPage();
     OnPropertyChanged(nameof(ReportButtonText));
   }
 

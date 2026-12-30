@@ -77,6 +77,7 @@ public struct NotificationsResponse: Codable, Sendable {
 }
 
 public struct PostFeedResponse: Codable, Sendable {
+    public let postHackerNewsReferences: [String: HackerNewsReferences]?
     public let results: [PostFeedResult]
     public let pageInfo: Page<PostFeedResult>.PageInfo
     public let posts: [String: Post]
@@ -94,8 +95,12 @@ public struct PostFeedResult: Codable, Identifiable, Sendable {
     public let deliveryType: String?
     public let sharedById: String?
 
-    public var id: String {
-        entityId
+    public let id: String
+    public let entityType: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, entityId, postType, deliveryType, sharedById
+        case entityType = "__entityType"
     }
 }
 
@@ -132,8 +137,33 @@ public struct UrlResponse: Codable, Sendable {
 }
 
 public struct RssFeedItemFeedResponse: Codable, Sendable {
-    public let results: [FixtureReference]
-    public let pageInfo: Page<FixtureReference>.PageInfo
+    public struct Item: Codable, Sendable {
+        public let id: String
+        public let entityType: String?
+        public let entityId: String?
+        @TolerantNullable public var storyId: String?
+        public let publishedAt: Date?
+        public let deliveryType: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case id, entityId, storyId, publishedAt, deliveryType
+            case entityType = "__entityType"
+        }
+    }
+
+    public struct Expansion: Codable, Sendable {
+        public let itemIds: [String]
+    }
+
+    public let posts: [String: Post]?
+    public let postsMetrics: [String: PostMetrics]?
+    public let stories: [String: Story]?
+    public let storyExpansions: [String: Expansion]?
+    public let users: [String: PublicUser]?
+    public let relatedPostsByUrlId: [String: [String]]?
+    public let rssFeedItemThumbnailUrl: [String: String]?
+    public let results: [Item]
+    public let pageInfo: Page<Item>.PageInfo
     public let rssFeedItems: [String: RssFeedItem]
     public let rssFeedItemElections: [String: RssFeedItemElection]?
     public let electionVotes: [String: ElectionVote]?

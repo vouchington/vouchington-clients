@@ -103,6 +103,7 @@ public final class NativeRouteSurfaceViewModel {
     var searchWordLimit: Int?
     var searchGeneration = 0
     var searchGroup: OmnisearchGroup?
+    var webResults = NativeWebResults()
     var openedSearchList: NativeRouteDestinationRow?
     var forwardPagination = CursorPaginationState<NativeForwardRow>()
     var crawlHistoryPagination = CursorPaginationState<NativeForwardRow>()

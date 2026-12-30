@@ -83,6 +83,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
               "creator": null,
               "categories": [],
               "media_type": "video",
+              "lingua_rs_detected_language": "en",
               "video_id": "abc123",
               "video_platform": "youtube",
               "media_content": {
@@ -104,6 +105,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         XCTAssertFalse(item.hasPlayableMedia)
 
         let updated = item.replacingThumbnailURL("https://example.com/proxy.jpg")
+        XCTAssertEqual(updated.linguaRsDetectedLanguage, "en")
         XCTAssertEqual(updated.thumbnailURL, "https://example.com/proxy.jpg")
         XCTAssertEqual(updated.displayThumbnailURLString, "https://example.com/proxy.jpg")
     }

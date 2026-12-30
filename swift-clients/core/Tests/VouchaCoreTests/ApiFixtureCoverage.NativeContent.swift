@@ -37,25 +37,10 @@ private func postFeed(_ id: String) -> RegisteredFixture {
     }
 }
 
-private let rssFeedSidecarFields: Set<String> = [
-    "posts", "posts_metrics", "related_posts_by_url_id", "stories", "users",
-    "results.__entity_type", "results.delivery_type", "results.entity_id",
-    "results.published_at", "results.story_id", "rss_feed_item_thumbnail_url"
-]
-
-private func rssItemFeed(_ id: String, items: [String], extra: Set<String> = []) -> RegisteredFixture {
-    let languages = Set(items.map { "rss_feed_items.\($0).lingua_rs_detected_language" })
-    return RegisteredFixture(id: id) {
-        try assertFixtureCoversDTO(
-            $0,
-            as: RssFeedItemFeedResponse.self,
-            ignoring: rssFeedSidecarFields.union(languages).union(extra)
-        )
+private func rssItemFeed(_ id: String, extra: Set<String> = []) -> RegisteredFixture {
+    RegisteredFixture(id: id) {
+        try assertFixtureCoversDTO($0, as: RssFeedItemFeedResponse.self, ignoring: extra)
     }
-}
-
-private func personalFeed(_ id: String, _ suffixes: [String]) -> RegisteredFixture {
-    rssItemFeed(id, items: suffixes.map { "70000000-0000-7000-8000-0000000054" + $0 })
 }
 
 private let threadPrefix = "70000000-0000-7000-8000-0000000054"
@@ -118,12 +103,10 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
     postFeed("native.posts.hacker-news.filtered"),
     postFeed("native.posts.time-range.all"),
     postFeed("native.posts.time-range.explicit-week"),
-    rssItemFeed("native.rss-feed-items.hacker-news.list", items: ["item-1"], extra: ["bookmarks"]),
+    rssItemFeed("native.rss-feed-items.hacker-news.list", extra: ["bookmarks"]),
     rssItemFeed(
         "native.podcast-episodes.hacker-news.list",
-        items: ["episode-1"],
         extra: [
-            "rss_feed_item_thumbnail_url.episode-1",
             "rss_feed_items.episode-1.data.chapters_type",
             "rss_feed_items.episode-1.data.chapters_url",
             "rss_feed_items.episode-1.data.enclosure_length",
@@ -134,12 +117,12 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
             "rss_feed_items.episode-1.rss_feed.podcast_show.itunes_type"
         ]
     ),
-    personalFeed("native.rss-personal.one-day", ["61"]),
-    personalFeed("native.rss-personal.seven-day.1m", ["61", "62", "63"]),
-    personalFeed("native.rss-personal.seven-day.1y", ["61", "62", "63"]),
-    personalFeed("native.rss-personal.seven-day.all", ["61", "62", "63"]),
-    personalFeed("native.rss-personal.union.first-page", ["61", "62"]),
-    personalFeed("native.rss-personal.union.next-page", ["63"]),
+    rssItemFeed("native.rss-personal.one-day"),
+    rssItemFeed("native.rss-personal.seven-day.1m"),
+    rssItemFeed("native.rss-personal.seven-day.1y"),
+    rssItemFeed("native.rss-personal.seven-day.all"),
+    rssItemFeed("native.rss-personal.union.first-page"),
+    rssItemFeed("native.rss-personal.union.next-page"),
     RegisteredFixture(id: "native.landing-page-analytics.pending") {
         try assertFixtureCoversDTO($0, as: LandingPageAnalyticsResponse.self, ignoring: ["analytics.computed_at"])
     }

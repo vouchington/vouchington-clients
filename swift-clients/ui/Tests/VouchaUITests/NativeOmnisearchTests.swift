@@ -37,6 +37,46 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testWebResultsKeepTheFirstPageForRetryAndForwardTheOpaqueCursor() async throws {
+        let path = "/api/v1/web-search"
+        let client = try makeClient()
+        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: client)
+        let view = NativeSearchSurface(viewModel: model)
+        XCTAssertNoThrow(try view.inspect().find(button: "Web Search"))
+        model.webResults.selected = true
+        CannedFeedURLProtocol.handlers[path] = (Data("""
+        {"results":[{"url":{"id":"a","url":"https://example.com/a"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
+                    {"url":{"id":"bad","url":"file:///private"}}],
+         "page_info":{"has_next_page":true,"end_cursor":"xy+/="}}
+        """.utf8), 200)
+        await model.search(query: "  trees  ")
+        XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a"])
+        XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
+        XCTAssertNoThrow(try view.inspect().find(button: "Load more"))
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+        await model.webResults.load(query: "trees", client: client)
+        XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
+        XCTAssertNoThrow(try view.inspect().find(button: "Try Again"))
+        CannedFeedURLProtocol.handlers[path] = (Data("""
+        {"results":[{"url":{"id":"a","url":"https://example.com/a"}},
+                    {"url":{"id":"b","url":"https://example.com/b"},"snippet":"Next hit"}],
+         "page_info":{"has_next_page":false}}
+        """.utf8), 200)
+        await model.webResults.load(query: "trees", client: client)
+        XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a", "b"])
+        XCTAssertNoThrow(try view.inspect().find(text: "Next hit"))
+        XCTAssertThrowsError(try view.inspect().find(button: "Load more"))
+        let urls = CannedFeedURLProtocol.capturedURLs
+        XCTAssertEqual(urls.map(\.path), [path, path, path])
+        for url in urls.suffix(2) {
+            let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+            XCTAssertEqual(query.first { $0.name == "after" }?.value, "xy+/=")
+            XCTAssertEqual(query.first { $0.name == "query" }?.value, "trees")
+        }
+        try view.inspect().find(button: "All").tap()
+        XCTAssertFalse(model.webResults.selected)
+    }
+
     func testCombinedResultsOpenProfilesSourcesAndReadOnlyLists() async throws {
         let client = try makeClient()
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: client, isSignedIn: true)

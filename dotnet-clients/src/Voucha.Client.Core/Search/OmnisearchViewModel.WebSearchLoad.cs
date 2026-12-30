@@ -13,6 +13,8 @@ public sealed partial class OmnisearchViewModel
       Func<CancellationToken, Action<Action>, Task> load,
       CancellationToken cancellationToken)
   {
+    if (surface != OmnisearchWebSearchSurface.Search) ResetWebPage();
+    var requestId = ++searchRequestId;
     var previousCancellation = Interlocked.Exchange(ref activeSearchCancellation, null);
     if (previousCancellation is not null)
     {
@@ -20,7 +22,7 @@ public sealed partial class OmnisearchViewModel
       previousCancellation.Dispose();
     }
 
-    var requestId = ++searchRequestId;
+    if (requestId != searchRequestId) return;
     var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     Interlocked.Exchange(ref activeSearchCancellation, requestCancellation);
     ActiveSurface = surface;

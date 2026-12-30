@@ -17,6 +17,7 @@
         <ScrollView Grid.Row="1" Orientation="Horizontal" IsVisible="{Binding SupportsWebSearchNavigation}">
             <HorizontalStackLayout Spacing="8">
                 <Button Text="{DynamicResource nav.search}" Clicked="OnSearchButtonPressed" />
+                <Button AutomationId="search-web" Text="{DynamicResource extracted.intents.productSearch.webSearch_d04fc7d7}" Clicked="OnWebSearchClicked" />
                 <Button Text="{DynamicResource shared.commandSearch.groups.people}" Clicked="OnSearchGroupClicked" x:Name="SearchPeople" IsVisible="{Binding CanSearchPeople}" />
                 <Button Text="{DynamicResource shared.commandSearch.groups.sources}" Clicked="OnSearchGroupClicked" x:Name="SearchSources" />
                 <Button Text="{DynamicResource shared.commandSearch.groups.lists}" Clicked="OnSearchGroupClicked" x:Name="SearchLists" />
@@ -83,6 +84,7 @@
         </CollectionView>
 
         <VerticalStackLayout Grid.Row="5" Spacing="12">
+            <Button AutomationId="web-page" Text="{Binding WebPageAction}" IsVisible="{Binding HasWebPageAction}" Clicked="OnWebPageClicked" />
             <HorizontalStackLayout Spacing="8" IsVisible="{Binding CanVoteSelectedHostname}">
                 <Button Text="{DynamicResource extracted.votes.semanticVote.vote}" Clicked="OnChooseDomainVoteClicked" MinimumHeightRequest="44" />
             </HorizontalStackLayout>
