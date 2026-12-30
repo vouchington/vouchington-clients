@@ -19,7 +19,7 @@ final class MFAChallengeViewModelTests: XCTestCase {
         CannedFeedURLProtocol.capturedURLs = []
     }
 
-    private func makeViewModel(loginAttemptId: String = "attempt-123") -> MFAChallengeViewModel {
+    func makeViewModel(loginAttemptId: String = "attempt-123") -> MFAChallengeViewModel {
         let config = AppConfig(baseURL: URL(string: "http://localhost:2999")!, turnstileSiteKey: "test-site-key")
         let cookieStorage = HTTPCookieStorage()
         let apiClient = APIClient(
