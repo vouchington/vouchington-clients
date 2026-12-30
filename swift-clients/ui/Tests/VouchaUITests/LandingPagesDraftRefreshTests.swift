@@ -316,6 +316,58 @@ final class LandingPagesDraftRefreshTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.selectedPage?.id, "landing-page-1")
     }
 
+    func testRefreshFollowsRenamedPageEvenIfAnotherPageReusesItsSlug() async throws {
+        try await verifyRenamedDraft(reselect: false)
+        try await verifyRenamedDraft(reselect: true)
+    }
+
+    private func verifyRenamedDraft(reselect: Bool) async throws {
+        let model = try await loadedViewModel()
+        model.initialSlug = "links"
+        model.title = "Draft title"
+        model.slug = "draft-slug"
+        model.removeItem(id: "item-review-1")
+        let edited = model.draftItems
+        let data = ApiFixtureLoader.data("native.landing-pages.default")
+        let renamed = String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: #""links""#, with: #""renamed""#)
+            .replacingOccurrences(of: #""travel""#, with: #""links""#)
+        CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (Data(renamed.utf8), 200)
+        CannedFeedURLProtocol.handlers[detailPath] = try (detailData(title: "Remote", slug: "renamed", items: []), 200)
+        CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages/landing-page-2"] = try (
+            detailData(id: "landing-page-2", title: "Other", items: []), 200
+        )
+        if reselect {
+            await model.selectPage(id: "landing-page-1")
+            model.title = "After reselect"
+        }
+        await model.load()
+        await model.load()
+        XCTAssertEqual(model.selectedPage?.id, "landing-page-1")
+        XCTAssertEqual(model.title, reselect ? "After reselect" : "Draft title")
+        XCTAssertEqual(model.slug, "draft-slug")
+        XCTAssertEqual(model.draftItems, edited)
+        XCTAssertEqual(model.initialSlug, "renamed")
+    }
+
+    func testUneditedConflictSurvivesReloadAndReselectUntilConfirmedDiscard() async throws {
+        let model = try await loadedViewModel()
+        let original = model.draftItems
+        CannedFeedURLProtocol.handlers["\(detailPath)/items"] = (
+            Data(#"{"code":"LANDING_PAGE_ITEMS_CHANGED"}"#.utf8), 409
+        )
+        await model.saveContent()
+        XCTAssertNotNil(model.itemSaveConflict)
+        CannedFeedURLProtocol.handlers[detailPath] = try (detailWithoutLink(), 200)
+        await model.load()
+        await model.selectPage(id: "landing-page-1")
+        XCTAssertNotNil(model.itemSaveConflict)
+        XCTAssertEqual(model.draftItems, original)
+        await model.discardItemEditsAndReload(pageID: "landing-page-1")
+        XCTAssertNil(model.itemSaveConflict)
+        XCTAssertEqual(model.draftItems.count, original.count - 1)
+    }
+
     private func lastExpectedIDs() throws -> [String] {
         let body = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])

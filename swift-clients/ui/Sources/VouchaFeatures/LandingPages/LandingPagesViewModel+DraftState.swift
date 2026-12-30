@@ -62,7 +62,7 @@ extension LandingPagesViewModel {
         let samePage = stagedPage?.id == selectedPage?.id && stagedPage != nil
         let preservedMetadata = LandingPageMetadataBaseline(title: title, subtitle: subtitle, slug: slug)
         let preserveMetadata = samePage && hasUnsavedMetadata
-        let preserveItems = samePage && hasUnsavedItems && !discardItemEdits
+        let preserveItems = samePage && (hasUnsavedItems || itemSaveConflict != nil) && !discardItemEdits
         let priorPageID = selectedPage?.id
 
         pages = stagedPages

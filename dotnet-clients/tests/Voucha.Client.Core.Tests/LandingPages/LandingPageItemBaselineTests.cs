@@ -47,6 +47,35 @@ public sealed class LandingPageItemBaselineTests
   }
 
   [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task RefreshAfterARemoteRenameKeepsTheDraftOnItsOriginalPage(bool reselect)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new LandingPagesFeatureService { Page = LandingPagesFeatureTestData.FixturePage([Link("A")]) };
+    using var model = new LandingPagesViewModel(service);
+    model.SetInitialSlug(service.Page.Slug);
+    await model.LoadAsync(token);
+    var other = service.Page with { Id = "other" };
+    service.Page = service.Page with { Slug = "renamed" };
+    service.PagesGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    service.PagesGate.SetResult(LandingPagesFeatureTestData.Pages(other, service.Page));
+    if (reselect) await model.SelectPageAsync(service.Page.Id, token);
+    model.Title = "Draft title";
+    model.Slug = "draft-slug";
+    model.RemoveItem(Assert.Single(model.DraftItems));
+    await model.LoadAsync(token);
+    Assert.Equal(service.Page.Id, service.LastDetailPageId);
+    await model.LoadAsync(token);
+    Assert.Equal(service.Page.Id, service.LastDetailPageId);
+    Assert.Equal(service.Page.Id, model.SelectedPage?.Id);
+    Assert.Equal("Draft title", model.Title);
+    Assert.Equal("draft-slug", model.Slug);
+    Assert.True(model.HasUnsavedItems);
+    Assert.Empty(model.DraftItems);
+  }
+
+  [Theory]
   [InlineData(HttpStatusCode.Conflict, "LANDING_PAGE_ITEMS_CHANGED", "This page changed elsewhere. Copy your edits and reload before saving again.")]
   [InlineData(HttpStatusCode.BadRequest, "LANDING_PAGE_SELECTION_UNAVAILABLE", "This entry is no longer available. Copy your changes before reloading.")]
   public async Task RemoteRemovalPreservesDraftAndOriginalPreconditionUntilExplicitReload(

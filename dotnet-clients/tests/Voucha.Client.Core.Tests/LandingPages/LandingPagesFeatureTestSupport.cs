@@ -56,10 +56,13 @@ internal sealed class LandingPagesFeatureService : ILandingPagesService
     return Result(new LandingPageCandidatesResponse(Candidates) { ItemLimit = ItemLimit, PageInfo = CandidatePageInfo }, CandidatesFailure);
   }
 
+  public string? LastDetailPageId { get; private set; }
+
   public Task<LandingPageDetailResponse> FetchDetailAsync(
       string pageId,
       CancellationToken cancellationToken = default)
   {
+    LastDetailPageId = pageId;
     DetailFetchCount++;
     return Result(new LandingPageDetailResponse(Page) { ItemLimit = ItemLimit }, DetailFailure);
   }

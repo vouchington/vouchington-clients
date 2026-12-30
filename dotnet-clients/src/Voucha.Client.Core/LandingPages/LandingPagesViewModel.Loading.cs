@@ -41,7 +41,7 @@ public sealed partial class LandingPagesViewModel
       ItemLimit = stagedItemLimit;
       CandidatePageInfo = candidateResponse.PageInfo;
       CommitLoad(stagedPages, stagedCandidates, stagedPage, discardItemsForPageId is not null);
-      if (discardItemsForPageId is not null && stagedPage is not null && !string.IsNullOrWhiteSpace(initialSlug))
+      if (stagedPage is not null && !string.IsNullOrWhiteSpace(initialSlug))
         initialSlug = stagedPage.Slug;
       CompleteLoad();
     }
@@ -65,6 +65,7 @@ public sealed partial class LandingPagesViewModel
       ItemLimit = detail.ItemLimit;
       var page = detail.LandingPage;
       ApplySelected(page);
+      if (!string.IsNullOrWhiteSpace(initialSlug)) initialSlug = page.Slug;
       CompleteLoad();
     }
     catch (OperationCanceledException)
@@ -78,7 +79,7 @@ public sealed partial class LandingPagesViewModel
 
   private string? SelectStagedPageId(IReadOnlyList<LandingPage> stagedPages)
   {
-    if (!string.IsNullOrWhiteSpace(initialSlug))
+    if (!string.IsNullOrWhiteSpace(initialSlug) && (SelectedPage is null || initialSlug != persistedMetadataBaseline.Slug))
     {
       return stagedPages.FirstOrDefault(page =>
           string.Equals(page.Slug, initialSlug, StringComparison.Ordinal))?.Id;
