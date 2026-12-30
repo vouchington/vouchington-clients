@@ -88,7 +88,7 @@ struct CalibrationScreen: View {
     }
 
     private func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0 ... 6)).locale(locale))
+        UiMessages.number(value, maximumFractionDigits: 6, locale: locale)
     }
 
     private func copy(_ key: UiMessageKey) -> String {
