@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
 import VouchaCore
@@ -89,8 +90,16 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
                 let date = try XCTUnwrap(model.retryAt)
                 XCTAssertGreaterThanOrEqual(date, earliest)
                 XCTAssertLessThanOrEqual(date, Date().addingTimeInterval(TimeInterval(delay)))
-                let wait = UiMessages.date(date, time: .standard, locale: Locale.current, timeZone: .current)
-                XCTAssertNoThrow(try editor.inspect().find(text: "You can try again \(wait)."))
+                for (language, prefix) in [
+                    ("en", "You can try again after"),
+                    ("es", "Puedes volver a intentarlo después de")
+                ] {
+                    let locale = Locale(identifier: language)
+                    let wait = UiMessages.date(date, time: .standard, locale: locale, timeZone: .current)
+                    let rendered = try editor.environment(\.locale, locale).inspect()
+                    XCTAssertNoThrow(try rendered.find(text: "\(prefix) \(wait)."))
+                    XCTAssertEqual(model.retryAt, date)
+                }
             } else {
                 XCTAssertNil(model.retryAt)
                 XCTAssertNoThrow(try editor.inspect().find(text: "Please try again later."))

@@ -19,6 +19,6 @@ extension ReviewRatingEdits {
     func statusText(locale: Locale) -> String? {
         guard let retryAt else { return message.map { UiMessages.string($0, locale: locale) } }
         let wait = UiMessages.date(retryAt, time: .standard, locale: locale, timeZone: .current)
-        return UiMessages.string(.sharedContributionRetryAfter, parameters: ["wait": wait], locale: locale)
+        return UiMessages.string(.sharedContributionRetryAt, parameters: ["wait": wait], locale: locale)
     }
 }

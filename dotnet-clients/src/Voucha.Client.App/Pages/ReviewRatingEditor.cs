@@ -99,7 +99,7 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
     if (model.RetryAt is { } retryAt)
     {
       var wait = retryAt.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
-      Add(new Label { Text = UiCopy.Format(UiMessageKey.SharedContributionRetryAfter, ("wait", wait)) });
+      Add(new Label { Text = UiCopy.Format(UiMessageKey.SharedContributionRetryAt, ("wait", wait)) });
     }
     else if (model.Message is { } message) Add(UiCopy.Bind(new Label(), Label.TextProperty, message));
   }
