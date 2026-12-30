@@ -74,6 +74,49 @@ final class SettingsIdentityResumeTests: NativeRouteSurfaceViewModelTestCase, Co
         XCTAssertNoThrow(try surface.identitySection.inspect().find(text: "Failed to retrieve verification session."))
     }
 
+    func testConflictRefreshesOnlyTheVerificationActionAndPreservesTheDraft() async throws {
+        let model = try await ready()
+        let identityPath = "/api/v1/my/identity"
+        let before = CannedFeedURLProtocol.capturedPathCount(identityPath)
+        model.username = "draft"
+        CannedFeedURLProtocol.handlers[identityPath] = (PrivateUserTestFixture.identityEnvelope(), 200)
+        CannedFeedURLProtocol.requestHandlers["POST \(path)"] = (Data("{}".utf8), 503)
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertTrue(model.canShowVerification)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(identityPath), before)
+
+        CannedFeedURLProtocol.requestHandlers["POST \(path)"] = (Data(#"{"message":"unavailable"}"#.utf8), 409)
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(identityPath), before + 1)
+        XCTAssertFalse(model.canShowVerification)
+        XCTAssertEqual(model.username, "draft")
+        let surface = SettingsSurface(viewModel: model)
+        XCTAssertThrowsError(try surface.identitySection.inspect().find(button: "Continue Verification"))
+        await model.resumeVerification(open: recordOpen)
+        XCTAssertEqual(requests.count, 2)
+        XCTAssertTrue(opened.isEmpty)
+    }
+
+    func testConflictRefreshCannotHideAnActionAfterAnAccountFence() async throws {
+        let model = try await ready()
+        let identityPath = "/api/v1/my/identity"
+        CannedFeedURLProtocol.handlers[identityPath] = (PrivateUserTestFixture.identityEnvelope(), 200)
+        CannedFeedURLProtocol.requestHandlers["POST \(path)"] = (Data("{}".utf8), 409)
+        CannedFeedURLProtocol.suspendResponse(path: identityPath)
+        defer { CannedFeedURLProtocol.releaseResponse(path: identityPath) }
+        let running = Task { await model.resumeVerification(open: self.recordOpen) }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: identityPath)
+        XCTAssertTrue(suspended)
+        let previous = model.identityResume.epoch
+        model.client?.fenceSessionRequests()
+        CannedFeedURLProtocol.releaseResponse(path: identityPath)
+        await running.value
+        XCTAssertEqual(model.identityResume.epoch, previous)
+        XCTAssertFalse(model.identityResume.failed)
+        XCTAssertFalse(model.canShowVerification)
+        XCTAssertTrue(opened.isEmpty)
+    }
+
     func testRejectedBrowserLaunchCanBeRetried() async throws {
         let model = try await ready()
         await model.resumeVerification { _ in false }

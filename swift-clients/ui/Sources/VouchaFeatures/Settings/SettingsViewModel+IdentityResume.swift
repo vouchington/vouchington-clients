@@ -1,5 +1,6 @@
 import Foundation
 import VouchaAPI
+import VouchaCore
 import VouchaModels
 
 struct IdentityResumeState {
@@ -38,8 +39,22 @@ extension SettingsViewModel {
             }
             let accepted = await open(url)
             if current() { identityResume.failed = !accepted }
+        } catch VouchaError.api(409, _), VouchaError.apiMessage(409, _, _) {
+            guard current() else { return }
+            // Refresh just the action. Applying the whole identity would reset unsaved settings.
+            let latest: SettingsIdentityResponse? = try? await client.send(.myIdentity, expectedSessionEpoch: epoch)
+            guard current() else { return }
+            updateVerificationAction(from: latest)
         } catch {
             if current() { identityResume.failed = true }
+        }
+    }
+
+    private func updateVerificationAction(from latest: SettingsIdentityResponse?) {
+        if let latest, latest.identity.id == identity?.id, latest.identity.verificationStatus != "identity_pending" {
+            identityResume = IdentityResumeState()
+        } else {
+            identityResume.failed = true
         }
     }
 
