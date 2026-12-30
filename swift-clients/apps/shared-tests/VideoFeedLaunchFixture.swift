@@ -31,11 +31,12 @@ struct VideoFeedLaunchFixture {
         let itemID = try XCTUnwrap(results.first?["id"] as? String)
         let items = try XCTUnwrap(body["rss_feed_items"] as? [String: [String: Any]])
         let item = try XCTUnwrap(items[itemID])
-        let title = try XCTUnwrap(item["title"] as? String)
+        let data = try XCTUnwrap(item["data"] as? [String: Any])
+        let title = try XCTUnwrap(data["title"] as? String)
         _ = try XCTUnwrap(title.isEmpty ? nil : title)
-        let media = try XCTUnwrap(item["media_content"] as? [String: Any])
-        guard media["medium"] as? String == "video",
-              let contentType = media["type"] as? String,
+        guard item["media_type"] as? String == "video",
+              data["media_type"] as? String == "video",
+              let contentType = data["enclosure_type"] as? String,
               contentType.hasPrefix("video/"), contentType.count > "video/".count
         else {
             throw ValidationError.invalidVideoMedia

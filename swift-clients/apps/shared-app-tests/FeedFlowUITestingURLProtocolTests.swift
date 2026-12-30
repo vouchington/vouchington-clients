@@ -166,15 +166,15 @@ private extension FeedFlowUITestingURLProtocolTests {
         let itemID = try XCTUnwrap(results.first?["id"] as? String)
         let items = try XCTUnwrap(canonical["rss_feed_items"] as? [String: [String: Any]])
         let item = try XCTUnwrap(items[itemID])
-        let media = try XCTUnwrap(item["media_content"] as? [String: Any])
+        let media = try XCTUnwrap(item["data"] as? [String: Any])
         for (field, invalidValue) in [
-            ("medium", "audio"), ("medium", nil), ("type", "audio/mpeg"),
-            ("type", nil), ("type", "video/")
+            ("media_type", "audio"), ("media_type", nil), ("enclosure_type", "audio/mpeg"),
+            ("enclosure_type", nil), ("enclosure_type", "video/")
         ] as [(String, String?)] {
             var invalidMedia = media
             invalidMedia[field] = invalidValue
             var invalidItem = item
-            invalidItem["media_content"] = invalidMedia
+            invalidItem["data"] = invalidMedia
             var invalidItems = items
             invalidItems[itemID] = invalidItem
             var invalidFeed = canonical
