@@ -21,7 +21,8 @@ public sealed partial class VouchaApiClient
       throw new VouchaApiException(
           response.StatusCode,
           string.IsNullOrEmpty(responseBody) ? null : responseBody,
-          response.Headers.RetryAfter?.Delta);
+          response.Headers.RetryAfter?.Delta)
+      { RetryAfterDate = response.Headers.RetryAfter?.Date };
     }
 
     if (response.Content is null) throw DecodeFailure(response, "empty response body");
@@ -61,7 +62,8 @@ public sealed partial class VouchaApiClient
       throw new VouchaApiException(
           response.StatusCode,
           string.IsNullOrEmpty(responseBody) ? null : responseBody,
-          response.Headers.RetryAfter?.Delta);
+          response.Headers.RetryAfter?.Delta)
+      { RetryAfterDate = response.Headers.RetryAfter?.Date };
     }
   }
 
