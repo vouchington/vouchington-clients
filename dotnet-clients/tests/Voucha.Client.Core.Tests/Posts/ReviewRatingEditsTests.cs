@@ -211,10 +211,8 @@ public sealed class ReviewRatingEditsTests
     var detail = JsonSerializer.Deserialize<PostResponse>(fixture, VouchaApiJson.Options)!;
     var post = detail.Post;
     var first = post.ReviewTopicRatings![0];
-    var fresh = detail with { Post = post with
-    {
-      ReviewTopicRatings = [first with { UpdatedAt = first.UpdatedAt.AddDays(1) }, post.ReviewTopicRatings[1]],
-    } };
+    var newer = first with { UpdatedAt = first.UpdatedAt.AddDays(1) };
+    var fresh = detail with { Post = post with { ReviewTopicRatings = [newer, post.ReviewTopicRatings[1]] } };
     using var handler = new RecordingHandler([
       new("{}", HttpStatusCode.Conflict),
       new(status == HttpStatusCode.OK ? JsonSerializer.Serialize(fresh, VouchaApiJson.Options) : "{}", status),
