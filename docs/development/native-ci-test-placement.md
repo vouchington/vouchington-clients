@@ -246,7 +246,8 @@ are inconclusive because the Simulator may discard info-level logs.
 When a tap has no effect, read `tap-delivery.log` around the runner's "Synthesize event" time. A
 delivered tap shows `testmanagerd` adding a virtual touchscreen and `backboardd` attaching it, then
 `backboardd` logging `presence: touching`, the app logging `Sending UIEvent`, and any `ai.voucha`
-marker from the button's action. The first missing step is where the tap was lost.
+marker from the button's action. The first missing step shows where to look next, but a missing
+event alone is inconclusive because the Simulator may discard info-level logs.
 
 The Mac Catalyst GUI preflight is a separate `macos-latest` job. It builds
 the Debug MAUI app and runs independent root and notification sessions through pinned Appium Mac2.
