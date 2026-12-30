@@ -13,12 +13,6 @@ private struct ReviewDisputeDraftBody: Encodable {
 
 private struct ResolveReviewDisputeBody: Encodable {
     let action: ReviewDisputeResolutionAction
-    let bodyText: String?
-
-    enum CodingKeys: String, CodingKey {
-        case action
-        case bodyText = "body_text"
-    }
 }
 
 private struct ClearanceStatusBody: Encodable {
@@ -144,13 +138,12 @@ public extension Endpoint {
 
     static func disputeResolution(
         id: String,
-        action: ReviewDisputeResolutionAction,
-        bodyText: String? = nil
+        action: ReviewDisputeResolutionAction
     ) -> Endpoint {
         Endpoint(
             .POST,
             path: "/api/v1/disputes/\(pathSegment(id))/resolution",
-            body: ResolveReviewDisputeBody(action: action, bodyText: bodyText)
+            body: ResolveReviewDisputeBody(action: action)
         )
     }
 

@@ -37,7 +37,7 @@ public sealed class ModerationDisputesPageTests
   }
 
   [Fact]
-  public async Task StaffPageRendersImmutableClaimSeparateDraftsAndLifecycleActions()
+  public async Task StaffPageRendersImmutableClaimOneResponseAndLifecycleActions()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var viewModel = new ModerationDisputesViewModel(
@@ -60,10 +60,11 @@ public sealed class ModerationDisputesPageTests
     Assert.Contains(
         card.Children.OfType<Label>(),
         label => label.Text?.Contains("4", StringComparison.Ordinal) == true);
-    Assert.Equal(2, card.Children.OfType<Editor>().Count());
-    Assert.Equal(
-        ModerationDisputesViewModel.AnnotationBodyMaximumLength,
-        card.Children.OfType<Editor>().Last().MaxLength);
+    var response = Assert.Single(card.Children.OfType<Editor>());
+    response.Text = new string('a', 2001);
+    Assert.False(Find<Button>(card, "review-dispute-save").IsEnabled);
+    Assert.False(Find<Button>(card, "review-dispute-approve").IsEnabled);
+    Assert.True(response.IsEnabled);
     Assert.True(card.GetVisualTreeDescendants().OfType<Button>().Count() >= 7);
     Assert.DoesNotContain(card.Children.OfType<Editor>(), editor =>
         editor.Text?.Contains("The review is inaccurate", StringComparison.Ordinal) == true);
@@ -382,7 +383,6 @@ public sealed class ModerationDisputesPageTests
     public Task<ModerationDisputeResponse> ResolveAsync(
         string id,
         ModerationDisputeResolutionAction action,
-        string? annotation,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new ModerationDisputeResponse(
             Current = Current with { Status = ModerationDisputeStatus.Resolved }));

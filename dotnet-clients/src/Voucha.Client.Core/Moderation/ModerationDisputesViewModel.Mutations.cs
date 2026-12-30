@@ -10,7 +10,7 @@ public sealed partial class ModerationDisputesViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(dispute);
-    if (!CanEdit(dispute)) return false;
+    if (!CanSave(dispute)) return false;
     var draft = PublicResponseDraftFor(dispute);
     if (string.Equals(draft, dispute.PublicResponse ?? string.Empty, StringComparison.Ordinal))
     {
@@ -75,16 +75,12 @@ public sealed partial class ModerationDisputesViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(dispute);
-    if (!CanResolve(dispute, action)) return Task.CompletedTask;
-    var annotation = action == ModerationDisputeResolutionAction.Annotate
-        ? AnnotationDraftFor(dispute).Trim()
-        : null;
+    if (!CanResolve(dispute)) return Task.CompletedTask;
     return AwaitMutationAsync(dispute.Id, async () =>
     {
       var response = await service.ResolveAsync(
           dispute.Id,
           action,
-          annotation,
           cancellationToken).ConfigureAwait(true);
       Replace(response.Dispute);
     }, cancellationToken, marksAmbiguous: true);

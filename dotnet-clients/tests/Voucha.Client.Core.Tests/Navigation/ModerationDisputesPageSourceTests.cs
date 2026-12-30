@@ -58,11 +58,16 @@ public sealed class ModerationDisputesPageSourceTests
         "ModerationDisputeCardView.cs");
 
     Assert.Contains("review-disputes-role-denied", page, StringComparison.Ordinal);
-    Assert.Contains("SetAnnotationDraft", card, StringComparison.Ordinal);
     Assert.Contains("SetPublicResponseDraft", card, StringComparison.Ordinal);
-    Assert.Contains("ModerationDisputeResolutionAction.Remove", card, StringComparison.Ordinal);
-    Assert.Contains("ModerationDisputeResolutionAction.Annotate", card, StringComparison.Ordinal);
-    Assert.Contains("ModerationDisputeResolutionAction.Dismiss", card, StringComparison.Ordinal);
+    var actions = RepoFile(
+        "dotnet-clients",
+        "src",
+        "Voucha.Client.App",
+        "Pages",
+        "ModerationDisputeCardView.Actions.cs");
+    Assert.Contains("ModerationDisputeResolutionAction.Remove", actions, StringComparison.Ordinal);
+    Assert.Contains("ModerationDisputeResolutionAction.Annotate", actions, StringComparison.Ordinal);
+    Assert.Contains("ModerationDisputeResolutionAction.Dismiss", actions, StringComparison.Ordinal);
     Assert.Contains("RunLatestLoadAsync(viewModel.LoadMoreAsync)", page, StringComparison.Ordinal);
     Assert.Contains("IDisposable", page, StringComparison.Ordinal);
   }

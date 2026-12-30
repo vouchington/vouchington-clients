@@ -4,12 +4,22 @@ import VouchaLocalization
 import VouchaModels
 
 extension ReviewDisputeCard {
+    private func actionLabel(_ action: ReviewDisputeResolutionAction) -> String {
+        if action == .annotate {
+            return localized(.nativeSwiftReviewDisputesAnnotationAccessibility, parameters: ["id": dispute.postLabel])
+        }
+        return localized(.nativeSwiftReviewDisputesActionAccessibility, parameters: [
+            "action": localized(action.titleKey),
+            "id": dispute.postLabel
+        ])
+    }
+
     var actionButtons: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), alignment: .leading)], spacing: Spacing.sm) {
             Button(localized(.nativeSwiftReviewDisputesSave)) {
                 Task { await viewModel.savePublicResponse(for: dispute) }
             }
-            .disabled(!viewModel.canEdit(dispute))
+            .disabled(!viewModel.canSave(dispute))
             Button(localized(.nativeSwiftReviewDisputesApprove)) {
                 Task { await viewModel.approve(dispute) }
             }
@@ -30,14 +40,7 @@ extension ReviewDisputeCard {
                     Task { await viewModel.resolve(dispute, action: action) }
                 }
                 .disabled(!viewModel.canResolve(dispute, action: action))
-                .accessibilityLabel(UiMessages.string(
-                    .nativeSwiftReviewDisputesActionAccessibility,
-                    parameters: [
-                        "action": UiMessages.string(action.titleKey, locale: nativeUiLocale),
-                        "id": dispute.postLabel
-                    ],
-                    locale: nativeUiLocale
-                ))
+                .accessibilityLabel(actionLabel(action))
             }
             if viewModel.needsStatusRefresh(dispute.id) {
                 Button(localized(.nativeSwiftReviewDisputesRefreshStatus)) {
@@ -52,7 +55,7 @@ private extension ReviewDisputeResolutionAction {
     var titleKey: UiMessageKey {
         switch self {
         case .remove: .nativeTaxonomyModerationRemove
-        case .annotate: .nativeTaxonomyModerationAnnotate
+        case .annotate: .nativeSwiftReviewDisputesAnnotation
         case .dismiss: .nativeSwiftReviewDisputesDismiss
         }
     }

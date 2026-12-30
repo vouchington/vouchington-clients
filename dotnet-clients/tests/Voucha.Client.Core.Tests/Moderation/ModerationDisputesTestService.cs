@@ -104,10 +104,9 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
   public Task<ModerationDisputeResponse> ResolveAsync(
       string id,
       ModerationDisputeResolutionAction action,
-      string? annotation,
       CancellationToken cancellationToken = default)
   {
-    Calls.Add($"resolve:{id}:{action}:{annotation ?? "-"}");
+    Calls.Add($"resolve:{id}:{action}");
     ThrowNext();
     Current = Current with
     {

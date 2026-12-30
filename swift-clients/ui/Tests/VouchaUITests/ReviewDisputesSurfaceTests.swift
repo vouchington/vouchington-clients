@@ -66,7 +66,7 @@ final class ReviewDisputesSurfaceTests: XCTestCase {
         XCTAssertNoThrow(try inspection.find(button: "Deliver"))
         XCTAssertNoThrow(try inspection.find(button: "Re-run AI"))
         XCTAssertNoThrow(try inspection.find(button: "Remove"))
-        XCTAssertNoThrow(try inspection.find(button: "Annotate"))
+        XCTAssertNoThrow(try inspection.find(button: "Public annotation"))
         XCTAssertNoThrow(try inspection.find(button: "Dismiss"))
     }
 
@@ -79,7 +79,7 @@ final class ReviewDisputesSurfaceTests: XCTestCase {
         let inspection = try ReviewDisputeCard(viewModel: viewModel, dispute: dispute).inspect()
 
         XCTAssertNoThrow(try inspection.find(text: "The published rating uses the wrong total."))
-        XCTAssertEqual(inspection.findAll(ViewType.TextEditor.self).count, 2)
+        XCTAssertEqual(inspection.findAll(ViewType.TextEditor.self).count, 1)
     }
 
     func testMemberAndSignedOutSurfacesRenderDenialStates() throws {

@@ -39,11 +39,10 @@ public sealed partial class VouchaApiEndpointParityTests
     AssertRequest(
         VouchaApiEndpoints.DisputeResolution(
             "dispute-1",
-            ModerationDisputeResolutionAction.Annotate,
-            "Visible annotation"),
+            ModerationDisputeResolutionAction.Annotate),
         HttpMethod.Post,
         "/api/v1/disputes/dispute-1/resolution",
-        """{"action":"annotate","body_text":"Visible annotation"}""");
+        """{"action":"annotate"}""");
   }
 
   [Fact]
@@ -64,16 +63,9 @@ public sealed partial class VouchaApiEndpointParityTests
   }
 
   [Fact]
-  public void DisputeDraftAndAnnotationBodiesEnforceTheirInvariants()
+  public void DisputeUpdateRequiresADraftField()
   {
     Assert.Throws<ArgumentException>(() => VouchaApiEndpoints.UpdateDispute("dispute-1"));
-    Assert.Throws<ArgumentException>(() => VouchaApiEndpoints.DisputeResolution(
-        "dispute-1",
-        ModerationDisputeResolutionAction.Annotate));
-    Assert.Throws<ArgumentException>(() => VouchaApiEndpoints.DisputeResolution(
-        "dispute-1",
-        ModerationDisputeResolutionAction.Dismiss,
-        "Not valid for dismiss"));
   }
 
   private static void AssertRequest(

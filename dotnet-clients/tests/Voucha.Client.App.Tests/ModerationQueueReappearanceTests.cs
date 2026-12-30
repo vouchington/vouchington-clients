@@ -66,7 +66,7 @@ public sealed class ModerationQueueReappearanceTests
     Lifecycle(page, "OnDisappearing");
     var detail = await model.FetchDetailAsync(first.Id, TestContext.Current.CancellationToken);
     service.Current = detail with { Status = ModerationDisputeStatus.Resolved };
-    Assert.True(model.CanResolve(detail, ModerationDisputeResolutionAction.Dismiss));
+    Assert.True(model.CanResolve(detail));
     await model.ResolveAsync(detail, ModerationDisputeResolutionAction.Dismiss, TestContext.Current.CancellationToken);
 
     Lifecycle(page, "OnAppearing");

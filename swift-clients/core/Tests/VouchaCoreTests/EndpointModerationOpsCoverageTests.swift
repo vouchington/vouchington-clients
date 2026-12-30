@@ -79,12 +79,11 @@ final class EndpointModerationOpsCoverageTests: XCTestCase {
         assertEndpoint(
             Endpoint.disputeResolution(
                 id: "dispute-1",
-                action: .annotate,
-                bodyText: "Context annotation"
+                action: .annotate
             ),
             method: .POST,
             path: "/api/v1/disputes/dispute-1/resolution",
-            body: ["action": "annotate", "body_text": "Context annotation"]
+            body: ["action": "annotate"]
         )
         XCTAssertEqual(
             Endpoint.disputeResolutionDrafts(id: "dispute-1").path,

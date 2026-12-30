@@ -34,8 +34,7 @@ extension ApiFixtureEndpointCoverageTests {
         ),
         "native.moderation.disputes.resolution.annotate": .disputeResolution(
             id: moderationDisputeFixtureId,
-            action: .annotate,
-            bodyText: "This review reflects a disputed experience."
+            action: .annotate
         ),
         "native.moderation.disputes.resolution.dismiss": .disputeResolution(
             id: moderationDisputeFixtureId,

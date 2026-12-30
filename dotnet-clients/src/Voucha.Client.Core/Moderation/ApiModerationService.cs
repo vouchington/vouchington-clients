@@ -157,9 +157,8 @@ public sealed class ApiModerationService(VouchaApiClient client)
   public Task<ModerationDisputeResponse> ResolveAsync(
       string id,
       ModerationDisputeResolutionAction action,
-      string? annotation,
       CancellationToken cancellationToken = default) =>
-      client.ResolveDisputeAsync(id, action, annotation, cancellationToken);
+      client.ResolveDisputeAsync(id, action, cancellationToken);
 
   Task<ModerationDisputeQueueResponse> IModerationDisputesService.RerunResolutionDraftAsync(
       string id,

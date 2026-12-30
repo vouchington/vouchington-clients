@@ -45,25 +45,30 @@ public sealed class ModerationDisputesViewModelTests
   }
 
   [Fact]
-  public async Task ResponseAndAnnotationDraftsStaySeparateAndApprovalSavesFirst()
+  public async Task ApprovalSavesThenLocksTheRecordedResponse()
   {
     var service = new ModerationDisputesTestService();
     var viewModel = Staff(service);
     await viewModel.LoadWithDetailAsync(TestContext.Current.CancellationToken);
     var dispute = viewModel.Disputes.Single();
     viewModel.SetPublicResponseDraft(dispute, "Moderator response");
-    viewModel.SetAnnotationDraft(dispute, "Public annotation");
 
     await viewModel.ApproveAsync(dispute, TestContext.Current.CancellationToken);
 
     Assert.Equal("Moderator response", service.Current.PublicResponse);
-    Assert.Equal("Public annotation", viewModel.AnnotationDraftFor(service.Current));
+    viewModel.SetPublicResponseDraft(service.Current, "Late edit");
+    viewModel.SetPublicResponseDraft(dispute, "Stale edit");
+    Assert.Equal("Moderator response", viewModel.PublicResponseDraftFor(service.Current));
+    Assert.False(viewModel.CanEdit(service.Current));
+    Assert.False(viewModel.CanRerun(service.Current));
+    Assert.False(await viewModel.SavePublicResponseAsync(service.Current, TestContext.Current.CancellationToken));
+    Assert.True(viewModel.CanDeliver(service.Current));
     Assert.True(service.Calls.IndexOf($"update:{dispute.Id}:Moderator response") <
         service.Calls.IndexOf($"approve:{dispute.Id}"));
   }
 
   [Fact]
-  public async Task ResolutionRequiresDeliveryAndAnnotationBody()
+  public async Task AnnotationUsesTheDeliveredResponse()
   {
     var service = new ModerationDisputesTestService
     {
@@ -77,9 +82,7 @@ public sealed class ModerationDisputesViewModelTests
     await viewModel.LoadWithDetailAsync(TestContext.Current.CancellationToken);
     var dispute = viewModel.Disputes.Single();
 
-    Assert.False(viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Annotate));
-    viewModel.SetAnnotationDraft(dispute, "  Context for readers  ");
-    Assert.True(viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Annotate));
+    Assert.True(viewModel.CanResolve(dispute));
 
     await viewModel.ResolveAsync(
         dispute,
@@ -87,44 +90,33 @@ public sealed class ModerationDisputesViewModelTests
         TestContext.Current.CancellationToken);
 
     Assert.Contains(
-        $"resolve:{dispute.Id}:Annotate:Context for readers",
+        $"resolve:{dispute.Id}:Annotate",
         service.Calls);
     Assert.Empty(viewModel.Summaries);
   }
 
   [Fact]
-  public async Task AnnotationResolutionEnforcesUtf16UnitLimit()
+  public async Task SaveAndApprovalCountUnicodeScalarsWithoutTruncatingTheDraft()
   {
-    var service = new ModerationDisputesTestService
-    {
-      Current = ModerationDisputesTestService.Fixture() with
-      {
-        ApprovedAt = DateTimeOffset.UtcNow,
-        SentAt = DateTimeOffset.UtcNow,
-      },
-    };
+    var service = new ModerationDisputesTestService();
     var viewModel = Staff(service);
-    await viewModel.LoadWithDetailAsync(TestContext.Current.CancellationToken);
+    var token = TestContext.Current.CancellationToken;
+    await viewModel.LoadWithDetailAsync(token);
     var dispute = viewModel.Disputes.Single();
-    var maximum = string.Concat(Enumerable.Repeat("😀", 1000));
-    Assert.Equal(ModerationDisputesViewModel.AnnotationBodyMaximumLength, maximum.Length);
+    var maximum = string.Concat(Enumerable.Repeat("😀", 2000));
+    var before = service.Calls.Count;
 
-    viewModel.SetAnnotationDraft(dispute, maximum + "a");
-    Assert.False(viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Annotate));
-    await viewModel.ResolveAsync(
-        dispute,
-        ModerationDisputeResolutionAction.Annotate,
-        TestContext.Current.CancellationToken);
-    Assert.DoesNotContain(service.Calls, call =>
-        call.StartsWith($"resolve:{dispute.Id}:", StringComparison.Ordinal));
-
-    viewModel.SetAnnotationDraft(dispute, maximum);
-    Assert.True(viewModel.CanResolve(dispute, ModerationDisputeResolutionAction.Annotate));
-    await viewModel.ResolveAsync(
-        dispute,
-        ModerationDisputeResolutionAction.Annotate,
-        TestContext.Current.CancellationToken);
-    Assert.Contains($"resolve:{dispute.Id}:Annotate:{maximum}", service.Calls);
+    viewModel.SetPublicResponseDraft(dispute, maximum + "a");
+    Assert.False(await viewModel.SavePublicResponseAsync(dispute, token));
+    await viewModel.ApproveAsync(dispute, token);
+    Assert.Equal(before, service.Calls.Count);
+    Assert.Equal(maximum + "a", viewModel.PublicResponseDraftFor(dispute));
+    viewModel.SetPublicResponseDraft(dispute, "  ");
+    Assert.False(viewModel.CanApprove(dispute));
+    viewModel.SetPublicResponseDraft(dispute, maximum);
+    await viewModel.ApproveAsync(dispute, token);
+    Assert.Equal(maximum, service.Current.PublicResponse);
+    Assert.NotNull(service.Current.ApprovedAt);
   }
 
   [Fact]
@@ -222,13 +214,10 @@ public sealed class ModerationDisputesViewModelTests
     var viewModel = Staff(service);
     await viewModel.LoadWithDetailAsync(TestContext.Current.CancellationToken);
     var dispute = viewModel.Disputes.Single();
-    if (action == ModerationDisputeResolutionAction.Annotate)
-      viewModel.SetAnnotationDraft(dispute, "Member-visible context");
-
     await viewModel.ResolveAsync(dispute, action, TestContext.Current.CancellationToken);
 
     Assert.True(viewModel.IsMutationAmbiguous(dispute));
-    Assert.False(viewModel.CanResolve(dispute, action));
+    Assert.False(viewModel.CanResolve(dispute));
     Assert.Single(viewModel.Disputes);
     service.Refreshes.Enqueue(service.Current);
 
@@ -237,10 +226,7 @@ public sealed class ModerationDisputesViewModelTests
     Assert.False(viewModel.IsMutationAmbiguous(dispute));
     Assert.Empty(viewModel.Summaries);
     Assert.Single(service.Calls, call =>
-        call == $"resolve:{dispute.Id}:{action}:" +
-        (action == ModerationDisputeResolutionAction.Annotate
-            ? "Member-visible context"
-            : "-"));
+        call == $"resolve:{dispute.Id}:{action}");
     Assert.Equal(2, service.Calls.Count(call => call == $"fetch:{dispute.Id}"));
   }
 

@@ -110,6 +110,6 @@ internal sealed class ModerationModalDisputesService : ModerationModalActionServ
   public Task<ModerationDisputeQueueResponse> RerunResolutionDraftAsync(string id, CancellationToken cancellationToken = default) =>
       RespondAsync(new ModerationDisputeQueueResponse(true, "staff-1", "dispute_resolution_00000000-0000-7000-8000-000000000299"), cancellationToken);
 
-  public Task<ModerationDisputeResponse> ResolveAsync(string id, ModerationDisputeResolutionAction action, string? annotation,
+  public Task<ModerationDisputeResponse> ResolveAsync(string id, ModerationDisputeResolutionAction action,
       CancellationToken cancellationToken = default) => RespondAsync(new ModerationDisputeResponse(Current), cancellationToken);
 }

@@ -79,10 +79,10 @@ final class ReviewDisputeContractTests: XCTestCase {
             )
         }
         assertEndpoint(
-            Endpoint.disputeResolution(id: id, action: .annotate, bodyText: "Visible annotation"),
+            Endpoint.disputeResolution(id: id, action: .annotate),
             method: .POST,
             path: "/api/v1/disputes/dispute-1/resolution",
-            body: ["action": "annotate", "body_text": "Visible annotation"]
+            body: ["action": "annotate"]
         )
     }
 

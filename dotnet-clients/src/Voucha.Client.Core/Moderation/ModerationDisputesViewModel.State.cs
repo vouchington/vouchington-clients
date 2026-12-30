@@ -5,11 +5,9 @@ namespace Voucha.Client.Core.Moderation;
 
 public sealed partial class ModerationDisputesViewModel
 {
-  public const int AnnotationBodyMaximumLength = 2000;
+  private const int PublicResponseMaximumLength = 2000;
 
   private readonly Dictionary<string, string> publicResponseDrafts =
-      new(StringComparer.Ordinal);
-  private readonly Dictionary<string, string> annotationDrafts =
       new(StringComparer.Ordinal);
   private readonly HashSet<string> dirtyPublicResponseIds =
       new(StringComparer.Ordinal);
@@ -24,30 +22,16 @@ public sealed partial class ModerationDisputesViewModel
         : PublicResponseSeed(dispute);
   }
 
-  public string AnnotationDraftFor(ModerationDispute dispute)
-  {
-    ArgumentNullException.ThrowIfNull(dispute);
-    return annotationDrafts.GetValueOrDefault(dispute.Id, string.Empty);
-  }
-
   public void SetPublicResponseDraft(ModerationDispute dispute, string value)
   {
     ArgumentNullException.ThrowIfNull(dispute);
-    if (dispute.AiDraftRequestedRunId is null) return;
+    if (!CanEdit(dispute)) return;
     var draft = value ?? string.Empty;
     publicResponseDrafts[dispute.Id] = draft;
     if (string.Equals(draft, PublicResponseSeed(dispute), StringComparison.Ordinal))
       dirtyPublicResponseIds.Remove(dispute.Id);
     else
       dirtyPublicResponseIds.Add(dispute.Id);
-    OnPropertyChanged(nameof(Disputes));
-  }
-
-  public void SetAnnotationDraft(ModerationDispute dispute, string value)
-  {
-    ArgumentNullException.ThrowIfNull(dispute);
-    if (dispute.AiDraftRequestedRunId is null) return;
-    annotationDrafts[dispute.Id] = value ?? string.Empty;
     OnPropertyChanged(nameof(Disputes));
   }
 
@@ -58,13 +42,14 @@ public sealed partial class ModerationDisputesViewModel
   }
 
   public bool CanEdit(ModerationDispute dispute) =>
-      CanMutate(dispute) && dispute.SentAt is null;
+      CanMutate(dispute) && dispute.ApprovedAt is null && dispute.SentAt is null;
+
+  public bool CanSave(ModerationDispute dispute) =>
+      CanEdit(dispute) &&
+      PublicResponseDraftFor(dispute).EnumerateRunes().Count() <= PublicResponseMaximumLength;
 
   public bool CanApprove(ModerationDispute dispute) =>
-      CanMutate(dispute) &&
-      dispute.ApprovedAt is null &&
-      dispute.SentAt is null &&
-      !string.IsNullOrWhiteSpace(PublicResponseDraftFor(dispute));
+      CanSave(dispute) && !string.IsNullOrWhiteSpace(PublicResponseDraftFor(dispute));
 
   public bool CanDeliver(ModerationDispute dispute) =>
       CanMutate(dispute) &&
@@ -79,23 +64,16 @@ public sealed partial class ModerationDisputesViewModel
       admissionOwner is not null && CanMutate(dispute) && dispute.ApprovedAt is null &&
       dispute.SentAt is null && !TryGetPendingRerun(dispute.Id, out _);
 
-  public bool CanEditAnnotation(ModerationDispute dispute) =>
+  public bool CanResolve(ModerationDispute dispute) =>
       CanMutate(dispute) && dispute.SentAt is not null;
-
-  public bool CanResolve(
-      ModerationDispute dispute,
-      ModerationDisputeResolutionAction action)
-  {
-    if (!CanEditAnnotation(dispute)) return false;
-    if (action != ModerationDisputeResolutionAction.Annotate) return true;
-    var annotation = AnnotationDraftFor(dispute).Trim();
-    return annotation.Length is > 0 and <= AnnotationBodyMaximumLength;
-  }
 
   private bool CanMutate(ModerationDispute dispute)
   {
     ArgumentNullException.ThrowIfNull(dispute);
     return CanAccess && dispute.AiDraftRequestedRunId is not null &&
+        !Disputes.Any(current => current.Id == dispute.Id &&
+            (current.ApprovedAt != dispute.ApprovedAt || current.SentAt != dispute.SentAt ||
+             current.Status != dispute.Status)) &&
         dispute.Status == ModerationDisputeStatus.Pending &&
         !IsMutating &&
         !ambiguousMutationIds.Contains(dispute.Id);
@@ -109,7 +87,7 @@ public sealed partial class ModerationDisputesViewModel
     _ = Interlocked.Increment(ref mutationOutcomeRevision);
     if (State == LoadState.Loading) State = LoadState.Loaded;
     var preserveDraft =
-        preserveUnconfirmedDirtyDraft &&
+        preserveUnconfirmedDirtyDraft && dispute.ApprovedAt is null && dispute.SentAt is null &&
         dirtyPublicResponseIds.Contains(dispute.Id) &&
         !string.Equals(
             PublicResponseDraftFor(dispute),
@@ -120,7 +98,6 @@ public sealed partial class ModerationDisputesViewModel
       publicResponseDrafts[dispute.Id] = PublicResponseSeed(dispute);
       dirtyPublicResponseIds.Remove(dispute.Id);
     }
-    annotationDrafts.TryAdd(dispute.Id, string.Empty);
     var updated = Disputes.ToList();
     var index = updated.FindIndex(item => item.Id == dispute.Id);
     if (index >= 0)
@@ -132,5 +109,5 @@ public sealed partial class ModerationDisputesViewModel
   }
 
   private static string PublicResponseSeed(ModerationDispute dispute) =>
-      dispute.PublicResponse ?? dispute.AiPublicResponse ?? string.Empty;
+      dispute.PublicResponse ?? (dispute.ApprovedAt is null ? dispute.AiPublicResponse : null) ?? string.Empty;
 }

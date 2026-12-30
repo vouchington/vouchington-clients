@@ -10,7 +10,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
 
     func testEveryResolutionActionMarksNetworkCommitLossAmbiguous() async throws {
         for action in [ReviewDisputeResolutionAction.remove, .annotate, .dismiss] {
-            let (viewModel, dispute) = try makeResolutionViewModel(action: action)
+            let (viewModel, dispute) = try makeResolutionViewModel()
             CannedFeedURLProtocol.errors[resolutionPath] = URLError(.networkConnectionLost)
 
             await viewModel.resolve(dispute, action: action)
@@ -22,7 +22,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
     }
 
     func testCancelledResolutionRequiresTargetedRefresh() async throws {
-        let (viewModel, dispute) = try makeResolutionViewModel(action: .remove)
+        let (viewModel, dispute) = try makeResolutionViewModel()
         CannedFeedURLProtocol.handlers[resolutionPath] = (
             Support.envelope(Support.dispute(
                 status: "resolved",
@@ -59,7 +59,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
     }
 
     func testDefinitiveResolutionRejectionIsNotAmbiguous() async throws {
-        let (viewModel, dispute) = try makeResolutionViewModel(action: .dismiss)
+        let (viewModel, dispute) = try makeResolutionViewModel()
         CannedFeedURLProtocol.handlers[resolutionPath] = (
             Data(#"{"message":"Invalid"}"#.utf8),
             400
@@ -150,9 +150,7 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
         "\(detailPath)/resolution"
     }
 
-    private func makeResolutionViewModel(
-        action: ReviewDisputeResolutionAction
-    ) throws -> (ReviewDisputesViewModel, ReviewDispute) {
+    private func makeResolutionViewModel() throws -> (ReviewDisputesViewModel, ReviewDispute) {
         let viewModel = try ReviewDisputesViewModel(
             client: makeClient(),
             isSignedIn: true,
@@ -164,9 +162,6 @@ final class ReviewDisputesResolutionAmbiguityTests: NativeRouteSurfaceViewModelT
             from: Support.envelope(Support.dispute(sentAt: "2026-07-01T12:00:00Z"))
         ).dispute
         viewModel.disputes = [dispute]
-        if action == .annotate {
-            viewModel.setAnnotationDraft("Public annotation", for: dispute)
-        }
         return (viewModel, dispute)
     }
 }

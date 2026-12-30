@@ -35,10 +35,9 @@ public sealed partial class VouchaApiClient
   public Task<ModerationDisputeResponse> ResolveDisputeAsync(
       string id,
       ModerationDisputeResolutionAction action,
-      string? bodyText = null,
       CancellationToken cancellationToken = default) =>
       SendAsync<ModerationDisputeResponse>(
-          VouchaApiEndpoints.DisputeResolution(id, action, bodyText),
+          VouchaApiEndpoints.DisputeResolution(id, action),
           cancellationToken);
 
   public Task<ModerationDisputeQueueResponse> RerunDisputeResolutionDraftAsync(

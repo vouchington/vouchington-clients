@@ -37,8 +37,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             ModerationDisputeResolutionAction.Remove),
         ["native.moderation.disputes.resolution.annotate"] = VouchaApiEndpoints.DisputeResolution(
             Id("native.moderation.disputes.resolution.annotate"),
-            ModerationDisputeResolutionAction.Annotate,
-            "This review reflects a disputed experience."),
+            ModerationDisputeResolutionAction.Annotate),
         ["native.moderation.disputes.resolution.dismiss"] = VouchaApiEndpoints.DisputeResolution(
             Id("native.moderation.disputes.resolution.dismiss"),
             ModerationDisputeResolutionAction.Dismiss),
