@@ -41,6 +41,25 @@ public sealed class MembershipRefundReviewTests
     Assert.Equal(JsonSerializer.Serialize(new { reason }), post.Body);
   }
 
+  [Fact]
+  public async Task ReturningToAMemberDoesNotReopenAConfirmedOperation()
+  {
+    using var handler = new RecordingHandler([
+        new(Open), new("", HttpStatusCode.NoContent), new(Open), new(Open), new(Open), new(Open)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    var model = new MembershipRefundReview(client, new Session());
+    await model.LoadAsync(Member);
+    await model.CloseAsync(Assert.Single(model.Operations), "lost_dispute");
+    await model.LoadAsync("another");
+    Assert.Single(model.Operations);
+    await model.LoadAsync(Member);
+    Assert.Empty(model.Operations);
+    var fresh = new MembershipRefundReview(client, new Session());
+    await fresh.LoadAsync(Member);
+    Assert.Single(fresh.Operations);
+  }
+
   [Theory]
   [InlineData("MEMBERSHIP_REFUND_STOPPED", "shared.membershipRefundStopped")]
   [InlineData("MEMBERSHIP_REFUND_CLOSED", "shared.membershipRefundClosed")]

@@ -81,7 +81,11 @@ internal sealed class MembershipRefundPanel(
       Add(new ActivityIndicator { IsRunning = true });
       return;
     }
-    if (review.Message is { } message) Add(new Label { Text = Text(message), AutomationId = "refund-message" });
+    if (review.Message is { } message)
+    {
+      var text = review.Refusal is { } refusal ? localization.Resolve(UiText.Verbatim(refusal)) : Text(message);
+      Add(new Label { Text = text, AutomationId = "refund-message" });
+    }
     else if (review.Operations.Count == 0) Add(new Label { Text = Text(UiMessageKey.NativeSwiftRouteSurfaceNoResults) });
     foreach (var operation in review.Operations) ShowOperation(operation);
     Add(ActionButton("refund-refresh", review.Message == UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable

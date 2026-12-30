@@ -7,11 +7,12 @@ namespace Voucha.Client.Core.MembershipAdministration;
 public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore session)
 {
   private readonly (string? AccountId, long Epoch) owner = session.Current.MemberBinding;
-  private readonly HashSet<string> confirmed = new(StringComparer.Ordinal);
+  private readonly HashSet<(string Member, string Operation)> confirmed = [];
   private CancellationTokenSource? active;
   public string? UserId { get; private set; }
   public bool Busy => active is not null;
   public IReadOnlyList<MembershipRefundOperation> Operations { get; private set; } = [];
+  public string? Refusal { get; private set; }
   public UiMessageKey? Message { get; private set; }
   public bool Authorized => Allows(session.Current);
 
@@ -24,9 +25,10 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
     var previous = active;
     active = null;
     UserId = null;
-    confirmed.Clear();
+    if (!Authorized) confirmed.Clear();
     Operations = [];
     Message = null;
+    Refusal = null;
     previous?.Cancel();
   }
 
@@ -37,6 +39,7 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
     if (UserId != userId) Clear();
     UserId = userId;
     Message = null;
+    Refusal = null;
     using var request = new CancellationTokenSource();
     active = request;
     try { await ReadAsync(userId, request).ConfigureAwait(true); }
@@ -56,7 +59,7 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
         Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
         return;
       }
-      Operations = response.Operations.Where(row => !confirmed.Contains(row.Id)).ToArray();
+      Operations = response.Operations.Where(row => !confirmed.Contains((userId, row.Id))).ToArray();
       if (response.ChargesErrorCode is not null)
         Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
     }
@@ -82,11 +85,12 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
     active = request;
     Operations = Operations.Where(row => row.Id != operation.Id).ToArray();
     Message = null;
+    Refusal = null;
     try
     {
       await client.ResolveMembershipRefundAsync(operation.Id, reason, owner.Epoch, request.Token).ConfigureAwait(true);
       if (active != request || !Authorized || UserId is null) return;
-      confirmed.Add(operation.Id);
+      confirmed.Add((UserId, operation.Id));
       Message = UiMessageKey.SharedMembershipRefundClosed;
       await ReadAsync(UserId, request).ConfigureAwait(true);
     }
@@ -102,6 +106,10 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
         "MEMBERSHIP_REFUND_COMPLETE" or "MEMBERSHIP_REFUND_NOT_FOUND" => UiMessageKey.SharedMembershipRefundGone,
         _ => UiMessageKey.SharedMembershipRefundCloseFailed,
       };
+      if (Message == UiMessageKey.SharedMembershipRefundCloseFailed && !LostAccess(error) &&
+          error is VouchaApiException { StatusCode: { } status, ErrorCode: { Length: > 0 }, ApiMessage: { } explanation } &&
+          (int)status is >= 400 and < 500 && !string.IsNullOrWhiteSpace(explanation))
+        Refusal = explanation;
     }
     finally { Finish(request); }
   }

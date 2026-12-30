@@ -11,6 +11,8 @@ final class MembershipGrantViewModel {
     let client: APIClient?
     var query = ""
     var candidates: [MembershipGrantUser] = []
+    private var confirmedRefunds = ConfirmedRefunds()
+    private var refundEpoch: UInt64?
     private(set) var refunds: MembershipRefundReview?
     var selectedUser: MembershipGrantUser? {
         didSet { resetRefundReview() }
@@ -170,10 +172,14 @@ final class MembershipGrantViewModel {
 
 extension MembershipGrantViewModel {
     func resetRefundReview() {
+        if refundEpoch != client?.sessionEpoch {
+            confirmedRefunds = ConfirmedRefunds()
+            refundEpoch = client?.sessionEpoch
+        }
         refunds?.invalidate()
         refunds = nil
         if let client, let selectedUser {
-            refunds = MembershipRefundReview(client: client, userID: selectedUser.id)
+            refunds = MembershipRefundReview(client: client, userID: selectedUser.id, confirmed: confirmedRefunds)
         }
     }
 }
