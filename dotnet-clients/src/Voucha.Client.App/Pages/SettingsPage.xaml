@@ -128,6 +128,12 @@
 
             <VerticalStackLayout x:Name="IdentitySection" Spacing="12">
                 <Label Text="{DynamicResource native.dotnet.settings.identity}" Style="{StaticResource Headline}" />
+                <VerticalStackLayout IsVisible="{Binding IsIdentityVerificationPending}" Spacing="8">
+                    <Button x:Name="ResumeIdentityVerification" Text="{DynamicResource settings.identityVerification.continue}"
+                            IsEnabled="{Binding CanResumeIdentityVerification}" Clicked="OnResumeIdentityVerificationClicked" />
+                    <Label x:Name="IdentityVerificationFailure" Text="{DynamicResource shared.requestError.retrieveVerification}"
+                           IsVisible="{Binding IdentityVerificationFailed}" TextColor="#991B1B" Style="{StaticResource Body}" />
+                </VerticalStackLayout>
                 <Entry Text="{Binding Username}" Placeholder="{DynamicResource native.swift.settings.username}" />
                 <Picker
                     ItemsSource="{Binding DisplayNameSourceOptions}"

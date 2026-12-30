@@ -4,6 +4,8 @@ namespace Voucha.Client.Core.Api;
 
 #pragma warning disable CA1054, CA1056
 
+public sealed record IdentityVerificationSessionResponse([property: JsonPropertyName("url")] Uri Url);
+
 public sealed record UserResponse(
     [property: JsonPropertyName("user")] User User,
     [property: JsonPropertyName("user_metrics")] UserMetrics? UserMetrics = null,

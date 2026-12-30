@@ -55,7 +55,10 @@ extension NativeRouteDestinationSurface {
         VStack(alignment: .leading, spacing: Spacing.md) {
             NativeRouteDestinationHeader(entry: entry)
                 .padding([.horizontal, .top], Spacing.md)
-            MembershipGrantSurface(client: viewModel.client)
+            MembershipGrantSurface(
+                client: client, administrator: isSignedIn && isAdministrator && currentUserId != nil
+            )
+            .id("\(currentUserId ?? "")|\(isSignedIn)|\(isAdministrator)|\(client?.sessionEpoch ?? 0)")
         }
     }
 

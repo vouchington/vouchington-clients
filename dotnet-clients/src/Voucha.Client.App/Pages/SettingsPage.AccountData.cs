@@ -6,9 +6,7 @@ namespace Voucha.Client.App.Pages;
 public partial class SettingsPage
 {
   private CancellationTokenSource? dataRequestPollingCts;
-
   private string? dataRequestPollingKey;
-
   private Task? dataRequestPollingTask;
 
   private bool isPageVisible;
@@ -17,6 +15,7 @@ public partial class SettingsPage
   {
     base.OnAppearing();
     isPageVisible = true;
+    sessionStore.SessionChanged += OnVerificationSessionChanged;
     AttachBlueskyObservers();
     AttachOAuthObservers();
     await SettingsPageInitialLoad.RunAsync(
@@ -32,6 +31,8 @@ public partial class SettingsPage
     isPageVisible = false;
     notificationRouteEpoch.Invalidate();
     notificationAccessibility.Deactivate();
+    sessionStore.SessionChanged -= OnVerificationSessionChanged;
+    verificationRequest?.Cancel();
     DetachBlueskyObservers();
     DetachOAuthObservers();
     StopDataRequestPolling();

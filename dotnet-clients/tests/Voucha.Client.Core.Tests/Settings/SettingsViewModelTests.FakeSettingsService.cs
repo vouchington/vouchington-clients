@@ -119,7 +119,7 @@ public sealed partial class SettingsViewModelTests
     ]);
 
     public Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(CreateIdentity());
+        Task.FromResult(VerificationIdentity ?? CreateIdentity());
 
     public Task<MyIdentityResponse> UpdateMyIdentityAsync(
         UpdateMyIdentityBody body,

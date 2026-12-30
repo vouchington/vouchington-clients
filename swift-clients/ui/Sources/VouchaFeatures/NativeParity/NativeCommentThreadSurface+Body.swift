@@ -86,6 +86,12 @@ extension NativeCommentThreadSurface {
                         }
                     }
 
+                    if let client, isSignedIn, !readOnly {
+                        ReviewRatingEditor(client: client, post: rootPost, viewer: currentUserId)
+                            .id(client.sessionEpoch)
+                            .id(rootPost.id)
+                    }
+
                     ancestorPaginationControl
 
                     if !viewModel.ancestorPosts.isEmpty {

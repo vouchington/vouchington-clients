@@ -28,7 +28,7 @@ public extension APIClient {
         let (data, response) = try await mutationData(
             for: buildRequest(endpoint), endpoint: endpoint, expectedEpoch: expectedSessionEpoch
         )
-        return try decodeResponse(data, response: response)
+        return try decodeResponse(data, response: response, endpointPath: endpoint.path)
     }
 }
 

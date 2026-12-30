@@ -8,6 +8,7 @@ namespace Voucha.Client.Core.Notifications;
 public sealed class ClaimDecisionViewModel
 {
   private readonly VouchaApiClient client;
+  private readonly TimeProvider clock;
   private readonly ISessionStore session;
   private readonly string? viewer;
   private readonly string topicId;
@@ -15,10 +16,11 @@ public sealed class ClaimDecisionViewModel
   private string? after;
   private CancellationTokenSource? active;
 
-  public ClaimDecisionViewModel(VouchaApiClient client, ISessionStore session, string topicId, string claimId)
+  public ClaimDecisionViewModel(VouchaApiClient client, ISessionStore session, string topicId, string claimId, TimeProvider? clock = null)
   {
     ArgumentNullException.ThrowIfNull(session);
     this.client = client;
+    this.clock = clock ?? TimeProvider.System;
     this.session = session;
     viewer = session.Current.Identity?.Id;
     this.topicId = topicId;
@@ -28,6 +30,13 @@ public sealed class ClaimDecisionViewModel
   public bool IsCurrentViewer => viewer is not null && viewer == session.Current.Identity?.Id;
   public bool IsLoading => active is not null;
   public bool CanLoadMore { get; private set; }
+  public DateTimeOffset? RetryAt { get; private set; }
+  public string? FormatRetryTime(IUiLocalization localization)
+  {
+    ArgumentNullException.ThrowIfNull(localization);
+    return RetryAt?.ToLocalTime().ToString("G", localization.Culture);
+  }
+
   public UiMessageKey? Error { get; private set; }
   public UiMessageKey? DecisionTitleKey => Claim?.State switch
   {
@@ -47,6 +56,7 @@ public sealed class ClaimDecisionViewModel
     Claim = null;
     CanLoadMore = false;
     Error = null;
+    RetryAt = null;
     previous?.Cancel();
   }
 
@@ -63,6 +73,7 @@ public sealed class ClaimDecisionViewModel
     Claim = null;
     CanLoadMore = false;
     Error = null;
+    RetryAt = null;
     try
     {
       var page = await client.FetchTopicClaimsAsync(topicId, mineOnly: true, after: after,
@@ -79,11 +90,14 @@ public sealed class ClaimDecisionViewModel
     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
     {
       if (active != request || !IsCurrentViewer || request.IsCancellationRequested) return;
+      if (error is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests, RetryAfter: { } delay } && delay > TimeSpan.Zero)
+        RetryAt = clock.GetUtcNow() + delay;
       Error = error switch
       {
         VouchaApiException { IsStaffMfaRequired: true } => UiMessageKey.SharedStaffMfaBannerTitle,
         HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => UiMessageKey.NativeDotnetCsharpSignedOut,
         HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => UiMessageKey.NativeDotnetModerationRebasedRestrictedTarget,
+        HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => UiMessageKey.SharedRateLimitRetryLater,
         _ => UiMessageKey.NativeAuthoredPostUnavailable,
       };
     }

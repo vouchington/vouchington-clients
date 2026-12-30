@@ -121,6 +121,7 @@ extension SettingsViewModel {
     }
 
     func invalidateApiKeyRotationOwner() {
+        identityResume = IdentityResumeState()
         signInFactors?.invalidate()
         signInFactors = nil
         apiKeyRotationOwnerState.invalidationGeneration += 1

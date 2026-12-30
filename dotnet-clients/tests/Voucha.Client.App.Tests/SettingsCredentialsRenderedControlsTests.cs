@@ -15,6 +15,24 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class SettingsCredentialsRenderedControlsTests
 {
+  [Theory]
+  [InlineData(" ")]
+  [InlineData("...")]
+  [InlineData("owner@site")]
+  [InlineData("refused-by-server")]
+  public async Task InvalidPlatformHandleLeavesTheDraftAndShowsSpecificGuidance(string handle)
+  {
+    PrepareMaui();
+    var service = DispatchProxy.Create<ISettingsService, CredentialSettingsService>();
+    using var model = new SettingsViewModel(service) { ProfileLinkType = "github", ProfileLinkHandle = handle };
+    var page = new SettingsPage(model);
+    await model.SaveProfileLinkAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(handle, model.ProfileLinkHandle);
+    Assert.Equal(handle == "refused-by-server", ((CredentialSettingsService)service).HandleSubmitted);
+    var expected = UiLocalization.English.Localize(UiMessageKey.SettingsProfileLinksInvalidHandle);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == expected);
+  }
+
   [Fact]
   public async Task PublishedModerationDescriptionsRenderWithoutDisablingTheScopeCatalog()
   {
@@ -263,6 +281,14 @@ public sealed class SettingsCredentialsRenderedControlsTests
 
   public class CredentialSettingsService : DispatchProxy
   {
+    public bool HandleSubmitted { get; private set; }
+
+    private object RefuseHandle()
+    {
+      HandleSubmitted = true;
+      throw new VouchaApiException(System.Net.HttpStatusCode.BadRequest, """{"code":"PROFILE_LINK_HANDLE_INVALID"}""");
+    }
+
     public ScopeCatalogResponse Catalog { get; set; } = new([]);
     public OAuthGrantListResponse Grants { get; set; } = new([], new PageInfo(null, false, null));
     public Task<OAuthGrantListResponse>? NextGrantPage { get; set; }
@@ -275,6 +301,7 @@ public sealed class SettingsCredentialsRenderedControlsTests
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
     {
+      nameof(ISettingsService.CreateProfileLinkAsync) => RefuseHandle(),
       nameof(ISettingsService.FetchMyIdentityAsync) => Task.FromResult(new MyIdentityResponse(new User("user-1", "alice"))),
       nameof(ISettingsService.FetchUserAsync) => Task.FromResult(new UserResponse(new User("user-1", "alice"))),
       nameof(ISettingsService.FetchMyProfileAsync) => Task.FromResult(new MyProfileResponse(new MyProfile("profile-1", ""))),

@@ -59,6 +59,11 @@ extension LandingPagesViewModel {
                 isItemLimitReached = code == "LANDING_PAGE_ITEM_LIMIT_REACHED"
             default: isItemLimitReached = false
             }
+            if error.apiCode == "LANDING_PAGE_SLUG_TAKEN" {
+                state = .error(error)
+                errorMessage = .message(.extractedApiLandingPageMessagesSlugTakenF237ba04)
+                return
+            }
             if isItemLimitReached {
                 state = .error(error)
                 errorMessage = .protocolValue(error.localizedDescription)

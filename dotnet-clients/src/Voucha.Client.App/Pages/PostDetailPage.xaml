@@ -30,6 +30,7 @@
                         <Label Text="{Binding CommunityRejectionReason}" IsVisible="{Binding HasCommunityRejectionReason}" Style="{StaticResource Body}" />
                     </VerticalStackLayout>
                     <Label Text="{Binding RootRow.LocalizedTitle}" FlowDirection="{Binding RootRow.TitleFlowDirection}" Style="{StaticResource Headline}" />
+                    <ContentView x:Name="RatingHost" />
                     <controls:HackerNewsReferencesView x:Name="RootReferences" ShowDetails="True" Presentation="{Binding RootRow.HackerNews}" />
                     <HorizontalStackLayout Spacing="8" VerticalOptions="Center" IsVisible="{Binding RootRow.ShowAuthor}">
                         <Image

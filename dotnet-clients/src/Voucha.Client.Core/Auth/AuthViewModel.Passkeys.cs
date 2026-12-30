@@ -7,7 +7,7 @@ namespace Voucha.Client.Core.Auth;
 public sealed partial class AuthViewModel
 {
   private readonly TimeProvider clock;
-  private DateTimeOffset? passkeyRetryAt;
+  private DateTimeOffset? mfaRetryAt;
   private Action? cancelPasskeyOperation;
   private MfaChallenge? activeChallenge;
 
@@ -69,15 +69,14 @@ public sealed partial class AuthViewModel
         FormatException or System.Text.Json.JsonException or NotSupportedException or System.Runtime.InteropServices.COMException)
     {
       if (operation.IsCancellationRequested) return;
-      if (error is VouchaApiException { ErrorCode: "LOGIN_ATTEMPT_EXPIRED" })
+      if (error is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } limited)
+      {
+        ShowMfaRetry(limited);
+      }
+      else if (error is VouchaApiException { ErrorCode: "LOGIN_ATTEMPT_EXPIRED" })
       {
         ClearMfaChallenge();
         SetLocalizedStatusMessage(UiMessageKey.SharedLoginAttemptExpired);
-      }
-      else if (error is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } limited)
-      {
-        passkeyRetryAt = limited.RetryAfter is { } delay && delay > TimeSpan.Zero ? clock.GetLocalNow() + delay : null;
-        SetLocalizedStatusMessage(UiMessageKey.SharedRateLimitRetryLater);
       }
       else
       {
@@ -97,10 +96,19 @@ public sealed partial class AuthViewModel
     }
   }
 
+  private void ShowMfaRetry(VouchaApiException error)
+  {
+    var now = clock.GetUtcNow();
+    var deadline = error.RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
+        ? now + delay : error.RetryAfterDate;
+    mfaRetryAt = deadline is { } retry && retry > now ? TimeZoneInfo.ConvertTime(retry, clock.LocalTimeZone) : null;
+    SetLocalizedStatusMessage(UiMessageKey.SharedRateLimitRetryLater);
+  }
+
   private string ResolveStatusMessage(UiText text)
   {
     var message = localization.Resolve(text);
-    return text.Key == UiMessageKey.SharedRateLimitRetryLater && passkeyRetryAt is { } retryAt
+    return text.Key == UiMessageKey.SharedRateLimitRetryLater && mfaRetryAt is { } retryAt
         ? message + " " + retryAt.ToString("G", localization.Culture)
         : message;
   }
