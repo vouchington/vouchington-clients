@@ -101,6 +101,12 @@ final class StaffReportRecordsTests: NativeRouteSurfaceViewModelTestCase {
         var matches = try XCTUnwrap(cases[1]["staydown_matches"] as? [[String: Any]])
         matches[0]["uploaded_by_username"] = NSNull()
         matches[1]["uploaded_by_username"] = "Removed uploader"
+        cases[1]["id"] = "notice-one"
+        matches[0]["image_id"] = "first-image"
+        var second = matches[0]
+        second["id"] = "another-match"
+        second["image_id"] = "second-image"
+        matches.append(second)
         cases[1]["staydown_matches"] = matches
         cases[1]["staydown_matches_has_more"] = true
         cases[1]["claimant"] = ["contact": "private@example.test"]
@@ -112,6 +118,10 @@ final class StaffReportRecordsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try loaded.find(text: "Only some matches are shown."))
         XCTAssertNoThrow(try loaded.find(text: "Unnamed user"))
         XCTAssertNoThrow(try loaded.find(text: "Deleted user"))
+        XCTAssertNoThrow(try loaded.find(text: "Case notice-one"))
+        XCTAssertNoThrow(try loaded.find(text: "Image ID"))
+        XCTAssertNoThrow(try loaded.find(text: "first-image"))
+        XCTAssertNoThrow(try loaded.find(text: "second-image"))
         XCTAssertThrowsError(try loaded.find(text: "Removed uploader"))
         XCTAssertThrowsError(try loaded.find(text: "private@example.test"))
         CannedFeedURLProtocol.handlers[queue] = (Data(#"{"message":"raw staff error"}"#.utf8), 500)
@@ -120,13 +130,13 @@ final class StaffReportRecordsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try sheet.inspect().find(text: "Unable to load"))
         XCTAssertThrowsError(try sheet.inspect().find(text: "raw staff error"))
         XCTAssertNoThrow(try sheet.inspect().find(button: "Try again"))
-        XCTAssertEqual(model.page.items.count, 2)
+        XCTAssertEqual(model.page.items.count, 3)
         CannedFeedURLProtocol.handlers[queue] = (emptyQueue, 200)
         try await tapAndWait("Try again", in: sheet)
         XCTAssertEqual(query("after"), "copyright-staff-next")
         XCTAssertFalse(model.page.hasMore)
         XCTAssertNil(model.page.lastError)
-        XCTAssertEqual(model.page.items.count, 2)
+        XCTAssertEqual(model.page.items.count, 3)
     }
 
     func testRequestFenceDismissesVisibleRecordsBeforeSignOutCleanupCompletes() async throws {

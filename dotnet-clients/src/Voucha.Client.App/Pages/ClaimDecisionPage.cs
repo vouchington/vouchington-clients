@@ -1,3 +1,4 @@
+using System.Globalization;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
@@ -92,10 +93,25 @@ internal sealed class ClaimDecisionPage : ContentPage
     {
       details.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
       if (model.FormatRetryTime(UiCopy.CurrentLocalization) is { } retryAt)
-        details.Add(new Label { Text = retryAt });
+      {
+        var deadline = new Label { Text = retryAt };
+        if (UiCopy.LocaleVersion is { } version)
+          deadline.SetBinding(Label.TextProperty, new Binding(nameof(UiLocaleVersion.Version),
+              source: version, converter: new RetryTimeConverter(model), mode: BindingMode.OneWay));
+        details.Add(deadline);
+      }
       AddAction(UiMessageKey.NativeCommonRetry);
     }
     else details.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftRouteSurfaceNoResults));
+  }
+
+  private sealed class RetryTimeConverter(ClaimDecisionViewModel model) : IValueConverter
+  {
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        model.FormatRetryTime(UiCopy.CurrentLocalization);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
   }
 
   private void AddAction(UiMessageKey key)

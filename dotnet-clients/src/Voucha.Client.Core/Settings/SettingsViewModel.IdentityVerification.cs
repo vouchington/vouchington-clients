@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.Settings;
 
@@ -56,7 +58,23 @@ public sealed partial class SettingsViewModel
     try
     {
       if (!IsCurrent()) return;
-      var response = await settingsService.ResumeIdentityVerificationAsync(owner.Epoch, cancellationToken).ConfigureAwait(true);
+      IdentityVerificationSessionResponse response;
+      try
+      {
+        response = await settingsService.ResumeIdentityVerificationAsync(owner.Epoch, cancellationToken).ConfigureAwait(true);
+      }
+      catch (VouchaApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+      {
+        if (!IsCurrent()) return;
+        // A full settings load would overwrite unsaved edits.
+        var latest = await settingsService.FetchMyIdentityAsync(cancellationToken).ConfigureAwait(true);
+        if (!IsCurrent()) return;
+        if (latest.Identity.Id == owner.AccountId && latest.Identity.VerificationStatus != "identity_pending")
+          ClearIdentityVerification();
+        else
+          verificationFailed = true;
+        return;
+      }
       if (!IsCurrent()) return;
       var url = response.Url;
       var opened = url is { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true, UserInfo: "", IdnHost: "verify.stripe.com" } &&

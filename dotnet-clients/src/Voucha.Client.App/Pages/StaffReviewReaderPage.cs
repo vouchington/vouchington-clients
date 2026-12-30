@@ -89,6 +89,12 @@ internal class StaffReviewReaderPage : ContentPage
         Text = ModerationLabels.Person(row.DisplayName, row.Username, UiCopy.CurrentLocalization, row.Deleted),
       });
       card.Add(new Label { Text = UiCopy.FormatDateTime(row.At) });
+      if (row.NoticeId is { } notice && row.ImageId is { } image)
+      {
+        card.Add(new Label { Text = UiCopy.Format(UiMessageKey.NativeCopyrightNoticesCase, ("id", UiText.Verbatim(notice))) });
+        card.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftSettingsImageId));
+        card.Add(new Label { Text = UiCopy.Resolve(UiText.Verbatim(image)) });
+      }
       if (!string.IsNullOrWhiteSpace(row.Community))
         card.Add(new Label { Text = UiCopy.Resolve(UiText.UserContent(row.Community)) });
       if (row.Body is not null) card.Add(new Label { Text = UiCopy.Resolve(UiText.UserContent(row.Body)) });

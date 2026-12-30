@@ -23,36 +23,47 @@ public sealed class ClaimDecisionTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var app = new Application();
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var scope = UiCopy.PushLocalization(new UiLocalization(controller));
+    using var version = new UiLocaleVersion(controller);
+    app.Resources["UiLocaleVersion"] = version;
     foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
     using var inboxHttp = new HttpClient(new RecordingHandler(ApiFixtureLoader.LoadResponse("native.notifications.topic-claims")))
         { BaseAddress = new Uri("https://api.test") };
     using var inbox = new NotificationsViewModel(new ApiNotificationsService(new VouchaApiClient(inboxHttp)));
     await inbox.LoadAsync(TestContext.Current.CancellationToken);
     var notice = Assert.Single(inbox.Items, row => row.Kind == "topic_claim_verified");
-    using var http = new HttpClient(new ThrottledClaims()) { BaseAddress = new Uri("https://api.test") };
+    using var handler = new ThrottledClaims();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var page = ClaimDecisionPage.ForNotification(notice, notice.TargetPath, new VouchaApiClient(http), new Session(), new Clock());
     Assert.NotNull(page);
     await page.LoadAsync();
     var guidance = UiLocalization.English.Localize(UiMessageKey.SharedRateLimitRetryLater);
-    var expected = DateTimeOffset.UnixEpoch.AddSeconds(75).ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
+    var instant = Clock.Now.AddSeconds(75).ToLocalTime();
+    var expected = instant.ToString("G", UiCopy.CurrentLocalization.Culture);
     Assert.Equal([guidance, expected], VisualTreeElements.Descendants<Label>(page).Select(label => label.Text));
+    controller.ApplySavedLocale("es");
+    var spanish = instant.ToString("G", UiCopy.CurrentLocalization.Culture);
+    Assert.NotEqual(expected, spanish);
+    Assert.Equal(spanish, VisualTreeElements.Descendants<Label>(page).Last().Text);
+    Assert.Equal(1, handler.Requests);
     await page.LoadAsync();
     Assert.Equal(guidance, Assert.Single(VisualTreeElements.Descendants<Label>(page)).Text);
   }
 
   private sealed class Clock : TimeProvider
   {
-    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+    public static readonly DateTimeOffset Now = new(2026, 3, 4, 12, 0, 0, TimeSpan.Zero);
+    public override DateTimeOffset GetUtcNow() => Now;
   }
 
   private sealed class ThrottledClaims : HttpMessageHandler
   {
-    private bool first = true;
+    public int Requests { get; private set; }
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
-      if (first) response.Headers.RetryAfter = new(TimeSpan.FromSeconds(75));
-      first = false;
+      if (++Requests == 1) response.Headers.RetryAfter = new(TimeSpan.FromSeconds(75));
       return Task.FromResult(response);
     }
   }
