@@ -8,6 +8,7 @@ public sealed partial class SettingsViewModelTests
 {
   private partial class FakeSettingsService
   {
+    public Task<MyIdentityResponse>? VerificationRefresh { get; set; }
     public MyIdentityResponse? VerificationIdentity { get; set; }
     public List<long> VerificationEpochs { get; } = [];
     public Task<IdentityVerificationSessionResponse> VerificationResponse { get; set; } =
@@ -65,6 +66,55 @@ public sealed partial class SettingsViewModelTests
     }, TestContext.Current.CancellationToken);
     Assert.Empty(opened);
     Assert.True(model.IdentityVerificationFailed);
+  }
+
+  [Theory]
+  [InlineData(System.Net.HttpStatusCode.Conflict, "verified", false)]
+  [InlineData(System.Net.HttpStatusCode.Conflict, "identity_pending", true)]
+  [InlineData(System.Net.HttpStatusCode.ServiceUnavailable, "verified", true)]
+  public async Task IdentityResumeConflictRefreshesJustTheAction(
+      System.Net.HttpStatusCode refusal, string latest, bool pending)
+  {
+    var fake = VerificationService();
+    using var model = new SettingsViewModel(fake, sessionStore: SignedIn("user-1"));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    model.Username = "draft";
+    fake.VerificationIdentity = VerificationService(latest).VerificationIdentity;
+    fake.VerificationResponse = Task.FromException<IdentityVerificationSessionResponse>(new VouchaApiException(refusal, null));
+    var opened = new List<Uri>();
+    await model.ResumeIdentityVerificationAsync(url =>
+    {
+      opened.Add(url);
+      return Task.FromResult(true);
+    }, TestContext.Current.CancellationToken);
+    Assert.Empty(opened);
+    Assert.Single(fake.VerificationEpochs);
+    Assert.Equal(pending, model.CanResumeIdentityVerification);
+    Assert.Equal(pending, model.IdentityVerificationFailed);
+    Assert.Equal("draft", model.Username);
+  }
+
+  [Fact]
+  public async Task IdentityResumeConflictRefreshCannotHideTheNewSessionsPendingAction()
+  {
+    var fake = VerificationService();
+    var sessions = SignedIn("user-1");
+    using var model = new SettingsViewModel(fake, sessionStore: sessions);
+    var cancellation = TestContext.Current.CancellationToken;
+    await model.LoadAsync(cancellation);
+    var blocked = new TaskCompletionSource<MyIdentityResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    fake.VerificationRefresh = blocked.Task;
+    fake.VerificationResponse = Task.FromException<IdentityVerificationSessionResponse>(
+        new VouchaApiException(System.Net.HttpStatusCode.Conflict, null));
+    var old = model.ResumeIdentityVerificationAsync(_ => Task.FromResult(false), cancellation);
+    Assert.False(old.IsCompleted);
+    fake.VerificationRefresh = null;
+    sessions.Change("user-1", 2);
+    await model.LoadAsync(cancellation);
+    blocked.SetResult(new MyIdentityResponse(new User("user-1", "alice", VerificationStatus: "verified")));
+    await old;
+    Assert.True(model.CanResumeIdentityVerification);
+    Assert.False(model.IdentityVerificationFailed);
   }
 
   [Theory]
