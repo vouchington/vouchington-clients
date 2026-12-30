@@ -125,7 +125,7 @@ describe('native sign-in and News CI selection (not runtime evidence)', () => {
     assert.match(step, /timeout-minutes: 3/u)
     assert.match(
       step,
-      /--configuration Debug --no-restore --filter FullyQualifiedName~CatalystAuthNews/u,
+      /--configuration Debug --no-restore --no-build --filter FullyQualifiedName~CatalystAuthNews/u,
     )
     assert.doesNotMatch(step, /continue-on-error/u)
   })

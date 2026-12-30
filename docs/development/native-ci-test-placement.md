@@ -89,9 +89,14 @@ workflow job uses them.
 Linux rows are the cheapest job that can run that work. They do not make a second OS optional when
 Required dual-OS says that suite also compiles a different stack.
 
-The Mac Catalyst path has two macOS jobs on pull requests and three on a merge group. The
-rendered-page job verifies all twelve committed NuGet locks and runs the planned MAUI page test
-suite. The Mac Catalyst GUI preflight builds the Debug app (no trimming, no AOT) on pull requests
+The Mac Catalyst path has three macOS jobs on pull requests and four on a merge group.
+The rendered-page matrix runs Release and Debug in parallel with a ten-minute limit each.
+Both configurations require the same planned MAUI suite. Release verifies all twelve committed
+NuGet locks even on pull requests. Debug restores only the locked MAUI test graph and builds
+once for its planned suite, the four required Catalyst fixture cases, and the auth and News
+backend tests. A failure in either configuration fails the app gate without cancelling the other.
+The extra macOS setup keeps the second build and its tests outside the Release time budget.
+The Mac Catalyst GUI preflight builds the Debug app (no trimming, no AOT) on pull requests
 and merge groups, so a pull request already compiles the Mac Catalyst app. The Release app job
 (`dotnet-maui`) restores the locked graph and pinned SDK, workload, Xcode, and host RID, then runs
 the full Release app build, including managed compilation, trimming, AOT, native linking, and

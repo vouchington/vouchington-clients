@@ -12,9 +12,10 @@ test('rendered pages and full Catalyst build run independently and both remain r
   for (const job of [rendered, app]) {
     assert.doesNotMatch(job, /\n {4}needs:/u)
     assert.match(job, /runs-on: macos-latest/u)
-    assert.doesNotMatch(job, /matrix:|needs: \[|^    continue-on-error:/mu)
+    assert.doesNotMatch(job, /needs: \[|^    continue-on-error:/mu)
   }
   assert.match(rendered, /timeout-minutes: 10\n/u)
+  assert.doesNotMatch(app, /matrix:/u)
   assert.match(app, /timeout-minutes: 30\n/u)
   const aggregate = jobBlock(workflow, 'dotnet-apps-gate')
   assert.match(aggregate, /- dotnet-maui-tests\n\s+- dotnet-maui\n/u)
@@ -25,6 +26,59 @@ test('rendered pages and full Catalyst build run independently and both remain r
       /CoreBuild|compile-state|source-state|materialize-sdk-version|consumer-tooling-root/u,
     )
   }
+})
+
+test('Release and Debug are independent required legs with isolated diagnostics and one build each', () => {
+  assert.ok(rendered.includes('name: ${{ matrix.check }}'))
+  assert.match(rendered, /fail-fast: false\n      matrix:\n        include:\n/u)
+  assert.deepEqual(
+    [...rendered.matchAll(/- configuration: (\w+)\n +check: ([^\n]+)/gu)].map(match =>
+      match.slice(1),
+    ),
+    [
+      ['Release', '.NET MAUI rendered pages'],
+      ['Debug', '.NET MAUI Debug fixtures'],
+    ],
+  )
+  const plan = rendered.indexOf('uses: ./.github/actions/native-test-plan')
+  assert.ok(plan > 0)
+  for (const name of [
+    'Verify all twelve committed NuGet locks',
+    'Build rendered MAUI page tests',
+    'Test rendered MAUI pages',
+  ]) {
+    assert.ok(step(rendered, name).includes("if: matrix.configuration == 'Release'"))
+  }
+  const restore = step(rendered, 'Restore the locked Debug MAUI test graph')
+  assert.ok(restore.includes("if: matrix.configuration == 'Debug'"))
+  assert.match(
+    restore,
+    /dotnet restore .*Voucha\.Client\.App\.Tests\.csproj\n +-p:Configuration=Debug --locked-mode/u,
+  )
+  const build = step(rendered, 'Build Debug MAUI page tests')
+  assert.ok(build.includes("if: matrix.configuration == 'Debug'"))
+  assert.ok(build.includes('--configuration Debug --no-restore'))
+  for (const name of [
+    'Test Debug notification fixture support',
+    'Test Debug Catalyst fixtures and session isolation',
+    'Test Debug auth and News fixture backend',
+  ]) {
+    const testStep = step(rendered, name)
+    assert.ok(testStep.includes("if: matrix.configuration == 'Debug'"))
+    assert.ok(testStep.includes('--configuration Debug --no-restore --no-build'))
+    assert.doesNotMatch(testStep, /continue-on-error|\|\| true/u)
+  }
+  for (const name of ['Test Debug notification fixture support', 'Test rendered MAUI pages']) {
+    assert.ok(rendered.indexOf('name: ' + name) > plan)
+    assert.ok(
+      step(rendered, name).includes('${NATIVE_TEST_FILTER:+--filter "$NATIVE_TEST_FILTER"}'),
+    )
+  }
+  assert.ok(
+    step(rendered, 'Upload failed MAUI test diagnostics').includes(
+      'maui-test-diagnostics-${{ matrix.configuration }}-',
+    ),
+  )
 })
 
 test('the rendered shard preserves the planned suite, locked dependencies and failure diagnostics', () => {
