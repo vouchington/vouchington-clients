@@ -73,7 +73,8 @@ public sealed partial class OmnisearchViewModel
       {
         apply(() => { webPages.Cancel(request); NotifyWebPage(); });
       }
-      catch (Exception error) when (error is HttpRequestException or System.Text.Json.JsonException or OperationCanceledException)
+      catch (Exception error) when (error is HttpRequestException or IOException or
+          System.Text.Json.JsonException or OperationCanceledException)
       {
         apply(() =>
         {

@@ -8,6 +8,42 @@ namespace Voucha.Client.Core.Tests.Search;
 
 public sealed partial class OmnisearchViewModelTests
 {
+  private sealed class BrokenPageHandler : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+          Content = request.RequestUri!.Query.Contains("after=", StringComparison.Ordinal)
+              ? new StreamContent(new InterruptedStream())
+              : new StringContent("""
+                  {"results":[{"url":{"id":"one","url":"https://example.test/one"}}],
+                   "page_info":{"has_next_page":true,"end_cursor":"next"}}
+                  """),
+        });
+  }
+
+  private sealed class InterruptedStream() : MemoryStream("{"u8.ToArray())
+  {
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+        ValueTask.FromException<int>(new IOException("Interrupted response"));
+  }
+
+  [Fact]
+  public async Task InterruptedWebResponseLeavesRetryAvailable()
+  {
+    using var handler = new BrokenPageHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new OmnisearchViewModel(new VouchaApiClient(http)) { Query = "tree" };
+    await model.SearchWebAsync(TestContext.Current.CancellationToken);
+    await model.MoreWebResultsAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("/one", Assert.Single(Assert.Single(model.Groups).Rows).ExternalUrl?.AbsolutePath);
+    Assert.True(model.HasError);
+    Assert.True(model.HasWebPageAction);
+    Assert.Equal("Try Again", model.WebPageAction);
+  }
+
   [Theory]
   [InlineData("{}")]
   [InlineData("""{"results":[null],"page_info":{}}""")]
