@@ -215,6 +215,7 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
             Data(#"{"bookmarks":{"follow":true,"mute":false}}"#.utf8),
             200
         )
+        CannedFeedURLProtocol.handlers["/api/v1/topics/topic-1/relation-previews"] = (Data("{}".utf8), 200)
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/hello-world"))
         let viewModel = try NativeRouteSurfaceViewModel(
             entry: route.entry,
@@ -229,7 +230,8 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
         XCTAssertTrue(viewModel.isDetailRelationActive("follow"))
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [
             "/api/v1/topics/hello-world",
-            "/api/v1/bookmarks/topic/topic-1"
+            "/api/v1/bookmarks/topic/topic-1",
+            "/api/v1/topics/topic-1/relation-previews"
         ])
     }
 
@@ -242,6 +244,7 @@ final class NativeRouteSurfaceViewModelBookmarkTests: NativeRouteSurfaceViewMode
             Data(#"{"bookmarks":{"follow":true,"mute":false}}"#.utf8),
             200
         )
+        CannedFeedURLProtocol.handlers["/api/v1/topics/topic-1/relation-previews"] = (Data("{}".utf8), 200)
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/hello-world"))
         let viewModel = try NativeRouteSurfaceViewModel(
             entry: route.entry,
