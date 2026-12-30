@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App;
 using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
@@ -52,12 +53,21 @@ public sealed class ReportJudgementPendingPageTests
         ModerationReportSort.CreatedAtDesc, TestContext.Current.CancellationToken);
     using var scope = UiCopy.PushLocalization(UiLocalization.English);
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
-    _ = new Application();
+    var app = new ReportApplication();
+    ((Microsoft.Maui.IApplication)app).CreateWindow(null!);
     foreach (var key in UiMessageKey.All)
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
     Assert.Contains(VisualTreeElements.Descendants<AuthoredLabel>(page), label =>
         label.Text == "**plain**" && label.LanguageTag == expected && label.FlowDirection == direction);
+    var open = UiLocalization.English.Localize(UiMessageKey.NativeDotnetModerationRebasedOpenTarget);
+    Assert.Single(Buttons(page, open)).SendClicked();
+    Assert.Equal("/discussion/thread/comment/456", Assert.IsType<AppShell>(Shell.Current).LastOpenedPath);
+  }
+
+  private sealed class ReportApplication : Application
+  {
+    protected override Window CreateWindow(Microsoft.Maui.IActivationState? activationState) => new(new AppShell());
   }
 
   [Fact]
@@ -245,8 +255,12 @@ public sealed class ReportJudgementPendingPageTests
       list["results"]![0]!["entity_id"] = detail.Report.EntityId;
       list["results"]![0]!["entity_type"] = detail.Report.EntityType;
       if (preview is not null)
+      {
+        list["results"]![0]!["target_path"] = "/discussion/thread/comment/456";
+        list["results"]![0]!["target_available"] = true;
         list["results"]![0]!["target_content"] = JsonSerializer.SerializeToNode(
             new AuthoredContentText("comment", "", "en") { Preview = preview }, VouchaApiJson.Options);
+      }
       if (deleted is bool isDeleted)
       {
         var report = list["results"]![0]!;
