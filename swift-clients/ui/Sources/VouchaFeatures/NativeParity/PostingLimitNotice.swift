@@ -25,9 +25,7 @@ struct PostingLimitNotice {
         guard let retryAt else {
             return intro + " " + UiMessages.string(.sharedContributionRetryLater, locale: locale)
         }
-        let wait = retryAt.formatted(
-            Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)
-        )
+        let wait = UiMessages.date(retryAt, time: .standard, locale: locale, timeZone: .current)
         return intro + " " + UiMessages.string(
             .sharedContributionRetryAfter,
             parameters: ["wait": wait],
