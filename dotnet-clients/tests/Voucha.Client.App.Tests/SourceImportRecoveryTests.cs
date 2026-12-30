@@ -35,6 +35,9 @@ public sealed class SourceImportRecoveryTests
     using var page = new ImportExportPage(
         ImportExportRouteContext.FromPath("/my/news-sources/import-export"), service, files, new UiLocalization(controller), controller);
     var model = Assert.IsType<ImportExportViewModel>(page.BindingContext);
+    model.SelectedSourceExportFeedType = SourceExportFeedType.Podcast;
+    model.SelectedSourceExportFeedTypeOption = null;
+    Assert.Equal(SourceExportFeedType.Podcast, model.SelectedSourceExportFeedType);
     model.SourceImportFormat = format;
     model.InputText = input;
     await model.ImportAsync(TestContext.Current.CancellationToken);
