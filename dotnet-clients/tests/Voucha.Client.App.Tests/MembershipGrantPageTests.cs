@@ -85,10 +85,12 @@ public sealed partial class MembershipGrantPageTests
   }
 
   [Theory]
-  [InlineData(HttpStatusCode.NoContent)]
-  [InlineData(HttpStatusCode.BadGateway)]
-  [InlineData(HttpStatusCode.Conflict)]
-  public async Task RefundConfirmationKeepsWarningAndRequiresFreshReadAfterSubmission(HttpStatusCode status)
+  [InlineData(HttpStatusCode.NoContent, null)]
+  [InlineData(HttpStatusCode.BadGateway, "Check the invoice.")]
+  [InlineData(HttpStatusCode.Conflict, "Check the invoice.")]
+  [InlineData(HttpStatusCode.Conflict, null)]
+  [InlineData(HttpStatusCode.Conflict, "   ")]
+  public async Task RefundConfirmationKeepsWarningAndRequiresFreshReadAfterSubmission(HttpStatusCode status, string? explanation)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application();
@@ -98,9 +100,11 @@ public sealed partial class MembershipGrantPageTests
     var session = new RefundSession();
     var open = ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.default");
     var later = open.Replace("019fafb8-a44c-73e2-890a-497ff3dd27a9", "019fafb8-a44c-73e2-890a-497ff3dd27aa", StringComparison.Ordinal);
+    var refusal = new Dictionary<string, string> { ["code"] = "OTHER" };
+    if (explanation is not null) refusal["message"] = explanation;
     using var handler = new RecordingHandler([
       new(ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.unavailable")),
-      new(status == HttpStatusCode.NoContent ? "" : """{"code":"OTHER","message":"Check the invoice."}""", status), new(open), new(later), new(open)]);
+      new(status == HttpStatusCode.NoContent ? "" : System.Text.Json.JsonSerializer.Serialize(refusal), status), new(open), new(later), new(open)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), session);
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));
@@ -134,13 +138,14 @@ public sealed partial class MembershipGrantPageTests
     confirm.SendClicked();
     confirm.SendClicked();
     await PageTestWait.WaitUntilAsync(() => Descendants<Button>(panel).Any(item => item.AutomationId == "refund-refresh"));
-    if (status == HttpStatusCode.Conflict) Has("Check the invoice.");
+    if (status == HttpStatusCode.Conflict && !string.IsNullOrWhiteSpace(explanation)) Has(explanation);
     else Has(localization.Localize(status == HttpStatusCode.NoContent
         ? UiMessageKey.SharedMembershipRefundClosed : UiMessageKey.SharedMembershipRefundCloseFailed));
     Assert.Empty(Descendants<Picker>(panel));
     Assert.Equal("""{"reason":"lost_dispute"}""", Assert.Single(handler.Requests, r => r.Method == HttpMethod.Post).Body);
     Find("refund-refresh").SendClicked();
     await PageTestWait.WaitUntilAsync(() => Descendants<Picker>(panel).Any());
+    Assert.DoesNotContain(Descendants<Label>(panel), label => label.Text == "Check the invoice.");
     var stale = Review();
     model.SelectUser(new UserSearchResult("other", "other"));
     await PageTestWait.WaitUntilAsync(() => Descendants<Picker>(panel).Any());

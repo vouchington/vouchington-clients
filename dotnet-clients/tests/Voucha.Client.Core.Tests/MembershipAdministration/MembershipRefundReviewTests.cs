@@ -79,6 +79,7 @@ public sealed class MembershipRefundReviewTests
     var operation = Assert.Single(model.Operations);
     await model.CloseAsync(operation, "lost_dispute");
     Assert.Equal(message, model.Message?.Value);
+    Assert.Null(model.Refusal);
     Assert.Empty(model.Operations);
     await model.CloseAsync(operation, "lost_dispute");
     Assert.Equal(2, handler.Requests.Count);
