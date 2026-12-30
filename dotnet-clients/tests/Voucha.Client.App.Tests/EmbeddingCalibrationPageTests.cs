@@ -69,9 +69,11 @@ public sealed class EmbeddingCalibrationPageTests
   public async Task SummaryAndConfirmationUseTheSavedLocaleOnAnEnglishDevice()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
-    Application.Current ??= new Application();
+    var app = new Application();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     locale.ApplySavedLocale("fr");
+    using var version = new UiLocaleVersion(locale);
+    app.Resources["UiLocaleVersion"] = version;
     var copy = new UiLocalization(locale);
     using var scope = UiCopy.PushLocalization(copy);
     using var handler = new RecordingHandler([new RecordedResponse(ApiFixtureLoader.LoadResponse("native.calibration.label"))]);
@@ -98,6 +100,15 @@ public sealed class EmbeddingCalibrationPageTests
     Assert.Contains(copy.FormatPercent((decimal)model.Report.Suggestion!.Precision!.Rate), summary.Text, StringComparison.Ordinal);
     ButtonOn(page, "calibration-apply").SendClicked();
     Assert.Equal($"{copy.Localize(UiMessageKey.EvalsStoryClustering)} · 0,1251", confirmation);
+    var fields = Assert.Single(VisualTreeElements.Descendants<Picker>(page), picker => picker.AutomationId == "calibration-fields");
+    var pairs = Assert.Single(VisualTreeElements.Descendants<Picker>(page), picker => picker.AutomationId == "calibration-pairs");
+    var field = fields.SelectedIndex;
+    var pair = pairs.SelectedIndex;
+    locale.ApplySavedLocale("en");
+    Assert.Equal("Story clustering", fields.ItemsSource[field]);
+    Assert.Contains("0.1251", summary.Text, StringComparison.Ordinal);
+    Assert.Equal(field, fields.SelectedIndex);
+    Assert.Equal(pair, pairs.SelectedIndex);
     Assert.Single(handler.Requests);
   }
 

@@ -6,6 +6,9 @@ namespace Voucha.Client.App.Pages;
 
 public sealed class EmbeddingCalibrationPage : ContentPage
 {
+  private static readonly BindableProperty LocaleVersionProperty = BindableProperty.Create(
+      "LocaleVersion", typeof(int), typeof(EmbeddingCalibrationPage), 0,
+      propertyChanged: static (page, _, _) => ((EmbeddingCalibrationPage)page).RefreshLocale());
   private readonly EmbeddingCalibrationViewModel model;
   private readonly Picker fields = new() { AutomationId = "calibration-fields" };
   private readonly Button sample = ActionButton("calibration-sample", UiMessageKey.EvalsCalibrationSamplePairs);
@@ -24,8 +27,7 @@ public sealed class EmbeddingCalibrationPage : ContentPage
     this.model = model ?? throw new ArgumentNullException(nameof(model));
     this.confirm = confirm ?? ShowConfirmationAsync;
     SetDynamicResource(TitleProperty, UiMessageKey.EvalsEmbedding.Value);
-    fields.ItemsSource = Options.Select(Name).ToArray();
-    fields.SelectedIndex = Array.IndexOf(Options, model.Field);
+    RefreshLocale();
     fields.SelectedIndexChanged += async (_, _) =>
     {
       if (fields.SelectedIndex >= 0 && Options[fields.SelectedIndex] != model.Field)
@@ -44,7 +46,17 @@ public sealed class EmbeddingCalibrationPage : ContentPage
         Children = { fields, refresh, status, summary, apply, sample, pairPicker, pairs },
       },
     };
+    if (UiCopy.LocaleVersion is { } version)
+      SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
+  }
+
+  private void RefreshLocale()
+  {
+    var selected = pairPicker.SelectedIndex;
+    fields.ItemsSource = Options.Select(Name).ToArray();
+    fields.SelectedIndex = Array.IndexOf(Options, model.Field);
     Render();
+    if (selected >= 0 && selected < options.Length) pairPicker.SelectedIndex = selected;
   }
 
   protected override async void OnAppearing()
