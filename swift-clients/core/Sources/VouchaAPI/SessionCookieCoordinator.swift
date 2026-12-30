@@ -30,7 +30,15 @@ final class SessionCookieCoordinator: @unchecked Sendable {
     let storage: HTTPCookieStorage
     let lock = NSRecursiveLock()
     var signingOut = false
-    private(set) var epoch: UInt64 = 0
+    private(set) var epoch: UInt64 = 0 {
+        didSet {
+            for observer in epochObservers.values {
+                Task { @MainActor in observer() }
+            }
+        }
+    }
+
+    var epochObservers: [UUID: @MainActor @Sendable () -> Void] = [:]
     private(set) var credentialOwnership: UInt64 = 0
     private(set) var revision: UInt64 = 0
     private(set) var authenticationOrder: UInt64 = 0
