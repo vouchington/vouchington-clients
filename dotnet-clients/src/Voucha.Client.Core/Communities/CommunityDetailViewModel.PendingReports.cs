@@ -19,7 +19,14 @@ public sealed partial class CommunityDetailViewModel
           report.TargetUserId, report.Id, report.CommunityBanEvasion is not null,
           ReviewVersion: string.IsNullOrEmpty(report.TargetReviewVersion) ? null : report.TargetReviewVersion,
           AuthorSeesRejectionReason: report.AuthorSeesRejectionReason,
-          TargetPath: report.TargetAvailable == false ? null : report.TargetPath)).ToArray();
+          TargetPath: report.TargetAvailable == false ? null : report.TargetPath)
+      {
+        ReportLocalization = localization,
+        StaffIdentities = ReportIdentities(
+            new(report.ReporterDisplayName, report.ReporterUsername, report.ReporterIsDeleted),
+            new(report.ResolverDisplayName, report.ResolverUsername, report.ResolverIsDeleted),
+            report.CommunityBanEvasion),
+      }).ToArray();
 
   public IReadOnlyList<CommunityModerationRow> ModerationActionRows =>
       PendingReportRows.Concat(ModerationRows).DistinctBy(row => row.Id).ToArray();

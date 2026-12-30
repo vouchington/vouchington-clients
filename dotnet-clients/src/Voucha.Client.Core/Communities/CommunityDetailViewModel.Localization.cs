@@ -14,7 +14,12 @@ public sealed partial class CommunityDetailViewModel
     OnPropertyChanged(nameof(PinnedPosts));
     OnPropertyChanged(nameof(Applications));
     OnPropertyChanged(nameof(Invites));
-    OnPropertyChanged(nameof(Moderation));
+    if (SelectedSection == CommunityDetailSurfaceSection.Moderation)
+    {
+      Moderation = Moderation.ToArray();
+      OnPropertyChanged(nameof(PendingReportRows));
+    }
+    else OnPropertyChanged(nameof(Moderation));
     OnPropertyChanged(nameof(ModmailThreadHeader));
     OnPropertyChanged(nameof(RuleSimulation));
     NotifyAgentPromptCreation();

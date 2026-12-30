@@ -35,6 +35,11 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
     public let targetUserId: String?
     public let reporterUserId: String?
     public let reporterUsername: String?
+    public let reporterDisplayName: String?
+    public let reporterIsDeleted: Bool?
+    public let resolverDisplayName: String?
+    public let resolverUsername: String?
+    public let resolverIsDeleted: Bool?
     public let note: String?
     @RequiredNullable
     public var resolvedById: String?
@@ -54,7 +59,8 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
     public init(from decoder: any Decoder) throws {
         let data = try decoder.container(keyedBy: CodingKeys.self)
         // Community moderators receive redacted rows. Staff rows must include eligibility.
-        if data.contains(.reporterUserId) || data.contains(.reporterUsername) || data.contains(.note) {
+        if data.contains(.reporterUserId) || data.contains(.reporterUsername)
+            || data.contains(.reporterDisplayName) || data.contains(.reporterIsDeleted) || data.contains(.note) {
             automaticJudgementEnabled = try data.decode(Bool.self, forKey: .automaticJudgementEnabled)
         } else {
             automaticJudgementEnabled = try data.decodeIfPresent(Bool.self, forKey: .automaticJudgementEnabled)
@@ -78,6 +84,11 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
         targetUserId = try data.decodeIfPresent(String.self, forKey: .targetUserId)
         reporterUserId = try data.decodeIfPresent(String.self, forKey: .reporterUserId)
         reporterUsername = try data.decodeIfPresent(String.self, forKey: .reporterUsername)
+        reporterDisplayName = try data.decodeIfPresent(String.self, forKey: .reporterDisplayName)
+        reporterIsDeleted = try data.decodeIfPresent(Bool.self, forKey: .reporterIsDeleted)
+        resolverDisplayName = try data.decodeIfPresent(String.self, forKey: .resolverDisplayName)
+        resolverUsername = try data.decodeIfPresent(String.self, forKey: .resolverUsername)
+        resolverIsDeleted = try data.decodeIfPresent(Bool.self, forKey: .resolverIsDeleted)
         note = try data.decodeIfPresent(String.self, forKey: .note)
         _resolvedById = try data.decode(RequiredNullable<String>.self, forKey: .resolvedById)
         adminActionPath = try data.decodeIfPresent(String.self, forKey: .adminActionPath)
