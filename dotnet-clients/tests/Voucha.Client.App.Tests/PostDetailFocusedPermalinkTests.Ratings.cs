@@ -14,6 +14,49 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PostDetailFocusedPermalinkTests
 {
   [Fact]
+  public async Task RatingQuotaPreservesStarsAndShowsTheDeadlineOrFallbackBeforeRetry()
+  {
+    PrepareCollapseResources();
+    var post = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!.Post;
+    var session = new SessionStore(new(new User(post.CreatedById!, "author")));
+    using var handler = new RecordingHandler([
+        new("""{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":420}""", HttpStatusCode.TooManyRequests),
+        new("""{"code":"CONTRIBUTION_QUOTA_EXCEEDED"}""", HttpStatusCode.TooManyRequests),
+        new("", HttpStatusCode.NoContent),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
+    var editor = new ReviewRatingEditor(model);
+    editor.Resources[UiMessageKey.SharedContributionRetryLater.Value] =
+        UiLocalization.English.Localize(UiMessageKey.SharedContributionRetryLater);
+    Button[] Buttons() => editor.GetVisualTreeDescendants().OfType<Button>().ToArray();
+    string? LastLabel() => editor.GetVisualTreeDescendants().OfType<Label>().Last().Text;
+    Buttons()[4].SendClicked();
+    Buttons()[5].SendClicked();
+    var earliest = DateTimeOffset.UtcNow.AddSeconds(420);
+    Buttons()[10].SendClicked();
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled && model.RetryAt.HasValue);
+    var deadline = Assert.IsType<DateTimeOffset>(model.RetryAt);
+    Assert.InRange(deadline, earliest, DateTimeOffset.UtcNow.AddSeconds(420));
+    var wait = deadline.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
+    Assert.Equal($"You can try again {wait}.", LastLabel());
+    Assert.Equal("★", Buttons()[4].Text);
+    Assert.Equal("☆", Buttons()[6].Text);
+    Assert.True(Buttons()[10].IsEnabled);
+    Buttons()[10].SendClicked();
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled && handler.Requests.Count == 2);
+    Assert.Null(model.RetryAt);
+    Assert.Equal("Please try again later.", LastLabel());
+    Assert.Equal("★", Buttons()[4].Text);
+    Assert.True(Buttons()[10].IsEnabled);
+    Buttons()[10].SendClicked();
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled && handler.Requests.Count == 3);
+    Assert.False(Buttons()[10].IsEnabled);
+    Assert.Single(handler.Requests.Select(r => r.Body).Distinct());
+  }
+
+  [Fact]
   public async Task BookmarkRefreshKeepsTheDraftAndItsOriginalRatings()
   {
     PrepareCollapseResources();

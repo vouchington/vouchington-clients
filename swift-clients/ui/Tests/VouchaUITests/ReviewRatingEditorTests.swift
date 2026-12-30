@@ -56,6 +56,53 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(editor.model.edits.isEmpty)
     }
 
+    func testQuotaKeepsBothScoresAndDisplaysTheServerDeadlineOrFallback() async throws {
+        let editor = try await makeEditor()
+        let model = editor.model
+        let path = "/api/v1/posts/\(model.postId)/ratings"
+        let stars = try editor.inspect().findAll(ViewType.Button.self)
+        try stars[4].tap()
+        try stars[5].tap()
+        let missing = Data(#"{"code":"CONTRIBUTION_QUOTA_EXCEEDED"}"#.utf8)
+        for (body, header, delay) in [
+            (
+                Data(#"{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":420}"#.utf8),
+                ["Retry-After": "12"],
+                420
+            ),
+            (
+                Data(#"{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":2147483648}"#.utf8),
+                ["Retry-After": "12"],
+                12
+            ),
+            (missing, ["Retry-After": "12"], 12),
+            (missing, [:], 0)
+        ] {
+            CannedFeedURLProtocol.handlers[path] = (body, 429)
+            CannedFeedURLProtocol.setResponseHeaders(header, path: path)
+            let earliest = Date().addingTimeInterval(TimeInterval(delay))
+            try editor.inspect().vStack().button(1).tap()
+            await model.saveTask?.value
+            XCTAssertEqual(model.original.map { model.edits[$0.topicId] }, [5, 1])
+            XCTAssertTrue(model.canSave)
+            if delay > 0 {
+                let date = try XCTUnwrap(model.retryAt)
+                XCTAssertGreaterThanOrEqual(date, earliest)
+                XCTAssertLessThanOrEqual(date, Date().addingTimeInterval(TimeInterval(delay)))
+                let wait = UiMessages.date(date, time: .standard, locale: Locale.current, timeZone: .current)
+                XCTAssertNoThrow(try editor.inspect().find(text: "You can try again \(wait)."))
+            } else {
+                XCTAssertNil(model.retryAt)
+                XCTAssertNoThrow(try editor.inspect().find(text: "Please try again later."))
+            }
+        }
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        try editor.inspect().vStack().button(1).tap()
+        await model.saveTask?.value
+        XCTAssertTrue(model.edits.isEmpty)
+        XCTAssertEqual(model.message, .nativeSwiftCommonSaved)
+    }
+
     func testStaleSaveReloadsScoresAndRequiresANewChoiceOnlyOnTheConflictingTopic() async throws {
         let editor = try await makeEditor()
         let model = editor.model

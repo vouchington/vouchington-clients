@@ -29,7 +29,7 @@ public sealed class VouchaApiException : HttpRequestException
   {
     ResponseBody = responseBody;
     RetryAfter = retryAfter;
-    (ErrorCode, ApiMessage, ErrorField, ErrorLimit) = ParseError(responseBody);
+    details = ParseError(responseBody);
   }
 
   public string? ResponseBody { get; }
@@ -38,14 +38,20 @@ public sealed class VouchaApiException : HttpRequestException
 
   internal DateTimeOffset? RetryAfterDate { get; init; }
 
-  public string? ErrorCode { get; }
+  private readonly ErrorDetails details;
 
-  public string? ApiMessage { get; }
+  public string? ErrorCode => details.Code;
+
+  public int? RetryAfterSeconds => details.RetryAfterSeconds;
+
+  public bool CanUpgrade => details.CanUpgrade;
+
+  public string? ApiMessage => details.Message;
 
   /// <summary>The structured data field a coded 422 refused, such as <c>result</c>.</summary>
-  public string? ErrorField { get; }
+  public string? ErrorField => details.Field;
 
-  public int? ErrorLimit { get; }
+  public int? ErrorLimit => details.Limit;
 
   public bool IsEmailVerificationRequired =>
       string.Equals(ErrorCode, "EMAIL_VERIFICATION_REQUIRED", StringComparison.Ordinal);
@@ -65,29 +71,36 @@ public sealed class VouchaApiException : HttpRequestException
   public bool IsTagLimitReached =>
       string.Equals(ErrorCode, "TAG_LIMIT_REACHED", StringComparison.Ordinal);
 
-  private static (string? Code, string? Message, string? Field, int? Limit) ParseError(string? responseBody)
+  private readonly record struct ErrorDetails(
+      string? Code, string? Message, string? Field, int? Limit, int? RetryAfterSeconds, bool CanUpgrade);
+
+  private static ErrorDetails ParseError(string? responseBody)
   {
-    if (string.IsNullOrWhiteSpace(responseBody)) return (null, null, null, null);
+    if (string.IsNullOrWhiteSpace(responseBody)) return default;
     try
     {
       using var document = JsonDocument.Parse(responseBody);
       var payload = document.RootElement;
-      if (payload.ValueKind != JsonValueKind.Object) return (null, null, null, null);
+      if (payload.ValueKind != JsonValueKind.Object) return default;
       if (payload.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object)
       {
         payload = nested;
       }
 
-      int? limit = payload.TryGetProperty("limit", out var value) &&
-          value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
-      return (StringProperty(payload, "code"), StringProperty(payload, "message"),
-          StringProperty(payload, "field"), limit);
+      return new ErrorDetails(StringProperty(payload, "code"), StringProperty(payload, "message"),
+          StringProperty(payload, "field"), IntegerProperty(payload, "limit"),
+          IntegerProperty(payload, "retry_after_seconds"),
+          payload.TryGetProperty("can_upgrade", out var upgrade) && upgrade.ValueKind == JsonValueKind.True);
     }
     catch (JsonException)
     {
-      return (null, null, null, null);
+      return default;
     }
   }
+
+  private static int? IntegerProperty(JsonElement payload, string name) =>
+      payload.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+          value.TryGetInt32(out var number) ? number : null;
 
   private static string? StringProperty(JsonElement payload, string name) =>
       payload.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String

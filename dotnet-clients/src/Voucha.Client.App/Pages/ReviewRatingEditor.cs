@@ -89,7 +89,12 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
         refresh ? UiMessageKey.NativeDotnetCommonRefresh : UiMessageKey.NativeSwiftCommonSave);
     action.Clicked += (_, _) => _ = PageLoadGuard.RunAsync(() => SubmitAsync(refresh));
     Add(action);
-    if (model.Message is { } message) Add(UiCopy.Bind(new Label(), Label.TextProperty, message));
+    if (model.RetryAt is { } retryAt)
+    {
+      var wait = retryAt.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
+      Add(new Label { Text = UiCopy.Format(UiMessageKey.SharedContributionRetryAfter, ("wait", wait)) });
+    }
+    else if (model.Message is { } message) Add(UiCopy.Bind(new Label(), Label.TextProperty, message));
   }
 
   private async Task SubmitAsync(bool refresh)
