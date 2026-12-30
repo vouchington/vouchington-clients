@@ -59,6 +59,7 @@ extension Post {
             images: images
         )
         copy.removedFromCommunity = removedFromCommunity
+        copy.reviewTopicRatings = reviewTopicRatings
         copy.inheritExperience(from: self)
         return copy
     }

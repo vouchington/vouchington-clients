@@ -15,7 +15,22 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
             ApiFixtureLoader.data("native.posts.author-review.ratings"), 200
         )
         let response: PostEnvelope = try await client.send(.post(idOrSlug: "two-topic-review"))
-        let post = response.post
+        let thread = NativeCommentThreadViewModel(
+            client: client,
+            rootPostId: "two-topic-review",
+            currentUserId: "user-1"
+        )
+        thread.apply(detailResponse: response)
+        let post = try XCTUnwrap(thread.rootPost)
+        XCTAssertEqual(post.reviewTopicRatings?.map(\.rating), [4, 2])
+        var mutation = post
+        mutation.reviewTopicRatings = nil
+        XCTAssertEqual(
+            thread.mergedMutationPost(mutation, preserving: post).reviewTopicRatings,
+            post.reviewTopicRatings
+        )
+        mutation.reviewTopicRatings = []
+        XCTAssertEqual(thread.mergedMutationPost(mutation, preserving: post).reviewTopicRatings, [])
         XCTAssertNil(ReviewRatingEditor(client: client, post: post, viewer: nil))
         XCTAssertNil(ReviewRatingEditor(client: client, post: post, viewer: "another"))
         let editor = try XCTUnwrap(ReviewRatingEditor(client: client, post: post, viewer: post.createdById))
