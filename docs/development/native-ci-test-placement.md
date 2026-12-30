@@ -243,6 +243,12 @@ in the result bundle. Match the runner PID requesting automation mode, then chec
 the runner connects, so the spawn gate cannot wait for that notification. Missing events alone
 are inconclusive because the Simulator may discard info-level logs.
 
+When a tap has no effect, read `tap-delivery.log` around the runner's "Synthesize event" time. A
+delivered tap shows `testmanagerd` adding a virtual touchscreen and `backboardd` attaching it, then
+`backboardd` logging `presence: touching`, the app logging `Sending UIEvent`, and any `ai.voucha`
+marker from the button's action. The first missing step shows where to look next, but a missing
+event alone is inconclusive because the Simulator may discard info-level logs.
+
 The Mac Catalyst GUI preflight is a separate `macos-latest` job. It builds
 the Debug MAUI app and runs independent root and notification sessions through pinned Appium Mac2.
 Both sessions use `--ui-testing-root-shell-smoke` and the canonical fixture transport. The
