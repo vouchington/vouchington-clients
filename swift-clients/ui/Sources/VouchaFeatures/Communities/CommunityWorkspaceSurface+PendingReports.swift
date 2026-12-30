@@ -6,7 +6,7 @@ extension CommunityWorkspaceSurface {
         ForEach(viewModel.pendingReportPagination.items) { report in
             CommunityPendingReportCard(
                 report: report,
-                isStaff: viewModel.isAdministrator || viewModel.isSiteModerator,
+                isStaff: isSignedIn && (viewModel.isAdministrator || viewModel.isSiteModerator),
                 onNavigate: onNavigate
             )
         }
