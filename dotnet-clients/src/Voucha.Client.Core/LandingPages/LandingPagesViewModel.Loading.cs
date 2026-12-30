@@ -41,6 +41,8 @@ public sealed partial class LandingPagesViewModel
       ItemLimit = stagedItemLimit;
       CandidatePageInfo = candidateResponse.PageInfo;
       CommitLoad(stagedPages, stagedCandidates, stagedPage, discardItemsForPageId is not null);
+      if (discardItemsForPageId is not null && stagedPage is not null && !string.IsNullOrWhiteSpace(initialSlug))
+        initialSlug = stagedPage.Slug;
       CompleteLoad();
     }
     catch (OperationCanceledException)

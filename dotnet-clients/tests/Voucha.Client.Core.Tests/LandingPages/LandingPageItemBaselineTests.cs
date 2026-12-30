@@ -55,6 +55,7 @@ public sealed class LandingPageItemBaselineTests
     var cancellationToken = TestContext.Current.CancellationToken;
     var service = new LandingPagesFeatureService { Page = LandingPagesFeatureTestData.FixturePage([Link("Old")]) };
     using var model = new LandingPagesViewModel(service);
+    model.SetInitialSlug(service.Page.Slug);
     await model.LoadAsync(cancellationToken);
     Assert.True(model.AddLink("Draft", "https://example.com/Draft"));
     service.Page = service.Page with { Items = [] };
@@ -81,8 +82,11 @@ public sealed class LandingPageItemBaselineTests
     Assert.True(model.HasItemConflict);
     Assert.Equal(guidance, model.ItemConflictMessage);
     service.DetailFailure = null;
+    service.Page = service.Page with { Slug = "renamed" };
     await model.DiscardAndReloadItemsAsync(cancellationToken);
     Assert.False(model.HasItemConflict);
+    await model.LoadAsync(cancellationToken);
+    Assert.Equal(service.Page.Id, model.SelectedPage?.Id);
     Assert.True(model.HasUnsavedMetadata);
     Assert.Equal("Unsaved edits", model.Title);
     Assert.Empty(model.DraftItems);
