@@ -46,8 +46,8 @@ public sealed partial class OmnisearchViewModelTests
 
   [Theory]
   [InlineData("{}")]
-  [InlineData("""{"results":[null],"page_info":{}}""")]
-  [InlineData("""{"results":[{"url":null}],"page_info":{}}""")]
+  [InlineData("""{"results":[null],"page_info":{"has_next_page":false}}""")]
+  [InlineData("""{"results":[{"url":null}],"page_info":{"has_next_page":false}}""")]
   [InlineData("""{"results":[],"page_info":{}}""")]
   [InlineData("""{"results":[{"url":{"id":"one"}}],"page_info":{"has_next_page":false}}""")]
   [InlineData("""{"results":[{"url":{"id":"one","url":" "}}],"page_info":{"has_next_page":false}}""")]
