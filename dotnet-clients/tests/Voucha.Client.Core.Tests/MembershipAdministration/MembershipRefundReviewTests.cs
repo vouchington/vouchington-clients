@@ -70,6 +70,49 @@ public sealed class MembershipRefundReviewTests
     Assert.NotSame(operation, Assert.Single(model.Operations));
   }
 
+  [Theory]
+  [InlineData(HttpStatusCode.Unauthorized)]
+  [InlineData(HttpStatusCode.Forbidden)]
+  [InlineData(null)]
+  public async Task AccessLossClearsVisibleRefundsAndRejectsStaleConfirmation(HttpStatusCode? status)
+  {
+    using var handler = new DeniedAfterFirstRead(status);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new MembershipRefundReview(new VouchaApiClient(http), new Session());
+    await model.LoadAsync(Member);
+    var row = Assert.Single(model.Operations);
+    await model.LoadAsync(Member);
+    Assert.Empty(model.Operations);
+    Assert.Equal(UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable, model.Message);
+    await model.CloseAsync(row, "lost_dispute");
+    Assert.Equal(2, handler.Calls);
+  }
+
+  [Fact]
+  public async Task SessionChangeBeforeCloseDispatchDoesNotEscapeThePanel()
+  {
+    using var handler = new DeniedAfterFirstRead(null);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = new MembershipRefundReview(new VouchaApiClient(http), new Session());
+    await model.LoadAsync(Member);
+    await model.CloseAsync(Assert.Single(model.Operations), "lost_dispute");
+    Assert.Empty(model.Operations);
+    Assert.False(model.Busy);
+    Assert.Equal(UiMessageKey.SharedMembershipRefundCloseFailed, model.Message);
+  }
+
+  private sealed class DeniedAfterFirstRead(HttpStatusCode? status) : HttpMessageHandler
+  {
+    public int Calls { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (++Calls == 1) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Open) });
+      if (status is null) throw new UnauthorizedAccessException();
+      return Task.FromResult(new HttpResponseMessage(status.Value) { Content = new StringContent("{}") });
+    }
+  }
+
   [Fact]
   public async Task ChangingViewerOrLosingAdministratorAccessPreventsSubmission()
   {

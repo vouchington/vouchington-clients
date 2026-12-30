@@ -96,9 +96,10 @@ public sealed partial class MembershipGrantPageTests
     var model = new MembershipGrantViewModel(new Service(), localization);
     var session = new RefundSession();
     var open = ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.default");
+    var later = open.Replace("019fafb8-a44c-73e2-890a-497ff3dd27a9", "019fafb8-a44c-73e2-890a-497ff3dd27aa", StringComparison.Ordinal);
     using var handler = new RecordingHandler([
       new(ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.unavailable")),
-      new("", status), new(open), new(open), new(open)]);
+      new("", status), new(open), new(later), new(open)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), session);
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));

@@ -30,7 +30,7 @@ public sealed partial class MembershipGrantPageTests
     operations.Add(second);
     using var handler = new RecordingHandler([
         new(data.ToJsonString()), new("", HttpStatusCode.NoContent), new("{}", HttpStatusCode.BadGateway),
-        new("""{"charges":[],"operations":[]}""")]);
+        new(data.ToJsonString()), new("{}", HttpStatusCode.Forbidden), new("""{"charges":[],"operations":[]}""")]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), new RefundSession());
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));
@@ -52,8 +52,18 @@ public sealed partial class MembershipGrantPageTests
     Assert.True(Assert.Single(Buttons("refund-confirm")).IsEnabled);
     Assert.Single(Buttons("refund-cancel")).SendClicked();
     Assert.Single(Buttons("refund-refresh")).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => Buttons("refund-refresh").Any());
+    Assert.Single(Buttons("refund-review"));
+    Assert.DoesNotContain(Descendants<Label>(panel), label => label.Text == first["id"]!.GetValue<string>());
+    Assert.Single(Buttons("refund-refresh")).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => Buttons("refund-refresh").Any());
+    Assert.Empty(Buttons("refund-review"));
+    Assert.Empty(Descendants<Picker>(panel));
+    Assert.DoesNotContain(Descendants<Label>(panel), label => label.Text == second["id"]!.GetValue<string>());
+    Assert.Single(Buttons("refund-refresh")).SendClicked();
     await PageTestWait.WaitUntilAsync(() => Descendants<Label>(panel)
         .Any(label => label.Text == localization.Localize(UiMessageKey.NativeSwiftRouteSurfaceNoResults)));
-    Assert.Equal([HttpMethod.Get, HttpMethod.Post, HttpMethod.Get, HttpMethod.Get], handler.Requests.Select(item => item.Method));
+    Assert.Equal([HttpMethod.Get, HttpMethod.Post, HttpMethod.Get, HttpMethod.Get, HttpMethod.Get, HttpMethod.Get],
+        handler.Requests.Select(item => item.Method));
   }
 }

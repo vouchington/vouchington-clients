@@ -7,6 +7,7 @@ namespace Voucha.Client.Core.MembershipAdministration;
 public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore session)
 {
   private readonly (string? AccountId, long Epoch) owner = session.Current.MemberBinding;
+  private readonly HashSet<string> confirmed = new(StringComparer.Ordinal);
   private CancellationTokenSource? active;
   public string? UserId { get; private set; }
   public bool Busy => active is not null;
@@ -23,6 +24,7 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
     var previous = active;
     active = null;
     UserId = null;
+    confirmed.Clear();
     Operations = [];
     Message = null;
     previous?.Cancel();
@@ -42,7 +44,7 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
   }
 
   // Keep previously loaded operations for the same member until a new snapshot arrives.
-  private async Task ReadAsync(string userId, CancellationTokenSource request, string? closedId = null)
+  private async Task ReadAsync(string userId, CancellationTokenSource request)
   {
     try
     {
@@ -54,15 +56,20 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
         Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
         return;
       }
-      Operations = closedId is null ? response.Operations : response.Operations.Where(row => row.Id != closedId).ToArray();
+      Operations = response.Operations.Where(row => !confirmed.Contains(row.Id)).ToArray();
       if (response.ChargesErrorCode is not null)
         Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
     }
-    catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException)
+    catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or UnauthorizedAccessException)
     {
-      if (active == request) Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
+      if (active != request) return;
+      if (LostAccess(error)) Operations = [];
+      Message = UiMessageKey.ExtractedAdminMembershipRefundPanelChargesUnavailable;
     }
   }
+
+  private static bool LostAccess(Exception error) => error is UnauthorizedAccessException or
+      HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden };
 
   // The caller confirms a particular row instance. Any reload invalidates that confirmation.
   public async Task CloseAsync(MembershipRefundOperation operation, string reason)
@@ -73,20 +80,20 @@ public sealed class MembershipRefundReview(VouchaApiClient client, ISessionStore
         reason is not ("refunded_outside_app" or "lost_dispute" or "paid_by_other_means")) return;
     using var request = new CancellationTokenSource();
     active = request;
-    var prior = Operations;
-    Operations = [];
+    Operations = Operations.Where(row => row.Id != operation.Id).ToArray();
     Message = null;
     try
     {
       await client.ResolveMembershipRefundAsync(operation.Id, reason, owner.Epoch, request.Token).ConfigureAwait(true);
       if (active != request || !Authorized || UserId is null) return;
-      Operations = prior.Where(row => row.Id != operation.Id).ToArray();
+      confirmed.Add(operation.Id);
       Message = UiMessageKey.SharedMembershipRefundClosed;
-      await ReadAsync(UserId, request, operation.Id).ConfigureAwait(true);
+      await ReadAsync(UserId, request).ConfigureAwait(true);
     }
-    catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException)
+    catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException or UnauthorizedAccessException)
     {
       if (active != request) return;
+      if (LostAccess(error)) Operations = [];
       Message = (error as VouchaApiException)?.ErrorCode switch
       {
         "MEMBERSHIP_REFUND_STOPPED" => UiMessageKey.SharedMembershipRefundStopped,
