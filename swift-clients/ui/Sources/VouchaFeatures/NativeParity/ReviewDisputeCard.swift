@@ -86,8 +86,8 @@ struct ReviewDisputeCard: View {
                     "count": UiMessages.number(count, locale: nativeUiLocale),
                     "limit": UiMessages.number(limit, locale: nativeUiLocale)
                 ]))
-                    .font(Typography.caption)
-                    .foregroundStyle(count > limit ? Color.red : Color.secondary)
+                .font(Typography.caption)
+                .foregroundStyle(count > limit ? Color.red : Color.secondary)
             }
         }
     }
