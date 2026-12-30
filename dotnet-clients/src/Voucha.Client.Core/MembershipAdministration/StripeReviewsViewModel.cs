@@ -3,6 +3,7 @@ using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.MembershipAdministration;
 
@@ -39,7 +40,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
   public string? After { get; private set; }
   public StripePurchaseReview? Detail { get; private set; }
   public bool Busy { get; private set; }
-  public UiMessageKey? Notice { get; private set; }
+  public UiText? Notice { get; private set; }
   public UiMessageKey? Decision { get; private set; }
   public StripeReversalCase? Reversal { get; private set; }
 
@@ -97,7 +98,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
       if (!Current) return;
       if (reviewId is not null && ex is VouchaApiException { StatusCode: HttpStatusCode.NotFound })
         RemoveUnavailable(reviewId);
-      else Notice = UiMessageKey.NativeSwiftModerationReportsActionFailed;
+      else Notice = ClientErrorText.For(ex, UiMessageKey.NativeSwiftModerationReportsActionFailed);
     }
     finally { Busy = false; }
   }
@@ -105,7 +106,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
   private void RemoveUnavailable(string id)
   {
     Rows = Rows.Where(row => row.Id != id).ToArray();
-    Notice = UiMessageKey.SharedMembershipStripeReviewUnavailable;
+    Notice = UiText.Localized(UiMessageKey.SharedMembershipStripeReviewUnavailable);
   }
 
   public void PrepareDismissal()
@@ -120,7 +121,7 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
     if (!Current || Busy || Detail is null || Decision is not null) return;
     ArgumentNullException.ThrowIfNull(draft);
     Reversal = draft.Parse();
-    Notice = Reversal is null ? UiMessageKey.SharedMembershipStripeReviewInvalid : null;
+    Notice = Reversal is null ? UiText.Localized(UiMessageKey.SharedMembershipStripeReviewInvalid) : null;
     if (Reversal is not null) Decision = UiMessageKey.SharedMembershipStripeReviewCreate;
   }
 
@@ -148,8 +149,8 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
       if (!receipt.Disposed || receipt.ReversalCaseCreated != (Reversal is not null)) throw new InvalidDataException();
       resolved.Add(detail.Id);
       Rows = Rows.Where(row => row.Id != detail.Id).ToArray();
-      Notice = receipt.ReversalCaseCreated
-          ? UiMessageKey.SharedMembershipStripeReviewCaseCreated : UiMessageKey.SharedMembershipStripeReviewDismissed;
+      Notice = UiText.Localized(receipt.ReversalCaseCreated
+          ? UiMessageKey.SharedMembershipStripeReviewCaseCreated : UiMessageKey.SharedMembershipStripeReviewDismissed);
     }
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidDataException or UnauthorizedAccessException)
     {
@@ -160,14 +161,14 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
           RemoveUnavailable(detail.Id);
           break;
         case VouchaApiException { StatusCode: HttpStatusCode.BadRequest, ErrorCode: "INVALID_INPUT" } when Reversal is not null:
-          Notice = UiMessageKey.SharedMembershipStripeReviewInvalid;
+          Notice = UiText.Localized(UiMessageKey.SharedMembershipStripeReviewInvalid);
           correctable = true;
           break;
         case VouchaApiException { StatusCode: HttpStatusCode.Conflict, ErrorCode: "CONFLICT" } when Reversal is not null:
-          Notice = UiMessageKey.SharedMembershipStripeReviewDuplicate;
+          Notice = UiText.Localized(UiMessageKey.SharedMembershipStripeReviewDuplicate);
           break;
         default:
-          Notice = UiMessageKey.SharedMembershipStripeReviewUnknown;
+          Notice = ClientErrorText.For(ex, UiMessageKey.SharedMembershipStripeReviewUnknown);
           break;
       }
     }

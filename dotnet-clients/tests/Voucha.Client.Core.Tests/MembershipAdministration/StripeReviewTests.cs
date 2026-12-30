@@ -52,7 +52,7 @@ public sealed class StripeReviewTests
       Assert.Equal("price_fixture_pro", body["stripe_price_id"]!.GetValue<string>());
     }
     else Assert.Empty(body);
-    Assert.Equal(create ? UiMessageKey.SharedMembershipStripeReviewCaseCreated : UiMessageKey.SharedMembershipStripeReviewDismissed, model.Notice);
+    Assert.Equal(create ? UiMessageKey.SharedMembershipStripeReviewCaseCreated : UiMessageKey.SharedMembershipStripeReviewDismissed, model.Notice?.Key);
     Assert.Empty(model.Rows);
   }
 
@@ -95,7 +95,7 @@ public sealed class StripeReviewTests
         Draft with { Start = Draft.End }, Draft with { Price = "" }, Draft with { Amount = "9007199254740992" } })
     {
       model.PrepareReversal(invalid);
-      Assert.Equal(UiMessageKey.SharedMembershipStripeReviewInvalid, model.Notice);
+      Assert.Equal(UiMessageKey.SharedMembershipStripeReviewInvalid, model.Notice?.Key);
       await model.ConfirmAsync(Token);
     }
     model.PrepareReversal(Draft);
@@ -128,7 +128,7 @@ public sealed class StripeReviewTests
       HttpStatusCode.Conflict => UiMessageKey.SharedMembershipStripeReviewDuplicate,
       _ => UiMessageKey.SharedMembershipStripeReviewUnknown,
     };
-    Assert.Equal(expected, model.Notice);
+    Assert.Equal(expected, model.Notice?.Key);
     await model.ConfirmAsync(Token);
     Assert.Single(handler.Requests, request => request.Method == HttpMethod.Post);
   }
@@ -148,8 +148,28 @@ public sealed class StripeReviewTests
     await model.ConfirmAsync(Token);
     Assert.Null(model.Detail);
     Assert.Empty(model.Rows);
-    Assert.Equal(UiMessageKey.SharedMembershipStripeReviewUnavailable, model.Notice);
+    Assert.Equal(UiMessageKey.SharedMembershipStripeReviewUnavailable, model.Notice?.Key);
     Assert.Equal(write ? 3 : 2, handler.Requests.Count);
+  }
+
+  [Fact]
+  public async Task UnmappedRefusalsReachTheAdministratorOnReadsAndDecisions()
+  {
+    var refusal = new RecordedResponse("""{"code":"OTHER","message":"Fixture refusal"}""", HttpStatusCode.UnprocessableEntity);
+    var handler = new RecordingHandler([refusal, new(Body("page")), refusal, new(Body("detail")), refusal]);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var model = new StripeReviewsViewModel(new VouchaApiClient(http), new Store());
+    await model.LoadAsync(cancellationToken: Token);
+    Assert.Equal("Fixture refusal", model.Notice?.VerbatimValue);
+    await model.LoadAsync(cancellationToken: Token);
+    var row = Assert.Single(model.Rows);
+    await model.SelectAsync(row, Token);
+    Assert.Equal("Fixture refusal", model.Notice?.VerbatimValue);
+    await model.SelectAsync(row, Token);
+    model.PrepareDismissal();
+    await model.ConfirmAsync(Token);
+    Assert.Equal("Fixture refusal", model.Notice?.VerbatimValue);
+    Assert.Null(model.Detail);
   }
 
   [Fact]
@@ -163,7 +183,7 @@ public sealed class StripeReviewTests
     await model.SelectAsync(row, Token);
     model.PrepareReversal(Draft);
     await model.ConfirmAsync(Token);
-    Assert.Equal(UiMessageKey.SharedMembershipStripeReviewUnknown, model.Notice);
+    Assert.Equal(UiMessageKey.SharedMembershipStripeReviewUnknown, model.Notice?.Key);
     Assert.Null(model.Detail);
     await model.ConfirmAsync(Token);
     await model.SelectAsync(row, Token);

@@ -60,7 +60,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
         await model.load(more: true)
         XCTAssertEqual(model.after, cursor)
-        XCTAssertEqual(model.notice, .nativeSwiftModerationReportsActionFailed)
+        XCTAssertEqual(model.notice, .message(.nativeSwiftModerationReportsActionFailed))
         XCTAssertNoThrow(try surface.inspect().find(button: "Invoice in_fixture_collision"))
         XCTAssertNoThrow(try surface.inspect().find(button: "Load more"))
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.admin.stripe-reviews.after"), 200)
@@ -80,7 +80,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
             CannedFeedURLProtocol.handlers[path + "/" + id] = (data, status)
             await model.select(row)
             XCTAssertNil(model.detail)
-            XCTAssertEqual(model.notice, .nativeSwiftModerationReportsActionFailed)
+            XCTAssertEqual(model.notice, .message(.nativeSwiftModerationReportsActionFailed))
             model.prepare(.dismiss)
             await model.confirm()
         }
@@ -106,7 +106,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 1)
         let data = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
         XCTAssertEqual(try JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: String], [:])
-        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewDismissed)
+        XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewDismissed))
         XCTAssertTrue(model.rows.isEmpty)
     }
 
@@ -136,7 +136,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
             ApiFixtureLoader.data("native.admin.stripe-reviews.reversal"), 200
         )
         await model.confirm()
-        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewCaseCreated)
+        XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewCaseCreated))
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 1)
         let data = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any])
@@ -159,7 +159,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         model.prepare(.create)
         CannedFeedURLProtocol.handlers[disposition] = (Data(#"{"code":"INVALID_INPUT","message":"private"}"#.utf8), 400)
         await model.confirm()
-        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewInvalid)
+        XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewInvalid))
         XCTAssertNil(model.decision)
         XCTAssertEqual(model.draft, draft)
         let surface = StripeReviewsSurface(model: model)
@@ -171,7 +171,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         model.prepare(.create)
         CannedFeedURLProtocol.handlers[disposition] = (Data(#"{"code":"CONFLICT"}"#.utf8), 409)
         await model.confirm()
-        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewDuplicate)
+        XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewDuplicate))
         XCTAssertNil(model.detail)
         XCTAssertEqual(model.draft, StripeCaseDraft())
         XCTAssertNoThrow(try surface.inspect().find(text: "A reversal case already exists for this invoice."))
@@ -193,8 +193,26 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
             }
             XCTAssertTrue(model.rows.isEmpty)
             XCTAssertNil(model.detail)
-            XCTAssertEqual(model.notice, .sharedMembershipStripeReviewUnavailable)
+            XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewUnavailable))
         }
+    }
+
+    func testUnmappedClientRefusalsReachTheAdministratorOnReadsAndDecisions() async throws {
+        let model = try await loaded()
+        let refusal = Data(#"{"code":"OTHER","message":"Fixture refusal"}"#.utf8)
+        CannedFeedURLProtocol.handlers[path + "/" + id + "/disposition"] = (refusal, 422)
+        model.prepare(.dismiss)
+        await model.confirm()
+        XCTAssertEqual(model.notice, .userContent("Fixture refusal"))
+        let surface = StripeReviewsSurface(model: model)
+        XCTAssertNoThrow(try surface.inspect().find(text: "Fixture refusal"))
+        let row = try XCTUnwrap(model.rows.first)
+        CannedFeedURLProtocol.handlers[path + "/" + id] = (refusal, 429)
+        await model.select(row)
+        XCTAssertEqual(model.notice, .userContent("Fixture refusal"))
+        CannedFeedURLProtocol.handlers[path] = (refusal, 429)
+        await model.load()
+        XCTAssertEqual(model.notice, .userContent("Fixture refusal"))
     }
 
     func testServerFailureDoesNotClaimAConfirmedRefusal() async throws {
@@ -206,7 +224,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         model.prepare(.create)
         CannedFeedURLProtocol.handlers[path + "/" + id + "/disposition"] = (Data(#"{"code":"CONFLICT"}"#.utf8), 503)
         await model.confirm()
-        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewUnknown)
+        XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewUnknown))
         XCTAssertNil(model.detail)
     }
 
@@ -217,7 +235,7 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
             ApiFixtureLoader.data("native.admin.stripe-reviews.reversal"), 200
         )
         await model.confirm()
-        XCTAssertEqual(model.notice, .sharedMembershipStripeReviewUnknown)
+        XCTAssertEqual(model.notice, .message(.sharedMembershipStripeReviewUnknown))
         XCTAssertNil(model.detail)
         await model.confirm()
         let row = try XCTUnwrap(model.rows.first)

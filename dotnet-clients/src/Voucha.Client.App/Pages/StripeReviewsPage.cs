@@ -87,7 +87,7 @@ public sealed class StripeReviewsPage : ContentPage, IUiLocaleChangeListener
     if (model is not { Current: true } current) return;
     stack.IsEnabled = !current.Busy;
     if (current.Busy) stack.Add(new ActivityIndicator { IsRunning = true });
-    if (current.Notice is { } notice) stack.Add(new Label { Text = ui.Localize(notice) });
+    if (current.Notice is { } notice) stack.Add(new Label { Text = ui.Resolve(notice) });
     if (current.Detail is { } detail)
     {
       RenderDetail(current, detail);
