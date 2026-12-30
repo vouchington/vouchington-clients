@@ -93,6 +93,41 @@ public sealed class ClaimDecisionViewModelTests
     Assert.Null(model.Error);
   }
 
+  [Fact]
+  public async Task ReadingAgainClearsAnyPreviousThrottleDeadline()
+  {
+    using var http = new HttpClient(new Throttled()) { BaseAddress = new Uri("https://api.test") };
+    var model = new ClaimDecisionViewModel(new VouchaApiClient(http), new Session(), "topic", "claim", new Clock());
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, model.Error);
+    Assert.Equal(DateTimeOffset.UnixEpoch.AddMinutes(2), model.RetryAt);
+    Assert.Equal(DateTimeOffset.UnixEpoch.AddMinutes(2).ToLocalTime().ToString("G", UiLocalization.English.Culture),
+        model.FormatRetryTime(UiLocalization.English));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, model.Error);
+    Assert.Null(model.RetryAt);
+    Assert.Null(model.FormatRetryTime(UiLocalization.English));
+    model.Clear();
+    Assert.Null(model.Error);
+  }
+
+  private sealed class Clock : TimeProvider
+  {
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+  }
+
+  private sealed class Throttled : HttpMessageHandler
+  {
+    private bool first = true;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+      if (first) response.Headers.RetryAfter = new(TimeSpan.FromMinutes(2));
+      first = false;
+      return Task.FromResult(response);
+    }
+  }
+
   private sealed class Session : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }

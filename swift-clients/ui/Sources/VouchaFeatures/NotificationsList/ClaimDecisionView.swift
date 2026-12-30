@@ -56,7 +56,7 @@ struct ClaimDecision: Identifiable {
     }
 
     func fetch(client: APIClient, after: String?) async throws -> Page<Detail> {
-        let page: Page<Detail> = try await client.send(.topicClaims(idOrSlug: topicId, mineOnly: true, after: after))
+        let page: Page<Detail> = try await client.claimDecisionPage(topicId: topicId, after: after)
         // The server follows topic merges, while the notification retains the original topic ID.
         return Page(results: page.results.filter { $0.id == id }, pageInfo: page.pageInfo)
     }
@@ -73,6 +73,7 @@ struct ClaimDecisionView: View {
     final class Loading {
         var pages = CursorPaginationState<ClaimDecision.Detail>()
         var requestId = UUID()
+        var retryAt: Date?
     }
 
     @State
@@ -85,6 +86,8 @@ struct ClaimDecisionView: View {
             return .nativeAuthSignInToContinue
         case .forbidden, .api(403, _), .apiMessage(403, _, _):
             return .nativeSwiftRouteSurfaceRestricted
+        case .api(429, _), .apiMessage(429, _, _):
+            return .sharedRateLimitRetryLater
         case .notFound, .network, .api, .apiMessage:
             return .nativeAuthoredPostUnavailable
         default:
@@ -104,6 +107,9 @@ struct ClaimDecisionView: View {
                 } else if loading.pages.lastError != nil || loading.pages.hasMore {
                     if let failure = loading.pages.lastError {
                         Text(UiMessages.string(message(for: failure), locale: locale))
+                        if let retryAt = loading.retryAt {
+                            Text(UiMessages.date(retryAt, time: .standard, locale: locale, timeZone: .current))
+                        }
                     }
                     Button(UiMessages.string(
                         loading.pages.lastError == nil ? .nativeSwiftCommonLoadMore : .nativeCommonRetry, locale: locale
@@ -118,6 +124,7 @@ struct ClaimDecisionView: View {
         }
         .task(id: loading.requestId) {
             guard let request = loading.pages.beginNextPage() else { return }
+            loading.retryAt = nil
             do {
                 let page = try await target.fetch(client: client, after: request.cursor)
                 try Task.checkCancellation()
@@ -131,6 +138,9 @@ struct ClaimDecisionView: View {
             } catch {
                 if Task.isCancelled {
                     loading.pages.cancel(request)
+                } else if let limit = error as? ClaimDecisionRateLimit {
+                    loading.retryAt = limit.retryAt
+                    loading.pages.fail(request, error: .api(statusCode: 429, preconditionCode: nil))
                 } else {
                     let failure = error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil)
                     loading.pages.fail(request, error: failure)
