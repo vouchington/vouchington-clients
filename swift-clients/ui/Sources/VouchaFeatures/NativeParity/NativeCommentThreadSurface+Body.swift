@@ -63,6 +63,10 @@ extension NativeCommentThreadSurface {
                             isSignedIn: isSignedIn, underReview: viewModel.communityReviewState != nil
                         )
                     }
+                    if isSignedIn, currentUserId == viewModel.currentUserId, let postId = viewModel.authorProofPostId {
+                        AuthorProofPanel(model: AuthorProofModel(thread: viewModel, postId: postId))
+                            .id([postId, currentUserId])
+                    }
                     HackerNewsReferencesView(
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true
