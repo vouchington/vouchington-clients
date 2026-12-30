@@ -1,4 +1,5 @@
 import Foundation
+import VouchaAPI
 
 extension NativeRouteSurfaceViewModel {
     var showsPostTimeRangePicker: Bool {
@@ -34,6 +35,21 @@ extension NativeRouteSurfaceViewModel {
     /// Explicitly bound the request: omission disables the producer age filter.
     var postTimeRangeQueryValue: String {
         postTimeRange.rawValue
+    }
+
+    var routeFilterFeed: ProductEvent.Feed {
+        switch destination {
+        case .feedNews: .news
+        case .feedPodcasts: .episodes
+        case .feedVideos: .videos
+        default: .posts
+        }
+    }
+
+    func selectPostTimeRange(_ range: PostTimeRange, navigate: (String) -> Void) {
+        guard range != postTimeRange else { return }
+        productQueue.enqueue(ProductEvent(feed: .posts, filter: .timeRange, value: range.rawValue))
+        navigate(postTimeRangePath(range))
     }
 
     func postTimeRangePath(_ range: PostTimeRange) -> String {

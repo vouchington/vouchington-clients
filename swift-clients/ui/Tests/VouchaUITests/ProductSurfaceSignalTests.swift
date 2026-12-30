@@ -298,6 +298,29 @@ final class ProductSurfaceSignalTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(batch.map { $0["type"] }, ["page_view", "click"])
     }
 
+    func testRangeSelectionNavigatesButDoesNotReportWhenPrivateOrFenced() async throws {
+        for control in ["Sec-GPC", "signed-out", "session-replaced"] {
+            let configuration = URLSessionConfiguration.ephemeral
+            if control == "Sec-GPC" { configuration.httpAdditionalHeaders = [control: "1"] }
+            let client = try APIClient(
+                config: AppConfig(baseURL: XCTUnwrap(URL(string: "http://localhost:2999")), turnstileSiteKey: "test"),
+                protocolClasses: [CannedFeedURLProtocol.self], sessionConfiguration: configuration
+            )
+            let model = try NativeRouteSurfaceViewModel(
+                entry: entry(for: .postsBrowse), client: client, isSignedIn: control != "signed-out"
+            )
+            var paths: [String] = []
+            model.selectPostTimeRange(.lastWeek) { paths.append($0) }
+            XCTAssertEqual(paths, ["/posts?time_range=1w"])
+            if control == "session-replaced" {
+                XCTAssertNotNil(model.productQueue.productSignalTask)
+                client.fenceSessionRequests()
+            }
+            await settleProductSignals(model)
+        }
+        XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.isEmpty)
+    }
+
     func testPrivacyControlAndSessionReplacementDiscardPendingEvents() async throws {
         for control in ["Sec-GPC", "x-voucha-gpc", "absent"] {
             let configuration = URLSessionConfiguration.ephemeral

@@ -5,6 +5,55 @@ import XCTest
 
 @MainActor
 final class HackerNewsPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
+    func testExplicitPostAndProfileRangesSendOnlyTheSelectedRange() async throws {
+        for path in ["/posts", "/stories", "/topic/swift/posts", "/user/alice/posts"] {
+            CannedFeedURLProtocol.reset()
+            let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
+            let model = try NativeRouteSurfaceViewModel(
+                entry: route.entry, client: makeClient(), routeMatch: route.match, isSignedIn: true
+            )
+            var target: String?
+            let navigate: (String) -> Void = { target = $0 }
+            let surface = NativeListSurface(viewModel: model, onNavigateToTargetPath: navigate)
+            let profile = NativeUserProfileSurface(
+                entry: route.entry, viewModel: model, isSignedIn: true, turnstileSiteKey: nil,
+                showSignIn: {}, onNavigate: navigate
+            )
+            let picker = try !path.hasPrefix("/user/")
+                ? surface.inspect().find(ViewType.Picker.self)
+                : profile.inspect().find(ViewType.Picker.self)
+            try picker.select(value: PostTimeRange.last30Days)
+            XCTAssertNil(model.productQueue.productSignalTask)
+            try picker.select(value: PostTimeRange.lastWeek)
+            XCTAssertEqual(target, path + "?time_range=1w")
+            await settleProductSignals(model)
+            try assertFilter("time_range", "1w")
+        }
+    }
+
+    func testRouteToggleDoesNotReportTheAutomaticRangeCorrection() async throws {
+        registerPages()
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/posts"))
+        let model = try NativeRouteSurfaceViewModel(
+            entry: route.entry, client: makeClient(), routeMatch: route.match, isSignedIn: true
+        )
+        model.hackerNewsReferencesVisible = true
+        try NativeListSurface(viewModel: model).inspect().find(ViewType.Toggle.self).tap()
+        await model.hackerNewsFilterTask?.value
+        await settleProductSignals(model)
+        try assertFilter("hacker_news", "1")
+    }
+
+    private func assertFilter(_ name: String, _ value: String) throws {
+        let bodies = CannedFeedURLProtocol.capturedRequests.compactMap(\.body)
+        XCTAssertEqual(bodies.count, 1)
+        let body = try XCTUnwrap(bodies.first)
+        let payload = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(payload["events"], [
+            ["type": "filter", "search_kind": "posts", "filter_name": name, "filter_value": value]
+        ])
+    }
+
     private func registerPages() {
         CannedFeedURLProtocol.handlers["/api/v1/posts"] = (
             Data(
