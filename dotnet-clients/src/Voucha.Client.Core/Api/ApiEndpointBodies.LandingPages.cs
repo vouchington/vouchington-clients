@@ -17,6 +17,7 @@ public sealed record SetLandingPageDefaultBody(
     [property: JsonPropertyName("is_default")] bool IsDefault = true);
 
 public sealed record ReplaceLandingPageItemsBody(
+    [property: JsonPropertyName("expected_item_ids")] IReadOnlyList<string> ExpectedItemIds,
     [property: JsonPropertyName("items")] IReadOnlyList<LandingPageItemInput> Items);
 
 public record LandingPageItemInput(

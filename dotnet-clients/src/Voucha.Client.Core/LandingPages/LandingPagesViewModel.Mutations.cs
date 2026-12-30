@@ -1,5 +1,4 @@
 using Voucha.Client.Core.Api;
-using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.LandingPages;
@@ -141,7 +140,7 @@ public sealed partial class LandingPagesViewModel
     BeginLoad();
     try
     {
-      var body = new ReplaceLandingPageItemsBody(DraftItems.Select(item => item.ToInput()).ToArray());
+      var body = new ReplaceLandingPageItemsBody(expectedItemIds, DraftItems.Select(item => item.ToInput()).ToArray());
       var response = await service.ReplaceItemsAsync(SelectedPage.Id, body, cancellationToken).ConfigureAwait(true);
       ItemLimit = response.ItemLimit;
       ApplySelectedContent(response.LandingPage);
@@ -167,13 +166,7 @@ public sealed partial class LandingPagesViewModel
     }
 
     IsItemLimitReached = ex is VouchaApiException { ErrorCode: "LANDING_PAGE_ITEM_LIMIT_REACHED" };
-    SetError(ex switch
-    {
-      VouchaApiException { ErrorCode: "LANDING_PAGE_SLUG_TAKEN" } =>
-          UiText.Localized(UiMessageKey.ExtractedApiLandingPageMessagesSlugTakenF237ba04),
-      VouchaApiException api when IsItemLimitReached => UiText.Verbatim(api.ApiMessage ?? ex.Message),
-      _ => UiText.Verbatim(ex.Message),
-    });
+    SetError(MutationError(ex));
     State = LoadState.Error;
     return true;
   }

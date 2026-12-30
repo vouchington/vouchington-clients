@@ -26,6 +26,7 @@ private struct LandingPageDefaultBody: Encodable {
 }
 
 private struct LandingPageItemsBody: Encodable {
+    let expectedItemIds: [String]
     let items: [LandingPageItemInput]
 }
 
@@ -92,11 +93,13 @@ public extension Endpoint {
         Endpoint(.DELETE, path: "/api/v1/my/landing-pages/\(pathSegment(id))")
     }
 
-    static func replaceMyLandingPageItems(id: String, items: [LandingPageItemInput]) -> Endpoint {
+    static func replaceMyLandingPageItems(
+        id: String, expectedItemIds: [String], items: [LandingPageItemInput]
+    ) -> Endpoint {
         Endpoint(
             .PUT,
             path: "/api/v1/my/landing-pages/\(pathSegment(id))/items",
-            body: LandingPageItemsBody(items: items)
+            body: LandingPageItemsBody(expectedItemIds: expectedItemIds, items: items)
         )
     }
 }
