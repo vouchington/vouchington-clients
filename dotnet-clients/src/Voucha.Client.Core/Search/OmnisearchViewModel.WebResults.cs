@@ -9,7 +9,12 @@ public sealed partial class OmnisearchViewModel
 {
   private sealed record Address(string Id, string Url);
   private sealed record Hit(Address Url, string? Snippet);
-  private sealed record WebPage(IReadOnlyList<Hit> Results, [property: JsonPropertyName("page_info")] PageInfo PageInfo);
+  private sealed record WebPageInfo(
+      [property: JsonPropertyName("has_next_page"), JsonRequired] bool HasNextPage,
+      [property: JsonPropertyName("end_cursor")] string? EndCursor);
+  private sealed record WebPage(
+      IReadOnlyList<Hit> Results,
+      [property: JsonPropertyName("page_info")] WebPageInfo PageInfo);
   private readonly CursorPaginationState<Hit, string> webPages = new(hit => hit.Url.Id);
   private string? webQuery;
 
@@ -57,7 +62,8 @@ public sealed partial class OmnisearchViewModel
             VouchaApiEndpoints.WebSearch(term, 10, request.Cursor), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
         if (response is not { PageInfo: not null, Results: not null } ||
-            response.Results.Any(hit => hit?.Url is null || string.IsNullOrWhiteSpace(hit.Url.Id)))
+            response.Results.Any(hit => hit?.Url is null || string.IsNullOrWhiteSpace(hit.Url.Id) ||
+                string.IsNullOrWhiteSpace(hit.Url.Url)))
           throw new System.Text.Json.JsonException();
         apply(() =>
         {
