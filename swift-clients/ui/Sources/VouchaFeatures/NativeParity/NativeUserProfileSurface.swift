@@ -65,7 +65,7 @@ struct NativeUserProfileSurface: View {
             if currentScope != .overview {
                 if viewModel.showsPostTimeRangePicker {
                     PostTimeRangePicker(range: viewModel.postTimeRange) { range in
-                        onNavigate(viewModel.postTimeRangePath(range))
+                        viewModel.selectPostTimeRange(range, navigate: onNavigate)
                     }
                 }
                 scopedCollection

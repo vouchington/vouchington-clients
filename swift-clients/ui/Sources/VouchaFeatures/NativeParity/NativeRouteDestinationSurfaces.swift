@@ -24,7 +24,7 @@ struct NativeListSurface: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             if viewModel.showsPostTimeRangePicker {
                 PostTimeRangePicker(range: viewModel.postTimeRange, options: viewModel.postTimeRangeOptions) { range in
-                    onNavigateToTargetPath(viewModel.postTimeRangePath(range))
+                    viewModel.selectPostTimeRange(range, navigate: onNavigateToTargetPath)
                 }
             }
             if viewModel.destination == .moderationTransparency {
@@ -55,7 +55,9 @@ struct NativeListSurface: View {
                 if viewModel.isHackerNewsFilterVisible {
                     Toggle(
                         UiMessages.string(.sharedHackerNewsFilterLabel, locale: nativeUiLocale),
-                        isOn: $viewModel.hasHackerNewsReferences
+                        isOn: $viewModel.hasHackerNewsReferences.recordingFilter(
+                            .hackerNews, feed: viewModel.routeFilterFeed, queue: viewModel.productQueue
+                        ) { $0 ? "1" : "0" }
                     )
                 }
                 NativeRowsSurface(
