@@ -103,6 +103,7 @@ struct PendingTopicClaimsList: View {
             }
             .padding()
         }
+        .safeAreaInset(edge: .top) { StaffDetailDismissButton() }
         .task {
             if !model.pages.hasLoadedPage, model.pages.lastError == nil { await model.load(client) }
         }

@@ -25,6 +25,12 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testClaimsSheetHasAPersistentDismissButtonBeforeLoading() throws {
+        let list = try PendingTopicClaimsList(client: makeClient())
+        let inset = try list.inspect().scrollView().safeAreaInset()
+        XCTAssertNoThrow(try inset.find(StaffDetailDismissButton.self).find(button: uiEnglish(.nativeCommonDone)))
+    }
+
     func testClaimantLabelDistinguishesDeletedFromUnnamed() async throws {
         let path = "/api/v1/admin/topic-claims"
         let data = ApiFixtureLoader.data("native.moderation.topic-claims.pending")
