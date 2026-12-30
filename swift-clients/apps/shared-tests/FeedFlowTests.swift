@@ -25,7 +25,18 @@
             selectVideos(videos, in: app)
             XCTAssertTrue(app.staticTexts[fixture.title].firstMatch.waitForExistence(timeout: 20))
 
-            app.tabBars.buttons["News"].tap()
+            let news = app.tabBars.buttons["News"]
+            news.tap()
+            let selection = pollThroughSnapshotStalls(
+                "News tab selection wait",
+                timeout: LaunchSmokeTiming.interaction
+            ) {
+                news.isSelected
+            }
+            guard selection.satisfied else {
+                XCTFail("News was not selected after the tap. \(LaunchSmokeTiming.visibleText(in: app))")
+                return
+            }
             selectVideos(videos, in: app)
             XCTAssertTrue(app.staticTexts[fixture.title].firstMatch.waitForExistence(timeout: 10))
         }
