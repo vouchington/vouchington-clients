@@ -294,6 +294,28 @@ final class LandingPagesDraftRefreshTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.persistedItems.map(\.id), Array(original.dropLast()))
     }
 
+    func testDiscardAfterARemoteRenameFollowsTheSelectedPageID() async throws {
+        let model = try await loadedViewModel()
+        model.initialSlug = "links"
+        model.removeItem(id: "item-review-1")
+        CannedFeedURLProtocol.handlers["\(detailPath)/items"] = (
+            Data(#"{"code":"LANDING_PAGE_ITEMS_CHANGED"}"#.utf8), 409
+        )
+        await model.saveContent()
+        XCTAssertNotNil(model.itemSaveConflict)
+        let pages = String(decoding: missingSelectedPageList, as: UTF8.self)
+            .replacingOccurrences(of: "landing-page-2", with: "landing-page-1")
+        CannedFeedURLProtocol.handlers["/api/v1/my/landing-pages"] = (Data(pages.utf8), 200)
+        CannedFeedURLProtocol.handlers[detailPath] = try (
+            detailData(title: "Travel Stack", slug: "travel", items: []), 200
+        )
+        await model.discardItemEditsAndReload(pageID: "landing-page-1")
+        XCTAssertNil(model.itemSaveConflict)
+        XCTAssertTrue(model.draftItems.isEmpty)
+        await model.load()
+        XCTAssertEqual(model.selectedPage?.id, "landing-page-1")
+    }
+
     private func lastExpectedIDs() throws -> [String] {
         let body = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last ?? nil)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])

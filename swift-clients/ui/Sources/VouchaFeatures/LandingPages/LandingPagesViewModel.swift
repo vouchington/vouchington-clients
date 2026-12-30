@@ -109,14 +109,20 @@ public extension LandingPagesViewModel {
             let stagedPages = try await pagesResponse.results
             let candidateResponse = try await candidatesResponse
             let stagedCandidates = candidateResponse.candidates
-            let pageID = selectedPageIDForLoad(in: stagedPages, selectedPageID: selectedPageID)
-            if discardItemEdits, pageID != selectedPageID || pageID == nil {
-                throw VouchaError.notFound
+            let pageID: String?
+            if discardItemEdits {
+                guard let selectedPageID, stagedPages.contains(where: { $0.id == selectedPageID }) else {
+                    throw VouchaError.notFound
+                }
+                pageID = selectedPageID
+            } else {
+                pageID = selectedPageIDForLoad(in: stagedPages, selectedPageID: selectedPageID)
             }
             let stagedPage: LandingPageWithItems?
             if let pageID {
                 let response: LandingPageWithItemsResponse = try await client.send(.myLandingPage(id: pageID))
                 guard response.landingPage.id == pageID else { throw VouchaError.notFound }
+                if discardItemEdits, initialSlug != nil { initialSlug = response.landingPage.slug }
                 stagedPage = response.landingPage
                 itemLimit = response.itemLimit
             } else {

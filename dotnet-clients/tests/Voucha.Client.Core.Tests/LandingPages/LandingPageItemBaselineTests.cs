@@ -29,6 +29,23 @@ public sealed class LandingPageItemBaselineTests
     Assert.Equal(["A", "B", "C"], service.LastReplaceBody.Items.Select(item => item.Label));
   }
 
+  [Fact]
+  public async Task MatchingRemoteRemovalDoesNotChangeTheBaselineOfARetainedDraft()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new LandingPagesFeatureService { Page = LandingPagesFeatureTestData.FixturePage([Link("A"), Link("B")]) };
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(token);
+    model.RemoveItem(model.DraftItems[1]);
+    service.Page = service.Page with { Items = [Link("A")] };
+    await model.LoadAsync(token);
+    Assert.True(model.HasUnsavedItems);
+    await model.LoadAsync(token);
+    Assert.True(await model.SaveContentAsync(token));
+    Assert.Equal(["id-A", "id-B"], service.LastReplaceBody!.ExpectedItemIds);
+    Assert.False(model.HasUnsavedItems);
+  }
+
   [Theory]
   [InlineData(HttpStatusCode.Conflict, "LANDING_PAGE_ITEMS_CHANGED", "This page changed elsewhere. Copy your edits and reload before saving again.")]
   [InlineData(HttpStatusCode.BadRequest, "LANDING_PAGE_SELECTION_UNAVAILABLE", "This entry is no longer available. Copy your changes before reloading.")]
