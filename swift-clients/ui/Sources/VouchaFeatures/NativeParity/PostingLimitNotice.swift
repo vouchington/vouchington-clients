@@ -3,10 +3,11 @@ import VouchaAPI
 import VouchaLocalization
 
 struct PostingLimitNotice {
-    let seconds: Int?
+    let retryAt: Date?
     let canUpgrade: Bool
 
-    init?(_ failure: ContributionAdmissionFailure) {
+    init?(_ failure: ContributionAdmissionFailure, receivedAt: Date = Date()) {
+        let seconds: Int?
         guard let limit = failure.postingLimit else { return nil }
         if let value = limit.retryAfterSeconds, value > 0 {
             seconds = value
@@ -15,25 +16,18 @@ struct PostingLimitNotice {
         } else {
             seconds = nil
         }
+        retryAt = seconds.flatMap(Int32.init(exactly:)).map { receivedAt.addingTimeInterval(TimeInterval($0)) }
         canUpgrade = limit.code == "CONTRIBUTION_QUOTA_EXCEEDED" && limit.canUpgrade == true
     }
 
     func message(locale: Locale) -> String {
         let intro = UiMessages.string(.sharedContributionLimitPost, locale: locale)
-        guard let seconds else {
+        guard let retryAt else {
             return intro + " " + UiMessages.string(.sharedContributionRetryLater, locale: locale)
         }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = locale
-        formatter.dateTimeStyle = .numeric
-        let unit: TimeInterval = switch seconds {
-        case ..<60: 1
-        case ..<3_600: 60
-        case ..<86_400: 3_600
-        default: 86_400
-        }
-        let rounded = (TimeInterval(seconds) / unit).rounded(.up) * unit
-        let wait = formatter.localizedString(fromTimeInterval: rounded)
+        let wait = retryAt.formatted(
+            Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)
+        )
         return intro + " " + UiMessages.string(
             .sharedContributionRetryAfter,
             parameters: ["wait": wait],

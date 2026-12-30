@@ -5,6 +5,14 @@ public struct PostContributionLimit: Codable, Sendable {
     public let message: String?
     public let retryAfterSeconds: Int?
     public let canUpgrade: Bool?
+
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        code = try fields.decode(String.self, forKey: .code)
+        message = try? fields.decode(String.self, forKey: .message)
+        retryAfterSeconds = try? fields.decode(Int.self, forKey: .retryAfterSeconds)
+        canUpgrade = try? fields.decode(Bool.self, forKey: .canUpgrade)
+    }
 }
 
 private struct PostingLimitEnvelope: Decodable {

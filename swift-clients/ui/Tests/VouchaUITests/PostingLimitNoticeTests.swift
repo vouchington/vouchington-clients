@@ -20,15 +20,18 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
                 429
             )
             model.turnstileToken = "test-token"
+            let started = Date()
             await model.publish()
             XCTAssertEqual(model.title, "Travel plans")
             XCTAssertEqual(model.bodyText, "Where should we go? #travel")
             XCTAssertNil(model.turnstileToken)
             let status = try surface.composeStatus(viewModel: model).inspect()
             let limit = try XCTUnwrap(model.postingLimit)
-            XCTAssertEqual(limit.seconds, 420)
+            let deadline = try XCTUnwrap(limit.retryAt)
+            XCTAssertGreaterThanOrEqual(deadline, started.addingTimeInterval(420))
+            XCTAssertLessThanOrEqual(deadline, Date().addingTimeInterval(420))
             let text = limit.message(locale: Locale(identifier: "en-US"))
-            XCTAssertEqual(text, "You have reached the posting limit. You can try again in 7 minutes.")
+            XCTAssertTrue(text.hasPrefix("You have reached the posting limit. You can try again "))
             XCTAssertTrue(try status.findAll(ViewType.Text.self).map { try $0.string() }.contains(
                 limit.message(locale: surface.nativeUiLocale)
             ))
@@ -46,6 +49,21 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testMalformedDelayUsesHeaderAndRendersTheOriginalDeadline() throws {
+        let body = #"{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":"bad","can_upgrade":true}"#
+        let failure = ContributionAdmissionFailure(
+            statusCode: 429, code: "CONTRIBUTION_QUOTA_EXCEEDED", responseBody: Data(body.utf8), retryAfter: 45
+        )
+        let received = Date(timeIntervalSince1970: 1_000)
+        let notice = try XCTUnwrap(PostingLimitNotice(failure, receivedAt: received))
+        XCTAssertTrue(notice.canUpgrade)
+        let expected = Date(timeIntervalSince1970: 1_045)
+        XCTAssertEqual(notice.retryAt, expected)
+        let locale = Locale(identifier: "en-US")
+        let deadline = expected.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale))
+        XCTAssertTrue(notice.message(locale: locale).contains(deadline))
+    }
+
     func testMissingWaitAndUpgradeHintOnCooldown() async throws {
         let client = try makeClient()
         let model = NativePostComposeViewModel(client: client)
@@ -58,16 +76,20 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
         let notice = try XCTUnwrap(model.postingLimit)
         XCTAssertFalse(notice.canUpgrade)
         CannedFeedURLProtocol.setResponseHeaders(["Retry-After": "45"], path: "/api/v1/posts")
+        let started = Date()
         model.turnstileToken = "replacement-token"
         await model.publish()
-        XCTAssertEqual(model.postingLimit?.seconds, 45)
+        let headerDeadline = try XCTUnwrap(model.postingLimit?.retryAt)
+        XCTAssertGreaterThanOrEqual(headerDeadline, started.addingTimeInterval(45))
+        XCTAssertLessThanOrEqual(headerDeadline, Date().addingTimeInterval(45))
         let body = #"{"code":"POSTING_COOLDOWN","retry_after_seconds":61}"#
         CannedFeedURLProtocol.handlers["/api/v1/posts"] = (Data(body.utf8), 429)
         model.turnstileToken = "next-token"
         await model.publish()
         let wait = try XCTUnwrap(model.postingLimit)
-        XCTAssertEqual(wait.seconds, 61)
-        XCTAssertTrue(wait.message(locale: Locale(identifier: "en-US")).contains("in 2 minutes"))
+        let bodyDeadline = try XCTUnwrap(wait.retryAt)
+        XCTAssertGreaterThanOrEqual(bodyDeadline, started.addingTimeInterval(61))
+        XCTAssertLessThanOrEqual(bodyDeadline, Date().addingTimeInterval(61))
         XCTAssertEqual(
             notice.message(locale: Locale(identifier: "en-US")),
             "You have reached the posting limit. Please try again later."
