@@ -128,12 +128,14 @@ final class ReviewRatingEdits {
         let changed = latest.count != original.count || latest.contains {
             previous[$0.topicId]?.rating != $0.rating || previous[$0.topicId]?.orderIndex != $0.orderIndex
         }
-        let newer = latest.contains { row in
-            guard let prior = previous[row.topicId]?.updatedAt, let updated = row.updatedAt else { return false }
-            return updated > prior
+        var newer = false
+        for row in latest {
+            guard let prior = previous[row.topicId]?.updatedAt else { continue }
+            guard let updated = row.updatedAt, updated >= prior else { return }
+            if updated > prior { newer = true }
         }
-        guard changed || (needsRefresh && newer) else { return }
         original = latest
+        guard changed || (needsRefresh && newer) else { return }
         var draft: [String: Int] = [:]
         for rating in latest {
             let id = rating.topicId

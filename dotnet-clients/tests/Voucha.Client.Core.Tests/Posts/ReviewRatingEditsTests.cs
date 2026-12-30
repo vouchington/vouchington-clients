@@ -234,6 +234,32 @@ public sealed class ReviewRatingEditsTests
   }
 
   [Fact]
+  public async Task OlderReadCannotMakeTheAlreadyObservedVersionFreshAgain()
+  {
+    var fixture = ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings");
+    var detail = JsonSerializer.Deserialize<PostResponse>(fixture, VouchaApiJson.Options)!;
+    var post = detail.Post;
+    var first = post.ReviewTopicRatings![0];
+    var newer = first with { UpdatedAt = first.UpdatedAt.AddDays(1) };
+    var known = detail with { Post = post with { ReviewTopicRatings = [newer, post.ReviewTopicRatings[1]] } };
+    using var handler = new RecordingHandler([
+      new("{}", HttpStatusCode.Conflict), new(fixture), new(JsonSerializer.Serialize(known, VouchaApiJson.Options)),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new DeletionSessionStore();
+    session.Change(post.CreatedById, 1);
+    var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
+    Assert.True(model.TryRefresh(known.Post));
+    model.Select(first.TopicId, 5);
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.NeedsRefresh);
+    await model.RefreshAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.NeedsRefresh);
+    Assert.False(model.CanSave);
+    Assert.Equal(5, model.Value(first.TopicId));
+  }
+
+  [Fact]
   public async Task FailedEditKeepsScoresAndOnlySuccessfulWritesMoveTheBaseline()
   {
     var post = JsonSerializer.Deserialize<PostResponse>(

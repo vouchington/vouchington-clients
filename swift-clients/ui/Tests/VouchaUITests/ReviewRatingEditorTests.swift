@@ -352,6 +352,28 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try editor.inspect().find(button: uiEnglish(.nativeSwiftCommonSave)))
     }
 
+    func testPreviouslyObservedVersionCannotUnlockARejectedDraft() async throws {
+        let model = try await makeEditor().model
+        let post = "/api/v1/posts/\(model.postId)"
+        let key = model.original[0].topicId
+        let known = try refreshedRatings([4, 2], newer: true)
+        CannedFeedURLProtocol.handlers[post] = (known, 200)
+        let response: PostEnvelope = try await model.client.send(.post(idOrSlug: model.postId))
+        try model.updateFromThread(XCTUnwrap(response.post.reviewTopicRatings))
+        model.select(5, for: model.original[0])
+        CannedFeedURLProtocol.handlers[post + "/ratings"] = (Data(), 409)
+        CannedFeedURLProtocol.handlers[post] = try (refreshedRatings([4, 2]), 200)
+        model.save()
+        await model.saveTask?.value
+        XCTAssertTrue(model.needsRefresh)
+        CannedFeedURLProtocol.handlers[post] = (known, 200)
+        model.refresh()
+        await model.saveTask?.value
+        XCTAssertTrue(model.needsRefresh)
+        XCTAssertFalse(model.canSave)
+        XCTAssertEqual(model.edits[key], 5)
+    }
+
     private func makeEditor() async throws -> ReviewRatingEditor {
         let client = try makeClient()
         CannedFeedURLProtocol.handlers["/api/v1/posts/two-topic-review"] = (

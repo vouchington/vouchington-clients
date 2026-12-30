@@ -57,6 +57,8 @@ public sealed class ReviewRatingEdits
   {
     // The thread can still carry the pre-save snapshot after a successful ratings PUT.
     var previous = Ratings;
+    if (refreshed.ReviewTopicRatings!.Any(row => previous.Any(old =>
+        old.TopicId == row.TopicId && old.UpdatedAt > row.UpdatedAt))) return;
     post = refreshed;
     if (previous.Select(Version).SequenceEqual(Ratings.Select(Version))) return;
     var next = Scores(refreshed);
