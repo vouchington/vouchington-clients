@@ -75,6 +75,7 @@ public sealed partial class OmnisearchViewModelTests
   {
     const string first = """
         {"results":[{"url":{"id":"one","url":"https://example.test/one"},"snippet":"⟦MARK⟧First⟦/MARK⟧ ⟦MARK⟧hit⟦/MARK⟧"},
+                    {"url":{"id":"first-only","url":"https://example.test/first-only"}},
                     {"url":{"id":"unsafe","url":"file:///private"}}],
          "page_info":{"has_next_page":true,"end_cursor":"xy+/="}}
         """;
@@ -88,7 +89,8 @@ public sealed partial class OmnisearchViewModelTests
     using var model = new OmnisearchViewModel(new VouchaApiClient(http)) { Query = "  green tree " };
     var token = TestContext.Current.CancellationToken;
     await model.SearchWebAsync(token);
-    Assert.Equal("First hit", Assert.Single(Assert.Single(model.Groups).Rows).Detail);
+    Assert.Equal(["/one", "/first-only"], Assert.Single(model.Groups).Rows.Select(row => row.ExternalUrl?.AbsolutePath));
+    Assert.Equal("First hit", Assert.Single(model.Groups).Rows[0].Detail);
     Assert.Equal("Load more", model.WebPageAction);
     model.Query = "other";
     await model.MoreWebResultsAsync(token);
@@ -98,11 +100,13 @@ public sealed partial class OmnisearchViewModelTests
     Assert.True(model.HasError);
     Assert.True(model.HasWebPageAction);
     Assert.Equal("Try Again", model.WebPageAction);
-    Assert.Equal("First hit", Assert.Single(Assert.Single(model.Groups).Rows).Detail);
+    Assert.Equal(["/one", "/first-only"], Assert.Single(model.Groups).Rows.Select(row => row.ExternalUrl?.AbsolutePath));
+    Assert.Equal("First hit", Assert.Single(model.Groups).Rows[0].Detail);
     await model.MoreWebResultsAsync(token);
     Assert.False(model.HasError);
     Assert.False(model.HasWebPageAction);
-    Assert.Equal(["/one", "/two"], Assert.Single(model.Groups).Rows.Select(row => row.ExternalUrl?.AbsolutePath));
+    Assert.Equal("First hit", Assert.Single(model.Groups).Rows[0].Detail);
+    Assert.Equal(["/one", "/first-only", "/two"], Assert.Single(model.Groups).Rows.Select(row => row.ExternalUrl?.AbsolutePath));
     Assert.DoesNotContain("after=", handler.Requests[0].PathAndQuery, StringComparison.Ordinal);
     var path = handler.Requests[1].PathAndQuery;
     Assert.StartsWith("/api/v1/web-search?", path, StringComparison.Ordinal);
