@@ -108,7 +108,7 @@ internal sealed class MembershipRefundPanel(
         ? localization.FormatCurrency(amount.ToMajorUnits(exponent), amount.Currency, exponent, exponent)
         : localization.Localize(UiMessageKey.NativeSwiftMembershipPriceUnavailable);
     var box = new VerticalStackLayout { Spacing = 6 };
-    box.Add(new Label { Text = operation.Id });
+    box.Add(new Label { Text = localization.Resolve(UiText.Verbatim(operation.Id)) });
     box.Add(new Label { Text = display });
     box.Add(new Label { Text = localization.FormatDateTime(operation.RequestedAt, TimeZoneInfo.Local) });
     box.Add(new Label { Text = Text(operation.Stopped ? UiMessageKey.SharedMembershipRefundStopped : UiMessageKey.SharedMembershipRefundOpen) });
