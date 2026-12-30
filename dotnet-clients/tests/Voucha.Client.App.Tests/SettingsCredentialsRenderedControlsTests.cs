@@ -48,12 +48,14 @@ public sealed class SettingsCredentialsRenderedControlsTests
     using var flags = new FeatureFlagState(store);
     await flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool> { ["fediverse"] = true }, token);
     using var model = new SettingsViewModel(service, sessionStore: session, featureFlags: flags,
-        config: new Core.AppConfig(new Uri("https://api.example.test")));
+        config: new Core.AppConfig(new Uri("https://api.example.test"), WebBaseUrl: new Uri("https://site.example.test:9443/app/")));
     await model.LoadAsync(token);
     var page = new SettingsPage(model, session);
     var section = page.FindByName<VerticalStackLayout>("FediverseSection");
     var toggle = page.FindByName<Switch>("FediverseSwitch");
     Assert.True(section.IsVisible);
+    Assert.Contains(section.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "@alice@site.example.test");
+    Assert.DoesNotContain(section.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "@alice@api.example.test");
     Assert.True(toggle.IsEnabled);
     Assert.False(toggle.IsToggled);
     Assert.Empty(fake.Updates);

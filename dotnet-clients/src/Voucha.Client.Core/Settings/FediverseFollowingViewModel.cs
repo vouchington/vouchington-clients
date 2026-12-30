@@ -60,10 +60,15 @@ public sealed class FediverseFollowingViewModel(
 
   internal void Load(string id, User user)
   {
-    if (!IsCurrent || owner?.AccountId != id || user.Id != id || loadRevision != revision || pending.HasValue) return;
+    if (!IsCurrent || owner?.AccountId != id || user.Id != id) return;
+    // A rename reload owns the saved name even when it overlaps a sharing change.
+    // Its sharing snapshot can predate the PATCH in either completion order.
     username = user.Username;
-    enabled = user.FediverseFederationEnabled == true;
-    loaded = true;
+    if (loadRevision == revision && !pending.HasValue)
+    {
+      enabled = user.FediverseFederationEnabled == true;
+      loaded = true;
+    }
     Refresh();
   }
 
@@ -88,7 +93,7 @@ public sealed class FediverseFollowingViewModel(
         return;
       }
       enabled = value;
-      username = user.Username;
+      if (loadRevision != request) username = user.Username;
       notice = value ? UiMessageKey.ExtractedMyFediverseFollowingTurnedOn : UiMessageKey.ExtractedMyFediverseFollowingTurnedOff;
     }
     catch (Exception ex) when (ex is HttpRequestException or VouchaApiException or InvalidOperationException

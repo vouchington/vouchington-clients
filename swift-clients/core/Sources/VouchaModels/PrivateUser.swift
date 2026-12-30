@@ -37,7 +37,7 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let moderationEmailDaysOfWeek: [Int]
     public let moderationEmailTimeOfDay: String
     public let moderationEmailTimezone: String?
-    public let fediverseFederationEnabled: Bool?
+    public internal(set) var fediverseFederationEnabled: Bool?
     public let blueskyAccount: BlueskyAccount?
     public let facebookAccount: OAuthAccountInfo?
     public let xAccount: OAuthAccountInfo?
@@ -49,6 +49,12 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let thirdPartyMarketing: Bool?
     public let country: String?
     public let uiLocale: String?
+
+    public func withFederationEnabled(_ enabled: Bool) -> Self {
+        var updated = self
+        updated.fediverseFederationEnabled = enabled
+        return updated
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, username, useDisplayNameFrom, roles, accountType, profileImageId, profileImagePlacement, markdown,
