@@ -18,7 +18,7 @@ struct MembershipRefundSection: View {
                     .disabled(model.busy)
                 if model.busy { ProgressView() }
                 if let message = model.message {
-                    Text(verbatim: UiMessages.string(message, locale: locale))
+                    Text(verbatim: model.refusal ?? UiMessages.string(message, locale: locale))
                 }
                 if model.loaded, model.message == nil, model.operations.isEmpty {
                     Text(verbatim: UiMessages.string(.nativeSwiftRouteSurfaceNoResults, locale: locale))

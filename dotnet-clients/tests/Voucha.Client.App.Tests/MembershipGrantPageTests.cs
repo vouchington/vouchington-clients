@@ -87,6 +87,7 @@ public sealed partial class MembershipGrantPageTests
   [Theory]
   [InlineData(HttpStatusCode.NoContent)]
   [InlineData(HttpStatusCode.BadGateway)]
+  [InlineData(HttpStatusCode.Conflict)]
   public async Task RefundConfirmationKeepsWarningAndRequiresFreshReadAfterSubmission(HttpStatusCode status)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -99,7 +100,7 @@ public sealed partial class MembershipGrantPageTests
     var later = open.Replace("019fafb8-a44c-73e2-890a-497ff3dd27a9", "019fafb8-a44c-73e2-890a-497ff3dd27aa", StringComparison.Ordinal);
     using var handler = new RecordingHandler([
       new(ApiFixtureLoader.LoadResponse("web.memberships.refundable-charges.unavailable")),
-      new("", status), new(open), new(later), new(open)]);
+      new(status == HttpStatusCode.NoContent ? "" : """{"code":"OTHER","message":"Check the invoice."}""", status), new(open), new(later), new(open)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var page = new MembershipGrantPage(model, localization, controller, new VouchaApiClient(http), session);
     var panel = Assert.Single(Descendants<MembershipRefundPanel>(page));
@@ -133,7 +134,8 @@ public sealed partial class MembershipGrantPageTests
     confirm.SendClicked();
     confirm.SendClicked();
     await PageTestWait.WaitUntilAsync(() => Descendants<Button>(panel).Any(item => item.AutomationId == "refund-refresh"));
-    Has(localization.Localize(status == HttpStatusCode.NoContent
+    if (status == HttpStatusCode.Conflict) Has("Check the invoice.");
+    else Has(localization.Localize(status == HttpStatusCode.NoContent
         ? UiMessageKey.SharedMembershipRefundClosed : UiMessageKey.SharedMembershipRefundCloseFailed));
     Assert.Empty(Descendants<Picker>(panel));
     Assert.Equal("""{"reason":"lost_dispute"}""", Assert.Single(handler.Requests, r => r.Method == HttpMethod.Post).Body);

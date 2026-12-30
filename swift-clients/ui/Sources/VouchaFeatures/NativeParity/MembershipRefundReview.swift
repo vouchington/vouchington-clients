@@ -19,20 +19,27 @@ private struct RefundableCharges: Decodable {
 }
 
 @MainActor
+final class ConfirmedRefunds {
+    var byMember: [String: Set<String>] = [:]
+}
+
+@MainActor
 @Observable
 final class MembershipRefundReview {
     private let client: APIClient
     private let epoch: UInt64
     private let userID: String
     private var active = true
-    private var confirmed: Set<String> = []
+    private let confirmed: ConfirmedRefunds
+    private(set) var refusal: String?
     private(set) var operations: [MembershipRefundOperation] = []
     private(set) var message: UiMessageKey?
     private(set) var busy = false
     private(set) var loaded = false
     private(set) var revision = UUID()
 
-    init(client: APIClient, userID: String) {
+    init(client: APIClient, userID: String, confirmed: ConfirmedRefunds? = nil) {
+        self.confirmed = confirmed ?? ConfirmedRefunds()
         self.client = client
         self.userID = userID
         epoch = client.sessionEpoch
@@ -60,6 +67,7 @@ final class MembershipRefundReview {
         operations = []
         loaded = false
         message = nil
+        refusal = nil
     }
 
     func load() async {
@@ -73,6 +81,7 @@ final class MembershipRefundReview {
         revision = UUID()
         loaded = false
         message = nil
+        refusal = nil
         do {
             let response: RefundableCharges = try await client.send(
                 .refundableCharges(userID: userID), expectedSessionEpoch: epoch
@@ -84,7 +93,7 @@ final class MembershipRefundReview {
                 return
             }
             loaded = true
-            operations = response.operations.filter { !confirmed.contains($0.id) }
+            operations = response.operations.filter { confirmed.byMember[userID]?.contains($0.id) != true }
             if response.chargesErrorCode != nil {
                 message = .extractedAdminMembershipRefundPanelChargesUnavailable
             }
@@ -103,6 +112,7 @@ final class MembershipRefundReview {
         busy = true
         revision = UUID()
         loaded = false
+        refusal = nil
         operations.removeAll { $0.id == operation.id }
         defer { busy = false }
         do {
@@ -110,7 +120,7 @@ final class MembershipRefundReview {
                 operationID: operation.id, reason: reason, expectedSessionEpoch: epoch
             )
             guard current else { return }
-            confirmed.insert(operation.id)
+            confirmed.byMember[userID, default: []].insert(operation.id)
             await refresh()
             if message == nil { message = .sharedMembershipRefundClosed }
         } catch {
@@ -119,6 +129,12 @@ final class MembershipRefundReview {
                 clear()
             }
             message = closureFailure(error)
+            if message == .sharedMembershipRefundCloseFailed, !lostAccess(error),
+               case let VouchaError.apiMessage(status, code?, explanation) = error,
+               (400 ..< 500).contains(status), !code.isEmpty,
+               !explanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                refusal = explanation
+            }
         }
     }
 

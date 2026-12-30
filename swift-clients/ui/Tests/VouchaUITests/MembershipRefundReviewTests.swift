@@ -98,6 +98,32 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: data), ["reason": "lost_dispute"])
     }
 
+    func testSwitchingMembersDoesNotReopenAConfirmedRefund() async throws {
+        let client = try makeClient()
+        let grant = MembershipGrantViewModel(client: client)
+        let member = try JSONDecoder().decode(MembershipGrantUser.self, from: Data("{\"id\":\"\(userID)\"}".utf8))
+        grant.selectedUser = member
+        let original = try XCTUnwrap(grant.refunds)
+        CannedFeedURLProtocol.handlers[path] = (
+            ApiFixtureLoader.data("web.memberships.refundable-charges.default"),
+            200
+        )
+        CannedFeedURLProtocol.handlers[resolution] = (Data(), 204)
+        await original.load()
+        let operation = try XCTUnwrap(original.operations.first)
+        await original.close(operation, reason: .dispute, revision: original.revision)
+        grant.selectedUser = try JSONDecoder().decode(MembershipGrantUser.self, from: Data(#"{"id":"other"}"#.utf8))
+        await grant.refunds?.load()
+        XCTAssertEqual(grant.refunds?.operations, [operation])
+        grant.selectedUser = member
+        await grant.refunds?.load()
+        XCTAssertEqual(grant.refunds?.operations, [])
+        client.fenceSessionRequests()
+        grant.selectedUser = member
+        await grant.refunds?.load()
+        XCTAssertEqual(grant.refunds?.operations, [operation])
+    }
+
     func testAnUnexpectedSuccessStatusDoesNotConfirmOrSuppressTheRefundOnReload() async throws {
         let model = try MembershipRefundReview(client: makeClient(), userID: userID)
         CannedFeedURLProtocol.handlers[path] = (
@@ -138,6 +164,12 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
             )
             await model.close(operation, reason: .other, revision: model.revision)
             XCTAssertEqual(model.message, message)
+            let section = try MembershipRefundSection(model: model).inspect()
+            if code == "UNKNOWN" {
+                XCTAssertNoThrow(try section.find(text: "raw"))
+            } else {
+                XCTAssertThrowsError(try section.find(text: "raw"))
+            }
             XCTAssertTrue(model.operations.isEmpty)
         }
         await model.load()
