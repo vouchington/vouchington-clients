@@ -1,6 +1,9 @@
 import VouchaModels
 
 let moderationParityFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "engineering.admin.classifiers.list") {
+        try assertFixtureCoversDTO($0, as: Page<StaffClassifier>.self)
+    },
     RegisteredFixture(id: "native.moderation.delete-post.deleted") {
         try assertFixtureCoversDTO($0, as: PostDeletionResponse.self)
     },

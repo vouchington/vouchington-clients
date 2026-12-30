@@ -10,6 +10,7 @@ let moderationClusteredPageOneEndCursor =
 
 extension ApiFixtureEndpointCoverageTests {
     static let moderationEndpointRegistry: [String: Endpoint] = [
+        "engineering.admin.classifiers.list": Endpoint.staffClassifiers(),
         "native.moderation.topic-claims.pending": Endpoint.pendingTopicClaims(),
         "native.moderation.topic-claims.verification": Endpoint
             .verifyTopicClaim(id: "00000000-0000-7000-8000-000000000401"),

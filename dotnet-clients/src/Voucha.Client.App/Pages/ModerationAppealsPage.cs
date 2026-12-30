@@ -113,7 +113,19 @@ public sealed class ModerationAppealsPage : ContentPage, IDisposable
       },
     };
     grid.Add(statusPicker);
-    grid.Add(refresh, 0, 1);
+    var actions = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Children = { refresh } };
+    if (viewModel.Classifiers is { } classifiers)
+    {
+      var button = UiCopy.Bind(new Button { AutomationId = "staff-classifiers" }, Button.TextProperty, UiMessageKey.EvalsClassifier);
+      button.SetBinding(IsVisibleProperty, nameof(ModerationAppealsViewModel.CanAccess));
+      button.Clicked += async (_, _) =>
+      {
+        if (!disposed && viewModel.CanAccess)
+          await Navigation.PushAsync(new ModerationPage(classifiers)).ConfigureAwait(true);
+      };
+      actions.Children.Add(button);
+    }
+    grid.Add(actions, 0, 1);
     grid.Add(statusLabel, 0, 2);
     grid.Add(appealsView, 0, 3);
     grid.Add(emptyLabel, 0, 3);

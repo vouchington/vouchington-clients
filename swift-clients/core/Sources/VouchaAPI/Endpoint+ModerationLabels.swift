@@ -1,6 +1,10 @@
 import Foundation
 
 public extension Endpoint {
+    static func staffClassifiers(after: String? = nil) -> Endpoint {
+        pagedGet(path: "/api/v1/admin/classifiers", after: after, limit: 25)
+    }
+
     static func pendingTopicClaims(after: String? = nil) -> Endpoint {
         Endpoint(
             .GET, path: "/api/v1/admin/topic-claims",

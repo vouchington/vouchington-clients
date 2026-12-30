@@ -67,6 +67,7 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
             try view.inspect().find(button: "Try Again").tap()
             await waitForPage { model.webResults.pages.items.count == 2 }
             XCTAssertEqual(model.webResults.pages.items.map(\.id), ["a", "b"])
+            XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
             XCTAssertNoThrow(try view.inspect().find(text: "Next hit"))
             XCTAssertThrowsError(try view.inspect().find(button: "Load more"))
             let urls = CannedFeedURLProtocol.capturedURLs

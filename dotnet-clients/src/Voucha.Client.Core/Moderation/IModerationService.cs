@@ -4,6 +4,8 @@ namespace Voucha.Client.Core.Moderation;
 
 public interface IModerationService
 {
+  Task<ListResponse<StaffClassifier>> FetchClassifiersAsync(string? after, CancellationToken cancellationToken);
+
   Task<StaffClusteredModerationReportsResponse> FetchClusteredReportsAsync(
       string? status = "pending", string? after = null, int limit = 25, bool aboutCommunityModerator = false, CancellationToken cancellationToken = default);
 
