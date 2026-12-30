@@ -37,6 +37,31 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testWebSearchExplainsOfflineRateLimitAndServiceFailuresBeforeRetry() async throws {
+        let path = "/api/v1/web-search"
+        let client = try makeClient()
+        let results = NativeWebResults()
+        results.selected = true
+        let view = NativeWebResultsView(results: results, client: client)
+        for (status, message) in [
+            (0, "Unable to connect. Please try again."),
+            (429, "Too many requests. Please try again later."),
+            (503, "Service temporarily unavailable. Please try again later.")
+        ] {
+            CannedFeedURLProtocol.reset()
+            if status == 0 {
+                CannedFeedURLProtocol.errors[path] = URLError(.notConnectedToInternet)
+            } else {
+                CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), status)
+            }
+            results.reset()
+            await results.load(query: "trees", client: client)
+            XCTAssertNoThrow(try view.inspect().find(text: message))
+            XCTAssertNoThrow(try view.inspect().find(button: "Try Again"))
+            XCTAssertTrue(results.pages.items.isEmpty)
+        }
+    }
+
     func testWebResultsKeepTheFirstPageForRetryAndForwardTheOpaqueCursor() async throws {
         let path = "/api/v1/web-search"
         let client = try makeClient()
@@ -59,6 +84,7 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
             await waitForPage { model.webResults.pages.lastError != nil }
             XCTAssertNoThrow(try view.inspect().find(text: "First hit"))
             XCTAssertNoThrow(try view.inspect().find(button: "Try Again"))
+            XCTAssertNoThrow(try view.inspect().find(text: "Service temporarily unavailable. Please try again later."))
             CannedFeedURLProtocol.handlers[path] = (Data("""
             {"results":[{"url":{"id":"a","url":"https://example.com/a"}},
                         {"url":{"id":"b","url":"https://example.com/b"},"snippet":"Next hit"}],
