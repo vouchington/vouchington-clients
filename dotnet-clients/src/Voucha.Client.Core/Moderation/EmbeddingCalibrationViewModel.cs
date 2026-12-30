@@ -3,6 +3,7 @@ using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Moderation;
 
@@ -28,7 +29,7 @@ public sealed class EmbeddingCalibrationViewModel
   public bool IsBusy { get; private set; }
   public CalibrationField Field { get; private set; }
   public CalibrationReport? Report { get; private set; }
-  public UiMessageKey? Status { get; private set; }
+  public UiText? Status { get; private set; }
   public bool CanUpdate => CanAccess && !IsBusy && Report is not null;
   public bool CanApply => CanUpdate && !confirming && Report is
   { SetId.Length: > 0, Suggestion: { Precision: not null, Recall: not null } point } report &&
@@ -99,7 +100,7 @@ public sealed class EmbeddingCalibrationViewModel
           (applying is not null && report.Current != applying))
         throw new JsonException();
       Report = report;
-      if (applying is not null) Status = UiMessageKey.EvalsThresholdApplied;
+      if (applying is not null) Status = UiText.Localized(UiMessageKey.EvalsThresholdApplied);
     }
     catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException
         or NotSupportedException or UnauthorizedAccessException)
@@ -108,8 +109,8 @@ public sealed class EmbeddingCalibrationViewModel
       Report = null;
       if (!CanAccess) return;
       Status = applying is not null && ex is HttpRequestException { StatusCode: HttpStatusCode.Conflict }
-          ? UiMessageKey.EvalsCalibrationRefreshSuggestion
-          : UiMessageKey.NativeDotnetCsharpActionFailed;
+          ? UiText.Localized(UiMessageKey.EvalsCalibrationRefreshSuggestion)
+          : ClientErrorText.For(ex, UiMessageKey.NativeDotnetCsharpActionFailed);
     }
     finally
     {

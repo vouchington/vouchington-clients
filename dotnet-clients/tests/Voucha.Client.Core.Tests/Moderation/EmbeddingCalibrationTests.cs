@@ -57,7 +57,7 @@ public sealed class EmbeddingCalibrationTests
       return Task.FromResult(true);
     }, token);
     Assert.False(model.CanApply);
-    Assert.Equal(UiMessageKey.EvalsThresholdApplied, model.Status);
+    Assert.Equal(UiMessageKey.EvalsThresholdApplied, model.Status?.Key);
     Assert.Equal("/api/v1/embedding-calibration?field=topic_distance", handler.Requests[0].PathAndQuery);
     Assert.Equal(["samples", "labels", "applied-thresholds"],
         handler.Requests.Skip(1).Select(item => item.PathAndQuery!.Split('/')[^1]));
@@ -101,7 +101,7 @@ public sealed class EmbeddingCalibrationTests
     var token = TestContext.Current.CancellationToken;
     using var handler = new RecordingHandler([
         new RecordedResponse(Fixture("label")),
-        new RecordedResponse("{}", HttpStatusCode.Conflict),
+        new RecordedResponse("""{"message":"Server conflict"}""", HttpStatusCode.Conflict),
         new RecordedResponse(Fixture("report").Replace("\"stale\": false", "\"stale\": true", StringComparison.Ordinal)),
     ]);
     using var http = Http(handler);
@@ -109,12 +109,31 @@ public sealed class EmbeddingCalibrationTests
     var model = staff.Calibration!;
     await model.LoadAsync(Topic, token);
     await model.ApplyAsync((_, _) => Task.FromResult(true), token);
-    Assert.Equal(UiMessageKey.EvalsCalibrationRefreshSuggestion, model.Status);
+    Assert.Equal(UiMessageKey.EvalsCalibrationRefreshSuggestion, model.Status?.Key);
     Assert.False(model.CanApply);
     Assert.Null(model.Report);
     await model.LoadAsync(Topic, token);
     await model.LabelAsync(Assert.Single(model.Report!.Rows), CalibrationLabel.Skip, token);
     Assert.Equal(3, handler.Requests.Count);
+  }
+
+  [Theory]
+  [InlineData("""{"error":{"code":"THRESHOLD_DENIED","message":"Threshold update denied"}}""", "Threshold update denied")]
+  [InlineData("""{"message":"   "}""", null)]
+  [InlineData("invalid error body", null)]
+  public async Task ApplyRefusalDisplaysOnlyAnActionableServerMessage(string body, string? expected)
+  {
+    using var handler = new RecordingHandler([new(Fixture("label")), new(body, HttpStatusCode.Forbidden)]);
+    using var http = Http(handler);
+    using var staff = Admin(http);
+    var model = staff.Calibration!;
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(Topic, token);
+    await model.ApplyAsync((_, _) => Task.FromResult(true), token);
+    Assert.Null(model.Report);
+    Assert.False(model.CanApply);
+    Assert.Equal(expected ?? UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed),
+        UiLocalization.English.Resolve(model.Status!.Value));
   }
 
   [Fact]
@@ -131,7 +150,7 @@ public sealed class EmbeddingCalibrationTests
     Assert.False(model.IsBusy);
     Assert.False(model.CanApply);
     Assert.Null(model.Report);
-    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, model.Status);
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, model.Status?.Key);
     await model.LoadAsync(Topic, token);
     Assert.True(model.CanApply);
     Assert.Null(model.Status);
