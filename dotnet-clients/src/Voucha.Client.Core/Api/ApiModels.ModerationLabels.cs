@@ -16,11 +16,11 @@ public sealed record UserModerationNote(
     [property: JsonPropertyName("author_username")] string? AuthorUsername,
     [property: JsonPropertyName("author_display_name")] string? AuthorDisplayName,
     [property: JsonPropertyName("community_name")] string? CommunityName,
-    [property: JsonPropertyName("author_is_deleted")] bool? AuthorIsDeleted = null);
+    [property: JsonPropertyName("author_is_deleted"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] bool? AuthorIsDeleted = null);
 
 public sealed record UserModerationNotesResponse(
     [property: JsonPropertyName("notes")] IReadOnlyList<UserModerationNote> Notes,
-    [property: JsonPropertyName("page_info")] PageInfo PageInfo);
+    [property: JsonPropertyName("page_info"), JsonRequired, JsonConverter(typeof(StaffPageInfoConverter))] PageInfo PageInfo);
 
 public sealed record UserModerationNoteResponse(
     [property: JsonPropertyName("note")] UserModerationNote Note);

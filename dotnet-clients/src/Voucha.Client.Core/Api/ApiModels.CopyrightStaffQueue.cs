@@ -5,7 +5,7 @@ namespace Voucha.Client.Core.Api;
 
 public sealed record CopyrightStaffQueueResponse(
     [property: JsonPropertyName("copyright_notices")] IReadOnlyList<CopyrightStaffQueueNotice> CopyrightNotices,
-    [property: JsonPropertyName("page_info")] PageInfo PageInfo);
+    [property: JsonPropertyName("page_info"), JsonRequired, JsonConverter(typeof(StaffPageInfoConverter))] PageInfo PageInfo);
 
 public sealed record CopyrightStaffQueueNotice(
     [property: JsonPropertyName("id")] string Id,
@@ -23,7 +23,7 @@ public sealed record CopyrightStaffQueueNotice(
     [property: JsonPropertyName("action_intents")] IReadOnlyList<CopyrightStaffActionIntent> ActionIntents,
     [property: JsonPropertyName("delivery_intents")] IReadOnlyList<JsonElement> DeliveryIntents,
     [property: JsonPropertyName("staydown_matches")] IReadOnlyList<CopyrightStaffStaydownMatch> StaydownMatches,
-    [property: JsonPropertyName("staydown_matches_has_more")] bool StaydownMatchesHasMore,
+    [property: JsonPropertyName("staydown_matches_has_more"), JsonRequired] bool StaydownMatchesHasMore,
     [property: JsonPropertyName("email_correspondence")] IReadOnlyList<JsonElement> EmailCorrespondence,
     [property: JsonPropertyName("reasons")] IReadOnlyList<string> Reasons,
     [property: JsonPropertyName("waiting_since")] DateTimeOffset WaitingSince,
@@ -76,7 +76,7 @@ public sealed record CopyrightStaffStaydownMatch(
     [property: JsonPropertyName("match_kind")] string MatchKind,
     [property: JsonPropertyName("hamming_distance")] int HammingDistance,
     [property: JsonPropertyName("matched_at")] DateTimeOffset MatchedAt,
-    [property: JsonPropertyName("uploaded_by_is_deleted")] bool? UploadedByIsDeleted = null);
+    [property: JsonPropertyName("uploaded_by_is_deleted"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] bool? UploadedByIsDeleted = null);
 
 public sealed record CopyrightStaffImagePlacement(
     [property: JsonPropertyName("image_id"), JsonRequired] string ImageId,

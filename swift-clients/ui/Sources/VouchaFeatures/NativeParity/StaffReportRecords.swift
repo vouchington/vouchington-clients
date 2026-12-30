@@ -14,7 +14,7 @@ struct StaffReportRow: Identifiable {
     let id: String
     let name: String?
     let username: String?
-    let deleted: Bool
+    let deleted: Bool?
     let date: Date
     let community: String?
     let body: String?
@@ -26,7 +26,8 @@ private struct StaffNotes: Decodable {
         let targetUserId: String
         let authorUsername: String?
         let authorDisplayName: String?
-        let authorIsDeleted: Bool
+        @RequiredNullable
+        var authorIsDeleted: Bool?
         let createdAt: Date
         let communityName: String?
         let body: String
@@ -47,7 +48,8 @@ private struct StaffCopyright: Decodable {
     struct Match: Decodable {
         let id: String
         let uploadedByUsername: String?
-        let uploadedByIsDeleted: Bool
+        @RequiredNullable
+        var uploadedByIsDeleted: Bool?
         let matchedAt: Date
     }
 
