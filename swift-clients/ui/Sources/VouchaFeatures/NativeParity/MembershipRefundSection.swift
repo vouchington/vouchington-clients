@@ -20,7 +20,7 @@ struct MembershipRefundSection: View {
                 if let message = model.message {
                     Text(verbatim: UiMessages.string(message, locale: locale))
                 }
-                if model.loaded, model.operations.isEmpty {
+                if model.loaded, model.message == nil, model.operations.isEmpty {
                     Text(verbatim: UiMessages.string(.nativeSwiftRouteSurfaceNoResults, locale: locale))
                 }
                 ForEach(model.operations) { operation in
@@ -54,7 +54,7 @@ private struct RefundOperationRow: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(verbatim: operation.id)
+            Text(verbatim: UiMessages.string(.protocolValue(operation.id), locale: locale))
             Text(operation.requestedAt, format: .dateTime.year().month().day().hour().minute())
             Text(verbatim: text(operation.stopped ? .sharedMembershipRefundStopped : .sharedMembershipRefundOpen))
             if operation.cancellationPending {
@@ -62,7 +62,7 @@ private struct RefundOperationRow: View {
             }
             if let amount = operation.amount.knownCurrencyMajorUnitDecimal {
                 let value = amount.formatted(.currency(code: operation.amount.currency.uppercased()).locale(locale))
-                Text(verbatim: value)
+                Text(verbatim: UiMessages.string(.verbatim(value), locale: locale))
                 resolution(value)
             } else {
                 Text(verbatim: text(.extractedAdminMembershipRefundPanelChargesUnavailable))
@@ -87,7 +87,9 @@ private struct RefundOperationRow: View {
                         Task { await model.close(operation, reason: reason, revision: revision) }
                     }
                 } message: {
-                    Text(verbatim: "\(value) · \(operation.id)\n\(warning)")
+                    Text(verbatim: UiMessages.string(
+                        .verbatim("\(value) · \(operation.id)\n\(warning)"), locale: locale
+                    ))
                 }
         }
     }

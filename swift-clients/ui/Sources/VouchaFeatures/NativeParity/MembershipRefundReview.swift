@@ -25,6 +25,7 @@ final class MembershipRefundReview {
     private let epoch: UInt64
     private let userID: String
     private var active = true
+    private var confirmed: Set<String> = []
     private(set) var operations: [MembershipRefundOperation] = []
     private(set) var message: UiMessageKey?
     private(set) var busy = false
@@ -46,6 +47,14 @@ final class MembershipRefundReview {
         clear()
     }
 
+    private func lostAccess(_ error: Error) -> Bool {
+        guard let apiError = error as? VouchaError else { return false }
+        switch apiError {
+        case .unauthorized, .sessionExpired, .forbidden: return true
+        default: return [401, 403].contains(apiError.apiStatusCode ?? 0)
+        }
+    }
+
     private func clear() {
         revision = UUID()
         operations = []
@@ -56,8 +65,14 @@ final class MembershipRefundReview {
     func load() async {
         guard current, !busy, !Task.isCancelled else { return }
         busy = true
-        clear()
         defer { busy = false }
+        await refresh()
+    }
+
+    private func refresh() async {
+        revision = UUID()
+        loaded = false
+        message = nil
         do {
             let response: RefundableCharges = try await client.send(
                 .refundableCharges(userID: userID), expectedSessionEpoch: epoch
@@ -69,12 +84,15 @@ final class MembershipRefundReview {
                 return
             }
             loaded = true
-            operations = response.operations
+            operations = response.operations.filter { !confirmed.contains($0.id) }
             if response.chargesErrorCode != nil {
                 message = .extractedAdminMembershipRefundPanelChargesUnavailable
             }
         } catch {
             guard current, !Task.isCancelled else { return }
+            if lostAccess(error) {
+                clear()
+            }
             message = .extractedAdminMembershipRefundPanelChargesUnavailable
         }
     }
@@ -83,23 +101,34 @@ final class MembershipRefundReview {
         guard current, !busy, revision == requested, operations.contains(operation),
               operation.amount.knownCurrencyMajorUnitDecimal != nil, !Task.isCancelled else { return }
         busy = true
-        clear()
+        revision = UUID()
+        loaded = false
+        operations.removeAll { $0.id == operation.id }
         defer { busy = false }
         do {
             let _: EmptyResponse = try await client.send(
                 .closeMembershipRefund(operationID: operation.id, reason: reason), expectedSessionEpoch: epoch
             )
             guard current else { return }
-            message = .sharedMembershipRefundClosed
+            confirmed.insert(operation.id)
+            await refresh()
+            if message == nil { message = .sharedMembershipRefundClosed }
         } catch {
             guard current else { return }
-            message = switch (error as? VouchaError)?.apiCode {
-            case "MEMBERSHIP_REFUND_BUSY": .sharedMembershipRefundBusy
-            case "MEMBERSHIP_REFUND_STOPPED": .sharedMembershipRefundStopped
-            case "MEMBERSHIP_REFUND_CLOSED": .sharedMembershipRefundClosed
-            case "MEMBERSHIP_REFUND_COMPLETE", "MEMBERSHIP_REFUND_NOT_FOUND": .sharedMembershipRefundGone
-            default: .sharedMembershipRefundCloseFailed
+            if lostAccess(error) {
+                clear()
             }
+            message = closureFailure(error)
+        }
+    }
+
+    private func closureFailure(_ error: Error) -> UiMessageKey {
+        switch (error as? VouchaError)?.apiCode {
+        case "MEMBERSHIP_REFUND_BUSY": .sharedMembershipRefundBusy
+        case "MEMBERSHIP_REFUND_STOPPED": .sharedMembershipRefundStopped
+        case "MEMBERSHIP_REFUND_CLOSED": .sharedMembershipRefundClosed
+        case "MEMBERSHIP_REFUND_COMPLETE", "MEMBERSHIP_REFUND_NOT_FOUND": .sharedMembershipRefundGone
+        default: .sharedMembershipRefundCloseFailed
         }
     }
 }

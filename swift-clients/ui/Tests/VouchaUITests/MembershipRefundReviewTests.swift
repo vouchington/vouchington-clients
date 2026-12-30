@@ -46,6 +46,38 @@ final class MembershipRefundReviewTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(CannedFeedURLProtocol.capturedRequests.contains { $0.method == "POST" })
     }
 
+    func testFailedReloadAfterClosingKeepsOtherOperationAndRetryOnlyReads() async throws {
+        let model = try MembershipRefundReview(client: makeClient(), userID: userID)
+        let other = "019fafb8-a44c-73e2-890a-497ff3dd27b9"
+        let fixture = ApiFixtureLoader.data("web.memberships.refundable-charges.unavailable")
+        var panel = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        let rows = try XCTUnwrap(panel["operations"] as? [[String: Any]])
+        var second = try XCTUnwrap(rows.first)
+        second["id"] = other
+        panel["operations"] = rows + [second]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: panel), 200)
+        CannedFeedURLProtocol.handlers[resolution] = (Data(), 204)
+        await model.load()
+        let first = try XCTUnwrap(model.operations.first)
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+        await model.close(first, reason: .outside, revision: model.revision)
+        XCTAssertEqual(model.operations.map(\.id), [other])
+        let section = MembershipRefundSection(model: model)
+        XCTAssertNoThrow(try section.inspect().find(button: "Retry"))
+        XCTAssertNoThrow(try section.inspect().find(button: "Close refund"))
+        XCTAssertNoThrow(try section.inspect().find(text: other))
+        XCTAssertThrowsError(try section.inspect().find(text: operationID))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 2)
+        panel["operations"] = [second]
+        panel["charges_error_code"] = nil
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: panel), 200)
+        await model.load()
+        XCTAssertNil(model.message)
+        XCTAssertEqual(model.operations.map(\.id), [other])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 3)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(resolution), 1)
+    }
+
     func testConfirmationAppliesOnceToOriginalOperationOnly() async throws {
         let model = try MembershipRefundReview(client: makeClient(), userID: userID)
         CannedFeedURLProtocol.handlers[path] = (
