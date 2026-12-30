@@ -71,6 +71,16 @@ struct NativeWebResultsView: View {
     let results: NativeWebResults
     let client: APIClient
 
+    private func recovery(_ error: VouchaError) -> UiMessageKey {
+        if case .network = error { return .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233 }
+        switch error.apiStatusCode ?? 0 {
+        case 408: return .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233
+        case 429: return .sharedRateLimitRetryLater
+        case 500 ... 599: return .extractedCommunitiesPersonalEvalsUnavailable
+        default: return .nativeCommonSomethingWentWrong
+        }
+    }
+
     var body: some View {
         ForEach(results.pages.items) { item in
             if let url = item.destination {
@@ -88,6 +98,10 @@ struct NativeWebResultsView: View {
         if results.pages.isLoading {
             ProgressView()
         } else if results.pages.lastError != nil || results.pages.hasLoadedPage && results.pages.hasMore {
+            if let error = results.pages.lastError {
+                Text(UiMessages.string(recovery(error), locale: locale))
+                    .foregroundStyle(.secondary)
+            }
             Button(UiMessages.string(
                 results.pages.lastError == nil ? .nativeSwiftCommonLoadMore : .nativeCommonRetry, locale: locale
             )) {
