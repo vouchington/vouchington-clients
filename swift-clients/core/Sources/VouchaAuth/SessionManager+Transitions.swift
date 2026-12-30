@@ -24,7 +24,7 @@ public extension SessionManager {
         signingOut = true
         generation &+= 1
         let signingOutGeneration = generation
-        let signingOutEpoch = client.fenceForSignOut()
+        let signingOutEpoch = client.fenceSessionRequests(forSignOut: true)
         defer {
             if generation == signingOutGeneration {
                 signingOut = false

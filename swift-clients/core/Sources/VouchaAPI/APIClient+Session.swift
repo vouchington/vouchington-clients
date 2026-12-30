@@ -23,12 +23,9 @@ extension APIClient {
         try requireAuthenticatedSession(epoch: stamp.epoch, credentialOwnership: stamp.credentialOwnership)
     }
 
-    public nonisolated func fenceSessionRequests() {
-        cookieCoordinator.fenceRequests()
-    }
-
-    package nonisolated func fenceForSignOut() -> UInt64 {
-        cookieCoordinator.fenceRequests(forSignOut: true)
+    @discardableResult
+    public nonisolated func fenceSessionRequests(forSignOut: Bool = false) -> UInt64 {
+        cookieCoordinator.fenceRequests(forSignOut: forSignOut)
     }
 
     package nonisolated func retainAccount(_ accountId: String, afterFailedSignOutAt epoch: UInt64) {

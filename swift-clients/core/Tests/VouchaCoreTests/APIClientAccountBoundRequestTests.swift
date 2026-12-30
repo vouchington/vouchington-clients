@@ -39,8 +39,8 @@ final class APIClientAccountBoundRequestTests: XCTestCase {
         let peer = APIClient(config: config, cookieStorage: storage)
         let original = client.sessionRequestScope
         XCTAssertEqual(client.readEpoch(accountId: "a", scope: original), original.epoch)
-        let earlier = peer.fenceForSignOut()
-        let current = peer.fenceForSignOut()
+        let earlier = peer.fenceSessionRequests(forSignOut: true)
+        let current = peer.fenceSessionRequests(forSignOut: true)
         peer.retainAccount("a", afterFailedSignOutAt: earlier)
         XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
         XCTAssertNil(client.readEpoch(accountId: "a", scope: client.sessionRequestScope))
@@ -52,7 +52,7 @@ final class APIClientAccountBoundRequestTests: XCTestCase {
         XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
 
         try await peer.clearSessionCookiesChecked()
-        let replacement = peer.fenceForSignOut()
+        let replacement = peer.fenceSessionRequests(forSignOut: true)
         peer.retainAccount("a", afterFailedSignOutAt: replacement)
         XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
     }
