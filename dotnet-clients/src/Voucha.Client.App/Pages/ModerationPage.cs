@@ -61,6 +61,9 @@ public sealed class ModerationPage : ContentPage
     ((Grid)Content).Add(rangeSelector, 0, 2);
     ((Grid)Content).Add(statusLabel, 0, 3);
     ((Grid)Content).Add(rowsView, 0, 4);
+    var empty = UiCopy.Bind(new Label { InputTransparent = true }, Label.TextProperty, UiMessageKey.NativeSwiftRouteSurfaceNoResults);
+    empty.SetBinding(IsVisibleProperty, nameof(ModerationViewModel.ShowEmptyClassifiers));
+    ((Grid)Content).Add(empty, 0, 4);
     ((Grid)Content).Add(paginationErrorLabel, 0, 5);
   }
 

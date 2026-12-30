@@ -10,6 +10,8 @@ public sealed partial class ModerationViewModel
   private readonly CursorPaginationState<ModerationRow, string> pages = new(row => row.Id);
 
   public bool HasMore => IsCursorPagedContext && pages.HasLoadedPage && pages.HasMore;
+  public bool ShowEmptyClassifiers => Context?.RouteKind == ModerationRouteKind.Classifiers &&
+      State == LoadState.Loaded && pages.HasLoadedPage && !HasItems && !HasMore;
   public bool CanLoadMore => HasMore && !IsLoading && !pages.IsLoading;
   public bool IsLoadingMore => pages.IsLoading && State != LoadState.Loading;
   public string? PaginationErrorMessage => pages.LastError;
@@ -177,6 +179,7 @@ public sealed partial class ModerationViewModel
 
   private void NotifyPaginationChanged()
   {
+    OnPropertyChanged(nameof(ShowEmptyClassifiers));
     OnPropertyChanged(nameof(HasMore));
     OnPropertyChanged(nameof(CanLoadMore));
     OnPropertyChanged(nameof(IsLoadingMore));
