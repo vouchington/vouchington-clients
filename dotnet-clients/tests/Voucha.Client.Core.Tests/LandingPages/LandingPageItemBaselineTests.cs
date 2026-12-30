@@ -49,6 +49,33 @@ public sealed class LandingPageItemBaselineTests
   [Theory]
   [InlineData(false)]
   [InlineData(true)]
+  public async Task NewAddressSurvivesAnEarlierDetailResponse(bool reselect)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new LandingPagesFeatureService();
+    using var model = new LandingPagesViewModel(service);
+    var first = service.Page;
+    var other = first with { Id = "other", Slug = "elsewhere", Title = "Elsewhere" };
+    model.SetInitialSlug(first.Slug);
+    await model.LoadAsync(token);
+    service.PagesGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    service.PagesGate.SetResult(LandingPagesFeatureTestData.Pages(first, other));
+    service.DetailGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    var pending = reselect ? model.SelectPageAsync(first.Id, token) : model.LoadAsync(token);
+    Assert.False(pending.IsCompleted);
+    model.SetInitialSlug(other.Slug);
+    service.DetailGate.SetResult(new LandingPageDetailResponse(first));
+    await pending;
+    service.DetailGate = null;
+    service.Page = other;
+    await model.LoadAsync(token);
+    Assert.Equal(other.Id, service.LastDetailPageId);
+    Assert.Equal(other.Title, model.Title);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
   public async Task RefreshAfterARemoteRenameKeepsTheDraftOnItsOriginalPage(bool reselect)
   {
     var token = TestContext.Current.CancellationToken;

@@ -24,6 +24,7 @@ public sealed partial class LandingPagesViewModel
       var candidateResponse = await candidatesTask.ConfigureAwait(true);
       var stagedCandidates = candidateResponse.Candidates;
       var stagedItemLimit = candidateResponse.ItemLimit;
+      var requestedSlug = initialSlug;
       var selectedId = discardItemsForPageId ?? SelectStagedPageId(stagedPages);
       LandingPage? stagedPage = null;
       if (selectedId is not null)
@@ -41,8 +42,7 @@ public sealed partial class LandingPagesViewModel
       ItemLimit = stagedItemLimit;
       CandidatePageInfo = candidateResponse.PageInfo;
       CommitLoad(stagedPages, stagedCandidates, stagedPage, discardItemsForPageId is not null);
-      if (stagedPage is not null && !string.IsNullOrWhiteSpace(initialSlug))
-        initialSlug = stagedPage.Slug;
+      RememberAddress(requestedSlug, stagedPage);
       CompleteLoad();
     }
     catch (OperationCanceledException)
@@ -61,11 +61,12 @@ public sealed partial class LandingPagesViewModel
     BeginLoad();
     try
     {
+      var requestedSlug = initialSlug;
       var detail = await service.FetchDetailAsync(pageId, cancellationToken).ConfigureAwait(true);
       ItemLimit = detail.ItemLimit;
       var page = detail.LandingPage;
       ApplySelected(page);
-      if (!string.IsNullOrWhiteSpace(initialSlug)) initialSlug = page.Slug;
+      RememberAddress(requestedSlug, page);
       CompleteLoad();
     }
     catch (OperationCanceledException)
@@ -75,6 +76,13 @@ public sealed partial class LandingPagesViewModel
     catch (Exception ex) when (HandleLoadException(ex))
     {
     }
+  }
+
+  private void RememberAddress(string? requestedSlug, LandingPage? page)
+  {
+    // A new link can arrive while the previous page detail is in flight.
+    if (page is not null && requestedSlug is not null && initialSlug == requestedSlug)
+      initialSlug = page.Slug;
   }
 
   private string? SelectStagedPageId(IReadOnlyList<LandingPage> stagedPages)
