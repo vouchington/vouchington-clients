@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.ImportExport;
 
-public sealed class ImportExportViewModelTests
+public sealed partial class ImportExportViewModelTests
 {
   [Fact]
   public void ValidatesEmptyOversizedAndOverFiveHundredInputs()

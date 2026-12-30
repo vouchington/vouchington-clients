@@ -51,7 +51,7 @@ public sealed class ImportExportValidationTests
     var rows = string.Join('\n', Enumerable.Repeat(",title", 501));
 
     Assert.Equal(
-        "Add at least one source.",
+        "No feeds were found in this file.",
         Resolve(ImportExportValidation.Validate(new(SourceImportFormat.Csv, Text: $"url,title\n{rows}"))));
   }
 
@@ -62,7 +62,7 @@ public sealed class ImportExportValidationTests
     Assert.Null(ValidateCsv("rss_feed_url,name\nhttps://example.test/rss,Feed"));
     Assert.Null(ValidateCsv("https://example.test/one\n https://example.test/two "));
     Assert.Null(ValidateCsv("title\turl\nOne\thttps://example.test/one\nEmpty\t"));
-    Assert.Equal("Add at least one source.", ValidateCsv("title\tname\nOne\tFeed"));
+    Assert.Equal("No feeds were found in this file.", ValidateCsv("title\tname\nOne\tFeed"));
   }
 
   [Fact]
@@ -117,7 +117,7 @@ public sealed class ImportExportValidationTests
         SourceImportParser.OpmlUrls(opml));
     Assert.Null(ImportExportValidation.Validate(new(SourceImportFormat.Opml, Text: opml)));
     Assert.Equal(
-        "Add at least one source.",
+        "No feeds were found in this file.",
         Resolve(ImportExportValidation.Validate(new(SourceImportFormat.Opml, Text: "<outline xmlUrl='' />"))));
   }
 

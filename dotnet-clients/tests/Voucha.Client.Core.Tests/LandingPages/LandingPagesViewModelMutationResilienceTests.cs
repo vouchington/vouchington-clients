@@ -34,6 +34,20 @@ public sealed class LandingPagesViewModelMutationResilienceTests
   }
 
   [Fact]
+  public async Task TakenSlugKeepsTheDraftForCorrection()
+  {
+    var service = new RecordingLandingPagesService { CreateGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+    service.CreateGate.SetException(new VouchaApiException(System.Net.HttpStatusCode.Conflict,
+        """{"error":{"code":"LANDING_PAGE_SLUG_TAKEN"}}"""));
+    using var model = new LandingPagesViewModel(service) { Title = "Travel", Slug = "travel" };
+    Assert.False(await model.CreateAsync(model.Title, null, model.Slug, TestContext.Current.CancellationToken));
+    Assert.Equal("You already have a landing page with this slug. Choose another one.", model.ErrorMessage);
+    Assert.Equal("travel", model.Slug);
+    Assert.Equal("Travel", model.Title);
+    Assert.False(model.IsItemLimitReached);
+  }
+
+  [Fact]
   public async Task MutationFailuresSetErrorAndReturnFalse()
   {
     var service = new RecordingLandingPagesService { ThrowOnCreate = true };
