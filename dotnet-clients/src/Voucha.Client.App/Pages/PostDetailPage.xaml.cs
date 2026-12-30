@@ -17,6 +17,7 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostDetailPage : ContentPage
 {
+  private readonly ReviewRatingHost ratings;
   private readonly PostDetailPageBinding binding;
   private readonly ISessionStore sessionStore;
   private readonly IServiceProvider serviceProvider;
@@ -44,6 +45,7 @@ public partial class PostDetailPage : ContentPage
         serviceProvider.GetRequiredService<IUiLocalization>(),
         serviceProvider.GetRequiredService<IUiLocaleController>(),
         new AnonymousCommentCollapseStore());
+    ratings = new ReviewRatingHost(RatingHost, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>());
     RootReferences.ReferenceOpened = link =>
     {
       if (binding.RootRow is { } row)
@@ -55,7 +57,7 @@ public partial class PostDetailPage : ContentPage
     {
       if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
           or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
-      ShowRatings();
+      ratings.Show(binding.RootRow);
       ShowExperienceReferrals();
       ShowSeries();
       ShowLinkedExperiences();
@@ -68,18 +70,6 @@ public partial class PostDetailPage : ContentPage
   private (IReadOnlyList<ReviewLinkedExperience>? Linked, string? Untitled) linkedExperiencesShown;
 
   private (string Post, string Program, SessionSnapshot Viewer)? referralContext;
-
-  private Post? ratingSource;
-
-  private void ShowRatings()
-  {
-    var post = binding.RootRow is { CanEdit: true, Post: { PostType: "review", ReviewTopicRatings.Count: > 0 } } row
-        ? row.Post : null;
-    if (ReferenceEquals(post, ratingSource)) return;
-    ratingSource = post;
-    RatingHost.Content = post is null ? null : new ReviewRatingEditor(
-        new ReviewRatingEdits(post, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>()));
-  }
 
   private void ShowExperienceReferrals()
   {

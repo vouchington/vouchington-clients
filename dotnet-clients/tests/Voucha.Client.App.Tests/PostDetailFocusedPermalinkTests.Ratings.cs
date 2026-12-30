@@ -14,6 +14,80 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PostDetailFocusedPermalinkTests
 {
   [Fact]
+  public async Task BookmarkRefreshKeepsTheDraftAndItsOriginalRatings()
+  {
+    PrepareCollapseResources();
+    PostResponse Detail() => JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!;
+    var first = Detail();
+    var service = new ThreadService(first, Response([]), Response([])) { NextRoot = Detail() };
+    var session = new SessionStore(new(new User(first.Post.CreatedById!, "author")));
+    var thread = new CommentThreadViewModel(service, first.Post.Id, first.Post.CreatedById);
+    var binding = new PostDetailPageBinding(thread, session);
+    using var handler = new RecordingHandler("", HttpStatusCode.NoContent);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = new PostDetailPage { BindingContext = binding };
+    var host = page.FindByName<ContentView>("RatingHost");
+    var ratings = new ReviewRatingHost(host, session, new VouchaApiClient(http));
+    Button[] Buttons() => host.GetVisualTreeDescendants().OfType<Button>().ToArray();
+    await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+    ratings.Show(binding.RootRow);
+    Buttons()[4].SendClicked();
+    Assert.True(Buttons()[10].IsEnabled);
+
+    await thread.ToggleSavePostAsync(first.Post.Id, false, TestContext.Current.CancellationToken);
+    binding.RefreshRows();
+    Assert.NotSame(first.Post, binding.RootRow!.Post);
+    ratings.Show(binding.RootRow);
+    Assert.True(Buttons()[10].IsEnabled);
+    Assert.Equal("★", Buttons()[4].Text);
+    Buttons()[10].SendClicked();
+    await PageTestWait.WaitUntilAsync(() => handler.RequestBody is not null);
+    using var json = JsonDocument.Parse(handler.RequestBody!);
+    Assert.Equal(4, json.RootElement.GetProperty("expected_ratings")[0].GetProperty("rating").GetInt32());
+    Assert.Equal(5, json.RootElement.GetProperty("ratings")[0].GetProperty("rating").GetInt32());
+  }
+
+  [Fact]
+  public async Task ChangedScoreRequiresAChoiceAndLosingAccessClearsTheDraft()
+  {
+    PrepareCollapseResources();
+    var detail = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!;
+    var session = new SessionStore(new(new User(detail.Post.CreatedById!, "author")));
+    var thread = new CommentThreadViewModel(new ThreadService(detail, Response([]), Response([])), detail.Post.Id);
+    var binding = new PostDetailPageBinding(thread, session);
+    await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+    var row = Assert.IsType<PostDetailPageRow>(binding.RootRow);
+    var page = new PostDetailPage { BindingContext = binding };
+    var host = page.FindByName<ContentView>("RatingHost");
+    using var http = new HttpClient(new RecordingHandler([])) { BaseAddress = new Uri("https://api.test") };
+    var ratings = new ReviewRatingHost(host, session, new VouchaApiClient(http));
+    Button[] Buttons() => host.GetVisualTreeDescendants().OfType<Button>().ToArray();
+    ratings.Show(row);
+    Buttons()[4].SendClicked();
+    ratings.Show(null);
+    Assert.Null(host.Content);
+    var topics = row.Post.ReviewTopicRatings!;
+    var changed = row with { Post = row.Post with { ReviewTopicRatings = [topics[0] with { Rating = 3 }, topics[1]] } };
+    ratings.Show(changed);
+    Assert.Contains(host.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "Rating: 3");
+    Assert.Equal("★", Buttons()[4].Text);
+    Assert.False(Buttons()[10].IsEnabled);
+    Buttons()[4].SendClicked();
+    Assert.True(Buttons()[10].IsEnabled);
+
+    ratings.Show(changed with { CanEdit = false });
+    Assert.Null(host.Content);
+    ratings.Show(changed);
+    Assert.Equal("☆", Buttons()[4].Text);
+    Assert.False(Buttons()[10].IsEnabled);
+    session.SetCurrent(SessionSnapshot.Anonymous);
+    ratings.Show(changed);
+    Assert.Null(host.Content);
+  }
+
+  [Fact]
   public async Task SaveTwoScoresKeepsOriginalPositionsAcrossHiddenTopics()
   {
     PrepareCollapseResources();
