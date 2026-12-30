@@ -4,12 +4,17 @@ import VouchaLocalization
 import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
+    private var previewTopicId: String? {
+        if destination == .sourceDetail { return sourcePreviewTopicId }
+        return detailRelationEntityType == "topic" ? detailRelationEntityId : nil
+    }
+
     func appendTopicPreviews(client: APIClient) async {
-        guard detailRelationEntityType == "topic", let id = detailRelationEntityId, !Task.isCancelled else { return }
+        guard let id = previewTopicId, validSegment(id), !Task.isCancelled else { return }
         let revision = topicPreviewRevision
         let previews = await topicPreviewRows(client: client, id: id)
         guard !Task.isCancelled, revision == topicPreviewRevision,
-              detailRelationEntityId == id, case .loaded = state else { return }
+              previewTopicId == id, case .loaded = state else { return }
         rows.append(contentsOf: previews)
     }
 

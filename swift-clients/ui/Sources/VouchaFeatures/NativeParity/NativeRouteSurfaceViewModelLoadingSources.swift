@@ -69,6 +69,7 @@ extension NativeRouteSurfaceViewModel {
                 targetPath: "\(sourceRouteBasePath)/crawls"
             ))
         }
+        sourcePreviewTopicId = feed.topic?.id
         return rows
     }
 
