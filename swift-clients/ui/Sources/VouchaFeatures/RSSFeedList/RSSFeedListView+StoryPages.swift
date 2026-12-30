@@ -1,8 +1,14 @@
 import SwiftUI
-import VouchaCore
 import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
+
+#if DEBUG && os(iOS)
+    import os
+
+    /// The launch artifact collects default-level events. Keep these markers static and free of article data.
+    private let relatedArticleLog = Logger(subsystem: "ai.voucha", category: "RSSFeedListView")
+#endif
 
 extension RSSFeedListView {
     @ViewBuilder
@@ -31,7 +37,7 @@ extension RSSFeedListView {
                 ForEach(visiblePeers) { peer in
                     rssFeedArticleCard(peer)
                     #if DEBUG && os(iOS)
-                        .onAppear { VouchaLogger(category: "RSSFeedListView").info("Related article appeared") }
+                        .onAppear { relatedArticleLog.notice("Related article appeared") }
                     #endif
                     if let embed = viewModel.embedsByItemId[peer.id] {
                         ProviderEmbedPreview(embed: embed)
@@ -62,13 +68,12 @@ extension RSSFeedListView {
     private func toggleRelatedArticles(_ related: StoryRelatedArticles) {
         related.isExpanded.toggle()
         #if DEBUG && os(iOS)
-            let logger = VouchaLogger(category: "RSSFeedListView")
             if viewModel.relatedArticles(rssFeedItemId: related.primaryItemId) !== related {
-                logger.info("Related articles button toggled a replaced story")
+                relatedArticleLog.notice("Related articles button toggled a replaced story")
             } else if related.isExpanded {
-                logger.info("Related articles button requested expansion")
+                relatedArticleLog.notice("Related articles button requested expansion")
             } else {
-                logger.info("Related articles button requested collapse")
+                relatedArticleLog.notice("Related articles button requested collapse")
             }
         #endif
     }
