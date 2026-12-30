@@ -90,11 +90,17 @@ public sealed class LandingPagesPageTests
     reviewCheck.IsChecked = true;
     Assert.True(viewModel.GroupReviewOptions[0].IsSelected);
 
+    Assert.Equal(LandingPageAddType.TopicGroup, Assert.IsType<LandingPageItemTypeOption>(typePicker.SelectedItem).Type);
+    typePicker.SelectedItem = null;
+    Assert.Equal(LandingPageAddType.TopicGroup, viewModel.SelectedItemTypeOption.Type);
+    Assert.True(viewModel.GroupReviewOptions[0].IsSelected);
     var originalItemTypeOptions = typePicker.ItemsSource;
     var propertyChanges = new List<string?>();
     viewModel.PropertyChanged += (_, args) => propertyChanges.Add(args.PropertyName);
     localeController.ApplySavedLocale("es");
     Assert.NotSame(originalItemTypeOptions, typePicker.ItemsSource);
+    Assert.Equal(LandingPageAddType.TopicGroup, Assert.IsType<LandingPageItemTypeOption>(typePicker.SelectedItem).Type);
+    Assert.True(viewModel.GroupReviewOptions[0].IsSelected);
     Assert.Equal(LandingPageAddType.TopicGroup, viewModel.SelectedItemTypeOption.Type);
     Assert.Contains(nameof(LandingPagesViewModel.DraftItems), propertyChanges);
     Assert.Equal(
