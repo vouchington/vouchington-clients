@@ -71,6 +71,11 @@ public sealed partial class CommunityDetailViewModel
     {
       if (selectedSection != value && selectedSection == CommunityDetailSurfaceSection.AgentPrompts)
         ReleaseAgentPromptMutationState();
+      if (selectedSection != value && selectedSection == CommunityDetailSurfaceSection.Moderation)
+      {
+        ModerationRows = [];
+        Moderation = [];
+      }
       if (SetProperty(ref selectedSection, value))
       {
         Interlocked.Increment(ref communityContextRevision);

@@ -64,9 +64,11 @@ public sealed partial class CommunityDetailViewModel
   private void InvalidateReportIdentities()
   {
     ModerationRows = [];
-    OnPropertyChanged(nameof(ModerationRows));
-    InvalidatePendingReportRequests();
+    pendingReportPages.Reset();
+    // Other sections share this model and must not redraw in response to a hidden queue.
     if (SelectedSection != CommunityDetailSurfaceSection.Moderation) return;
+    OnPropertyChanged(nameof(ModerationRows));
+    NotifyPendingReportPagination();
     InvalidateCommunityListRequests();
     SetCommunityContinuation(null);
     Moderation = [];

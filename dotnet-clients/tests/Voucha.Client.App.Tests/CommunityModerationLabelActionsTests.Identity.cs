@@ -57,6 +57,12 @@ public sealed partial class CommunityModerationLabelActionsTests
     Assert.NotEqual($"Reporter: {name}", translated);
     Assert.Contains(translated, detail.Text, StringComparison.Ordinal);
     Assert.Contains(translated, summary.Detail, StringComparison.Ordinal);
+    if (deleted)
+    {
+      await model.SelectSectionAsync(CommunityDetailSurfaceSection.Overview, TestContext.Current.CancellationToken);
+      Assert.Empty(model.Moderation);
+      Assert.Empty(model.ModerationRows);
+    }
     session.LoseAccess();
     Assert.Empty(model.PendingReportRows);
     Assert.Empty(model.ModerationRows);
