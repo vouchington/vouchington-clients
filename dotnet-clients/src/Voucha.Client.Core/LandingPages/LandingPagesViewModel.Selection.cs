@@ -33,11 +33,12 @@ public sealed partial class LandingPagesViewModel
   private void CommitLoad(
       IReadOnlyList<LandingPage> stagedPages,
       LandingPageCandidates stagedCandidates,
-      LandingPage? stagedPage)
+      LandingPage? stagedPage,
+      bool discardItemEdits)
   {
     var samePage = stagedPage is not null && stagedPage.Id == SelectedPage?.Id;
     var preserveMetadata = samePage && HasUnsavedMetadata;
-    var preserveItems = samePage && HasUnsavedItems;
+    var preserveItems = samePage && !discardItemEdits && (HasUnsavedItems || HasItemConflict);
     var draftTitle = Title;
     var draftSubtitle = Subtitle;
     var draftSlug = Slug;
@@ -55,7 +56,11 @@ public sealed partial class LandingPagesViewModel
     persistedMetadataBaseline = LandingPageMetadataBaseline.From(stagedPage);
     persistedItemInputBaseline = Inputs(stagedPage.Items);
     // A background refresh must not authorize a retained draft against content the editor never displayed.
-    if (!preserveItems) expectedItemIds = ItemIds(stagedPage);
+    if (!preserveItems)
+    {
+      SetItemConflict(null);
+      expectedItemIds = ItemIds(stagedPage);
+    }
     Title = preserveMetadata ? draftTitle : stagedPage.Title;
     Subtitle = preserveMetadata ? draftSubtitle : stagedPage.Subtitle ?? "";
     Slug = preserveMetadata ? draftSlug : stagedPage.Slug;
@@ -68,7 +73,7 @@ public sealed partial class LandingPagesViewModel
       Items = DraftItems,
     };
     NotifyBaselineState();
-    if (samePage)
+    if (samePage && !discardItemEdits)
     {
       ReconcilePickerSelections();
       NotifyPickerState();

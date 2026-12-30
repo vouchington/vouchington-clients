@@ -52,7 +52,22 @@ public sealed class LandingPageItemBaselineTests
 
     Assert.False(await model.SaveContentAsync(cancellationToken));
     Assert.Equal(["id-Old"], service.LastReplaceBody.ExpectedItemIds);
+    model.Title = "Unsaved edits";
     await model.SelectPageAsync(service.Page.Id, cancellationToken);
+    await model.LoadAsync(cancellationToken);
+    Assert.Equal(2, model.DraftItems.Count);
+    Assert.True(model.HasItemConflict);
+    Assert.Equal(guidance, model.ErrorMessage);
+    service.DetailFailure = new HttpRequestException("offline");
+    await model.DiscardAndReloadItemsAsync(cancellationToken);
+    Assert.Equal(2, model.DraftItems.Count);
+    Assert.True(model.HasItemConflict);
+    Assert.Equal(guidance, model.ItemConflictMessage);
+    service.DetailFailure = null;
+    await model.DiscardAndReloadItemsAsync(cancellationToken);
+    Assert.False(model.HasItemConflict);
+    Assert.True(model.HasUnsavedMetadata);
+    Assert.Equal("Unsaved edits", model.Title);
     Assert.Empty(model.DraftItems);
     Assert.Null(model.ErrorMessage);
     Assert.True(model.AddLink("New", "https://example.com/New"));

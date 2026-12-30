@@ -49,6 +49,7 @@ public sealed partial class LandingPagesViewModel
 
   private void AcceptItemBaseline(LandingPage page)
   {
+    SetItemConflict(null);
     expectedItemIds = ItemIds(page);
     persistedItemInputBaseline = Inputs(page.Items);
     NotifyBaselineState();
@@ -57,6 +58,7 @@ public sealed partial class LandingPagesViewModel
   private void ClearBaselines()
   {
     persistedMetadataBaseline = LandingPageMetadataBaseline.Empty;
+    SetItemConflict(null);
     expectedItemIds = [];
     persistedItemInputBaseline = [];
     NotifyBaselineState();
