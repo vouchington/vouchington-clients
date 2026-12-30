@@ -57,6 +57,7 @@ extension NativeRouteDestinationSurface {
                 routeMatch: viewModel.routeMatch,
                 currentUserId: currentUserId,
                 isSignedIn: isSignedIn,
+                fediverseEnabled: featureFlags?.effective["fediverse"] == true,
                 canCreateVote: canCastPublicVotes,
                 hideDownCount: hideDownCount,
                 turnstileSiteKey: resolvedTurnstileSiteKey,

@@ -15,6 +15,7 @@ public sealed partial class SettingsViewModel
   {
     var generation = Interlocked.Increment(ref settingsLoadGeneration);
     var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
+    Fediverse.BeginLoad();
     var member = sessionStore?.Current.MemberBinding;
     ClearIdentityVerification();
     BeginApiKeyOwnerIdentityLoad();
@@ -82,6 +83,7 @@ public sealed partial class SettingsViewModel
       user = (await settingsService.FetchUserAsync(userIdOrSlug, cancellationToken: cancellationToken).ConfigureAwait(true)).User;
       if (!IsCurrentSettingsLoad(generation)) return;
       loadedUser = user;
+      Fediverse.Load(userIdOrSlug, user);
       RefreshApiKeyLifetimeForUser(user);
       PrivacySelections = BuildSelections(user);
       PrivacyToggles = BuildToggles(user);

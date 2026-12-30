@@ -57,6 +57,12 @@ extension NativeCommentThreadSurface {
                         onViewAppeals: { onNavigate("/my/appeals") },
                         isUnpublished: viewModel.communityReviewState != nil
                     )
+                    if let client {
+                        BlueskyPostShare(
+                            post: rootPost, baseURL: client.baseURL, enabled: fediverseEnabled,
+                            isSignedIn: isSignedIn, underReview: viewModel.communityReviewState != nil
+                        )
+                    }
                     HackerNewsReferencesView(
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true

@@ -26,6 +26,8 @@ public sealed partial class SettingsViewModelTests
     public MembershipResponse? MembershipResponse { get; set; } = new MembershipResponse(CreateMembership());
     public NativeMembershipOverview? MembershipOverviewResponse { get; set; }
     public Exception? UserFailure { get; set; }
+    public Task<UserResponse>? FederationUpdate { get; set; }
+    public int UserUpdateCount { get; private set; }
     public Task<UserResponse>? UserTask { get; set; }
     public TaskCompletionSource? UserFetchStarted { get; set; }
     public TaskCompletionSource? ProfileFetchStarted { get; set; }
@@ -168,7 +170,8 @@ public sealed partial class SettingsViewModelTests
     {
       LastUpdatedUserIdOrSlug = idOrSlug;
       LastPrivacyUpdateBody = body;
-      return Task.FromResult(CreateUser());
+      UserUpdateCount++;
+      return FederationUpdate ?? Task.FromResult(CreateUser());
     }
 
     public virtual Task<EmailPreferencesResponse> FetchEmailPreferencesAsync(CancellationToken cancellationToken = default) =>

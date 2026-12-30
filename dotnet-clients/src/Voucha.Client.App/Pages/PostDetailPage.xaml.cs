@@ -1,3 +1,5 @@
+using Voucha.Client.Core;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Analytics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Maui.ApplicationModel;
@@ -145,6 +147,9 @@ public partial class PostDetailPage : ContentPage
   {
     base.OnAppearing();
     AttachSessionChanged();
+    AttachBluesky(serviceProvider.GetRequiredService<INavigationViewerProvider>(),
+        serviceProvider.GetRequiredService<INativeExternalBrowser>(),
+        serviceProvider.GetRequiredService<AppConfig>().WebBaseUrl ?? new Uri(AppConfig.DefaultWebBaseUrl));
     // Dismissing the modal can reactivate this page before the editor returns its selection.
     if (activeReviewEdit?.IsAvailable == true) return;
     try
@@ -160,6 +165,7 @@ public partial class PostDetailPage : ContentPage
   protected override void OnDisappearing()
   {
     ClearExperienceReferrals();
+    DetachBluesky();
     DetachSessionChanged();
     base.OnDisappearing();
   }

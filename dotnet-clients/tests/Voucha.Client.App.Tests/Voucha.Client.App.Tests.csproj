@@ -143,6 +143,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/LoadablePageBinding.cs" Link="Pages/LoadablePageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPage.Mutations.cs" Link="Pages/PostDetailPage.Mutations.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReviewRatingEditor.cs" Link="Pages/ReviewRatingEditor.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPage.Bluesky.cs" Link="Pages/PostDetailPage.Bluesky.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.cs" Link="Pages/PostDetailPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.Rows.cs" Link="Pages/PostDetailPageBinding.Rows.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.CommunityReview.cs" Link="Pages/PostDetailPageBinding.CommunityReview.cs" />
@@ -228,6 +229,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SettingsOAuthGrantsView.xaml" Link="Pages/SettingsOAuthGrantsView.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsOAuthGrantsView.xaml.cs" Link="Pages/SettingsOAuthGrantsView.xaml.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SettingsPage.xaml" Link="Pages/SettingsPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Fediverse.cs" Link="Pages/SettingsPage.Fediverse.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Credentials.cs" Link="Pages/SettingsPage.Credentials.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.IdentityVerification.cs" Link="Pages/SettingsPage.IdentityVerification.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.OAuth.cs" Link="Pages/SettingsPage.OAuth.cs" />

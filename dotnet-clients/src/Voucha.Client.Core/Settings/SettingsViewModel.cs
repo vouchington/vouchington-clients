@@ -52,7 +52,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
       IUiLocaleController? uiLocaleController = null,
       IUiLocalization? localization = null,
       Func<DateTimeOffset>? now = null,
-      Auth.ISessionStore? sessionStore = null)
+      Auth.ISessionStore? sessionStore = null,
+      FeatureFlags.FeatureFlagState? featureFlags = null,
+      AppConfig? config = null)
   {
     this.sessionStore = sessionStore;
     this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
@@ -63,10 +65,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     this.localLLMFeaturePolicy = localLLMFeaturePolicy ?? new LocalLLMFeaturePolicy();
     this.uiLocaleController = uiLocaleController;
     this.localization = localization ?? UiLocalization.English;
+    Fediverse = new(settingsService, sessionStore, featureFlags, config?.ApiBaseUrl.Host, this.localization);
     this.now = now ?? (() => DateTimeOffset.UtcNow);
     membershipActionNotice = this.localization.Localize(UiMessageKey.NativeDotnetResidualBillingUnavailable);
     localeSubscription = uiLocaleController?.SubscribeLocaleChanges(this);
   }
+
+  public FediverseFollowingViewModel Fediverse { get; }
 
   public string Username
   {
