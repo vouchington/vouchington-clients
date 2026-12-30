@@ -12,7 +12,7 @@ public sealed record UserModerationNote(
     [property: JsonPropertyName("community_id")] string? CommunityId,
     [property: JsonPropertyName("body")] string Body,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
-    [property: JsonPropertyName("deleted_at")] DateTimeOffset? DeletedAt,
+    [property: JsonPropertyName("deleted_at"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] DateTimeOffset? DeletedAt,
     [property: JsonPropertyName("author_username")] string? AuthorUsername,
     [property: JsonPropertyName("author_display_name")] string? AuthorDisplayName,
     [property: JsonPropertyName("community_name")] string? CommunityName,

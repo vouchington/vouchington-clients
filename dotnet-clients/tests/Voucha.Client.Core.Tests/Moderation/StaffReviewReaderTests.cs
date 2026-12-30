@@ -72,6 +72,23 @@ public sealed class StaffReviewReaderTests
   }
 
   [Fact]
+  public async Task MissingDeletionStateWithholdsThePageUntilAnExplicitNullIsReturned()
+  {
+    var malformed = Notes();
+    malformed["notes"]![0]!.AsObject().Remove("deleted_at");
+    using var handler = new RecordingHandler([new(malformed.ToJsonString()), new(Notes().ToJsonString())]);
+    using var http = Http(handler);
+    var reader = Reader(http, UserId);
+    await reader.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(reader.Rows);
+    Assert.True(reader.Failed);
+    await reader.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.False(reader.Failed);
+    Assert.Equal(2, reader.Rows.Count);
+    Assert.Equal(handler.Requests[0], handler.Requests[1]);
+  }
+
+  [Fact]
   public async Task ForeignNotesAndMissingContinuationAreNotPartiallyDisplayed()
   {
     var notes = Notes();

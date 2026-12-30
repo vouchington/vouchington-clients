@@ -5,7 +5,7 @@ using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
 
-internal sealed class StaffReviewReaderPage : ContentPage
+internal class StaffReviewReaderPage : ContentPage
 {
   private readonly StaffReviewAccess access;
   private readonly StaffReviewReader model;

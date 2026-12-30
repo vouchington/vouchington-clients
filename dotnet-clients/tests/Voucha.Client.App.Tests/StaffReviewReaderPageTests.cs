@@ -95,6 +95,31 @@ public sealed class StaffReviewReaderPageTests
   }
 
   [Fact]
+  public async Task PassiveSignOutRemovesVisibleNotesWithoutAnotherClick()
+  {
+    Prepare();
+    using var locale = UiCopy.PushLocalization(UiLocalization.English);
+    using var handler = new RecordingHandler(Notes());
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session();
+    var reader = new ReaderPage(new StaffReviewAccess(new VouchaApiClient(http), session, "staff"));
+    reader.Appear();
+    await PageTestWait.WaitUntilAsync(() => Labels(reader).Contains("Observed repeated spam.", StringComparer.Ordinal));
+    await session.SignOutAsync(TestContext.Current.CancellationToken);
+    Assert.Empty(Labels(reader));
+    Assert.Empty(VisualTreeElements.Descendants<Button>(reader));
+    Assert.Single(handler.Requests);
+    reader.Disappear();
+    Assert.Equal(0, session.Subscriptions);
+  }
+
+  private sealed class ReaderPage(StaffReviewAccess access) : StaffReviewReaderPage(access, Target)
+  {
+    public void Appear() => OnAppearing();
+    public void Disappear() => OnDisappearing();
+  }
+
+  [Fact]
   public async Task NonStaffAndChangedSessionsCannotUseStaffLinks()
   {
     Prepare();
@@ -161,9 +186,15 @@ public sealed class StaffReviewReaderPageTests
   private sealed class Session : ISessionStore
   {
     public SessionSnapshot Current { get; set; } = new(new User("staff", "name", Roles: ["moderator"]));
-    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+    public int Subscriptions => SessionChanged?.GetInvocationList().Length ?? 0;
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default)
+    {
+      Current = SessionSnapshot.Anonymous;
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
+      return Task.CompletedTask;
+    }
   }
 
   private sealed class Reports : ReviewQueueModerationServiceStub
