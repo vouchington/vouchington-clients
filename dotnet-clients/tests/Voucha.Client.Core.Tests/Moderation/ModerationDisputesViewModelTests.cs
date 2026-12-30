@@ -107,6 +107,8 @@ public sealed class ModerationDisputesViewModelTests
     var before = service.Calls.Count;
 
     viewModel.SetPublicResponseDraft(dispute, maximum + "a");
+    Assert.Equal($"2,001 characters{Environment.NewLine}Use 2,000 characters or fewer.",
+        UiLocalization.English.Resolve(viewModel.PublicResponseLengthHint(dispute)));
     Assert.False(await viewModel.SavePublicResponseAsync(dispute, token));
     await viewModel.ApproveAsync(dispute, token);
     Assert.Equal(before, service.Calls.Count);

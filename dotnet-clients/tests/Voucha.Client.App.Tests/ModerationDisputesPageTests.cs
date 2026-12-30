@@ -70,6 +70,47 @@ public sealed class ModerationDisputesPageTests
         editor.Text?.Contains("The review is inaccurate", StringComparison.Ordinal) == true);
   }
 
+  [Fact]
+  public async Task ResponseCountAndActionsFollowUnicodeScalarsThroughEditsAndApproval()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var localization = UiCopy.PushLocalization(UiLocalization.English);
+    using var model = new ModerationDisputesViewModel(new Service(), new NavigationViewer(true, ["moderator"]));
+    var page = new ModerationDisputesPage(model);
+    await page.ReloadAsync();
+    var token = TestContext.Current.CancellationToken;
+    var detail = await model.FetchDetailAsync(model.Summaries.Single().Id, token);
+    var card = new ModerationDisputeCardView(model, () => token) { BindingContext = detail };
+    var response = Assert.Single(card.Children.OfType<Editor>());
+    var hint = Find<Label>(card, "review-dispute-response-length");
+    var save = Find<Button>(card, "review-dispute-save");
+    var approve = Find<Button>(card, "review-dispute-approve");
+    Assert.Equal($"14 characters{Environment.NewLine}Use 2,000 characters or fewer.", hint.Text);
+    var originalColor = hint.TextColor;
+    var prefix = new string('a', 1998) + "😀";
+    foreach (var (draft, count, valid) in new[]
+    {
+      (prefix, "1,999", true),
+      (prefix + "x", "2,000", true),
+      (prefix + "xy", "2,001", false),
+      (prefix + "x", "2,000", true),
+    })
+    {
+      response.Text = draft;
+      Assert.Equal(draft, response.Text);
+      Assert.True(hint.IsVisible);
+      Assert.Equal($"{count} characters{Environment.NewLine}Use 2,000 characters or fewer.", hint.Text);
+      Assert.Equal(valid ? originalColor : Microsoft.Maui.Graphics.Colors.IndianRed, hint.TextColor);
+      Assert.Equal(valid, save.IsEnabled);
+      Assert.Equal(valid, approve.IsEnabled);
+    }
+    await model.ApproveAsync(Assert.Single(model.Disputes), token);
+    card.BindingContext = Assert.Single(model.Disputes);
+    Assert.False(response.IsEnabled);
+    Assert.False(hint.IsVisible);
+    Assert.Empty(hint.Text);
+  }
+
   [Theory]
   [InlineData("no_action", "No action")]
   [InlineData("remove", "Remove")]

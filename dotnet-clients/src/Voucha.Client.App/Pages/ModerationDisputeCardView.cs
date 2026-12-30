@@ -24,6 +24,7 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
       new Editor { AutoSize = EditorAutoSizeOption.TextChanges },
       Editor.PlaceholderProperty,
       UiMessageKey.NativeSwiftReviewDisputesPublicResponse);
+  private readonly Label responseLength = new() { FontSize = 12, AutomationId = "review-dispute-response-length" };
   private readonly Button save = ButtonFor(
       UiMessageKey.NativeSwiftReviewDisputesSave,
       "review-dispute-save");
@@ -74,6 +75,7 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
         Label.TextProperty,
         UiMessageKey.NativeSwiftReviewDisputesPublicResponse));
     Children.Add(publicResponse);
+    Children.Add(responseLength);
     Children.Add(new HorizontalStackLayout
     {
       Spacing = 6,
@@ -145,6 +147,10 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
     if (Dispute is not { } dispute) return;
     publicResponse.IsEnabled = viewModel.CanEdit(dispute);
     save.IsEnabled = viewModel.CanSave(dispute);
+    responseLength.IsVisible = publicResponse.IsEnabled;
+    responseLength.Text = responseLength.IsVisible ? UiCopy.Resolve(viewModel.PublicResponseLengthHint(dispute)) : string.Empty;
+    if (responseLength.IsVisible && !save.IsEnabled) responseLength.TextColor = Colors.IndianRed;
+    else responseLength.ClearValue(Label.TextColorProperty);
     approve.IsEnabled = viewModel.CanApprove(dispute);
     deliver.IsEnabled = viewModel.CanDeliver(dispute);
     rerun.IsEnabled = viewModel.CanRerun(dispute);
