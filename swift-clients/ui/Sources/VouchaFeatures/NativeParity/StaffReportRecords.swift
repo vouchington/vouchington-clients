@@ -65,6 +65,8 @@ final class StaffReportRecords: Identifiable {
     private(set) var page = CursorPaginationState<StaffReportRow>()
     private(set) var truncated = false
     private var denied = false
+    @ObservationIgnored
+    var observation: SessionInvalidationObservation?
 
     init(source: StaffReportSource, client: APIClient, epoch: UInt64) {
         self.source = source
@@ -77,6 +79,7 @@ final class StaffReportRecords: Identifiable {
     }
 
     func invalidate() {
+        observation = nil
         denied = true
         page.reset()
         truncated = false
@@ -161,6 +164,13 @@ final class StaffReportRecords: Identifiable {
 extension ModerationReportsViewModel {
     func showRecords(_ source: StaffReportSource) {
         guard viewerTier.isStaff, let client, let recordsEpoch, client.sessionEpoch == recordsEpoch else { return }
-        presentedRecords = StaffReportRecords(source: source, client: client, epoch: recordsEpoch)
+        let records = StaffReportRecords(source: source, client: client, epoch: recordsEpoch)
+        records.observation = client.observeSessionEpochChanges { [weak self, weak records] in
+            guard let records else { return }
+            records.invalidate()
+            if self?.presentedRecords === records { self?.presentedRecords = nil }
+        }
+        guard records.canRead else { return }
+        presentedRecords = records
     }
 }

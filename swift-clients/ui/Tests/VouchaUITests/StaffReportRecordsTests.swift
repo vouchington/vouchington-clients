@@ -129,6 +129,29 @@ final class StaffReportRecordsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.page.items.count, 2)
     }
 
+    func testRequestFenceDismissesVisibleRecordsBeforeSignOutCleanupCompletes() async throws {
+        let client = try makeClient()
+        let reports = ModerationReportsViewModel(client: client, viewerTier: .siteModerator)
+        reports.showRecords(.copyright)
+        let records = try XCTUnwrap(reports.presentedRecords)
+        CannedFeedURLProtocol.handlers[queue] = (queueData, 200)
+        await records.load()
+        XCTAssertNoThrow(try StaffReportRecordsSheet(records: records).inspect().find(text: "photo-author"))
+        let dismissed = expectation(description: "sheet dismissed without another read")
+        withObservationTracking {
+            _ = reports.presentedRecords
+        } onChange: {
+            dismissed.fulfill()
+        }
+
+        client.fenceSessionRequests()
+
+        await fulfillment(of: [dismissed], timeout: 3)
+        XCTAssertNil(reports.presentedRecords)
+        XCTAssertTrue(records.page.items.isEmpty)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(queue), 1)
+    }
+
     func testAccessLossOnContinuationRemovesVisibleRecordsAndStopsReading() async throws {
         let model = try makeRecords(.copyright)
         CannedFeedURLProtocol.handlers[queue] = (queueData, 200)
