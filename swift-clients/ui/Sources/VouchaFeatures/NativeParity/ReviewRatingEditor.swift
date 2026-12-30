@@ -25,7 +25,10 @@ final class ReviewRatingEdits {
         !saving && !needsRefresh && conflicts.isEmpty && !edits.isEmpty && epoch == client.sessionEpoch
     }
 
-    var message: UiMessageKey?
+    private(set) var retryAt: Date?
+    var message: UiMessageKey? {
+        didSet { retryAt = nil }
+    }
 
     init(client: APIClient, postId: String, authorId: String, ratings: [ReviewRating]) {
         self.client = client
@@ -73,6 +76,10 @@ final class ReviewRatingEdits {
         } catch {
             guard client.sessionEpoch == epoch else { return }
             switch error {
+            case let quota as ContributionAdmissionFailure
+                where quota.code == "CONTRIBUTION_QUOTA_EXCEEDED" && quota.statusCode == 429:
+                message = .sharedContributionRetryLater
+                retryAt = quota.ratingRetryDeadline()
             case let VouchaError.api(409, code), let VouchaError.apiMessage(409, code, _):
                 message = .sharedRequestErrorPostWriteConflict
                 if code != "POST_WRITE_SERIALIZATION_CONFLICT" {
@@ -185,7 +192,7 @@ struct ReviewRatingEditor: View {
                 if model.needsRefresh { model.refresh() } else { model.save() }
             }
             .disabled(!model.needsRefresh && !model.canSave)
-            if let message = model.message { Text(UiMessages.string(message, locale: locale)) }
+            if let text = model.statusText(locale: locale) { Text(text) }
         }
         .disabled(model.saving)
         .onChange(of: ratings) { _, latest in model.updateFromThread(latest) }

@@ -11,6 +11,46 @@ namespace Voucha.Client.Core.Tests.Posts;
 
 public sealed class ReviewRatingEditsTests
 {
+  [Theory]
+  [InlineData("420", 420)]
+  [InlineData("-1", 15)]
+  [InlineData("null", 15)]
+  [InlineData("2147483648", 15)]
+  public async Task RatingQuotaUsesTheBodyDelayBeforeTheHeader(string seconds, int expected)
+  {
+    var post = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!.Post;
+    using var handler = new RatingQuotaHandler(seconds);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new DeletionSessionStore();
+    session.Change(post.CreatedById, 1);
+    var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
+    var topic = model.Ratings[0].TopicId;
+    model.Select(topic, 5);
+    var earliest = DateTimeOffset.UtcNow.AddSeconds(expected);
+    await model.SaveAsync(TestContext.Current.CancellationToken);
+    Assert.InRange(Assert.IsType<DateTimeOffset>(model.RetryAt), earliest, DateTimeOffset.UtcNow.AddSeconds(expected));
+    Assert.Equal(5, model.Value(topic));
+    Assert.True(model.CanSave);
+    model.Select(topic, 3);
+    Assert.Null(model.RetryAt);
+    Assert.Null(model.Message);
+  }
+
+  private sealed class RatingQuotaHandler(string seconds) : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+      {
+        Content = new StringContent(
+            $$$"""{"error":{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":{{{seconds}}}}}"""),
+      };
+      response.Headers.RetryAfter = new(TimeSpan.FromSeconds(15));
+      return Task.FromResult(response);
+    }
+  }
+
   [Fact]
   public async Task RefreshedRatingsMergeUntouchedTopicsButRequireANewChoiceForAnOverlappingEdit()
   {

@@ -79,6 +79,7 @@ public sealed class ReviewRatingEdits
     }
     original = next;
     NeedsRefresh = false;
+    RetryAt = null;
     Message = null;
   }
 
@@ -86,6 +87,7 @@ public sealed class ReviewRatingEdits
       (rating.TopicId, rating.Rating, rating.OrderIndex, rating.UpdatedAt);
 
   public bool Saving { get; private set; }
+  public DateTimeOffset? RetryAt { get; private set; }
   public UiMessageKey? Message { get; private set; }
   public IReadOnlyList<ReviewRating> Ratings => post.ReviewTopicRatings ?? [];
 
@@ -100,6 +102,7 @@ public sealed class ReviewRatingEdits
     conflicts.Remove(topicId);
     if (prior.Rating == score) edits.Remove(topicId);
     else edits[topicId] = score;
+    RetryAt = null;
     Message = null;
   }
 
@@ -109,6 +112,7 @@ public sealed class ReviewRatingEdits
     var expected = original;
     var updated = expected.Select(r => r with { Rating = Value(r.TopicId) }).ToArray();
     Saving = true;
+    RetryAt = null;
     try
     {
       await client.ReplaceReviewRatingsAsync(post.Id, new(expected, updated), cancellationToken).ConfigureAwait(true);
@@ -120,6 +124,14 @@ public sealed class ReviewRatingEdits
     catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
     {
       if (!CanEdit || !ReferenceEquals(original, expected)) return;
+      if (error is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests, ErrorCode: "CONTRIBUTION_QUOTA_EXCEEDED" } quota)
+      {
+        var seconds = quota.RetryAfterSeconds is > 0 ? quota.RetryAfterSeconds : quota.RetryAfter?.TotalSeconds;
+        if (seconds is > 0 and <= int.MaxValue)
+          RetryAt = DateTimeOffset.UtcNow.AddSeconds(Math.Ceiling(seconds.Value));
+        Message = UiMessageKey.SharedContributionRetryLater;
+        return;
+      }
       if (error is not HttpRequestException { StatusCode: HttpStatusCode.Conflict })
       {
         Message = UiMessageKey.NativeDotnetCsharpActionFailed;
