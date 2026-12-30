@@ -156,6 +156,8 @@ public sealed partial class ModerationAppealsViewModel :
   public void Dispose()
   {
     if (Interlocked.Exchange(ref admissionObserverDisposed, 1) != 0) return;
+    Classifiers?.Dispose();
+    Classifiers?.ClearClassifiers();
     admissionStore.Changed -= OnAdmissionChanged;
     localeSubscription?.Dispose();
     if (viewerProvider is not null) viewerProvider.ViewerChanged -= OnViewerChanged;

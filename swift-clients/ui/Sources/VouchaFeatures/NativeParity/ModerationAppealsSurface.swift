@@ -57,6 +57,7 @@ struct ModerationAppealsSurface: View {
 
     private var staffContent: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
+            if let client = viewModel.client { StaffClassifierButton(client: client) }
             Picker(
                 UiMessages.string(.nativeSwiftModerationAppealsStatus, locale: nativeUiLocale),
                 selection: statusBinding

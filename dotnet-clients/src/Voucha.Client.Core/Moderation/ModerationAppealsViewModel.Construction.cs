@@ -13,7 +13,8 @@ public sealed partial class ModerationAppealsViewModel
       INavigationViewerProvider? viewerProvider = null,
       AppealAIRerunAdmissionStore? admissionStore = null,
       Uri? apiBaseUrl = null,
-      IUiThreadDispatcher? uiDispatcher = null)
+      IUiThreadDispatcher? uiDispatcher = null,
+      IModerationService? classifierService = null)
       : this(
           service,
           viewer,
@@ -25,7 +26,17 @@ public sealed partial class ModerationAppealsViewModel
           apiBaseUrl,
           uiDispatcher)
   {
+    if (classifierService is null || !CanAccess) return;
+    var owner = Volatile.Read(ref accountRevision);
+    Classifiers = new ModerationViewModel(classifierService, localization, localeController)
+    {
+      CanReadClassifiers = () => CanAccess && owner == Volatile.Read(ref accountRevision) &&
+          Volatile.Read(ref admissionObserverDisposed) == 0,
+    };
+    Classifiers.SetContext(new("/appeals", UiMessageKey.EvalsClassifier, ModerationRouteKind.Classifiers));
   }
+
+  public ModerationViewModel? Classifiers { get; }
 
   internal ModerationAppealsViewModel(
       IModerationAppealsService service,

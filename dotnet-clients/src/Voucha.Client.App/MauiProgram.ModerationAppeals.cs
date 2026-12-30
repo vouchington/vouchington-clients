@@ -20,7 +20,8 @@ public static partial class MauiProgram
         sp.GetRequiredService<INavigationViewerProvider>(),
         sp.GetRequiredService<AppealAIRerunAdmissionStore>(),
         sp.GetRequiredService<AppConfig>().ApiBaseUrl,
-        sp.GetRequiredService<IUiThreadDispatcher>()));
+        sp.GetRequiredService<IUiThreadDispatcher>(),
+        sp.GetRequiredService<IModerationService>()));
     services.AddTransient<ModerationAppealsPage>();
     services.AddSingleton<IMemberAppealsService, ApiMemberAppealsService>();
     services.AddSingleton<MemberAppealDraftStore>();

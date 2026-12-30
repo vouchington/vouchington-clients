@@ -22,6 +22,7 @@ public sealed partial class ModerationViewModel
   private bool IsCursorPagedContext => Context?.RouteKind is
       ModerationRouteKind.Appeals or
       ModerationRouteKind.Disputes or
+      ModerationRouteKind.Classifiers or
       ModerationRouteKind.AdminModlog or
       ModerationRouteKind.Transparency || IsPagedPersonalCases;
 
@@ -37,6 +38,11 @@ public sealed partial class ModerationViewModel
   private async Task LoadModerationPageAsync(bool replace, CancellationToken cancellationToken)
   {
     if (Context is null) return;
+    if (Context.RouteKind == ModerationRouteKind.Classifiers && CanReadClassifiers?.Invoke() != true)
+    {
+      ResetPagination();
+      return;
+    }
     if (replace) pages.Reset();
 
     if (!IsCursorPagedContext)
@@ -62,6 +68,7 @@ public sealed partial class ModerationViewModel
       {
         ModerationRouteKind.Appeals => await LoadAppealsAsync(request.Cursor, cancellationToken).ConfigureAwait(true),
         ModerationRouteKind.Disputes => await LoadDisputesAsync(request.Cursor, cancellationToken).ConfigureAwait(true),
+        ModerationRouteKind.Classifiers => await LoadClassifiersAsync(request.Cursor, cancellationToken).ConfigureAwait(true),
         ModerationRouteKind.AdminModlog => await LoadModlogAsync(request.Cursor, cancellationToken).ConfigureAwait(true),
         ModerationRouteKind.Transparency => await LoadTransparencyPageAsync(request.Cursor, cancellationToken).ConfigureAwait(true),
         ModerationRouteKind.PersonalCases => await LoadPersonalCasesPageAsync(request.Cursor, cancellationToken).ConfigureAwait(true),
@@ -139,6 +146,24 @@ public sealed partial class ModerationViewModel
       ErrorMessage = ex.Message;
       State = LoadState.Error;
     }
+  }
+
+  internal Func<bool>? CanReadClassifiers { get; init; }
+
+  internal void ClearClassifiers() => ResetPagination();
+
+  private async Task<ModerationCursorPage> LoadClassifiersAsync(string? after, CancellationToken cancellationToken)
+  {
+    var response = await service.FetchClassifiersAsync(after, cancellationToken).ConfigureAwait(true);
+    if (CanReadClassifiers?.Invoke() != true)
+    {
+      ResetPagination();
+      return new([], response.PageInfo);
+    }
+    return new(response.Results.Select(item => Row(item.Id, UiText.Verbatim(item.Slug),
+        item.ActivePromptVersion is { } active
+            ? UiText.Verbatim(active.ModelName)
+            : UiText.Localized(UiMessageKey.EvalsNoActivePromptForThisClassifier))).ToArray(), response.PageInfo);
   }
 
   private void ResetPagination()

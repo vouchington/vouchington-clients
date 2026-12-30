@@ -8,6 +8,7 @@ public static class NativeLocalizationSelectors
   [
       "admin.postgresql.*",
       "common.*",
+      "evals.*",
       "extracted.*",
       "engineering.classifierRange.*",
       "engineering.requestRange.*",
