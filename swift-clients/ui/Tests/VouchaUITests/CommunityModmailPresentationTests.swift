@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import ViewInspector
+import VouchaAPI
 @testable import VouchaFeatures
 import VouchaLocalization
 import VouchaModels
@@ -121,6 +122,14 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
     }
 
     func testDelayedHeaderIsDiscardedWhenTheSessionChanges() async throws {
+        try await checkDelayedHeader { client, _ in client.fenceSessionRequests() }
+    }
+
+    func testDelayedHeaderIsDiscardedWhenLeavingModmail() async throws {
+        try await checkDelayedHeader { _, model in model.selectedTab = .posts }
+    }
+
+    private func checkDelayedHeader(_ leave: (APIClient, CommunityDetailViewModel) -> Void) async throws {
         let client = try makeClient()
         let model = CommunityDetailViewModel(
             client: client, slug: "builders", initialTab: .modmail, modmailThreadId: "thread-1"
@@ -132,7 +141,7 @@ final class CommunityModmailPresentationTests: NativeRouteSurfaceViewModelTestCa
         defer { CannedFeedURLProtocol.releaseResponse(path: path) }
         let load = Task { try await model.loadModmailRows(client: client) }
         guard await CannedFeedURLProtocol.waitForSuspendedResponse(path: path) else { return XCTFail("Missing header") }
-        client.fenceSessionRequests()
+        leave(client, model)
         CannedFeedURLProtocol.releaseResponse(path: path)
         let rows = try await load.value
         XCTAssertTrue(rows.isEmpty)
