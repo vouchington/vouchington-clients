@@ -17,6 +17,7 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostDetailPage : ContentPage
 {
+  private readonly ReviewRatingHost ratings;
   private readonly PostDetailPageBinding binding;
   private readonly ISessionStore sessionStore;
   private readonly IServiceProvider serviceProvider;
@@ -44,6 +45,7 @@ public partial class PostDetailPage : ContentPage
         serviceProvider.GetRequiredService<IUiLocalization>(),
         serviceProvider.GetRequiredService<IUiLocaleController>(),
         new AnonymousCommentCollapseStore());
+    ratings = new ReviewRatingHost(RatingHost, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>());
     RootReferences.ReferenceOpened = link =>
     {
       if (binding.RootRow is { } row)
@@ -55,6 +57,7 @@ public partial class PostDetailPage : ContentPage
     {
       if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
           or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
+      ratings.Show(binding.RootRow);
       ShowExperienceReferrals();
       ShowSeries();
       ShowLinkedExperiences();

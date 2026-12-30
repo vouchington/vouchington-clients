@@ -29,6 +29,7 @@ internal static class NativeContentFixtureRequests
         review, new UpdatePostBody(Markdown: "Here is how my application went.", ReviewExperienceIds: []));
     registry["native.posts.review-linked-experiences"] = VouchaApiEndpoints.Post("review-with-linked-experiences");
     registry["native.posts.hacker-news.detail"] = VouchaApiEndpoints.Post("comment-root");
+    registry["native.posts.author-review.ratings"] = VouchaApiEndpoints.Post("two-topic-review");
     registry["native.posts.author-community-review.pending-approval"] = VouchaApiEndpoints.Post("waiting-community-post");
     registry["native.posts.author-community-review.automod-held"] = VouchaApiEndpoints.Post("waiting-community-post");
     registry["native.posts.author-community-review.community-rejected"] = VouchaApiEndpoints.Post("rejected-community-post");

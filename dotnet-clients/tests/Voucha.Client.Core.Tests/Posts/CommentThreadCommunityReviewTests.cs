@@ -1,10 +1,12 @@
 using System.Net;
+using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Tags;
 using Voucha.Client.Core.Tests.Api;
+using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Posts;
@@ -129,6 +131,49 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.Null(viewModel.CommunityReviewState);
     Assert.Equal(LoadState.Error, viewModel.State);
     Assert.True(viewModel.HasError);
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.OK)]
+  [InlineData(HttpStatusCode.InternalServerError)]
+  [InlineData(HttpStatusCode.Gone)]
+  [InlineData(HttpStatusCode.Forbidden)]
+  [InlineData(HttpStatusCode.Unauthorized)]
+  public async Task CommunityTextEditsKeepDraftScoresOnlyWhileTheAuthorRetainsAccess(HttpStatusCode status)
+  {
+    var review = JsonSerializer.Deserialize<PostResponse>(
+        ApiFixtureLoader.LoadResponse("native.posts.author-review.ratings"), VouchaApiJson.Options)!.Post with
+    {
+      Id = "root-1",
+      CommunityId = "community-1",
+      CreatedById = "user-1",
+    };
+    var saved = review with { Markdown = "Edited", ReviewTopicRatings = null, CanEditContent = null };
+    var (thread, handler) = Thread(
+        Ok(JsonSerializer.Serialize(new { post = review }, VouchaApiJson.Options)), Ok(Descendants),
+        Ok(JsonSerializer.Serialize(new { post = saved }, VouchaApiJson.Options)), new RecordedResponse("", status));
+    await thread.LoadAsync(TestContext.Current.CancellationToken);
+    var session = new DeletionSessionStore();
+    session.Change("user-1", 1);
+    var draft = new ReviewRatingEdits(thread.RootPost!, session, Client(handler));
+    var topicId = draft.Ratings[0].TopicId;
+    draft.Select(topicId, 5);
+    Assert.True(draft.CanSave);
+
+    await thread.EditAsync("root-1", "Edited", TestContext.Current.CancellationToken);
+
+    Assert.Equal(4, handler.Requests.Count);
+    if (status is HttpStatusCode.Gone or HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+    {
+      Assert.Null(thread.RootPost);
+      Assert.Empty(thread.Comments);
+      Assert.True(thread.HasError);
+      return;
+    }
+    Assert.Equal("Edited", thread.RootPost?.Markdown);
+    Assert.True(draft.TryRefresh(thread.RootPost!));
+    Assert.Equal(5, draft.Value(topicId));
+    Assert.True(draft.CanSave);
   }
 
   [Fact]

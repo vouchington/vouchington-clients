@@ -64,6 +64,9 @@ public sealed record Post(
   [JsonPropertyName("removed_from_community")]
   public bool? RemovedFromCommunity { get; init; }
 
+  [JsonPropertyName("review_topic_ratings")]
+  public IReadOnlyList<ReviewRating>? ReviewTopicRatings { get; init; }
+
   [JsonPropertyName("comment_fold_reason")]
   public string? CommentFoldReason { get; init; }
 
