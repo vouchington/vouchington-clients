@@ -80,7 +80,9 @@ public sealed record CommunityModerationRow(
   public bool CanOpenExcerpt => HasExcerpt && TargetContent?.Preview?.Truncated == true && !string.IsNullOrWhiteSpace(TargetPath);
   public string Title => Target;
   public string Subtitle => Status;
-  public string? Detail => Reason;
+  internal string? StaffIdentities { get; init; }
+  public string? Detail => string.IsNullOrWhiteSpace(Reason) ? StaffIdentities ?? Reason :
+      StaffIdentities is null ? Reason : string.Concat(Reason, Environment.NewLine, StaffIdentities);
   public string? AuthoredContent => TargetContent?.Text;
   public string? AuthoredContentFlowDirection => TargetContent is null
       ? null

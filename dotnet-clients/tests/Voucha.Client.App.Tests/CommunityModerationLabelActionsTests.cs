@@ -18,7 +18,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class CommunityModerationLabelActionsTests
+public sealed partial class CommunityModerationLabelActionsTests
 {
   [Fact]
   public async Task RedactedBanEvasionReportKeepsItsQueueRowWithoutSourceDetails()
@@ -383,8 +383,13 @@ public sealed class CommunityModerationLabelActionsTests
 
   private sealed class Session : ISessionStore
   {
-    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
-    public IReadOnlyList<string> Roles { get; init; } = ["administrator"];
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+    public IReadOnlyList<string> Roles { get; set; } = ["administrator"];
+    public void LoseAccess()
+    {
+      Roles = [];
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
+    }
     public SessionSnapshot Current => new(new User("moderator-1", "moderator", Roles: Roles));
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -395,6 +400,7 @@ public sealed class CommunityModerationLabelActionsTests
     public string? MutatedPath { get; private set; }
     public string? MutatedBody { get; private set; }
     public HttpStatusCode MutationStatus { get; init; } = HttpStatusCode.NoContent;
+    public bool? Deleted { get; init; }
     public bool Preview { get; init; }
     public string? ReportVersion { get; init; }
     public bool OmitTargetUsers { get; init; }
@@ -423,6 +429,8 @@ public sealed class CommunityModerationLabelActionsTests
         _ => throw new InvalidOperationException($"Unexpected request {path}"),
       };
       var body = Fixture(fixture);
+      if (Deleted is bool deleted && path.Split('/').Last() is "pending" or "moderation-queue")
+        return Ok(WithIdentities(body, deleted, path.EndsWith("/pending", StringComparison.Ordinal)), request);
       if (Redacted && path.EndsWith("/pending", StringComparison.Ordinal))
       {
         var pending = JsonNode.Parse(body)!;

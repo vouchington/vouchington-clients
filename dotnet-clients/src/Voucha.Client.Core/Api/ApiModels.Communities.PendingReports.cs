@@ -47,7 +47,9 @@ public sealed record CommunityPendingReport(
     [property: JsonPropertyName("automatic_judgement_enabled")] bool? AutomaticJudgementEnabled = null,
     [property: JsonPropertyName("target_pending_community_review")] bool? TargetPendingCommunityReview = null,
     [property: JsonPropertyName("target_automod_held")] bool? TargetAutomodHeld = null,
-    [property: JsonPropertyName("author_sees_rejection_reason"), JsonRequired] bool AuthorSeesRejectionReason = false)
+    [property: JsonPropertyName("author_sees_rejection_reason"), JsonRequired] bool AuthorSeesRejectionReason = false,
+    [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null)
     : IJsonOnDeserialized
 {
   void IJsonOnDeserialized.OnDeserialized()

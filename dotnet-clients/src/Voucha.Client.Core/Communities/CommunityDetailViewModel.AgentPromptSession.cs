@@ -20,6 +20,7 @@ public sealed partial class CommunityDetailViewModel
   {
     if (agentPromptDisposed || revision != Volatile.Read(ref agentPromptSessionRevision)) return;
     ApplicationDetailContextInvalidated?.Invoke();
+    InvalidateReportIdentities();
     OnAgentPromptSessionChanged();
     if (revision == Volatile.Read(ref agentPromptSessionRevision))
       Volatile.Write(ref appliedAgentPromptSessionRevision, revision);

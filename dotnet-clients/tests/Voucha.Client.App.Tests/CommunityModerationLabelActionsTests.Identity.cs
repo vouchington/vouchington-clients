@@ -1,0 +1,73 @@
+using System.Text.Json.Nodes;
+using Microsoft.Maui.Controls;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+public sealed partial class CommunityModerationLabelActionsTests
+{
+  [Theory]
+  [InlineData("administrator", false, "Unnamed user", "Deleted user")]
+  [InlineData("moderator", true, "Deleted user", "Unnamed user")]
+  [InlineData("member", false, null, null)]
+  public async Task OnlyStaffSeeQueueAndPendingReportIdentities(string role, bool deleted, string? name, string? resolver)
+  {
+    using var handler = new FixtureHandler { Deleted = deleted };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new Session { Roles = [role] };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
+    var page = await LoadModerationPageAsync(model, session);
+    var list = VisualTreeElements.Descendants<CollectionView>(page)
+        .Single(view => view.ItemsSource is IReadOnlyList<CommunityModerationRow> { Count: > 0 });
+    var template = Assert.IsType<VerticalStackLayout>(list.ItemTemplate.CreateContent());
+    template.BindingContext = model.PendingReportRows[0];
+    var detail = Assert.Single(VisualTreeElements.Descendants<Label>(template),
+        label => label.IsVisible && label.Text?.StartsWith("Report reason", StringComparison.Ordinal) == true);
+    var row = Assert.Single(model.ModerationRows);
+    var summary = Assert.Single(model.Moderation, item => item.Id == row.Id);
+    foreach (var text in new[] { detail.Text, summary.Detail })
+    {
+      Assert.NotNull(text);
+      Assert.DoesNotContain("Former", text, StringComparison.Ordinal);
+      if (name is null)
+      {
+        Assert.Equal("Report reason", text);
+        continue;
+      }
+      Assert.Contains($"Reporter: {name}", text, StringComparison.Ordinal);
+      Assert.Contains($"Resolved by {resolver}", text, StringComparison.Ordinal);
+      Assert.Contains($"source {name}", text, StringComparison.Ordinal);
+    }
+    if (name is null) return;
+    session.LoseAccess();
+    Assert.Empty(model.PendingReportRows);
+    Assert.Empty(model.ModerationRows);
+    Assert.Empty(model.Moderation);
+    Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<CommunityModerationRow>>(list.ItemsSource));
+  }
+
+  private static string WithIdentities(string body, bool deleted, bool pending)
+  {
+    var document = JsonNode.Parse(pending ? body : Fixture("web.communities.moderation-queue.default"))!;
+    var report = document[pending ? "reports" : "entries"]![0]!;
+    report["reason"] = "Report reason";
+    report["automatic_judgement_enabled"] = true;
+    report["reporter_is_deleted"] = deleted;
+    report["reporter_display_name"] = deleted ? "Former reporter" : null;
+    report["reporter_username"] = null;
+    report["resolver_is_deleted"] = !deleted;
+    report["resolver_display_name"] = deleted ? null : "Former resolver";
+    report["resolver_username"] = null;
+    report["community_ban_evasion"] = new JsonObject
+    {
+      ["community_id"] = "c1",
+      ["community_slug"] = "builders",
+      ["source_is_deleted"] = deleted,
+      ["source_username"] = deleted ? "Former source" : null,
+      ["score"] = 0.5,
+    };
+    return document.ToJsonString();
+  }
+}

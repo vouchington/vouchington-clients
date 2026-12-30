@@ -27,13 +27,17 @@ struct ReportExcerpt: View {
 }
 
 struct CommunityPendingReportCard: View {
+    @Environment(\.locale)
+    private var locale
     let report: CommunityPendingReport
+    var isStaff = false
     let onNavigate: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(verbatim: report.targetLabel).font(Typography.headline)
             Text(verbatim: report.reason)
+            if isStaff { staffIdentities }
             if let content = report.targetContent, !content.text.isEmpty, content.text != report.targetLabel {
                 Text(verbatim: content.text)
                     .authoredContentLanguage(
@@ -46,6 +50,38 @@ struct CommunityPendingReportCard: View {
                 path: report.targetAvailable == false ? nil : report.targetPath,
                 onNavigate: onNavigate
             )
+        }
+    }
+
+    @ViewBuilder private var staffIdentities: some View {
+        if let deleted = report.reporterIsDeleted {
+            Text(verbatim: UiMessages.string(
+                .nativeSwiftModerationReportsReporter,
+                parameters: ["reporter": moderationIdentityLabel(
+                    displayName: report.reporterDisplayName, username: report.reporterUsername,
+                    isDeleted: deleted, locale: locale
+                )],
+                locale: locale
+            ))
+        }
+        if let deleted = report.resolverIsDeleted {
+            LabeledContent(
+                UiMessages.string(.nativeSwiftIntegrityResolvedBy, locale: locale),
+                value: moderationIdentityLabel(
+                    displayName: report.resolverDisplayName, username: report.resolverUsername,
+                    isDeleted: deleted, locale: locale
+                )
+            )
+        }
+        if let context = report.communityBanEvasion, let deleted = context.sourceIsDeleted {
+            Text(verbatim: UiMessages.string(
+                .nativeSwiftModerationReportsMatchedAccount,
+                parameters: ["account": moderationIdentityLabel(
+                    displayName: context.sourceDisplayName, username: context.sourceUsername,
+                    isDeleted: deleted, locale: locale
+                )],
+                locale: locale
+            ))
         }
     }
 }
