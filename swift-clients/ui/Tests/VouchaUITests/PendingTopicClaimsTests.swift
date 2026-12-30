@@ -57,7 +57,7 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         let data = ApiFixtureLoader.data("native.moderation.topic-claims.pending")
         var first = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         first["page_info"] = ["has_next_page": true, "end_cursor": "opaque+/="]
-        let next = String(decoding: data, as: UTF8.self)
+        let next = try XCTUnwrap(String(data: data, encoding: .utf8))
             .replacingOccurrences(of: "000000000401", with: "000000000402")
             .replacingOccurrences(of: "Example topic", with: "Next topic")
         CannedFeedURLProtocol.queuedHandlers[path] = try [
@@ -110,6 +110,31 @@ final class PendingTopicClaimsTests: NativeRouteSurfaceViewModelTestCase {
         model.pages.complete(request, items: [], endCursor: nil, hasNextPage: false)
         XCTAssertNoThrow(try list.inspect().find(text: empty))
         XCTAssertThrowsError(try list.inspect().find(ViewType.ProgressView.self))
+    }
+
+    func testVerifiedPagesUseTheirOwnCursorAndStopOnARepeatedCursor() async throws {
+        let client = try makeClient()
+        let path = "/api/v1/admin/topic-claims"
+        let data = ApiFixtureLoader.data("native.moderation.topic-claims.verification")
+        let result = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let page: [String: Any] = try [
+            "claims": [XCTUnwrap(result["claim"])],
+            "page_info": ["has_next_page": true, "end_cursor": "verified+/="]
+        ]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
+        let model = PendingTopicClaimsModel(verified: true)
+        await model.load(client)
+        XCTAssertTrue(model.pages.hasMore)
+        await model.load(client)
+        XCTAssertEqual(model.pages.items.count, 1)
+        XCTAssertFalse(model.pages.hasMore)
+        let requests = CannedFeedURLProtocol.capturedURLs.filter { $0.path == path }
+        XCTAssertEqual(requests.count, 2)
+        for (index, request) in requests.enumerated() {
+            let items = URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems
+            XCTAssertEqual(items?.first { $0.name == "verified_only" }?.value, "true")
+            XCTAssertEqual(items?.first { $0.name == "after" }?.value, index == 0 ? nil : "verified+/=")
+        }
     }
 
     func testPendingQueueReleasesItsRequestAfterFailure() async throws {

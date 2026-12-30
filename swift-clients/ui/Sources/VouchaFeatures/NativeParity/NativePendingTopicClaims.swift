@@ -24,12 +24,27 @@ final class PendingTopicClaimsModel {
     }
 
     var pages = CursorPaginationState<Claim>()
+    let verified: Bool
+    private(set) var owner: UInt64?
+
+    init(verified: Bool = false) {
+        self.verified = verified
+    }
+
+    func clear() {
+        pages.reset()
+        owner = nil
+    }
 
     func load(_ client: APIClient) async {
-        guard let request = pages.beginNextPage() else { return }
         let epoch = client.sessionEpoch
+        if owner != epoch { clear() }
+        owner = epoch
+        guard let request = pages.beginNextPage() else { return }
         do {
-            let result: Response = try await client.send(.pendingTopicClaims(after: request.cursor))
+            let result: Response = try await client.send(
+                .pendingTopicClaims(after: request.cursor, verifiedOnly: verified), expectedSessionEpoch: epoch
+            )
             guard client.sessionEpoch == epoch, !Task.isCancelled else {
                 pages.cancel(request)
                 return
@@ -54,6 +69,8 @@ struct NativePendingTopicClaims: View {
     private var locale
     @State
     private var presented = false
+    @State
+    private var verified = false
     let client: APIClient
 
     var body: some View {
@@ -61,7 +78,18 @@ struct NativePendingTopicClaims: View {
             presented = true
         }
         .sheet(isPresented: $presented) {
-            PendingTopicClaimsList(client: client)
+            Picker(
+                UiMessages.string(.extractedIntentsProductOtherTopicClaims105cfd52, locale: locale),
+                selection: $verified
+            ) {
+                Text(UiMessages.string(.nativeSwiftImportExportPending, locale: locale)).tag(false)
+                Text(UiMessages.string(.nativeSwiftCommonVerified, locale: locale)).tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding()
+            PendingTopicClaimsList(model: PendingTopicClaimsModel(verified: verified), client: client)
+                .id(verified)
+                .id(client.sessionEpoch)
         }
     }
 }
@@ -87,6 +115,7 @@ struct PendingTopicClaimsList: View {
                         ))
                         Text(verbatim: claim.claimedRole)
                         Text(verbatim: claim.evidence)
+                        StaffClaimActions(model: model, client: client, id: claim.id)
                     }
                 }
                 if model.pages.isLoading, !model.pages.hasLoadedPage {
@@ -110,6 +139,6 @@ struct PendingTopicClaimsList: View {
         .task {
             if !model.pages.hasLoadedPage, model.pages.lastError == nil { await model.load(client) }
         }
-        .onDisappear { model.pages.reset() }
+        .onDisappear { model.clear() }
     }
 }
