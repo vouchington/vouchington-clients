@@ -14,6 +14,31 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
     private let claimed = ApiFixtureLoader.data("web.communities.classifier-slot.claim")
     private let released = ApiFixtureLoader.data("web.communities.classifier-slot.release")
 
+    func testSlotSheetShowsCurrentUsageAndHidesActionsDuringRefresh() async throws {
+        let client = try makeClient()
+        let model = CommunityClassifierSlotModel(client: client, slug: "test-community")
+        let control = CommunitySlotControl(client: client, slug: "test-community")
+        _ = try control.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotTitle))
+        CannedFeedURLProtocol.handlers[path] = (available, 200)
+        await model.refresh()
+        let sheet = CommunitySlotSheet(model: model)
+        _ = try sheet.inspect().find(text: "Your slots in use: 0 of 2")
+        _ = try sheet.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotClaim))
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 403)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        let refresh = Task { await model.refresh() }
+        let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(held)
+        XCTAssertNoThrow(try sheet.inspect().find(ViewType.ProgressView.self))
+        XCTAssertThrowsError(try sheet.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotClaim)))
+        await model.save(.claim)
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await refresh.value
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "GET"])
+        _ = try sheet.inspect().find(text: uiEnglish(.extractedCommunitiesPersonalEvalsUnavailable))
+        _ = try sheet.inspect().find(button: uiEnglish(.moderationPenaltyReviewsRefresh))
+    }
+
     func testClaimAndReleaseReadCurrentPermissionsAfterEachMutation() async throws {
         let model = try CommunityClassifierSlotModel(client: makeClient(), slug: "test-community")
         CannedFeedURLProtocol.queuedHandlers[path] = [available, claimed, claimed, released, released].map {
