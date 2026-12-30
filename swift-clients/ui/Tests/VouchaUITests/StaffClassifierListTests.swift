@@ -22,6 +22,38 @@ final class StaffClassifierListTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testEmptyPageAndSheetDismissalResetTheList() async throws {
+        let model = try StaffClassifierListModel(client: makeClient())
+        let view = StaffClassifierList(model: model)
+        let empty = #"{"results":[],"page_info":{"has_next_page":false}}"#
+        CannedFeedURLProtocol.handlers[path] = (Data(empty.utf8), 200)
+        try await view.inspect().navigationStack().callTask()
+        XCTAssertNoThrow(try view.inspect().find(text: "No results"))
+        XCTAssertTrue(model.page.hasLoadedPage)
+        try view.inspect().navigationStack().callOnDisappear()
+        XCTAssertFalse(model.page.hasLoadedPage)
+    }
+
+    func testSessionChangeDuringLoadDiscardsTheStaffResponse() async throws {
+        let client = try makeClient()
+        let model = StaffClassifierListModel(client: client)
+        let view = StaffClassifierList(model: model)
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("engineering.admin.classifiers.list"), 200)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let load = Task { await model.load() }
+        let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path)
+        XCTAssertTrue(held)
+        XCTAssertNoThrow(try view.inspect().find(ViewType.ProgressView.self))
+        client.fenceSessionRequests()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await load.value
+        XCTAssertFalse(model.page.hasLoadedPage)
+        XCTAssertFalse(model.page.isLoading)
+        XCTAssertNil(model.page.lastError)
+        XCTAssertTrue(model.page.items.isEmpty)
+    }
+
     func testListPaginatesRetriesAndClearsOnSessionChange() async throws {
         let client = try makeClient()
         let model = StaffClassifierListModel(client: client)
