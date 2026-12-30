@@ -5,8 +5,11 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/admin/classifiers", after: after, limit: 25)
     }
 
-    static func pendingTopicClaims() -> Endpoint {
-        Endpoint(.GET, path: "/api/v1/admin/topic-claims")
+    static func pendingTopicClaims(after: String? = nil) -> Endpoint {
+        Endpoint(
+            .GET, path: "/api/v1/admin/topic-claims",
+            queryItems: after.map { [URLQueryItem(name: "after", value: $0)] } ?? []
+        )
     }
 
     static func verifyTopicClaim(id: String) -> Endpoint {
