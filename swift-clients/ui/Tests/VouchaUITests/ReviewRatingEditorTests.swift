@@ -189,6 +189,76 @@ final class ReviewRatingEditorTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET"])
     }
 
+    func testPostEditReloadCatchesUpToSavedRatingsWithoutDiscardingNextDraft() async throws {
+        let client = try makeClient()
+        let thread = NativeCommentThreadViewModel(
+            client: client,
+            rootPostId: "two-topic-review",
+            currentUserId: "user-1"
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/posts/two-topic-review"] = (
+            ApiFixtureLoader.data("native.posts.author-review.ratings"), 200
+        )
+        let detail: PostEnvelope = try await client.send(.post(idOrSlug: "two-topic-review"))
+        thread.apply(detailResponse: detail)
+        let root = try XCTUnwrap(thread.rootPost)
+        let editor = try XCTUnwrap(ReviewRatingEditor(client: client, post: root, viewer: thread.currentUserId))
+        let path = "/api/v1/posts/\(root.id)"
+        CannedFeedURLProtocol.handlers[path + "/ratings"] = (Data(), 204)
+        let model = editor.model
+        model.select(5, for: model.original[0])
+        model.save()
+        await model.saveTask?.value
+        XCTAssertEqual(model.original.map(\.rating), [5, 2])
+        model.select(3, for: model.original[0])
+
+        var patch = root
+        patch.reviewTopicRatings = nil
+        thread.apply(mutationPost: patch)
+        let before = try XCTUnwrap(thread.rootPost?.reviewTopicRatings)
+        XCTAssertEqual(before.map(\.rating), [4, 2])
+        CannedFeedURLProtocol.handlers[path] = try (refreshedRatings([5, 2]), 200)
+        await thread.refreshAfterEdit(client: client, edit: thread.editSequence, loads: thread.loadSequence)
+        let after = try XCTUnwrap(thread.rootPost?.reviewTopicRatings)
+        XCTAssertEqual(after.map(\.rating), [5, 2])
+        try editor.inspect().vStack().callOnChange(oldValue: before, newValue: after)
+        XCTAssertEqual(model.edits[after[0].topicId], 3)
+        XCTAssertTrue(model.canSave)
+        try editor.inspect().vStack().button(1).tap()
+        await model.saveTask?.value
+        let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.last?.body)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: [[String: Any]]])
+        XCTAssertEqual(json["expected_ratings"]?.compactMap { $0["rating"] as? Int }, [5, 2])
+        XCTAssertEqual(json["ratings"]?.compactMap { $0["rating"] as? Int }, [3, 2])
+    }
+
+    func testExternalThreadUpdatesKeepDraftAndRequireReselectionOnlyForOverlappingChanges() async throws {
+        let editor = try await makeEditor()
+        let model = editor.model
+        let initial = model.original
+        model.select(3, for: initial[0])
+        var latest = initial
+        latest[1].rating = 1
+        try editor.inspect().vStack().callOnChange(oldValue: initial, newValue: latest)
+        XCTAssertEqual(model.original, latest)
+        XCTAssertEqual(model.edits[initial[0].topicId], 3)
+        XCTAssertTrue(model.canSave)
+        XCTAssertNil(model.message)
+
+        var changed = latest
+        changed[0].rating = 5
+        try editor.inspect().vStack().callOnChange(oldValue: latest, newValue: changed)
+        XCTAssertEqual(model.edits[initial[0].topicId], 3)
+        XCTAssertEqual(model.conflicts, [initial[0].topicId])
+        XCTAssertFalse(model.canSave)
+        var converged = changed
+        converged[0].rating = 3
+        try editor.inspect().vStack().callOnChange(oldValue: changed, newValue: converged)
+        XCTAssertTrue(model.edits.isEmpty)
+        XCTAssertTrue(model.conflicts.isEmpty)
+        XCTAssertFalse(model.canSave)
+    }
+
     private func makeEditor() async throws -> ReviewRatingEditor {
         let client = try makeClient()
         CannedFeedURLProtocol.handlers["/api/v1/posts/two-topic-review"] = (

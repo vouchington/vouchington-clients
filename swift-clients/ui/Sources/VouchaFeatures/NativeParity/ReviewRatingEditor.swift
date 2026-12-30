@@ -93,41 +93,55 @@ final class ReviewRatingEdits {
             let post = response.post
             guard epoch == client.sessionEpoch,
                   post.id == postId, post.createdById == authorId, post.postType == .review,
-                  post.canEditContent == true, let latest = post.reviewTopicRatings, !latest.isEmpty,
-                  Set(latest.map(\.topicId)).count == latest.count else { return }
+                  post.canEditContent == true, let latest = post.reviewTopicRatings else { return }
 
-            // A repeated snapshot would send exactly the same rejected expected_ratings again.
-            let previous = Dictionary(original.map { ($0.topicId, $0) }, uniquingKeysWith: { first, _ in first })
-            guard latest.count != original.count || latest.contains(where: {
-                previous[$0.topicId]?.rating != $0.rating || previous[$0.topicId]?.orderIndex != $0.orderIndex
-            }) else { return }
-            var draft: [String: Int] = [:]
-            for rating in latest {
-                let id = rating.topicId
-                guard let score = edits[id], score != rating.rating else { continue }
-                draft[id] = score
-                if previous[id]?.rating != rating.rating { conflicts.insert(id) }
-            }
-            original = latest
-            edits = draft
-            needsRefresh = false
-            message = conflicts.isEmpty && !draft.isEmpty ? .sharedRequestErrorPostWriteConflict : nil
+            reconcile(latest)
         } catch {
             guard epoch == client.sessionEpoch else { return }
             message = .nativeCommonSomethingWentWrong
         }
+    }
+
+    func updateFromThread(_ latest: [ReviewRating]) {
+        guard epoch == client.sessionEpoch, !saving else { return }
+        reconcile(latest)
+    }
+
+    private func reconcile(_ latest: [ReviewRating]) {
+        guard !latest.isEmpty, Set(latest.map(\.topicId)).count == latest.count else { return }
+        // A thread read may simply catch up to our last successful PUT. Only a new baseline
+        // can resolve a stale-write refusal, and edits belong to topic IDs regardless of order.
+        let previous = Dictionary(original.map { ($0.topicId, $0) }, uniquingKeysWith: { first, _ in first })
+        let changed = latest.count != original.count || latest.contains {
+            previous[$0.topicId]?.rating != $0.rating || previous[$0.topicId]?.orderIndex != $0.orderIndex
+        }
+        original = latest
+        guard changed else { return }
+        var draft: [String: Int] = [:]
+        for rating in latest {
+            let id = rating.topicId
+            guard let score = edits[id], score != rating.rating else { continue }
+            draft[id] = score
+            if previous[id]?.rating != rating.rating { conflicts.insert(id) }
+        }
+        edits = draft
+        conflicts.formIntersection(draft.keys)
+        message = needsRefresh && conflicts.isEmpty && !draft.isEmpty ? .sharedRequestErrorPostWriteConflict : nil
+        needsRefresh = false
     }
 }
 
 struct ReviewRatingEditor: View {
     @Environment(\.locale)
     private var locale
+    private let ratings: [ReviewRating]
     @State
     var model: ReviewRatingEdits
 
     init?(client: APIClient, post: Post, viewer: String?) {
         guard post.postType == .review, post.canEditContent == true, let viewer, viewer == post.createdById,
               let ratings = post.reviewTopicRatings, !ratings.isEmpty else { return nil }
+        self.ratings = ratings
         _model = State(initialValue: ReviewRatingEdits(
             client: client,
             postId: post.id,
@@ -174,5 +188,6 @@ struct ReviewRatingEditor: View {
             if let message = model.message { Text(UiMessages.string(message, locale: locale)) }
         }
         .disabled(model.saving)
+        .onChange(of: ratings) { _, latest in model.updateFromThread(latest) }
     }
 }

@@ -88,7 +88,6 @@ extension NativeCommentThreadSurface {
 
                     if let client, isSignedIn, !readOnly {
                         ReviewRatingEditor(client: client, post: rootPost, viewer: currentUserId)
-                            .id(rootPost.reviewTopicRatings)
                             .id(client.sessionEpoch)
                             .id(rootPost.id)
                     }
