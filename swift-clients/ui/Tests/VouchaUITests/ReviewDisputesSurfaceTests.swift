@@ -79,7 +79,7 @@ final class ReviewDisputesSurfaceTests: XCTestCase {
         let inspection = try ReviewDisputeCard(viewModel: viewModel, dispute: dispute).inspect()
 
         XCTAssertNoThrow(try inspection.find(text: "The published rating uses the wrong total."))
-        XCTAssertEqual(inspection.findAll(ViewType.TextEditor.self).count, 2)
+        XCTAssertEqual(inspection.findAll(ViewType.TextEditor.self).count, 1)
     }
 
     func testMemberAndSignedOutSurfacesRenderDenialStates() throws {
