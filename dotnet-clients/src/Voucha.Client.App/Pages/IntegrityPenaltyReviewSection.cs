@@ -76,7 +76,10 @@ public sealed class IntegrityPenaltyReviewSection : VerticalStackLayout
   {
     var content = IntegrityPageViews.CardLines(
         UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityReason), LocalizedReason(row.Reason),
+        UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityCreated), UiCopy.FormatDateTime(row.CreatedAt),
         UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityCreatedBy), UiCopy.Resolve(row.CreatorLabel),
+        row.RevokedAt is null ? string.Empty : UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityRevoked),
+        row.RevokedAt is { } revoked ? UiCopy.FormatDateTime(revoked) : string.Empty,
         row.RevokedAt is null ? string.Empty : UiCopy.Localize(UiMessageKey.NativeSwiftIntegrityRevokedBy),
         row.RevokedAt is null ? string.Empty : UiCopy.Resolve(row.RevokerLabel),
         UiCopy.Localize(UiMessageKey.ModerationPenaltyReviewsDue),
