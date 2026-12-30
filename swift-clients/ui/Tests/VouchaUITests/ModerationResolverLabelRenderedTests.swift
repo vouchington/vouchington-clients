@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import ViewInspector
 @testable import VouchaFeatures
 import VouchaLocalization
@@ -36,7 +37,7 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
             return report
         }
         let open = UiMessages.string(.nativeSwiftIntegrityOpenTarget, locale: locale)
-        XCTAssertNoThrow(try staff.inspect().find(text: text))
+        XCTAssertEqual(try staff.inspect().find(text: text).environment(\.layoutDirection), .rightToLeft)
         try staff.inspect().find(button: open).tap()
         var json = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("native.community.pending-reports.paginated")
@@ -52,7 +53,7 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         let model = try CommunityDetailViewModel(client: makeClient(), slug: "builders", initialTab: .moderation)
         model.pendingReportPagination.reset(items: decoded.reports)
         let community = CommunityWorkspaceSurface(viewModel: model, onNavigate: { opened.append($0) })
-        XCTAssertNoThrow(try community.inspect().find(text: text))
+        XCTAssertEqual(try community.inspect().find(text: text).environment(\.layoutDirection), .rightToLeft)
         try community.inspect().find(button: open).tap()
         XCTAssertEqual(opened, [path, path])
     }
@@ -66,8 +67,8 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
             "kind": "comment", "text": "Discussion title", "declared_language": "en",
             "lingua_rs_detected_language": NSNull(),
             "preview": [
-                "text": "Archived excerpt", "truncated": true, "declared_language": "en",
-                "lingua_rs_detected_language": NSNull()
+                "text": "Archived excerpt", "truncated": true, "declared_language": "ar",
+                "lingua_rs_detected_language": "fr"
             ] as [String: Any]
         ] as [String: Any]
         reports[0]["target_available"] = false
@@ -78,6 +79,8 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         )
         let card = CommunityPendingReportCard(report: decoded.reports[0]) { _ in XCTFail("Unavailable target") }
         let inspection = try card.inspect()
+        XCTAssertEqual(try inspection.find(text: "Discussion title").environment(\.layoutDirection), .leftToRight)
+        XCTAssertEqual(try inspection.find(text: "Archived excerpt").environment(\.layoutDirection), .rightToLeft)
         XCTAssertNoThrow(try inspection.find(text: "Discussion title"))
         XCTAssertNoThrow(try inspection.find(text: "spam"))
         XCTAssertNoThrow(try inspection.find(text: "Archived excerpt"))
