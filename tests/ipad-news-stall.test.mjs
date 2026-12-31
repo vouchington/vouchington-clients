@@ -18,6 +18,7 @@ function observe({
   sampleProcess = 'Voucha [456]',
   thread = '   DispatchQueue_1: com.apple.main-thread  (serial)',
   failures = 0,
+  listingExit = 0,
 }) {
   const dir = mkdtempSync(join(tmpdir(), 'ipad-stall-'))
   const script = new URL('../scripts/ipad-news-stall.py', import.meta.url)
@@ -28,7 +29,7 @@ function observe({
   for (const [name, body] of Object.entries({
     xcrun: 'printf \'%s\\n\' "$EVENTS"',
     ps: `case "$1" in
--Arc) seq 20 | sed 's/.*/ & 99.0 R busy-&/'; echo '456 0.0 S Voucha' ;;
+-Arc) seq 20 | sed 's/.*/ & 99.0 R busy-&/'; echo '456 0.0 S Voucha'; exit "$LISTING_EXIT" ;;
 *) printf '%s\\n' "$EXECUTABLE" ;;
 esac`,
     sample: `echo "$@" >> calls
@@ -61,6 +62,7 @@ EOF`,
       EXECUTABLE: executable,
       PROCESS: sampleProcess,
       THREAD: thread,
+      LISTING_EXIT: String(listingExit),
       FAILURES: String(failures),
     },
     timeout: 10000,
@@ -99,6 +101,13 @@ it('records why a capture failed and samples the next stall', () => {
   assert.equal(result.calls.trim().split('\n').length, 2)
   assert.match(result.log, /^failed: sample exited with 7$/m)
   assert.match(result.log, /saved main-thread\.txt\n$/)
+  assert.notEqual(result.frames, '')
+})
+
+it('saves the stack when the process list is unavailable', () => {
+  const result = observe({ events: stall, listingExit: 1 })
+  assert.match(result.log, /^process list unavailable: CalledProcessError$/m)
+  assert.equal(result.frames, observe({ events: stall }).frames)
   assert.notEqual(result.frames, '')
 })
 

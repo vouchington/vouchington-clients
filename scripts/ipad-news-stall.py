@@ -51,15 +51,19 @@ def main_frames(report: str, pid: str) -> str:
     return "\n".join(frames)
 
 
-def busiest_processes(pid: str) -> str:
+def note_busiest_processes(pid: str, destination: Path) -> None:
     """Tell a blocked main thread from one that a busy machine is not running."""
-    listing = subprocess.check_output(
-        ["/bin/ps", "-Arc", "-o", "pid=,pcpu=,state=,comm="], timeout=10, text=True
-    )
+    try:
+        listing = subprocess.check_output(
+            ["/bin/ps", "-Arc", "-o", "pid=,pcpu=,state=,comm="], timeout=10, text=True
+        )
+    except (subprocess.SubprocessError, OSError) as error:
+        # The stack matters more, so carry on without the list.
+        note(destination, f"process list unavailable: {type(error).__name__}")
+        return
     rows = [line.split(None, 1) for line in listing.splitlines()]
-    return "\n".join(
-        f"  {row}" for rank, (process, row) in enumerate(rows) if rank < 15 or process == pid
-    )
+    kept = [f"  {row}" for rank, (process, row) in enumerate(rows) if rank < 15 or process == pid]
+    note(destination, "\n".join(["busiest processes and the app (CPU %, state, name):", *kept]))
 
 
 def capture(pid: str, device: str, destination: Path) -> bool:
@@ -72,7 +76,7 @@ def capture(pid: str, device: str, destination: Path) -> bool:
     if not re.search(suffix, executable):
         note(destination, "skipped: the process is not this Simulator's app")
         return False
-    note(destination, "busiest processes and the app (CPU %, state, name):\n" + busiest_processes(pid))
+    note_busiest_processes(pid, destination)
     # Without -mayDie, sample records the stacks before it spends time on symbols.
     report = subprocess.check_output(
         ["/usr/bin/sample", pid, "1", "10", "-file", "/dev/stdout"],
