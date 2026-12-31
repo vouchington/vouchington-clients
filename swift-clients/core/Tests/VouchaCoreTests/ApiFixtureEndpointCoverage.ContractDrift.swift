@@ -27,3 +27,9 @@ private let reportReviewCursor =
     "eyJ0aW1lc3RhbXAiOiIyMDI2LTEwLTAxVDEyOjAwOjAwLjAwMDAwMFoiLCJpZCI6IjAxOWY3MDAwLTAw"
         + "MDAtNzAwMC04MDAwLTAwMDAwMDAwMDEwMSIsInNjb3BlIjoicmVwb3J0LWludGVncml0eTpwZW5hbHR5"
         + "LXJldmlld3M6ZHVlOmFzYyJ9"
+
+let topicHierarchyFixtureEndpoints: [String: Endpoint] = [
+    "native.topics.hierarchy": .topic(id: "test-topic"),
+    "native.topics.hierarchy.parents": .topicPage(id: "test-topic", direction: .parents, after: "parent+/="),
+    "native.topics.hierarchy.children": .topicPage(id: "test-topic", direction: .children, after: "child+/=")
+]

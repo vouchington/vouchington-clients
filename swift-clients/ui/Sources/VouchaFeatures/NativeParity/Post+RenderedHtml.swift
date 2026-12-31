@@ -39,6 +39,7 @@ extension Post {
             staffProvenance: staffProvenance,
             broadcast: broadcast,
             privacy: privacy,
+            proofVerified: proofVerified,
             isAnonymous: isAnonymous,
             communityId: communityId,
             clearanceStatus: clearanceStatus,

@@ -37,11 +37,17 @@ public sealed partial class TopicDetailViewModel
   public bool HasStaffClient => StaffClientLabel is not null;
   public bool HasStaffVerification => StaffVerificationLabel is not null;
 
-  public void Dispose() => localeSubscription?.Dispose();
+  public void Dispose()
+  {
+    Deactivate();
+    localeSubscription?.Dispose();
+  }
 
   public void OnUiLocaleChanged()
   {
     NotifyCategoryCountsChanged();
+    Parents.OnUiLocaleChanged();
+    Children.OnUiLocaleChanged();
     Followers.OnUiLocaleChanged();
     OnPropertyChanged(nameof(TopicFollowActionLabel));
     OnPropertyChanged(nameof(SourceFollowActionLabel));

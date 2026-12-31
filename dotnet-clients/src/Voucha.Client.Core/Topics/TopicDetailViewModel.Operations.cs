@@ -21,6 +21,8 @@ public sealed partial class TopicDetailViewModel
       bool isSourceDetail,
       CancellationToken cancellationToken = default)
   {
+    Parents.Reset();
+    Children.Reset();
     if (activeTopicIdOrSlug != topicIdOrSlug)
     {
       activeTopicIdOrSlug = topicIdOrSlug;
@@ -46,6 +48,11 @@ public sealed partial class TopicDetailViewModel
         await LoadSourceAsync(response.Topic.Id, activation, load, cancellationToken).ConfigureAwait(true);
         if (!IsCurrentLoad(activation, load, cancellationToken)) return;
         RecordRssFeedViewOnce();
+      }
+      if (!isSourceDetail)
+      {
+        Parents.Begin(topicIdOrSlug, response);
+        Children.Begin(topicIdOrSlug, response);
       }
       State = LoadState.Loaded;
     }

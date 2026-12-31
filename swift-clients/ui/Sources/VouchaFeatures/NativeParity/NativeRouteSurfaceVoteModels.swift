@@ -3,6 +3,12 @@ import VouchaLocalization
 import VouchaModels
 
 struct NativeTopicDetailResponse: Decodable {
+    let topicParents: [NativeGenericEntity]?
+    let topicChildren: [NativeGenericEntity]?
+    let topicParentsTotalCount: Int?
+    let topicChildrenTotalCount: Int?
+    let topicParentsPageInfo: Page<TopicSearchResult>.PageInfo?
+    let topicChildrenPageInfo: Page<TopicSearchResult>.PageInfo?
     let topic: NativeGenericEntity
     let countsAreMinimum: Bool?
     let topicMetrics: TopicViewerMetrics?

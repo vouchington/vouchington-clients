@@ -1,7 +1,17 @@
 namespace Voucha.Client.Core.Api;
 
+public enum TopicHierarchySide { Parents, Children }
+
 public static partial class VouchaApiEndpoints
 {
+  public static ApiRequest TopicHierarchy(string topicIdOrSlug, TopicHierarchySide side, string after) =>
+      Get($"/api/v1/topics/{Path(topicIdOrSlug)}", Query((side switch
+      {
+        TopicHierarchySide.Parents => "parents_after",
+        TopicHierarchySide.Children => "children_after",
+        _ => throw new ArgumentOutOfRangeException(nameof(side)),
+      }, after)));
+
   public static ApiRequest FollowTopic(string topicId) =>
       new(HttpMethod.Put, $"/api/v1/bookmarks/topic/{Path(topicId)}/follow");
 

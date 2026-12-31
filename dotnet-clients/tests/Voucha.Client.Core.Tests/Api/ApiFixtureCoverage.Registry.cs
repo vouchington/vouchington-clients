@@ -404,7 +404,6 @@ internal static partial class ApiFixtureCoverage
   [
     "post.is_flagged_by_openai_omni_moderation",
     "post.post_related_topics",
-    "post.proof_verified",
     "post.topic_recommendation",
     "post.updated_by",
     "post.updated_by.__entity_type",
