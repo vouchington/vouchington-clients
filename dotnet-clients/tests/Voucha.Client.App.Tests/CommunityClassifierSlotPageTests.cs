@@ -48,7 +48,31 @@ public sealed class CommunityClassifierSlotPageTests
     Assert.Equal(["GET", "PUT", "GET", "DELETE", "GET"], handler.Requests);
     Assert.Empty(Buttons(page, "release"));
     Assert.Empty(Buttons(page, "claim"));
-    Assert.Contains("Unavailable", Labels(page));
+    Assert.Contains("Slot released", Labels(page));
+  }
+
+  [Fact]
+  public async Task ClaimSurvivesDeniedRefreshAndRetryOnlyReadsTheSlot()
+  {
+    using var handler = new Handler();
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = Create(client, out var page);
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, Token);
+    handler.Responses.Enqueue(Fixture("default"));
+    Click(page, "open");
+    handler.Responses.Enqueue(Fixture("claim"));
+    handler.Responses.Enqueue(null);
+    Click(page, "claim");
+
+    Assert.Contains("Slot assigned", Labels(page));
+    Assert.DoesNotContain("Could not update the classifier slot.", Labels(page));
+    Assert.Empty(Buttons(page, "claim"));
+    Assert.Empty(Buttons(page, "release"));
+    Assert.Equal("Refresh", Find<Button>(page, "open").Text);
+    handler.Responses.Enqueue(Fixture("claim"));
+    Click(page, "open");
+    Assert.Single(Buttons(page, "release"));
+    Assert.Equal(["GET", "PUT", "GET", "GET"], handler.Requests);
   }
 
   [Fact]

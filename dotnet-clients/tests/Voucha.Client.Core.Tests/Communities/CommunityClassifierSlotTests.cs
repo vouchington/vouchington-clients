@@ -147,7 +147,7 @@ public sealed class CommunityClassifierSlotTests
     await model.RequestClassifierSlotChangeAsync(slot, release, Token);
     await model.ConfirmClassifierSlotChangeAsync(release, true, Token);
     Assert.Null(model.ClassifierSlot);
-    Assert.Equal(UiMessageKey.ExtractedCommunitiesClassifierSlotFailed, model.ClassifierSlotNotice);
+    Assert.Equal(UiMessageKey.ExtractedCommunitiesClassifierSlotReleased, model.ClassifierSlotNotice);
     await model.RequestClassifierSlotChangeAsync(slot, release, Token);
     Assert.Null(model.SlotConfirmation);
     service.SlotResponses.Enqueue(Task.FromResult(Fixture("default")));

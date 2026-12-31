@@ -116,11 +116,11 @@ public sealed partial class CommunityDetailViewModel
         ClassifierSlot = slot;
         ClassifierSlotNotice = notice;
       }
-      else ClassifierSlotNotice = UiMessageKey.NativeDotnetGrowthUnavailable;
+      else ClassifierSlotNotice = notice ?? UiMessageKey.NativeDotnetGrowthUnavailable;
     }
     catch (Exception ex) when (SlotFailure(ex))
     {
-      if (Current()) ClassifierSlotNotice = UiMessageKey.ExtractedCommunitiesClassifierSlotFailed;
+      if (Current()) ClassifierSlotNotice = notice ?? UiMessageKey.ExtractedCommunitiesClassifierSlotFailed;
     }
     finally
     {
