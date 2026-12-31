@@ -51,7 +51,7 @@
     "@vouchington/utils": "^0.17.1",
     "dependency-cruiser": "^18.9.1",
     "husky": "^9.1.7",
-    "knip": "^6.57.0",
+    "knip": "^6.58.0",
     "no-mistakes": "^0.119.1",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
