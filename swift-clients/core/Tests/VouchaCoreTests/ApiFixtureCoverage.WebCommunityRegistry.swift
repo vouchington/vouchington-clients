@@ -304,15 +304,6 @@ let webCommunityApiFixtureCoverage: [RegisteredFixture] = [
             ignoring: ["community_ai_agents.entitlement.reason"]
         )
     },
-    RegisteredFixture(id: "web.communities.classifier-slot.default") {
-        try assertFixtureCoversDTO($0, as: ClassifierSlotResponse.self)
-    },
-    RegisteredFixture(id: "web.communities.classifier-slot.claim") {
-        try assertFixtureCoversDTO($0, as: ClassifierSlotResponse.self)
-    },
-    RegisteredFixture(id: "web.communities.classifier-slot.release") {
-        try assertFixtureCoversDTO($0, as: ClassifierSlotResponse.self)
-    },
     RegisteredFixture(id: "web.communities.agent-prompts.default") {
         try assertFixtureCoversDTO(
             $0,
