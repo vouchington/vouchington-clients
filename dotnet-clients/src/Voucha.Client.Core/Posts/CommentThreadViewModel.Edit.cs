@@ -52,6 +52,7 @@ public sealed partial class CommentThreadViewModel
       throw new InvalidOperationException(localization.Localize(UiMessageKey.NativeSwiftModerationReportsReviewQueueUpdateFailed));
     }
     var generation = loadGeneration;
+    var proofAtWrite = proofRevision;
     var updated = await posts.UpdatePostAsync(postId, body, cancellationToken).ConfigureAwait(true);
     if (experiences is not null && !experiences.IsAvailable) return;
     if (body.ReviewExperienceIds is not null && rootPostResponse is { } previous)
@@ -67,7 +68,8 @@ public sealed partial class CommentThreadViewModel
     }
     if (generation == loadGeneration && RootPost is { CommunityId: not null } root && root.Id == postId)
     {
-      await RereadRootAfterEditAsync(updated.Post, generation, cancellationToken).ConfigureAwait(true);
+      var saved = proofAtWrite == proofRevision ? updated.Post : updated.Post with { ProofVerified = root.ProofVerified };
+      await RereadRootAfterEditAsync(saved, generation, cancellationToken).ConfigureAwait(true);
       return;
     }
     await ReloadAsync(cancellationToken).ConfigureAwait(true);

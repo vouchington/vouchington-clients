@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
@@ -21,7 +22,7 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
         _ = try control.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotTitle))
         CannedFeedURLProtocol.handlers[path] = (available, 200)
         await model.refresh()
-        let sheet = CommunitySlotSheet(model: model)
+        let sheet = CommunitySlotSheet(model: model, presented: .constant(true))
         _ = try sheet.inspect().find(text: "Your slots in use: 0 of 2")
         _ = try sheet.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotClaim))
         CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 403)
@@ -45,7 +46,7 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
             ($0, 200, 0)
         }
         await model.refresh()
-        let sheet = CommunitySlotSheet(model: model)
+        let sheet = CommunitySlotSheet(model: model, presented: .constant(true))
         let initial = try XCTUnwrap(model.slot)
         XCTAssertEqual(initial.status, .extractedCommunitiesClassifierSlotPaused)
         XCTAssertNil(initial.explanation)
@@ -80,7 +81,7 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
         let slot = try XCTUnwrap(model.slot)
         XCTAssertEqual(slot.explanation, .extractedCommunitiesClassifierSlotLimit)
         await model.save(.move("other"))
-        let sheet = CommunitySlotSheet(model: model)
+        let sheet = CommunitySlotSheet(model: model, presented: .constant(true))
         let button = try sheet.controls(slot).inspect().find(ViewType.Button.self)
         try button.tap()
         XCTAssertEqual(model.pending, .move("source"))
@@ -95,7 +96,8 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
         await model.save(.release)
         XCTAssertNil(model.slot)
         XCTAssertNil(model.pending)
-        XCTAssertEqual(model.notice, .nativeSwiftRouteSurfaceNoResults)
+        XCTAssertEqual(model.notice, .extractedCommunitiesClassifierSlotFailed)
+        XCTAssertEqual(model.readNotice, .nativeSwiftRouteSurfaceNoResults)
         await model.save(.claim)
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET", "DELETE", "GET"])
     }
@@ -123,7 +125,32 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.slot?.explanation, .extractedCommunitiesClassifierSlotCovered)
         await model.refresh()
         XCTAssertNil(model.slot)
-        XCTAssertEqual(model.notice, .extractedCommunitiesPersonalEvalsUnavailable)
+        XCTAssertEqual(model.readNotice, .extractedCommunitiesPersonalEvalsUnavailable)
+    }
+
+    func testClaimKeepsItsReceiptWhenTheStatusReadFailsAndRefreshOnlyReads() async throws {
+        let model = try CommunityClassifierSlotModel(client: makeClient(), slug: "test-community")
+        let denied = (Data("{}".utf8), 403, 0.0)
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (available, 200, 0), (claimed, 200, 0), denied, denied, (claimed, 200, 0)
+        ]
+        await model.refresh()
+        await model.save(.claim)
+        let sheet = CommunitySlotSheet(model: model, presented: .constant(true))
+        let receipt = uiEnglish(.extractedCommunitiesClassifierSlotClaimed)
+        let warning = uiEnglish(.extractedCommunitiesPersonalEvalsUnavailable)
+        for attempt in 0 ... 1 {
+            if attempt > 0 { await model.refresh() }
+            _ = try sheet.inspect().find(text: receipt)
+            _ = try sheet.inspect().find(text: warning)
+            _ = try sheet.inspect().find(button: uiEnglish(.moderationPenaltyReviewsRefresh))
+            XCTAssertThrowsError(try sheet.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotClaim)))
+            XCTAssertNil(model.slot)
+        }
+        await model.refresh()
+        XCTAssertThrowsError(try sheet.inspect().find(text: warning))
+        _ = try sheet.inspect().find(button: uiEnglish(.extractedCommunitiesClassifierSlotRelease))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET", "GET", "GET"])
     }
 
     func testConflictRefreshesThenSessionChangeRemovesControls() async throws {
@@ -135,6 +162,8 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.notice, .extractedCommunitiesClassifierSlotFailed)
         XCTAssertTrue(try XCTUnwrap(model.slot).canRelease)
         model.pending = .release
+        var presented = true
+        let sheet = CommunitySlotSheet(model: model, presented: Binding(get: { presented }, set: { presented = $0 }))
         let cleared = expectation(description: "Session change clears controls")
         withObservationTracking {
             _ = model.slot
@@ -145,6 +174,10 @@ final class CommunitySlotTests: NativeRouteSurfaceViewModelTestCase {
         await fulfillment(of: [cleared], timeout: 3)
         XCTAssertNil(model.pending)
         XCTAssertNil(model.slot)
+        XCTAssertTrue(model.sessionEnded)
+        try sheet.inspect().navigationStack().callOnChange(oldValue: false, newValue: model.sessionEnded)
+        XCTAssertFalse(presented)
+        await model.refresh()
         await model.save(.release)
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "GET"])
     }

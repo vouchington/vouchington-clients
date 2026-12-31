@@ -53,27 +53,36 @@ final class CommunityClassifierSlotModel {
     private(set) var slot: CommunityClassifierSlot?
     private(set) var busy = false
     private(set) var notice: UiMessageKey?
+    private(set) var readNotice: UiMessageKey?
+    private(set) var sessionEnded = false
     var pending: SlotChange?
 
     init(client: APIClient, slug: String) {
         self.client = client
         self.slug = slug
         epoch = client.sessionEpoch
-        observation = client.observeSessionEpochChanges { [weak self] in self?.clear() }
+        observation = client.observeSessionEpochChanges { [weak self] in
+            self?.clear()
+            self?.sessionEnded = true
+        }
+        sessionEnded = epoch != client.sessionEpoch
     }
 
     private func clear() {
         slot = nil
         pending = nil
         notice = nil
+        readNotice = nil
     }
 
     func refresh() async {
         guard !busy, epoch == client.sessionEpoch else { return }
         busy = true
+        let outcome = readNotice == nil ? nil : notice
         clear()
         defer { busy = false }
         await read()
+        if readNotice != nil { notice = outcome }
     }
 
     private func read() async {
@@ -83,9 +92,9 @@ final class CommunityClassifierSlotModel {
             )
             guard epoch == client.sessionEpoch else { return }
             slot = result.classifierSlot
-            if slot == nil { notice = .nativeSwiftRouteSurfaceNoResults }
+            if slot == nil { readNotice = .nativeSwiftRouteSurfaceNoResults }
         } catch {
-            if epoch == client.sessionEpoch { notice = .extractedCommunitiesPersonalEvalsUnavailable }
+            if epoch == client.sessionEpoch { readNotice = .extractedCommunitiesPersonalEvalsUnavailable }
         }
     }
 

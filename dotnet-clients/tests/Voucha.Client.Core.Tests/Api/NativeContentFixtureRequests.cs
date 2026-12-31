@@ -23,6 +23,8 @@ internal static class NativeContentFixtureRequests
   private static void AddComments(Dictionary<string, ApiRequest> registry)
   {
     registry["native.comments.post-detail.default"] = VouchaApiEndpoints.Post("comment-root");
+    registry["native.posts.author-proof.requested"] = VouchaApiEndpoints.PostProof("70000000-0000-7000-8000-000000005541");
+    registry["native.posts.author-proof.attached"] = VouchaApiEndpoints.PostProof("70000000-0000-7000-8000-000000005542");
     const string review = "70000000-0000-7000-8000-000000005605";
     registry["native.posts.review-editable-experiences"] = VouchaApiEndpoints.Post(review);
     registry["native.posts.review-update-experiences"] = VouchaApiEndpoints.UpdatePost(

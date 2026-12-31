@@ -90,6 +90,8 @@ public final class NativeCommentThreadViewModel {
     var collapseOverrides: [String: Bool] = [:]
     var collapseGeneration = 0
     var sessionIsActive = true
+    /// A private proof status or mutation can supersede the badge in an older post response.
+    var proofRevision = 0
     /// Advances on every edit and delete, so an older read after an edit is dropped.
     var editSequence = 0
     /// Advances on every load, which replaces what a read after an edit would have changed.

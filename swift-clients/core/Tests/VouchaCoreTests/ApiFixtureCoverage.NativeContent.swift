@@ -1,5 +1,6 @@
 import VouchaAPI
 import VouchaModels
+import XCTest
 
 /// Null-valued optional fields are omitted when a DTO re-encodes, so they are ignored per post id.
 private func postNullFields(_ ids: [String]) -> Set<String> {
@@ -51,6 +52,18 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
     threadPage("native.comments.descendants.empty-continuation", posts: ["33", "35"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.after-filtered-head", posts: ["36", "37"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.expand-preview-child", posts: ["37", "38"].map { threadPrefix + $0 }),
+    RegisteredFixture(id: "native.posts.author-proof.requested") {
+        let status = try makeVouchaDecoder().decode(AuthorProofStatus.self, from: ApiFixtureLoader.data($0))
+        XCTAssertFalse(status.hasProof)
+        XCTAssertFalse(status.legalHold)
+        XCTAssertNotNil(status.proofRequestedUntil)
+    },
+    RegisteredFixture(id: "native.posts.author-proof.attached") {
+        let status = try makeVouchaDecoder().decode(AuthorProofStatus.self, from: ApiFixtureLoader.data($0))
+        XCTAssertTrue(status.hasProof)
+        XCTAssertFalse(status.legalHold)
+        XCTAssertNil(status.proofRequestedUntil)
+    },
     RegisteredFixture(id: "native.posts.experience-referral") {
         try assertFixtureCoversDTO(
             $0,

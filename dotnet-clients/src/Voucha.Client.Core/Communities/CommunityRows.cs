@@ -58,6 +58,9 @@ public sealed record CommunityPostRow(
           ? ExperienceSeriesLinkRow.From(SeriesPreview, Localization, Id)
           : [];
 
+  public bool ProofVerified { get; init; }
+  public string? ProofVerifiedLabel => ProofVerified ? Localization.Localize(UiMessageKey.SharedProofVerified) : null;
+
   public string PostType => Localization.Resolve(PostTypeText);
 
   public AuthoredContentLanguage ContentLanguage => AuthoredContentLanguage.Resolve(DeclaredLanguage, DetectedLanguage);
@@ -92,6 +95,7 @@ public sealed record CommunityPostRow(
         HasAuthoredTitle: TrimmedText.NonEmpty(post.Title) is not null,
         StaffProvenance: post.StaffProvenance)
     {
+      ProofVerified = post is { ProofVerified: true, DeletedAt: null, PlaceholderState: null, ClearanceStatus: not "rejected" },
       SeriesPreview = post is { DeletedAt: null, PlaceholderState: null, ClearanceStatus: not "rejected" }
           ? post.ExperienceSeriesPreview
           : null,

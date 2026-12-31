@@ -56,6 +56,7 @@ public extension NativeCommentThreadViewModel {
             }
         }
         let ids = picker?.submittedIds
+        let proofAtWrite = proofRevision
         var saved = false
         editSequence += 1
         let edit = editSequence
@@ -69,7 +70,7 @@ public extension NativeCommentThreadViewModel {
             let post = await renderedMutationPost(response.post, client: client)
             guard sessionIsActive, threadEpoch == client.sessionEpoch, edit == editSequence else { return }
             saved = true
-            apply(mutationPost: post)
+            applyEditedPost(post, proofAtWrite: proofAtWrite)
             if ids != nil {
                 // Only a fresh detail read can supply reader-visible links and their series previews.
                 reviewLinkedExperiences = []
@@ -82,6 +83,14 @@ public extension NativeCommentThreadViewModel {
             await refreshAfterEdit(client: client, edit: edit, loads: loads)
         }
         return true
+    }
+
+    private func applyEditedPost(_ post: Post, proofAtWrite: Int) {
+        var edited = post
+        if proofAtWrite != proofRevision, post.id == rootPost?.id {
+            edited.proofVerified = rootPost?.proofVerified
+        }
+        apply(mutationPost: edited)
     }
 
     func toggleLock(postId: String, lockedAt: Date?) async {
