@@ -5,6 +5,11 @@ import VouchaLocalization
 import VouchaModels
 
 extension NativeCommentThreadViewModel {
+    fileprivate func applyProofVerification(_ verified: Bool) {
+        proofRevision += 1
+        rootPost?.proofVerified = verified
+    }
+
     var authorProofPostId: String? {
         guard isSignedIn, sessionIsActive, let currentUserId, !currentUserId.isEmpty,
               let client, client.sessionEpoch == threadEpoch, let post = rootPost,
@@ -68,7 +73,7 @@ final class AuthorProofModel {
         guard current else { return }
         status = response
         if let response {
-            thread.rootPost?.proofVerified = response.hasProof && response.proofVerified
+            thread.applyProofVerification(response.hasProof && response.proofVerified)
         }
         loadFailed = response == nil
     }
@@ -126,7 +131,7 @@ final class AuthorProofModel {
             try await client.updateAuthorProof(postId: postId, change: change, expectedEpoch: epoch)
             guard current, revision == operation else { return }
             // No previous verification applies after the attachment is changed.
-            thread.rootPost?.proofVerified = false
+            thread.applyProofVerification(false)
             message = success
             await thread.refreshAfterEdit(client: client, edit: thread.editSequence, loads: thread.loadSequence)
         } catch {

@@ -119,6 +119,38 @@ final class AuthorProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/posts/" + id), 2)
     }
 
+    func testDelayedEditReadKeepsNewerProofStatusAndAppliesOtherChanges() async throws {
+        let thread = try surface().viewModel
+        let client = try XCTUnwrap(thread.client)
+        let model = AuthorProofModel(thread: thread, postId: id)
+        thread.rootPost?.proofVerified = true
+        let detail = "/api/v1/posts/" + id
+        let prior = Data("""
+        {"post":{
+          "id":"\(id)","post_type":"discussion","title":"Root","markdown":"Edited","created_by_id":"author",
+          "created_at":"2026-01-01T00:00:00Z","broadcast":"everyone","privacy":"public","is_anonymous":false,
+          "community_id":null,"root_post_id":null,"deleted_at":null,"deleted_by_id":null,"locked_at":null,
+          "locked_by_id":null,"archived_at":null,"archived_by_id":null,"clearance_reason":null,
+          "clearance_updated_at":null,"updated_by_id":null,"proof_verified":true
+        }}
+        """.utf8)
+        CannedFeedURLProtocol.handlers[detail] = (prior, 200)
+        CannedFeedURLProtocol.handlers[path] = (requested, 200)
+        CannedFeedURLProtocol.suspendResponse(path: detail)
+        defer { CannedFeedURLProtocol.releaseResponse(path: detail) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: detail, method: "GET")
+        let edit = Task {
+            await thread.refreshAfterEdit(client: client, edit: thread.editSequence, loads: thread.loadSequence)
+        }
+        _ = try await barrier.wait()
+        await model.load()
+        XCTAssertEqual(thread.rootPost?.proofVerified, false)
+        CannedFeedURLProtocol.releaseResponse(path: detail)
+        await edit.value
+        XCTAssertEqual(thread.rootPost?.markdown, "Edited")
+        XCTAssertEqual(thread.rootPost?.proofVerified, false)
+    }
+
     func testRemovingVerifiedProofClearsTheBadgeEvenIfBothReloadsFail() async throws {
         let thread = try surface().viewModel
         let model = AuthorProofModel(thread: thread, postId: id)

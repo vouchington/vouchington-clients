@@ -31,19 +31,26 @@ extension NativeCommentThreadViewModel {
     private func rereadAfterEdit(client: APIClient, edit: Int) async {
         let loads = loadSequence
         guard let postId = rootPost?.id, let threadEpoch else { return }
+        let proofAtRead = proofRevision
         let wasUnpublished = communityReviewState != nil
         do {
             let detail: PostEnvelope = try await client.send(.post(idOrSlug: postId), expectedSessionEpoch: threadEpoch)
             guard sessionIsActive, client.sessionEpoch == threadEpoch, edit == editSequence,
                   loads == loadSequence else { return }
+            let latestVerification = rootPost?.proofVerified
             if detail.communityReviewState != nil {
                 showUnpublished(detail)
             } else if wasUnpublished {
                 apply(detailResponse: detail)
-                await loadPublishedDiscussion()
             } else {
                 rootPost = detail.post.withRenderedHtml(detail.html)
                 applyReviewLinks(detail)
+            }
+            if proofAtRead != proofRevision, rootPost?.id == postId {
+                rootPost?.proofVerified = latestVerification
+            }
+            if wasUnpublished, detail.communityReviewState == nil {
+                await loadPublishedDiscussion()
             }
         } catch VouchaError.notFound {
             guard sessionIsActive, client.sessionEpoch == threadEpoch, edit == editSequence,

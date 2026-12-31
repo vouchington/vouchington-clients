@@ -17,11 +17,15 @@ public sealed partial class CommentThreadViewModel
 
   public PostResponse? RootResponse => rootPostResponse;
 
+  private int proofRevision;
+
   public bool ApplyProofVerification(AuthorProofViewModel proof)
   {
     ArgumentNullException.ThrowIfNull(proof);
     if (IsRootReadOnly || rootPostResponse is not { } root || !proof.Matches(root.Post) ||
-        proof.KnownVerification is not { } verified || root.Post.ProofVerified == verified) return false;
+        proof.KnownVerification is not { } verified) return false;
+    proofRevision++;
+    if (root.Post.ProofVerified == verified) return false;
     rootPostResponse = root with { Post = root.Post with { ProofVerified = verified } };
     return true;
   }

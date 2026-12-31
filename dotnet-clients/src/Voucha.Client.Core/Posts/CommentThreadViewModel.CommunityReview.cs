@@ -67,8 +67,12 @@ public sealed partial class CommentThreadViewModel
 
     try
     {
+      var proofAtRead = proofRevision;
       var root = await postsService.FetchPostAsync(saved.Id, cancellationToken).ConfigureAwait(true);
       if (Superseded()) return;
+      // Keep the fresh post and moderation state, but never undo a newer proof change.
+      if (proofAtRead != proofRevision && RootPost is { } latest && latest.Id == root.Post.Id)
+        root = root with { Post = root.Post with { ProofVerified = latest.ProofVerified } };
       if (root.CommunityReviewState is not null)
       {
         ShowUnpublished(root);
