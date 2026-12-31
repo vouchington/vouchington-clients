@@ -30,7 +30,18 @@ public sealed class CommunityClassifierSlotView : VerticalStackLayout
         ? UiMessageKey.ExtractedCommunitiesClassifierSlotTitle : UiMessageKey.NativeDotnetCommonRefresh),
         () => model.LoadClassifierSlotAsync());
     open.IsEnabled = !model.IsClassifierSlotBusy;
-    if (model.ClassifierSlotNotice is { } notice) Copy(notice);
+    if (model.ClassifierSlotNotice is { } notice)
+    {
+      if (notice != UiMessageKey.NativeDotnetGrowthUnavailable) Copy(notice);
+      if (slot is null)
+      {
+        var status = UiText.Joined(" · ", [
+            UiText.Localized(UiMessageKey.NativeDotnetResidualStatus),
+            UiText.Localized(UiMessageKey.NativeDotnetGrowthUnavailable),
+        ]);
+        Children.Add(new Label { Text = UiCopy.Resolve(status) });
+      }
+    }
     if (slot is null) return;
 
     Copy(slot.Active ? UiMessageKey.ExtractedCommunitiesClassifierSlotActive :

@@ -77,6 +77,7 @@ public sealed partial class CommunityDetailViewModel
     var owner = sessionStore?.Current.Identity?.Id;
     bool Current() => revision == classifierSlotRevision && IsCurrentAgentPromptContext(
         community, context, owner, CommunityDetailSurfaceSection.AgentPrompts, session);
+    var previousOutcome = ClassifierSlot is null ? ClassifierSlotNotice : null;
     IsClassifierSlotBusy = true;
     ClassifierSlot = null;
     SlotConfirmation = null;
@@ -116,11 +117,11 @@ public sealed partial class CommunityDetailViewModel
         ClassifierSlot = slot;
         ClassifierSlotNotice = notice;
       }
-      else ClassifierSlotNotice = notice ?? UiMessageKey.NativeDotnetGrowthUnavailable;
+      else ClassifierSlotNotice = notice ?? previousOutcome ?? UiMessageKey.NativeDotnetGrowthUnavailable;
     }
     catch (Exception ex) when (SlotFailure(ex))
     {
-      if (Current()) ClassifierSlotNotice = notice ?? UiMessageKey.ExtractedCommunitiesClassifierSlotFailed;
+      if (Current()) ClassifierSlotNotice = notice ?? previousOutcome ?? UiMessageKey.NativeDotnetGrowthUnavailable;
     }
     finally
     {
