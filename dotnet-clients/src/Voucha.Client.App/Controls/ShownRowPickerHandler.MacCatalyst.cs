@@ -75,6 +75,8 @@ public sealed class ShownRowPickerHandler : PickerHandler
   private void StartReading(UIPickerView wheel)
   {
     var row = new ShownWheelRow();
+    // Read the opening row now: a drag can start, and pause the timer, before its first read.
+    ReportHeldRow(wheel, row);
     var presented = false;
     reads = NSTimer.CreateRepeatingScheduledTimer(ReadInterval, timer =>
     {
@@ -84,10 +86,15 @@ public sealed class ShownRowPickerHandler : PickerHandler
         return;
       }
       presented = true;
-      if (wheel.Model is PickerSource source && wheel.NumberOfComponents > 0 &&
-          row.Unreported((int)wheel.SelectedRowInComponent(0), source.SelectedIndex, IsResting(wheel)) is { } shown)
-        source.Selected(wheel, shown, 0);
+      ReportHeldRow(wheel, row);
     });
+  }
+
+  private static void ReportHeldRow(UIPickerView wheel, ShownWheelRow row)
+  {
+    if (wheel.Model is PickerSource source && wheel.NumberOfComponents > 0 &&
+        row.Unreported((int)wheel.SelectedRowInComponent(0), source.SelectedIndex, IsResting(wheel)) is { } shown)
+      source.Selected(wheel, shown, 0);
   }
 
   private void StopReading()
