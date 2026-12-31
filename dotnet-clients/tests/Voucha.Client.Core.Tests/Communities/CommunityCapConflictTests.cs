@@ -111,8 +111,37 @@ public sealed class CommunityCapConflictTests
     Assert.Equal(1, handler.Writes);
   }
 
-  private sealed class CapHandler(string? fixture) : HttpMessageHandler
+  [Theory]
+  [InlineData(true, 422, "17", true)]
+  [InlineData(true, 422, "null", false)]
+  [InlineData(true, 422, "0", false)]
+  [InlineData(true, 409, "17", false)]
+  [InlineData(false, 422, "17", false)]
+  public async Task FeedLimitRequiresMatchingActionStatusAndPositiveLimit(bool feed, int status, string limit, bool expected)
   {
+    var payload = $$"""{"code":"community_list_feed_limit_reached","limit":{{limit}},"message":"internal"}""";
+    using var handler = new CapHandler(null, payload, (HttpStatusCode)status);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new Session());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadSurfaceAsync("test-community", CommunityDetailSurfaceSection.Lists, token);
+    var reads = handler.Reads;
+    var request = feed ? new CommunityListItemRequest(RssFeedId: "item") : new CommunityListItemRequest(TopicId: "item");
+    Assert.False(await model.AddListItemAsync(request, token));
+    Assert.Equal(expected
+        ? "This list allows up to 17 feeds. Remove feeds until the list is below the limit, then try again."
+        : $"Vouchington API request failed with HTTP {status}.", model.ErrorMessage);
+    Assert.Equal(feed ? "/api/v1/communities/test-community/list-items/rss-feeds" : "/api/v1/communities/test-community/list-items/topics",
+        handler.WritePath);
+    Assert.Equal(1, handler.Writes);
+    Assert.Equal(reads, handler.Reads);
+    await model.LoadSurfaceAsync("test-community", CommunityDetailSurfaceSection.Lists, token);
+    Assert.Null(model.ErrorMessage);
+  }
+
+  private sealed class CapHandler(string? fixture, string? body = null, HttpStatusCode status = HttpStatusCode.Conflict) : HttpMessageHandler
+  {
+    public string? WritePath { get; private set; }
     public int Writes { get; private set; }
     public int Reads { get; private set; }
 
@@ -121,6 +150,8 @@ public sealed class CommunityCapConflictTests
       if (request.Method != HttpMethod.Get)
       {
         Writes++;
+        WritePath = request.RequestUri!.AbsolutePath;
+        if (body is not null) return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
         if (fixture is null)
         {
           return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)
