@@ -46,6 +46,9 @@ public static partial class MauiProgram
 #if MACCATALYST || WINDOWS
     builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<ProviderEmbedWebView, ProviderEmbedWebViewHandler>());
 #endif
+#if MACCATALYST
+    builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<Picker, ShownRowPickerHandler>());
+#endif
 
     builder.Services.AddSingleton(AppConfig.FromAssembly(typeof(MauiProgram).Assembly));
     AddAuthSessionServices(builder.Services);

@@ -7,7 +7,8 @@ public sealed partial class NotificationPreferencesView
 {
   private string? timezoneWheelMotion;
 
-  // A wheel at rest on a row that PickerSource never received lost UIKit's selection callback.
+  // A wheel at rest on a row that PickerSource has not received lost UIKit's selection callback;
+  // ShownRowPickerHandler then supplies that row, so a second rest event follows.
   // A wheel still held or slowing down never finished the gesture. The passing row changes many
   // times a second, so it starts a new event only at rest.
   private void RecordTimezoneMotion(CatalystGuiAudit audit, UIKit.UIPickerView wheel, Microsoft.Maui.Handlers.PickerSource source)

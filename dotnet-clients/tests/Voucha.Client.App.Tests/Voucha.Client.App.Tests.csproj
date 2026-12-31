@@ -100,6 +100,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/FriendRecommendationsPage.xaml" Link="Pages/FriendRecommendationsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FriendRecommendationsPage.xaml.cs" Link="Pages/FriendRecommendationsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/SemanticVoteActionSheet.cs" Link="Controls/SemanticVoteActionSheet.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ShownWheelRow.cs" Link="Controls/ShownWheelRow.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.xaml" Link="Pages/NewsFeedsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.xaml.cs" Link="Pages/NewsFeedsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Feeds.cs" Link="Pages/NewsFeedsPage.Feeds.cs" />

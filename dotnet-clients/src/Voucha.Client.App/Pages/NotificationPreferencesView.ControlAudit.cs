@@ -53,12 +53,7 @@ public sealed partial class NotificationPreferencesView
     field.BeginInvokeOnMainThread(() =>
     {
       if (!TimezonePicker.IsFocused || !ReferenceEquals(TimezonePicker.Handler?.PlatformView, field)) return;
-      var controller = field.Window?.RootViewController;
-      while (controller?.PresentedViewController is { } presented) controller = presented;
-      timezoneWheel = controller is UIKit.UIAlertController alert
-          ? alert.View?.Subviews.OfType<UIKit.UIPickerView>().FirstOrDefault(
-              wheel => wheel.Model is Microsoft.Maui.Handlers.PickerSource source && ReferenceEquals(source.Handler, TimezonePicker.Handler))
-          : null;
+      timezoneWheel = Controls.ShownRowPickerHandler.PresentedWheel(field, TimezonePicker.Handler);
       RecordTimezoneWheel("wheel-focused");
       timezoneWheelMotion = null;
       if (timezoneWheel is { } presentedWheel) ObserveTimezoneSelection(presentedWheel);
