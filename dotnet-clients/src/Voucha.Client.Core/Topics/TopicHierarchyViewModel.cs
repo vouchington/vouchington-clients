@@ -7,7 +7,7 @@ using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Topics;
 
-public sealed record TopicHierarchyLink(string Id, string Name, NativeRoutePath Target);
+public sealed record TopicHierarchyLink(string Id, UiText Name, NativeRoutePath Target);
 
 /// <summary>One side of the hierarchy, with its own cursor and request lifetime.</summary>
 public sealed class TopicHierarchyViewModel : ObservableObject
@@ -123,7 +123,7 @@ public sealed class TopicHierarchyViewModel : ObservableObject
       var target = NativeEntityDetailPaths.TopicPath(topic.Id, slug, topic.TopicType, topic.DefaultSubpage);
       if (NativeRouteCatalog.MatchingRoute(target.Value) is not null) path = target;
     }
-    return new(topic.Id, topic.Name, path);
+    return new(topic.Id, UiText.UserContent(topic.Name), path);
   }
 
   private void Notify()

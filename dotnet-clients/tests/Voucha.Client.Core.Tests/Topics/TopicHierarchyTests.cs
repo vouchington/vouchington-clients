@@ -37,8 +37,8 @@ public sealed class TopicHierarchyTests
     Assert.False(first.HasError);
     Assert.False(first.HasMore);
     Assert.False(second.HasMore);
-    Assert.Equal(["Finance", "Money"], model.Parents.Links.Select(row => row.Name));
-    Assert.Equal(["Travel", "Miles"], model.Children.Links.Select(row => row.Name));
+    Assert.Equal(["Finance", "Money"], model.Parents.Links.Select(row => row.Name.VerbatimValue));
+    Assert.Equal(["Travel", "Miles"], model.Children.Links.Select(row => row.Name.VerbatimValue));
     Assert.Equal("Parent topics (2+)", model.Parents.Heading);
     Assert.Equal("Subtopics (2+)", model.Children.Heading);
     Assert.Equal(handler.Requests[1].PathAndQuery, handler.Requests[3].PathAndQuery);

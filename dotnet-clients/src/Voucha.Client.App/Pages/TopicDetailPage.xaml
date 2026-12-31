@@ -11,7 +11,7 @@
     Title="{DynamicResource native.swift.topicRecommendation.topic}">
     <ContentPage.Resources>
         <DataTemplate x:Key="TopicHierarchyTemplate" x:DataType="topics:TopicHierarchyLink">
-            <Button Text="{Binding Name}" CommandParameter="{Binding .}" Clicked="OnHierarchyTopicClicked"
+            <Button Text="{app:UiLocalizedValue Path=Name, Format=uiText}" CommandParameter="{Binding .}" Clicked="OnHierarchyTopicClicked"
                     HorizontalOptions="Start" MinimumHeightRequest="44" LineBreakMode="WordWrap" />
         </DataTemplate>
         <DataTemplate x:Key="TopicFollowerTemplate" x:DataType="topics:TopicFollowerRow">
