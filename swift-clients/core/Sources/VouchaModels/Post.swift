@@ -190,12 +190,11 @@ extension Post {
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"
-        case createdById, createdAt, broadcast, privacy, proofVerified, isAnonymous, communityId
-        case provenance, staffProvenance, clearanceStatus, approvedAt, inReviewAt, rejectedAt
-        case metrics, election, createdBy, updatedAt, deletedAt, deletedById
-        case lockedAt, lockedById, canEditContent, canDelete, removedFromCommunity, canLock
-        case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
-        case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
+        case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
+        case proofVerified, clearanceStatus, approvedAt, inReviewAt, rejectedAt
+        case metrics, election, createdBy, updatedAt, deletedAt, deletedById, lockedAt, lockedById
+        case canEditContent, canDelete, removedFromCommunity, canLock, aiSummaryMarkdown, archivedAt, archivedById
+        case clearanceReason, clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
         case spamDetectionResults, spamDetectionScore, updatedById, postExplicitCategories, postHashtags, images
     }
 }
