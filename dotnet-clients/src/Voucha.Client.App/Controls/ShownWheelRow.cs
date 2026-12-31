@@ -7,14 +7,15 @@ internal sealed class ShownWheelRow
   private int? previous;
   private bool moved;
 
-  /// <summary>Returns the shown row once it holds for two reads and differs from the row Done would save.</summary>
-  public int? Unreported(int shown, int reported)
+  /// <summary>Returns the shown row once the wheel rests on it for two reads and it differs from the row Done would save.</summary>
+  /// <remarks>A wheel slowing down can show one row for longer than two reads, so an unchanged row is not enough.</remarks>
+  public int? Unreported(int shown, int reported, bool resting)
   {
     if (shown < 0) return null;
     first ??= shown;
     moved |= shown != first;
-    var held = shown == previous;
-    previous = shown;
+    var held = resting && shown == previous;
+    previous = resting ? shown : null;
     return moved && held && shown != reported ? shown : null;
   }
 }

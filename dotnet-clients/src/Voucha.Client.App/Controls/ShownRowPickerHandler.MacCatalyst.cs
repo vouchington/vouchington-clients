@@ -42,6 +42,22 @@ public sealed class ShownRowPickerHandler : PickerHandler
         : null;
   }
 
+  internal static IEnumerable<UIScrollView> ScrollViews(UIView view)
+  {
+    foreach (var child in view.Subviews)
+    {
+      if (child is UIScrollView scroll) yield return scroll;
+      foreach (var nested in ScrollViews(child)) yield return nested;
+    }
+  }
+
+  // Without a scroll view the motion is unknown, so leave the selection to UIKit.
+  private static bool IsResting(UIPickerView wheel)
+  {
+    var scrolls = ScrollViews(wheel).ToList();
+    return scrolls.Count > 0 && !scrolls.Any(scroll => scroll.Tracking || scroll.Dragging || scroll.Decelerating);
+  }
+
   private void OnEditingBegan(object? sender, EventArgs args)
   {
     if (sender is not UITextField field) return;
@@ -69,7 +85,7 @@ public sealed class ShownRowPickerHandler : PickerHandler
       }
       presented = true;
       if (wheel.Model is PickerSource source && wheel.NumberOfComponents > 0 &&
-          row.Unreported((int)wheel.SelectedRowInComponent(0), source.SelectedIndex) is { } shown)
+          row.Unreported((int)wheel.SelectedRowInComponent(0), source.SelectedIndex, IsResting(wheel)) is { } shown)
         source.Selected(wheel, shown, 0);
     });
   }

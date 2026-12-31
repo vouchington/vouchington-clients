@@ -14,7 +14,7 @@ public sealed partial class NotificationPreferencesView
   private void RecordTimezoneMotion(CatalystGuiAudit audit, UIKit.UIPickerView wheel, Microsoft.Maui.Handlers.PickerSource source)
   {
     if (wheel.NumberOfComponents == 0) return;
-    var scrolls = ScrollViews(wheel).ToList();
+    var scrolls = Controls.ShownRowPickerHandler.ScrollViews(wheel).ToList();
     var motion = scrolls.Count == 0 ? "unknown"
         : scrolls.Any(scroll => scroll.Tracking) ? "held"
         : scrolls.Any(scroll => scroll.Decelerating) ? "slowing"
@@ -26,15 +26,6 @@ public sealed partial class NotificationPreferencesView
     if (state == timezoneWheelMotion) return;
     timezoneWheelMotion = state;
     audit.PickerEvent("moderation_email_timezone", "wheel-motion", $"motion={motion} row={row} selected={selected}");
-  }
-
-  private static IEnumerable<UIKit.UIScrollView> ScrollViews(UIKit.UIView view)
-  {
-    foreach (var child in view.Subviews)
-    {
-      if (child is UIKit.UIScrollView scroll) yield return scroll;
-      foreach (var nested in ScrollViews(child)) yield return nested;
-    }
   }
 }
 #endif

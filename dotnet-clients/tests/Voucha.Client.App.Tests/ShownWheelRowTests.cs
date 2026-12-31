@@ -16,8 +16,22 @@ public sealed class ShownWheelRowTests
   public void ReturnsOnlyAHeldRowThatWasNotReported(int[] shown, int reported, int? expected)
   {
     var row = new ShownWheelRow();
-    foreach (var read in shown[..^1]) Assert.Null(row.Unreported(read, reported));
+    foreach (var read in shown[..^1]) Assert.Null(row.Unreported(read, reported, resting: true));
 
-    Assert.Equal(expected, row.Unreported(shown[^1], reported));
+    Assert.Equal(expected, row.Unreported(shown[^1], reported, resting: true));
+  }
+
+  [Fact]
+  public void WaitsForASlowingWheelToRest()
+  {
+    var row = new ShownWheelRow();
+    Assert.Null(row.Unreported(0, 0, resting: true));
+
+    // The wheel crossed row 95 slowly enough to show it twice, then stopped on 96.
+    Assert.Null(row.Unreported(95, 0, resting: false));
+    Assert.Null(row.Unreported(95, 0, resting: false));
+    Assert.Null(row.Unreported(96, 0, resting: false));
+    Assert.Null(row.Unreported(96, 0, resting: true));
+    Assert.Equal(96, row.Unreported(96, 0, resting: true));
   }
 }
