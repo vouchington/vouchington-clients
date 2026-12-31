@@ -100,6 +100,7 @@ public sealed partial class CommunityDetailViewModel
     Interlocked.Increment(ref agentPromptReadRevision);
     agentPromptCreationOperation++;
     ResetAgentPromptWrite();
+    DismissClassifierSlot();
     ResetRuleSimulation();
     isCreatingAgentPrompt = false;
     agentPromptCreationSettled = false;

@@ -18,6 +18,8 @@ public sealed partial class CommunityDetailViewModel
       throw new ArgumentException("Value cannot be empty.", nameof(idOrSlug));
     }
 
+    var refreshSlot = SelectedSection == CommunityDetailSurfaceSection.AgentPrompts && communityIdOrSlug == idOrSlug &&
+        (ClassifierSlot is not null || ClassifierSlotNotice is not null || IsClassifierSlotBusy);
     ResetAgentPromptContext();
     Interlocked.Increment(ref communityContextRevision);
     var loadRevision = Interlocked.Increment(ref communityLoadRevision);
@@ -33,6 +35,11 @@ public sealed partial class CommunityDetailViewModel
       var detail = await service.FetchDetailAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
       if (!IsCurrent()) return SettleReplacedLoad(loadRevision);
       ApplyDetail(detail);
+      if (refreshSlot)
+      {
+        await LoadClassifierSlotAsync(cancellationToken).ConfigureAwait(true);
+        if (!IsCurrent()) return SettleReplacedLoad(loadRevision);
+      }
       if (Membership is null && (HasPendingApplication || (Community?.Visibility != "public" && !CanManageCommunity)))
       {
         CompleteLoad();

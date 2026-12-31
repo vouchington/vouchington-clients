@@ -145,6 +145,9 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 idOrSlug: "test-community"
             ),
             "web.communities.ai-agents.default": Endpoint.communityAiAgents(idOrSlug: "test-community"),
+            "web.communities.classifier-slot.default": Endpoint.communityClassifierSlot(idOrSlug: "test-community"),
+            "web.communities.classifier-slot.claim": Endpoint.claimClassifierSlot(idOrSlug: "test-community"),
+            "web.communities.classifier-slot.release": Endpoint.releaseClassifierSlot(idOrSlug: "test-community"),
             "web.communities.agent-prompts.default": Endpoint.communityAgentPrompts(idOrSlug: "test-community"),
             "web.communities.agent-prompts.history.default": Endpoint.communityAgentPromptHistory(
                 idOrSlug: "test-community"

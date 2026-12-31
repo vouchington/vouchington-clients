@@ -55,6 +55,7 @@ public abstract partial class CommunitySectionPage
 
   protected override void OnDisappearing()
   {
+    if (section == CommunityDetailSurfaceSection.AgentPrompts) viewModel.DismissClassifierSlot();
     sessionStore.SessionChanged -= sessionChangedHandler;
     base.OnDisappearing();
   }

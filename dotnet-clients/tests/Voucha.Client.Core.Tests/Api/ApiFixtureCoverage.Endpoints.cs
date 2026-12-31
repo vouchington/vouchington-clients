@@ -1,5 +1,4 @@
 using Voucha.Client.Core.Api;
-
 namespace Voucha.Client.Core.Tests.Api;
 
 internal static partial class ApiFixtureCoverage
@@ -204,10 +203,6 @@ internal static partial class ApiFixtureCoverage
         ["native.moderation.report-integrity.penalties.page-2"] = VouchaApiEndpoints.ReportIntegrityPenalties(IntegrityPenaltyStatus.Active, IntegrityPenaltyFixtureConstants.ReportPageOneEndCursor),
         ["native.moderation.report-integrity.penalties.get"] = VouchaApiEndpoints.ReportIntegrityPenalty("019f7000-0000-7000-8000-000000000101"),
         ["native.moderation.report-integrity.penalties.revoke"] = VouchaApiEndpoints.RevokeReportIntegrityPenalty("019f7000-0000-7000-8000-000000000101"),
-        ["web.communities.ai-agents.default"] = VouchaApiEndpoints.CommunityAiAgents("test-community"),
-        ["web.communities.agent-prompts.default"] = VouchaApiEndpoints.CommunityAgentPrompts("test-community"),
-        ["web.communities.agent-prompts.history.default"] = VouchaApiEndpoints.CommunityAgentPromptHistory("test-community"),
-        ["web.communities.automod-simulate.default"] = VouchaApiEndpoints.SimulateCommunityAutomod("test-community", new CommunityAutomodSimulationRequest("prompt-1")),
         ["web.growth-metrics.default"] = VouchaApiEndpoints.GrowthMetrics(GrowthMetricsRange.ThirtyDays),
         ["shared.currencies.list.default"] = VouchaApiEndpoints.Currencies(),
         ["web.topics.search.default"] = VouchaApiEndpoints.SearchTopics("tech"),
@@ -495,5 +490,5 @@ internal static partial class ApiFixtureCoverage
         ["web.paid.rss-feed-crawl.default"] = VouchaApiEndpoints.RssFeedCrawl("rss-feed-1", "crawl-1"),
         ["web.admin.rss-feed-crawl.default"] = VouchaApiEndpoints.RssFeedCrawl("rss-feed-1", "crawl-1"),
         ["native.url-crawl-trigger.default"] = VouchaApiEndpoints.TriggerUrlCrawl("url-1"),
-      }.WithStoryEndpoints().WithModerationParityEndpoints().WithFollowerDistributionEndpoints().WithMembershipGrantAndAncestorEndpoints().WithMembershipStoreEndpoints().WithCopyrightMediaEndpoints().WithTopicClaimEndpoints().WithNativeSessionEndpoints().WithNativeReAuthEndpoints().WithNativeContentEndpoints()))).WithCurrentFixtureRequests().WithContractDriftEndpoints().WithRelationLimitEndpoints().WithStripeReviewEndpoints().WithTopicFollowContextEndpoints().WithTopicExperienceEndpoints();
+      }.WithStoryEndpoints().WithModerationParityEndpoints().WithFollowerDistributionEndpoints().WithMembershipGrantAndAncestorEndpoints().WithMembershipStoreEndpoints().WithCopyrightMediaEndpoints().WithTopicClaimEndpoints().WithNativeSessionEndpoints().WithNativeReAuthEndpoints().WithNativeContentEndpoints()))).WithCurrentFixtureRequests().WithContractDriftEndpoints().WithRelationLimitEndpoints().WithStripeReviewEndpoints().WithTopicFollowContextEndpoints().WithTopicExperienceEndpoints().WithCommunityAgentEndpoints();
 }

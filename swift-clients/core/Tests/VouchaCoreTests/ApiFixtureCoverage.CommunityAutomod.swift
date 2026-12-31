@@ -18,6 +18,15 @@ private let unreadModlogPostPaths: [String] = (9_870 ... 9_875).flatMap { suffix
 }
 
 let communityAutomodFixtureCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "web.communities.classifier-slot.default") {
+        try assertFixtureCoversDTO($0, as: ClassifierSlotResponse.self)
+    },
+    RegisteredFixture(id: "web.communities.classifier-slot.claim") {
+        try assertFixtureCoversDTO($0, as: ClassifierSlotResponse.self)
+    },
+    RegisteredFixture(id: "web.communities.classifier-slot.release") {
+        try assertFixtureCoversDTO($0, as: ClassifierSlotResponse.self)
+    },
     RegisteredFixture(id: "native.communities.moderation-queue.held.default") {
         try assertFixtureCoversDTO(
             $0,

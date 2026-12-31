@@ -3,27 +3,6 @@ using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 namespace Voucha.Client.Core.Communities;
 
-public enum CommunityDetailSurfaceSection
-{
-  Overview,
-  Members,
-  Posts,
-  News,
-  Lists,
-  Settings,
-  PinnedPosts,
-  Applications,
-  Invites,
-  Modlog,
-  Modmail,
-  ModerationAnalytics,
-  Bans,
-  Restrictions,
-  ModeratorVacation,
-  AiAgents,
-  AgentPrompts,
-  Moderation,
-}
 public sealed partial class CommunityDetailViewModel
 {
   private IReadOnlyList<CommunitySummaryRow> news = [];
@@ -70,7 +49,10 @@ public sealed partial class CommunityDetailViewModel
     private set
     {
       if (selectedSection != value && selectedSection == CommunityDetailSurfaceSection.AgentPrompts)
+      {
+        DismissClassifierSlot();
         ReleaseAgentPromptMutationState();
+      }
       if (selectedSection != value && selectedSection == CommunityDetailSurfaceSection.Moderation)
         ClearReportRows();
       if (SetProperty(ref selectedSection, value))
