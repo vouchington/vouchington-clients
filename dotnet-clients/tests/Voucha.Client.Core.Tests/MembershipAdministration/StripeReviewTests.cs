@@ -108,6 +108,9 @@ public sealed class StripeReviewTests
   [Theory]
   [InlineData(HttpStatusCode.BadRequest, "INVALID_INPUT", true)]
   [InlineData(HttpStatusCode.Conflict, "CONFLICT", false)]
+  [InlineData(HttpStatusCode.Forbidden, "OTHER", false)]
+  [InlineData(HttpStatusCode.UnprocessableEntity, "OTHER", false)]
+  [InlineData(HttpStatusCode.RequestTimeout, "TIMEOUT", false)]
   [InlineData(HttpStatusCode.ServiceUnavailable, "CONFLICT", false)]
   public async Task CorrectablePriceFailurePreservesOnlyTheReviewForEditing(HttpStatusCode status, string code, bool editable)
   {
@@ -126,6 +129,7 @@ public sealed class StripeReviewTests
     {
       HttpStatusCode.BadRequest => UiMessageKey.SharedMembershipStripeReviewInvalid,
       HttpStatusCode.Conflict => UiMessageKey.SharedMembershipStripeReviewDuplicate,
+      HttpStatusCode.Forbidden or HttpStatusCode.UnprocessableEntity => UiMessageKey.NativeSwiftModerationReportsActionFailed,
       _ => UiMessageKey.SharedMembershipStripeReviewUnknown,
     };
     Assert.Equal(expected, model.Notice?.Key);

@@ -168,7 +168,9 @@ public sealed class StripeReviewsViewModel(VouchaApiClient client, ISessionStore
           Notice = UiText.Localized(UiMessageKey.SharedMembershipStripeReviewDuplicate);
           break;
         default:
-          Notice = ClientErrorText.For(ex, UiMessageKey.SharedMembershipStripeReviewUnknown);
+          Notice = ex is HttpRequestException http && http.IsRefusal()
+              ? ClientErrorText.For(ex, UiMessageKey.NativeSwiftModerationReportsActionFailed)
+              : UiText.Localized(UiMessageKey.SharedMembershipStripeReviewUnknown);
           break;
       }
     }

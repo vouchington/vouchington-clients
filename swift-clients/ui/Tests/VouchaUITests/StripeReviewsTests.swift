@@ -215,6 +215,20 @@ final class StripeReviewsTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.notice, .userContent("Fixture refusal"))
     }
 
+    func testRefusalsWithoutMessagesAreDistinctFromAnUnconfirmedTimeout() async throws {
+        for status in [403, 422, 408] {
+            let model = try await loaded()
+            model.prepare(.dismiss)
+            let body = status == 408 ? #"{"code":"TIMEOUT","message":"Request timed out"}"# : #"{"code":"OTHER"}"#
+            CannedFeedURLProtocol.handlers[path + "/" + id + "/disposition"] = (Data(body.utf8), status)
+            await model.confirm()
+            let expected: UiMessageKey = status == 408
+                ? .sharedMembershipStripeReviewUnknown : .nativeSwiftModerationReportsActionFailed
+            XCTAssertEqual(model.notice, .message(expected))
+            XCTAssertNil(model.detail)
+        }
+    }
+
     func testServerFailureDoesNotClaimAConfirmedRefusal() async throws {
         let model = try await loaded()
         model.draft = StripeCaseDraft(

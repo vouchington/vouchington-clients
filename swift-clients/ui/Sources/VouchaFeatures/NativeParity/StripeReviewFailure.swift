@@ -15,7 +15,7 @@ struct StripeReviewFailure {
             notice = .message(.sharedMembershipStripeReviewDuplicate)
             correctable = false
         default:
-            notice = Self.refusal(error) ?? .message(.sharedMembershipStripeReviewUnknown)
+            notice = error.isRefusal ? Self.read(error) : .message(.sharedMembershipStripeReviewUnknown)
             correctable = false
         }
     }
