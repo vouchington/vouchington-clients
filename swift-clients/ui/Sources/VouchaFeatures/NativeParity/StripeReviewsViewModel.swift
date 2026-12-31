@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import VouchaAPI
+import VouchaCore
 import VouchaLocalization
 import VouchaModels
 
@@ -47,7 +48,7 @@ final class StripeReviewsViewModel {
     private(set) var after: String?
     private(set) var detail: StripePurchaseReview?
     private(set) var busy = false
-    private(set) var notice: UiMessageKey?
+    private(set) var notice: UiVerbatimText?
     private(set) var decision: Decision?
     var draft = StripeCaseDraft() {
         didSet { if oldValue != draft { decision = nil } }
@@ -84,7 +85,7 @@ final class StripeReviewsViewModel {
             )
             guard current else { return }
             guard page.results.allSatisfy({ valid($0) }) else {
-                notice = .nativeSwiftModerationReportsActionFailed
+                notice = .message(.nativeSwiftModerationReportsActionFailed)
                 return
             }
             if !more { rows = [] }
@@ -92,7 +93,7 @@ final class StripeReviewsViewModel {
             rows += page.results.filter { seen.insert($0.id).inserted }
             after = page.pageInfo.hasNextPage && page.pageInfo.endCursor != cursor ? page.pageInfo.endCursor : nil
         } catch {
-            if current { notice = .nativeSwiftModerationReportsActionFailed }
+            if current { notice = StripeReviewFailure.read(error) }
         }
     }
 
@@ -113,19 +114,26 @@ final class StripeReviewsViewModel {
             )
             guard current else { return }
             guard selected.id == review.id, valid(selected) else {
-                notice = .nativeSwiftModerationReportsActionFailed
+                notice = .message(.nativeSwiftModerationReportsActionFailed)
                 return
             }
             detail = selected
+        } catch VouchaError.notFound {
+            if current { removeUnavailable(review.id) }
         } catch {
-            if current { notice = .nativeSwiftModerationReportsActionFailed }
+            if current { notice = StripeReviewFailure.read(error) }
         }
+    }
+
+    private func removeUnavailable(_ id: String) {
+        rows.removeAll { $0.id == id }
+        notice = .message(.sharedMembershipStripeReviewUnavailable)
     }
 
     func prepare(_ choice: Decision) {
         guard current, let detail, !busy, decision == nil else { return }
         guard choice == .dismiss || draft.reversal(detail.id) != nil else {
-            notice = .sharedMembershipStripeReviewInvalid
+            notice = .message(.sharedMembershipStripeReviewInvalid)
             return
         }
         notice = nil
@@ -159,18 +167,24 @@ final class StripeReviewsViewModel {
             let receipt: StripeReviewReceipt = try await client.send(endpoint, expectedSessionEpoch: epoch)
             guard current else { return }
             guard receipt.disposed, receipt.reversalCaseCreated == (choice == .create) else {
-                notice = .sharedMembershipStripeReviewUnknown
+                notice = .message(.sharedMembershipStripeReviewUnknown)
                 detail = nil
                 draft = StripeCaseDraft()
                 return
             }
             resolved.insert(selected.id)
             rows.removeAll { $0.id == selected.id }
-            notice = choice == .create ? .sharedMembershipStripeReviewCaseCreated :
-                .sharedMembershipStripeReviewDismissed
+            notice = .message(choice == .create ? .sharedMembershipStripeReviewCaseCreated :
+                .sharedMembershipStripeReviewDismissed)
         } catch {
             guard current else { return }
-            notice = .sharedMembershipStripeReviewUnknown
+            if case .notFound = error as? VouchaError {
+                removeUnavailable(selected.id)
+            } else {
+                let failure = StripeReviewFailure(error, creating: choice == .create)
+                notice = failure.notice
+                if failure.correctable { return }
+            }
         }
         detail = nil
         draft = StripeCaseDraft()

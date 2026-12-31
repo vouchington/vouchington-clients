@@ -27,7 +27,7 @@ struct StripeReviewsSurface: View {
         NavigationStack {
             Form {
                 if model.busy { ProgressView() }
-                if let notice = model.notice { Text(verbatim: string(notice)) }
+                if let notice = model.notice { Text(verbatim: UiMessages.string(notice, locale: locale)) }
                 if let review = model.detail {
                     detail(review)
                 } else {
