@@ -61,11 +61,15 @@ While the sheet is open, `wheel-motion` events record how the wheel is moving, U
 the row MAUI would commit (`selected`), sampled every 100 ms and written when the state changes.
 Read the last one before a missing `wheel-ready`:
 
-| Last `wheel-motion`                            | Meaning                                                   |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| `motion=rest`, `row` differs from `selected`   | UIKit never reported the row; Done would save the old one |
-| `motion=held`, `dragging` or `slowing`         | The gesture never finished                                |
-| `motion=rest`, `row` and `selected` both start | The wheel did not move, or returned to its starting row   |
+| Last `wheel-motion`                            | Meaning                                                  |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| `motion=rest`, `row` differs from `selected`   | No report from UIKit or recovery; Done saves the old row |
+| `motion=held`, `dragging` or `slowing`         | The gesture never finished                               |
+| `motion=rest`, `row` and `selected` both start | The wheel did not move, or returned to its starting row  |
+
+When UIKit does not report a row the wheel moved to and stopped on, `ShownRowPickerHandler`
+reports it. The log then has a `motion=rest` event with two different rows, followed by one where
+they match. If the first is still the last event, that recovery did not run.
 
 Compare these samples with MAUI’s `selected` and `closed` values. A different row at loss of
 focus with an unchanged commit points to the handoff on Done. Two zeroes cannot distinguish
