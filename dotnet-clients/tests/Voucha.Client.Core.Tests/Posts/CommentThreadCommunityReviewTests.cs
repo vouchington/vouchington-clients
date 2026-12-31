@@ -176,6 +176,26 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.True(draft.CanSave);
   }
 
+  [Theory]
+  [InlineData("", true)]
+  [InlineData(", \"proof_verified\": false", false)]
+  public async Task FailedEditRefreshKeepsVerificationOnlyWhenTheWriteOmitsIt(string verification, bool expected)
+  {
+    var detail = Post("Body", ", \"can_edit_content\": true, \"proof_verified\": true");
+    var saved = Post("Edited", verification);
+    var (thread, handler) = Thread(
+        Ok($$"""{ "post": {{detail}} }"""), Ok(Descendants),
+        Ok($$"""{ "post": {{saved}} }"""), new RecordedResponse("{}", HttpStatusCode.InternalServerError));
+    await thread.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.True(thread.RootPost?.ProofVerified);
+
+    await thread.EditAsync("root-1", "Edited", TestContext.Current.CancellationToken);
+
+    Assert.Equal(4, handler.Requests.Count);
+    Assert.Equal("Edited", thread.RootPost?.Markdown);
+    Assert.Equal(expected, thread.RootPost?.ProofVerified);
+  }
+
   [Fact]
   public async Task AFailedSecondReadKeepsTheSavedEdit()
   {

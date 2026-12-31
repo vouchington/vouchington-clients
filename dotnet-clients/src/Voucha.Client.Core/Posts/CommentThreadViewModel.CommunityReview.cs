@@ -52,6 +52,7 @@ public sealed partial class CommentThreadViewModel
       {
         // A text or link PATCH can omit the scores. Keep the draft's baseline until an authoritative read.
         ReviewTopicRatings = saved.ReviewTopicRatings ?? before.Post.ReviewTopicRatings,
+        ProofVerified = saved.ProofVerified ?? before.Post.ProofVerified,
         CanEditContent = saved.CanEditContent ?? before.Post.CanEditContent,
         CanDelete = saved.CanDelete ?? before.Post.CanDelete,
         CanLock = saved.CanLock ?? before.Post.CanLock,
