@@ -64,6 +64,10 @@
   </ItemGroup>
 
   <!-- CI or trusted local build injection only; neither credential has a repository value. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'maccatalyst'">
+    <Compile Remove="Controls/ShownWheelRow.cs" />
+  </ItemGroup>
+
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <AssemblyMetadata Include="WindowsSystemLanguageModelLafToken" Value="$(WindowsSystemLanguageModelLafToken)" Condition="'$(WindowsSystemLanguageModelLafToken)' != ''" />
