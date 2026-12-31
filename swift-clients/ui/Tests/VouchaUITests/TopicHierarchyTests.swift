@@ -9,6 +9,9 @@ final class TopicHierarchyTests: NativeRouteSurfaceViewModelTestCase {
         let data = ApiFixtureLoader.data("native.topics.hierarchy")
         var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         body["topic_children_total_count"] = 7
+        var rows = try XCTUnwrap(body["topic_children"] as? [[String: Any]])
+        rows[0]["default_subpage"] = "posts"
+        body["topic_children"] = rows
         CannedFeedURLProtocol.handlers["/api/v1/topics/test-topic"] = try (
             JSONSerialization.data(withJSONObject: body), 200
         )
@@ -16,12 +19,15 @@ final class TopicHierarchyTests: NativeRouteSurfaceViewModelTestCase {
         let entry = try entry(for: .topicDetail)
         let model = try NativeRouteSurfaceViewModel(entry: entry, client: makeClient(), routeMatch: match)
         await model.load()
-        let screen = NativeDetailSurface(entry: entry, viewModel: model)
+        var paths: [String] = []
+        let screen = NativeDetailSurface(entry: entry, viewModel: model, onNavigate: { paths.append($0) })
         let sections = try screen.inspect().findAll(TopicHierarchySection.self)
         let parents = try XCTUnwrap(sections.first { (try? $0.find(text: "Parent topics")) != nil })
         let children = try XCTUnwrap(sections.first { (try? $0.find(text: "Subtopics")) != nil })
         XCTAssertNoThrow(try parents.find(text: "2+"))
         XCTAssertNoThrow(try children.find(text: "7+"))
+        try children.find(button: "Travel").tap()
+        XCTAssertEqual(paths, ["/topic/travel/posts"])
     }
 
     func testIndependentTopicPagesSurviveFailureAndNavigate() async throws {

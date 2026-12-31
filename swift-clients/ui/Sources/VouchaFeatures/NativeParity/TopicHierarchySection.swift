@@ -81,10 +81,11 @@ struct TopicHierarchySection: View {
             }
             .font(.headline)
             ForEach(list.topics, id: \.id) { topic in
+                let path = NativeRouteSurfaceViewModel.topicBrowsePath(topic)
                 Button(UiMessages.string(.userContent(topic.displayTitle(fallback: topic.id)), locale: locale)) {
-                    navigate?(NativeEntityDetailPath.topic(id: topic.id, slug: topic.slug, topicType: topic.topicType))
+                    if let path { navigate?(path) }
                 }
-                .disabled(navigate == nil)
+                .disabled(navigate == nil || path == nil)
             }
             if list.loading {
                 ProgressView()
