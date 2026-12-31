@@ -80,10 +80,11 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var deadline = Assert.IsType<DateTimeOffset>(model.RetryAt);
     Assert.InRange(deadline, earliest, DateTimeOffset.UtcNow.AddSeconds(420));
     var wait = deadline.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
-    Assert.Equal($"You can try again {wait}.", LastLabel());
+    Assert.Equal($"You can try again after {wait}.", LastLabel());
     controller.ApplySavedLocale("es");
     var spanishWait = deadline.ToLocalTime().ToString("G", UiCopy.CurrentLocalization.Culture);
-    Assert.Equal($"Puedes volver a intentarlo {spanishWait}.", LastLabel());
+    Assert.Equal($"Puedes volver a intentarlo después de {spanishWait}.", LastLabel());
+    Assert.Equal(deadline, model.RetryAt);
     Assert.Single(handler.Requests);
     controller.ApplySavedLocale("en");
     Assert.Equal("★", Buttons()[4].Text);
