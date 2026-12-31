@@ -39,6 +39,7 @@ struct NativeSurfaceRow: View {
                 Text(row.localizedTitle(locale: locale, timeZone: timeZone))
                     .font(Typography.headline)
                     .authoredContentLanguage(declared: row.declaredLanguage, detected: row.detectedLanguage)
+                if row.showsProofBadge { ProofVerifiedBadge() }
                 AccountTypeBadge(accountType: row.accountType)
                 ProvenanceBadge(
                     provenance: row.provenance,

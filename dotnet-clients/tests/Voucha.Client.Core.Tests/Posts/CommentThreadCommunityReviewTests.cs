@@ -176,6 +176,81 @@ public sealed class CommentThreadCommunityReviewTests
     Assert.True(draft.CanSave);
   }
 
+  [Theory]
+  [InlineData("", true)]
+  [InlineData(", \"proof_verified\": false", false)]
+  public async Task FailedEditRefreshKeepsVerificationOnlyWhenTheWriteOmitsIt(string verification, bool expected)
+  {
+    var detail = Post("Body", ", \"can_edit_content\": true, \"proof_verified\": true");
+    var saved = Post("Edited", verification);
+    var (thread, handler) = Thread(
+        Ok($$"""{ "post": {{detail}} }"""), Ok(Descendants),
+        Ok($$"""{ "post": {{saved}} }"""), new RecordedResponse("{}", HttpStatusCode.InternalServerError));
+    await thread.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.True(thread.RootPost?.ProofVerified);
+
+    await thread.EditAsync("root-1", "Edited", TestContext.Current.CancellationToken);
+
+    Assert.Equal(4, handler.Requests.Count);
+    Assert.Equal("Edited", thread.RootPost?.Markdown);
+    Assert.Equal(expected, thread.RootPost?.ProofVerified);
+  }
+
+  [Fact]
+  public async Task LateEditReadKeepsNewerProofRemovalAndAppliesOtherPostChanges()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var verified = Post("Body", ", \"proof_verified\": true");
+    var older = Post("Rendered edit", ", \"proof_verified\": true");
+    using var gate = new PausedDetailRead(new RecordingHandler([
+        Ok($$"""{ "post": {{verified}} }"""), Ok(Descendants),
+        Ok(ApiFixtureLoader.LoadResponse("native.posts.author-proof.attached")),
+        Ok(Saved), Ok($$"""{ "post": {{older}} }"""),
+        new("", HttpStatusCode.NoContent), Ok(ApiFixtureLoader.LoadResponse("native.posts.author-proof.requested")),
+    ]));
+    using var http = new HttpClient(gate) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    var service = new ApiPostsService(client);
+    var thread = new CommentThreadViewModel(service, service, "root-1", "user-1");
+    await thread.LoadAsync(token);
+    var session = new DeletionSessionStore();
+    session.Change("user-1", 1);
+    var proof = Assert.IsType<AuthorProofViewModel>(AuthorProofViewModel.ForPost(thread.RootPost, session, client));
+    await proof.LoadAsync();
+    var edit = thread.EditAsync("root-1", "Edited", token);
+    await gate.Started.Task.WaitAsync(token);
+    try
+    {
+      await proof.RemoveAsync(() => Task.FromResult(true));
+      Assert.True(thread.ApplyProofVerification(proof));
+      Assert.False(thread.RootPost?.ProofVerified);
+    }
+    finally { gate.Resume.SetResult(); }
+
+    await edit.WaitAsync(token);
+    Assert.Equal("Rendered edit", thread.RootPost?.Markdown);
+    Assert.False(thread.RootPost?.ProofVerified);
+  }
+
+  private sealed class PausedDetailRead(HttpMessageHandler inner) : DelegatingHandler(inner)
+  {
+    private int detailReads;
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = await base.SendAsync(request, cancellationToken);
+      if (request.Method == HttpMethod.Get && request.RequestUri?.AbsolutePath == "/api/v1/posts/root-1"
+          && ++detailReads == 2)
+      {
+        Started.SetResult();
+        await Resume.Task.WaitAsync(cancellationToken);
+      }
+      return response;
+    }
+  }
+
   [Fact]
   public async Task AFailedSecondReadKeepsTheSavedEdit()
   {

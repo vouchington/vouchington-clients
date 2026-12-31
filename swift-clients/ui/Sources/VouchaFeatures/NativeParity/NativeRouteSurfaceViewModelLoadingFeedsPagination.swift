@@ -28,7 +28,8 @@ extension NativeRouteSurfaceViewModel {
                 declaredLanguage: title?.declaredLanguage,
                 detectedLanguage: title?.detectedLanguage,
                 provenance: post.provenance,
-                staffProvenance: post.staffProvenance
+                staffProvenance: post.staffProvenance,
+                showsProofBadge: post.showsProofBadge
             )
         }
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)

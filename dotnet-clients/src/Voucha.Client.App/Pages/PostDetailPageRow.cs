@@ -61,6 +61,9 @@ public sealed record PostDetailPageRow(
 
   public string LocalizedTitle => Localization.Resolve(TitleText);
 
+  public bool ShowProofVerified => Depth == 0 && ShowBodyContent && Post is { ProofVerified: true, DeletedAt: null };
+  public string? ProofVerifiedLabel => ShowProofVerified ? Localization.Localize(UiMessageKey.SharedProofVerified) : null;
+
   public string? ProvenanceLabel => IsPlaceholder ? null : PublicProvenanceLabels.Resolve(Post.Provenance, Localization);
 
   public bool HasProvenance => ProvenanceLabel is not null;

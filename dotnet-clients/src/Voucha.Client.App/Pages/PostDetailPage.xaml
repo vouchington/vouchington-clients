@@ -56,6 +56,7 @@
                     <Label AutomationId="authored-post-notice" Text="{Binding RootRow.LocalizedNotice}" IsVisible="{Binding RootRow.ShowNotice}" Style="{StaticResource Body}" />
                     <Label Text="{Binding RootRow.LocalizedRemovalReason}" IsVisible="{Binding RootRow.ShowAppealsAction}" Style="{StaticResource Metadata}" />
                     <Button AutomationId="authored-post-appeals" Text="{DynamicResource native.authoredPost.viewAppeals}" IsVisible="{Binding RootRow.ShowAppealsAction}" Clicked="OnAppealsClicked" />
+                    <Label AutomationId="proof-verified" Text="{Binding RootRow.ProofVerifiedLabel}" IsVisible="{Binding RootRow.ShowProofVerified}" Style="{StaticResource Eyebrow}" />
                     <Label AutomationId="experience-summary" Text="{Binding RootRow.ExperienceSummary}" IsVisible="{Binding RootRow.HasExperienceSummary}" Style="{StaticResource Metadata}" />
                     <controls:NativeHtmlContentView AutomationId="authored-post-body" Html="{Binding RootRow.BodyHtml}" Fallback="{Binding RootRow.BodyText}" IsRightToLeft="{Binding RootRow.ContentIsRightToLeft}" IsVisible="{Binding RootRow.ShowBodyContent}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding RootRow.VisibleImages}" Spacing="8">
@@ -80,6 +81,7 @@
                         <Button Text="{DynamicResource native.dotnet.mediaPlayback.play}" Clicked="OnEmbedPlayClicked" CommandParameter="{Binding RootRow}" IsVisible="{Binding RootRow.VisibleEmbedPreview.CanPlay, FallbackValue=False}" />
                         <Button Text="{DynamicResource native.swift.podcastPlayback.openSource}" Clicked="OnEmbedOpenClicked" CommandParameter="{Binding RootRow}" IsVisible="{Binding RootRow.HasEmbedSource}" />
                     </VerticalStackLayout>
+                    <ContentView x:Name="AuthorProofHost" />
                     <ContentView x:Name="SeriesHost" />
                     <ContentView x:Name="LinkedExperiencesHost" />
                     <ContentView x:Name="ExperienceReferralsHost" />

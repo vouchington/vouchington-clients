@@ -31,7 +31,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public let staffProvenance: StaffContentProvenance?
     public let broadcast: BroadcastScope?
     public let privacy: PostPrivacy
-    public let proofVerified: Bool?
+    public var proofVerified: Bool?
     public let isAnonymous: Bool
     @RequiredNullable
     public var communityId: String?

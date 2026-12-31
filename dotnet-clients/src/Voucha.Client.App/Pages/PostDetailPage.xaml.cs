@@ -53,13 +53,17 @@ public partial class PostDetailPage : ContentPage
       if (binding.RootRow is { } row)
         serviceProvider.RecordReaderClick(ReaderClick.PostReference(row.Id, link.ItemId), link.Url);
     };
-    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ =
-        binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
+    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+      _ = binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId);
+      ShowAuthorProof();
+    });
     binding.PropertyChanged += (_, args) =>
     {
       if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
           or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
       ratings.Show(binding.RootRow);
+      ShowAuthorProof();
       ShowExperienceReferrals();
       ShowSeries();
       ShowLinkedExperiences();
@@ -151,10 +155,15 @@ public partial class PostDetailPage : ContentPage
         serviceProvider.GetRequiredService<INativeExternalBrowser>(),
         serviceProvider.GetRequiredService<AppConfig>().WebBaseUrl ?? new Uri(AppConfig.DefaultWebBaseUrl));
     // Dismissing the modal can reactivate this page before the editor returns its selection.
-    if (activeReviewEdit?.IsAvailable == true) return;
+    if (activeReviewEdit?.IsAvailable == true)
+    {
+      ShowAuthorProof();
+      return;
+    }
     try
     {
       await binding.LoadAsync(string.IsNullOrWhiteSpace(focusedCommentId) ? null : focusedCommentId).ConfigureAwait(true);
+      ShowAuthorProof();
     }
     catch (Exception ex)
     {
@@ -166,6 +175,7 @@ public partial class PostDetailPage : ContentPage
   {
     ClearExperienceReferrals();
     DetachBluesky();
+    ClearAuthorProof();
     DetachSessionChanged();
     base.OnDisappearing();
   }
