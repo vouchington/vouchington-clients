@@ -3,27 +3,6 @@ using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 namespace Voucha.Client.Core.Communities;
 
-public enum CommunityDetailSurfaceSection
-{
-  Overview,
-  Members,
-  Posts,
-  News,
-  Lists,
-  Settings,
-  PinnedPosts,
-  Applications,
-  Invites,
-  Modlog,
-  Modmail,
-  ModerationAnalytics,
-  Bans,
-  Restrictions,
-  ModeratorVacation,
-  AiAgents,
-  AgentPrompts,
-  Moderation,
-}
 public sealed partial class CommunityDetailViewModel
 {
   private IReadOnlyList<CommunitySummaryRow> news = [];
