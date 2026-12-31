@@ -37,6 +37,7 @@ public sealed class AuthorProofViewModel
   public bool Matches(Post? post) => Active && post?.Id == postId && Eligible(post, session.Current);
   public bool Active => !closed && session.Current.MemberBinding == owner;
   public bool Busy { get; private set; }
+  internal bool? KnownVerification { get; private set; }
   public PostProofStatus? Status { get; private set; }
   public UiMessageKey? Message { get; private set; }
   private bool CanChange => Active && !Busy && session.Current.Identity?.SuspendedAt is null;
@@ -47,6 +48,7 @@ public sealed class AuthorProofViewModel
   {
     closed = true;
     Status = null;
+    KnownVerification = null;
     Message = null;
   }
 
@@ -66,7 +68,9 @@ public sealed class AuthorProofViewModel
     {
       var result = await client.SendAsync<PostProofStatus>(
           VouchaApiEndpoints.PostProof(postId) with { ExpectedSessionEpoch = owner.Epoch }).ConfigureAwait(true);
-      if (Active) Status = result;
+      if (!Active) return;
+      Status = result;
+      KnownVerification = result.HasProof && result.ProofVerified;
     }
     catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException)
     {
@@ -131,7 +135,10 @@ public sealed class AuthorProofViewModel
     try
     {
       await client.SendAsync(request with { ExpectedSessionEpoch = owner.Epoch }).ConfigureAwait(true);
-      if (Active) Message = success;
+      if (!Active) return;
+      // A new file has not been reviewed. A removed file cannot retain its badge.
+      KnownVerification = false;
+      Message = success;
     }
     catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException)
     {

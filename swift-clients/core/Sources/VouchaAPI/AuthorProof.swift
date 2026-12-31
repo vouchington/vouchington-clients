@@ -6,6 +6,7 @@ import Foundation
 /// The author view never needs reviewer identifiers, case data, or the uploaded attachment.
 public struct AuthorProofStatus: Decodable, Sendable {
     public let hasProof: Bool
+    public let proofVerified: Bool
     public let proofRequestedUntil: Date?
     public let legalHold: Bool
 }

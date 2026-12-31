@@ -12,6 +12,36 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PostDetailFocusedPermalinkTests
 {
   [Fact]
+  public async Task RemovingVerifiedProofClearsTheBadgeEvenWhenTheStatusReloadFails()
+  {
+    PrepareCollapseResources();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    var session = new SessionStore(new(new User("author", "author")));
+    var post = new Post("post", "review", null, "Text", "author");
+    var service = new ThreadService(new PostResponse(post), Response([]), Response([]));
+    var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, post.Id, "author"), session);
+    await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+    using var handler = new RecordingHandler([
+        new("""{"hasProof":true,"proofVerified":true,"canVerify":false,"legalHold":false}"""),
+        new("", HttpStatusCode.NoContent), new("", HttpStatusCode.ServiceUnavailable)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = AuthorProofViewModel.ForPost(post, session, new VouchaApiClient(http))!;
+    var panel = new AuthorProofPanel(model, () => Task.FromResult(true));
+    var page = new PostDetailPage { BindingContext = binding };
+    page.FindByName<ContentView>("AuthorProofHost").Content = panel;
+    var badge = Assert.Single(page.GetVisualTreeDescendants().OfType<Label>(), label => label.AutomationId == "proof-verified");
+    await panel.LoadAsync();
+    Assert.True(badge.IsVisible);
+    Assert.Single(panel.Children.OfType<Button>()).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.Busy);
+    Assert.Equal(UiMessageKey.SharedProofRemoved, model.Message);
+    Assert.Null(model.Status);
+    Assert.False(badge.IsVisible);
+    binding.RefreshRows();
+    Assert.False(badge.IsVisible);
+  }
+
+  [Fact]
   public async Task AuthorProofActionsRequireAPickAndConfirmationAndReflectFreshStatus()
   {
     PrepareCollapseResources();

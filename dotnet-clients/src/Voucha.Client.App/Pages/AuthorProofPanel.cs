@@ -38,6 +38,8 @@ internal sealed class AuthorProofPanel(
       return;
     }
     finally { IsEnabled = true; }
+    if (BindingContext is PostDetailPageBinding binding && binding.ViewModel.ApplyProofVerification(model))
+      binding.RefreshRows();
     Render();
   }
 

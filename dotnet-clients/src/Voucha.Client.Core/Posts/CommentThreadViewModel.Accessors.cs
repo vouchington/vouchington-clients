@@ -17,6 +17,15 @@ public sealed partial class CommentThreadViewModel
 
   public PostResponse? RootResponse => rootPostResponse;
 
+  public bool ApplyProofVerification(AuthorProofViewModel proof)
+  {
+    ArgumentNullException.ThrowIfNull(proof);
+    if (IsRootReadOnly || rootPostResponse is not { } root || !proof.Matches(root.Post) ||
+        proof.KnownVerification is not { } verified || root.Post.ProofVerified == verified) return false;
+    rootPostResponse = root with { Post = root.Post with { ProofVerified = verified } };
+    return true;
+  }
+
   public PostThreadResponse? DescendantsResponse => descendantsResponse;
 
   public PostThreadResponse? AncestorsResponse => ancestorsResponse;

@@ -119,10 +119,24 @@ final class AuthorProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount("/api/v1/posts/" + id), 2)
     }
 
+    func testRemovingVerifiedProofClearsTheBadgeEvenIfBothReloadsFail() async throws {
+        let thread = try surface().viewModel
+        let model = AuthorProofModel(thread: thread, postId: id)
+        let verified = Data(#"{"hasProof":true,"proofVerified":true,"legalHold":false}"#.utf8)
+        CannedFeedURLProtocol.queuedHandlers[path] = [(verified, 200, 0), (Data(), 503, 0)]
+        CannedFeedURLProtocol.requestHandlers["DELETE " + path] = (Data(), 204)
+        CannedFeedURLProtocol.handlers["/api/v1/posts/" + id] = (Data(), 503)
+        await model.load()
+        XCTAssertEqual(thread.rootPost?.proofVerified, true)
+        await model.remove()
+        XCTAssertEqual(thread.rootPost?.proofVerified, false)
+        XCTAssertTrue(model.loadFailed)
+    }
+
     func testFailedLoadAndLostRemoveResponseRecoverWithoutRepeatingDelete() async throws {
         let model = try AuthorProofModel(thread: surface().viewModel, postId: id)
         let panel = AuthorProofPanel(model: model)
-        let held = Data(#"{"hasProof":true,"legalHold":true}"#.utf8)
+        let held = Data(#"{"hasProof":true,"proofVerified":false,"legalHold":true}"#.utf8)
         CannedFeedURLProtocol.queuedHandlers[path] = [(Data(), 503, 0), (attached, 200, 0), (held, 200, 0)]
         CannedFeedURLProtocol.requestHandlers["DELETE " + path] = (Data("internal".utf8), 409)
         await model.load()
