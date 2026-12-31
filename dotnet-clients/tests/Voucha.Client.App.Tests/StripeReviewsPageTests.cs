@@ -1,9 +1,12 @@
+using System.Net;
+using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -16,7 +19,10 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    var handler = new ReviewHandler();
+    using var handler = new RecordingHandler([
+        new(Fixture("native.admin.stripe-reviews.page")),
+        new(Fixture("native.admin.stripe-reviews.detail")),
+    ]);
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var session = new MutableStaffSessionStore();
     session.SetCurrent(new(new User("admin", "admin", Roles: ["administrator"])));
@@ -33,8 +39,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         label.Text == "Check the invoice and your decision before confirming. This closes the review.");
     ((IButtonController)Find("Cancel")).SendClicked();
     Assert.NotNull(Find("Create reversal case"));
-    Assert.Equal(2, handler.Reads);
-    Assert.Equal(0, handler.Writes);
+    Assert.Equal([HttpMethod.Get, HttpMethod.Get], handler.Requests.Select(request => request.Method));
   }
 
   [Fact]
@@ -43,7 +48,12 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    var handler = new ReviewHandler();
+    using var handler = new RecordingHandler([
+        new(Fixture("native.admin.stripe-reviews.page")),
+        new(Fixture("native.admin.stripe-reviews.detail")),
+        new("""{"code":"INVALID_INPUT"}""", HttpStatusCode.BadRequest),
+        new(Fixture("native.admin.stripe-reviews.reversal")),
+    ]);
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     var session = new MutableStaffSessionStore();
     session.SetCurrent(new(new User("admin", "admin", Roles: ["administrator"])));
@@ -66,36 +76,25 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     foreach (var (id, value) in values) Input(id).Text = value;
     Tap("Create reversal case");
     Tap("Create reversal case");
-    Assert.Equal(1, handler.Writes);
-    foreach (var (id, value) in values) Assert.Equal(value, Input(id).Text);
+    string[] SubmittedPrices() => handler.Requests.Where(request => request.Method == HttpMethod.Post)
+        .Select(request => JsonNode.Parse(request.Body!)!["stripe_price_id"]!.GetValue<string>()).ToArray();
+    Assert.Equal(["price_wrong"], SubmittedPrices());
+    foreach (var (id, value) in values)
+    {
+      var field = Input(id);
+      Assert.Equal(value, field.Text);
+      Assert.True(field.IsEnabled);
+      Assert.False(field.IsReadOnly);
+    }
     Assert.Contains(VisualTreeElements.Descendants<Label>(page),
         label => label.Text == new UiLocalization(locale).Localize(UiMessageKey.SharedMembershipStripeReviewInvalid));
+    Input("stripe-price").Text = "price_fixture_pro";
     Tap("Create reversal case");
-    Assert.Equal(1, handler.Writes);
-  }
-
-  private sealed class ReviewHandler : HttpMessageHandler
-  {
-    public int Reads { get; private set; }
-    public int Writes { get; private set; }
-
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-      if (request.Method == HttpMethod.Get) Reads++;
-      else
-      {
-        Writes++;
-        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.BadRequest)
-        {
-          Content = new StringContent("""{"code":"INVALID_INPUT"}"""),
-          RequestMessage = request,
-        });
-      }
-      return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-      {
-        Content = new StringContent(Fixture(Reads == 1 ? "native.admin.stripe-reviews.page" : "native.admin.stripe-reviews.detail")),
-        RequestMessage = request,
-      });
-    }
+    Assert.True(Input("stripe-price").IsReadOnly);
+    Assert.Equal(["price_wrong"], SubmittedPrices());
+    Tap("Create reversal case");
+    Assert.Equal(["price_wrong", "price_fixture_pro"], SubmittedPrices());
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page),
+        label => label.Text == new UiLocalization(locale).Localize(UiMessageKey.SharedMembershipStripeReviewCaseCreated));
   }
 }
