@@ -3,7 +3,7 @@ set -euo pipefail
 
 package_dir="${1:?Android package directory is required}"
 # Skip builds a package that depends on SkipFuseUI into the swiftui-imports subdirectory of its
-# scratch directory: https://github.com/skiptools/skip/blob/1.9.27/skipstone/README.md#android-swiftui-imports
+# scratch directory: https://github.com/skiptools/skip/blob/1.9.29/skipstone/README.md#android-swiftui-imports
 products_dir="$package_dir/.build/swiftui-imports/out/Products/Debug-android-aarch64"
 runner="$products_dir/VouchaAndroidTests-test-runner"
 legacy_bundle="$products_dir/voucha-androidPackageTests.xctest"
