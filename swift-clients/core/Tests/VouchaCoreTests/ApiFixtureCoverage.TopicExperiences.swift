@@ -9,7 +9,7 @@ private let unreadExperiencePostPaths: [String] = (1_111 ... 1_114).flatMap { su
     let row = [
         "created_by.display_account", "declared_language", "experience_template_key",
         "is_flagged_by_openai_omni_moderation", "lingua_rs_detected_language", "post_related_topics",
-        "proof_verified", "review_topic_ratings", "structured_data.currency", "structured_data.topic_ids",
+        "review_topic_ratings", "structured_data.currency", "structured_data.topic_ids",
         "topic_recommendation", "updated_by", "url_id"
     ]
     let editor = [
