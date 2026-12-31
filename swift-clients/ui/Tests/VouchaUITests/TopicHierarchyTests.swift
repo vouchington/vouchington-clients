@@ -9,8 +9,8 @@ final class TopicHierarchyTests: NativeRouteSurfaceViewModelTestCase {
         let data = ApiFixtureLoader.data("native.topics.hierarchy")
         var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         body["topic_children_total_count"] = 7
-        CannedFeedURLProtocol.handlers["/api/v1/topics/test-topic"] = (
-            try JSONSerialization.data(withJSONObject: body), 200
+        CannedFeedURLProtocol.handlers["/api/v1/topics/test-topic"] = try (
+            JSONSerialization.data(withJSONObject: body), 200
         )
         let match = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/topic/test-topic")?.match)
         let entry = try entry(for: .topicDetail)

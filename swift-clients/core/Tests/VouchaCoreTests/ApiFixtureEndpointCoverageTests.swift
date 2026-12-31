@@ -21,6 +21,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
         .merging(userProfileFixtureEndpointRegistry) { _, replacement in replacement }
         .merging(credentialFixtureEndpoints) { _, replacement in replacement }
         .merging(contractDriftFixtureEndpoints) { _, replacement in replacement }
+        .merging(topicHierarchyFixtureEndpoints) { _, replacement in replacement }
         .merging(currentContractFixtureEndpoints) { _, replacement in replacement }
         .merging([
             "web.admin.mq.queues.domains.default": .mqQueueDomains(name: "background"),
@@ -191,17 +192,6 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "shared.currencies.list.default": Endpoint.currencies(),
             "web.topics.publisher-types.default": Endpoint.publisherTypes(),
             "web.topics.search.default": Endpoint.topics(query: "tech"),
-            "native.topics.hierarchy": Endpoint.topic(id: "test-topic"),
-            "native.topics.hierarchy.parents": Endpoint.topicPage(
-                id: "test-topic",
-                direction: .parents,
-                after: "parent+/="
-            ),
-            "native.topics.hierarchy.children": Endpoint.topicPage(
-                id: "test-topic",
-                direction: .children,
-                after: "child+/="
-            ),
             "web.topics.show.default": Endpoint.topic(id: "test-topic"),
             "web.topics.mutation.default": Endpoint.createTopic(
                 body: CreateTopicBody(name: "Tech", slug: "tech", topicType: "topic")
