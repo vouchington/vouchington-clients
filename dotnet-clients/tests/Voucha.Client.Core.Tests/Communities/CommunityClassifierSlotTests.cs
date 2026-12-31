@@ -157,6 +157,20 @@ public sealed class CommunityClassifierSlotTests
     Assert.Equal(["GET", "DELETE", "GET", "GET"], service.SlotRequests.Select(request => request.Method));
   }
 
+  [Fact]
+  public async Task ReadOnlyFailureReportsUnavailableUntilSessionEnds()
+  {
+    using var model = await OpenAsync(new(null));
+    Assert.Equal(UiMessageKey.NativeDotnetGrowthUnavailable, model.ClassifierSlotNotice);
+    service.SlotResponses.Enqueue(Task.FromException<CommunityClassifierSlotResponse>(new HttpRequestException("private")));
+    await model.LoadClassifierSlotAsync(Token);
+    Assert.Null(model.ClassifierSlot);
+    Assert.Equal(UiMessageKey.NativeDotnetGrowthUnavailable, model.ClassifierSlotNotice);
+    Assert.Equal(["GET", "GET"], service.SlotRequests.Select(request => request.Method));
+    await session.SignOutAsync(Token);
+    Assert.Null(model.ClassifierSlotNotice);
+  }
+
   private sealed class Session : ISessionStore
   {
     public SessionSnapshot Current { get; private set; } = SessionSnapshotForTests.Authenticated;

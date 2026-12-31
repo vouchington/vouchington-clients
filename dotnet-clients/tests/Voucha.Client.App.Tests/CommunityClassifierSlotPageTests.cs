@@ -49,6 +49,7 @@ public sealed class CommunityClassifierSlotPageTests
     Assert.Empty(Buttons(page, "release"));
     Assert.Empty(Buttons(page, "claim"));
     Assert.Contains("Slot released", Labels(page));
+    Assert.Contains("Status · Unavailable", Labels(page));
   }
 
   [Fact]
@@ -65,6 +66,11 @@ public sealed class CommunityClassifierSlotPageTests
     Click(page, "claim");
 
     Assert.Contains("Slot assigned", Labels(page));
+    Assert.Contains("Status · Unavailable", Labels(page));
+    handler.Responses.Enqueue(null);
+    Click(page, "open");
+    Assert.Contains("Slot assigned", Labels(page));
+    Assert.Contains("Status · Unavailable", Labels(page));
     Assert.DoesNotContain("Could not update the classifier slot.", Labels(page));
     Assert.Empty(Buttons(page, "claim"));
     Assert.Empty(Buttons(page, "release"));
@@ -72,7 +78,8 @@ public sealed class CommunityClassifierSlotPageTests
     handler.Responses.Enqueue(Fixture("claim"));
     Click(page, "open");
     Assert.Single(Buttons(page, "release"));
-    Assert.Equal(["GET", "PUT", "GET", "GET"], handler.Requests);
+    Assert.DoesNotContain("Status · Unavailable", Labels(page));
+    Assert.Equal(["GET", "PUT", "GET", "GET", "GET"], handler.Requests);
   }
 
   [Fact]

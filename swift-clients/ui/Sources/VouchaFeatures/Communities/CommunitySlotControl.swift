@@ -14,15 +14,15 @@ struct CommunitySlotControl: View {
             presented = true
         }
         .sheet(isPresented: $presented) {
-            CommunitySlotSheet(model: CommunityClassifierSlotModel(client: client, slug: slug))
+            CommunitySlotSheet(model: CommunityClassifierSlotModel(client: client, slug: slug), presented: $presented)
         }
     }
 }
 
 struct CommunitySlotSheet: View {
     @Environment(\.locale) private var locale
-    @Environment(\.dismiss) private var dismiss
     @State var model: CommunityClassifierSlotModel
+    @Binding var presented: Bool
 
     var body: some View {
         NavigationStack {
@@ -32,18 +32,24 @@ struct CommunitySlotSheet: View {
                     if let notice = model.notice {
                         Text(UiMessages.string(notice, locale: locale))
                     }
+                    if let readNotice = model.readNotice {
+                        Text(UiMessages.string(readNotice, locale: locale))
+                    }
                     if let slot = model.slot { controls(slot) }
                     Button(UiMessages.string(.moderationPenaltyReviewsRefresh, locale: locale)) {
                         Task { await model.refresh() }
                     }
-                    .disabled(model.busy)
+                    .disabled(model.busy || model.sessionEnded)
                 }
                 .padding()
             }
             .navigationTitle(UiMessages.string(.extractedCommunitiesClassifierSlotTitle, locale: locale))
             .toolbar {
-                Button(UiMessages.string(.nativeSwiftCommonDone, locale: locale)) { dismiss() }
+                Button(UiMessages.string(.nativeSwiftCommonDone, locale: locale)) { presented = false }
             }
+        }
+        .onChange(of: model.sessionEnded, initial: true) { _, ended in
+            if ended { presented = false }
         }
         .task { await model.refresh() }
         .confirmationDialog(
