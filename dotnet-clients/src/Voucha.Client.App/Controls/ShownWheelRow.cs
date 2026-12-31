@@ -7,7 +7,7 @@ internal sealed class ShownWheelRow
   private int? previous;
   private bool moved;
 
-  /// <summary>Returns the shown row once the wheel rests on it for two reads and it differs from the row Done would save.</summary>
+  /// <summary>Returns the shown row once the wheel has moved since the first read, rests on it for two reads, and it differs from the row Done would save.</summary>
   /// <remarks>A wheel slowing down can show one row for longer than two reads, so an unchanged row is not enough.</remarks>
   public int? Unreported(int shown, int reported, bool resting)
   {
