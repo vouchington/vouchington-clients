@@ -146,6 +146,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
     OnPropertyChanged(nameof(Items));
     try
     {
+      viewModel.BeginReading(sessionStore);
       viewModel.UseViewer(sessionStore.Current.Identity?.Id);
       ReadCommand.ChangeCanExecute();
       await viewModel.ReloadAfterSessionChangedAsync(sessionStore.Current.IsAuthenticated).ConfigureAwait(true);

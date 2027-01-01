@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.NewsFeeds;
 
@@ -51,4 +53,78 @@ public sealed partial class NewsFeedsViewModel
   private NewsFeedItem? FindArticle(NewsFeedItem item) =>
       Items.FirstOrDefault(row => row.FeedRowId == item.FeedRowId && row.Id == item.Id)
       ?? FindStoryPeer(item.Id)?.Items.FirstOrDefault(row => row.Id == item.Id);
+
+  [SuppressMessage(
+      "Design",
+      "CA1031:Do not catch general exception types",
+      Justification = "Native news mutations surface API failures in view state before MAUI async event handlers observe them.")]
+  private async Task ToggleReadCoreAsync(NewsFeedItem item, long? sessionEpoch, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(item);
+    if (item.Kind is not (NewsFeedItemKind.Article or NewsFeedItemKind.Media)) return;
+    if (!togglingReadIds.Add(item.Id)) return;
+
+    sourceOpens.RemoveAll(open => open.ItemId == item.Id);
+    OnPropertyChanged(nameof(PendingReadIds));
+
+    try
+    {
+      var previousItems = Items;
+      var mutationScope = SelectedScope;
+      var mutationLoadRequestId = loadRequestId;
+      var isRead = !item.IsRead;
+      Task SaveAsync() => sessionEpoch is { } epoch
+          ? newsFeedService.SetReadForSessionAsync(item.Id, isRead, epoch, cancellationToken)
+          : newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken);
+      if (inlineSession is { IsCurrent: true } reading && item.IsArticle && CanChangeRead(reading.Viewer))
+      {
+        try
+        {
+          await SaveAsync().ConfigureAwait(true);
+          if (reading == inlineSession && reading.IsCurrent)
+          {
+            reading.Receipts[item.Id] = isRead;
+            if (!isRead) reading.Unread.Add(item.Id);
+            ApplyInlineReceipts();
+          }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+          if (reading == inlineSession && reading.IsCurrent)
+            ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
+        }
+        return;
+      }
+      if (FindStoryPeer(item.Id) is { } related)
+      {
+        await MutateStoryPeerAsync(related, item, peer => peer with { IsRead = isRead }, false,
+            SaveAsync).ConfigureAwait(true);
+        return;
+      }
+      Items = ToggleRead(previousItems, item.Id, isRead);
+      var optimisticItems = Items;
+      ErrorMessage = null;
+
+      try
+      {
+        await SaveAsync().ConfigureAwait(true);
+        if (SelectedScope == mutationScope && loadRequestId == mutationLoadRequestId)
+          Items = ToggleRead(Items, item.Id, isRead);
+      }
+      catch (OperationCanceledException)
+      {
+        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, null);
+      }
+      catch (Exception ex)
+      {
+        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, ex.Message);
+      }
+    }
+    finally
+    {
+      togglingReadIds.Remove(item.Id);
+      OnPropertyChanged(nameof(PendingReadIds));
+    }
+  }
 }

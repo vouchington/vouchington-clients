@@ -31,6 +31,7 @@ public sealed partial class ApiNewsFeedService
               reference.DeliveryId) with
           {
             HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(reference.ItemId!),
+            InlineText = kind == NewsFeedItemKind.Article ? FeedDescriptionText.FromHtml(response.RssFeedItemContentHtml?.GetValueOrDefault(reference.ItemId!)) : null,
             Share = ShareFrom(response, reference.Delivery),
           })
           .ToArray());

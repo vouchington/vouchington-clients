@@ -20,6 +20,9 @@ public static partial class FeedDescriptionText
     return string.IsNullOrEmpty(text) ? null : text;
   }
 
+  internal static string? FromHtml(string? html) =>
+      !string.IsNullOrWhiteSpace(html) && Words(html) is { Length: > 0 } text ? text : null;
+
   // The text of the parsed HTML, spaced only where the HTML breaks a line, not at each inline element.
   private static string Words(string html)
   {

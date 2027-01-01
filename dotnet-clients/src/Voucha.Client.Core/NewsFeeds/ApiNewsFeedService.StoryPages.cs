@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Content;
 
 namespace Voucha.Client.Core.NewsFeeds;
 
@@ -10,7 +11,8 @@ public sealed partial class ApiNewsFeedService : IStoryRelatedArticlesService
     var items = response.ItemIds.Where(id => id != primaryItemId && response.RssFeedItems.ContainsKey(id))
         .Select(id => MapItem(response.RssFeedItems[id], response.RssFeedItemElections,
             response.ElectionVotes, response.Bookmarks, NewsFeedItemKind.Article,
-            response.RssFeedItemThumbnailUrl, response.RssFeedItemEmbeds, null, null)).ToArray();
+            response.RssFeedItemThumbnailUrl, response.RssFeedItemEmbeds, null, null) with
+        { InlineText = FeedDescriptionText.FromHtml(response.RssFeedItemContentHtml?.GetValueOrDefault(id)) }).ToArray();
     return new(items, response.PageInfo, response.StoryPostIds);
   }
 
@@ -30,7 +32,10 @@ public sealed partial class ApiNewsFeedService : IStoryRelatedArticlesService
           .Select(id => MapItem(response.RssFeedItems[id], response.RssFeedItemElections,
               response.ElectionVotes, response.Bookmarks, NewsFeedItemKind.Article,
               response.RssFeedItemThumbnailUrl, response.RssFeedItemEmbeds, null, null) with
-          { HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(id) }).ToArray();
+          {
+            InlineText = FeedDescriptionText.FromHtml(response.RssFeedItemContentHtml?.GetValueOrDefault(id)),
+            HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(id)
+          }).ToArray();
       return item with { StoryArticles = new(storyId, item.Id, peers, page.PageInfo, localization) };
     }).ToArray();
   }

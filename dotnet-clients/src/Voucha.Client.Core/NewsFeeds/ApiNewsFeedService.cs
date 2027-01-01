@@ -167,7 +167,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
         hasHackerNewsReferences: hasHackerNewsReferences,
         read: read,
         cancellationToken: cancellationToken).ConfigureAwait(false);
-    return new(MapItems(response, kind), response.PageInfo);
+    return new(MapItems(response, kind), response.PageInfo, BookmarkBatchLimit: response.BookmarkBatchLimit);
   }
 
   private async Task<NewsFeedPage> FetchFeedPageAsync(
@@ -184,7 +184,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
         new FetchRssFeedItemsRequest(feedType, MediaType: mediaType, After: after, Limit: limit,
             HasHackerNewsReferences: hasHackerNewsReferences, Read: read),
         cancellationToken).ConfigureAwait(false);
-    return new(MapItems(response, kind), response.PageInfo);
+    return new(MapItems(response, kind), response.PageInfo, BookmarkBatchLimit: response.BookmarkBatchLimit);
   }
 
 }

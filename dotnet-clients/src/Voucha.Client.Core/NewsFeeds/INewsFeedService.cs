@@ -5,7 +5,8 @@ namespace Voucha.Client.Core.NewsFeeds;
 public sealed record NewsFeedPage(
     IReadOnlyList<NewsFeedItem> Items,
     PageInfo PageInfo,
-    IReadOnlyDictionary<string, string>? StoryPostIds = null);
+    IReadOnlyDictionary<string, string>? StoryPostIds = null,
+    int? BookmarkBatchLimit = null);
 
 public interface INewsReadService
 {
