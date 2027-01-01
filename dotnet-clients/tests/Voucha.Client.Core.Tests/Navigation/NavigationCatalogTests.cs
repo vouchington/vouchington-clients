@@ -15,14 +15,14 @@ public sealed class NavigationCatalogTests
   [InlineData("/feed/referral-links", "Referral Links Feed")]
   public void SignedInSidebarUsesPublishedFeedNames(string href, string label)
   {
-    var viewer = new NavigationViewer(true, []);
-    var items = NavigationCatalog.GetVisibleIntents(viewer)
-        .SelectMany(intent => NavigationCatalog.GetVisibleGroups(intent, viewer))
-        .SelectMany(group => group.Items);
-    var item = Assert.Single(items, candidate => candidate.Href == href);
+    static IEnumerable<NavigationItemViewModel> Items(NavigationViewer viewer) =>
+        BottomTabShellViewModel.Create(viewer, localization: UiLocalization.English).Tabs
+            .SelectMany(tab => tab.Groups)
+            .SelectMany(group => group.Items);
 
-    Assert.True(item.RequiresAuth);
-    Assert.Equal(label, UiLocalization.English.Localize(item.LabelKey));
+    var item = Assert.Single(Items(new NavigationViewer(true, [])), candidate => candidate.Href == href);
+    Assert.Equal(label, item.Label);
+    Assert.DoesNotContain(Items(NavigationViewer.Anonymous), candidate => candidate.Href == href);
   }
 
   [Fact]
