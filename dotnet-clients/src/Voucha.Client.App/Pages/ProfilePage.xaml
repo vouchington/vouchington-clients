@@ -417,7 +417,7 @@
             <VerticalStackLayout IsVisible="{Binding IsSharesScope}" Spacing="8" AutomationId="profile-shared">
                 <Button Text="{DynamicResource native.mcpFacts.bookmarkEntityType.rssFeed}" IsVisible="{Binding ShowSharedFeed}"
                         Clicked="OnSharedFeedClicked" AutomationId="profile-shared-rss" />
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding ShareItems}" IsEnabled="{Binding CanChangeShares}" Spacing="12">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding ShareItems}" Spacing="12">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="profiles:ProfileShareRow">
                             <VerticalStackLayout Spacing="4">
@@ -425,6 +425,7 @@
                                 <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" Style="{StaticResource Body}" AutomationId="profile-share-note" />
                                 <Label Text="{app:UiLocalizedValue Path=Share.SharedAt, Format=dateTime}" Style="{StaticResource Metadata}" />
                                 <Button Text="{DynamicResource shared.deleteShare}" IsVisible="{Binding CanDelete}" CommandParameter="{Binding .}"
+                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeShares}"
                                         Clicked="OnDeleteShareClicked" AutomationId="profile-share-delete" />
                             </VerticalStackLayout>
                         </DataTemplate>
