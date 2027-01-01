@@ -22,10 +22,11 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var session = new LimitSession();
     using var handler = new RetriedLimits();
-    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var http = new HttpClient(new ViewerIdentity(handler)) { BaseAddress = new Uri("https://api.test") };
     using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
         FollowerDistributionTargetKind.Post, "post-1", session);
     var token = TestContext.Current.CancellationToken;
+    if (share) await state.CheckAudienceAsync(TestContext.Current.CancellationToken);
     await state.LoadRecipientLimitAsync(token);
     if (!share)
     {

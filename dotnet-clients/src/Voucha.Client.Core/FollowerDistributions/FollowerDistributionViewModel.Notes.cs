@@ -1,8 +1,6 @@
 using System.Text;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
-using Voucha.Client.Core.Localization;
-using Voucha.Client.Core.Settings;
 
 namespace Voucha.Client.Core.FollowerDistributions;
 
@@ -19,21 +17,15 @@ public sealed partial class FollowerDistributionViewModel
   public bool IsCurrent => !disposed && actor.Identity is { Id.Length: > 0 } identity &&
       actor.MemberBinding == sessionStore.Current.MemberBinding &&
       (currentUserId.Length == 0 || currentUserId == identity.Id);
-  public UiMessageKey? ProfileAudience => SettingsOptionSets.AudienceOptions
-      .FirstOrDefault(option => option.Value == actor.Identity?.SharesVisibility).LabelText.Key;
   private string? NormalizedNote => string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
   public bool NoteFits => NormalizedNote is not { } note ||
       (NoteLimit is { } max && note.EnumerateRunes().Count() <= max);
-  private bool CanWrite => IsCurrent && !IsSending && !IsSharing && !accepted && NoteFits;
-  public bool CanShare => CanWrite && ProfileAudience is not null &&
-      actor.Identity?.SharesVisibility == sessionStore.Current.Identity?.SharesVisibility;
+  private bool CanWrite => IsCurrent && !IsCheckingAudience && !IsSending && !IsSharing && !accepted && NoteFits;
+  public bool CanShare => CanWrite && ProfileAudience is not null;
   public bool CanWithdraw => IsCurrent && !IsSharing && distributionId.HasValue;
 
   public Task<bool> SubmitAsync(CancellationToken cancellationToken = default) =>
       CanSubmit ? DistributeAsync(false, cancellationToken) : Task.FromResult(false);
-
-  public Task<bool> ShareAsync(CancellationToken cancellationToken = default) =>
-      CanShare ? DistributeAsync(true, cancellationToken) : Task.FromResult(false);
 
   private ApiRequest DistributionRequest(bool share)
   {
@@ -102,6 +94,8 @@ public sealed partial class FollowerDistributionViewModel
     Note = null;
     NoteLimit = null;
     NoteLimitUnavailable = false;
+    verifiedAudience = null;
+    IsCheckingAudience = false;
     distributionId = null;
     accepted = false;
   }

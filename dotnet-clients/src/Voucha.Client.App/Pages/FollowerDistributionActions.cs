@@ -31,23 +31,37 @@ internal static class FollowerDistributionActions
       var share = T(UiMessageKey.NativeSwiftFollowerDistributionShareWithFollowers);
       var note = T(UiMessageKey.SharedShareWithNote);
       var send = T(UiMessageKey.NativeSwiftFollowerDistributionSendToFollowers);
-      var choice = await page.DisplayActionSheetAsync(
-          ActionTitle(state), T(UiMessageKey.CommonCancel), null, state.CanShare ? [share, note, send] : [send]);
-      if (!state.IsCurrent) return;
-      if (choice == share && sessionStore.Current.IsAuthenticated && sessionStore.Current.Identity?.Id == userId)
+      var retry = T(UiMessageKey.NativeCommonRetry);
+      await state.CheckAudienceAsync();
+      while (state.IsCurrent)
       {
-        if (await state.ShareAsync()) await OfferWithdrawalAsync(page, state);
-        else if (state.IsCurrent)
-          await page.DisplayAlertAsync(T(UiMessageKey.NativeSwiftFollowerDistributionActions),
-              state.Error is null
-                  ? T(UiMessageKey.NativeSwiftFollowerDistributionUnableToShare)
-                  : state.FailureMessage(true, UiCopy.CurrentLocalization), T(UiMessageKey.NativeDotnetCsharpOk));
+        var choice = await page.DisplayActionSheetAsync(
+            state.CanShare ? ActionTitle(state) : T(UiMessageKey.NativeSwiftFollowerDistributionUnableToShare),
+            T(UiMessageKey.CommonCancel), null, state.CanShare ? [share, note, send] : [retry, send]);
+        if (!state.IsCurrent) return;
+        if (choice == retry)
+        {
+          await state.CheckAudienceAsync();
+          continue;
+        }
+        if (choice == share && sessionStore.Current.IsAuthenticated && sessionStore.Current.Identity?.Id == userId)
+        {
+          if (await state.ShareAsync()) await OfferWithdrawalAsync(page, state);
+          else if (state.IsCurrent)
+          {
+            if (state.Error is null || state.ProfileAudience is null) continue;
+            await page.DisplayAlertAsync(T(UiMessageKey.NativeSwiftFollowerDistributionActions),
+                state.FailureMessage(true, UiCopy.CurrentLocalization), T(UiMessageKey.NativeDotnetCsharpOk));
+          }
+          return;
+        }
+        if (choice != send && (choice != note || !state.CanShare)) return;
+        if (choice == send) state.Reset(id);
+        await page.Navigation.PushModalAsync(new FollowerDistributionSendPage(
+            state, userId, sessionStore, services.GetRequiredService<AppConfig>(), share: choice == note));
+        presented = true;
         return;
       }
-      if (choice != send && (choice != note || !state.CanShare)) return;
-      await page.Navigation.PushModalAsync(new FollowerDistributionSendPage(
-          state, userId, sessionStore, services.GetRequiredService<AppConfig>(), share: choice == note));
-      presented = true;
     }
     finally { if (!presented) state.Dispose(); }
   }

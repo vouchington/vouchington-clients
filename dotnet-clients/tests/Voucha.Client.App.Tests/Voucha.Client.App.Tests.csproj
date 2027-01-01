@@ -118,6 +118,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.cs" Link="Pages/FollowerDistributionSendPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionActions.cs" Link="Pages/FollowerDistributionActions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.Avatars.cs" Link="Pages/FollowerDistributionSendPage.Avatars.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.Audience.cs" Link="Pages/FollowerDistributionSendPage.Audience.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.EmbedPreview.cs" Link="Pages/NewsFeedsPage.EmbedPreview.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicManagementPage.xaml" Link="Pages/TopicManagementPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicManagementPage.xaml.cs" Link="Pages/TopicManagementPage.xaml.cs" />
