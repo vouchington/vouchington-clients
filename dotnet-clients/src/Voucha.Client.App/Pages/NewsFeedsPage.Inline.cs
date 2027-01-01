@@ -2,7 +2,7 @@ using Voucha.Client.Core.NewsFeeds;
 #if WINDOWS
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using WinUI = Microsoft.UI.Xaml;
+using WinXaml = Microsoft.UI.Xaml;
 using WinControls = Microsoft.UI.Xaml.Controls;
 using WinPrimitives = Microsoft.UI.Xaml.Controls.Primitives;
 #endif
@@ -55,8 +55,8 @@ public partial class NewsFeedsPage
       }
     }
 #elif WINDOWS
-    if (marker.Handler?.PlatformView is WinUI.FrameworkElement { IsLoaded: true } element &&
-        FeedItemsView.Handler?.PlatformView is WinUI.UIElement container)
+    if (marker.Handler?.PlatformView is WinXaml.FrameworkElement { IsLoaded: true } element &&
+        FeedItemsView.Handler?.PlatformView is WinXaml.UIElement container)
     {
       var end = element.TransformToVisual(container).TransformPoint(new Windows.Foundation.Point(0, element.ActualHeight));
       return (end.Y, Environment.TickCount64 < intentDeadline);
@@ -67,7 +67,7 @@ public partial class NewsFeedsPage
 
 #if WINDOWS
   private long intentDeadline;
-  private WinUI.FrameworkElement? readingView;
+  private WinXaml.FrameworkElement? readingView;
   private WinControls.ScrollViewer? readingScroll;
   private WinPrimitives.ScrollBar? readingBar;
   private readonly WindowsReadingGesture readingGesture = new();
@@ -78,24 +78,24 @@ public partial class NewsFeedsPage
     {
       readingView.Loaded -= ReadingLoaded;
       readingView.Unloaded -= ReadingUnloaded;
-      readingView.RemoveHandler(WinUI.UIElement.PointerWheelChangedEvent, new PointerEventHandler(Wheel));
-      readingView.RemoveHandler(WinUI.UIElement.KeyDownEvent, new KeyEventHandler(Key));
+      readingView.RemoveHandler(WinXaml.UIElement.PointerWheelChangedEvent, new PointerEventHandler(Wheel));
+      readingView.RemoveHandler(WinXaml.UIElement.KeyDownEvent, new KeyEventHandler(Key));
       DetachReadingScroll();
     }
-    readingView = FeedItemsView.Handler?.PlatformView as WinUI.FrameworkElement;
+    readingView = FeedItemsView.Handler?.PlatformView as WinXaml.FrameworkElement;
     if (readingView is null) return;
     readingView.Loaded += ReadingLoaded;
     readingView.Unloaded += ReadingUnloaded;
     if (readingView.IsLoaded) AttachReadingScroll(readingView);
-    readingView.AddHandler(WinUI.UIElement.PointerWheelChangedEvent, new PointerEventHandler(Wheel), true);
-    readingView.AddHandler(WinUI.UIElement.KeyDownEvent, new KeyEventHandler(Key), true);
+    readingView.AddHandler(WinXaml.UIElement.PointerWheelChangedEvent, new PointerEventHandler(Wheel), true);
+    readingView.AddHandler(WinXaml.UIElement.KeyDownEvent, new KeyEventHandler(Key), true);
   }
 
-  private void ReadingLoaded(object sender, WinUI.RoutedEventArgs e) => AttachReadingScroll((WinUI.FrameworkElement)sender);
+  private void ReadingLoaded(object sender, WinXaml.RoutedEventArgs e) => AttachReadingScroll((WinXaml.FrameworkElement)sender);
 
-  private void ReadingUnloaded(object sender, WinUI.RoutedEventArgs e) => DetachReadingScroll();
+  private void ReadingUnloaded(object sender, WinXaml.RoutedEventArgs e) => DetachReadingScroll();
 
-  private void AttachReadingScroll(WinUI.FrameworkElement root)
+  private void AttachReadingScroll(WinXaml.FrameworkElement root)
   {
     DetachReadingScroll();
     readingScroll = FindScrollPart<WinControls.ScrollViewer>(root);
@@ -108,7 +108,7 @@ public partial class NewsFeedsPage
   }
 
   // Search the collection template, never nested controls inside its rows.
-  private static T? FindScrollPart<T>(WinUI.DependencyObject root) where T : WinUI.DependencyObject
+  private static T? FindScrollPart<T>(WinXaml.DependencyObject root) where T : WinXaml.DependencyObject
   {
     if (root is T part && part is not WinPrimitives.ScrollBar { Orientation: WinControls.Orientation.Horizontal }) return part;
     if (root is WinControls.ScrollContentPresenter) return null;
@@ -155,6 +155,7 @@ public partial class NewsFeedsPage
 #endif
 }
 
+#if !MACCATALYST
 // ScrollBar.Scroll is user input. A generic offset change can also come from layout or ScrollTo.
 internal sealed class WindowsReadingGesture
 {
@@ -181,3 +182,4 @@ internal sealed class WindowsReadingGesture
     target = double.NaN;
   }
 }
+#endif
