@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Friends;
 using Voucha.Client.Core.Support;
 
@@ -32,8 +33,11 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
       IFriendsService friends,
       VouchaApiClient client,
       FollowerDistributionTargetKind targetKind,
-      string targetId)
+      string targetId,
+      ISessionStore sessionStore)
   {
+    this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
+    actor = sessionStore.Current;
     this.friends = friends ?? throw new ArgumentNullException(nameof(friends));
     this.client = client ?? throw new ArgumentNullException(nameof(client));
     this.targetKind = targetKind;
@@ -48,7 +52,7 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
   public bool IsSearching { get => isSearching; private set => SetProperty(ref isSearching, value); }
   public bool HasMore { get => hasMore; private set => SetProperty(ref hasMore, value); }
   public Exception? Error { get => error; private set => SetProperty(ref error, value); }
-  public bool CanSubmit => !IsSending && (!IsSelectedAudience || (selectedIds.Count > 0 && SelectionFitsRecipientLimit));
+  public bool CanSubmit => CanWrite && (!IsSelectedAudience || (selectedIds.Count > 0 && SelectionFitsRecipientLimit));
   public bool IsSelectedAudience { get; private set; }
 
   public void SetAudience(bool selected)
@@ -101,38 +105,6 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
       HasMore && nextCursor is not null && !IsSearching
           ? LoadPageAsync(nextCursor, searchGeneration, cancellationToken) : Task.CompletedTask;
 
-  public async Task<bool> SubmitAsync(CancellationToken cancellationToken = default)
-  {
-    if (!CanSubmit) return false;
-    IsSending = true; Error = null;
-    try
-    {
-      var body = IsSelectedAudience ? FollowerDistributionBody.Selected(selectedIds.ToArray()) : FollowerDistributionBody.AllFollowers();
-      if (targetKind == FollowerDistributionTargetKind.Post)
-        await client.SendPostToFollowersAsync(targetId, body, cancellationToken).ConfigureAwait(false);
-      else
-        await client.SendRssFeedItemToFollowersAsync(targetId, body, cancellationToken).ConfigureAwait(false);
-      return true;
-    }
-    catch (HttpRequestException ex) { Error = ex; return false; }
-    finally { IsSending = false; }
-  }
-
-  public async Task<bool> ShareAsync(CancellationToken cancellationToken = default)
-  {
-    if (IsSharing) return false;
-    IsSharing = true; Error = null;
-    try
-    {
-      if (targetKind == FollowerDistributionTargetKind.Post)
-        await client.SharePostWithFollowersAsync(targetId, cancellationToken).ConfigureAwait(false);
-      else await client.ShareRssFeedItemWithFollowersAsync(targetId, cancellationToken).ConfigureAwait(false);
-      return true;
-    }
-    catch (HttpRequestException ex) { Error = ex; return false; }
-    finally { IsSharing = false; }
-  }
-
   public void Reset(string nextTargetId)
   {
     if (searchCancellation is not null) _ = searchCancellation.CancelAsync();
@@ -145,6 +117,7 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
     selectedRecipients.Clear();
     recipientLimitGeneration++;
     RecipientLimit = null;
+    ResetDistribution();
     IsSelectedAudience = false;
     OnPropertyChanged(nameof(SelectedIds));
     OnPropertyChanged(nameof(IsSelectedAudience));
@@ -192,5 +165,9 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
   {
     if (searchCancellation is not null) _ = searchCancellation.CancelAsync();
     searchCancellation?.Dispose();
+    disposed = true;
+    searchGeneration++;
+    recipientLimitGeneration++;
+    ResetDistribution();
   }
 }

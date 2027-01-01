@@ -65,8 +65,8 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest RefreshRssFeed(string rssFeedId, object body) =>
       new(HttpMethod.Post, $"/api/v1/rss-feeds/{Path(rssFeedId)}/refreshes") { Body = body };
 
-  public static ApiRequest ShareRssFeedItemWithFollowers(string rssFeedItemId) =>
-      new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/shares");
+  public static ApiRequest ShareRssFeedItemWithFollowers(string rssFeedItemId, string? note = null) =>
+      new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/shares") { Body = note is null ? null : new FollowerShareBody(note) };
 
   public static ApiRequest SendRssFeedItemToFollowers(string rssFeedItemId, FollowerDistributionBody body) =>
       new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/sends") { Body = body };
