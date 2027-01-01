@@ -15,7 +15,7 @@ extension FreshAccountConfirmationTests {
             Data(#"{"has_email":false,"has_passkey":false,"has_totp":false,"providers":["apple"]}"#.utf8), 200
         )
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/apple/challenges"] = (
-            Data(#"{"flow_id":"apple-flow","nonce":"fresh-nonce","expires_at":"2027-01-01T00:00:00Z"}"#.utf8), 200
+            Data(#"{"flow_id":"apple-flow","nonce":"fresh-nonce","expires_at":"\#(futureExpiry())"}"#.utf8), 200
         )
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/apple/verification"] = (
             Data(#"{"re_auth_token":"apple-proof"}"#.utf8), 200
@@ -48,7 +48,7 @@ extension FreshAccountConfirmationTests {
             string: "voucha://auth/oauth/callback?flow_id=broker-flow&completion_token=completion"
         ))))
         await waitForAccountConfirmationState { broker.result != nil }
-        await fixture.model.consumeBrokerResult(broker.result)
+        try await fixture.model.consumeBrokerResult(XCTUnwrap(broker.result))
         let token = try await waiting.value
         XCTAssertEqual(token, "broker-proof")
         XCTAssertNil(broker.result)
@@ -136,9 +136,10 @@ extension FreshAccountConfirmationTests {
             string: "voucha://auth/oauth/callback?flow_id=broker-flow&completion_token=completion"
         ))))
         await waitForAccountConfirmationState { broker.result != nil }
+        let result = try XCTUnwrap(broker.result)
 
         fixture.model.isWorking = true
-        await fixture.model.consumeBrokerResult(broker.result)
+        await fixture.model.consumeBrokerResult(result)
         XCTAssertNotNil(broker.result)
         XCTAssertEqual(fixture.model.brokerFlowID, "broker-flow")
         XCTAssertFalse(paths.contains("/api/v1/auth/re-auth/providers/github/proofs"))
@@ -169,7 +170,7 @@ extension FreshAccountConfirmationTests {
         XCTAssertEqual(paths.filter { $0.hasSuffix("broker-flow/complete") }.count, 1)
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/github/authorizations"] = (
             Data(
-                #"{"flow_id":"retry-flow","redirect_url":"https://github.com/authorize","expires_at":"2027-01-01T00:00:00Z"}"#
+                #"{"flow_id":"retry-flow","redirect_url":"https://github.com/authorize","expires_at":"\#(futureExpiry())"}"#
                     .utf8
             ), 200
         )
@@ -285,7 +286,7 @@ extension FreshAccountConfirmationTests {
         """#.utf8), 200)
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/github/authorizations"] = (
             Data(
-                #"{"flow_id":"broker-flow","redirect_url":"https://github.com/authorize","expires_at":"2027-01-01T00:00:00Z"}"#
+                #"{"flow_id":"broker-flow","redirect_url":"https://github.com/authorize","expires_at":"\#(futureExpiry())"}"#
                     .utf8
             ), 200
         )

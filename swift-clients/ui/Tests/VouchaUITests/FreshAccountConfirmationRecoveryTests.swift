@@ -68,7 +68,7 @@ extension FreshAccountConfirmationTests {
                 Data(#"{"has_email":false,"has_passkey":false,"has_totp":false,"providers":["google"]}"#.utf8), 200
             )
             CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/google/challenges"] = (
-                Data(#"{"flow_id":"flow","nonce":"nonce","expires_at":"2027-01-01T00:00:00Z"}"#.utf8), 200
+                Data(#"{"flow_id":"flow","nonce":"nonce","expires_at":"\#(futureExpiry())"}"#.utf8), 200
             )
             let waiting = Task { try await fixture.model.authorize() }
             await waitForMethods(fixture.model)

@@ -145,7 +145,7 @@ final class FreshAccountConfirmationTests: XCTestCase {
             Data(#"{"has_email":false,"has_passkey":false,"has_totp":false,"providers":["google"]}"#.utf8), 200
         )
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/google/challenges"] = (
-            Data(#"{"flow_id":"fresh-flow","nonce":"server-nonce","expires_at":"2027-01-01T00:00:00Z"}"#.utf8), 200
+            Data(#"{"flow_id":"fresh-flow","nonce":"server-nonce","expires_at":"\#(futureExpiry())"}"#.utf8), 200
         )
         CannedFeedURLProtocol.handlers["/api/v1/auth/re-auth/providers/google/verification"] = (
             Data(#"{"re_auth_token":"provider-proof"}"#.utf8), 200
@@ -209,8 +209,13 @@ final class FreshAccountConfirmationTests: XCTestCase {
                 ))
             )
         } else { broker = nil }
+        let model = FreshAccountConfirmationViewModel(
+            client: client, broker: broker, googleAssertion: google, now: now
+        )
+        // A test that stops early must not leave its authorize() call waiting.
+        addTeardownBlock { @MainActor in model.cancel() }
         return (
-            FreshAccountConfirmationViewModel(client: client, broker: broker, googleAssertion: google, now: now),
+            model,
             client,
             cookies,
             broker
