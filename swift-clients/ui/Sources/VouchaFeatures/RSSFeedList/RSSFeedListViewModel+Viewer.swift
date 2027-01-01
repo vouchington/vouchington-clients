@@ -1,7 +1,11 @@
 extension RSSFeedListViewModel {
-    struct Viewer: Equatable {
-        let isSignedIn: Bool
-        let userId: String?
+    enum Viewer: Equatable {
+        case signedOut
+        case signedIn(userId: String?)
+
+        init(isSignedIn: Bool, userId: String?) {
+            self = isSignedIn ? .signedIn(userId: userId) : .signedOut
+        }
     }
 
     func load(for next: Viewer) async {
@@ -13,7 +17,7 @@ extension RSSFeedListViewModel {
             }
         }
         viewer = next
-        await loadIfNeeded()
+        await load()
     }
 
     /// Load the first page if idle and there is more to load.
