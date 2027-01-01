@@ -62,9 +62,18 @@ final class InlineScrollIntent {
     private var lastMovement: ContinuousClock.Instant?
     #if os(macOS)
         weak var feed: NSScrollView?
+        private var keyboardOrigin: CGFloat?
+
+        func keyPressed(in feed: NSScrollView) {
+            moved()
+            keyboardOrigin = feed.contentView.bounds.minY
+        }
     #endif
 
     func moved() {
+        #if os(macOS)
+            keyboardOrigin = nil
+        #endif
         lastMovement = .now
     }
 
@@ -74,6 +83,11 @@ final class InlineScrollIntent {
 
     func passed(from start: CGFloat, to end: CGFloat, height: CGFloat) -> Bool {
         guard let lastMovement, lastMovement.duration(to: .now) < .milliseconds(800) else { return false }
+        #if os(macOS)
+            if let keyboardOrigin {
+                guard let feed, feed.window != nil, feed.contentView.bounds.minY != keyboardOrigin else { return false }
+            }
+        #endif
         return start > 0 && start <= height && end <= 0 && start - end <= 1.5 * height
     }
 }
@@ -125,7 +139,11 @@ extension RSSFeedListView {
                     NSEvent.removeMonitor(monitor)
                     self.monitor = nil
                 }
-                NotificationCenter.default.removeObserver(self, name: NSScrollView.didLiveScrollNotification, object: nil)
+                NotificationCenter.default.removeObserver(
+                    self,
+                    name: NSScrollView.didLiveScrollNotification,
+                    object: nil
+                )
                 guard window != nil else { return }
                 NotificationCenter.default.addObserver(
                     self, selector: #selector(liveScroll), name: NSScrollView.didLiveScrollNotification, object: nil
@@ -140,7 +158,8 @@ extension RSSFeedListView {
                 }
             }
 
-            @objc private func liveScroll(_ note: Notification) {
+            @objc
+            private func liveScroll(_ note: Notification) {
                 guard let feed = scroll?.feed, note.object as? NSScrollView === feed,
                       let window, feed.window === window, !isHiddenOrHasHiddenAncestor else { return }
                 scroll?.moved()
@@ -150,10 +169,11 @@ extension RSSFeedListView {
                 guard let window, event.window === window, !isHiddenOrHasHiddenAncestor,
                       let feed = scroll?.feed, feed.window === window,
                       let target = window.firstResponder as? NSView, target.isDescendant(of: feed),
-                      !(target is NSText), event.modifierFlags.isDisjoint(with: [.control, .command, .shift]),
+                      !(target is NSText), !(target is NSButton),
+                      event.modifierFlags.isDisjoint(with: [.control, .command, .shift]),
                       event.specialKey == .pageDown || event.specialKey == .downArrow ||
                       event.specialKey == .end || event.charactersIgnoringModifiers == " " else { return }
-                scroll?.moved()
+                scroll?.keyPressed(in: feed)
             }
 
             func record(window source: NSWindow?, point: CGPoint, delta: CGFloat) {

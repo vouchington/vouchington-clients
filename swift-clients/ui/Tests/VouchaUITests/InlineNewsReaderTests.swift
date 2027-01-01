@@ -1,5 +1,6 @@
 #if os(macOS)
     import AppKit
+    import SwiftUI
 #endif
 import Foundation
 import ViewInspector
@@ -58,13 +59,14 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
             let region = InlineWheelInput.Region(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
             let window = NSWindow(contentRect: region.frame, styleMask: .borderless, backing: .buffered, defer: true)
             let feed = NSScrollView(frame: region.frame)
-            let anchor = InlineFeedAnchor.Anchor(frame: CGRect(x: 0, y: 0, width: 200, height: 800))
-            anchor.scroll = scroll
+            let anchor = NSHostingView(rootView: InlineFeedAnchor(scroll: scroll))
+            anchor.frame = CGRect(x: 0, y: 0, width: 200, height: 800)
             feed.documentView = anchor
             region.scroll = scroll
             region.addSubview(feed)
             window.contentView = region
             defer { window.contentView = nil }
+            anchor.layoutSubtreeIfNeeded()
             XCTAssertTrue(scroll.feed === feed)
             feed.contentView.scroll(to: CGPoint(x: 0, y: 100))
             NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: NSScrollView())
@@ -75,7 +77,9 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
 
         func testForwardKeyboardIntentRequiresFocusInsideTheSameFeedWindow() throws {
             final class Focusable: NSView {
-                override var acceptsFirstResponder: Bool { true }
+                override var acceptsFirstResponder: Bool {
+                    true
+                }
             }
             let region = InlineWheelInput.Region(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
             let window = NSWindow(contentRect: region.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -100,12 +104,15 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
                 region.scroll = scroll
                 scroll.feed = feed
                 XCTAssertTrue(window.makeFirstResponder(outside))
-                region.recordKey(try key(input, in: window))
+                try region.recordKey(key(input, in: window))
                 XCTAssertTrue(window.makeFirstResponder(target))
-                region.recordKey(try key(input, in: other))
-                region.recordKey(try key("\u{F700}", in: window))
+                try region.recordKey(key(input, in: other))
+                try region.recordKey(key("\u{F700}", in: window))
                 XCTAssertFalse(scroll.passed(from: 10, to: 0, height: 200))
-                region.recordKey(try key(input, in: window))
+                try region.recordKey(key(input, in: window))
+                XCTAssertFalse(scroll.passed(from: 10, to: 0, height: 200))
+                let before = feed.contentView.bounds.minY
+                feed.contentView.scroll(to: CGPoint(x: 0, y: before > 100 ? before - 20 : before + 20))
                 XCTAssertTrue(scroll.passed(from: 10, to: 0, height: 200))
             }
         }
