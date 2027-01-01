@@ -18,7 +18,7 @@ public struct FollowerDistributionActions: View {
     @State
     private var isShareFailurePresented = false
     @State
-    private var viewModel: FollowerDistributionViewModel
+    private(set) var viewModel: FollowerDistributionViewModel
     private let client: APIClient
     private let currentUserId: String?
     private let target: FollowerDistributionTarget
