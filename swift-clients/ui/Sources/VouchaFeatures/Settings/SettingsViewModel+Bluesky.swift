@@ -185,3 +185,15 @@ public extension SettingsViewModel {
         }
     }
 }
+
+public enum NativeBlueskyLinkState: Equatable, Sendable {
+    case idle
+    case linking
+    case awaitingCallback
+    case finalizing
+    case disconnecting
+    case cancelled
+    case expired
+    case success
+    case error(UiVerbatimText)
+}

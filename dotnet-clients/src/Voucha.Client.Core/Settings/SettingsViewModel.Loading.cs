@@ -16,7 +16,7 @@ public sealed partial class SettingsViewModel
     var generation = Interlocked.Increment(ref settingsLoadGeneration);
     var ownerInvalidationGeneration = Volatile.Read(ref apiKeyOwnerInvalidationGeneration);
     Fediverse.BeginLoad();
-    var member = sessionStore?.Current.MemberBinding;
+    var member = BeginShareVisibilityLoad();
     ClearIdentityVerification();
     BeginApiKeyOwnerIdentityLoad();
     RetainVisibleApiKeyDisclosureForRefresh();
@@ -82,7 +82,7 @@ public sealed partial class SettingsViewModel
     {
       user = (await settingsService.FetchUserAsync(userIdOrSlug, cancellationToken: cancellationToken).ConfigureAwait(true)).User;
       if (!IsCurrentSettingsLoad(generation)) return;
-      loadedUser = user;
+      loadedUser = user = ApplyShareVisibilityLoad(userIdOrSlug, user);
       Fediverse.Load(userIdOrSlug, user);
       RefreshApiKeyLifetimeForUser(user);
       PrivacySelections = BuildSelections(user);
@@ -159,6 +159,7 @@ public sealed partial class SettingsViewModel
         new("rss_feed_follows_visibility", T(UiMessageKey.NativeDotnetBookmarksFollowedFeeds), SettingsOptionSets.AudienceOptions, user.RssFeedFollowsVisibility ?? "everyone", localization),
         new("community_memberships_visibility", T(UiMessageKey.NativeDotnetSettingsCommunityMemberships), SettingsOptionSets.AudienceOptions, user.CommunityMembershipsVisibility ?? "everyone", localization),
         new("followers_visibility", T(UiMessageKey.NativeDotnetBookmarksFollowers), SettingsOptionSets.AudienceOptions, user.FollowersVisibility ?? "everyone", localization),
+        .. ShareVisibilityRows(user),
         new("likes_visibility", T(UiMessageKey.NativeDotnetSettingsVouchesDisavows), SettingsOptionSets.AudienceOptions, user.LikesVisibility ?? "everyone", localization),
         new("direct_messages_audience", T(UiMessageKey.NativeDotnetDirectMessagesDirectMessages), SettingsOptionSets.AudienceOptions, user.DirectMessagesAudience ?? "everyone", localization),
         new("cards_visibility", T(UiMessageKey.NativeDotnetSettingsCards), SettingsOptionSets.AudienceOptions, user.CardsVisibility ?? "everyone", localization),

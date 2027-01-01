@@ -395,6 +395,10 @@ public sealed partial class NotificationPreferencesViewTests
 
     public Exception? LoadError { get; set; }
     public UpdateEmailPreferencesBody? LastUpdate { get; private set; }
+    public TaskCompletionSource<UserResponse>? PendingShares { get; set; }
+    public Task<UserResponse> UpdateSharesVisibilityAsync(string id, string audience, long sessionEpoch,
+        CancellationToken cancellationToken = default) => PendingShares!.Task;
+
     public TaskCompletionSource<EmailPreferencesResponse>? PendingUpdate { get; set; }
     public EmailPreferences Preferences { get; set; } = new(true, "weekly", true, "weekly", "selected_days", [1], "09:00", null);
 
@@ -431,7 +435,7 @@ public sealed partial class NotificationPreferencesViewTests
     public Task<UserResponse> FetchUserAsync(
         string idOrSlug, bool includeBio = false, CancellationToken cancellationToken = default) =>
         Task.FromResult(new UserResponse(new User(
-            "user-1", "alice", EngagementEmailsEnabled: true, ModerationEmailsEnabled: true)));
+            "user-1", "alice", EngagementEmailsEnabled: true, ModerationEmailsEnabled: true, SharesVisibility: "followers")));
 
     public Task<UserResponse> UpdateUserAsync(
         string idOrSlug, UpdateUserPrivacyBody body, CancellationToken cancellationToken = default) =>

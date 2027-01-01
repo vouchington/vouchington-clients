@@ -1,9 +1,94 @@
 import Foundation
+import VouchaAuth
 @testable import VouchaFeatures
 import XCTest
 
 @MainActor
 final class SettingsViewModelLocaleTests: NativeRouteSurfaceViewModelTestCase {
+    func testSavedShareAudienceUpdatesTheActiveDisclosure() async throws {
+        seedLocaleSettingsResponses(uiLocaleJSON: "null")
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        await session.restoreSession()
+        let model = SettingsViewModel(client: client)
+        await model.load()
+        XCTAssertEqual(session.sharesVisibility, .followers)
+        XCTAssertEqual(model.sharesVisibility, .followers)
+        model.sharesVisibility = .nobody
+        CannedFeedURLProtocol.handlers["/api/v1/users/user-1"] = (
+            PrivateUserTestFixture.userEnvelope(
+                profileImageId: "image-1", overrides: ["shares_visibility": "nobody"]
+            ), 200
+        )
+        let identityPath = "/api/v1/my/identity"
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: identityPath, method: "GET")
+        CannedFeedURLProtocol.suspendResponse(path: identityPath)
+        defer { CannedFeedURLProtocol.discardPendingResponses() }
+        let stale = Task { await session.refresh() }
+        _ = try await barrier.wait()
+        await model.savePrivacy(session: session)
+        CannedFeedURLProtocol.releaseResponse(path: identityPath)
+        _ = await stale.value
+        XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.last??.contains(#""shares_visibility":"nobody""#) == true)
+        XCTAssertEqual(model.identity?.sharesVisibility, .nobody)
+        XCTAssertEqual(session.sharesVisibility, .nobody)
+    }
+
+    func testConfirmedAudienceWinsOverOverlappingSettingsReload() async throws {
+        seedLocaleSettingsResponses(uiLocaleJSON: "null")
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        await session.restoreSession()
+        let model = SettingsViewModel(client: client)
+        await model.load()
+        XCTAssertEqual(session.sharesVisibility, .followers)
+        XCTAssertEqual(model.sharesVisibility, .followers)
+        model.sharesVisibility = .nobody
+        CannedFeedURLProtocol.handlers["/api/v1/users/user-1"] = (
+            PrivateUserTestFixture.userEnvelope(
+                profileImageId: "image-1", overrides: ["shares_visibility": "nobody"]
+            ), 200
+        )
+        let path = "/api/v1/users/user-1"
+        let write = CannedFeedURLProtocol.requestBarrier(path: path, method: "PATCH")
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.discardPendingResponses() }
+        let save = Task { await model.savePrivacy(session: session) }
+        _ = try await write.wait()
+        let read = "/api/v1/my/identity"
+        let stale = CannedFeedURLProtocol.requestBarrier(path: read, method: "GET")
+        CannedFeedURLProtocol.suspendResponse(path: read)
+        let reload = Task { await model.load() }
+        _ = try await stale.wait()
+        XCTAssertNil(model.identity)
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await save.value
+        XCTAssertEqual(session.sharesVisibility, .nobody)
+        CannedFeedURLProtocol.releaseResponse(path: read)
+        await reload.value
+        XCTAssertEqual(model.sharesVisibility, .nobody)
+        XCTAssertEqual(model.identity?.sharesVisibility, .nobody)
+        await model.load()
+        XCTAssertEqual(model.sharesVisibility, .followers)
+    }
+
+    func testPrivacySaveDoesNotPublishAnotherAccountsAudience() async throws {
+        seedLocaleSettingsResponses(uiLocaleJSON: "null")
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        await session.restoreSession()
+        let model = SettingsViewModel(client: client)
+        await model.load()
+        model.sharesVisibility = .everyone
+        CannedFeedURLProtocol.handlers["/api/v1/users/user-1"] = (
+            PrivateUserTestFixture.userEnvelope(id: "other", overrides: ["shares_visibility": "everyone"]), 200
+        )
+        await model.savePrivacy(session: session)
+        XCTAssertEqual(model.identity?.id, "user-1")
+        XCTAssertEqual(session.sharesVisibility, .followers)
+        XCTAssertNil(model.statusMessage)
+    }
+
     func testPrivacySavePreservesServerDefaultLocale() async throws {
         seedLocaleSettingsResponses(uiLocaleJSON: "null")
         let viewModel = try SettingsViewModel(client: makeClient())
@@ -23,6 +108,7 @@ final class SettingsViewModelLocaleTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.uiLocale, SettingsViewModel.siteDefaultUiLocale)
         XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.last??.contains(#""follows_visibility":"everyone""#) == true)
         XCTAssertFalse(CannedFeedURLProtocol.capturedBodies.last??.contains(#""ui_locale""#) == true)
+        XCTAssertFalse(CannedFeedURLProtocol.capturedBodies.last??.contains("shares_visibility") == true)
     }
 
     func testPrivacySaveCanRestoreServerDefaultLocale() async throws {
@@ -90,6 +176,7 @@ final class SettingsViewModelLocaleTests: NativeRouteSurfaceViewModelTestCase {
             "follows_visibility": followsVisibility,
             "community_memberships_visibility": "users",
             "followers_visibility": "followers",
+            "shares_visibility": "followers",
             "ui_locale": uiLocale,
             "default_post_broadcast": "followers",
             "default_post_privacy": "private",
