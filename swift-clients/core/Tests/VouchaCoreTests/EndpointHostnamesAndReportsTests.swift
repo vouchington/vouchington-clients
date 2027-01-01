@@ -36,7 +36,13 @@ final class EndpointHostnamesAndReportsTests: XCTestCase {
 
     func testNoteReportTargetsTheSenderAndReferencesOnlyTheDelivery() {
         assertEndpoint(
-            Endpoint.report(entityType: "user", entityId: "sender", reason: "spam", note: "My comment", deliveryId: "entry"),
+            Endpoint.report(
+                entityType: "user",
+                entityId: "sender",
+                reason: "spam",
+                note: "My comment",
+                deliveryId: "entry"
+            ),
             method: .POST,
             path: "/api/v1/reports",
             body: [
