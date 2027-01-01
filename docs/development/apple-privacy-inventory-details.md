@@ -11,7 +11,7 @@ generated iOS and macOS `Package.resolved` files.
 | swift-asn1    | 1.7.1 / `a9a5efd40eaf558a2bcd48d64b1d1646be686008`  | Transitive lockfile pin through swift-crypto. `CryptoExtras` links `SwiftASN1`. The apps select `Crypto`.                                               |
 | SwiftSoup     | 2.15.0 / `0f2673d141da653f5a0747525524dbed72dbc4ff` | UI lock, used by `VouchaDesignSystem`. No standalone privacy manifest.                                                                                  |
 | ViewInspector | 0.10.5 / `2dacb6e514be19379c605a5a11564d0f3fea89d9` | Test-only; not a product dependency of either app.                                                                                                      |
-| sentry-cocoa  | 9.31.0 / `2f64c77f77514acd01780d1aac86ae75b7fccd04` | Both app projects pin the version. `swift-clients/tooling/generate.sh` injects this revision into the generated app lock. Core/UI do not import Sentry. |
+| sentry-cocoa  | 9.31.0 / `2f64c77f77514acd01780d1aac86ae75b7fccd04` | Both apps allow 9.31.0 up to 10.0. `swift-clients/tooling/generate.sh` injects this revision into the generated app lock. Core/UI do not import Sentry. |
 
 The `Crypto` product's privacy manifest declares no collection, tracking or required-reason APIs.
 [Pinned swift-crypto manifest](https://github.com/apple/swift-crypto/blob/df01f95c89b1e93435419ed15ffd51c9d98293db/Sources/Crypto/PrivacyInfo.xcprivacy).

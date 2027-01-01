@@ -18,7 +18,8 @@ describe('Swift Sentry configuration', () => {
         'utf8',
       )
       assert.match(project, /VOUCHA_SENTRY_DSN: ''/u)
-      assert.match(project, /exactVersion: 9\.31\.0/u)
+      assert.match(project, /from: 9\.31\.0/u)
+      assert.doesNotMatch(project, /exactVersion:/u)
       assert.match(project, /product: Sentry/u)
       assert.doesNotMatch(project, /sentry-release-dsn/u)
       assert.match(info, /<key>VOUCHA_SENTRY_DSN<\/key>/u)

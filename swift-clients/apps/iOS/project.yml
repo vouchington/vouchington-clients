@@ -29,7 +29,7 @@ packages:
     path: ../../ui
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
-    exactVersion: 9.31.0
+    from: 9.31.0
 
 targets:
   Voucha:
