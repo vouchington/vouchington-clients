@@ -9,7 +9,7 @@ public sealed partial class ApiNewsFeedService : IStoryRelatedArticlesService
     var response = await client.FetchStoryPageAsync(storyId, after, primaryItemId, 25, cancellationToken).ConfigureAwait(false);
     var items = response.ItemIds.Where(id => id != primaryItemId && response.RssFeedItems.ContainsKey(id))
         .Select(id => MapItem(response.RssFeedItems[id], response.RssFeedItemElections,
-            response.ElectionVotes, response.RssFeedBookmarks, NewsFeedItemKind.Article,
+            response.ElectionVotes, response.Bookmarks, NewsFeedItemKind.Article,
             response.RssFeedItemThumbnailUrl, response.RssFeedItemEmbeds, null, null)).ToArray();
     return new(items, response.PageInfo, response.StoryPostIds);
   }

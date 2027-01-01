@@ -47,6 +47,7 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
 
     var page = await service.GetStoryRelatedArticlesPageAsync("story/one", "primary/one", "opaque+/=", TestContext.Current.CancellationToken);
     Assert.Equal(["peer-2"], page.Items.Select(item => item.Id));
+    Assert.True(page.Items[0].IsRead);
     Assert.True(page.Items[0].IsSaved);
     Assert.True(page.Items[0].IsHidden);
     Assert.False(page.PageInfo.HasNextPage);
@@ -176,7 +177,7 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
     item_ids = new[] { "peer-2", "primary/one" },
     page_info = new { has_next_page = false },
     rss_feed_items = new Dictionary<string, object> { ["peer-2"] = Article("peer-2"), ["primary/one"] = Article("primary/one") },
-    rss_feed_bookmarks = new Dictionary<string, object> { ["peer-2"] = new { save = true, hide = true } },
+    bookmarks = new Dictionary<string, object> { ["peer-2"] = new { read = true, save = true, hide = true } },
     story_post_ids = new Dictionary<string, string> { ["story/one"] = "post-1" },
   });
 
