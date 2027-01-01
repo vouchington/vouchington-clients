@@ -11,6 +11,7 @@ public sealed partial class AppShell
 
   private void RefreshNavigationLocalization(NavigationViewer viewer)
   {
+    feedLinks.RefreshLabels(localization);
     var intentViewModels = BottomTabShellViewModel
         .Create(viewer, preferenceStore.Load(), localization)
         .Tabs
