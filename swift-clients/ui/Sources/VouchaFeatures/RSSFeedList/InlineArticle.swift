@@ -11,6 +11,7 @@ struct InlineArticle: View {
     private var previous: CGFloat?
     let id: String
     let html: String?
+    let hasSummary: Bool
     let reader: InlineNewsReader?
     let scroll: InlineScrollIntent
 
@@ -42,8 +43,17 @@ struct InlineArticle: View {
             defer { previous = geometry?.y }
             guard let geometry, let previous, scroll.passed(from: previous, to: geometry.y, height: geometry.x)
             else { return }
-            reader?.passed(id)
+            passedEnd()
         }
+    }
+
+    func passedEnd() {
+        guard let reader, reader.enabled else { return }
+        if !hasSummary {
+            let body = NativeHtmlText.attributedText(html: html, locale: locale)
+            guard body.characters.contains(where: { !$0.isWhitespace }) else { return }
+        }
+        reader.passed(id)
     }
 }
 
