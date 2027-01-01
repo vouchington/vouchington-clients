@@ -49,7 +49,7 @@ struct NotificationTextContext {
         return .userContent(community.name)
     }
 
-    /// Moderator-authored text for the row that owns it; nil when it is unsent or gone.
+    /// Public text for the delivered row that owns it; nil when it is unsent or gone.
     func publicText(_ ownerId: String?) -> UiVerbatimText? {
         guard let ownerId, let text = hydration.publicTexts[ownerId], !text.isEmpty else { return nil }
         return .userContent(text)

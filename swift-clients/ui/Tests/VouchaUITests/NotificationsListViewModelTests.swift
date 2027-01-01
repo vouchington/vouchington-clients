@@ -54,6 +54,27 @@ final class NotificationsListViewModelTests: XCTestCase {
         }
     }
 
+    func testReloadDropsWithdrawnNoteButRetainsTheArticleExcerpt() async throws {
+        let path = "/api/v1/my/notifications"
+        let model = makeViewModel()
+        for note in ["Take a look", nil] {
+            CannedFeedURLProtocol.handlers[path] = (NotificationTextTestSupport.pageJSON(
+                kind: "rss_item_manual_send", id: "delivery",
+                fields: ["sent_by_id": "u2", "rss_feed_item_id": "r1"],
+                hydration: [
+                    "actors": NotificationTextTestSupport.actors(),
+                    "rss_feed_items": ["r1": ["id": "r1", "feed_name": "Daily", "snippet": "Story"]],
+                    "public_texts": note.map { ["delivery": $0] } ?? ["other": "Unrelated"]
+                ]
+            ), 200)
+            await model.reload()
+            let item = try XCTUnwrap(model.items.first)
+            let content = model.content(for: item)
+            XCTAssertEqual(uiEnglish(content.title), "@alice sent you an article")
+            XCTAssertEqual(content.body.map(uiEnglish), note == nil ? "Story" : "Take a look\nStory")
+        }
+    }
+
     func testLoadSuccessTransitionsToLoaded() async {
         CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
             ApiFixtureLoader.data("swift.notifications.default"),

@@ -36,7 +36,7 @@ internal static class NotificationPostText
   {
     var post = input.Post(input.Notification.PostId);
     var username = input.Username(input.Notification.SentById);
-    return new(ByUser(ManualSendTitles, post?.PostType, username), Snippet(post?.Snippet));
+    return new(ByUser(ManualSendTitles, post?.PostType, username), ManualSendBody(input, post?.Snippet));
   }
 
   public static NotificationText PostReply(NotificationRenderInput input)
@@ -70,7 +70,17 @@ internal static class NotificationPostText
               input.Username(input.Notification.SentById),
               UiMessageKey.NotificationsKindRssItemManualSendByUser,
               UiMessageKey.NotificationsKindRssItemManualSendAnonymous),
-          Snippet(input.FeedItem()?.Snippet));
+          ManualSendBody(input, input.FeedItem()?.Snippet));
+
+  private static IReadOnlyList<UiText> ManualSendBody(NotificationRenderInput input, string? snippet)
+  {
+    var note = input.PublicText(input.Notification.Id);
+    if (input.Username(input.Notification.SentById) is null || string.IsNullOrEmpty(note)) return Snippet(snippet);
+    var senderText = UiText.UserContent(note);
+    return string.IsNullOrEmpty(snippet)
+        ? [senderText]
+        : [UiText.Joined("\n", [senderText, UiText.UserContent(snippet)])];
+  }
 
   /// <summary>The key with <c>{username}</c> when the user is known, otherwise the anonymous key.</summary>
   internal static UiText Named(string? username, UiMessageKey byUser, UiMessageKey anonymous) =>
