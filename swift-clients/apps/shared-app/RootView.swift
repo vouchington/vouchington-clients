@@ -98,11 +98,11 @@ public struct RootView: View {
             .task {
                 await viewModelFactory.installMutationChallengeHandler()
             }
-            .environment(viewModelFactory.uiLocaleController)
             .environment(\.profileShareAudience, ProfileShareAudience(
                 userId: viewModelFactory.sessionManager.currentUserId,
                 audience: viewModelFactory.sessionManager.sharesVisibility
             ))
+            .environment(viewModelFactory.uiLocaleController)
             .environment(\.locale, viewModelFactory.uiLocaleController.locale.foundationLocale)
             .environment(\.freshConfirmationBroker, viewModelFactory.nativeOAuthAuthorizationCoordinator)
             .environment(\.willStartEmbeddedPlayback, pausePodcastForEmbeddedPlayback)
