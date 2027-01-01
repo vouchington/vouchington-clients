@@ -1,5 +1,6 @@
 import SwiftUI
 import VouchaAPI
+import VouchaCore
 import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
@@ -12,6 +13,7 @@ final class PublicListFollow {
     private(set) var following: Bool?
     private(set) var busy = false
     private(set) var failed = false
+    private(set) var refusal: UiVerbatimText?
 
     private let onChange: (Bool) -> Void
 
@@ -25,6 +27,7 @@ final class PublicListFollow {
         guard !busy else { return }
         busy = true
         failed = false
+        refusal = nil
         following = nil
         defer { busy = false }
         do {
@@ -49,14 +52,19 @@ final class PublicListFollow {
         guard let following, session.isCurrent, !busy else { return }
         busy = true
         failed = false
+        refusal = nil
         defer { busy = false }
         do {
             try await session.setFollowing(!following, id: id)
             self.following = !following
             onChange(!following)
-        } catch {
+        } catch VouchaError.sessionExpired {
             self.following = nil
             failed = session.isCurrent && !Task.isCancelled
+        } catch {
+            guard session.isCurrent, !Task.isCancelled else { return }
+            refusal = relationLimitMessage(for: error, predicate: "follow")
+                ?? .message(.nativeSwiftCommunityStatusActionFailed)
         }
     }
 }
@@ -76,6 +84,10 @@ struct PublicListFollowButton: View {
                     Task { await model.toggle() }
                 }
                 .disabled(model.busy)
+                if let refusal = model.refusal {
+                    Text(UiMessages.string(refusal, locale: locale))
+                        .foregroundStyle(Colors.negativeVote)
+                }
             } else if model.failed {
                 Button(UiMessages.string(.nativeSwiftCommonTryAgain, locale: locale)) {
                     Task { await model.load() }

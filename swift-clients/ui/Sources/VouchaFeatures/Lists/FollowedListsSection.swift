@@ -16,9 +16,6 @@ struct FollowedListsSection: View {
            showing != nil || !pages.items.isEmpty || pages.hasMore || pages.lastError != nil {
             Text(UiMessages.string(.extractedListsMyListsListsYouFollow, locale: locale))
                 .font(.headline)
-            if model.removalFailed {
-                Text(UiMessages.string(.nativeSwiftCommunityStatusActionFailed, locale: locale))
-            }
             LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                 ForEach(pages.items) { row in
                     if let list = row.list {
@@ -26,15 +23,19 @@ struct FollowedListsSection: View {
                             ListsSummaryRow(list: list, isSelected: false)
                         }
                         .buttonStyle(.plain)
+                        .disabled(model.removing.contains(row.id))
                     }
                     if model.canUnfollow {
                         Button(unfollowTitle(row)) { Task { await model.unfollow(row.id) } }
-                            .disabled(model.removing || pages.isLoading)
+                            .disabled(model.removing.contains(row.id))
+                        if model.removalFailures.contains(row.id) {
+                            Text(UiMessages.string(.nativeSwiftCommunityStatusActionFailed, locale: locale))
+                        }
                     }
                 }
                 HybridPaginationControl(
                     hasMore: pages.hasMore, isLoading: pages.isLoading, hasError: pages.lastError != nil,
-                    isDisabled: model.removing, automaticLoadingPaused: pages.needsManualContinuation
+                    automaticLoadingPaused: pages.needsManualContinuation
                 ) { await model.loadMore() }
             }
             .sheet(item: $showing) { list in
