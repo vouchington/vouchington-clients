@@ -1,3 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Maui.ApplicationModel;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.NewsFeeds;
+using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Friends;
@@ -8,6 +13,26 @@ namespace Voucha.Client.App.Pages;
 
 public partial class ProfilePage
 {
+  private async void OnSharedFeedClicked(object? sender, EventArgs e)
+  {
+    if (viewModel.SharedFeed is { } feed)
+      await RunProfileActionAsync(() => Launcher.Default.OpenAsync(feed));
+  }
+
+  private async void OnProfileShareClicked(object? sender, EventArgs e)
+  {
+    if (sender is not Button { CommandParameter: ProfileShareRow row } || !viewModel.IsCurrentShare(row)) return;
+    var id = $"{row.Share.EntityId:D}";
+    if (row.Share.EntityType == "post")
+      await RunProfileActionAsync(() => Navigation.PushAsync(new PostDetailPage(
+          serviceProvider.GetRequiredService<ICommentThreadService>(),
+          serviceProvider.GetRequiredService<IPostsService>(), sessionStore, serviceProvider, id)));
+    else if (row.Share.EntityType == "rss_feed_item")
+      await RunProfileActionAsync(() => Navigation.PushAsync(new RssFeedItemDetailPage(
+          serviceProvider.GetRequiredService<IRssFeedItemDetailService>(), serviceProvider, id, NewsFeedItemKind.Article,
+          serviceProvider.GetRequiredService<IUiLocalization>(), serviceProvider.GetRequiredService<IUiLocaleController>())));
+  }
+
   private async void OnFollowUserClicked(object? sender, EventArgs e)
   {
     await RunProfileActionAsync(async () =>

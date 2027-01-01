@@ -45,6 +45,9 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest Post(string postIdOrSlug) =>
       Get($"/api/v1/posts/{Path(postIdOrSlug)}");
 
+  public static ApiRequest UserShares(string userId, string? after = null) =>
+      Get($"/api/v1/users/{Path(userId)}/shares", Query(("limit", 25), ("after", after)));
+
   public static ApiRequest DeleteShare(Guid distributionId) =>
       new(HttpMethod.Delete, $"/api/v1/shares/{distributionId:D}");
 

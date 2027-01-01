@@ -1,0 +1,77 @@
+using System.Reflection;
+using System.Text.Json;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Pages;
+using Voucha.Client.App.Support;
+using Voucha.Client.Core;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Images;
+using Voucha.Client.Core.LandingPages;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Profiles;
+using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+public sealed partial class ProfilePrivateMetricRenderingTests
+{
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task SharedProfileShowsNotesAndOnlyOwnerCanWithdraw(bool owner)
+  {
+    using var controller = PrepareAdminProfile();
+    using var model = new ProfileViewModel(
+        DispatchProxy.Create<ISettingsService, MetricSettingsProxy>(),
+        DispatchProxy.Create<ILandingPagesService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        DispatchProxy.Create<IPostsService, ProfilePageLocalAvatarPreviewTests.PostsProxy>(),
+        DispatchProxy.Create<IImageUploadService, ProfilePageLocalAvatarPreviewTests.UnusedService>(),
+        new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
+    var store = new MetricSessionStore();
+    if (!owner) store.ChangeIdentity("viewer");
+    var handler = new SharesHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    model.ConfigureShares(new VouchaApiClient(http), store);
+    var page = new ProfilePage(model);
+    page.AttachMetricSession(store, "alice");
+    await model.LoadPublicScopeAsync("alice", new(NativeUserProfileSection.Shares, NativeUserProfileCollectionKind.Shares),
+        TestContext.Current.CancellationToken);
+    Assert.Null(model.CollectionErrorMessage);
+    Assert.True(Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-shared-rss").IsVisible);
+    Assert.Equal("A note", Assert.Single(VisualTreeElements.Descendants<Label>(page), l => l.AutomationId == "profile-share-note").Text);
+    var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-delete");
+    Assert.Equal(owner, delete.IsVisible);
+    ((IButtonController)delete).SendClicked();
+    Assert.Equal(owner, handler.Deleted);
+    Assert.Equal(owner, model.ShowEmptyShares);
+    Assert.Equal(owner, !VisualTreeElements.Descendants<Label>(page).Any(l => l.AutomationId == "profile-share-note"));
+  }
+
+  private sealed class SharesHandler : HttpMessageHandler
+  {
+    public bool Deleted { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Delete)
+      {
+        Deleted = true;
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+      }
+      return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+      {
+        Content = new StringContent("""
+          {"shares_visibility":"everyone","page_info":{"has_next_page":false},
+           "results":[{"id":"01900000-0000-7000-8000-000000000111","shared_at":"2026-01-01T00:00:00Z",
+           "entity_id":"01900000-0000-7000-8000-000000000112","entity_type":"post","path":"/post/test",
+           "title":"A post","note":"A note"}]}
+          """, System.Text.Encoding.UTF8, "application/json"),
+      });
+    }
+  }
+}
