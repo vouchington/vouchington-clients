@@ -28,6 +28,30 @@ public sealed class NativeHtmlContentViewAuthoredLanguageTests
   }
 
   [Fact]
+  public void WrappedBlocksKeepTheirLabelsAndOnlySafeLinksAreTappable()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var view = new NativeHtmlContentView
+    {
+      IsRightToLeft = true,
+      Html = """
+          <div><p>First</p><p>Second</p><ul><li>One</li><li>Two</li></ul>
+          <a href="https://example.com">Read</a> <a href="javascript:void(0)">Unsafe</a> <img alt="Map">
+          </div>
+          """,
+    };
+
+    var labels = Assert.IsType<VerticalStackLayout>(view.Content).Children.Select(child => Assert.IsType<Label>(child)).ToArray();
+    Assert.All(labels, label => Assert.Equal(FlowDirection.RightToLeft, label.FlowDirection));
+    Assert.Equal(["First", "Second", "- One", "- Two", "Read Unsafe [Map]"],
+        labels.Select(label => string.Concat(label.FormattedText.Spans.Select(span => span.Text))));
+    var spans = labels[^1].FormattedText.Spans;
+    Assert.Single(Assert.Single(spans, span => span.Text == "Read").GestureRecognizers);
+    Assert.Empty(Assert.Single(spans, span => span.Text == "Unsafe").GestureRecognizers);
+  }
+
+  [Fact]
   public void AppliesAuthoredDirectionToRenderedContent()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
