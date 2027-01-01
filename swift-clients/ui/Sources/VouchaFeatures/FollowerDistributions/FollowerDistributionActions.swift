@@ -60,12 +60,17 @@ public struct FollowerDistributionActions: View {
             Image(systemName: "square.and.arrow.up")
         }
         .accessibilityLabel(message(.actions))
-        .alert(message(.actions), isPresented: $isShareFailurePresented) {
+        .alert(
+            UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale),
+            isPresented: $isShareFailurePresented
+        ) {
             Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
                 viewModel.clearError()
             }
         } message: {
-            Text(message(.unableToShare))
+            Text(verbatim: UiMessages.string(
+                viewModel.failureMessage(fallback: .nativeSwiftModerationReportsActionFailed), locale: nativeUiLocale
+            ))
         }
         .sheet(isPresented: $isSendSheetPresented, onDismiss: viewModel.resetSendSheet) {
             Self.sendSheet(viewModel: viewModel, client: client)

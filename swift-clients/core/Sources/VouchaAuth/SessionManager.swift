@@ -27,6 +27,7 @@ public final class SessionManager {
     var suspendedUserId: String?
     var staffMfaRequiredUserId: String?
     public internal(set) var sharesVisibility: UserPrivacyAudience?
+    var audienceRevision: UInt64 = 0
 
     let client: APIClient
     let beforeClearSessionCookies: (@Sendable () async throws -> Void)?
@@ -139,10 +140,12 @@ public final class SessionManager {
         do {
             try await client.refreshSession()
             struct IdentityResponse: Decodable { let identity: PrivateUser }
+            let revision = audienceRevision
             let response: IdentityResponse = try await client.send(.myIdentity)
             guard generation == self.generation, epoch == client.sessionEpoch else { return false }
             let identity = response.identity
             guard try await confirmPublication(identity, generation: generation, epoch: epoch) else { return false }
+            let sameViewer = currentUserId == identity.id
             state = .signedIn(
                 userId: identity.id, username: identity.username,
                 membershipPlan: identity.membershipPlan,
@@ -151,7 +154,7 @@ public final class SessionManager {
             )
             suspendedUserId = identity.suspendedAt == nil ? nil : identity.id
             staffMfaRequiredUserId = identity.staffMfaRequired == true ? identity.id : nil
-            sharesVisibility = identity.sharesVisibility
+            if revision == audienceRevision || !sameViewer { sharesVisibility = identity.sharesVisibility }
             publishedSession = (client.sessionEpoch, client.sessionRevision)
             uiLocale = identity.uiLocale
             logger.info("Session restored: \(identity.username ?? "")")

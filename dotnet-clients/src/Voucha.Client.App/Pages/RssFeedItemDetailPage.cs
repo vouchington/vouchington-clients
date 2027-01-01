@@ -54,6 +54,8 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     var summary = new NativeHtmlContentView();
     summary.SetBinding(NativeHtmlContentView.HtmlProperty, "Detail.ContentHtml");
     summary.SetBinding(NativeHtmlContentView.FallbackProperty, nameof(RssFeedItemDetailViewModel.ExternalContentSummary));
+    var duration = BoundLabel("Detail.Item.DurationText", 13);
+    duration.SetBinding(IsVisibleProperty, "Detail.Item.HasDuration");
     var published = BoundLabel(nameof(RssFeedItemDetailViewModel.LocalizedPublishedAt), 13);
     var votes = BoundLabel(nameof(RssFeedItemDetailViewModel.LocalizedVoteCounts), 13);
     var bookmarks = BoundLabel(nameof(RssFeedItemDetailViewModel.LocalizedSavedState), 13);
@@ -68,7 +70,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     read.Clicked += async (_, _) => await viewModel.ChangeReadAsync().ConfigureAwait(true);
     var retry = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftCommonTryAgain);
     retry.SetBinding(IsVisibleProperty, nameof(RssFeedItemDetailViewModel.HasError));
-    retry.Clicked += async (_, _) => await viewModel.LoadAsync().ConfigureAwait(true);
+    retry.Clicked += async (_, _) => await viewModel.RetryAsync().ConfigureAwait(true);
     var play = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetMediaPlaybackPlay);
     play.SetBinding(IsVisibleProperty, "Detail.Item.HasMediaPlayback");
     play.Clicked += OnPlayClicked;
@@ -101,7 +103,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
         Spacing = 10,
         Children =
         {
-          image, source, title, hackerNews, embedPreview, summary, published, votes, bookmarks, hidden,
+          image, source, title, hackerNews, embedPreview, summary, duration, published, votes, bookmarks, hidden,
           new HorizontalStackLayout { Spacing = 8, Children = { play, playEmbed, videoUnavailable, open, embedOpen, followerSend } },
           read, error, retry,
         },

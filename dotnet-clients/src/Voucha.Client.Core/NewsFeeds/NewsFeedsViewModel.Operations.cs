@@ -86,6 +86,8 @@ public sealed partial class NewsFeedsViewModel
     ArgumentNullException.ThrowIfNull(item);
     if (item.Kind is not (NewsFeedItemKind.Article or NewsFeedItemKind.Media)) return;
     if (!togglingReadIds.Add(item.Id)) return;
+    sourceOpens.RemoveAll(open => open.ItemId == item.Id);
+    OnPropertyChanged(nameof(PendingReadIds));
 
     try
     {
@@ -124,6 +126,7 @@ public sealed partial class NewsFeedsViewModel
     finally
     {
       togglingReadIds.Remove(item.Id);
+      OnPropertyChanged(nameof(PendingReadIds));
     }
   }
 

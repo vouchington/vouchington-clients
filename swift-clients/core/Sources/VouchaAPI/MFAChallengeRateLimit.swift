@@ -12,14 +12,20 @@ public struct MFAChallengeRateLimit: Error {
             "/api/v1/auth/mfa/totp/verification",
             "/api/v1/auth/mfa/passkeys/authentication/options",
             "/api/v1/auth/mfa/passkeys/authentication/verification"
-        ].contains(path), let value = response.value(forHTTPHeaderField: "Retry-After")?
-            .trimmingCharacters(in: .whitespaces) else { return }
+        ].contains(path), let deadline = response.retryDeadline(now: now) else { return }
+        throw Self(retryAt: deadline)
+    }
+}
 
+extension HTTPURLResponse {
+    func retryDeadline(now: () -> Date) -> Date? {
+        guard let value = value(forHTTPHeaderField: "Retry-After")?
+            .trimmingCharacters(in: .whitespaces) else { return nil }
         let received = now()
         if let seconds = Int(value), seconds > 0, value.utf8.allSatisfy({ (48 ... 57).contains($0) }) {
             let deadline = received.addingTimeInterval(TimeInterval(seconds))
-            guard deadline <= Date.distantFuture else { return }
-            throw Self(retryAt: deadline)
+            guard deadline <= Date.distantFuture else { return nil }
+            return deadline
         }
 
         let formatter = DateFormatter()
@@ -27,7 +33,7 @@ public struct MFAChallengeRateLimit: Error {
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
         guard let deadline = formatter.date(from: value), deadline > received,
-              formatter.string(from: deadline) == value else { return }
-        throw Self(retryAt: deadline)
+              formatter.string(from: deadline) == value else { return nil }
+        return deadline
     }
 }

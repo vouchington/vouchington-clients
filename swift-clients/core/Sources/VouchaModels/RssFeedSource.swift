@@ -62,17 +62,6 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
         public let pathname: String?
         public let searchParams: [String: String]?
 
-        public init(url: String) {
-            entityType = nil
-            id = nil
-            self.url = url
-            canonicalUrlId = nil
-            canonicalUrlIdWasPresent = false
-            hostname = nil
-            pathname = nil
-            searchParams = nil
-        }
-
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: RssFeedSourceUrlCodingKeys.self)
             entityType = try container.decodeIfPresent(String.self, forKey: .entityType)
@@ -106,43 +95,6 @@ public struct RssFeedSource: Codable, Identifiable, Sendable {
     public struct PodcastShowInfo: Codable, Sendable {
         /// Proxied cover art URL; nil when no itunes:image is present.
         public let coverArtUrl: String?
-    }
-
-    public init(
-        id: String,
-        title: String,
-        feedType: String,
-        rssFeedUrl: SourceUrl,
-        entityType: String? = nil,
-        isDiscoverable: Bool? = nil,
-        isEnabled: Bool? = nil,
-        lastFetchedAt: Date? = nil,
-        hostname: SourceHostname?,
-        topic: RssFeedTopic?,
-        publisherType: TopicReference?,
-        podcastShow: PodcastShowInfo?,
-        provenance: PublicContentProvenance? = nil,
-        staffProvenance: StaffContentProvenance? = nil,
-        categories: [DecodedJSONValue]? = nil
-    ) {
-        self.entityType = entityType
-        self.id = id
-        self.title = title
-        self.categories = categories
-        self.feedType = feedType
-        self.rssFeedUrl = rssFeedUrl
-        self.isDiscoverable = isDiscoverable
-        self.isEnabled = isEnabled
-        self.lastFetchedAt = lastFetchedAt
-        etag = nil
-        homePageUrl = nil
-        lastModifiedAt = nil
-        self.hostname = hostname
-        self.topic = topic
-        self.provenance = provenance
-        self.staffProvenance = staffProvenance
-        self.publisherType = publisherType
-        self.podcastShow = podcastShow
     }
 
     /// Human-readable host label: hostname.displayName when available,

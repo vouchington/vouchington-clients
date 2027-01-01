@@ -63,7 +63,7 @@ extension RSSFeedListViewModel {
                 for: page.rssFeedItemThumbnailUrl?[itemId],
                 relativeTo: apiBaseURL
             )
-            let feedItem = item.replacingThumbnailURL(thumbnailURL)
+            let feedItem = item.replacingThumbnailURL(thumbnailURL).applyingEmbed(page.rssFeedItemEmbeds?[itemId])
             let showsStory = result.storyId != nil && result.deliveryType != "share"
             let row = RssFeedListRow(
                 deliveryId: result.id, item: feedItem, showsStory: showsStory,
@@ -113,7 +113,7 @@ extension RSSFeedListViewModel {
               let preview = page.preview(for: storyId) else { return }
         let peers = hydrateStoryItems(
             ids: preview.itemIds,
-            items: page.rssFeedItems,
+            items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
             thumbnails: page.rssFeedItemThumbnailUrl
         )
         guard preview.pageInfo.hasNextPage || peers.contains(where: { $0.id != itemId }) else { return }
@@ -146,7 +146,7 @@ extension RSSFeedListViewModel {
         guard let preview = page.preview(for: storyId) else { return }
         let peers = hydrateStoryItems(
             ids: preview.itemIds,
-            items: page.rssFeedItems,
+            items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
             thumbnails: page.rssFeedItemThumbnailUrl
         ).filter {
             $0.id != group.primaryItemId && !hiddenItemIds.contains($0.id) &&

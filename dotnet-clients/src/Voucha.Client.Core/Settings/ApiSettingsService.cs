@@ -46,6 +46,12 @@ public sealed partial class ApiSettingsService : ISettingsService, INotification
       CancellationToken cancellationToken = default) =>
       client.FetchUserAsync(idOrSlug, includeBio, cancellationToken);
 
+  public Task<UserResponse> UpdateSharesVisibilityAsync(string id, string audience, long sessionEpoch,
+      CancellationToken cancellationToken = default) =>
+      client.SendAsync<UserResponse>(
+          VouchaApiEndpoints.UpdateUser(id, new UpdateUserPrivacyBody(SharesVisibility: audience)) with { ExpectedSessionEpoch = sessionEpoch },
+          cancellationToken);
+
   public Task<UserResponse> UpdateUserAsync(
       string idOrSlug,
       UpdateUserPrivacyBody body,

@@ -126,14 +126,6 @@ public partial class NewsFeedsPage : ContentPage
     }
   }
 
-  private async void OnToggleReadClicked(object? sender, EventArgs e)
-  {
-    if (sender is Button { CommandParameter: NewsFeedItem item })
-    {
-      await viewModel.ToggleReadForViewerAsync(item, sessionStore.Current);
-    }
-  }
-
   private async void OnChooseVoteClicked(object? sender, EventArgs e)
   {
     if (sender is Button { CommandParameter: NewsFeedItem item })

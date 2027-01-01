@@ -41,6 +41,14 @@ public sealed record NewsFeedItem(
     bool IsStaffViewer = false,
     Api.HackerNewsReferences? HackerNewsReferences = null)
 {
+  public bool HasDuration => DurationSeconds is > 0;
+
+  public string? DurationText => DurationSeconds is > 0 and int seconds
+      ? seconds >= 3600
+          ? FormattableString.Invariant($"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}")
+          : FormattableString.Invariant($"{seconds / 60}:{seconds % 60:00}")
+      : null;
+
   public string FeedRowId => DeliveryId ?? Id;
 
   internal FeedShare? Share { get; init; }

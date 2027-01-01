@@ -9,6 +9,13 @@ public sealed partial class SettingsSelectionRowViewModel : ObservableObject
 {
   private readonly IUiLocalization localization;
   private SettingsOptionViewModel selectedOption;
+  private bool isEnabled = true;
+
+  public bool IsEnabled
+  {
+    get => isEnabled;
+    internal set => SetProperty(ref isEnabled, value);
+  }
 
   public SettingsSelectionRowViewModel(
       string key,

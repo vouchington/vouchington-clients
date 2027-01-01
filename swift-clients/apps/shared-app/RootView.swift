@@ -103,6 +103,7 @@ public struct RootView: View {
                 audience: viewModelFactory.sessionManager.sharesVisibility
             ))
             .environment(viewModelFactory.uiLocaleController)
+            .environment(viewModelFactory.sessionManager)
             .environment(\.postReadViewer, PostReadViewer(session: viewModelFactory.sessionManager))
             .environment(\.locale, viewModelFactory.uiLocaleController.locale.foundationLocale)
             .environment(\.freshConfirmationBroker, viewModelFactory.nativeOAuthAuthorizationCoordinator)

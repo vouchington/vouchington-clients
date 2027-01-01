@@ -2,6 +2,10 @@ import VouchaAPI
 import VouchaModels
 
 public extension FollowerDistributionViewModel {
+    var canSend: Bool {
+        canWrite && noteFits && (sendsToAllFollowers || (!selectedRecipientIds.isEmpty && selectionFitsRecipientLimit))
+    }
+
     func canToggleRecipient(_ id: String) -> Bool {
         selectedRecipientIds.contains(id) || hasRecipientCapacity
     }

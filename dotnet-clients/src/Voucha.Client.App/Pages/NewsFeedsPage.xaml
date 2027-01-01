@@ -223,6 +223,7 @@
                                 </VerticalStackLayout>
                                 <Label Text="{Binding Link}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation" />
                                 <Label Text="{Binding LocalizedMediaType}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
+                                <Label Text="{Binding DurationText}" Style="{StaticResource Metadata}" IsVisible="{Binding HasDuration}" />
                                 <Label Text="{app:UiLocalizedValue Path=VideoPlatform, Format=message:native.dotnet.newsFeeds.platform}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
                                 <Label Text="{app:UiLocalizedValue Path=PublishedAt, Format=dateTime}" Style="{StaticResource Metadata}" />
                                 <HorizontalStackLayout Spacing="10" IsVisible="{Binding HasVoteCounts}">
@@ -306,8 +307,7 @@
                                         IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
                                     <Button
                                         Text="{Binding ReadActionLabel}"
-                                        Clicked="OnToggleReadClicked"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeRead}"
+                                        Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding HasItemActions}" />
                                     <Button
@@ -344,7 +344,7 @@
                                     CanVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
                                     CanClearVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanClearVote}"
                                     CanRelate="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}"
-                                    CanChangeRead="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeRead}"
+                                    ReadCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
                                     LoadMoreRequested="OnLoadMoreStoryArticlesClicked"
                                     ChooseVoteRequested="OnChooseVoteClicked"
                                     ClearVoteRequested="OnClearVoteClicked"
@@ -357,7 +357,6 @@
                                     ToggleSourceMuteRequested="OnToggleSourceMuteClicked"
                                     ToggleTopicRequested="OnToggleTopicClicked"
                                     ToggleTopicMuteRequested="OnToggleTopicMuteClicked"
-                                    ToggleReadRequested="OnToggleReadClicked"
                                     SaveRequested="OnSaveClicked"
                                     HideRequested="OnHideClicked"
                                     StartStoryDiscussionRequested="OnStartStoryDiscussionClicked"

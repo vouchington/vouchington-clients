@@ -19,7 +19,8 @@ transport, existing ad-hoc launch entitlements, and failure diagnostics.
 The recovery scenario is an explicit Debug-only launch input to the existing isolated transport.
 It injects a local connection failure once, rather than publishing a synthetic backend response.
 Retry must use the real feed error action and load the unchanged
-`swift.rss-feed-items.feed.default` payload. A source check or mocked transport test cannot count
+`swift.integration.rss-feed-items.video` payload. The video row and its matching embed must
+identify the same video item. A source check or mocked transport test cannot count
 as execution of this app-shell case. Protocol tests establish deterministic request matching,
 one-shot failure, stopping before delivery, and reentrant stopping during the response callback
 separately. They do not establish arbitrary in-flight cancellation from another thread.

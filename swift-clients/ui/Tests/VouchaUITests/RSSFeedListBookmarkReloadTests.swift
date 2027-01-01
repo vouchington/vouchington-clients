@@ -94,12 +94,13 @@ extension RSSFeedListViewModelTests {
         let mutation = Task { await vm.toggleHide(rssFeedItemId: "primary") }
         let pending = await CannedFeedURLProtocol.waitForSuspendedResponse(path: hide)
         XCTAssertTrue(pending)
-        CannedFeedURLProtocol.handlers[feed] = (
-            makeFeedPage(
-                ids: ["before", "primary", "after"], hasMore: false, storyIds: ["primary": "story"],
-                storyRelatedIds: ["story": ["fresh-peer"]], storyHasMore: true, storyEndCursor: "fresh"
-            ), 200
+        let page = makeFeedPage(
+            ids: ["before", "primary", "after"], hasMore: false, storyIds: ["primary": "story"],
+            storyRelatedIds: ["story": ["fresh-peer"]], storyHasMore: true, storyEndCursor: "fresh"
         )
+        var response = try XCTUnwrap(JSONSerialization.jsonObject(with: page) as? [String: Any])
+        response["rss_feed_item_embeds"] = ["fresh-peer": ["duration_seconds": 93]]
+        CannedFeedURLProtocol.handlers[feed] = try (JSONSerialization.data(withJSONObject: response), 200)
         if writeFirst {
             CannedFeedURLProtocol.suspendResponse(path: feed)
             let refresh = Task { await vm.reload() }
@@ -126,6 +127,7 @@ extension RSSFeedListViewModelTests {
             XCTAssertEqual(vm.items.map(\.id), ["before", "primary", "after"])
             let group = try XCTUnwrap(vm.relatedArticles(rssFeedItemId: "primary"))
             XCTAssertEqual(group.pagination.items.map(\.id), ["fresh-peer"])
+            XCTAssertEqual(group.pagination.items.first?.durationSeconds, 93)
             XCTAssertEqual(group.pagination.endCursor, "fresh")
         }
     }

@@ -164,21 +164,18 @@ private extension FeedFlowUITestingURLProtocolTests {
         let canonical = try XCTUnwrap(JSONSerialization.jsonObject(with: feed) as? [String: Any])
         let results = try XCTUnwrap(canonical["results"] as? [[String: Any]])
         let itemID = try XCTUnwrap(results.first?["id"] as? String)
-        let items = try XCTUnwrap(canonical["rss_feed_items"] as? [String: [String: Any]])
-        let item = try XCTUnwrap(items[itemID])
-        let media = try XCTUnwrap(item["data"] as? [String: Any])
+        let embeds = try XCTUnwrap(canonical["rss_feed_item_embeds"] as? [String: [String: Any]])
+        let media = try XCTUnwrap(embeds[itemID])
         for (field, invalidValue) in [
-            ("media_type", "audio"), ("media_type", nil), ("enclosure_type", "audio/mpeg"),
-            ("enclosure_type", nil), ("enclosure_type", "video/")
+            ("media_type", "audio"), ("media_type", nil), ("rss_feed_item_id", "unrelated"),
+            ("video_id", nil), ("video_id", ""), ("video_platform", nil)
         ] as [(String, String?)] {
             var invalidMedia = media
             invalidMedia[field] = invalidValue
-            var invalidItem = item
-            invalidItem["data"] = invalidMedia
-            var invalidItems = items
-            invalidItems[itemID] = invalidItem
+            var invalidEmbeds = embeds
+            invalidEmbeds[itemID] = invalidMedia
             var invalidFeed = canonical
-            invalidFeed["rss_feed_items"] = invalidItems
+            invalidFeed["rss_feed_item_embeds"] = invalidEmbeds
             let invalidData = try JSONSerialization.data(withJSONObject: invalidFeed)
             XCTAssertThrowsError(try VideoFeedLaunchFixture.videoTitle(in: invalidData)) { error in
                 XCTAssertTrue(error is VideoFeedLaunchFixture.ValidationError)

@@ -46,7 +46,8 @@ extension RSSFeedListViewModel {
                 StoryRelatedArticles(
                     primaryItemId: entry.row.item.id,
                     items: hydrateStoryItems(
-                        ids: $0.itemIds, items: page.rssFeedItems, thumbnails: page.rssFeedItemThumbnailUrl
+                        ids: $0.itemIds, items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
+                        thumbnails: page.rssFeedItemThumbnailUrl
                     ),
                     pageInfo: $0.pageInfo
                 )

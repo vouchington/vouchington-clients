@@ -99,3 +99,12 @@ public extension SessionManager {
         uiLocale = user.uiLocale
     }
 }
+
+public extension SessionManager {
+    /// An identity refresh already in flight may still carry the old profile audience.
+    func applySavedShareAudience(_ user: PrivateUser, epoch: UInt64) {
+        guard user.id == currentUserId, epoch == client.sessionEpoch else { return }
+        audienceRevision &+= 1
+        sharesVisibility = user.sharesVisibility
+    }
+}
