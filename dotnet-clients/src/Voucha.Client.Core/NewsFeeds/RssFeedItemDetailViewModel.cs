@@ -20,6 +20,7 @@ public sealed partial class RssFeedItemDetailViewModel :
   private readonly IProductSurfaceAnalytics? productSignals;
   private int loadVersion;
   private bool opened;
+  private bool readHandled;
   private bool recordedItemView;
   private RssFeedItemDetail? detail;
   private string? errorMessage;
@@ -103,6 +104,7 @@ public sealed partial class RssFeedItemDetailViewModel :
   {
     if (IsLoading || updatingRead) return;
     var viewer = sessionStore?.Current;
+    readViewer = viewer;
     var version = ++loadVersion;
     var reportOpen = opened ? null : productSignals?.PrepareItemOpen(itemId);
     if (!recordedItemView)
@@ -117,12 +119,13 @@ public sealed partial class RssFeedItemDetailViewModel :
       var result = await service.FetchAsync(itemId, kind, cancellationToken).ConfigureAwait(true);
       if (loadVersion != version || cancellationToken.IsCancellationRequested) return;
       if (viewer?.MemberBinding != sessionStore?.Current.MemberBinding) return;
-      readViewer = viewer;
       Detail = result;
-      if (!opened && loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
+      if (loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
       {
         opened = true;
         reportOpen?.Invoke();
+        if (readHandled || viewer?.Identity is null) return;
+        readHandled = true;
         if (CanChangeRead && !result.Item.IsRead) await ChangeReadAsync(cancellationToken).ConfigureAwait(true);
       }
     }

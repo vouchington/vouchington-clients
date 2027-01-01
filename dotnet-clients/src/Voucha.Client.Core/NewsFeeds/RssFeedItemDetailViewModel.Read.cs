@@ -21,6 +21,19 @@ public sealed partial class RssFeedItemDetailViewModel
       ? localization.Localize(UiMessageKey.SharedReadBookmarkMarkUnread)
       : localization.Localize(UiMessageKey.NativeDotnetDynamicMarkRead);
 
+  public Task EnsureViewerAsync(CancellationToken cancellationToken = default)
+  {
+    if (readViewer?.MemberBinding != sessionStore?.Current.MemberBinding)
+    {
+      // A cold-start anonymous request can be replaced by the startup identity. Never
+      // transfer an already authenticated reader's open action to another session.
+      if (readViewer?.Identity is not null) readHandled = true;
+      Deactivate();
+      Detail = null;
+    }
+    return HasDetail ? Task.CompletedTask : LoadAsync(cancellationToken);
+  }
+
   public void NotifyReadState()
   {
     OnPropertyChanged(nameof(CanChangeRead));

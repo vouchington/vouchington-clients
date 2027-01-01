@@ -37,7 +37,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
         serviceProvider.GetRequiredService<IProductSurfaceAnalytics>(), sessionStore);
     BindingContext = viewModel;
     Title = UiCopy.Localize(UiMessageKey.NativeTaxonomyListsRssFeedItem);
-    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(RefreshFollowerSendVisibility);
+    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(RefreshViewer);
 
     var image = new Image { HeightRequest = 220, Aspect = Aspect.AspectFill };
     image.SetBinding(Image.SourceProperty, "Detail.Item.ThumbnailUrl");
@@ -113,7 +113,14 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
   {
     base.OnAppearing();
     AttachSessionChanged();
-    if (!viewModel.HasDetail) await viewModel.LoadAsync().ConfigureAwait(true);
+    await viewModel.EnsureViewerAsync().ConfigureAwait(true);
+    RefreshFollowerSendVisibility();
+  }
+
+  private async void RefreshViewer()
+  {
+    if (!sessionChangedSubscription.IsAttached) return;
+    await viewModel.EnsureViewerAsync().ConfigureAwait(true);
     RefreshFollowerSendVisibility();
   }
 
@@ -163,8 +170,8 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
   private void RefreshFollowerSendVisibility()
   {
     viewModel.NotifyReadState();
-      followerSend.IsVisible =
-          viewModel.Detail?.Item.HasItemActions == true && FollowerDistributionActions.CanSendRssItem(sessionStore);
+    followerSend.IsVisible =
+        viewModel.Detail?.Item.HasItemActions == true && FollowerDistributionActions.CanSendRssItem(sessionStore);
   }
 
   private void AttachSessionChanged() =>
