@@ -26,7 +26,7 @@ public static partial class NativeHtmlRenderer
       else if (child is IElement element && IsBlockElement(element))
       {
         FlushParagraph();
-        if (element.LocalName is "div" or "section" or "article")
+        if (IsWrapper(element))
         {
           var line = AppendWrapper(element, blocks, authoredImageAlts);
           firstOwnBlock ??= line;
@@ -96,7 +96,11 @@ public static partial class NativeHtmlRenderer
         _ => string.Empty,
       }));
 
+  private static bool IsWrapper(IElement element) =>
+      element.LocalName is "div" or "section" or "article" or "main" or "header" or "footer" or
+          "aside" or "figure" or "figcaption";
+
   private static bool IsBlockElement(IElement element) =>
-      element.LocalName is "p" or "div" or "section" or "article" or "ul" or "ol" or "table" or
+      IsWrapper(element) || IsListElement(element) || element.LocalName is "p" or "table" or
           "h1" or "h2" or "h3" or "h4" or "h5" or "h6" or "blockquote" or "pre" or "hr";
 }

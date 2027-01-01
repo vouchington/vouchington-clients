@@ -73,6 +73,12 @@ public static partial class NativeHtmlRenderer
 
     if (IsUnsafeElement(element)) return;
 
+    if (IsWrapper(element) || IsListElement(element))
+    {
+      AppendWrapper(element, blocks, authoredImageAlts);
+      return;
+    }
+
     switch (element.TagName.ToUpperInvariant())
     {
       case "H1":
@@ -82,13 +88,6 @@ public static partial class NativeHtmlRenderer
       case "H5":
       case "H6":
         AddBlock(blocks, new NativeHtmlBlock(NativeHtmlBlockKind.Heading, InlineChildren(element), HeadingLevel(element)));
-        return;
-      case "UL":
-      case "OL":
-      case "DIV":
-      case "SECTION":
-      case "ARTICLE":
-        AppendWrapper(element, blocks, authoredImageAlts);
         return;
       case "P":
         AddBlock(blocks, Paragraph(InlineChildren(element)));

@@ -74,6 +74,18 @@ public sealed class NativeHtmlRendererTests
     Assert.Equal(expected, NativeHtmlRenderer.Parse($"<div>{html}</div>").PlainText);
   }
 
+  [Theory]
+  [InlineData("<main><div><ul><li>One</li></ul></div></main>", "- One")]
+  [InlineData("<article><header><p>First</p><p>Second</p></header></article>", "First\nSecond")]
+  [InlineData("<footer><p>Sources</p><ol><li>Report</li></ol></footer>", "Sources\n1. Report")]
+  [InlineData("<ol><li><aside><ul><li>Child</li></ul>Parent</aside></li></ol>", "- Child\n1. Parent")]
+  [InlineData("<figure><img alt='Map'><figcaption>Route<script>drop</script></figcaption></figure>", "[Map]\nRoute")]
+  [InlineData("<blockquote><aside><p>Note</p><p>Details</p></aside></blockquote>", "Note\nDetails")]
+  public void SemanticContainersPreserveArticleBlocks(string html, string expected)
+  {
+    Assert.Equal(expected, NativeHtmlRenderer.Parse(html).PlainText);
+  }
+
   [Fact]
   public void ParseCoversNativeBlockKinds()
   {

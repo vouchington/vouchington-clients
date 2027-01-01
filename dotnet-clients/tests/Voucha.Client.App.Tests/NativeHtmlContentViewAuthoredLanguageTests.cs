@@ -27,18 +27,20 @@ public sealed class NativeHtmlContentViewAuthoredLanguageTests
     Assert.Equal(FlowDirection.MatchParent, resetLabel.FlowDirection);
   }
 
-  [Fact]
-  public void WrappedBlocksKeepTheirLabelsAndOnlySafeLinksAreTappable()
+  [Theory]
+  [InlineData("div")]
+  [InlineData("main")]
+  public void WrappedBlocksKeepTheirLabelsAndOnlySafeLinksAreTappable(string wrapper)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application();
     var view = new NativeHtmlContentView
     {
       IsRightToLeft = true,
-      Html = """
-          <div><p>First</p><p>Second</p><ul><li>One</li><li>Two</li></ul>
+      Html = $"""
+          <{wrapper}><p>First</p><p>Second</p><ul><li>One</li><li>Two</li></ul>
           <a href="https://example.com">Read</a> <a href="javascript:void(0)">Unsafe</a> <img alt="Map">
-          </div>
+          </{wrapper}>
           """,
     };
 
