@@ -45,7 +45,7 @@ public sealed partial record PostRow(
 
   public string Title => L.Resolve(TitleText);
 
-  public string Subtitle => L.Resolve(SubtitleText);
+  public string Subtitle => L.Resolve(ShareByline ?? SubtitleText);
 
   public string LocalizedPostType => L.Resolve(PostTypeText);
 

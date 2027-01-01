@@ -25,7 +25,7 @@ public sealed partial class PostsListViewModel
     return row with
     {
       ShareDeliveryId = result.DeliveryType == "share" ? result.Id : null,
-      SubtitleText = share?.Byline ?? row.SubtitleText,
+      ShareByline = share?.Byline,
       ShareNoteText = share?.Note,
     };
   }

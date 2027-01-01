@@ -84,6 +84,7 @@ public sealed class PostsListViewModelSharerTests
     Assert.Equal(["Original", "New delivery"], model.Items.Select(row => row.ShareNote));
     Assert.All(model.Items, row =>
     {
+      Assert.Equal("Updated post", row.Title);
       Assert.Equal(ElectionVoteChoice.Like, row.CurrentVoteChoice);
       Assert.Equal(2, row.VoteCountUp);
       Assert.Equal(0, row.VoteCountDown);
@@ -125,7 +126,7 @@ public sealed class PostsListViewModelSharerTests
           {
             id = postId,
             post_type = "review",
-            title = "Shared post",
+            title = hasMore ? "Shared post" : "Updated post",
             markdown = "Body",
             created_by_id = "account-author",
             created_by = new { id = "account-author", username = "author" },

@@ -5,6 +5,7 @@ namespace Voucha.Client.Core.Posts;
 public sealed partial record PostRow
 {
   internal string? ShareDeliveryId { get; init; }
+  internal UiText? ShareByline { get; init; }
   internal UiText? ShareNoteText { get; init; }
   public bool HasShareNote => ShareNoteText.HasValue;
   public string? ShareNote => ShareNoteText is { } note ? L.Resolve(note) : null;
@@ -16,8 +17,9 @@ public sealed partial record PostRow
   {
     var interactions = current.DistinctBy(row => row.Id, StringComparer.Ordinal)
         .ToDictionary(row => row.Id, StringComparer.Ordinal);
-    var incoming = page.DistinctBy(row => row.DeliveryKey)
-        .ToDictionary(row => row.DeliveryKey, row => interactions.TryGetValue(row.Id, out var local)
+    var deliveries = page.DistinctBy(row => row.DeliveryKey).ToDictionary(row => row.DeliveryKey);
+    var incoming = page.DistinctBy(row => row.Id, StringComparer.Ordinal)
+        .ToDictionary(row => row.Id, row => interactions.TryGetValue(row.Id, out var local)
             ? row with
             {
               VoteScoreNet = local.VoteScoreNet,
@@ -27,8 +29,18 @@ public sealed partial record PostRow
               IsSaved = local.IsSaved,
               IsHidden = local.IsHidden,
             }
-            : row);
+            : row, StringComparer.Ordinal);
     return current.Concat(page).DistinctBy(row => row.DeliveryKey)
-        .Select(row => incoming.GetValueOrDefault(row.DeliveryKey, row)).ToArray();
+        .Select(row =>
+        {
+          if (!incoming.TryGetValue(row.Id, out var post)) return row;
+          var delivery = deliveries.GetValueOrDefault(row.DeliveryKey, row);
+          return post with
+          {
+            ShareDeliveryId = delivery.ShareDeliveryId,
+            ShareByline = delivery.ShareByline,
+            ShareNoteText = delivery.ShareNoteText,
+          };
+        }).ToArray();
   }
 }
