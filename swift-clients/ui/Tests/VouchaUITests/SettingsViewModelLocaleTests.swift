@@ -34,6 +34,44 @@ final class SettingsViewModelLocaleTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(session.sharesVisibility, .nobody)
     }
 
+    func testConfirmedAudienceWinsOverOverlappingSettingsReload() async throws {
+        seedLocaleSettingsResponses(uiLocaleJSON: "null")
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        await session.restoreSession()
+        let model = SettingsViewModel(client: client)
+        await model.load()
+        XCTAssertEqual(session.sharesVisibility, .followers)
+        XCTAssertEqual(model.sharesVisibility, .followers)
+        model.sharesVisibility = .nobody
+        CannedFeedURLProtocol.handlers["/api/v1/users/user-1"] = (
+            PrivateUserTestFixture.userEnvelope(
+                profileImageId: "image-1", overrides: ["shares_visibility": "nobody"]
+            ), 200
+        )
+        let path = "/api/v1/users/user-1"
+        let write = CannedFeedURLProtocol.requestBarrier(path: path, method: "PATCH")
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.discardPendingResponses() }
+        let save = Task { await model.savePrivacy(session: session) }
+        _ = try await write.wait()
+        let read = "/api/v1/my/identity"
+        let stale = CannedFeedURLProtocol.requestBarrier(path: read, method: "GET")
+        CannedFeedURLProtocol.suspendResponse(path: read)
+        let reload = Task { await model.load() }
+        _ = try await stale.wait()
+        XCTAssertNil(model.identity)
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await save.value
+        XCTAssertEqual(session.sharesVisibility, .nobody)
+        CannedFeedURLProtocol.releaseResponse(path: read)
+        await reload.value
+        XCTAssertEqual(model.sharesVisibility, .nobody)
+        XCTAssertEqual(model.identity?.sharesVisibility, .nobody)
+        await model.load()
+        XCTAssertEqual(model.sharesVisibility, .followers)
+    }
+
     func testPrivacySaveDoesNotPublishAnotherAccountsAudience() async throws {
         seedLocaleSettingsResponses(uiLocaleJSON: "null")
         let client = try makeClient()

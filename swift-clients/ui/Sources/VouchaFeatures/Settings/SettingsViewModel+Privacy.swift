@@ -6,6 +6,7 @@ public extension SettingsViewModel {
     func savePrivacy(session: SessionManager? = nil) async {
         guard let client, let userIdOrSlug else { return }
         let epoch = client.sessionEpoch
+        let ownerGeneration = apiKeyRotationOwnerState.invalidationGeneration
         guard session == nil || session?.currentUserId == userIdOrSlug else { return }
         await mutate {
             let response: SettingsUserResponse = try await client.send(
@@ -31,8 +32,10 @@ public extension SettingsViewModel {
                 )
             )
             guard client.sessionEpoch == epoch, response.user.id == userIdOrSlug,
-                  self.userIdOrSlug == userIdOrSlug,
+                  ownerGeneration == apiKeyRotationOwnerState.invalidationGeneration,
+                  (self.userIdOrSlug ?? apiKeyRotationOwnerState.lastShownOwnerId) == userIdOrSlug,
                   session == nil || session?.currentUserId == userIdOrSlug else { return }
+            privacySaveRevision += 1
             session?.applySavedShareAudience(response.user, epoch: epoch)
             apply(identity: response.user)
             statusMessage = .message(.nativeSwiftSettingsPrivacySaved)

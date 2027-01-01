@@ -29,6 +29,7 @@ public final class SettingsViewModel {
     var createdApiKeysDuringMainLoad: [ApiKey] = []
     @ObservationIgnored
     var credentialLoadGeneration = 0
+    var privacySaveRevision = 0
     var identityResume = IdentityResumeState()
     @ObservationIgnored
     var oauthGrantLoadGeneration = 0
