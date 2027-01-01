@@ -42,6 +42,15 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var unreadFilterTask: Task<Void, Never>?
+    var unreadOnly = false {
+        didSet {
+            guard oldValue != unreadOnly else { return }
+            reset()
+            unreadFilterTask = Task { await loadIfNeeded() }
+        }
+    }
+
     var hackerNewsFilterTask: Task<Void, Never>?
     public var hasHackerNewsReferences = false {
         didSet { hackerNewsFilterTask = Task { await reload() } }

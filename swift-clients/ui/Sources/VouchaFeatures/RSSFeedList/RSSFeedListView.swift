@@ -47,6 +47,13 @@ public struct RSSFeedListView: View {
             }
         }
         .toolbar {
+            if isSignedIn {
+                Toggle(
+                    UiMessages.string(.sharedReadBookmarkUnreadOnly, locale: nativeUiLocale),
+                    isOn: $viewModel.unreadOnly
+                )
+                .accessibilityIdentifier("rss-feed-unread-only")
+            }
             if viewModel.isHackerNewsFilterVisible {
                 Toggle(
                     UiMessages.string(.sharedHackerNewsFilterLabel, locale: nativeUiLocale),
@@ -60,6 +67,10 @@ public struct RSSFeedListView: View {
         .environment(\.readerQueue, filterQueue)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
         .task { await viewModel.load() }
+        .onChange(of: currentUserId) { _, _ in viewModel.unreadOnly = false }
+        .onChange(of: isSignedIn) { _, signedIn in
+            if !signedIn { viewModel.unreadOnly = false }
+        }
         .refreshable { await viewModel.refresh() }
         .navigationDestination(item: $storyDiscussionDestination) { destination in
             storyDiscussionDestinationView(destination)
