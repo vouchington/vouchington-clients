@@ -59,6 +59,8 @@ public sealed class NativeHtmlRendererTests
   }
 
   [Theory]
+  [InlineData("<ol><li><ul><li>Child</li></ul>Parent</li><li>Next</li></ol>", "- Child\n1. Parent\n2. Next")]
+  [InlineData("<ol><li><div><ul><li>Child<p>More</p></li></ul>Parent</div></li></ol>", "- Child\nMore\n1. Parent")]
   [InlineData("<ul><li>Parent<div><ul><li>Child</li></ul></div>After</li></ul>", "- Parent\n- Child\nAfter")]
   [InlineData("<ul><li>One</li><ol><li>Child</li></ol><li>Two</li></ul>", "- One\n1. Child\n- Two")]
   [InlineData("<ol>Start<li>One</li><div>Aside</div><li>Two</li></ol>", "Start\n1. One\nAside\n2. Two")]

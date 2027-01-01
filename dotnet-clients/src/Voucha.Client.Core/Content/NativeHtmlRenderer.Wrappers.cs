@@ -4,11 +4,13 @@ namespace Voucha.Client.Core.Content;
 
 public static partial class NativeHtmlRenderer
 {
-  private static void AppendWrapper(
+  // A list item owns the first line outside any nested list, even when its prose follows that list.
+  private static int? AppendWrapper(
       IElement wrapper,
       List<NativeHtmlBlock> blocks,
       IReadOnlySet<IElement> authoredImageAlts)
   {
+    int? firstOwnBlock = null;
     var index = 1;
     var inline = new List<INode>();
     foreach (var child in wrapper.ChildNodes)
@@ -17,13 +19,23 @@ public static partial class NativeHtmlRenderer
       {
         FlushParagraph();
         var marker = wrapper.LocalName == "ol" ? $"{index}. " : "- ";
-        AppendListItem(item, marker, blocks, authoredImageAlts);
+        if (AppendWrapper(item, blocks, authoredImageAlts) is { } line)
+          blocks[line] = new NativeHtmlBlock(NativeHtmlBlockKind.ListItem, [Text(marker), .. blocks[line].Inlines]);
         index++;
       }
       else if (child is IElement element && IsBlockElement(element))
       {
         FlushParagraph();
+        if (element.LocalName is "div" or "section" or "article")
+        {
+          var line = AppendWrapper(element, blocks, authoredImageAlts);
+          firstOwnBlock ??= line;
+          continue;
+        }
+        var start = blocks.Count;
         AppendNode(element, blocks, authoredImageAlts);
+        if (!IsListElement(element) && blocks.Count > start && blocks[start].Kind != NativeHtmlBlockKind.Rule)
+          firstOwnBlock ??= start;
       }
       else
       {
@@ -31,25 +43,16 @@ public static partial class NativeHtmlRenderer
       }
     }
     FlushParagraph();
+    return firstOwnBlock;
 
     void FlushParagraph()
     {
       if (inline.Count == 0) return;
+      var start = blocks.Count;
       AddBlock(blocks, Paragraph(InlineChildren(inline)));
+      if (blocks.Count > start) firstOwnBlock ??= start;
       inline.Clear();
     }
-  }
-
-  private static void AppendListItem(
-      IElement item,
-      string marker,
-      List<NativeHtmlBlock> blocks,
-      IReadOnlySet<IElement> authoredImageAlts)
-  {
-    var start = blocks.Count;
-    AppendWrapper(item, blocks, authoredImageAlts);
-    if (start == blocks.Count || blocks[start].Kind is NativeHtmlBlockKind.ListItem or NativeHtmlBlockKind.Rule) return;
-    blocks[start] = new NativeHtmlBlock(NativeHtmlBlockKind.ListItem, [Text(marker), .. blocks[start].Inlines]);
   }
 
   private static void AppendTable(
