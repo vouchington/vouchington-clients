@@ -37,6 +37,7 @@ public extension PrivateUser {
     }
 
     private func addOptionalProperties(to object: inout [String: DecodedJSONValue]) {
+        object["shares_visibility"] = sharesVisibility.map { .string($0.rawValue) }
         object["username"] = username.map { .string($0) }
         object["staff_mfa_required"] = staffMfaRequired.map { .bool($0) }
         object["use_display_name_from"] = useDisplayNameFrom.map { .string($0.rawValue) }

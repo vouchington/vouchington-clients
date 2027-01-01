@@ -137,6 +137,7 @@ public struct UrlResponse: Codable, Sendable {
 }
 
 public struct RssFeedItemFeedResponse: Codable, Sendable {
+    let bookmarkBatchLimit: Int?
     public struct Item: Codable, Sendable {
         public let id: String
         public let entityType: String?
