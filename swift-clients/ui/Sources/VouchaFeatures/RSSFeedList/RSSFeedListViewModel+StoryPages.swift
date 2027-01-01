@@ -17,6 +17,7 @@ extension RSSFeedListViewModel {
               let request = related.pagination.beginNextPage()
         else { return }
         do {
+            let revisions = bookmarkRevisions
             let page: StoryPageResponse = try await client.send(.story(
                 storyId: storyId, after: request.cursor, excludeItemId: related.primaryItemId
             ))
@@ -30,7 +31,7 @@ extension RSSFeedListViewModel {
             itemElectionsById.merge(page.rssFeedItemElections ?? [:], uniquingKeysWith: { _, new in new })
             embedsByItemId.merge(page.rssFeedItemEmbeds ?? [:], uniquingKeysWith: { _, new in new })
             storyPostIdsByStoryId.merge(page.storyPostIds ?? [:], uniquingKeysWith: { _, new in new })
-            applyBookmarkState(from: page.bookmarks)
+            applyBookmarkState(from: currentBookmarks(page.bookmarks, since: revisions))
             mergeVotes(page.electionVotes)
             related.pagination.complete(
                 request, items: items, endCursor: page.pageInfo.endCursor, hasNextPage: page.pageInfo.hasNextPage

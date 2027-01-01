@@ -26,8 +26,10 @@ extension RSSFeedListViewModel {
     /// Returns true when the page was committed to the feed.
     private func loadFeedPage(_ request: CursorPageRequest) async -> Bool {
         do {
-            let page: RssFeedPage = try await client.send(feedEndpoint(after: request.cursor))
+            let revisions = bookmarkRevisions
+            var page: RssFeedPage = try await client.send(feedEndpoint(after: request.cursor))
             guard pagination.isCurrent(request) else { return false }
+            page.bookmarks = currentBookmarks(page.bookmarks, since: revisions)
             let newItems = mergeSidecarsAndBuildItems(page: page)
             return pagination.complete(
                 request,
@@ -181,18 +183,6 @@ extension RSSFeedListViewModel {
             serverVotesByItemId[itemId] = vote.choice
             if myVotesByItemId[itemId] == nil {
                 myVotesByItemId[itemId] = vote.choice
-            }
-        }
-    }
-
-    func applyBookmarkState(from bookmarks: [String: [String: Bool]]?) {
-        guard let bookmarks else { return }
-        for (itemId, predicates) in bookmarks {
-            if predicates["save"] == true {
-                savedItemIds.insert(itemId)
-            }
-            if predicates["hide"] == true {
-                hiddenItemIds.insert(itemId)
             }
         }
     }

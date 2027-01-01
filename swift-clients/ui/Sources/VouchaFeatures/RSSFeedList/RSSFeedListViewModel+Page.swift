@@ -25,7 +25,7 @@ struct RssFeedPage: Decodable {
     let rssFeedItemEmbeds: [String: UrlEmbed]?
     let rssFeedItemElections: [String: RssFeedItemElection]?
     let electionVotes: [String: ElectionVote]?
-    let bookmarks: [String: [String: Bool]]?
+    var bookmarks: [String: [String: Bool]]?
     struct Expansion: Decodable {
         let itemIds: [String]
     }

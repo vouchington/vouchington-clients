@@ -3,14 +3,6 @@ import VouchaModels
 
 @MainActor
 public extension RSSFeedListViewModel {
-    func isSaved(rssFeedItemId: String) -> Bool {
-        savedItemIds.contains(rssFeedItemId)
-    }
-
-    func isHidden(rssFeedItemId: String) -> Bool {
-        hiddenItemIds.contains(rssFeedItemId)
-    }
-
     func toggleSave(rssFeedItemId: String) async {
         await toggleBookmark(rssFeedItemId: rssFeedItemId, predicate: "save") {
             self.savedItemIds.contains($0)
@@ -136,6 +128,9 @@ public extension RSSFeedListViewModel {
                 ? Endpoint.unbookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: predicate)
                 : Endpoint.bookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: predicate)
             let _: EmptyResponse = try await client.send(endpoint)
+            if generation == bookmarkMutationGeneration {
+                bookmarkRevisions[key, default: 0] += 1
+            }
         } catch {
             guard generation == bookmarkMutationGeneration else { return }
             if wasActive {
