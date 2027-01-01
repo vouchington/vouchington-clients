@@ -83,6 +83,13 @@ extension RSSFeedListView {
                 await viewModel.loadNextPage()
             }
             .listRowSeparator(.hidden)
+            if viewModel.inlineMode, !viewModel.hasMore, viewModel.contentType == .news {
+                // Let the final article end cross the same boundary as every other article.
+                Color.clear
+                    .containerRelativeFrame(.vertical)
+                    .accessibilityHidden(true)
+                    .listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
     }

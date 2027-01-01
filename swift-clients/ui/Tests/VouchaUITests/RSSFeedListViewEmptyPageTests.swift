@@ -50,7 +50,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let (sut, model) = await makeSut(pages: [page(ids: ["old"], hasMore: true)] + empties + [
             page(ids: ["late"], hasMore: false), page(ids: ["all"], hasMore: false)
         ])
-        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(0)
+        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(1)
         XCTAssertEqual(try toggle.labelView().text().string(), "Unread only")
         try toggle.tap()
         await model.unreadFilterTask?.value
@@ -70,12 +70,39 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         }
     }
 
+    func testFullArticlesToggleShowsOnlyTheSelectedBodyAndStopsTrackingWhenClosed() async throws {
+        let (sut, model) = await makeSut(pages: [page(ids: ["story"], hasMore: false)])
+        let item = try XCTUnwrap(model.items.first)
+        model.receiveArticles(["story": "<p>Full story</p>"], bookmarks: nil, limit: 2)
+        XCTAssertThrowsError(try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self))
+        try sut.inspect().group().toolbar().itemGroup().toggle(0).tap()
+        let article = try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self).actualView()
+        XCTAssertEqual(article.html, "<p>Full story</p>")
+        XCTAssertEqual(article.id, "story")
+        let reader = InlineNewsReader(client: model.client, viewer: "reader")
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            PrivateUserTestFixture.identityEnvelope(id: "reader"), 200
+        )
+        model.reader = reader
+        await reader.enable()
+        XCTAssertTrue(reader.enabled)
+        try sut.inspect().group().toolbar().itemGroup().toggle(0).tap()
+        try sut.inspect().group().callOnChange(oldValue: true, newValue: false)
+        XCTAssertFalse(reader.enabled)
+        XCTAssertThrowsError(try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self))
+    }
+
     func testSignedOutHidesFilterAndGlobalFeedForwardsSelection() async throws {
         let (sut, model) = await makeSut(pages: [page(ids: [], hasMore: false)])
         let signedOut = RSSFeedListView(
             viewModel: model, playbackController: sut.playbackController, isSignedIn: false
         )
-        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(0))
+        let inline = try signedOut.inspect().group().toolbar().itemGroup().toggle(0)
+        XCTAssertEqual(try inline.labelView().text().string(), "Full articles")
+        XCTAssertFalse(model.inlineMode)
+        try inline.tap()
+        XCTAssertTrue(model.inlineMode)
+        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(1))
         let global = RSSFeedListViewModel(client: model.client, contentType: .news, feedSource: .all)
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items"] = (page(ids: ["new"], hasMore: false), 200)
         global.unreadOnly = true

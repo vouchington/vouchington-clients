@@ -5,6 +5,10 @@ namespace Voucha.Client.App.Pages;
 
 public partial class StoryRelatedArticlesView : ContentView
 {
+  public static readonly BindableProperty ReaderProperty = BindableProperty.Create(
+      nameof(Reader), typeof(NewsFeedsPageBinding), typeof(StoryRelatedArticlesView));
+  public NewsFeedsPageBinding? Reader { get => (NewsFeedsPageBinding?)GetValue(ReaderProperty); set => SetValue(ReaderProperty, value); }
+
   public static readonly BindableProperty PrimaryItemProperty = BindableProperty.Create(
       nameof(PrimaryItem), typeof(NewsFeedItem), typeof(StoryRelatedArticlesView), null);
   public static readonly BindableProperty CanVoteProperty = BindableProperty.Create(nameof(CanVote), typeof(bool), typeof(StoryRelatedArticlesView), false);

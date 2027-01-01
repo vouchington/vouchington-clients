@@ -42,6 +42,11 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var inlineMode = false
+    var articleHtml: [String: String] = [:]
+    var articleReads: [String: Bool] = [:]
+    var batchLimit: Int?
+    var reader: InlineNewsReader?
     var viewer: Viewer?
     var unreadFilterTask: Task<Void, Never>?
     var unreadOnly = false {
@@ -99,6 +104,14 @@ public final class RSSFeedListViewModel {
 
     /// Reset all pagination state (safe to call before reload).
     public func reset() {
+        if bookmarkEpoch != client.sessionEpoch {
+            stopReader()
+            reader = nil
+            batchLimit = nil
+        }
+        articleHtml = [:]
+        reader?.resetPageReads()
+        articleReads = [:]
         resetPageBookmarks()
         pagination.reset()
         if !noteReports.isCurrent { noteReports = DeliveryNoteReports(client: client) }
@@ -121,7 +134,10 @@ public final class RSSFeedListViewModel {
         await loadNextPage()
     }
 
-    public func election(for itemId: String) -> RssFeedItemElection? {
+}
+
+public extension RSSFeedListViewModel {
+    func election(for itemId: String) -> RssFeedItemElection? {
         guard let election = itemElectionsById[itemId] else { return nil }
         return RssFeedItemElection(
             votesScoreNet: election.votesScoreNet,
@@ -131,7 +147,7 @@ public final class RSSFeedListViewModel {
         )
     }
 
-    public func vote(rssFeedItemId: String, choice: ElectionVoteChoice?) async {
+    func vote(rssFeedItemId: String, choice: ElectionVoteChoice?) async {
         guard !votingItemIds.contains(rssFeedItemId) else { return }
         votingItemIds.insert(rssFeedItemId)
         defer { votingItemIds.remove(rssFeedItemId) }

@@ -36,6 +36,8 @@ public sealed class VouchaApiException : HttpRequestException
 
   public TimeSpan? RetryAfter { get; }
 
+  internal int? BookmarkBatchLimit { get; init; }
+
   internal DateTimeOffset? RetryAfterDate { get; init; }
 
   private readonly ErrorDetails details;

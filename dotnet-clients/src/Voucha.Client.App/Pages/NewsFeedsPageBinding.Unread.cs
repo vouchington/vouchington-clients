@@ -10,7 +10,7 @@ public sealed partial class NewsFeedsPageBinding
 
   private void ForwardUnreadProperties(string? propertyName)
   {
-    if (propertyName is nameof(CanFilterUnread) or nameof(IsUnreadOnly) or nameof(UnreadOnlyLabel))
+    if (propertyName is nameof(CanFilterUnread) or nameof(IsUnreadOnly) or nameof(UnreadOnlyLabel) or nameof(CanReadInline) or nameof(InlineLabel))
       OnPropertyChanged(propertyName);
   }
 }

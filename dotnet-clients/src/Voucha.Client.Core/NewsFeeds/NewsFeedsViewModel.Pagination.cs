@@ -40,6 +40,8 @@ public sealed partial class NewsFeedsViewModel
 
     if (replace)
     {
+      // Only receipts confirmed during this load may override its rows. Keep pending writes and unread suppression.
+      inlineSession?.Receipts.Clear();
       IsLoading = true;
       ErrorMessage = null;
     }
@@ -67,7 +69,9 @@ public sealed partial class NewsFeedsViewModel
             cancellationToken).ConfigureAwait(true);
         if (!IsCurrentFeedRequest(requestId, scope, sourceFeedType) ||
             !feedPages.Complete(current, (firstPage ? page.Items : KeepDisplayedStoryPrimaries(page.Items)).Select(Localized), page.PageInfo.EndCursor, page.PageInfo.HasNextPage)) return;
+        if (page.BookmarkBatchLimit is > 0 and var limit) batchLimit = Math.Min(batchLimit, limit);
         Items = feedPages.Items;
+        ApplyInlineReceipts();
         if (feedPages.ContinueThroughEmptyPage() is not { } next) break;
         current = next;
         firstPage = false;
@@ -103,7 +107,7 @@ public sealed partial class NewsFeedsViewModel
       scope == SelectedScope &&
       sourceFeedType == SelectedSourceFeedType;
 
-  private NewsFeedItem Localized(NewsFeedItem item) => item with { Localization = localization };
+  private NewsFeedItem Localized(NewsFeedItem item) => item with { Localization = localization, IsRead = item.IsRead };
 
   private void NotifyPaginationChanged()
   {
