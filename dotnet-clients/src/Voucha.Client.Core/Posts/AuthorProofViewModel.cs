@@ -2,6 +2,7 @@ using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Posts;
 
@@ -39,7 +40,7 @@ public sealed class AuthorProofViewModel
   public bool Busy { get; private set; }
   internal bool? KnownVerification { get; private set; }
   public PostProofStatus? Status { get; private set; }
-  public UiMessageKey? Message { get; private set; }
+  public UiText? Message { get; private set; }
   private bool CanChange => Active && !Busy && session.Current.Identity?.SuspendedAt is null;
   public bool CanUpload => CanChange && Status is { HasProof: false };
   public bool CanRemove => CanChange && Status is { HasProof: true, LegalHold: false };
@@ -97,7 +98,7 @@ public sealed class AuthorProofViewModel
         if (!Active) return;
         if (count > MaximumSize || !HasSignature(bytes.AsSpan(0, count)))
         {
-          Message = UiMessageKey.SharedProofInvalidFile;
+          Message = UiText.Localized(UiMessageKey.SharedProofInvalidFile);
           return;
         }
         await ChangeAsync(VouchaApiEndpoints.UploadPostProof(postId, bytes.AsMemory(0, count)),
@@ -108,7 +109,7 @@ public sealed class AuthorProofViewModel
     catch (OperationCanceledException) { }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
     {
-      if (Active) Message = UiMessageKey.SharedProofInvalidFile;
+      if (Active) Message = UiText.Localized(UiMessageKey.SharedProofInvalidFile);
     }
     finally { Busy = false; }
   }
@@ -129,6 +130,19 @@ public sealed class AuthorProofViewModel
     finally { Busy = false; }
   }
 
+  private static UiText RefusalMessage(Exception error)
+  {
+    var fallback = UiMessageKey.SharedProofUpdateFailed;
+    var text = ClientErrorText.For(error, fallback);
+    // Display only the API message. Paths, diagnostics and transport failures stay private.
+    if (error is VouchaApiException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.RequestTimeout }
+        || text.VerbatimValue is not { } message || message.Contains('/', StringComparison.Ordinal)
+        || message.Contains('\\', StringComparison.Ordinal)
+        || message.Any(char.IsControl) || message.Contains("Exception:", StringComparison.OrdinalIgnoreCase))
+      return UiText.Localized(fallback);
+    return UiText.UserContent(message.Trim());
+  }
+
   private async Task ChangeAsync(ApiRequest request, UiMessageKey success)
   {
     if (!Active || session.Current.Identity?.SuspendedAt is not null) return;
@@ -138,11 +152,11 @@ public sealed class AuthorProofViewModel
       if (!Active) return;
       // A new file has not been reviewed. A removed file cannot retain its badge.
       KnownVerification = false;
-      Message = success;
+      Message = UiText.Localized(success);
     }
     catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException)
     {
-      if (Active) Message = UiMessageKey.SharedProofUpdateFailed;
+      if (Active) Message = RefusalMessage(ex);
     }
     if (Active) await ReadAsync().ConfigureAwait(true);
   }

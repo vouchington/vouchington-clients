@@ -51,7 +51,7 @@ public sealed class AuthorProofTests
     var bytes = new byte[1024 * 1024];
     Convert.FromHexString(header).CopyTo(bytes, 0);
     await model.UploadAsync(() => Task.FromResult<Stream?>(new MemoryStream(bytes)));
-    Assert.Equal(UiMessageKey.SharedProofUploaded, model.Message);
+    Assert.Equal(UiMessageKey.SharedProofUploaded, model.Message?.Key);
     Assert.True(model.CanRemove);
     Assert.False(model.CanUpload);
     Assert.Equal([HttpMethod.Get, HttpMethod.Post, HttpMethod.Get], handler.Requests.Select(r => r.Method));
@@ -72,14 +72,14 @@ public sealed class AuthorProofTests
     await model.UploadAsync(() => Task.FromResult<Stream?>(null));
     Assert.Null(model.Message);
     await model.UploadAsync(() => Task.FromResult<Stream?>(new MemoryStream([1, 2, 3])));
-    Assert.Equal(UiMessageKey.SharedProofInvalidFile, model.Message);
+    Assert.Equal(UiMessageKey.SharedProofInvalidFile, model.Message?.Key);
     var bytes = new byte[2 * 1024 * 1024];
     "%PDF-"u8.CopyTo(bytes);
     using var stream = new MeasuredStream(bytes);
     await model.UploadAsync(() => Task.FromResult<Stream?>(stream));
     Assert.Equal(1024 * 1024 + 1, stream.ReadBeforeClose);
     Assert.False(stream.CanRead);
-    Assert.Equal(UiMessageKey.SharedProofInvalidFile, model.Message);
+    Assert.Equal(UiMessageKey.SharedProofInvalidFile, model.Message?.Key);
     Assert.True(model.CanUpload);
     Assert.Single(handler.Requests);
   }
@@ -96,7 +96,7 @@ public sealed class AuthorProofTests
     Assert.Single(handler.Requests);
     await model.RemoveAsync(() => Task.FromResult(true));
     Assert.Null(model.Status);
-    Assert.Equal(UiMessageKey.SharedProofRemoved, model.Message);
+    Assert.Equal(UiMessageKey.SharedProofRemoved, model.Message?.Key);
     Assert.False(model.CanRemove);
     await model.LoadAsync();
     Assert.True(model.CanUpload);
@@ -113,7 +113,7 @@ public sealed class AuthorProofTests
     await model.LoadAsync();
     await model.RemoveAsync(() => Task.FromResult(true));
     Assert.True(model.Status!.LegalHold);
-    Assert.Equal(UiMessageKey.SharedProofUpdateFailed, model.Message);
+    Assert.Equal(UiMessageKey.SharedProofUpdateFailed, model.Message?.Key);
     Assert.False(model.CanRemove);
     await model.RemoveAsync(() => throw new InvalidOperationException());
     Assert.Equal(3, handler.Requests.Count);
@@ -151,6 +151,44 @@ public sealed class AuthorProofTests
     Assert.Single(handler.Requests);
   }
 
+  [Theory]
+  [InlineData(HttpStatusCode.Conflict, """{"message":"  "}""")]
+  [InlineData(HttpStatusCode.Conflict, """{"message":"Cannot open /private/tmp/report.pdf"}""")]
+  [InlineData(HttpStatusCode.Conflict, """{"message":"Cannot read C:\\files\\proof.pdf"}""")]
+  [InlineData(HttpStatusCode.Conflict, """{"message":"Failure\ntrace"}""")]
+  [InlineData(HttpStatusCode.Conflict, """{"detail":"Internal error"}""")]
+  [InlineData(HttpStatusCode.RequestTimeout, """{"message":"Gateway timeout"}""")]
+  [InlineData(HttpStatusCode.ServiceUnavailable, """{"message":"Internal error"}""")]
+  public async Task AnUnsafeOrMissingMessageKeepsTheLocalizedFallback(HttpStatusCode status, string body)
+  {
+    using var handler = new RecordingHandler([Attached, new(body, status), Attached]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = Create(http);
+    await model.LoadAsync();
+    await model.RemoveAsync(() => Task.FromResult(true));
+    Assert.Equal(UiMessageKey.SharedProofUpdateFailed, model.Message?.Key);
+    Assert.True(model.CanRemove);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ADelayedRefusalCannotEscapeItsAccountOrExposeTransportErrors(bool switchSession)
+  {
+    using var handler = new LateRead(pauseDelete: true, failTransport: !switchSession);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new DeletionSessionStore();
+    var model = Create(http, session);
+    await model.LoadAsync();
+    var remove = model.RemoveAsync(() => Task.FromResult(true));
+    await handler.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
+    if (switchSession) session.Change("another", 2);
+    handler.Resume.SetResult();
+    await remove.WaitAsync(TestContext.Current.CancellationToken);
+    if (switchSession) Assert.Null(model.Message);
+    else Assert.Equal(UiMessageKey.SharedProofUpdateFailed, model.Message?.Key);
+  }
+
   [Fact]
   public async Task AnEarlierSessionCannotPublishAReadEvenAfterTheSameAccountReturns()
   {
@@ -169,15 +207,20 @@ public sealed class AuthorProofTests
     Assert.False(model.Matches(Own));
   }
 
-  private sealed class LateRead : HttpMessageHandler
+  private sealed class LateRead(bool pauseDelete = false, bool failTransport = false) : HttpMessageHandler
   {
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+      if (pauseDelete && request.Method == HttpMethod.Get)
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Attached.Body) };
       Started.SetResult();
       await Resume.Task.WaitAsync(cancellationToken);
+      if (failTransport) throw new HttpRequestException("Failed to send /private/report.pdf");
+      if (pauseDelete)
+        return new HttpResponseMessage(HttpStatusCode.Conflict) { Content = new StringContent("""{"message":"Old refusal"}""") };
       return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Attached.Body) };
     }
   }

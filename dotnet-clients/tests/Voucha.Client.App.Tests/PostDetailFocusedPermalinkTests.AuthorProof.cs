@@ -34,11 +34,40 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.True(badge.IsVisible);
     Assert.Single(panel.Children.OfType<Button>()).SendClicked();
     await PageTestWait.WaitUntilAsync(() => !model.Busy);
-    Assert.Equal(UiMessageKey.SharedProofRemoved, model.Message);
+    Assert.Equal(UiMessageKey.SharedProofRemoved, model.Message?.Key);
     Assert.Null(model.Status);
     Assert.False(badge.IsVisible);
     binding.RefreshRows();
     Assert.False(badge.IsVisible);
+  }
+
+  [Fact]
+  public async Task ProofActionsExplainARefusalWithoutLosingTheRefreshedStatus()
+  {
+    PrepareCollapseResources();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    var requested = new RecordedResponse(ApiFixtureLoader.LoadResponse("native.posts.author-proof.requested"));
+    var attached = new RecordedResponse(ApiFixtureLoader.LoadResponse("native.posts.author-proof.attached"));
+    using var handler = new RecordingHandler([requested,
+        new("""{"message":"Proof is already attached or the deadline has passed"}""", HttpStatusCode.Conflict), attached,
+        new("""{"error":{"message":"Only approved members may contribute."}}""", HttpStatusCode.Forbidden), attached]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new SessionStore(new(new User("author", "author")));
+    var model = AuthorProofViewModel.ForPost(new Post("post", "review", null, "Text", "author"), session, new VouchaApiClient(http))!;
+    var panel = new AuthorProofPanel(model, () => Task.FromResult(true),
+        () => Task.FromResult<Stream?>(new MemoryStream("%PDF-proof"u8.ToArray())));
+    var page = new PostDetailPage();
+    page.FindByName<ContentView>("AuthorProofHost").Content = panel;
+    await panel.LoadAsync();
+    Assert.Single(panel.Children.OfType<Button>()).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => model.CanRemove);
+    Assert.Contains(panel.Children.OfType<Label>(), label => label.Text == "Proof is already attached or the deadline has passed");
+
+    Assert.Single(panel.Children.OfType<Button>()).SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.Busy);
+    Assert.Contains(panel.Children.OfType<Label>(), label => label.Text == "Only approved members may contribute.");
+    Assert.DoesNotContain(panel.Children.OfType<Label>(), label => label.Text == "Proof is already attached or the deadline has passed");
+    Assert.Equal([HttpMethod.Get, HttpMethod.Post, HttpMethod.Get, HttpMethod.Delete, HttpMethod.Get], handler.Requests.Select(r => r.Method));
   }
 
   [Fact]

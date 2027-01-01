@@ -23,6 +23,33 @@ final class AuthorProofTests: XCTestCase {
         XCTAssertNil(AuthorProofFile(Data("not a file".utf8)))
     }
 
+    func testOnlyStructuredProofRefusalsSupplyDisplayText() async throws {
+        let client = try APIClient(
+            config: AppConfig(baseURL: XCTUnwrap(URL(string: "http://localhost:2999"))),
+            cookieStorage: IsolatedHTTPCookieStorage.make(), protocolClasses: [InvitationURLProtocol.self]
+        )
+        let cases: [(Int, String, String?)] = [
+            (409, #"{"message":"  Post is under legal hold  "}"#, "Post is under legal hold"),
+            (403, #"{"error":{"message":"Only members may contribute."}}"#, "Only members may contribute."),
+            (409, #"{"message":"  "}"#, nil),
+            (409, #"{"message":"Cannot open /private/tmp/report.pdf"}"#, nil),
+            (409, #"{"message":"Cannot read C:\\files\\proof.pdf"}"#, nil),
+            (409, #"{"message":"Failure\ntrace"}"#, nil),
+            (409, #"{"detail":"Internal error"}"#, nil),
+            (503, #"{"message":"Internal error"}"#, nil),
+            (408, #"{"message":"Gateway timeout"}"#, nil)
+        ]
+        for (status, body, expected) in cases {
+            InvitationURLProtocol.requestHandlers["DELETE /api/v1/posts/\(post)/proof"] = (Data(body.utf8), status)
+            do {
+                try await client.updateAuthorProof(postId: post, change: .remove, expectedEpoch: client.sessionEpoch)
+                XCTFail("Expected refusal")
+            } catch {
+                XCTAssertEqual((error as? AuthorProofRefusal)?.message, expected)
+            }
+        }
+    }
+
     func testAuthorMutationsUseExactJSONAndRejectUnexpectedSuccessStatus() async throws {
         let path = "/api/v1/posts/\(post)/proof"
         InvitationURLProtocol.requestHandlers = [

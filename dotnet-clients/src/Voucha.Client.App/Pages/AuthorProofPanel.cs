@@ -49,7 +49,8 @@ internal sealed class AuthorProofPanel(
     if (!model.Active) return;
     Add(UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.SharedProofHeading));
     Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedProofPrivacy));
-    if (model.Message is { } result) Add(UiCopy.Bind(new Label(), Label.TextProperty, result));
+    if (model.Message is { } result)
+      Add(result.Key is { } key ? UiCopy.Bind(new Label(), Label.TextProperty, key) : new Label { Text = UiCopy.Resolve(result) });
     if (model.Status is not { } status)
     {
       if (model.Busy) return;
