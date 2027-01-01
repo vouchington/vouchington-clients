@@ -12,6 +12,7 @@ public extension Endpoint {
         communityDigestFrequency: String? = nil,
         moderationEmailCadence: String? = nil,
         moderationEmailDaysOfWeek: [Int]? = nil,
+        expectedModerationEmailDaysOfWeek: [Int]? = nil,
         moderationEmailTimeOfDay: String? = nil,
         moderationEmailTimezone: String? = nil
     ) -> Endpoint {
@@ -25,6 +26,7 @@ public extension Endpoint {
                 communityDigestFrequency: communityDigestFrequency,
                 moderationEmailCadence: moderationEmailCadence,
                 moderationEmailDaysOfWeek: moderationEmailDaysOfWeek,
+                expectedModerationEmailDaysOfWeek: expectedModerationEmailDaysOfWeek,
                 moderationEmailTimeOfDay: moderationEmailTimeOfDay,
                 moderationEmailTimezone: moderationEmailTimezone
             )

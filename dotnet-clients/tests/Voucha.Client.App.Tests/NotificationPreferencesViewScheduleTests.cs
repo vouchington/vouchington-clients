@@ -90,6 +90,41 @@ public sealed partial class NotificationPreferencesViewTests
   }
 
   [Fact]
+  public async Task WeekdayConflictOffersRefreshAndRestoresFreshControls()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application
+    {
+      Resources =
+      {
+        ["Headline"] = new Style(typeof(Label)),
+        ["Body"] = new Style(typeof(Label)),
+        ["Metadata"] = new Style(typeof(Label)),
+      },
+    };
+    var service = new SettingsService();
+    using var settings = new SettingsViewModel(service);
+    using var preferences = new NotificationPreferencesViewModel(service, new NoTimezoneResolver());
+    var page = new SettingsPage(settings);
+    var match = NativeDeepLinkResolver.Resolve("/my/notification-settings", new NavigationViewer(true, [])).Match;
+    await page.ApplyAppearingNotificationRouteForTestAsync(Assert.IsType<NativeRouteMatch>(match), preferences);
+    var refresh = Find<Button>(page, "notification-refresh-days");
+    var warning = Assert.IsType<VerticalStackLayout>(refresh.Parent);
+    Assert.False(warning.IsVisible);
+    service.PendingUpdate = new TaskCompletionSource<EmailPreferencesResponse>();
+    service.PendingUpdate.SetException(new VouchaApiException(System.Net.HttpStatusCode.Conflict, "{}"));
+    var friday = Find<Button>(page, "notification-day-5");
+    ((IButtonController)friday).SendClicked();
+    Assert.True(warning.IsVisible);
+    Assert.False(friday.IsEnabled);
+    service.Preferences = service.Preferences with { ModerationEmailDaysOfWeek = [3] };
+    ((IButtonController)refresh).SendClicked();
+    Assert.False(warning.IsVisible);
+    Assert.True(friday.IsEnabled);
+    Assert.Equal([3], preferences.ModerationEmailDaysOfWeek);
+  }
+
+  [Fact]
   public async Task ColdNotificationRouteLoadsPreferencesBeforeTheScrollHandlerAttaches()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

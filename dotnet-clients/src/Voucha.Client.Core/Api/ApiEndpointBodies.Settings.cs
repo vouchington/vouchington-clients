@@ -36,7 +36,8 @@ public sealed record UpdateEmailPreferencesBody(
     [property: JsonPropertyName("moderation_email_cadence")] string? ModerationEmailCadence = null,
     [property: JsonPropertyName("moderation_email_days_of_week")] IReadOnlyList<int>? ModerationEmailDaysOfWeek = null,
     [property: JsonPropertyName("moderation_email_time_of_day")] string? ModerationEmailTimeOfDay = null,
-    [property: JsonPropertyName("moderation_email_timezone")] string? ModerationEmailTimezone = null);
+    [property: JsonPropertyName("moderation_email_timezone")] string? ModerationEmailTimezone = null,
+    [property: JsonPropertyName("expected_moderation_email_days_of_week")] IReadOnlyList<int>? ExpectedModerationEmailDaysOfWeek = null);
 
 public sealed record CreateApiKeyBody(
     [property: JsonPropertyName("label")] string Label,

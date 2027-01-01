@@ -7,6 +7,35 @@ namespace Voucha.Client.Core.Tests.Settings;
 
 public sealed partial class SettingsViewModelTests
 {
+  [Fact]
+  public async Task StaleWeekdaySelectionRequiresRefreshAndUsesTheLatestSuccessfulSave()
+  {
+    var ct = TestContext.Current.CancellationToken;
+    var service = new DeferredEmailPreferencesService();
+    using var model = await LoadAsync(service);
+    var denied = service.EnqueueUpdate();
+    var first = model.SetDaysAsync([1, 2, 3, 5], ct);
+    var queued = model.SetDaysAsync([1, 2, 3, 5, 6], ct);
+    denied.SetException(new VouchaApiException(System.Net.HttpStatusCode.Conflict, "{}"));
+    await Assert.ThrowsAsync<VouchaApiException>(() => first);
+    await queued;
+    Assert.True(model.DaysNeedRefresh);
+    Assert.False(model.IsDaysEnabled);
+    Assert.Equal([1, 2, 3], model.ModerationEmailDaysOfWeek);
+    await model.SetDaysAsync([1, 2, 3, 5], ct);
+    Assert.Equal([1, 2, 3], Assert.Single(service.Bodies).ExpectedModerationEmailDaysOfWeek);
+
+    service.Preferences = service.Preferences with { ModerationEmailDaysOfWeek = [2, 3] };
+    await model.LoadAsync(ct);
+    Assert.False(model.DaysNeedRefresh);
+    Assert.True(model.IsDaysEnabled);
+    await model.SetDaysAsync([2, 3, 5], ct);
+    Assert.Equal([2, 3], service.Bodies[1].ExpectedModerationEmailDaysOfWeek);
+    Assert.Equal([2, 3, 5], service.Bodies[1].ModerationEmailDaysOfWeek);
+    await model.SetDaysAsync([2, 3, 5, 6], ct);
+    Assert.Equal([2, 3, 5], service.Bodies[2].ExpectedModerationEmailDaysOfWeek);
+  }
+
   [Theory]
   [MemberData(nameof(FieldMutations))]
   public async Task EachMutationSendsExactlyOnePreferenceField(
@@ -18,6 +47,9 @@ public sealed partial class SettingsViewModelTests
     await mutate(model, TestContext.Current.CancellationToken);
     Assert.Single(service.Bodies);
     AssertOnly(service.Bodies[0], field);
+    var json = System.Text.Json.JsonSerializer.SerializeToElement(service.Bodies[0], VouchaApiJson.Options);
+    Assert.Equal(field == "days", json.TryGetProperty("expected_moderation_email_days_of_week", out var baseline));
+    if (field == "days") Assert.Equal([1, 2, 3], baseline.EnumerateArray().Select(day => day.GetInt32()));
   }
 
   [Fact]
@@ -42,6 +74,7 @@ public sealed partial class SettingsViewModelTests
     Assert.Equal([2, 4], model.ModerationEmailDaysOfWeek);
     Assert.Equal(2, service.Bodies.Count);
     Assert.Equal([2, 4], service.Bodies[1].ModerationEmailDaysOfWeek);
+    Assert.Equal([1, 3], service.Bodies[1].ExpectedModerationEmailDaysOfWeek);
 
     secondUpdate.SetResult(new(service.Preferences with { ModerationEmailDaysOfWeek = [2, 4] }));
     await second;

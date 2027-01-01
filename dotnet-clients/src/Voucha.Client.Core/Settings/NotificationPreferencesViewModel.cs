@@ -60,7 +60,9 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
   public bool IsModerationEnabled => IsFieldEnabled("moderation");
   public bool IsCommunityEnabled => IsFieldEnabled("community");
   public bool IsCadenceEnabled => IsFieldEnabled("cadence");
-  public bool IsDaysEnabled => IsFieldEnabled("days");
+  private bool daysNeedRefresh;
+  public bool DaysNeedRefresh { get => daysNeedRefresh; private set => SetProperty(ref daysNeedRefresh, value); }
+  public bool IsDaysEnabled => !DaysNeedRefresh && IsFieldEnabled("days");
   public bool IsTimeEnabled => IsFieldEnabled("time");
   public bool IsTimezoneEnabled => IsFieldEnabled("timezone");
   public IReadOnlyList<SettingsOptionViewModel> DigestOptions { get; private set; }
@@ -86,7 +88,8 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
   {
     ArgumentNullException.ThrowIfNull(value);
     var days = value.ToArray();
-    return days.Length == 0 ? Task.CompletedTask : MutateAsync("days", days, p => new(ModerationEmailDaysOfWeek: p), ct);
+    return days.Length == 0 || !HasLoadedPreferences || DaysNeedRefresh ? Task.CompletedTask :
+        MutateAsync("days", days, p => new(ModerationEmailDaysOfWeek: p, ExpectedModerationEmailDaysOfWeek: saved.ModerationEmailDaysOfWeek), ct);
   }
   public Task SetTimeAsync(TimeSpan value, CancellationToken ct = default) => MutateAsync("time", value.ToString(@"hh\:mm", CultureInfo.InvariantCulture), p => new(ModerationEmailTimeOfDay: p), ct);
   public Task SetTimezoneAsync(string value, CancellationToken ct = default) => MutateAsync("timezone", value, p => new(ModerationEmailTimezone: p), ct);
@@ -117,6 +120,7 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
       await MutationLock(field).WaitAsync(ct).ConfigureAwait(true);
       held = true;
       ct.ThrowIfCancellationRequested();
+      if (field == "days" && DaysNeedRefresh) { ApplyField(field, Field(saved, field)); return; }
       var response = await service.UpdateEmailPreferencesAsync(body(value), ct).ConfigureAwait(true);
       saved = Merge(saved, response.EmailPreferences, field);
       if (visibleFieldGenerations.GetValueOrDefault(field) == generation) ApplyField(field, Field(saved, field));
@@ -127,10 +131,11 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
       RestoreAfterCancellation(field, generation);
       throw;
     }
-    catch
+    catch (Exception ex)
     {
+      if (field == "days" && ex is VouchaApiException { StatusCode: System.Net.HttpStatusCode.Conflict }) DaysNeedRefresh = true;
       if (visibleFieldGenerations.GetValueOrDefault(field) == generation) ApplyField(field, Field(saved, field));
-      if (visibleFieldGenerations.GetValueOrDefault(field) == generation) SetError(field, generation);
+      if (!(field == "days" && DaysNeedRefresh) && visibleFieldGenerations.GetValueOrDefault(field) == generation) SetError(field, generation);
       throw;
     }
     finally
@@ -182,6 +187,7 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
     foreach (var field in Fields)
     {
       if (fieldVersions is not null && fieldGenerations.GetValueOrDefault(field) > fieldVersions.GetValueOrDefault(field)) continue;
+      if (field == "days") DaysNeedRefresh = false;
       saved = Merge(saved, value, field);
       ApplyField(field, Field(value, field));
     }

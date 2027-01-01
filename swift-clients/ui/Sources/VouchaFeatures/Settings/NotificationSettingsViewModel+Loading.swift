@@ -34,6 +34,7 @@ public extension NotificationSettingsViewModel {
                 where !fieldsPendingAtLoadStart.contains(field) && loadGenerations[field] == generations[field] {
                 apply(snapshot, field: field, to: &committed)
                 apply(snapshot, field: field, to: &current)
+                if field == .days { daysNeedRefresh = false }
             }
             state = .loaded
             await setDefaultTimezoneIfNeeded(

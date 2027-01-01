@@ -107,6 +107,7 @@ final class SettingsEndpointCoverageTests: XCTestCase {
                 communityDigestFrequency: "none",
                 moderationEmailCadence: "selected_days",
                 moderationEmailDaysOfWeek: [1, 3, 5],
+                expectedModerationEmailDaysOfWeek: [1, 3],
                 moderationEmailTimeOfDay: "09:00",
                 moderationEmailTimezone: "America/Los_Angeles"
             ),
@@ -118,6 +119,7 @@ final class SettingsEndpointCoverageTests: XCTestCase {
                 "community_digest_frequency": "none",
                 "moderation_email_cadence": "selected_days",
                 "moderation_email_days_of_week": [1, 3, 5],
+                "expected_moderation_email_days_of_week": [1, 3],
                 "moderation_email_time_of_day": "09:00",
                 "moderation_email_timezone": "America/Los_Angeles"
             ]

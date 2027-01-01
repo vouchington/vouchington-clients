@@ -16,6 +16,7 @@ public sealed partial class SettingsPage
   {
     notificationPreferences = preferences;
     NotificationPreferencesSection.BindingContext = preferences;
+    NotificationPreferencesSection.PreferenceChanged += OnNotificationPreferenceChanged;
     isPageVisible = true;
     return ApplyRouteMatchAsync(match);
   }

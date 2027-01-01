@@ -40,6 +40,29 @@ public sealed class CatalystGuiAuditTests : IDisposable
     Assert.False(File.Exists(AuditPath + ".tmp"));
   }
 
+  [Fact]
+  public async Task WeekdayGestureValidatesBaselineWithoutPersistingIt()
+  {
+    var preferences = Fixture();
+    var current = preferences["email_preferences"]!.AsObject();
+    current["moderation_email_days_of_week"] = new JsonArray(3);
+    var audit = CatalystGuiAudit.Create(true, ResultPath, current);
+    using var client = Client(preferences, audit);
+    const string path = "/api/v1/my/email-preferences";
+    var ct = TestContext.Current.CancellationToken;
+    using var stale = await client.PatchAsync(path,
+        Json("""{"moderation_email_days_of_week":[1,3,5],"expected_moderation_email_days_of_week":[1,3]}"""), ct);
+    Assert.Equal(System.Net.HttpStatusCode.Conflict, stale.StatusCode);
+    Assert.Empty(Report()["patches"]!.AsArray());
+    using var saved = await client.PatchAsync(path,
+        Json("""{"moderation_email_days_of_week":[3,5],"expected_moderation_email_days_of_week":[3]}"""), ct);
+    saved.EnsureSuccessStatusCode();
+    var patch = Assert.Single(Report()["patches"]!.AsArray())!;
+    Assert.Equal(["moderation_email_days_of_week"], patch["fields"]!.AsArray().Select(field => field!.GetValue<string>()));
+    Assert.False(patch["after"]!.AsObject().ContainsKey("expected_moderation_email_days_of_week"));
+    Assert.True(JsonNode.DeepEquals(new JsonArray(3, 5), patch["after"]!["moderation_email_days_of_week"]));
+  }
+
   [Theory]
   [InlineData("not json")]
   [InlineData("[]")]

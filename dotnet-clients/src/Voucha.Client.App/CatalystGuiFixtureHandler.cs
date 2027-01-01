@@ -47,16 +47,18 @@ internal sealed partial class CatalystGuiFixtureHandler : DelegatingHandler
     if (path == "/api/v1/my/email-preferences" &&
         (request.Method == HttpMethod.Get || request.Method == HttpMethod.Patch))
     {
-      if (request.Method == HttpMethod.Patch) await ApplyPatchAsync(request, cancellationToken).ConfigureAwait(false);
+      if (request.Method == HttpMethod.Patch &&
+          !await ApplyPatchAsync(request, cancellationToken).ConfigureAwait(false))
+        return Json("{}", HttpStatusCode.Conflict);
       return Json(PreferencesJson());
     }
 
     return Json("""{"error":"catalyst-gui-fixture"}""", HttpStatusCode.NotFound);
   }
 
-  private async Task ApplyPatchAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+  private async Task<bool> ApplyPatchAsync(HttpRequestMessage request, CancellationToken cancellationToken)
   {
-    if (request.Content is null) return;
+    if (request.Content is null) return true;
     var patchText = await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
     JsonObject? patch;
     try
@@ -65,17 +67,27 @@ internal sealed partial class CatalystGuiFixtureHandler : DelegatingHandler
     }
     catch (JsonException)
     {
-      return;
+      return true;
     }
 
-    if (patch is null) return;
+    if (patch is null) return true;
     lock (gate)
     {
-      if (preferences["email_preferences"] is not JsonObject current) return;
+      if (preferences["email_preferences"] is not JsonObject current) return true;
+      const string days = "moderation_email_days_of_week";
+      const string expected = "expected_moderation_email_days_of_week";
+      // A weekday gesture must prove the prior selection. Only changed fields are persisted and audited.
+      if (patch.ContainsKey(days) || patch.ContainsKey(expected))
+      {
+        if (!patch.ContainsKey(days) || patch[expected] is not JsonArray baseline ||
+            !JsonNode.DeepEquals(baseline, current[days])) return false;
+        patch.Remove(expected);
+      }
       var after = current.DeepClone().AsObject();
       foreach (var property in patch) after[property.Key] = property.Value?.DeepClone();
       audit?.Patch(patch, current, after);
       preferences["email_preferences"] = after;
+      return true;
     }
   }
 
