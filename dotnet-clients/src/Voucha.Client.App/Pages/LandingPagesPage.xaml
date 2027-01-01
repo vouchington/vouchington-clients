@@ -39,7 +39,15 @@
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="8" />
                 </Border.StrokeShape>
-                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
+                    <Button
+                        AutomationId="landing-pages-discard-item-edits"
+                        Text="{DynamicResource native.landingPages.discardAndReload}"
+                        IsVisible="{Binding HasItemConflict}"
+                        IsEnabled="{Binding IsNotLoading}"
+                        Clicked="OnDiscardItemEditsClicked" />
+                </VerticalStackLayout>
             </Border>
             <CollectionView
                 Grid.Row="2"

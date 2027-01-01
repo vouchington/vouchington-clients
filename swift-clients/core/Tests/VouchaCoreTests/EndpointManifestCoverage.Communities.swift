@@ -140,6 +140,15 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "web.communities.ai-agents.default") {
             Endpoint.communityAiAgents(idOrSlug: "test-community")
         },
+        ManifestRegisteredEndpoint(id: "web.communities.classifier-slot.default") {
+            Endpoint.communityClassifierSlot(idOrSlug: "test-community")
+        },
+        ManifestRegisteredEndpoint(id: "web.communities.classifier-slot.claim") {
+            Endpoint.claimClassifierSlot(idOrSlug: "test-community")
+        },
+        ManifestRegisteredEndpoint(id: "web.communities.classifier-slot.release") {
+            Endpoint.releaseClassifierSlot(idOrSlug: "test-community")
+        },
         ManifestRegisteredEndpoint(id: "web.communities.agent-prompts.default") {
             Endpoint.communityAgentPrompts(idOrSlug: "test-community")
         },
@@ -191,6 +200,15 @@ extension EndpointManifestCoverage {
         },
         ManifestRegisteredEndpoint(id: "web.topics.search.default") {
             Endpoint.topics(query: "tech")
+        },
+        ManifestRegisteredEndpoint(id: "native.topics.hierarchy") {
+            Endpoint.topic(id: "test-topic")
+        },
+        ManifestRegisteredEndpoint(id: "native.topics.hierarchy.parents") {
+            Endpoint.topicPage(id: "test-topic", direction: .parents, after: "parent+/=")
+        },
+        ManifestRegisteredEndpoint(id: "native.topics.hierarchy.children") {
+            Endpoint.topicPage(id: "test-topic", direction: .children, after: "child+/=")
         },
         ManifestRegisteredEndpoint(id: "web.topics.show.default") {
             Endpoint.topic(id: "test-topic")

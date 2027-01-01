@@ -25,6 +25,7 @@ public sealed partial class CommunityDetailViewModel :
   private LoadState state = LoadState.Idle;
   private string? errorMessage;
   private UiMessageKey? capErrorKey;
+  private int? feedLimit;
   private long communityContextRevision;
   private readonly IDisposable? localeSubscription;
 
@@ -104,9 +105,12 @@ public sealed partial class CommunityDetailViewModel :
 
   public string? ErrorMessage
   {
-    get => capErrorKey is { } key ? localization.Localize(key) : errorMessage;
+    get => feedLimit is int limit
+        ? localization.Format(UiMessageKey.ExtractedCommunitiesAddCommunityListItemFormFeedLimitReachedF93c20b1, ("limit", limit))
+        : capErrorKey is { } key ? localization.Localize(key) : errorMessage;
     private set
     {
+      feedLimit = null;
       capErrorKey = null;
       errorIsFromRuleUpdate = false;
       SetPropertyAndNotify(ref errorMessage, value, nameof(HasError));

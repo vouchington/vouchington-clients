@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.ApplicationModel;
 
 namespace Voucha.Client.App.Pages;
@@ -6,9 +7,7 @@ namespace Voucha.Client.App.Pages;
 public partial class SettingsPage
 {
   private CancellationTokenSource? dataRequestPollingCts;
-
   private string? dataRequestPollingKey;
-
   private Task? dataRequestPollingTask;
 
   private bool isPageVisible;
@@ -17,6 +16,8 @@ public partial class SettingsPage
   {
     base.OnAppearing();
     isPageVisible = true;
+    AttachFediverseObservers(serviceProvider.GetRequiredService<Core.FeatureFlags.FeatureFlagState>());
+    sessionStore.SessionChanged += OnVerificationSessionChanged;
     AttachBlueskyObservers();
     AttachOAuthObservers();
     await SettingsPageInitialLoad.RunAsync(
@@ -32,6 +33,9 @@ public partial class SettingsPage
     isPageVisible = false;
     notificationRouteEpoch.Invalidate();
     notificationAccessibility.Deactivate();
+    DetachFediverseObservers();
+    sessionStore.SessionChanged -= OnVerificationSessionChanged;
+    verificationRequest?.Cancel();
     DetachBlueskyObservers();
     DetachOAuthObservers();
     StopDataRequestPolling();
@@ -102,10 +106,7 @@ public partial class SettingsPage
     dataRequestPollingTask = PollDataRequestAsync(dataRequestPollingCts);
   }
 
-  private void StopDataRequestPolling()
-  {
-    dataRequestPollingCts?.Cancel();
-  }
+  private void StopDataRequestPolling() => dataRequestPollingCts?.Cancel();
 
   private async Task PollDataRequestAsync(CancellationTokenSource pollingCts)
   {

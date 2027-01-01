@@ -11,9 +11,9 @@ public sealed partial class ApiNewsFeedService
       NewsFeedItemKind kind) =>
       AttachStoryPreviews(response, response.Results
           .Select(reference => (
+              Delivery: reference,
               ItemId: reference.EntityId ?? reference.Id,
               DeliveryId: reference.Id ?? reference.EntityId,
-              reference.ReadAt,
               StoryId: reference.DeliveryType == "share" ? null : reference.StoryId))
           .Where(reference =>
               reference.ItemId is { } itemId &&
@@ -23,22 +23,30 @@ public sealed partial class ApiNewsFeedService
               response.RssFeedItemElections,
               response.ElectionVotes,
               response.Bookmarks,
-              reference.ReadAt is not null,
               kind,
               response.RssFeedItemThumbnailUrl,
               response.RssFeedItemEmbeds,
               reference.StoryId,
               response.StoryPostIds,
               reference.DeliveryId) with
-          { HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(reference.ItemId!) })
+          {
+            HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(reference.ItemId!),
+            InlineHtml = kind == NewsFeedItemKind.Article ? response.RssFeedItemContentHtml?.GetValueOrDefault(reference.ItemId!) : null,
+            Share = ShareFrom(response, reference.Delivery),
+          })
           .ToArray());
+
+  private static FeedShare? ShareFrom(RssFeedItemsFeedResponse response, EntityReference delivery)
+  {
+    var user = delivery.SharedById is { } id ? response.Users?.GetValueOrDefault(id) : null;
+    return FeedShare.From(delivery, user?.Id, user?.Username);
+  }
 
   private NewsFeedItem MapItem(
       RssFeedItem item,
       IReadOnlyDictionary<string, RssFeedItemElection>? elections,
       IReadOnlyDictionary<string, ElectionVote>? votes,
       IReadOnlyDictionary<string, BookmarkPredicates>? bookmarks,
-      bool isRead,
       NewsFeedItemKind kind,
       IReadOnlyDictionary<string, string>? thumbnailUrls,
       IReadOnlyDictionary<string, UrlEmbed>? embeds,
@@ -46,17 +54,15 @@ public sealed partial class ApiNewsFeedService
       IReadOnlyDictionary<string, string>? storyPostIds,
       string? deliveryId = null)
   {
-    var title = item.Data?.Title ?? item.Title
+    var title = item.Data?.Title
         ?? localization.Localize(UiMessageKey.NativeDotnetNewsFeedsUntitled);
     var source = item.RssFeed?.Title
         ?? localization.Localize(UiMessageKey.NativeDotnetNewsFeedsNews);
     var summary = FeedDescriptionText.Plain(item.Data?.Description) ?? string.Empty;
-    var mediaUrl = NormalizeMediaUrl(
-        item.EnclosureUrl ?? item.Data?.EnclosureUrl ?? item.MediaContent?.Url);
-    string? thumbnailUrl = null;
-    thumbnailUrls?.TryGetValue(item.Id, out thumbnailUrl);
-    UrlEmbed? embed = null;
-    embeds?.TryGetValue(item.Id, out embed);
+    var embed = embeds?.GetValueOrDefault(item.Id);
+    var thumbnail = thumbnailUrls?.GetValueOrDefault(item.Id);
+    var mediaUrl = Uri.TryCreate(embed?.EnclosureUrl, UriKind.Absolute, out var enclosure)
+        && enclosure.Scheme is "http" or "https" ? NormalizeMediaUrl(enclosure) : null;
     RssFeedItemElection? election = null;
     elections?.TryGetValue(item.Id, out election);
 
@@ -76,10 +82,10 @@ public sealed partial class ApiNewsFeedService
         title,
         source,
         summary,
-        item.Link ?? item.Url?.Url ?? item.Data?.Link,
+        item.Url?.Url,
         item.PublishedAt,
         kind,
-        IsRead: isRead,
+        IsRead: BookmarkSidecar.IsActive(bookmarks, item.Id, BookmarkPredicate.Read),
         IsSaved: BookmarkSidecar.IsActive(bookmarks, item.Id, BookmarkPredicate.Save),
         IsHidden: BookmarkSidecar.IsActive(bookmarks, item.Id, BookmarkPredicate.Hide),
         VoteScoreNet: election?.VotesScoreNet,
@@ -87,33 +93,15 @@ public sealed partial class ApiNewsFeedService
         VoteCountDown: election?.VotesCountDown,
         CurrentVoteChoice: vote?.Choice,
         MediaUrl: mediaUrl,
-        ThumbnailUrl: SelectThumbnailUrl(item.Data?.ThumbnailUrl, thumbnailUrl),
-        ProtocolMediaType: SelectProtocolMediaType(item),
-        VideoPlatform: item.VideoPlatform ?? item.Data?.VideoPlatform,
-        VideoId: item.VideoId ?? item.Data?.VideoId,
-        DurationSeconds: item.DurationSeconds
-            ?? item.Data?.DurationSeconds
-            ?? item.MediaContent?.Duration,
+        ThumbnailUrl: Uri.TryCreate(thumbnail, UriKind.RelativeOrAbsolute, out var image) ? image : null,
+        ProtocolMediaType: item.MediaType ?? embed?.MediaType ?? embed?.EnclosureType,
+        VideoPlatform: embed?.VideoPlatform ?? item.Data?.VideoPlatform,
+        VideoId: embed?.VideoId,
+        DurationSeconds: embed?.DurationSeconds is >= 0 and <= int.MaxValue ? (int)embed.DurationSeconds : null,
         StoryId: storyId,
         StoryPostId: storyPostId,
         EmbedPreview: UrlEmbedPreviews.From(embed),
         Localization: localization,
         DeliveryId: deliveryId);
   }
-
-  private static string? SelectProtocolMediaType(RssFeedItem item) =>
-      item.MediaType
-      ?? item.Data?.MediaType
-      ?? SelectFallbackProtocolMediaType(
-          item.Data?.EnclosureType,
-          item.MediaContent?.Medium,
-          item.MediaContent?.Type);
-
-  private static string? SelectFallbackProtocolMediaType(params string?[] candidates) =>
-      candidates.FirstOrDefault(IsClassifiedProtocolMediaType)
-      ?? candidates.FirstOrDefault(static candidate => !string.IsNullOrWhiteSpace(candidate));
-
-  private static bool IsClassifiedProtocolMediaType(string? mediaType) =>
-      NewsFeedItem.IsProtocolMediaType(mediaType, "audio") ||
-      NewsFeedItem.IsProtocolMediaType(mediaType, "video");
 }

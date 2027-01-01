@@ -85,9 +85,9 @@ internal static partial class BookmarkCollectionRowFactory
     return new(
         item.Id,
         "rss_feed_item",
-        string.IsNullOrWhiteSpace(item.Title ?? item.Data?.Title)
+        string.IsNullOrWhiteSpace(item.Data?.Title)
             ? UiText.Localized(UiMessageKey.NativeDotnetNewsFeedsUntitled)
-            : UiText.ExternalContent(item.Title ?? item.Data?.Title),
+            : UiText.ExternalContent(item.Data?.Title),
         localization ?? UiLocalization.English,
         UiTaxonomy.MediaType(item.MediaType),
         string.IsNullOrWhiteSpace(item.RssFeed?.Title)

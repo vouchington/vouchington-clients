@@ -8,13 +8,15 @@ extension RSSFeedListViewModel {
                 feedType: contentType.feedType,
                 after: cursor,
                 mediaType: contentType.mediaType,
-                hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil
+                hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil,
+                unreadOnly: unreadOnly
             )
         case .all:
             Endpoint.allRssFeedItems(
                 after: cursor,
                 mediaType: contentType.mediaType,
-                hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil
+                hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil,
+                unreadOnly: unreadOnly
             )
         }
     }

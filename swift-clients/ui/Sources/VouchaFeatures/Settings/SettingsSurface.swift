@@ -1,10 +1,13 @@
 import SwiftUI
+import VouchaAuth
 import VouchaCore
 import VouchaModels
 
 public struct SettingsSurface: View {
     @Environment(\.locale)
     var nativeUiLocale
+    @Environment(SessionManager.self)
+    var viewerSession: SessionManager?
     @Bindable
     var viewModel: SettingsViewModel
     @State
@@ -15,6 +18,8 @@ public struct SettingsSurface: View {
     var isNotificationSettingsHeadingFocused: Bool
     @State
     var pendingSessionRevocation: AuthSession?
+    @State
+    var verificationTask: Task<Void, Never>?
     @State
     var confirmingAllSessionRevocation = false
     @Environment(\.scenePhase)

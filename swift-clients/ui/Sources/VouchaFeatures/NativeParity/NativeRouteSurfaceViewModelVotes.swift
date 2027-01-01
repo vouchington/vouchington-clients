@@ -110,6 +110,8 @@ extension NativeRouteSurfaceViewModel {
 
     func applyTopicDetailResponse(_ response: NativeTopicDetailResponse) {
         topicDetailId = response.topic.id
+        topicParents = TopicHierarchyList(.parents, response)
+        topicChildren = TopicHierarchyList(.children, response)
         topicDetailElection = response.topicElection.map { election in
             let myVote = response.electionVote?.choice ?? election.myVote
             if let myVote {

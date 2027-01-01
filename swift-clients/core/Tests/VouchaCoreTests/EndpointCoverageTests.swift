@@ -288,7 +288,7 @@ final class EndpointCoverageTests: XCTestCase {
             path: "/api/v1/rss-feed-items/item%201/shares"
         )
         assertEndpoint(
-            Endpoint.sendRssFeedItemToFollowers(rssFeedItemId: "item 1", request: .allFollowers),
+            Endpoint.sendRssFeedItemToFollowers(rssFeedItemId: "item 1", request: .allFollowers(note: nil)),
             method: .POST,
             path: "/api/v1/rss-feed-items/item%201/sends",
             body: ["audience": "all_followers"]
@@ -371,18 +371,22 @@ final class EndpointCoverageTests: XCTestCase {
         assertEndpoint(
             Endpoint.markRssFeedItemRead(rssFeedItemId: "item 1"),
             method: .PUT,
-            path: "/api/v1/rss-feed-items/item%201/read"
+            path: "/api/v1/bookmarks/rss_feed_item/item%201/read"
         )
         assertEndpoint(
             Endpoint.markRssFeedItemUnread(rssFeedItemId: "item 1"),
             method: .DELETE,
-            path: "/api/v1/rss-feed-items/item%201/read"
+            path: "/api/v1/bookmarks/rss_feed_item/item%201/read"
         )
-        assertEndpoint(Endpoint.markPostRead(postId: "post 1"), method: .PUT, path: "/api/v1/posts/post%201/read")
+        assertEndpoint(
+            Endpoint.markPostRead(postId: "post 1"),
+            method: .PUT,
+            path: "/api/v1/bookmarks/post/post%201/read"
+        )
         assertEndpoint(
             Endpoint.markPostUnread(postId: "post 1"),
             method: .DELETE,
-            path: "/api/v1/posts/post%201/read"
+            path: "/api/v1/bookmarks/post/post%201/read"
         )
     }
 

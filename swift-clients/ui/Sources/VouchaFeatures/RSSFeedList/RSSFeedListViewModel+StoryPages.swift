@@ -17,6 +17,7 @@ extension RSSFeedListViewModel {
               let request = related.pagination.beginNextPage()
         else { return }
         do {
+            let revisions = bookmarkRevisions
             let page: StoryPageResponse = try await client.send(.story(
                 storyId: storyId, after: request.cursor, excludeItemId: related.primaryItemId
             ))
@@ -25,12 +26,15 @@ extension RSSFeedListViewModel {
             else { return }
             let items = hydrateStoryItems(
                 ids: page.itemIds.filter { $0 != related.primaryItemId },
-                items: page.rssFeedItems, thumbnails: page.rssFeedItemThumbnailUrl
+                items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
+                thumbnails: page.rssFeedItemThumbnailUrl
             )
+            let bookmarks = currentBookmarks(page.bookmarks, since: revisions)
+            receiveArticles(page.rssFeedItemContentHtml, bookmarks: bookmarks, limit: nil)
             itemElectionsById.merge(page.rssFeedItemElections ?? [:], uniquingKeysWith: { _, new in new })
             embedsByItemId.merge(page.rssFeedItemEmbeds ?? [:], uniquingKeysWith: { _, new in new })
             storyPostIdsByStoryId.merge(page.storyPostIds ?? [:], uniquingKeysWith: { _, new in new })
-            applyBookmarkState(from: page.rssFeedBookmarks)
+            applyBookmarkState(from: bookmarks)
             mergeVotes(page.electionVotes)
             related.pagination.complete(
                 request, items: items, endCursor: page.pageInfo.endCursor, hasNextPage: page.pageInfo.hasNextPage
@@ -51,10 +55,11 @@ extension RSSFeedListViewModel {
     func hydrateStoryItems(
         ids: [String],
         items: [String: RssFeedItem],
+        embeds: [String: UrlEmbed]?,
         thumbnails: [String: String]?
     ) -> [RssFeedItem] {
         ids.compactMap { id in
-            items[id]?.replacingThumbnailURL(VouchaURLResolver.absoluteString(
+            items[id]?.applyingEmbed(embeds?[id]).replacingThumbnailURL(VouchaURLResolver.absoluteString(
                 for: thumbnails?[id], relativeTo: apiBaseURL
             ))
         }

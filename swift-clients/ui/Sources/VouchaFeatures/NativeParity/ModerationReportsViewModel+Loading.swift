@@ -4,6 +4,10 @@ import VouchaLocalization
 import VouchaModels
 
 public extension ModerationReportsViewModel {
+    var canLoadMore: Bool {
+        hasNextPage && endCursor != nil && !isLoadingMore && !isQueueActionInProgress
+    }
+
     func load() async {
         await reload(reset: true, allowClusterFallback: true)
     }

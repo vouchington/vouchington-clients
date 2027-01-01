@@ -10,6 +10,11 @@ public sealed partial class SettingsViewModel
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(row);
+    if (row.Key == "shares_visibility")
+    {
+      await UpdateSharesVisibilityAsync(row, cancellationToken).ConfigureAwait(true);
+      return;
+    }
     try
     {
       await EnsureUserIdAsync(cancellationToken).ConfigureAwait(true);

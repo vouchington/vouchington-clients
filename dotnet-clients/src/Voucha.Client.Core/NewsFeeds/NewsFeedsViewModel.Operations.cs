@@ -77,53 +77,6 @@ public sealed partial class NewsFeedsViewModel
     }
   }
 
-  [SuppressMessage(
-      "Design",
-      "CA1031:Do not catch general exception types",
-      Justification = "Native news mutations surface API failures in view state before MAUI async event handlers observe them.")]
-  public async Task ToggleReadAsync(NewsFeedItem item, CancellationToken cancellationToken = default)
-  {
-    ArgumentNullException.ThrowIfNull(item);
-    if (item.Kind is not (NewsFeedItemKind.Article or NewsFeedItemKind.Media)) return;
-    if (!togglingReadIds.Add(item.Id)) return;
-
-    try
-    {
-      var previousItems = Items;
-      var mutationScope = SelectedScope;
-      var mutationLoadRequestId = loadRequestId;
-      var isRead = !item.IsRead;
-      if (FindStoryPeer(item.Id) is { } related)
-      {
-        await MutateStoryPeerAsync(related, item, peer => peer with { IsRead = isRead }, false,
-            () => newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken)).ConfigureAwait(true);
-        return;
-      }
-      Items = ToggleRead(previousItems, item.Id, isRead);
-      var optimisticItems = Items;
-      ErrorMessage = null;
-
-      try
-      {
-        await newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken).ConfigureAwait(true);
-        if (SelectedScope == mutationScope && loadRequestId == mutationLoadRequestId)
-          Items = ToggleRead(Items, item.Id, isRead);
-      }
-      catch (OperationCanceledException)
-      {
-        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, null);
-      }
-      catch (Exception ex)
-      {
-        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, ex.Message);
-      }
-    }
-    finally
-    {
-      togglingReadIds.Remove(item.Id);
-    }
-  }
-
   private static NewsFeedItem[] ToggleSourceFollow(
       IReadOnlyList<NewsFeedItem> sourceItems,
       string sourceId,

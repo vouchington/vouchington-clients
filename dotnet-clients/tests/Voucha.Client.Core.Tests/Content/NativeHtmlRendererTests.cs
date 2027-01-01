@@ -29,6 +29,64 @@ public sealed class NativeHtmlRendererTests
   }
 
   [Fact]
+  public void ParsePreservesWrappedParagraphsAndNestedLists()
+  {
+    var document = NativeHtmlRenderer.Parse(
+        """
+        <div><p>First</p><p>Second</p><ul><li>One<ol><li>Child</li></ol></li><li>Two</li></ul></div>
+        """);
+
+    Assert.Equal("First\nSecond\n- One\n1. Child\n- Two", document.PlainText);
+    Assert.Equal([NativeHtmlBlockKind.Paragraph, NativeHtmlBlockKind.Paragraph, NativeHtmlBlockKind.ListItem,
+        NativeHtmlBlockKind.ListItem, NativeHtmlBlockKind.ListItem], document.Blocks.Select(block => block.Kind));
+  }
+
+  [Fact]
+  public void ParseKeepsInlineRunsTogetherAroundWrappedBlocks()
+  {
+    var document = NativeHtmlRenderer.Parse(
+        """
+        <article>See <a href="/posts/abc"><strong>details</strong></a><script>drop</script><section>
+          <div><p>Body <img alt="Map"></p><form><p>hidden</p></form></div>
+        </section>More <em>text</em> <img src="photo.jpg"></article>
+        """, imageLabel: "Photo");
+
+    Assert.Equal("See details\nBody [Map]\nMore text [Photo]", document.PlainText);
+    var link = Assert.Single(document.Blocks[0].Inlines, inline => inline.Kind == NativeHtmlInlineKind.Link);
+    Assert.Equal("/posts/abc", link.Href);
+    Assert.True(link.Strong);
+    Assert.Contains(document.Blocks[2].Inlines, inline => inline.Text == "text" && inline.Emphasis);
+  }
+
+  [Theory]
+  [InlineData("<ol><li><ul><li>Child</li></ul>Parent</li><li>Next</li></ol>", "- Child\n1. Parent\n2. Next")]
+  [InlineData("<ol><li><div><ul><li>Child<p>More</p></li></ul>Parent</div></li></ol>", "- Child\nMore\n1. Parent")]
+  [InlineData("<ul><li>Parent<div><ul><li>Child</li></ul></div>After</li></ul>", "- Parent\n- Child\nAfter")]
+  [InlineData("<ul><li>One</li><ol><li>Child</li></ol><li>Two</li></ul>", "- One\n1. Child\n- Two")]
+  [InlineData("<ol>Start<li>One</li><div>Aside</div><li>Two</li></ol>", "Start\n1. One\nAside\n2. Two")]
+  [InlineData("<table><caption>Prices</caption><tr><td>Price</td></tr></table>", "Prices\nPrice")]
+  [InlineData("<table><tr><td>Outer<table><tr><td>A</td><td>B</td></tr></table></td></tr></table>", "Outer\nA | B")]
+  [InlineData("<pre><img alt='Chart'><br>  Note</pre>", "[Chart]\n  Note")]
+  [InlineData("<pre>First<br><code>  Second</code><script>drop</script></pre>", "First\n  Second")]
+  [InlineData("<blockquote><ul><li>Parent<div><ol><li>Child</li></ol></div></li></ul></blockquote>", "- Parent\n1. Child")]
+  public void WrappedStructuresKeepContentInOrderExactlyOnce(string html, string expected)
+  {
+    Assert.Equal(expected, NativeHtmlRenderer.Parse($"<div>{html}</div>").PlainText);
+  }
+
+  [Theory]
+  [InlineData("<main><div><ul><li>One</li></ul></div></main>", "- One")]
+  [InlineData("<article><header><p>First</p><p>Second</p></header></article>", "First\nSecond")]
+  [InlineData("<footer><p>Sources</p><ol><li>Report</li></ol></footer>", "Sources\n1. Report")]
+  [InlineData("<ol><li><aside><ul><li>Child</li></ul>Parent</aside></li></ol>", "- Child\n1. Parent")]
+  [InlineData("<figure><img alt='Map'><figcaption>Route<script>drop</script></figcaption></figure>", "[Map]\nRoute")]
+  [InlineData("<blockquote><aside><p>Note</p><p>Details</p></aside></blockquote>", "Note\nDetails")]
+  public void SemanticContainersPreserveArticleBlocks(string html, string expected)
+  {
+    Assert.Equal(expected, NativeHtmlRenderer.Parse(html).PlainText);
+  }
+
+  [Fact]
   public void ParseCoversNativeBlockKinds()
   {
     var document = NativeHtmlRenderer.Parse(

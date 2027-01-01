@@ -85,6 +85,9 @@ struct StaffModerationReportCard: View {
                         )
                     )
                 }
+                if let text = report.reportedNote {
+                    ReportedNoteText(text: text)
+                }
                 if let note = report.note {
                     Text(UiMessages.string(
                         .nativeSwiftModerationReportsNote,
@@ -98,6 +101,13 @@ struct StaffModerationReportCard: View {
                         parameters: ["context": String(describing: context)],
                         locale: nativeUiLocale
                     ))
+                }
+                if report.entityType == "user", viewModel.viewerTier.isStaff, viewModel.client != nil {
+                    Button(UiMessages.string(
+                        .extractedModerationUserModNotesCellViewModeratorNotesC7c79aa4, locale: nativeUiLocale
+                    )) {
+                        viewModel.showRecords(.notes(userId: report.entityId))
+                    }
                 }
                 judgement
                 banEvasion

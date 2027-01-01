@@ -10,6 +10,9 @@ public struct RSSFeedListView: View {
     public var viewModel: RSSFeedListViewModel
     @Bindable
     public var playbackController: PodcastPlaybackController
+    @State var scroll = InlineScrollIntent()
+    @Environment(\.scenePhase)
+    private var phase
     @State var filterQueues = ReaderEventQueues()
     var filterQueue: ProductEventQueue? {
         filterQueues.resolve(client: isSignedIn ? viewModel.client : nil)
@@ -39,14 +42,29 @@ public struct RSSFeedListView: View {
     }
 
     public var body: some View {
+        let viewer = RSSFeedListViewModel.Viewer(isSignedIn: isSignedIn, userId: currentUserId)
         Group {
             if viewModel.items.isEmpty {
                 emptyOrLoadingView
             } else {
-                loadedListView
+                trackingInlineScroll(loadedListView)
             }
         }
         .toolbar {
+            if viewModel.contentType == .news {
+                Toggle(
+                    UiMessages.string(.sharedNewsReadingViewInline, locale: nativeUiLocale),
+                    isOn: $viewModel.inlineMode
+                )
+                .accessibilityIdentifier("rss-feed-inline")
+            }
+            if isSignedIn {
+                Toggle(
+                    UiMessages.string(.sharedReadBookmarkUnreadOnly, locale: nativeUiLocale),
+                    isOn: $viewModel.unreadOnly
+                )
+                .accessibilityIdentifier("rss-feed-unread-only")
+            }
             if viewModel.isHackerNewsFilterVisible {
                 Toggle(
                     UiMessages.string(.sharedHackerNewsFilterLabel, locale: nativeUiLocale),
@@ -59,7 +77,21 @@ public struct RSSFeedListView: View {
         .navigationTitle(UiMessages.string(navigationTitle, locale: nativeUiLocale))
         .environment(\.readerQueue, filterQueue)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
-        .task { await viewModel.load() }
+        .task(id: viewer) {
+            await viewModel.load(for: viewer)
+            await viewModel.startReader()
+        }
+        .onChange(of: viewModel.inlineMode) { _, active in
+            if active {
+                Task { await viewModel.startReader() }
+            } else {
+                viewModel.stopReader()
+            }
+        }
+        .onDisappear { viewModel.stopReader() }
+        .onChange(of: phase) { _, next in
+            if next != .active { viewModel.reader?.flush() }
+        }
         .refreshable { await viewModel.refresh() }
         .navigationDestination(item: $storyDiscussionDestination) { destination in
             storyDiscussionDestinationView(destination)

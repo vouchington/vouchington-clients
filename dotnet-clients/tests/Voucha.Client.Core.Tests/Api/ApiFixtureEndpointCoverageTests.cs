@@ -11,7 +11,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
               WithAiCostEndpoints(
                   StoryFixtureRequests.AddTo(new Dictionary<string, ApiRequest>(CreateCoreRegistry(), StringComparer.Ordinal))
                       .Concat(CreateModerationParityRegistry())
-                      .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal))))).WithCurrentFixtureRequests().WithPrimaryFixtureRequests().WithRelationLimitEndpoints());
+                      .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal))))).WithCurrentFixtureRequests().WithPrimaryFixtureRequests().WithRelationLimitEndpoints().WithStripeReviewEndpoints());
 
   private static IReadOnlyDictionary<string, ApiRequest> CreateCoreRegistry() =>
       new Dictionary<string, ApiRequest>(StringComparer.Ordinal)
@@ -30,6 +30,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             "test-community", "00000000-0000-7000-8000-000000000904", new UpdateCommunityMemberRoleRequest("moderator")),
         ["native.memberships.plans.default"] = VouchaApiEndpoints.MembershipPlans(),
         ["native.memberships.grant.default"] = VouchaApiEndpoints.GrantMembership(new GrantMembershipBody("00000000-0000-7000-8000-000000000003", MembershipGrantPlanSlug.Plus, "00000000-0000-7000-8000-000000000701", 30)),
+        ["native.my.identity-verification.session-url"] = VouchaApiEndpoints.IdentityVerificationSession(),
         ["native.identity-verification-attempts.grant.default"] = VouchaApiEndpoints.GrantIdentityVerificationAttempt(
             "00000000-0000-7000-8000-000000000003",
             new GrantIdentityVerificationAttemptBody("Provider terminal error reviewed by support.")),
@@ -213,6 +214,9 @@ public sealed partial class ApiFixtureEndpointCoverageTests
         ["native.moderation.report-integrity.penalties.revoke"] = VouchaApiEndpoints.RevokeReportIntegrityPenalty("019f7000-0000-7000-8000-000000000101"),
         ["web.communities.ai-agents.default"] = VouchaApiEndpoints.CommunityAiAgents("test-community"),
         ["web.communities.agent-prompts.default"] = VouchaApiEndpoints.CommunityAgentPrompts("test-community"),
+        ["web.communities.classifier-slot.default"] = VouchaApiEndpoints.CommunityClassifierSlot("test-community"),
+        ["web.communities.classifier-slot.claim"] = VouchaApiEndpoints.ClaimCommunityClassifierSlot("test-community"),
+        ["web.communities.classifier-slot.release"] = VouchaApiEndpoints.ReleaseCommunityClassifierSlot("test-community"),
         ["web.communities.agent-prompts.history.default"] = VouchaApiEndpoints.CommunityAgentPromptHistory("test-community"),
         ["web.communities.automod-simulate.default"] = VouchaApiEndpoints.SimulateCommunityAutomod("test-community", CommunityAutomodSimulationFixtureBody()),
         ["web.communities.automod-recent-actions.default"] =

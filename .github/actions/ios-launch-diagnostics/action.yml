@@ -27,6 +27,13 @@ runs:
         if [ -f "$RUNNER_TEMP/$PREFIX-simulator-id" ]; then
           simulator_id="$(cat "$RUNNER_TEMP/$PREFIX-simulator-id")"
           xcrun simctl spawn "$simulator_id" log show --last 5m --style compact --predicate 'process == "Voucha" OR (process == "SpringBoard" AND eventMessage CONTAINS[c] "ai.voucha.ios")' > "$diagnostics/launch.log" 2>&1 || true
+          # Follows a synthesized tap from XCTest through backboardd to the app. The app markers and
+          # part of the touch path are info level, which log show leaves out unless asked.
+          predicate='subsystem == "ai.voucha"
+            OR (process == "Voucha" AND subsystem == "com.apple.UIKit" AND category == "EventDispatch")
+            OR (process == "backboardd" AND subsystem == "com.apple.BackBoard" AND category IN {"TouchEvents", "TouchDeliveryPolicy", "HID", "EventDelivery"})
+            OR (process == "testmanagerd" AND (subsystem == "com.apple.recap" OR eventMessage CONTAINS[c] "synthesiz"))'
+          perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl spawn "$simulator_id" log show --last 5m --style compact --info --predicate "$predicate" > "$diagnostics/tap-delivery.log" || echo "::warning::Could not collect the Simulator tap delivery timeline"
           if [[ "$PREFIX" == ipad-launch && "$SHARD" == root-shell ]] ||
              [[ "$PREFIX" == ios-launch && "$SHARD" == sign-in ]]; then
             # SpringBoard posts the notification at info level, after XCTest requests AX.

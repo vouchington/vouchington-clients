@@ -5,12 +5,18 @@ public struct NameSearchLimitFailure: Error {
     public let limit: Int
 }
 
+public struct CommunityFeedLimitFailure: Error {
+    public let limit: Int
+}
+
 struct APIErrorPayload: Decodable {
     let grantDetails: MembershipGrantConflict.Details?
     let code: String?
     let cap: Int?
     let limit: Int?
     let field: String?
+    let retryAfterSeconds: Int?
+    let nestedUserErrorText: String?
     let userErrorText: String?
     let message: String?
     let error: String?
@@ -22,6 +28,11 @@ struct APIErrorPayload: Decodable {
         if (status == 403 && code == "COMMUNITY_BAN_LIFT_ALL_FORBIDDEN")
             || (status == 409 && code == "COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED") {
             throw CommunityBanLiftFailure(statusCode: status, cap: cap)
+        }
+        if status == 422, code == "community_list_feed_limit_reached",
+           let endpointPath, endpointPath.hasPrefix("/api/v1/communities/"),
+           endpointPath.hasSuffix("/list-items/rss-feeds"), let limit, limit > 0 {
+            throw CommunityFeedLimitFailure(limit: limit)
         }
         if status == 422, endpointPath == "/api/v1/search", code == "NAME_SEARCH_TOO_LONG",
            let limit, limit > 0 {
@@ -71,6 +82,7 @@ struct APIErrorPayload: Decodable {
         case cap
         case limit
         case field
+        case retryAfterSeconds
         case userErrorText
         case message
         case error
@@ -87,7 +99,10 @@ struct APIErrorPayload: Decodable {
         cap = try? container.decodeIfPresent(Int.self, forKey: .cap)
         code = container.decodeStringIfPresent(forKey: .code) ?? nestedError?.code
         field = container.decodeStringIfPresent(forKey: .field) ?? nestedError?.field
+        retryAfterSeconds = (try? container.decode(Int.self, forKey: .retryAfterSeconds)) ?? nestedError?
+            .retryAfterSeconds
         userErrorText = container.decodeStringIfPresent(forKey: .userErrorText)
+        nestedUserErrorText = nestedError?.userErrorText
         message = container.decodeStringIfPresent(forKey: .message)
         error = container.decodeStringIfPresent(forKey: .error)
         detail = container.decodeStringIfPresent(forKey: .detail)

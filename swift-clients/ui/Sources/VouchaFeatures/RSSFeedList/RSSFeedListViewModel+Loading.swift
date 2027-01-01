@@ -26,8 +26,10 @@ extension RSSFeedListViewModel {
     /// Returns true when the page was committed to the feed.
     private func loadFeedPage(_ request: CursorPageRequest) async -> Bool {
         do {
-            let page: RssFeedPage = try await client.send(feedEndpoint(after: request.cursor))
+            let revisions = bookmarkRevisions
+            var page: RssFeedPage = try await client.send(feedEndpoint(after: request.cursor))
             guard pagination.isCurrent(request) else { return false }
+            page.bookmarks = currentBookmarks(page.bookmarks, since: revisions)
             let newItems = mergeSidecarsAndBuildItems(page: page)
             return pagination.complete(
                 request,
@@ -52,6 +54,7 @@ extension RSSFeedListViewModel {
     }
 
     private func mergeSidecarsAndBuildItems(page: RssFeedPage) -> [RssFeedListRow] {
+        receiveArticles(page.rssFeedItemContentHtml, bookmarks: page.bookmarks, limit: page.bookmarkBatchLimit)
         var newItems: [RssFeedListRow] = []
         var skipped: [(index: Int, row: RssFeedListRow)] = []
         for (index, result) in page.results.enumerated() {
@@ -61,13 +64,18 @@ extension RSSFeedListViewModel {
                 for: page.rssFeedItemThumbnailUrl?[itemId],
                 relativeTo: apiBaseURL
             )
-            let feedItem = item.replacingThumbnailURL(thumbnailURL)
+            let feedItem = item.replacingThumbnailURL(thumbnailURL).applyingEmbed(page.rssFeedItemEmbeds?[itemId])
             let showsStory = result.storyId != nil && result.deliveryType != "share"
+            let row = RssFeedListRow(
+                deliveryId: result.id, item: feedItem, showsStory: showsStory,
+                share: FeedShare(
+                    deliveryType: result.deliveryType, sharedById: result.sharedById, users: page.users,
+                    note: result.note
+                )
+            )
             if hiddenItemIds.contains(itemId) {
                 if inFlightBookmarkKeys.contains("\(itemId)|hide"), page.bookmarks?[itemId]?["hide"] != true {
-                    skipped.append((index, RssFeedListRow(
-                        deliveryId: result.id, item: feedItem, showsStory: showsStory
-                    )))
+                    skipped.append((index, row))
                 }
                 continue
             }
@@ -88,11 +96,7 @@ extension RSSFeedListViewModel {
                     continue
                 }
             }
-            newItems.append(RssFeedListRow(
-                deliveryId: result.id,
-                item: feedItem,
-                showsStory: showsStory
-            ))
+            newItems.append(row)
         }
         bufferSkippedPendingHideDeliveries(page: page, visibleRows: newItems, skipped: skipped)
         applyPageSidecars(page)
@@ -110,7 +114,7 @@ extension RSSFeedListViewModel {
               let preview = page.preview(for: storyId) else { return }
         let peers = hydrateStoryItems(
             ids: preview.itemIds,
-            items: page.rssFeedItems,
+            items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
             thumbnails: page.rssFeedItemThumbnailUrl
         )
         guard preview.pageInfo.hasNextPage || peers.contains(where: { $0.id != itemId }) else { return }
@@ -143,7 +147,7 @@ extension RSSFeedListViewModel {
         guard let preview = page.preview(for: storyId) else { return }
         let peers = hydrateStoryItems(
             ids: preview.itemIds,
-            items: page.rssFeedItems,
+            items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
             thumbnails: page.rssFeedItemThumbnailUrl
         ).filter {
             $0.id != group.primaryItemId && !hiddenItemIds.contains($0.id) &&
@@ -180,18 +184,6 @@ extension RSSFeedListViewModel {
             serverVotesByItemId[itemId] = vote.choice
             if myVotesByItemId[itemId] == nil {
                 myVotesByItemId[itemId] = vote.choice
-            }
-        }
-    }
-
-    func applyBookmarkState(from bookmarks: [String: [String: Bool]]?) {
-        guard let bookmarks else { return }
-        for (itemId, predicates) in bookmarks {
-            if predicates["save"] == true {
-                savedItemIds.insert(itemId)
-            }
-            if predicates["hide"] == true {
-                hiddenItemIds.insert(itemId)
             }
         }
     }

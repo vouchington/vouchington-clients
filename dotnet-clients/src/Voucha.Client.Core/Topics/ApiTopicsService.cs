@@ -19,6 +19,10 @@ public sealed class ApiTopicsService : ITopicsService
       CancellationToken cancellationToken = default) =>
       client.FetchTopicAsync(topicIdOrSlug, cancellationToken);
 
+  public Task<TopicResponse> FetchTopicHierarchyAsync(
+      string topicIdOrSlug, TopicHierarchySide side, string after, CancellationToken cancellationToken = default) =>
+      client.SendAsync<TopicResponse>(VouchaApiEndpoints.TopicHierarchy(topicIdOrSlug, side, after), cancellationToken);
+
   public Task<TopicFollowContextResponse> FetchTopicFollowContextAsync(
       string topicIdOrSlug,
       string? after = null,

@@ -67,7 +67,7 @@ extension NativeRouteSurfaceViewModel {
                 declaredLanguage: authoredTitle?.declaredLanguage,
                 detectedLanguage: authoredTitle?.detectedLanguage,
                 imageURL: imageConfig.imageURL(for: entity.logoImagePlacement, width: 96),
-                targetPath: kind == .topics ? topicBrowsePath(entity) : nil,
+                targetPath: kind == .topics ? Self.topicBrowsePath(entity) : nil,
                 provenance: entity.provenance,
                 staffProvenance: entity.staffProvenance
             )
@@ -81,7 +81,7 @@ extension NativeRouteSurfaceViewModel {
         }
     }
 
-    private func topicBrowsePath(_ entity: NativeGenericEntity) -> String? {
+    static func topicBrowsePath(_ entity: NativeGenericEntity) -> String? {
         guard !entity.id.isEmpty else { return nil }
         let identifier = entity.slug?.ifNotEmpty ?? entity.id
         let base = NativeEntityDetailPath.topic(id: entity.id, slug: identifier, topicType: entity.topicType)

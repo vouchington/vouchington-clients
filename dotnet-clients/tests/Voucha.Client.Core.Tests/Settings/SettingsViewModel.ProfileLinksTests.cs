@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Settings;
 using Xunit;
 
@@ -6,14 +7,39 @@ namespace Voucha.Client.Core.Tests.Settings;
 
 public sealed class SettingsViewModelProfileLinksTests
 {
-  [Fact]
-  public async Task SaveProfileLinkAsyncCreatesANewLinkFromTheDraft()
+  [Theory]
+  [InlineData("...", false)]
+  [InlineData("bad@name", false)]
+  [InlineData("@", false)]
+  [InlineData("@@ana", false)]
+  [InlineData("valid-name", true)]
+  public async Task InvalidHandlesCanBeCorrectedAndResubmitted(string handle, bool submitted)
+  {
+    var service = new RecordingSettingsService { RejectHandle = true };
+    using var model = new SettingsViewModel(service) { ProfileLinkType = "github", ProfileLinkHandle = handle };
+    await model.SaveProfileLinkAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(submitted, service.LastCreateProfileLinkBody is not null);
+    Assert.Equal(handle, model.ProfileLinkHandle);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.SettingsProfileLinksInvalidHandle), model.ErrorMessage);
+
+    service.RejectHandle = false;
+    model.ProfileLinkHandle = "new-name";
+    await model.SaveProfileLinkAsync(TestContext.Current.CancellationToken);
+    Assert.Null(model.ErrorMessage);
+    Assert.Equal("new-name", service.LastCreateProfileLinkBody?.Handle);
+    Assert.Single(model.ProfileLinks);
+  }
+
+  [Theory]
+  [InlineData(" alice ", "alice")]
+  [InlineData(" @ana.gomez ", "@ana.gomez")]
+  public async Task SaveProfileLinkAsyncCreatesANewLinkFromTheDraft(string input, string expected)
   {
     var service = new RecordingSettingsService();
     var viewModel = new SettingsViewModel(service)
     {
       ProfileLinkType = "github",
-      ProfileLinkHandle = " alice ",
+      ProfileLinkHandle = input,
       ProfileLinkName = " GitHub ",
     };
 
@@ -21,7 +47,7 @@ public sealed class SettingsViewModelProfileLinksTests
 
     Assert.NotNull(service.LastCreateProfileLinkBody);
     Assert.Equal("github", service.LastCreateProfileLinkBody!.LinkType);
-    Assert.Equal("alice", service.LastCreateProfileLinkBody.Handle);
+    Assert.Equal(expected, service.LastCreateProfileLinkBody.Handle);
     Assert.Equal("GitHub", service.LastCreateProfileLinkBody.Name);
     Assert.Single(viewModel.ProfileLinks);
     Assert.Null(viewModel.EditingProfileLinkId);
@@ -180,11 +206,15 @@ public sealed class SettingsViewModelProfileLinksTests
     public Task<ProfileLinkListResponse> FetchProfileLinksAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new ProfileLinkListResponse(ProfileLinkResults, new PageInfo(null, false, null)));
 
+    public bool RejectHandle { get; set; }
+
     public Task<ProfileLinkResponse> CreateProfileLinkAsync(
         CreateProfileLinkBody body,
         CancellationToken cancellationToken = default)
     {
       LastCreateProfileLinkBody = body;
+      if (RejectHandle)
+        throw new VouchaApiException(System.Net.HttpStatusCode.BadRequest, """{"code":"PROFILE_LINK_HANDLE_INVALID"}""");
       var link = CreateProfileLink("profile-link-1", body.LinkType, body.Handle, body.Name, body.Url);
       ProfileLinkResults = [.. ProfileLinkResults, link];
       return Task.FromResult(new ProfileLinkResponse(link));

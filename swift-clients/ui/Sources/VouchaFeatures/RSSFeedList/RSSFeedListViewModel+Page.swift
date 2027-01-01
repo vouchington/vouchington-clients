@@ -1,11 +1,15 @@
 import VouchaModels
 
 struct RssFeedPage: Decodable {
+    let rssFeedItemContentHtml: [String: String]?
+    let bookmarkBatchLimit: Int?
     struct ResultItem: Decodable {
         let id: String
         let entityId: String?
         let storyId: String?
         let deliveryType: String?
+        let sharedById: String?
+        let note: String?
     }
 
     struct PageInfo: Decodable {
@@ -13,6 +17,7 @@ struct RssFeedPage: Decodable {
         let endCursor: String?
     }
 
+    let users: [String: PublicUser]?
     let results: [ResultItem]
     let pageInfo: PageInfo
     let rssFeedItems: [String: RssFeedItem]
@@ -21,7 +26,7 @@ struct RssFeedPage: Decodable {
     let rssFeedItemEmbeds: [String: UrlEmbed]?
     let rssFeedItemElections: [String: RssFeedItemElection]?
     let electionVotes: [String: ElectionVote]?
-    let bookmarks: [String: [String: Bool]]?
+    var bookmarks: [String: [String: Bool]]?
     struct Expansion: Decodable {
         let itemIds: [String]
     }

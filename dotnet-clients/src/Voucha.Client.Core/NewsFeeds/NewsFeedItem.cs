@@ -41,7 +41,34 @@ public sealed record NewsFeedItem(
     bool IsStaffViewer = false,
     Api.HackerNewsReferences? HackerNewsReferences = null)
 {
+  public bool HasDuration => DurationSeconds is > 0;
+
+  public string? DurationText => DurationSeconds is > 0 and int seconds
+      ? seconds >= 3600
+          ? FormattableString.Invariant($"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}")
+          : FormattableString.Invariant($"{seconds / 60}:{seconds % 60:00}")
+      : null;
+
+  public NewsReadStatus ReadStatus { get; private init; } = new(IsRead, Localization);
+
+  public bool IsRead
+  {
+    get => ReadStatus.IsRead;
+    init => ReadStatus = new(value, Localization);
+  }
+
+  public string? InlineHtml { get; init; }
+  public string ReadingSummary => L.Resolve(UiText.ExternalContent(Summary));
+  public bool HasReadingContent => !string.IsNullOrWhiteSpace(Summary) || NativeHtmlRenderer.Parse(InlineHtml).Blocks.Count > 0;
+
   public string FeedRowId => DeliveryId ?? Id;
+
+  internal FeedShare? Share { get; init; }
+  public ReportableNote? ReportTarget => Share?.ReportTarget;
+  public bool HasShareByline => Share is not null;
+  public string? ShareByline => Share is { } share ? L.Resolve(share.Byline) : null;
+  public bool HasShareNote => Share?.Note is not null;
+  public string? ShareNote => Share?.Note is { } note ? L.Resolve(note) : null;
 
   public bool IsSource => Kind == NewsFeedItemKind.Source;
 
@@ -117,7 +144,7 @@ public sealed record NewsFeedItem(
 
   public string HideActionLabel => L.Localize(IsHidden ? UiMessageKey.NativeDotnetDynamicUnhide : UiMessageKey.NativeDotnetDynamicHide);
 
-  public string ReadActionLabel => L.Localize(IsRead ? UiMessageKey.NativeDotnetDynamicUnread : UiMessageKey.NativeDotnetDynamicRead);
+  public string ReadActionLabel => ReadStatus.Label;
 
   public string StoryDiscussionActionLabel => L.Localize(IsStartingStoryDiscussion ? UiMessageKey.NativeDotnetDynamicCreating : UiMessageKey.NativeDotnetDynamicDiscussStory);
 }
@@ -127,4 +154,5 @@ public enum NewsFeedItemKind
   Article,
   Media,
   Source,
+  Automatic,
 }

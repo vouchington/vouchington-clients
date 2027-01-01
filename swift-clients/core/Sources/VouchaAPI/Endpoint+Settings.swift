@@ -12,6 +12,7 @@ public extension Endpoint {
         communityDigestFrequency: String? = nil,
         moderationEmailCadence: String? = nil,
         moderationEmailDaysOfWeek: [Int]? = nil,
+        expectedModerationEmailDaysOfWeek: [Int]? = nil,
         moderationEmailTimeOfDay: String? = nil,
         moderationEmailTimezone: String? = nil
     ) -> Endpoint {
@@ -25,6 +26,7 @@ public extension Endpoint {
                 communityDigestFrequency: communityDigestFrequency,
                 moderationEmailCadence: moderationEmailCadence,
                 moderationEmailDaysOfWeek: moderationEmailDaysOfWeek,
+                expectedModerationEmailDaysOfWeek: expectedModerationEmailDaysOfWeek,
                 moderationEmailTimeOfDay: moderationEmailTimeOfDay,
                 moderationEmailTimezone: moderationEmailTimezone
             )
@@ -100,6 +102,7 @@ public extension Endpoint {
         rssFeedFollowsVisibility: UserPrivacyAudience? = nil,
         communityMembershipsVisibility: UserPrivacyAudience? = nil,
         followersVisibility: UserPrivacyAudience? = nil,
+        sharesVisibility: UserPrivacyAudience? = nil,
         likesVisibility: UserPrivacyAudience? = nil,
         directMessagesAudience: UserPrivacyAudience? = nil,
         defaultPostBroadcast: String? = nil,
@@ -132,6 +135,7 @@ public extension Endpoint {
                 rssFeedFollowsVisibility: rssFeedFollowsVisibility,
                 communityMembershipsVisibility: communityMembershipsVisibility,
                 followersVisibility: followersVisibility,
+                sharesVisibility: sharesVisibility,
                 likesVisibility: likesVisibility,
                 directMessagesAudience: directMessagesAudience,
                 defaultPostBroadcast: defaultPostBroadcast,

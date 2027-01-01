@@ -51,6 +51,29 @@ final class CommunityLimitErrorTests: XCTestCase {
         }
     }
 
+    func testFeedLimitIsScopedToCommunitySourcesAndRequiresNumericLimit() async throws {
+        let url = try XCTUnwrap(URL(string: "https://voucha.test"))
+        let client = APIClient(config: AppConfig(baseURL: url))
+        let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 422, httpVersion: nil, headerFields: nil))
+        let endpoint = Endpoint.addCommunityListRssFeed(idOrSlug: "builders", rssFeedId: "feed")
+        let body = Data(#"{"code":"community_list_feed_limit_reached","limit":17}"#.utf8)
+        do {
+            try await client.validate(response: response, data: body, endpointPath: endpoint.path)
+            XCTFail("Expected the feed limit")
+        } catch let error as CommunityFeedLimitFailure {
+            XCTAssertEqual(error.limit, 17)
+        }
+        let malformed = Data(#"{"code":"community_list_feed_limit_reached","limit":"17"}"#.utf8)
+        for (path, payload) in [(endpoint.path, malformed), ("/api/v1/search", body)] {
+            do {
+                try await client.validate(response: response, data: payload, endpointPath: path)
+                XCTFail("Expected an API error")
+            } catch let error as VouchaError {
+                XCTAssertEqual(error.apiCode, "community_list_feed_limit_reached")
+            }
+        }
+    }
+
     func testUnknownConflictAndOtherStatusesDoNotMapToCaps() {
         XCTAssertNil(VouchaError.api(statusCode: 409, preconditionCode: "UNKNOWN_CONFLICT").communityLimit)
         XCTAssertNil(VouchaError.apiMessage(statusCode: 409, preconditionCode: nil, message: "Conflict").communityLimit)

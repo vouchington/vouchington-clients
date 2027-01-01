@@ -7,14 +7,14 @@ namespace Voucha.Client.Core.Tests.Api;
 public sealed class EmbeddedPostFeedTests
 {
   [Fact]
-  public void EmbeddedFeedPreservesCategoryObjects()
+  public void FeedItemPreservesCategoryObjects()
   {
-    var feed = JsonSerializer.Deserialize<RssFeedItemFeed>(
-        """{"id":"feed","title":"News","feed_type":"rss","categories":[{"name":"Science"}]}""",
+    var feed = JsonSerializer.Deserialize<RssFeedItem>(
+        """{"id":"item","rss_feed":{"id":"feed","title":"News","feed_type":"rss"},"categories":[{"category_text":"Science"}]}""",
         VouchaApiJson.Options);
     var withoutCategories = feed! with { Categories = null };
     Assert.Null(withoutCategories.Categories);
-    Assert.Equal("Science", Assert.Single(feed!.Categories!).GetProperty("name").GetString());
+    Assert.Equal("Science", Assert.Single(feed!.Categories!).CategoryText);
   }
 
   [Fact]

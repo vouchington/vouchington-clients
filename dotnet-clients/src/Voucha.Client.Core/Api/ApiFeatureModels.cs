@@ -64,8 +64,8 @@ public sealed record TopicResponse(
     [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates>? Bookmarks = null,
     [property: JsonPropertyName("html")] string? Html = null,
     [property: JsonPropertyName("topic_categories")] IReadOnlyList<JsonElement>? TopicCategories = null,
-    [property: JsonPropertyName("topic_children")] IReadOnlyList<JsonElement>? TopicChildren = null,
-    [property: JsonPropertyName("topic_parents")] IReadOnlyList<JsonElement>? TopicParents = null,
+    [property: JsonPropertyName("topic_children")] IReadOnlyList<Topic>? TopicChildren = null,
+    [property: JsonPropertyName("topic_parents")] IReadOnlyList<Topic>? TopicParents = null,
     [property: JsonPropertyName("topic_content_update"),
         JsonIgnore(Condition = JsonIgnoreCondition.Never)] JsonElement? TopicContentUpdate = null,
     [property: JsonPropertyName("referral_program_attributes")] ReferralProgramAttributes? ReferralProgramAttributes = null,
@@ -103,6 +103,8 @@ public sealed record ReferralProgramValidationInfo(
     [property: JsonPropertyName("user_help_text")] string? UserHelpText,
     [property: JsonPropertyName("example_urls")] IReadOnlyList<string> ExampleUrls);
 
+public sealed record FollowerShareBody([property: JsonPropertyName("note")] string Note);
+
 public sealed record FollowerDistributionBody
 {
   private FollowerDistributionBody(string audience, IReadOnlyList<string>? recipientUserIds)
@@ -117,6 +119,10 @@ public sealed record FollowerDistributionBody
   [JsonPropertyName("recipient_user_ids")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   public IReadOnlyList<string>? RecipientUserIds { get; }
+
+  [JsonPropertyName("note")]
+  [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+  public string? Note { get; init; }
 
   public static FollowerDistributionBody AllFollowers() => new("all_followers", null);
 
@@ -141,6 +147,7 @@ public sealed record ReportBody(
     [property: JsonPropertyName("entityId")] string EntityId,
     [property: JsonPropertyName("reason")] string Reason,
     [property: JsonPropertyName("note")] string? Note = null,
-    [property: JsonPropertyName("cf_turnstile_response")] string? TurnstileToken = null);
+    [property: JsonPropertyName("cf_turnstile_response")] string? TurnstileToken = null,
+    [property: JsonPropertyName("deliveryId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeliveryId = null);
 
 #pragma warning restore CA1054, CA1056

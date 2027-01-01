@@ -67,6 +67,24 @@ final class APIClientContributionAdmissionTests: XCTestCase {
         }
     }
 
+    func testRatingQuotaReadsTheDelayOnlyFromMatchingAdmissionErrors() throws {
+        let code = "CONTRIBUTION_QUOTA_EXCEEDED"
+        let body = #"{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":420}"#
+        for json in [body, #"{"error":\#(body)}"#] {
+            let data = Data(json.utf8)
+            let failure = ContributionAdmissionFailure(
+                statusCode: 429, code: code, responseBody: data, retryAfter: 15
+            )
+            XCTAssertEqual(try XCTUnwrap(failure.postingLimit).retryAfterSeconds, 420)
+            XCTAssertNil(ContributionAdmissionFailure(
+                statusCode: 409, code: code, responseBody: data, retryAfter: 15
+            ).postingLimit)
+            XCTAssertNil(ContributionAdmissionFailure(
+                statusCode: 429, code: "POSTING_COOLDOWN", responseBody: data, retryAfter: 15
+            ).postingLimit)
+        }
+    }
+
     func testContributionStatusDecodesTheRequestedActionLimit() async throws {
         CapturingURLProtocol.responseData = Data("""
         {"admission":{"allowed":true},"contribution_status":{"allowed":true},"daily_quota":{"limit":10,"used":2},"action_limit":{"action":"story_discussion","allowed":false,"daily_window":{"limit":3,"used":3,"window_seconds":86400},"short_window":{"limit":1,"used":1,"window_seconds":60},"tier":"new"}}

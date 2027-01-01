@@ -9,23 +9,20 @@ import VouchaModels
 import VouchaTestSupport
 import XCTest
 
-// MARK: - MFAChallengeViewModel
-
 @MainActor
 final class MFAChallengeViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        CannedFeedURLProtocol.handlers = [:]
-        CannedFeedURLProtocol.capturedURLs = []
+        CannedFeedURLProtocol.reset()
     }
 
-    func makeViewModel(loginAttemptId: String = "attempt-123") -> MFAChallengeViewModel {
+    func makeViewModel(loginAttemptId: String = "attempt-123", now: Date = Date()) -> MFAChallengeViewModel {
         let config = AppConfig(baseURL: URL(string: "http://localhost:2999")!, turnstileSiteKey: "test-site-key")
         let cookieStorage = HTTPCookieStorage()
         let apiClient = APIClient(
             config: config,
             cookieStorage: cookieStorage,
-            protocolClasses: [CannedFeedURLProtocol.self]
+            protocolClasses: [CannedFeedURLProtocol.self], now: { now }
         )
         let sessionManager = SessionManager(client: apiClient)
         let service = SignInService(client: apiClient, sessionManager: sessionManager)
@@ -82,7 +79,7 @@ final class MFAChallengeViewModelTests: XCTestCase {
         }
     }
 
-    private struct TestAssertion: FreshPasskeyAssertion {
+    struct TestAssertion: FreshPasskeyAssertion {
         func assertion(options: ReAuthPasskeyOptions) async throws -> DecodedJSONObject {
             XCTAssertEqual(options.rpId, "voucha.ai")
             return try JSONDecoder().decode(
@@ -155,6 +152,40 @@ final class MFAChallengeViewModelTests: XCTestCase {
         await viewModel.submitCode()
         XCTAssertTrue(viewModel.didSucceed)
         XCTAssertNil(viewModel.errorMessage)
+    }
+
+    func testOutageAndCooldownRecoveryOnBothSecondSteps() async throws {
+        let base = "/api/v1/auth/mfa/passkeys/authentication/"
+        CannedFeedURLProtocol.handlers[base + "options"] = (
+            ApiFixtureLoader.data("native.auth.mfa.passkeys.options"), 200
+        )
+        let failures: [(Int?, UiMessageKey)] = [
+            (nil, .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233),
+            (429, .sharedRateLimitRetryLater),
+            (503, .extractedCommunitiesPersonalEvalsUnavailable),
+            (408, .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233)
+        ]
+        for (status, key) in failures {
+            for passkey in [true, false] {
+                let path = passkey ? base + "verification" : "/api/v1/auth/mfa/totp/verification"
+                defer { CannedFeedURLProtocol.errors[path] = nil }
+                CannedFeedURLProtocol.handlers[path] = status.map { (Data(#"{"message":"raw"}"#.utf8), $0) }
+                CannedFeedURLProtocol.errors[path] = status == nil ? URLError(.notConnectedToInternet) : nil
+                let model = makeViewModel()
+                let view = MFAChallengeView(viewModel: model) {}
+                if passkey {
+                    model.passkeyProvider = { TestAssertion() }
+                    try view.inspect().find(button: "Use a Passkey").tap()
+                    await model.passkeyTask?.value
+                } else {
+                    model.code = "123456"
+                    await model.submitCode()
+                }
+                XCTAssertFalse(model.didSucceed)
+                XCTAssertFalse(model.isLoading)
+                XCTAssertNoThrow(try view.inspect().find(text: UiMessages.string(key, locale: .current)))
+            }
+        }
     }
 
     func testChallengeUsesOnlyTheMatchingRecoveryMessage() async throws {

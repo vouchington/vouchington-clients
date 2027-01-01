@@ -17,6 +17,7 @@ extension NativeCommentThreadViewModel {
             staffProvenance: mutationPost.staffProvenance,
             broadcast: mutationPost.broadcast,
             privacy: mutationPost.privacy,
+            proofVerified: mutationPost.proofVerified,
             isAnonymous: mutationPost.isAnonymous,
             communityId: mutationPost.communityId,
             clearanceStatus: mutationPost.clearanceStatus,

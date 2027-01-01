@@ -32,8 +32,8 @@ public final class RSSFeedListViewModel {
     public internal(set) var myVotesByItemId: [String: ElectionVoteChoice] = [:]
     public internal(set) var savedItemIds: Set<String> = []
     public internal(set) var hiddenItemIds: Set<String> = []
-    let emailVerificationGate = EmailVerificationGatedMutation()
-    let contributionIdentity = ContributionRequestIdentity()
+    var emailVerificationGate = EmailVerificationGatedMutation()
+    var contributionIdentity = ContributionRequestIdentity()
     var serverVotesByItemId: [String: ElectionVoteChoice] = [:]
     public let apiBaseURL: URL
 
@@ -42,6 +42,21 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var inlineMode = false
+    var articleHtml: [String: String] = [:]
+    var articleReads: [String: Bool] = [:]
+    var batchLimit: Int?
+    var reader: InlineNewsReader?
+    var viewer: Viewer?
+    var unreadFilterTask: Task<Void, Never>?
+    var unreadOnly = false {
+        didSet {
+            guard oldValue != unreadOnly else { return }
+            reset()
+            unreadFilterTask = Task { await loadIfNeeded() }
+        }
+    }
+
     var hackerNewsFilterTask: Task<Void, Never>?
     public var hasHackerNewsReferences = false {
         didSet { hackerNewsFilterTask = Task { await reload() } }
@@ -50,7 +65,8 @@ public final class RSSFeedListViewModel {
     /// The backend flag; the filter stays hidden until a request reports references visible.
     public internal(set) var hackerNewsReferencesVisible = false
     /// Bumped per config request; only the newest request may publish its result.
-    @ObservationIgnored var hackerNewsConfigGeneration = 0
+    @ObservationIgnored
+    var hackerNewsConfigGeneration = 0
 
     public let feedSource: FeedSource
 
@@ -59,8 +75,13 @@ public final class RSSFeedListViewModel {
     var embedsByItemId: [String: UrlEmbed] = [:]
     private var votingItemIds: Set<String> = []
     var inFlightBookmarkKeys: Set<String> = []
+    @ObservationIgnored
+    var bookmarkRevisions: [String: Int] = [:]
     var bookmarkMutationGeneration = 0
-    @ObservationIgnored var skippedPendingHideDeliveriesByItemId: [String: [PendingHideDelivery]] = [:]
+    var feedGeneration = 0
+    var bookmarkEpoch: UInt64
+    @ObservationIgnored
+    var skippedPendingHideDeliveriesByItemId: [String: [PendingHideDelivery]] = [:]
     var storyIdsByItemId: [String: String] = [:]
     var storyRelatedArticlesByStoryId: [String: StoryRelatedArticles] = [:]
     var storyPostIdsByStoryId: [String: String] = [:]
@@ -70,38 +91,36 @@ public final class RSSFeedListViewModel {
     var startingDiscussionStoryIds: Set<String> = []
 
     let client: APIClient
+    var noteReports: DeliveryNoteReports
 
     public init(client: APIClient, contentType: ContentType, feedSource: FeedSource = .your) {
         self.client = client
+        bookmarkEpoch = client.sessionEpoch
+        noteReports = DeliveryNoteReports(client: client)
         self.contentType = contentType
         self.feedSource = feedSource
         apiBaseURL = client.baseURL
     }
 
-    /// Load the first page if idle and there is more to load.
-    public func load() async {
-        await loadIfNeeded()
-    }
-
-    /// Fetch the next page and append results.
-    public func loadNextPage() async {
-        await loadNextFeedPage()
-    }
-
     /// Reset all pagination state (safe to call before reload).
     public func reset() {
-        bookmarkMutationGeneration += 1
+        if bookmarkEpoch != client.sessionEpoch {
+            stopReader()
+            reader = nil
+            batchLimit = nil
+        }
+        articleHtml = [:]
+        reader?.resetPageReads()
+        articleReads = [:]
+        resetPageBookmarks()
         pagination.reset()
+        if !noteReports.isCurrent { noteReports = DeliveryNoteReports(client: client) }
         actionState = nil
         itemElectionsById = [:]
         embedsByItemId = [:]
         hackerNewsReferencesByItemId = [:]
         serverVotesByItemId = [:]
         myVotesByItemId = [:]
-        savedItemIds = []
-        hiddenItemIds = []
-        inFlightBookmarkKeys = []
-        skippedPendingHideDeliveriesByItemId = [:]
         storyIdsByItemId = [:]
         storyRelatedArticlesByStoryId = [:]
         storyPostIdsByStoryId = [:]
@@ -115,7 +134,10 @@ public final class RSSFeedListViewModel {
         await loadNextPage()
     }
 
-    public func election(for itemId: String) -> RssFeedItemElection? {
+}
+
+public extension RSSFeedListViewModel {
+    func election(for itemId: String) -> RssFeedItemElection? {
         guard let election = itemElectionsById[itemId] else { return nil }
         return RssFeedItemElection(
             votesScoreNet: election.votesScoreNet,
@@ -125,7 +147,7 @@ public final class RSSFeedListViewModel {
         )
     }
 
-    public func vote(rssFeedItemId: String, choice: ElectionVoteChoice?) async {
+    func vote(rssFeedItemId: String, choice: ElectionVoteChoice?) async {
         guard !votingItemIds.contains(rssFeedItemId) else { return }
         votingItemIds.insert(rssFeedItemId)
         defer { votingItemIds.remove(rssFeedItemId) }

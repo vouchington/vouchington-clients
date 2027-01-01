@@ -58,6 +58,7 @@ public abstract partial class CommunitySectionPage
       Spacing = 8,
       Children =
       {
+        new CommunityClassifierSlotView(viewModel),
         creationError,
         refreshError,
         retry,

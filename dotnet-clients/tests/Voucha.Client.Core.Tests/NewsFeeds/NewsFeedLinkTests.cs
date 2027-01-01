@@ -153,10 +153,9 @@ public sealed class NewsFeedLinkTests
         "rss_feed_items": {
           "item-1": {
             "id": "item-1",
-            "link": "https://example.com/story",
+            "url": { "url": "https://example.com/story" },
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Feed", "feed_type": "article" },
-            "rss_feed_sources": []
+            "rss_feed": { "id": "feed-1", "title": "Feed", "feed_type": "article" }
           }
         }
       }

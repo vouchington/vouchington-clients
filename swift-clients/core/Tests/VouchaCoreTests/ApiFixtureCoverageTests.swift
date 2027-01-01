@@ -51,6 +51,18 @@ final class ApiFixtureCoverageTests: XCTestCase {
         XCTAssertEqual(identity.moderationEmailDaysOfWeek, [1, 2, 3, 4, 5])
     }
 
+    func testSavingFederationChangesOnlyThePreferenceOnTheCurrentIdentity() throws {
+        let data = ApiFixtureLoader.data("swift.my.identity.default")
+        let identity = try makeVouchaDecoder().decode(IdentityCoverageEnvelope.self, from: data).identity
+        let enabled = identity.fediverseFederationEnabled != true
+        let updated = identity.withFederationEnabled(enabled)
+        XCTAssertNotEqual(identity.fediverseFederationEnabled, enabled)
+        XCTAssertEqual(updated.fediverseFederationEnabled, enabled)
+        XCTAssertEqual(updated.id, identity.id)
+        XCTAssertEqual(updated.username, identity.username)
+        XCTAssertEqual(updated.roles, identity.roles)
+    }
+
     func testRegisteredFixturesRoundTripThroughTheirDTO() {
         XCTAssertEqual(ApiFixtureCoveragePolicy.roundTripFailures(ApiFixtureCoverage.registry), [])
     }

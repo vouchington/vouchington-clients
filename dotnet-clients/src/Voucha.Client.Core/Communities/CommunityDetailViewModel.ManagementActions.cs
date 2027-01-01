@@ -6,7 +6,10 @@ namespace Voucha.Client.Core.Communities;
 public sealed partial class CommunityDetailViewModel
 {
   public Task<bool> AddListItemAsync(CommunityListItemRequest request, CancellationToken cancellationToken = default) =>
-      MutateAndReloadSectionAsync(() => service.AddListItemAsync(communityIdOrSlug, request, cancellationToken), cancellationToken);
+      MutateAndReloadSectionAsync(
+          () => service.AddListItemAsync(communityIdOrSlug, request, cancellationToken),
+          cancellationToken,
+          addingFeed: request is { RssFeedId: not null });
 
   public Task<bool> RemoveListItemAsync(string itemType, string itemId, CancellationToken cancellationToken = default) =>
       MutateAndReloadSectionAsync(() => service.RemoveListItemAsync(communityIdOrSlug, itemType, itemId, cancellationToken), cancellationToken);
@@ -83,7 +86,8 @@ public sealed partial class CommunityDetailViewModel
   private async Task<bool> MutateAndReloadSectionAsync(
       Func<Task> mutation,
       CancellationToken cancellationToken,
-      Func<CancellationToken, Task>? reload = null)
+      Func<CancellationToken, Task>? reload = null,
+      bool addingFeed = false)
   {
     if (IsLoading || string.IsNullOrWhiteSpace(communityIdOrSlug) ||
         (SelectedSection == CommunityDetailSurfaceSection.AgentPrompts && (isCreatingAgentPrompt || isWritingAgentPrompt || isLoadingAgentPrompts)))
@@ -95,6 +99,7 @@ public sealed partial class CommunityDetailViewModel
     try
     {
       await mutation().ConfigureAwait(true);
+      addingFeed = false;
       if (reload is null)
       {
         await LoadSelectedSectionAsync(cancellationToken).ConfigureAwait(true);
@@ -109,6 +114,14 @@ public sealed partial class CommunityDetailViewModel
     catch (OperationCanceledException)
     {
       State = LoadState.Idle;
+      return false;
+    }
+    catch (VouchaApiException ex) when (addingFeed && ex.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity &&
+        ex.ErrorCode == "community_list_feed_limit_reached" && ex.ErrorLimit > 0)
+    {
+      feedLimit = ex.ErrorLimit;
+      OnPropertyChanged(nameof(ErrorMessage));
+      State = LoadState.Error;
       return false;
     }
     catch (Exception ex) when (HandleLoadException(ex))

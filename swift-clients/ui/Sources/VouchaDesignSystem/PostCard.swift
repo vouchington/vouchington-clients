@@ -77,6 +77,7 @@ public struct PostCard: View {
                 authorIdentity
                 Spacer(minLength: 0)
             }
+            proofBadge
             if let title = authoredTitle {
                 Text(title)
                     .font(Typography.subheadline)
@@ -102,6 +103,7 @@ public struct PostCard: View {
                 authorIdentity
                 Spacer()
             }
+            proofBadge
             if let title = authoredTitle {
                 Text(title)
                     .font(Typography.headline)
@@ -120,30 +122,6 @@ public struct PostCard: View {
 }
 
 private extension PostCard {
-    private var postTypeBadge: some View {
-        Text(UiMessages.string(postTypeLabel, locale: nativeUiLocale))
-            .font(Typography.caption2)
-            .padding(.horizontal, Spacing.xs)
-            .padding(.vertical, 2)
-            .background(Colors.primary.opacity(0.1))
-            .foregroundStyle(Colors.primary)
-            .clipShape(Capsule())
-    }
-
-    private var postTypeLabel: UiMessageKey {
-        switch post.postType {
-        case .discussion: .nativeSwiftDesignSystemDiscussion
-        case .review: .nativeSwiftDesignSystemReview
-        case .experience: .nativeSwiftDesignSystemData
-        case .comment: .nativeSwiftDesignSystemComment
-        case .article: .nativeSwiftDesignSystemArticle
-        case .link: .nativeSwiftDesignSystemLink
-        case .blogPost: .nativeSwiftDesignSystemBlog
-        case .story: .nativeSwiftDesignSystemStory
-        case .topicRecommendation: .nativeSwiftDesignSystemRecommendation
-        }
-    }
-
     private var postFooter: some View {
         HStack(spacing: Spacing.md) {
             ProvenanceBadge(

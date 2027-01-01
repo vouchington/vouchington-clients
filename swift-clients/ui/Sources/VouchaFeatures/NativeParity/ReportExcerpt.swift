@@ -26,6 +26,19 @@ struct ReportExcerpt: View {
     }
 }
 
+struct ReportedNoteText: View {
+    @Environment(\.locale)
+    private var locale
+    let text: String
+
+    var body: some View {
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Text(verbatim: UiMessages.string(.sharedReportedNoteLabel, locale: locale))
+            Text(verbatim: text)
+        }
+    }
+}
+
 struct CommunityPendingReportCard: View {
     @Environment(\.locale)
     private var locale
@@ -37,7 +50,12 @@ struct CommunityPendingReportCard: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(verbatim: report.targetLabel).font(Typography.headline)
             Text(verbatim: report.reason)
-            if isStaff { staffIdentities }
+            if isStaff {
+                staffIdentities
+                if let text = report.reportedNote {
+                    ReportedNoteText(text: text)
+                }
+            }
             if let content = report.targetContent, !content.text.isEmpty, content.text != report.targetLabel {
                 Text(verbatim: content.text)
                     .authoredContentLanguage(

@@ -19,6 +19,14 @@ public sealed record NotificationRow(
 
   public string LocalizedTitle => L.Resolve(Text.Title);
 
+  public string LocalizedSenderNote => Text.SenderNote is { } note ? L.Resolve(note.Content) : "";
+
+  public Content.ReportableNote? ReportTarget => Text.SenderNote is { } note
+      ? Content.ReportableNote.Create(Id, note.SenderId, LocalizedSenderNote)
+      : null;
+
+  public bool HasSenderNote => Text.SenderNote is not null;
+
   /// <summary>The body paragraphs joined by a blank line; empty for a title-only row.</summary>
   public string LocalizedBody => string.Join(
       "\n\n",

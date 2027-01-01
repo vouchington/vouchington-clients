@@ -25,7 +25,9 @@ public sealed record UpdateUserPrivacyBody(
     [property: JsonPropertyName("default_post_privacy")] string? DefaultPostPrivacy = null,
     [property: JsonPropertyName("ui_locale")] JsonNullableString? UiLocale = null,
     [property: JsonPropertyName("processing_restricted_at")] bool? ProcessingRestrictedAt = null,
-    [property: JsonPropertyName("third_party_marketing")] bool? ThirdPartyMarketing = null);
+    [property: JsonPropertyName("third_party_marketing")] bool? ThirdPartyMarketing = null,
+    [property: JsonPropertyName("is_fediverse_federation_enabled")] bool? FediverseFederationEnabled = null,
+    [property: JsonPropertyName("shares_visibility")] string? SharesVisibility = null);
 
 public sealed record UpdateEmailPreferencesBody(
     [property: JsonPropertyName("is_engagement_emails_enabled")] bool? EngagementEmailsEnabled = null,
@@ -35,7 +37,8 @@ public sealed record UpdateEmailPreferencesBody(
     [property: JsonPropertyName("moderation_email_cadence")] string? ModerationEmailCadence = null,
     [property: JsonPropertyName("moderation_email_days_of_week")] IReadOnlyList<int>? ModerationEmailDaysOfWeek = null,
     [property: JsonPropertyName("moderation_email_time_of_day")] string? ModerationEmailTimeOfDay = null,
-    [property: JsonPropertyName("moderation_email_timezone")] string? ModerationEmailTimezone = null);
+    [property: JsonPropertyName("moderation_email_timezone")] string? ModerationEmailTimezone = null,
+    [property: JsonPropertyName("expected_moderation_email_days_of_week")] IReadOnlyList<int>? ExpectedModerationEmailDaysOfWeek = null);
 
 public sealed record CreateApiKeyBody(
     [property: JsonPropertyName("label")] string Label,

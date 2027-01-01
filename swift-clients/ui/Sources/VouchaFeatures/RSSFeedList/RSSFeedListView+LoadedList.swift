@@ -14,7 +14,20 @@ extension RSSFeedListView {
             }
             ForEach(viewModel.feedRows) { row in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let share = row.share {
+                        FeedShareByline(
+                            share: share, deliveryId: row.deliveryId, viewerId: isSignedIn ? currentUserId : nil,
+                            reports: viewModel.noteReports
+                        )
+                    }
                     rssFeedArticleCard(row.item)
+                    #if os(macOS)
+                        .background {
+                            if #unavailable(macOS 15), viewModel.inlineMode {
+                                InlineFeedAnchor(scroll: scroll)
+                            }
+                        }
+                    #endif
                     storyRelatedArticlesView(for: row)
                     if let embed = viewModel.embedsByItemId[row.item.id] {
                         ProviderEmbedPreview(embed: embed)
@@ -77,6 +90,13 @@ extension RSSFeedListView {
                 await viewModel.loadNextPage()
             }
             .listRowSeparator(.hidden)
+            if viewModel.inlineMode, !viewModel.hasMore, viewModel.contentType == .news {
+                // Let the final article end cross the same boundary as every other article.
+                Color.clear
+                    .containerRelativeFrame(.vertical)
+                    .accessibilityHidden(true)
+                    .listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
     }
@@ -99,3 +119,32 @@ private extension RSSFeedListView {
         viewModel.contentType != .news
     }
 }
+
+#if os(macOS)
+    /// Only a mounted row knows which native scroll view owns this list.
+    struct InlineFeedAnchor: NSViewRepresentable {
+        let scroll: InlineScrollIntent
+
+        func makeNSView(context _: Context) -> Anchor {
+            Anchor()
+        }
+
+        func updateNSView(_ view: Anchor, context _: Context) {
+            view.scroll = scroll
+            view.connect()
+        }
+
+        final class Anchor: NSView {
+            weak var scroll: InlineScrollIntent?
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                connect()
+            }
+
+            func connect() {
+                if let feed = enclosingScrollView, window != nil { scroll?.feed = feed }
+            }
+        }
+    }
+#endif

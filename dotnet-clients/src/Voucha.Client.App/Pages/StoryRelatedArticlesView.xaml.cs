@@ -1,13 +1,20 @@
+using System.Windows.Input;
 using Voucha.Client.Core.NewsFeeds;
 
 namespace Voucha.Client.App.Pages;
 
 public partial class StoryRelatedArticlesView : ContentView
 {
+  public static readonly BindableProperty ReaderProperty = BindableProperty.Create(
+      nameof(Reader), typeof(NewsFeedsPageBinding), typeof(StoryRelatedArticlesView));
+  public NewsFeedsPageBinding? Reader { get => (NewsFeedsPageBinding?)GetValue(ReaderProperty); set => SetValue(ReaderProperty, value); }
+
   public static readonly BindableProperty PrimaryItemProperty = BindableProperty.Create(
       nameof(PrimaryItem), typeof(NewsFeedItem), typeof(StoryRelatedArticlesView), null);
   public static readonly BindableProperty CanVoteProperty = BindableProperty.Create(nameof(CanVote), typeof(bool), typeof(StoryRelatedArticlesView), false);
   public static readonly BindableProperty CanClearVoteProperty = BindableProperty.Create(nameof(CanClearVote), typeof(bool), typeof(StoryRelatedArticlesView), false);
+  public static readonly BindableProperty ReadCommandProperty = BindableProperty.Create(nameof(ReadCommand), typeof(ICommand), typeof(StoryRelatedArticlesView));
+  public ICommand? ReadCommand { get => (ICommand?)GetValue(ReadCommandProperty); set => SetValue(ReadCommandProperty, value); }
   public static readonly BindableProperty CanRelateProperty = BindableProperty.Create(nameof(CanRelate), typeof(bool), typeof(StoryRelatedArticlesView), false);
 
   public StoryRelatedArticlesView() => InitializeComponent();
@@ -43,8 +50,6 @@ public partial class StoryRelatedArticlesView : ContentView
   private void OnToggleTopicClicked(object? sender, EventArgs e) => ToggleTopicRequested?.Invoke(sender, e);
   public event EventHandler? ToggleTopicMuteRequested;
   private void OnToggleTopicMuteClicked(object? sender, EventArgs e) => ToggleTopicMuteRequested?.Invoke(sender, e);
-  public event EventHandler? ToggleReadRequested;
-  private void OnToggleReadClicked(object? sender, EventArgs e) => ToggleReadRequested?.Invoke(sender, e);
   public event EventHandler? SaveRequested;
   private void OnSaveClicked(object? sender, EventArgs e) => SaveRequested?.Invoke(sender, e);
   public event EventHandler? HideRequested;

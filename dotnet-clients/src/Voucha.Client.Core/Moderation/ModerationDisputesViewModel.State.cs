@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Moderation;
@@ -44,9 +45,17 @@ public sealed partial class ModerationDisputesViewModel
   public bool CanEdit(ModerationDispute dispute) =>
       CanMutate(dispute) && dispute.ApprovedAt is null && dispute.SentAt is null;
 
+  private int PublicResponseLength(ModerationDispute dispute) =>
+      PublicResponseDraftFor(dispute).EnumerateRunes().Count();
+
+  public UiText PublicResponseLengthHint(ModerationDispute dispute) =>
+      UiText.Joined(Environment.NewLine, [
+          UiText.Localized(UiMessageKey.NativeDotnetSettingsCharacterCount, ("count", UiText.Number(PublicResponseLength(dispute)))),
+          UiText.Localized(UiMessageKey.SharedCharacterLimit, ("max", UiText.Number(PublicResponseMaximumLength))),
+      ]);
+
   public bool CanSave(ModerationDispute dispute) =>
-      CanEdit(dispute) &&
-      PublicResponseDraftFor(dispute).EnumerateRunes().Count() <= PublicResponseMaximumLength;
+      CanEdit(dispute) && PublicResponseLength(dispute) <= PublicResponseMaximumLength;
 
   public bool CanApprove(ModerationDispute dispute) =>
       CanSave(dispute) && !string.IsNullOrWhiteSpace(PublicResponseDraftFor(dispute));

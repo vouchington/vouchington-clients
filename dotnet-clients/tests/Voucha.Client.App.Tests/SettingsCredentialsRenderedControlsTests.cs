@@ -5,7 +5,9 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.FeatureFlags;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.LandingPages;
 using Voucha.Client.Core.Settings;
 using Voucha.Client.Core.Tests.Api;
 using Xunit;
@@ -15,6 +17,59 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class SettingsCredentialsRenderedControlsTests
 {
+  [Theory]
+  [InlineData(" ")]
+  [InlineData("...")]
+  [InlineData("owner@site")]
+  [InlineData("refused-by-server")]
+  public async Task InvalidPlatformHandleLeavesTheDraftAndShowsSpecificGuidance(string handle)
+  {
+    PrepareMaui();
+    var service = DispatchProxy.Create<ISettingsService, CredentialSettingsService>();
+    using var model = new SettingsViewModel(service) { ProfileLinkType = "github", ProfileLinkHandle = handle };
+    var page = new SettingsPage(model);
+    await model.SaveProfileLinkAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(handle, model.ProfileLinkHandle);
+    Assert.Equal(handle == "refused-by-server", ((CredentialSettingsService)service).HandleSubmitted);
+    var expected = UiLocalization.English.Localize(UiMessageKey.SettingsProfileLinksInvalidHandle);
+    Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == expected);
+  }
+
+  [Fact]
+  public async Task FediverseSwitchOnlyPatchesRealToggleAndCanOptOutAfterFlagRemoval()
+  {
+    PrepareMaui();
+    var token = TestContext.Current.CancellationToken;
+    var service = DispatchProxy.Create<ISettingsService, CredentialSettingsService>();
+    var fake = (CredentialSettingsService)service;
+    var session = new PublicLandingSession();
+    session.Set("user-1");
+    using var store = new FileFeatureFlagOverrideStore("unused");
+    using var flags = new FeatureFlagState(store);
+    await flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool> { ["fediverse"] = true }, token);
+    using var model = new SettingsViewModel(service, sessionStore: session, featureFlags: flags,
+        config: new Core.AppConfig(new Uri("https://api.example.test"), WebBaseUrl: new Uri("https://site.example.test:9443/app/")));
+    await model.LoadAsync(token);
+    var page = new SettingsPage(model, session);
+    var section = page.FindByName<VerticalStackLayout>("FediverseSection");
+    var toggle = page.FindByName<Switch>("FediverseSwitch");
+    Assert.True(section.IsVisible);
+    Assert.Contains(section.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "@alice@site.example.test");
+    Assert.DoesNotContain(section.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "@alice@api.example.test");
+    Assert.True(toggle.IsEnabled);
+    Assert.False(toggle.IsToggled);
+    Assert.Empty(fake.Updates);
+    toggle.IsToggled = true;
+    Assert.True(model.Fediverse.Sharing);
+    await flags.ApplyAuthoritativeRemoteAsync(new Dictionary<string, bool>(), token);
+    model.Fediverse.Refresh();
+    Assert.True(toggle.IsEnabled);
+    toggle.IsToggled = false;
+    Assert.False(section.IsVisible);
+    Assert.Equal([new UpdateUserPrivacyBody(FediverseFederationEnabled: true),
+        new UpdateUserPrivacyBody(FediverseFederationEnabled: false)], fake.Updates);
+  }
+
   [Fact]
   public async Task PublishedModerationDescriptionsRenderWithoutDisablingTheScopeCatalog()
   {
@@ -263,6 +318,22 @@ public sealed class SettingsCredentialsRenderedControlsTests
 
   public class CredentialSettingsService : DispatchProxy
   {
+    public List<UpdateUserPrivacyBody> Updates { get; } = [];
+
+    private Task<UserResponse> UpdateUser(UpdateUserPrivacyBody body)
+    {
+      Updates.Add(body);
+      return Task.FromResult(new UserResponse(new User("user-1", "alice", FediverseFederationEnabled: body.FediverseFederationEnabled)));
+    }
+
+    public bool HandleSubmitted { get; private set; }
+
+    private object RefuseHandle()
+    {
+      HandleSubmitted = true;
+      throw new VouchaApiException(System.Net.HttpStatusCode.BadRequest, """{"code":"PROFILE_LINK_HANDLE_INVALID"}""");
+    }
+
     public ScopeCatalogResponse Catalog { get; set; } = new([]);
     public OAuthGrantListResponse Grants { get; set; } = new([], new PageInfo(null, false, null));
     public Task<OAuthGrantListResponse>? NextGrantPage { get; set; }
@@ -275,6 +346,8 @@ public sealed class SettingsCredentialsRenderedControlsTests
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
     {
+      nameof(ISettingsService.UpdateUserAsync) => UpdateUser((UpdateUserPrivacyBody)args![1]!),
+      nameof(ISettingsService.CreateProfileLinkAsync) => RefuseHandle(),
       nameof(ISettingsService.FetchMyIdentityAsync) => Task.FromResult(new MyIdentityResponse(new User("user-1", "alice"))),
       nameof(ISettingsService.FetchUserAsync) => Task.FromResult(new UserResponse(new User("user-1", "alice"))),
       nameof(ISettingsService.FetchMyProfileAsync) => Task.FromResult(new MyProfileResponse(new MyProfile("profile-1", ""))),

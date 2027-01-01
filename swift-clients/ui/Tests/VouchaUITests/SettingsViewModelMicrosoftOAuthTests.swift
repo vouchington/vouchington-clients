@@ -28,7 +28,7 @@ extension SettingsViewModelOAuthTests {
             Data("""
             {"flow_id":"microsoft-flow",
             "redirect_url":"https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-            "expires_at":"2027-01-01T00:05:00.000Z"}
+            "expires_at":"\(futureExpiry())"}
             """.utf8),
             200
         )

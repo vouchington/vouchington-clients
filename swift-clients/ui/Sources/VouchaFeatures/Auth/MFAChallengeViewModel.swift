@@ -1,6 +1,7 @@
 import AuthenticationServices
 import Foundation
 import Observation
+import VouchaAPI
 import VouchaAuth
 import VouchaCore
 import VouchaLocalization
@@ -62,12 +63,37 @@ public final class MFAChallengeViewModel {
             } catch let error as ASAuthorizationError where error.code == .canceled {
                 errorMessage = .message(.nativeSwiftAuthPasskeyCancelled)
             } catch {
-                if (error as? VouchaError)?.apiCode == "LOGIN_ATTEMPT_EXPIRED" {
-                    errorMessage = .message(.sharedLoginAttemptExpired)
-                } else {
-                    errorMessage = .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
-                }
+                errorMessage = recovery(for: error, authenticator: false)
             }
+        }
+    }
+
+    private func recovery(for error: Error, authenticator: Bool) -> UiVerbatimText {
+        if let limit = error as? MFAChallengeRateLimit {
+            return .joined([
+                .message(.sharedRateLimitRetryLater),
+                .message(.nativeSwiftRouteSurfaceDateValue, dateParameters: [
+                    "date": .init(limit.retryAt, dateStyle: .numeric, timeStyle: .standard)
+                ])
+            ], separator: " ")
+        }
+        let failure = error as? VouchaError
+        if error is URLError || failure?.apiStatusCode == 408 {
+            return .message(.extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233)
+        }
+        if case .network = failure {
+            return .message(.extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233)
+        }
+        switch failure?.apiStatusCode ?? 0 {
+        case 429: return .message(.sharedRateLimitRetryLater)
+        case 500 ... 599: return .message(.extractedCommunitiesPersonalEvalsUnavailable)
+        default: break
+        }
+        switch failure?.apiCode {
+        case "MFA_CODE_INVALID" where authenticator:
+            return .message(.extractedAuthMfaStepInvalidVerificationCode4ed23ad3)
+        case "LOGIN_ATTEMPT_EXPIRED": return .message(.sharedLoginAttemptExpired)
+        default: return .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
         }
     }
 
@@ -80,14 +106,7 @@ public final class MFAChallengeViewModel {
             try await signInService.verifyMFATOTP(loginAttemptId: loginAttemptId, code: code)
             didSucceed = true
         } catch {
-            switch (error as? VouchaError)?.apiCode {
-            case "MFA_CODE_INVALID":
-                errorMessage = .message(.extractedAuthMfaStepInvalidVerificationCode4ed23ad3)
-            case "LOGIN_ATTEMPT_EXPIRED":
-                errorMessage = .message(.sharedLoginAttemptExpired)
-            default:
-                errorMessage = .message(.extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)
-            }
+            errorMessage = recovery(for: error, authenticator: true)
         }
         isLoading = false
     }

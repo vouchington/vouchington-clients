@@ -14,6 +14,7 @@ using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.NewsFeeds;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -21,6 +22,36 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class RssFeedItemHackerNewsRenderedTests
 {
+  [Fact]
+  public async Task OpenedArticleKeepsAnInPlaceReadActionAfterMarkingUnread()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var session = new SessionStore(new SessionSnapshot(new User("member", "ada")));
+    using var http = new HttpClient(new EventsHandler()) { BaseAddress = new Uri("https://api.test") };
+    using var services = new ServiceCollection()
+        .AddSingleton<ISessionStore>(session)
+        .AddSingleton<IProductSurfaceAnalytics>(new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session))
+        .BuildServiceProvider();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    const string id = "00000000-0000-7000-8000-000000000001";
+    var service = new DetailService(new(id, "Story", "Source", "Body", null, DateTimeOffset.UnixEpoch));
+    var page = new RssFeedItemDetailPage(service, services, id, NewsFeedItemKind.Article, new UiLocalization(locale), locale);
+    var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Button ReadButton() => Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), b => b.AutomationId == "rss-item-read");
+    var action = ReadButton();
+    Assert.True(action.IsVisible);
+    Assert.True(action.IsEnabled);
+    Assert.Equal("Mark unread", action.Text);
+    action.SendClicked();
+    Assert.Same(action, ReadButton());
+    Assert.True(action.IsVisible);
+    Assert.Equal("Mark read", action.Text);
+    Assert.Equal([(id, true), (id, false)], service.Writes);
+    Assert.Equal("Story", model.UserContentTitle);
+  }
+
   [Theory]
   [InlineData(NewsFeedItemKind.Article)]
   [InlineData(NewsFeedItemKind.Media)]
@@ -37,11 +68,13 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     var references = new HackerNewsReferences(1, 1,
         [new(303, 301, DateTimeOffset.UnixEpoch)], [new(301, 42, DateTimeOffset.UnixEpoch, 7)]);
     var service = new DetailService(new("item", "Title", "Source", "Summary", null, DateTimeOffset.UnixEpoch,
-        kind, HackerNewsReferences: references));
+        kind, DurationSeconds: 1830, HackerNewsReferences: references));
     var localization = new UiLocalization(locale);
     var page = new RssFeedItemDetailPage(service, services, "item", kind, localization, locale);
     var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    var duration = Assert.Single(page.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "30:30");
+    Assert.True(duration.IsVisible);
     var control = Assert.Single(page.GetVisualTreeDescendants().OfType<HackerNewsReferencesView>());
     Assert.True(control.ShowDetails);
     Assert.True(control.IsVisible);
@@ -49,8 +82,9 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     var english = Assert.IsType<Label>(control.Children[0]).Text;
     locale.ApplySavedLocale("es");
     Assert.NotEqual(english, Assert.IsType<Label>(control.Children[0]).Text);
-    service.Item = service.Item with { HackerNewsReferences = null };
+    service.Item = service.Item with { HackerNewsReferences = null, DurationSeconds = null };
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.False(duration.IsVisible);
     Assert.False(control.IsVisible);
     Assert.Empty(control.Children);
   }
@@ -142,8 +176,13 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var client = new VouchaApiClient(http);
     var analytics = new SessionProductSurfaceAnalytics(client, session);
-    var item = new NewsFeedItem("00000000-0000-7000-8000-000000000001", "Episode", "Source", "Summary",
-        null, DateTimeOffset.UnixEpoch, NewsFeedItemKind.Media, MediaUrl: new Uri("https://media.example/item.mp3"));
+    using var feed = new RecordingHandler(ApiFixtureLoader.LoadResponse("swift.integration.rss-feed-items.audio"));
+    using var feedHttp = new HttpClient(feed) { BaseAddress = http.BaseAddress };
+    var news = new ApiNewsFeedService(new VouchaApiClient(feedHttp));
+    var episode = Assert.Single(await news.GetNewsFeedItemsAsync(NewsFeedScope.AllPodcasts, TestContext.Current.CancellationToken));
+    Assert.Equal(new Uri("https://example.com/podcast-ep-1.mp3"), episode.MediaUrl);
+    // Analytics accepts UUID targets, while the shared playback fixture uses a symbolic ID.
+    var item = episode with { Id = "00000000-0000-7000-8000-000000000001" };
     using var page = new MediaPlaybackPage(item, client, session, locale, analytics);
     Lifecycle(page, "OnAppearing");
     var player = Assert.Single(page.GetVisualTreeDescendants().OfType<MediaElement>());
@@ -230,8 +269,14 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
 
-  private sealed class DetailService(NewsFeedItem item) : IRssFeedItemDetailService
+  private sealed class DetailService(NewsFeedItem item) : IRssFeedItemDetailService, INewsReadService
   {
+    public List<(string Id, bool Read)> Writes { get; } = [];
+    public Task SetReadAsync(string itemId, bool read, CancellationToken cancellationToken = default)
+    {
+      Writes.Add((itemId, read));
+      return Task.CompletedTask;
+    }
     public NewsFeedItem Item { get; set; } = item;
     public Task<RssFeedItemDetail> FetchAsync(string itemId, NewsFeedItemKind kind, CancellationToken cancellationToken = default) =>
         Task.FromResult(new RssFeedItemDetail(Item, null));

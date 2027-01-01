@@ -28,7 +28,8 @@ extension NativeRouteSurfaceViewModel {
                 declaredLanguage: title?.declaredLanguage,
                 detectedLanguage: title?.detectedLanguage,
                 provenance: post.provenance,
-                staffProvenance: post.staffProvenance
+                staffProvenance: post.staffProvenance,
+                showsProofBadge: post.showsProofBadge
             )
         }
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)
@@ -68,7 +69,7 @@ extension NativeRouteSurfaceViewModel {
         let rows = response.results.compactMap { result -> NativeForwardRow? in
             guard let item = response.rssFeedItems[result.entityId ?? result.id] else { return nil }
             let title = item.title ?? item.data?.title ?? item.rssFeed?.title
-                ?? URL(string: item.link ?? item.data?.link ?? item.rssFeed?.rssFeedUrl?.url ?? "")?.host
+                ?? URL(string: item.url?.url ?? "")?.host
             return forwardRow(
                 id: result.id,
                 icon: itemIcon(for: item.mediaType),

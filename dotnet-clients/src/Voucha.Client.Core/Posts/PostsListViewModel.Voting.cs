@@ -96,7 +96,13 @@ public sealed partial class PostsListViewModel
       return;
     }
 
-    Items = Items.Select(item => item.Id == postId ? previousItem : item).ToArray();
+    Items = Items.Select(item => item.Id == postId ? item with
+    {
+      VoteScoreNet = previousItem.VoteScoreNet,
+      VoteCountUp = previousItem.VoteCountUp,
+      VoteCountDown = previousItem.VoteCountDown,
+      CurrentVoteChoice = previousItem.CurrentVoteChoice,
+    } : item).ToArray();
     ErrorMessage = errorMessage;
   }
 }

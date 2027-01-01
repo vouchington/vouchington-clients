@@ -516,7 +516,7 @@ jobs:
       - name: Launch iPhone shard sign-in
         id: shard-sign-in
         if: ${{ !cancelled() && steps.lldb.outcome == 'success' && contains(matrix.shards, '|sign-in|') }}
-        timeout-minutes: 7
+        timeout-minutes: 10
         uses: ./.github/actions/ios-launch-shard
         with:
           shard: sign-in
@@ -595,22 +595,24 @@ jobs:
         timeout-minutes: 3
         run: |
           set -euo pipefail
+          echo "Resolving iOS Simulator SDK"
           simulator_sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           runtime_identifier="com.apple.CoreSimulator.SimRuntime.iOS-${simulator_sdk//./-}"
-          simulator_id="$(xcrun simctl list devices available -j | jq -r --arg runtime "$runtime_identifier" '[.devices[$runtime][]? | select(.isAvailable and (.name | startswith("iPad "))) | .udid][0] // empty')"
+          echo "Reading iPad Simulator inventory"
+          inventory="$(xcrun simctl list devices available -j)"
+          echo "Selecting an available iPad for $runtime_identifier"
+          ipad="$(jq -c --arg runtime "$runtime_identifier" '[.devices[$runtime][]? | select(.isAvailable == true and (.name | startswith("iPad ")))][0] // empty' <<< "$inventory")"
+          simulator_id="$(jq -r '.udid | strings' <<< "$ipad")"
           if [[ -z "$simulator_id" ]]; then
             echo "::error::Pinned Xcode has no available iPad Simulator for $runtime_identifier root-shell launch"
             exit 1
           fi
-          ipad_name="$(xcrun simctl list devices available -j | jq -r --arg udid "$simulator_id" '[.devices[][] | select(.udid == $udid) | .name][0] // empty')"
-          if [[ "$ipad_name" != iPad\ * ]]; then
-            echo "::error::Selected simulator is not an iPad: $ipad_name" >&2
-            exit 1
-          fi
+          ipad_name="$(jq -r '.name' <<< "$ipad")"
           printf '%s\n' "$simulator_id" > "$RUNNER_TEMP/ipad-launch-simulator-id"
           printf '%s\n' "$ipad_name" > "$RUNNER_TEMP/ipad-launch-simulator-name"
           printf '%s\n' "platform=iOS Simulator,id=$simulator_id" > "$RUNNER_TEMP/ipad-launch-destination"
-          simulator_state="$(xcrun simctl list devices available -j | jq -r --arg udid "$simulator_id" '[.devices[][] | select(.udid == $udid) | .state][0] // empty')"
+          echo "Checking iPad boot state"
+          simulator_state="$(jq -r '.state' <<< "$ipad")"
           case "$simulator_state" in
             Shutdown) date +%s > "$RUNNER_TEMP/ipad-launch-boot-epoch"; xcrun simctl boot "$simulator_id" ;;
             Booted) date +%s > "$RUNNER_TEMP/ipad-launch-boot-epoch" ;;

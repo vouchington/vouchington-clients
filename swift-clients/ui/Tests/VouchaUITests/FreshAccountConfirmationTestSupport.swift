@@ -5,6 +5,12 @@ import VouchaCore
 @testable import VouchaFeatures
 import XCTest
 
+/// The code under test compares an authorization's expiry with the real clock, so a fixed date would
+/// fail once that day comes.
+func futureExpiry() -> String {
+    Date().addingTimeInterval(60 * 60).ISO8601Format()
+}
+
 @MainActor
 func makeFreshAccountSettingsTestClient(
     cookieStorage: HTTPCookieStorage? = URLSessionConfiguration.ephemeral.httpCookieStorage

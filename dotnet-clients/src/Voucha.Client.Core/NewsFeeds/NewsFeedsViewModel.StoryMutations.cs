@@ -11,7 +11,8 @@ public sealed partial class NewsFeedsViewModel
   [SuppressMessage("Design", "CA1031:Do not catch general exception types",
       Justification = "Related article mutations retain their preview and expose recoverable native errors.")]
   private async Task MutateStoryPeerAsync(StoryRelatedArticles group, NewsFeedItem original,
-      Func<NewsFeedItem, NewsFeedItem> project, bool remove, Func<Task> submit, bool verifyEmail = false)
+      Func<NewsFeedItem, NewsFeedItem> project, bool remove, Func<Task> submit, bool verifyEmail = false,
+      Func<Exception, string>? formatFailure = null)
   {
     if (!togglingArticleIds.Add(original.Id)) return;
     var generation = loadRequestId;
@@ -47,7 +48,7 @@ public sealed partial class NewsFeedsViewModel
         await SubmitAndProjectAsync().ConfigureAwait(true);
     }
     catch (OperationCanceledException) { Restore(null); }
-    catch (Exception ex) { Restore(ex.Message); }
+    catch (Exception ex) { Restore(formatFailure?.Invoke(ex) ?? ex.Message); }
     finally { togglingArticleIds.Remove(original.Id); }
 
     async Task SubmitAndProjectAsync()

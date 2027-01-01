@@ -195,7 +195,7 @@ final class RSSFeedListViewModelStoryDiscussionCoverageTests: XCTestCase {
             (makePostEnvelope(postId: "post-link", postType: "link"), 201, 0)
         ]
         let vm = makeViewModel()
-        await vm.load()
+        await vm.load(for: .signedIn(userId: "one"))
 
         let destination = await vm.startStoryDiscussion(rssFeedItemId: "story-primary")
         await vm.reload()
@@ -204,6 +204,98 @@ final class RSSFeedListViewModelStoryDiscussionCoverageTests: XCTestCase {
         XCTAssertEqual(destination?.postType, .link)
         XCTAssertEqual(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"), destination)
         XCTAssertFalse(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
+
+        await vm.load(for: .signedIn(userId: "two"))
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        XCTAssertTrue(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
+    }
+
+    private func loadDiscussionFeed() async -> RSSFeedListViewModel {
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
+            makeFeedPage(
+                ids: ["story-primary", "story-peer"],
+                storyIds: ["story-primary": "story-1", "story-peer": "story-1"],
+                storyRelatedIds: ["story-1": ["story-primary", "story-peer"]]
+            ),
+            200
+        )
+        let vm = makeViewModel()
+        await vm.load(for: .signedIn(userId: "one"))
+        return vm
+    }
+
+    func testViewerChangeDropsPendingFallbackLink() async throws {
+        let vm = await loadDiscussionFeed()
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (Data(#"{"code":"FEED_NOT_DISCOVERABLE"}"#.utf8), 403, 0),
+            (makePostEnvelope(postId: "old-link", postType: "link"), 201, 0)
+        ]
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let story = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
+        let pending = Task { await vm.startStoryDiscussion(rssFeedItemId: "story-primary") }
+        _ = try await story.wait()
+        let link = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
+        CannedFeedURLProtocol.releaseOldestResponse(path: path)
+        let request = try await link.wait()
+        XCTAssertTrue(request.body?.contains("story-primary") == true)
+        await vm.load(for: .signedIn(userId: "two"))
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let destination = await pending.value
+        XCTAssertNil(destination)
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        await vm.reload()
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        XCTAssertTrue(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
+    }
+
+    func testLateStoryResponsePreservesNewSubmissionForSameStory() async throws {
+        let vm = await loadDiscussionFeed()
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (makeStoryPostResult(postId: "old-post"), 201, 0),
+            (makeStoryPostResult(postId: "new-post"), 201, 0)
+        ]
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let first = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
+        let old = Task { await vm.startStoryDiscussion(rssFeedItemId: "story-primary") }
+        _ = try await first.wait()
+        await vm.load(for: .signedIn(userId: "two"))
+        await vm.load(for: .signedIn(userId: "one"))
+        let second = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
+        let fresh = Task { await vm.startStoryDiscussion(rssFeedItemId: "story-primary") }
+        _ = try await second.wait()
+        CannedFeedURLProtocol.releaseOldestResponse(path: path)
+        let stale = await old.value
+        XCTAssertNil(stale)
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        XCTAssertTrue(vm.isStartingStoryDiscussion(rssFeedItemId: "story-primary"))
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let destination = await fresh.value
+        XCTAssertEqual(destination?.postId, "new-post")
+        XCTAssertEqual(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"), destination)
+        XCTAssertFalse(vm.isStartingStoryDiscussion(rssFeedItemId: "story-primary"))
+    }
+
+    func testViewerChangeDropsPendingStoryResultEvenAfterSwitchingBack() async throws {
+        let vm = await loadDiscussionFeed()
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.handlers[path] = (makeStoryPostResult(postId: "old-post"), 201)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let request = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
+        async let pending = vm.startStoryDiscussion(rssFeedItemId: "story-primary")
+        _ = try await request.wait()
+        await vm.load(for: .signedIn(userId: "two"))
+        XCTAssertTrue(vm.startingDiscussionStoryIds.isEmpty)
+        await vm.load(for: .signedIn(userId: "one"))
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let destination = await pending
+        XCTAssertNil(destination)
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        XCTAssertTrue(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
     }
 
     func testStartingStateTracksQueuedRequest() async throws {
@@ -266,7 +358,6 @@ final class RSSFeedListViewModelStoryDiscussionCoverageTests: XCTestCase {
                 id: "story-peer",
                 rssFeedId: "feed1",
                 title: nil,
-                link: nil,
                 publishedAt: nil,
                 creator: nil,
                 categories: nil,

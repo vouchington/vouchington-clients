@@ -41,8 +41,8 @@
     "lint:swift": "bash swift-clients/tooling/harness.sh --checks fmt,lint,lint-tests",
     "prepare": "node scripts/prepare-hooks.mjs",
     "quality:check": "pnpm run lint",
-    "test:plan:dotnet": "no-mistakes tests plan dotnet --format commands --lock-timeout 300 --timeout 120",
-    "test:plan:swift": "no-mistakes tests plan swift --format commands --lock-timeout 300 --timeout 120",
+    "test:plan:dotnet": "no-mistakes tests plan dotnet --format commands --full-suite-threshold off --report-size-limit off --lock-timeout 300 --timeout 120",
+    "test:plan:swift": "no-mistakes tests plan swift --format commands --full-suite-threshold off --report-size-limit off --lock-timeout 300 --timeout 120",
     "test": "node --test tests/*.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='scripts/*.mjs' --test-coverage-include-all --test-coverage-lines=70 --test-coverage-branches=70 --test-coverage-functions=80 tests/*.test.mjs"
   },
@@ -51,11 +51,11 @@
     "@vouchington/utils": "^0.17.1",
     "dependency-cruiser": "^18.9.1",
     "husky": "^9.1.7",
-    "knip": "^6.57.0",
-    "no-mistakes": "^0.119.1",
+    "knip": "^6.58.0",
+    "no-mistakes": "^0.121.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
-    "vouchington-tooling": "^10.0.0"
+    "vouchington-tooling": "^11.0.0"
   },
   "engines": {
     "node": ">=24.0.0"

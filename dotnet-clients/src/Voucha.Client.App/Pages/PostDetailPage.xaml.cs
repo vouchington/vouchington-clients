@@ -1,3 +1,5 @@
+using Voucha.Client.Core;
+using Voucha.Client.Core.Navigation;
 using Voucha.Client.Core.Analytics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Maui.ApplicationModel;
@@ -17,6 +19,7 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostDetailPage : ContentPage
 {
+  private readonly ReviewRatingHost ratings;
   private readonly PostDetailPageBinding binding;
   private readonly ISessionStore sessionStore;
   private readonly IServiceProvider serviceProvider;
@@ -44,17 +47,31 @@ public partial class PostDetailPage : ContentPage
         serviceProvider.GetRequiredService<IUiLocalization>(),
         serviceProvider.GetRequiredService<IUiLocaleController>(),
         new AnonymousCommentCollapseStore());
+    ratings = new ReviewRatingHost(RatingHost, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>());
+    var readPanel = new PostReadPanel(binding.ViewModel, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>(),
+        () => { if (sessionChangedSubscription.IsAttached) PostHeading.SetSemanticFocus(); });
+    PostReadHost.Content = readPanel;
+    binding.DetailOpened = viewer =>
+    {
+      if (sessionChangedSubscription.IsAttached) _ = readPanel.OpenAsync(viewer);
+    };
     RootReferences.ReferenceOpened = link =>
     {
       if (binding.RootRow is { } row)
         serviceProvider.RecordReaderClick(ReaderClick.PostReference(row.Id, link.ItemId), link.Url);
     };
-    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ =
-        binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId));
+    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+      _ = binding.RefreshAfterSessionChangedAsync(focusedCommentId: this.focusedCommentId);
+      ShowAuthorProof();
+    });
     binding.PropertyChanged += (_, args) =>
     {
       if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
           or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
+      readPanel.Render();
+      ratings.Show(binding.RootRow);
+      ShowAuthorProof();
       ShowExperienceReferrals();
       ShowSeries();
       ShowLinkedExperiences();
@@ -142,11 +159,19 @@ public partial class PostDetailPage : ContentPage
   {
     base.OnAppearing();
     AttachSessionChanged();
+    AttachBluesky(serviceProvider.GetRequiredService<INavigationViewerProvider>(),
+        serviceProvider.GetRequiredService<INativeExternalBrowser>(),
+        serviceProvider.GetRequiredService<AppConfig>().WebBaseUrl ?? new Uri(AppConfig.DefaultWebBaseUrl));
     // Dismissing the modal can reactivate this page before the editor returns its selection.
-    if (activeReviewEdit?.IsAvailable == true) return;
+    if (activeReviewEdit?.IsAvailable == true)
+    {
+      ShowAuthorProof();
+      return;
+    }
     try
     {
       await binding.LoadAsync(string.IsNullOrWhiteSpace(focusedCommentId) ? null : focusedCommentId).ConfigureAwait(true);
+      ShowAuthorProof();
     }
     catch (Exception ex)
     {
@@ -157,6 +182,8 @@ public partial class PostDetailPage : ContentPage
   protected override void OnDisappearing()
   {
     ClearExperienceReferrals();
+    DetachBluesky();
+    ClearAuthorProof();
     DetachSessionChanged();
     base.OnDisappearing();
   }

@@ -176,7 +176,10 @@ public sealed partial class CookieSessionStore :
   {
     lock (syncLock)
     {
-      if (generation != refreshGeneration || current == snapshot || !CanPublish(snapshot)) return;
+      if (generation != refreshGeneration || !CanPublish(snapshot)) return;
+      if (generation == shareChangeGeneration && snapshot.Identity is { } user && snapshot.MemberBinding == current.MemberBinding)
+        snapshot = snapshot with { Identity = user with { SharesVisibility = current.Identity?.SharesVisibility } };
+      if (current == snapshot) return;
       current = snapshot;
     }
 

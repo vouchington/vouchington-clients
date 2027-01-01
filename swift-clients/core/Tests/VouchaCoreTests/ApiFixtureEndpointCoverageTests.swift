@@ -21,6 +21,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
         .merging(userProfileFixtureEndpointRegistry) { _, replacement in replacement }
         .merging(credentialFixtureEndpoints) { _, replacement in replacement }
         .merging(contractDriftFixtureEndpoints) { _, replacement in replacement }
+        .merging(topicHierarchyFixtureEndpoints) { _, replacement in replacement }
         .merging(currentContractFixtureEndpoints) { _, replacement in replacement }
         .merging([
             "web.admin.mq.queues.domains.default": .mqQueueDomains(name: "background"),
@@ -38,6 +39,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "native.import-export.rss-feeds.submit.default": .importRssFeeds(
                 .urls(["https://example.test/feed.xml", "https://invalid.example.test/feed.xml"])
             ),
+            "native.my.identity-verification.session-url": .identityVerificationSession,
             "native.identity-verification-attempts.grant.default": .grantIdentityVerificationAttempt(
                 userId: "00000000-0000-7000-8000-000000000003",
                 note: "Provider terminal error reviewed by support."
@@ -143,6 +145,9 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 idOrSlug: "test-community"
             ),
             "web.communities.ai-agents.default": Endpoint.communityAiAgents(idOrSlug: "test-community"),
+            "web.communities.classifier-slot.default": Endpoint.communityClassifierSlot(idOrSlug: "test-community"),
+            "web.communities.classifier-slot.claim": Endpoint.claimClassifierSlot(idOrSlug: "test-community"),
+            "web.communities.classifier-slot.release": Endpoint.releaseClassifierSlot(idOrSlug: "test-community"),
             "web.communities.agent-prompts.default": Endpoint.communityAgentPrompts(idOrSlug: "test-community"),
             "web.communities.agent-prompts.history.default": Endpoint.communityAgentPromptHistory(
                 idOrSlug: "test-community"
@@ -362,6 +367,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "swift.integration.rss-feed-items.video": Endpoint.rssFeedItems(mediaType: "video"),
             "swift.integration.rss-feed-items.audio": Endpoint.rssFeedItems(mediaType: "audio"),
             "native.comments.post-detail.default": Endpoint.post(idOrSlug: "comment-root"),
+            "native.posts.author-review.ratings": Endpoint.post(idOrSlug: "two-topic-review"),
             "native.posts.author-community-review.pending-approval": Endpoint.post(idOrSlug: "waiting-community-post"),
             "native.posts.author-community-review.community-rejected": Endpoint
                 .post(idOrSlug: "rejected-community-post"),
@@ -441,6 +447,17 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 policy: .ownerOnly
             ),
             "native.messages.user-search.default": Endpoint.searchUsers(query: "bo", limit: 10),
+            "native.admin.stripe-reviews.page": .stripeReviews(),
+            "native.admin.stripe-reviews.after": .stripeReviews(
+                after: "eyJpZCI6IjcwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwODQxMSIsInNjb3BlIjoic3RyaXBlLXB1cmNoYXNlLWNvbGxpc2lvbi1yZXZpZXdzOmlkLWRlc2MifQ"
+            ),
+            "native.admin.stripe-reviews.detail": .stripeReview("70000000-0000-7000-8000-000000008411"),
+            "native.admin.stripe-reviews.dismiss": .dismissStripeReview("70000000-0000-7000-8000-000000008411"),
+            "native.admin.stripe-reviews.reversal": .createStripeReversalCase(
+                "70000000-0000-7000-8000-000000008411",
+                amount: try! Money(amount: 1_250, currency: "usd"),
+                price: "price_fixture_pro", start: "2026-11-01T00:00:00Z", end: "2026-12-01T00:00:00Z"
+            ),
             "native.memberships.plans.default": Endpoint.membershipPlans,
             "native.memberships.grant.default": Endpoint.grantMembership(
                 userId: "00000000-0000-7000-8000-000000000003",

@@ -77,7 +77,8 @@ extension CommunityDetailViewModel {
                 title: .verbatim(post.title ?? post.slug ?? post.id),
                 detail: postTypeText(post.postType),
                 provenance: post.provenance,
-                staffProvenance: post.staffProvenance
+                staffProvenance: post.staffProvenance,
+                showsProofBadge: post.showsProofBadge
             )
             row.seriesMembers = post.visibleSeries
             return .init(id: result.id, row: row)

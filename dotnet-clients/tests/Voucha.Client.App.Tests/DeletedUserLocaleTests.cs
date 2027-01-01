@@ -32,7 +32,7 @@ public sealed class DeletedUserLocaleTests
         new FriendsService([new User("unnamed", null), new User("named", "ana-one", Name: "Ana")]),
         new VouchaApiClient(new HttpClient()),
         FollowerDistributionTargetKind.Post,
-        "post-1");
+        "post-1", new SessionStore());
     state.SetAudience(true);
     var page = new FollowerDistributionSendPage(
         state, "viewer", new SessionStore(), new AppConfig(new Uri("https://api.test")));

@@ -11,77 +11,38 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
             id: "item-1",
             rssFeedId: "feed-1",
             title: "Episode 1",
-            link: "https://example.com/item-1",
-            url: .fixture(url: "https://example.com/item-1"),
+            url: .init(url: "https://example.com/item-1"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
-            data: .init(
-                title: "Episode 1",
-                link: "https://example.com/item-1",
-                mediaType: "audio",
-                enclosureURL: "https://example.com/item-1.mp3",
-                enclosureType: "audio/mpeg",
-                durationSeconds: 600,
-                thumbnailURL: nil,
-                videoID: nil,
-                videoPlatform: nil,
-                description: nil,
-                guid: nil
-            ),
             rssFeed: nil,
-            mediaContent: .init(
-                url: "https://example.com/item-1.mp3",
-                type: "audio/mpeg",
-                medium: "audio",
-                duration: 600
-            ),
-            mediaType: "audio",
-            enclosureURL: "https://example.com/item-1.mp3",
-            enclosureType: "audio/mpeg",
-            durationSeconds: 600
-        )
+            mediaContent: nil,
+            mediaType: "audio"
+        ).applyingEmbed(.playbackFixture(
+            id: "item-1", mediaType: "audio", mediaURL: "https://example.com/item-1.mp3", seconds: 600
+        ))
     }
 
     private func makeVideoItem(
         id: String = "item-2",
         mediaURL: String? = nil,
         link: String? = "https://youtube.com/watch?v=abc123",
-        videoID: String? = "abc123",
-        videoPlatform: String? = "youtube"
+        videoID: String? = "abc123"
     ) -> RssFeedItem {
         RssFeedItem(
             id: id,
             rssFeedId: "feed-2",
             title: "Video 2",
-            link: link,
-            url: link.map { .fixture(url: $0) },
+            url: link.map { .init(url: $0) },
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
-            data: .init(
-                title: "Video 2",
-                link: link,
-                mediaType: "video",
-                enclosureURL: mediaURL,
-                enclosureType: mediaURL == nil ? nil : "video/mp4",
-                durationSeconds: nil,
-                thumbnailURL: nil,
-                videoID: videoID,
-                videoPlatform: videoPlatform,
-                description: nil,
-                guid: nil
-            ),
             rssFeed: nil,
-            mediaContent: mediaURL.map {
-                .init(url: $0, type: "video/mp4", medium: "video", duration: 120)
-            },
-            mediaType: "video",
-            enclosureURL: mediaURL,
-            enclosureType: mediaURL == nil ? nil : "video/mp4",
-            videoID: videoID,
-            videoPlatform: videoPlatform
-        )
+            mediaContent: nil,
+            mediaType: "video"
+        ).applyingEmbed(.playbackFixture(
+            id: id, mediaType: "video", mediaURL: mediaURL, videoID: videoID
+        ))
     }
 
     func testRendersPlayButtonForPlayableAudio() throws {
@@ -123,7 +84,7 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
 
     func testRendersUnavailableLabelForProviderlessEmbedOnlyVideo() throws {
         let sut = RSSFeedPlaybackAccessoryView(
-            item: makeVideoItem(link: nil, videoID: nil, videoPlatform: nil),
+            item: makeVideoItem(link: nil, videoID: nil),
             isCurrentItem: false,
             isPlaying: false,
             onPlayPauseTap: {}
@@ -139,7 +100,7 @@ final class RSSFeedPlaybackAccessoryViewTests: XCTestCase {
             id: "item-audio-link-only",
             rssFeedId: "feed-1",
             title: "Episode",
-            link: "https://example.com/item-audio-link-only",
+            url: .init(url: "https://example.com/item-audio-link-only"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],

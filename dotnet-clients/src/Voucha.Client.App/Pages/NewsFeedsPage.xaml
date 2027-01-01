@@ -92,10 +92,21 @@
                 IsVisible="{Binding CanImportExport}" />
         </HorizontalStackLayout>
 
-        <Picker x:Name="FeedPicker" AutomationId="news-feed-picker" Grid.Row="1" HorizontalOptions="Start" MinimumWidthRequest="220"
-                Title="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
-                SemanticProperties.Description="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
-                SelectedIndexChanged="OnFeedPickerChanged" />
+        <HorizontalStackLayout Grid.Row="1" Spacing="12">
+            <Picker x:Name="FeedPicker" AutomationId="news-feed-picker" HorizontalOptions="Start" MinimumWidthRequest="220"
+                    Title="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
+                    SemanticProperties.Description="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
+                    SelectedIndexChanged="OnFeedPickerChanged" />
+            <CheckBox AutomationId="news-inline" IsVisible="{Binding CanReadInline}"
+                      IsChecked="{Binding InlineReading}" SemanticProperties.Description="{Binding InlineLabel}" />
+            <Label Text="{Binding InlineLabel}" IsVisible="{Binding CanReadInline}" VerticalOptions="Center" />
+            <CheckBox AutomationId="news-unread-only"
+                      IsVisible="{Binding CanFilterUnread}"
+                      IsChecked="{Binding IsUnreadOnly, Mode=OneWay}"
+                      SemanticProperties.Description="{Binding UnreadOnlyLabel}"
+                      CheckedChanged="OnUnreadOnlyChanged" />
+            <Label Text="{Binding UnreadOnlyLabel}" IsVisible="{Binding CanFilterUnread}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
 
         <Border
             Grid.Row="1"
@@ -170,7 +181,7 @@
             Command="{Binding RefreshCommand}"
             IsRefreshing="{Binding IsRefreshing}">
             <CollectionView
-                x:Name="FeedItemsView"
+                x:Name="FeedItemsView" Scrolled="OnReadingScrolled"
                 ItemsSource="{Binding Items}"
                 RemainingItemsThreshold="2"
                 RemainingItemsThresholdReached="OnRemainingItemsThresholdReached">
@@ -200,10 +211,14 @@
                             </Border.StrokeShape>
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="{Binding Source}" Style="{StaticResource Eyebrow}" />
+                                <Label Text="{Binding ShareByline}" Style="{StaticResource Metadata}" IsVisible="{Binding HasShareByline}" />
+                                <Label Text="{Binding ShareNote}" TextType="Text" Style="{StaticResource Body}" IsVisible="{Binding HasShareNote}" />
+                                <pages:DeliveryReportButton Host="{x:Reference PageRoot}" Target="{Binding ReportTarget}" />
                                 <Label Text="{Binding LocalizedProvenanceLabel}" IsVisible="{Binding HasProvenance}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding StaffChannelLabel}" IsVisible="{Binding HasStaffChannel}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-item-title-{0}'}" Style="{StaticResource Headline}" />
-                                <Label Text="{Binding Summary}" Style="{StaticResource Body}" />
+                                <pages:NewsArticleBody Reader="{Binding Source={x:Reference PageRoot}, Path=BindingContext}" />
+                                <Label IsVisible="{Binding ReadStatus.SaveFailed}" Text="{DynamicResource extracted.my.fediverseFollowing.saveFailed}" Style="{StaticResource Body}" />
                                 <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
                                 <VerticalStackLayout Spacing="4" IsVisible="{Binding EmbedPreview.HasPreview}">
                                     <Image HeightRequest="180" Aspect="AspectFit" Source="{Binding EmbedPreview.ThumbnailUrl}" />
@@ -213,6 +228,7 @@
                                 </VerticalStackLayout>
                                 <Label Text="{Binding Link}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation" />
                                 <Label Text="{Binding LocalizedMediaType}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
+                                <Label Text="{Binding DurationText}" Style="{StaticResource Metadata}" IsVisible="{Binding HasDuration}" />
                                 <Label Text="{app:UiLocalizedValue Path=VideoPlatform, Format=message:native.dotnet.newsFeeds.platform}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
                                 <Label Text="{app:UiLocalizedValue Path=PublishedAt, Format=dateTime}" Style="{StaticResource Metadata}" />
                                 <HorizontalStackLayout Spacing="10" IsVisible="{Binding HasVoteCounts}">
@@ -295,8 +311,8 @@
                                         IsVisible="{Binding HasTopic}"
                                         IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
                                     <Button
-                                        Text="{Binding ReadActionLabel}"
-                                        Clicked="OnToggleReadClicked"
+                                        Text="{Binding ReadStatus.Label}"
+                                        Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding HasItemActions}" />
                                     <Button
@@ -329,10 +345,11 @@
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding CanOpenStoryDiscussion}" />
                                 </HorizontalStackLayout>
-                                <pages:StoryRelatedArticlesView PrimaryItem="{Binding .}"
+                                <pages:StoryRelatedArticlesView Reader="{Binding Source={x:Reference PageRoot}, Path=BindingContext}" PrimaryItem="{Binding .}"
                                     CanVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
                                     CanClearVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanClearVote}"
                                     CanRelate="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}"
+                                    ReadCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
                                     LoadMoreRequested="OnLoadMoreStoryArticlesClicked"
                                     ChooseVoteRequested="OnChooseVoteClicked"
                                     ClearVoteRequested="OnClearVoteClicked"
@@ -345,7 +362,6 @@
                                     ToggleSourceMuteRequested="OnToggleSourceMuteClicked"
                                     ToggleTopicRequested="OnToggleTopicClicked"
                                     ToggleTopicMuteRequested="OnToggleTopicMuteClicked"
-                                    ToggleReadRequested="OnToggleReadClicked"
                                     SaveRequested="OnSaveClicked"
                                     HideRequested="OnHideClicked"
                                     StartStoryDiscussionRequested="OnStartStoryDiscussionClicked"
@@ -355,13 +371,19 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
                 <CollectionView.Footer>
-                    <controls:HybridPaginationControl
-                        x:Name="PaginationControl"
-                        PaginationId="news-feeds"
-                        HasMore="{Binding HasMore}"
-                        IsLoading="{Binding IsLoadingMore}"
-                        HasError="{Binding HasPaginationError}"
-                        LoadNextPageRequested="OnLoadNextPageRequested" />
+                    <VerticalStackLayout BindingContext="{Binding BindingContext, Source={x:Reference PageRoot}, x:DataType=ContentPage}">
+                        <controls:HybridPaginationControl
+                            x:Name="PaginationControl"
+                            PaginationId="news-feeds"
+                            HasMore="{Binding HasMore}"
+                            IsLoading="{Binding IsLoadingMore}"
+                            HasError="{Binding HasPaginationError}"
+                            LoadNextPageRequested="OnLoadNextPageRequested" />
+                        <!-- Leave room to scroll the final article end above the viewport. -->
+                        <BoxView x:Name="ReadingTail" Color="Transparent" InputTransparent="True"
+                                 IsVisible="{Binding ShowReadingTail}"
+                                 HeightRequest="{Binding Source={x:Reference FeedItemsView}, Path=Height, x:DataType=CollectionView}" />
+                    </VerticalStackLayout>
                 </CollectionView.Footer>
             </CollectionView>
         </RefreshView>

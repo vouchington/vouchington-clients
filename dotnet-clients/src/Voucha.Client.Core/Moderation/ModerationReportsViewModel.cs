@@ -56,6 +56,7 @@ public sealed partial class ModerationReportsViewModel :
         : ReportJudgementAdmissionStore.ForOwner(viewer.IdentityId, apiBaseUrl);
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(judgementRunReads);
+    ViewerId = viewer.IdentityId;
     IsAdministrator = viewer.Roles.Contains("administrator", StringComparer.Ordinal);
     IsStaff = IsAdministrator || viewer.Roles.Contains("moderator", StringComparer.Ordinal);
     mode = IsStaff ? ModerationReportsMode.Grouped : ModerationReportsMode.Flat;
@@ -66,6 +67,7 @@ public sealed partial class ModerationReportsViewModel :
         ?? (token => Task.Delay(ReportJudgementRunReconciliation.ReadSpacing, token));
   }
 
+  public string? ViewerId { get; }
   public bool IsStaff { get; }
   public bool IsAdministrator { get; }
   public bool IsMemberReadOnly => !IsStaff;

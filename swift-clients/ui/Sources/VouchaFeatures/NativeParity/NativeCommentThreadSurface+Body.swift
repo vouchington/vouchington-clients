@@ -55,8 +55,22 @@ extension NativeCommentThreadSurface {
                         currentUserId: currentUserId,
                         isStaffViewer: isStaffViewer,
                         onViewAppeals: { onNavigate("/my/appeals") },
-                        isUnpublished: viewModel.communityReviewState != nil
+                        isUnpublished: viewModel.communityReviewState != nil,
+                        manuallyUnread: viewModel.readBookmark.manuallyUnread
                     )
+                    if let client {
+                        BlueskyPostShare(
+                            post: rootPost, baseURL: client.baseURL, enabled: fediverseEnabled,
+                            isSignedIn: isSignedIn, underReview: viewModel.communityReviewState != nil
+                        )
+                    }
+                    if isSignedIn, currentUserId == viewModel.currentUserId {
+                        OpenedPostBookmark(viewer: postReadViewer, thread: viewModel)
+                    }
+                    if isSignedIn, currentUserId == viewModel.currentUserId, let postId = viewModel.authorProofPostId {
+                        AuthorProofPanel(model: AuthorProofModel(thread: viewModel, postId: postId))
+                            .id([postId, currentUserId])
+                    }
                     HackerNewsReferencesView(
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true
@@ -84,6 +98,12 @@ extension NativeCommentThreadSurface {
                                 target: .post(rootPost.id)
                             )
                         }
+                    }
+
+                    if let client, isSignedIn, !readOnly {
+                        ReviewRatingEditor(client: client, post: rootPost, viewer: currentUserId)
+                            .id(client.sessionEpoch)
+                            .id(rootPost.id)
                     }
 
                     ancestorPaginationControl

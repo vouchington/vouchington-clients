@@ -29,7 +29,7 @@ public extension PostsListViewModel {
 
     func toggleHide(postId: String) async {
         let wasHidden = hiddenPostIds.contains(postId)
-        var removedPost: (offset: Int, post: Post)?
+        var removedPost: [(offset: Int, element: PostDelivery)] = []
         await toggleBookmark(
             postId: postId,
             predicate: "hide",
@@ -81,18 +81,22 @@ public extension PostsListViewModel {
         }
     }
 
-    private func removePost(id: String) -> (offset: Int, post: Post)? {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return nil }
-        var updatedItems = items
-        let post = updatedItems.remove(at: index)
-        pagination.replaceItems(updatedItems)
-        return (index, post)
+    private func removePost(id: String) -> [(offset: Int, element: PostDelivery)] {
+        let rows = pagination.items.enumerated().filter { $0.element.post.id == id }
+        pagination.replaceItems(pagination.items.filter { $0.post.id != id })
+        return rows
     }
 
-    private func restorePost(_ snapshot: (offset: Int, post: Post)?) {
-        guard let snapshot, !items.contains(where: { $0.id == snapshot.post.id }) else { return }
-        var updatedItems = items
-        updatedItems.insert(snapshot.post, at: min(snapshot.offset, items.count))
-        pagination.replaceItems(updatedItems)
+    private func restorePost(_ snapshot: [(offset: Int, element: PostDelivery)]) {
+        var rows = pagination.items
+        guard let postId = snapshot.first?.element.post.id else { return }
+        let current = rows.first { $0.post.id == postId }?.post
+        let present = Set(rows.map(\.id))
+        for (index, delivery) in snapshot where !present.contains(delivery.id) {
+            var restored = delivery
+            restored.post = current ?? delivery.post
+            rows.insert(restored, at: min(index, rows.count))
+        }
+        pagination.replaceItems(rows)
     }
 }

@@ -45,9 +45,11 @@ public final class NotificationsListViewModel {
 
     var decision: ClaimDecision?
     let client: APIClient
+    var noteReports: DeliveryNoteReports
 
     public init(client: APIClient) {
         self.client = client
+        noteReports = DeliveryNoteReports(client: client)
     }
 
     /// Load the first page if idle and there is more to load.
@@ -98,6 +100,7 @@ public final class NotificationsListViewModel {
     public func reset() {
         decision = nil
         pagination.reset()
+        if !noteReports.isCurrent { noteReports = DeliveryNoteReports(client: client) }
         locallyReadIds = []
         hydrationByNotificationId = [:]
     }

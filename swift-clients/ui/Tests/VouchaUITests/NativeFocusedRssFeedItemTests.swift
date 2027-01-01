@@ -323,7 +323,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
 
     func testFocusedSurfaceApprovedEmbedSuppressesUnavailableAccessory() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/item-1"] = (Data(#"""
-        { "rss_feed_item": { "id": "item-1", "rss_feed_id": "feed-1", "title": "Embed-only video", "link": "https://example.com/video", "media_type": "video", "video_id": "abc123", "video_platform": "youtube" },
+        { "rss_feed_item": { "id": "item-1", "rss_feed_id": "feed-1", "title": "Embed-only video", "url": { "url": "https://example.com/video" }, "media_type": "video", "video_id": "abc123", "video_platform": "youtube" },
           "rss_feed_item_embeds": { "item-1": { "source_url": "https://example.com/video", "player_url": "https://www.youtube-nocookie.com/embed/abc123" } } }
         """#.utf8), 200)
         let viewModel = try makeFocusedViewModel()
@@ -400,12 +400,14 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             "rss_feed_id": "feed-1",
             "title": "Focused episode",
             "data": { "description": "Full episode description" },
-            "link": "https://example.com/episode",
-            "media_type": "audio",
+            "url": { "url": "https://example.com/episode" },
+            "media_type": "audio"
+          },
+          "rss_feed_item_embeds": { "item-1": {
             "enclosure_url": "https://example.com/episode.mp3",
             "enclosure_type": "audio/mpeg",
             "duration_seconds": 1800
-          },
+          } },
           "rss_feed_item_election": {
             "votes_score_net": 3,
             "votes_count_up": 4,
@@ -433,7 +435,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             "id": "\#(id)",
             "rss_feed_id": "feed-1",
             "title": "Focused article",
-            "link": "https://example.com/article",
+            "url": { "url": "https://example.com/article" },
             "media_type": "article"
           }
         }
@@ -456,7 +458,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             "id": "item-1",
             "rss_feed_id": "feed-1",
             "title": "External episode",
-            "link": "https://example.com/episode",
+            "url": { "url": "https://example.com/episode" },
             "media_type": "audio"
           }
         }
@@ -470,7 +472,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
             "id": "item-1",
             "rss_feed_id": "feed-1",
             "title": "Embed-only video",
-            "link": "https://example.com/video",
+            "url": { "url": "https://example.com/video" },
             "media_type": "video",
             "video_id": "abc123",
             "video_platform": "youtube"
@@ -486,7 +488,7 @@ final class NativeFocusedRssFeedItemTests: NativeRouteSurfaceViewModelTestCase {
         return Data("""
         { "rss_feed_item": {
             "id": "item-1", "rss_feed_id": "feed-1", "title": "Playable media",
-            "link": "https://example.com/item-1",
+            "url": { "url": "https://example.com/item-1" },
             "media_content": {
               "url": "https://example.com/item-1.\(extensionName)", "type": "\(mimeType)",
               "medium": "\(mediaType)"

@@ -36,6 +36,8 @@ public sealed partial class TopicDetailViewModel : ObservableObject, IDisposable
 
   public EmailVerificationGatedMutation EmailVerificationGate { get; } = new();
 
+  public TopicHierarchyViewModel Parents { get; }
+  public TopicHierarchyViewModel Children { get; }
   public TopicFollowersViewModel Followers { get; }
 
   public TopicDetailViewModel(
@@ -55,6 +57,8 @@ public sealed partial class TopicDetailViewModel : ObservableObject, IDisposable
     this.localization = localization ?? UiLocalization.English;
     this.localeController = localeController;
     this.productSignals = productSignals;
+    Parents = new(this.topicsService, TopicHierarchySide.Parents, this.localization);
+    Children = new(this.topicsService, TopicHierarchySide.Children, this.localization);
     Followers = new TopicFollowersViewModel(this.topicsService, this.localization);
     this.now = now ?? (() => DateTimeOffset.UtcNow);
     ApiClient = apiClient;

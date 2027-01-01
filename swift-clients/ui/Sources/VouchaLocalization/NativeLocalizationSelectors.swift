@@ -4,8 +4,7 @@ public enum NativeLocalizationSelectors {
         "common.*",
         "engineering.classifierRange.*",
         "engineering.requestRange.*",
-        "evals.classifier",
-        "evals.noActivePromptForThisClassifier",
+        "evals.*",
         "moderation.communityBans.*",
         "moderation.modlog.*",
         "moderation.modNotes.*",
@@ -19,6 +18,7 @@ public enum NativeLocalizationSelectors {
         "native.authoredPost.*",
         "native.navigation.*",
         "native.copyrightNotices.*",
+        "native.followerDistribution.*",
         "native.swift.navigation.*",
         "native.swift.navigationTitles.*",
         "images.uploadPreviewUnavailable"

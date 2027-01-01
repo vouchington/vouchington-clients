@@ -73,6 +73,12 @@ public static partial class NativeHtmlRenderer
 
     if (IsUnsafeElement(element)) return;
 
+    if (IsWrapper(element) || IsListElement(element))
+    {
+      AppendWrapper(element, blocks, authoredImageAlts);
+      return;
+    }
+
     switch (element.TagName.ToUpperInvariant())
     {
       case "H1":
@@ -84,25 +90,18 @@ public static partial class NativeHtmlRenderer
         AddBlock(blocks, new NativeHtmlBlock(NativeHtmlBlockKind.Heading, InlineChildren(element), HeadingLevel(element)));
         return;
       case "P":
-      case "DIV":
-      case "SECTION":
-      case "ARTICLE":
         AddBlock(blocks, Paragraph(InlineChildren(element)));
         return;
       case "BLOCKQUOTE":
         AddBlock(blocks, new NativeHtmlBlock(
             NativeHtmlBlockKind.Quote,
-            QuoteChildren(element, authoredImageAlts)));
+            StructuredInlines(element, authoredImageAlts)));
         return;
       case "PRE":
-        AddBlock(blocks, new NativeHtmlBlock(NativeHtmlBlockKind.Code, [Text(TrimRendererTrailingLineBreak(element.TextContent))]));
-        return;
-      case "UL":
-      case "OL":
-        AppendList(element, blocks, element.TagName.Equals("OL", StringComparison.OrdinalIgnoreCase));
+        AddBlock(blocks, new NativeHtmlBlock(NativeHtmlBlockKind.Code, [Text(TrimRendererTrailingLineBreak(PreformattedText(element)))]));
         return;
       case "TABLE":
-        AppendTable(element, blocks);
+        AppendTable(element, blocks, authoredImageAlts);
         return;
       case "HR":
         blocks.Add(new NativeHtmlBlock(NativeHtmlBlockKind.Rule, []));
@@ -119,41 +118,6 @@ public static partial class NativeHtmlRenderer
         var runs = InlineChildren(element);
         if (runs.Count > 0) AddBlock(blocks, Paragraph(runs));
         return;
-    }
-  }
-
-  private static void AppendList(IElement element, List<NativeHtmlBlock> blocks, bool ordered)
-  {
-    var index = 1;
-    foreach (var child in element.Children.Where(child => child.TagName.Equals("LI", StringComparison.OrdinalIgnoreCase)))
-    {
-      var prefix = ordered ? $"{index}. " : "- ";
-      var childRuns = InlineChildren(child, skipNestedLists: true);
-      if (childRuns.Any(inline => !string.IsNullOrWhiteSpace(inline.Text)))
-      {
-        var runs = new List<NativeHtmlInline> { Text(prefix) };
-        runs.AddRange(childRuns);
-        AddBlock(blocks, new NativeHtmlBlock(NativeHtmlBlockKind.ListItem, runs));
-      }
-      foreach (var nestedList in child.Children.Where(IsListElement))
-      {
-        AppendList(nestedList, blocks, nestedList.TagName.Equals("OL", StringComparison.OrdinalIgnoreCase));
-      }
-      index += 1;
-    }
-  }
-
-  private static void AppendTable(IElement element, List<NativeHtmlBlock> blocks)
-  {
-    foreach (var row in element.QuerySelectorAll("tr").OfType<IElement>())
-    {
-      var runs = new List<NativeHtmlInline>();
-      foreach (var cell in row.Children.Where(IsTableCell))
-      {
-        if (runs.Count > 0) runs.Add(Text(" | "));
-        runs.AddRange(InlineChildren(cell));
-      }
-      AddBlock(blocks, Paragraph(runs));
     }
   }
 

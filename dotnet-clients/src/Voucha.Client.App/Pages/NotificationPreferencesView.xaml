@@ -3,6 +3,11 @@
   <VerticalStackLayout Spacing="12">
     <Label x:Name="NotificationPreferencesHeading" AutomationId="notification-preferences-heading" Text="{DynamicResource extracted.intents.productCommunication.notifications_78801183}" SemanticProperties.HeadingLevel="Level1" Style="{StaticResource Headline}" />
     <Label AutomationId="notification-preferences-error" IsVisible="{Binding HasErrorMessage}" Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
+    <VerticalStackLayout IsVisible="{Binding DaysNeedRefresh}">
+      <Label Text="{DynamicResource settings.contentChanged}" Style="{StaticResource Body}" />
+      <Label AutomationId="notification-refresh-days-error" IsVisible="{Binding DaysRefreshFailed}" Text="{DynamicResource native.dotnet.csharp.actionFailed}" TextColor="#991B1B" Style="{StaticResource Body}" />
+      <Button AutomationId="notification-refresh-days" Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnRefreshDays" />
+    </VerticalStackLayout>
     <Label Text="{DynamicResource native.dotnet.settings.engagementEmails}" Style="{StaticResource Body}" />
     <Switch x:Name="EngagementSwitch" AutomationId="notification-engagement" IsEnabled="{Binding IsEngagementEnabled}" SemanticProperties.Description="{DynamicResource native.dotnet.settings.engagementEmails}" Toggled="OnEngagementChanged" />
     <Label Text="{DynamicResource native.dotnet.settings.newsDigest}" Style="{StaticResource Body}" />

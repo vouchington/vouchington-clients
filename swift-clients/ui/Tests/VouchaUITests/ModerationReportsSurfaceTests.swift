@@ -82,7 +82,7 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNoThrow(try sut.inspect().find(button: "Sign in"))
     }
 
-    func testReportsDirectRouteIsAuthenticatedWhileDiscoveryIsAdminOnly() {
+    func testReportsDirectRouteIsAuthenticatedWhileDiscoveryIsStaffOnly() {
         XCTAssertNotNil(NativeRouteCatalog.matchingRoute(for: "/reports"))
         let memberGroups = AppSection.moderation.nativeParityGroups(isSignedIn: true, userRoles: [], featureFlags: [:])
         let adminGroups = AppSection.moderation.nativeParityGroups(

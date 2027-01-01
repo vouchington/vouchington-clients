@@ -26,6 +26,7 @@ public static class NativeLocalizationSelectors
       "native.apiKeys.*",
       "native.credentials.*",
       "native.dotnet.*",
+      "native.followerDistribution.*",
       "native.landingPages.*",
       "native.language.*",
       "native.legal.*",

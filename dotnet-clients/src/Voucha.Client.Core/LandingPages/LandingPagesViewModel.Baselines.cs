@@ -6,6 +6,7 @@ public sealed partial class LandingPagesViewModel
 {
   private LandingPageMetadataBaseline persistedMetadataBaseline = LandingPageMetadataBaseline.Empty;
   private IReadOnlyList<LandingPageItemInput> persistedItemInputBaseline = [];
+  private IReadOnlyList<string> expectedItemIds = [];
   private string title = "";
   private string subtitle = "";
   private string slug = "";
@@ -37,8 +38,7 @@ public sealed partial class LandingPagesViewModel
   private void AcceptBaselines(LandingPage page)
   {
     persistedMetadataBaseline = LandingPageMetadataBaseline.From(page);
-    persistedItemInputBaseline = Inputs(page.Items);
-    NotifyBaselineState();
+    AcceptItemBaseline(page);
   }
 
   private void AcceptMetadataBaseline(LandingPage page)
@@ -49,6 +49,8 @@ public sealed partial class LandingPagesViewModel
 
   private void AcceptItemBaseline(LandingPage page)
   {
+    SetItemConflict(null);
+    expectedItemIds = ItemIds(page);
     persistedItemInputBaseline = Inputs(page.Items);
     NotifyBaselineState();
   }
@@ -56,6 +58,8 @@ public sealed partial class LandingPagesViewModel
   private void ClearBaselines()
   {
     persistedMetadataBaseline = LandingPageMetadataBaseline.Empty;
+    SetItemConflict(null);
+    expectedItemIds = [];
     persistedItemInputBaseline = [];
     NotifyBaselineState();
   }
@@ -65,6 +69,8 @@ public sealed partial class LandingPagesViewModel
     OnPropertyChanged(nameof(HasUnsavedMetadata));
     OnPropertyChanged(nameof(HasUnsavedItems));
   }
+
+  private static string[] ItemIds(LandingPage page) => page.Items?.Select(item => item.Id).ToArray() ?? [];
 
   private static LandingPageItemInput[] Inputs(IReadOnlyList<LandingPageItem>? items) =>
       items?.Select(item => item.ToInput()).ToArray() ?? [];

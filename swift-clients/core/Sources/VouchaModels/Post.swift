@@ -5,6 +5,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public let id: String
     public let slug: String?
     public let placeholderState: String?
+    public var reviewTopicRatings: [ReviewRating]?
     public var commentFoldReason: String?
     public let postType: PostType
     public var experienceReferralTopics: [ExperienceReferralTopic]?
@@ -30,6 +31,7 @@ public struct Post: Codable, Identifiable, Sendable {
     public let staffProvenance: StaffContentProvenance?
     public let broadcast: BroadcastScope?
     public let privacy: PostPrivacy
+    public var proofVerified: Bool?
     public let isAnonymous: Bool
     @RequiredNullable
     public var communityId: String?
@@ -80,16 +82,15 @@ public struct Post: Codable, Identifiable, Sendable {
     public let images: [PostImagePlacement]?
     private enum TransportCodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason
+        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason, reviewTopicRatings
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"
         case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
-        case clearanceStatus, approvedAt, inReviewAt, rejectedAt
-        case metrics, election, createdBy, updatedAt, deletedAt, deletedById
-        case lockedAt, lockedById, canEditContent, canDelete, removedFromCommunity, canLock
-        case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
-        case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
+        case proofVerified, clearanceStatus, approvedAt, inReviewAt, rejectedAt
+        case metrics, election, createdBy, updatedAt, deletedAt, deletedById, lockedAt, lockedById
+        case canEditContent, canDelete, removedFromCommunity, canLock, aiSummaryMarkdown, archivedAt, archivedById
+        case clearanceReason, clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
         case spamDetectionResults, spamDetectionScore, updatedById, postExplicitCategories, postHashtags, images
     }
 }
@@ -112,6 +113,7 @@ extension Post {
         staffProvenance: StaffContentProvenance? = nil,
         broadcast: BroadcastScope?,
         privacy: PostPrivacy,
+        proofVerified: Bool? = nil,
         isAnonymous: Bool,
         communityId: String?,
         clearanceStatus: ClearanceStatus?,
@@ -148,6 +150,7 @@ extension Post {
         self.staffProvenance = staffProvenance
         self.broadcast = broadcast
         self.privacy = privacy
+        self.proofVerified = proofVerified
         self.isAnonymous = isAnonymous
         self.communityId = communityId
         self.clearanceStatus = clearanceStatus
@@ -183,18 +186,15 @@ extension Post {
 
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason
+        case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason, reviewTopicRatings
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
         case parentId = "parentPostId", rootId = "rootPostId"
-        case createdById, createdAt, broadcast, privacy, isAnonymous, communityId
-        case provenance, staffProvenance
-        case clearanceStatus, approvedAt, inReviewAt, rejectedAt
-        case metrics, election, createdBy, updatedAt, deletedAt, deletedById
-        case lockedAt, lockedById, canEditContent, canDelete, removedFromCommunity, canLock
-        case aiSummaryMarkdown, archivedAt, archivedById, clearanceReason
-        case clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
-        case spamDetectionResults, spamDetectionScore, updatedById
-        case postExplicitCategories, postHashtags, images
+        case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
+        case proofVerified, clearanceStatus, approvedAt, inReviewAt, rejectedAt
+        case metrics, election, createdBy, updatedAt, deletedAt, deletedById, lockedAt, lockedById
+        case canEditContent, canDelete, removedFromCommunity, canLock, aiSummaryMarkdown, archivedAt, archivedById
+        case clearanceReason, clearanceUpdatedAt, spamDetectionCreatedAt, spamDetectionFlagged
+        case spamDetectionResults, spamDetectionScore, updatedById, postExplicitCategories, postHashtags, images
     }
 }

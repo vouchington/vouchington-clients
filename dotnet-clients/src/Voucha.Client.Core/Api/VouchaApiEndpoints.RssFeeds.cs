@@ -21,19 +21,21 @@ public static partial class VouchaApiEndpoints
       int limit = 20,
       string? mediaType = null,
       string? timeRange = null,
-      bool? hasHackerNewsReferences = null) =>
+      bool? hasHackerNewsReferences = null,
+      bool? read = null) =>
       Get(
           $"/api/v1/feeds/rss_feed_items/{Path(feedType)}",
           Query(("limit", limit), ("after", after), ("media_type", mediaType), ("time_range", timeRange),
-              ("has_hacker_news_references", Bool(hasHackerNewsReferences))));
+              ("has_hacker_news_references", Bool(hasHackerNewsReferences)), ("read", Bool(read))));
 
   public static ApiRequest AllRssFeedItems(
       string? after = null,
       int limit = 20,
       string? mediaType = null,
-      bool? hasHackerNewsReferences = null) =>
+      bool? hasHackerNewsReferences = null,
+      bool? read = null) =>
       Get("/api/v1/rss-feed-items", Query(("limit", limit), ("after", after), ("media_type", mediaType),
-          ("has_hacker_news_references", Bool(hasHackerNewsReferences))));
+          ("has_hacker_news_references", Bool(hasHackerNewsReferences)), ("read", Bool(read))));
 
   public static ApiRequest AllRssFeeds(
       string? feedType = null,
@@ -65,8 +67,8 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest RefreshRssFeed(string rssFeedId, object body) =>
       new(HttpMethod.Post, $"/api/v1/rss-feeds/{Path(rssFeedId)}/refreshes") { Body = body };
 
-  public static ApiRequest ShareRssFeedItemWithFollowers(string rssFeedItemId) =>
-      new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/shares");
+  public static ApiRequest ShareRssFeedItemWithFollowers(string rssFeedItemId, string? note = null) =>
+      new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/shares") { Body = note is null ? null : new FollowerShareBody(note) };
 
   public static ApiRequest SendRssFeedItemToFollowers(string rssFeedItemId, FollowerDistributionBody body) =>
       new(HttpMethod.Post, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/sends") { Body = body };
@@ -82,10 +84,10 @@ public static partial class VouchaApiEndpoints
           Query(("limit", limit), ("feed_type", feedType), ("after", after)));
 
   public static ApiRequest MarkRssFeedItemRead(string rssFeedItemId) =>
-      new(HttpMethod.Put, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/read");
+      Bookmark("rss_feed_item", rssFeedItemId, "read");
 
   public static ApiRequest MarkRssFeedItemUnread(string rssFeedItemId) =>
-      new(HttpMethod.Delete, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/read");
+      Unbookmark("rss_feed_item", rssFeedItemId, "read");
 
   public static ApiRequest VoteRssFeedItem(string rssFeedItemId, ElectionVoteChoice choice)
   {

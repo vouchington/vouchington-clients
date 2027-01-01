@@ -23,6 +23,10 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/lists", after: after, limit: limit)
     }
 
+    static func followedLists(after: String?) -> Endpoint {
+        pagedGet(path: "/api/v1/lists/following", after: after, limit: 25)
+    }
+
     static func createList(name: String, description: String? = nil, visibility: String = "private") -> Endpoint {
         Endpoint(
             .POST,
@@ -123,18 +127,18 @@ public extension Endpoint {
     }
 
     static func markRssFeedItemRead(rssFeedItemId: String) -> Endpoint {
-        Endpoint(.PUT, path: "/api/v1/rss-feed-items/\(pathSegment(rssFeedItemId))/read")
+        bookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: "read")
     }
 
     static func markRssFeedItemUnread(rssFeedItemId: String) -> Endpoint {
-        Endpoint(.DELETE, path: "/api/v1/rss-feed-items/\(pathSegment(rssFeedItemId))/read")
+        unbookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: "read")
     }
 
     static func markPostRead(postId: String) -> Endpoint {
-        Endpoint(.PUT, path: "/api/v1/posts/\(pathSegment(postId))/read")
+        bookmark(entityType: "post", entityId: postId, predicate: "read")
     }
 
     static func markPostUnread(postId: String) -> Endpoint {
-        Endpoint(.DELETE, path: "/api/v1/posts/\(pathSegment(postId))/read")
+        unbookmark(entityType: "post", entityId: postId, predicate: "read")
     }
 }

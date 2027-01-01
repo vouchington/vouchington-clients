@@ -5,7 +5,13 @@ namespace Voucha.Client.Core.LandingPages;
 
 public sealed partial class LandingPagesViewModel
 {
-  public async Task LoadAsync(CancellationToken cancellationToken = default)
+  public Task LoadAsync(CancellationToken cancellationToken = default) =>
+      LoadAsync(null, cancellationToken);
+
+  public Task DiscardAndReloadItemsAsync(CancellationToken cancellationToken = default) =>
+      HasItemConflict && SelectedPage is { } page ? LoadAsync(page.Id, cancellationToken) : Task.CompletedTask;
+
+  private async Task LoadAsync(string? discardItemsForPageId, CancellationToken cancellationToken)
   {
     if (IsLoading) return;
     BeginLoad();
@@ -18,7 +24,8 @@ public sealed partial class LandingPagesViewModel
       var candidateResponse = await candidatesTask.ConfigureAwait(true);
       var stagedCandidates = candidateResponse.Candidates;
       var stagedItemLimit = candidateResponse.ItemLimit;
-      var selectedId = SelectStagedPageId(stagedPages);
+      var requestedSlug = initialSlug;
+      var selectedId = discardItemsForPageId ?? SelectStagedPageId(stagedPages);
       LandingPage? stagedPage = null;
       if (selectedId is not null)
       {
@@ -26,9 +33,16 @@ public sealed partial class LandingPagesViewModel
         stagedPage = detail.LandingPage;
         stagedItemLimit = detail.ItemLimit;
       }
+      cancellationToken.ThrowIfCancellationRequested();
+      if (discardItemsForPageId is not null && stagedPage?.Id != discardItemsForPageId)
+      {
+        State = LoadState.Error;
+        return;
+      }
       ItemLimit = stagedItemLimit;
       CandidatePageInfo = candidateResponse.PageInfo;
-      CommitLoad(stagedPages, stagedCandidates, stagedPage);
+      CommitLoad(stagedPages, stagedCandidates, stagedPage, discardItemsForPageId is not null);
+      RememberAddress(requestedSlug, stagedPage);
       CompleteLoad();
     }
     catch (OperationCanceledException)
@@ -43,13 +57,16 @@ public sealed partial class LandingPagesViewModel
   public async Task SelectPageAsync(string pageId, CancellationToken cancellationToken = default)
   {
     if (IsLoading) return;
+    if (HasItemConflict && SelectedPage?.Id == pageId) return;
     BeginLoad();
     try
     {
+      var requestedSlug = initialSlug;
       var detail = await service.FetchDetailAsync(pageId, cancellationToken).ConfigureAwait(true);
       ItemLimit = detail.ItemLimit;
       var page = detail.LandingPage;
       ApplySelected(page);
+      RememberAddress(requestedSlug, page);
       CompleteLoad();
     }
     catch (OperationCanceledException)
@@ -61,9 +78,16 @@ public sealed partial class LandingPagesViewModel
     }
   }
 
+  private void RememberAddress(string? requestedSlug, LandingPage? page)
+  {
+    // A new link can arrive while the previous page detail is in flight.
+    if (page is not null && requestedSlug is not null && initialSlug == requestedSlug)
+      initialSlug = page.Slug;
+  }
+
   private string? SelectStagedPageId(IReadOnlyList<LandingPage> stagedPages)
   {
-    if (!string.IsNullOrWhiteSpace(initialSlug))
+    if (!string.IsNullOrWhiteSpace(initialSlug) && (SelectedPage is null || initialSlug != persistedMetadataBaseline.Slug))
     {
       return stagedPages.FirstOrDefault(page =>
           string.Equals(page.Slug, initialSlug, StringComparison.Ordinal))?.Id;
@@ -93,7 +117,7 @@ public sealed partial class LandingPagesViewModel
   private void BeginLoad()
   {
     State = LoadState.Loading;
-    ErrorMessage = null;
+    SetError(null);
     IsItemLimitReached = false;
   }
 
@@ -102,7 +126,7 @@ public sealed partial class LandingPagesViewModel
   private bool HandleLoadException(Exception ex)
   {
     if (ex is not (VouchaApiException or HttpRequestException or InvalidOperationException)) return false;
-    ErrorMessage = ex.Message;
+    SetError(Localization.UiText.Verbatim(ex.Message));
     State = LoadState.Error;
     return true;
   }

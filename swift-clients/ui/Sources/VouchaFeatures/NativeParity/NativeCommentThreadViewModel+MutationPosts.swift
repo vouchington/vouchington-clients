@@ -54,6 +54,7 @@ extension NativeCommentThreadViewModel {
             staffProvenance: mutationPost.staffProvenance ?? existingPost.staffProvenance,
             broadcast: mutationPost.broadcast ?? existingPost.broadcast,
             privacy: mutationPost.privacy,
+            proofVerified: mutationPost.proofVerified ?? existingPost.proofVerified,
             isAnonymous: mutationPost.isAnonymous,
             communityId: mutationPost.communityId ?? existingPost.communityId,
             clearanceStatus: mutationPost.clearanceStatus ?? existingPost.clearanceStatus,
@@ -74,6 +75,7 @@ extension NativeCommentThreadViewModel {
             images: mutationPost.images
         )
         merged.removedFromCommunity = mutationPost.removedFromCommunity ?? existingPost.removedFromCommunity
+        merged.reviewTopicRatings = mutationPost.reviewTopicRatings ?? existingPost.reviewTopicRatings
         merged.inheritExperience(from: mutationPost)
         merged.inheritExperience(from: existingPost)
         return merged

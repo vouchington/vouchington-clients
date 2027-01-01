@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.MembershipAdministration;
 using Voucha.Client.Core.Users;
@@ -10,6 +11,7 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
 {
   private readonly MembershipGrantViewModel viewModel;
   private readonly IUiLocalization localization;
+  private readonly MembershipRefundPanel? refunds;
   private readonly Entry query = UiCopy.Bind(new Entry { AutomationId = "membership-grant-query" }, Entry.PlaceholderProperty, UiMessageKey.NativeSwiftMembershipSearchUsers);
   private readonly Picker plan = new() { AutomationId = "membership-grant-plan" };
   private readonly Picker sku = new() { AutomationId = "membership-grant-sku" };
@@ -30,12 +32,15 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
   public MembershipGrantPage(
       MembershipGrantViewModel viewModel,
       IUiLocalization localization,
-      IUiLocaleController localeController)
+      IUiLocaleController localeController,
+      VouchaApiClient? client = null, ISessionStore? session = null)
   {
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     this.localization = localization ?? throw new ArgumentNullException(nameof(localization));
     localeSubscription = (localeController ?? throw new ArgumentNullException(nameof(localeController)))
         .SubscribeLocaleChanges(this);
+    if (client is not null && session is not null)
+      refunds = new MembershipRefundPanel(viewModel, localization, client, session) { Spacing = 8, IsVisible = false };
     BindingContext = viewModel;
     viewModel.PropertyChanged += OnChanged;
     query.SetBinding(Entry.TextProperty, nameof(MembershipGrantViewModel.Query), BindingMode.TwoWay);
@@ -48,18 +53,32 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
     retryButton = LocalizedButton(UiMessageKey.NativeSwiftMembershipRetry, OnRetryClicked); retryButton.AutomationId = "membership-grant-retry";
     results.ItemTemplate = new DataTemplate(() => UserButton());
     results.SetBinding(ItemsView.ItemsSourceProperty, nameof(MembershipGrantViewModel.Results));
-    Content = new ScrollView { Content = BuildLayout() };
+    var layout = BuildLayout();
+    if (client is not null && session is not null && StripeReviewsViewModel.CanReview(session.Current))
+    {
+      var reviews = StripeReviewsPage.EntryButton(session,
+          () => Navigation.PushAsync(new StripeReviewsPage(client, session, localization, localeController)));
+      layout.Children.Insert(0, reviews);
+    }
+    Content = new ScrollView { Content = layout };
     Refresh();
   }
 
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    refunds?.Start();
     await viewModel.LoadPlansAsync().ConfigureAwait(true);
     Refresh();
   }
 
-  private View BuildLayout() => new VerticalStackLayout
+  protected override void OnDisappearing()
+  {
+    refunds?.Stop();
+    base.OnDisappearing();
+  }
+
+  private VerticalStackLayout BuildLayout() => new VerticalStackLayout
   {
     Padding = 16, Spacing = 10,
     Children =
@@ -71,6 +90,7 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
       results,
       UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftMembershipSelectedUser),
       selectedUser,
+      new ContentView { Content = refunds },
       UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftMembershipSelectPlan), plan,
       planStatus,
       UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeSwiftMembershipSelectSku), sku,
@@ -116,18 +136,24 @@ public sealed class MembershipGrantPage : ContentPage, IUiLocaleChangeListener, 
     if (!isSynchronizingSelection) viewModel.SelectedSku = (sku.SelectedItem as MembershipGrantSkuOption)?.Value;
   }
 
-  private void OnChanged(object? sender, PropertyChangedEventArgs _) => Refresh();
+  private void OnChanged(object? sender, PropertyChangedEventArgs args)
+  {
+    if (args.PropertyName == nameof(MembershipGrantViewModel.SelectedUser)) refunds?.Select();
+    Refresh();
+  }
 
   public void OnUiLocaleChanged()
   {
     Title = localization.Localize(UiMessageKey.NativeSwiftMembershipMembershipGrants);
     Refresh();
+    refunds?.Render();
   }
 
   public void Dispose()
   {
     if (disposed) return;
     disposed = true;
+    refunds?.Stop();
     viewModel.PropertyChanged -= OnChanged;
     localeSubscription.Dispose();
   }

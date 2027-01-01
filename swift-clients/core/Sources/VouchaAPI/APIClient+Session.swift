@@ -23,8 +23,21 @@ extension APIClient {
         try requireAuthenticatedSession(epoch: stamp.epoch, credentialOwnership: stamp.credentialOwnership)
     }
 
-    public nonisolated func fenceSessionRequests() {
-        cookieCoordinator.fenceRequests()
+    @discardableResult
+    public nonisolated func fenceSessionRequests(forSignOut: Bool = false) -> UInt64 {
+        cookieCoordinator.fenceRequests(forSignOut: forSignOut)
+    }
+
+    package nonisolated func retainAccount(_ accountId: String, afterFailedSignOutAt epoch: UInt64) {
+        cookieCoordinator.retainAccount(accountId, afterFailedSignOutAt: epoch)
+    }
+
+    /// Only new reads for the retained account can resume after sign-out cleanup failed.
+    /// Never use this to retry an earlier request or publish its result.
+    public nonisolated func readEpoch(
+        accountId: String?, scope: (epoch: UInt64, credentialOwnership: UInt64)
+    ) -> UInt64? {
+        cookieCoordinator.readEpoch(accountId: accountId, scope: scope)
     }
 
     /// A request fence changes the epoch. Only committed credential changes replace the owner.

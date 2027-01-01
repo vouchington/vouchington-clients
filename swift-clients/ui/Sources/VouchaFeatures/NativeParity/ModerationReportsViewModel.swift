@@ -61,6 +61,7 @@ public final class ModerationReportsViewModel {
         set { reportPagination.restoreContinuation(endCursor: reportPagination.endCursor, hasMore: newValue) }
     }
 
+    var presentedRecords: StaffReportRecords?
     var confirmationGeneration = 0
     var pendingConfirmation: ModerationReportsConfirmation? {
         didSet { if pendingConfirmation != nil { confirmationGeneration = generation } }
@@ -68,6 +69,7 @@ public final class ModerationReportsViewModel {
 
     var failedWarningDrafts: [String: ModerationReportWarningDraft] = [:]
 
+    let recordsBinding: StaffReportReadBinding?
     let client: APIClient?
     public let viewerTier: ModerationReportsViewerTier
     var generation = 0
@@ -98,15 +100,12 @@ public final class ModerationReportsViewModel {
             baseURL: client?.baseURL
         )
         self.client = client
+        recordsBinding = client.map { StaffReportReadBinding(accountId: currentUserId, scope: $0.sessionRequestScope) }
         self.viewerTier = viewerTier
         self.judgementRunReads = judgementRunReads
         self.judgementRunDelay = judgementRunDelay
         mode = viewerTier.isStaff ? .grouped : .flat
         sort = viewerTier.isStaff ? .severity : .createdAtDesc
-    }
-
-    public var canLoadMore: Bool {
-        hasNextPage && endCursor != nil && !isLoadingMore && !isQueueActionInProgress
     }
 
     public var isQueueActionInProgress: Bool {

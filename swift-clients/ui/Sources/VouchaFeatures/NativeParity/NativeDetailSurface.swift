@@ -41,6 +41,14 @@ struct NativeDetailSurface: View {
                 reportingControls
                 userTagControls
                 destinationRows
+                if entry.destinationIdentifier == .topicDetail, let client = viewModel.client {
+                    if let parents = viewModel.topicParents {
+                        TopicHierarchySection(list: parents, client: client, navigate: onNavigate)
+                    }
+                    if let children = viewModel.topicChildren {
+                        TopicHierarchySection(list: children, client: client, navigate: onNavigate)
+                    }
+                }
                 topicFollowContext
             }
         }

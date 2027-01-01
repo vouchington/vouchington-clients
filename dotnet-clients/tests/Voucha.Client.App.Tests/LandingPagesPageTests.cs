@@ -13,6 +13,68 @@ namespace Voucha.Client.App.Tests;
 public sealed class LandingPagesPageTests
 {
   [Fact]
+  public async Task SlugConflictExplainsRecoveryOnCreateAndRetainsEditsOnUpdate()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new Service
+    {
+      SaveError = new VouchaApiException(System.Net.HttpStatusCode.Conflict,
+          """{"error":{"code":"LANDING_PAGE_SLUG_TAKEN"}}"""),
+    };
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(token);
+    var page = CreatePage(model);
+    const string expected = "You already have a landing page with this slug. Choose another one.";
+    Assert.False(await model.CreateAsync("New", null, "taken", token));
+    Assert.Contains(Descendants<Label>(page), label => label.Text == expected);
+    model.Slug = "taken";
+    Assert.False(await model.SaveDetailsAsync(token));
+    Assert.Equal("taken", model.Slug);
+    Assert.Contains(Descendants<Label>(page), label => label.Text == expected);
+  }
+
+  [Fact]
+  public async Task ItemConflictRequiresExplicitConfirmationBeforeReloadingOnlyContent()
+  {
+    var token = TestContext.Current.CancellationToken;
+    var service = new Service
+    {
+      SaveError = new VouchaApiException(System.Net.HttpStatusCode.Conflict,
+          """{"error":{"code":"LANDING_PAGE_ITEMS_CHANGED"}}"""),
+    };
+    using var model = new LandingPagesViewModel(service);
+    await model.LoadAsync(token);
+    var page = CreatePage(model);
+    var button = Find<Button>(page, "landing-pages-discard-item-edits");
+    Assert.False(button.IsVisible);
+    model.Title = "Updated";
+    Assert.True(model.AddLink("Draft", "https://example.com/draft"));
+    Assert.False(await model.SaveContentAsync(token));
+    Assert.True(button.IsVisible);
+    const string guidance = "This page changed elsewhere. Copy your edits and reload before saving again.";
+    Assert.Contains(Descendants<Label>(page), label => label.Text == guidance);
+    var accepted = false;
+    var prompts = new List<string[]>();
+    page.ConfirmDiscardAsync = (title, message, accept, cancel) =>
+    {
+      prompts.Add([title, message, accept, cancel]);
+      return Task.FromResult(accepted);
+    };
+
+    button.SendClicked();
+    Assert.Equal(["Discard your changes?", guidance, "Discard item edits and reload", "Cancel"], Assert.Single(prompts));
+    Assert.Single(model.DraftItems);
+    Assert.Equal(1, service.DetailFetchCount);
+    accepted = true;
+    button.SendClicked();
+    Assert.Equal(2, prompts.Count);
+    Assert.Equal(2, service.DetailFetchCount);
+    Assert.Empty(model.DraftItems);
+    Assert.Equal("Updated", model.Title);
+    Assert.False(button.IsVisible);
+  }
+
+  [Fact]
   public async Task RendersLoadMoreOnlyWhileCandidatesContinueAndShowsLimit()
   {
     var service = new Service { CandidatePageInfo = new("next", true, null) };
@@ -69,11 +131,17 @@ public sealed class LandingPagesPageTests
     reviewCheck.IsChecked = true;
     Assert.True(viewModel.GroupReviewOptions[0].IsSelected);
 
+    Assert.Equal(LandingPageAddType.TopicGroup, Assert.IsType<LandingPageItemTypeOption>(typePicker.SelectedItem).Type);
+    typePicker.SelectedItem = null;
+    Assert.Equal(LandingPageAddType.TopicGroup, viewModel.SelectedItemTypeOption.Type);
+    Assert.True(viewModel.GroupReviewOptions[0].IsSelected);
     var originalItemTypeOptions = typePicker.ItemsSource;
     var propertyChanges = new List<string?>();
     viewModel.PropertyChanged += (_, args) => propertyChanges.Add(args.PropertyName);
     localeController.ApplySavedLocale("es");
     Assert.NotSame(originalItemTypeOptions, typePicker.ItemsSource);
+    Assert.Equal(LandingPageAddType.TopicGroup, Assert.IsType<LandingPageItemTypeOption>(typePicker.SelectedItem).Type);
+    Assert.True(viewModel.GroupReviewOptions[0].IsSelected);
     Assert.Equal(LandingPageAddType.TopicGroup, viewModel.SelectedItemTypeOption.Type);
     Assert.Contains(nameof(LandingPagesViewModel.DraftItems), propertyChanges);
     Assert.Equal(
@@ -308,12 +376,16 @@ public sealed class LandingPagesPageTests
       }
       return Task.FromResult(new LandingPageAnalyticsResponse(new LandingPageAnalytics(0, 0, 0, 0, [], [], [], new LandingPageConversionFunnel(0, 0, 0, 0), Status: AnalyticsStatus)));
     }
-    public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Exception? SaveError { get; init; }
+    public Task<LandingPageDetailResponse> CreateAsync(CreateLandingPageBody body, CancellationToken cancellationToken = default) =>
+        throw SaveError ?? new NotSupportedException();
+    public Task<LandingPageDetailResponse> UpdateAsync(string pageId, UpdateLandingPageBody body, CancellationToken cancellationToken = default) =>
+        throw SaveError ?? new NotSupportedException();
     public Task<LandingPageDetailResponse> SetDefaultAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(string pageId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<LandingPageDetailResponse> ReplaceItemsAsync(string pageId, ReplaceLandingPageItemsBody body, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 });
+        SaveError is null ? Task.FromResult(new LandingPageDetailResponse(Page) { ItemLimit = 100 })
+            : Task.FromException<LandingPageDetailResponse>(SaveError);
     public Task<LandingPagesResponse> FetchAdminUserLandingPagesAsync(string userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<AdminLandingPageAnalyticsResponse> FetchAdminLandingPageAnalyticsAsync(string username, string slug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

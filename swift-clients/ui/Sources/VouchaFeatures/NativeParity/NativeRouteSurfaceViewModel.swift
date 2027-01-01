@@ -20,6 +20,7 @@ public final class NativeRouteSurfaceViewModel {
     public internal(set) var focusedRssFeedItemContentHtml: String?
     public internal(set) var focusedRssFeedItemElection: RssFeedItemElection?
     public internal(set) var focusedRssFeedItemBookmarks: [String: Bool] = [:]
+    var articleReadBookmark: ArticleReadBookmark?
     public internal(set) var focusedRssFeedItemVote: ElectionVoteChoice?
     var topicPreviewRevision = 0
     var sourcePreviewTopicId: String?
@@ -57,6 +58,8 @@ public final class NativeRouteSurfaceViewModel {
     public var fediverseProvider: FediverseProviderFilter
     public internal(set) var state: LoadState = .idle
     public internal(set) var myVotesByTopicId: [String: ElectionVoteChoice] = [:]
+    var topicParents: TopicHierarchyList?
+    var topicChildren: TopicHierarchyList?
     public internal(set) var topicDetailId: String?
     public internal(set) var topicDetailElection: TopicElection?
     public internal(set) var hostnameDetailId: String?

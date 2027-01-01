@@ -36,6 +36,21 @@ public sealed class VouchaApiException : HttpRequestException
 
   public TimeSpan? RetryAfter { get; }
 
+  internal int? BookmarkBatchLimit { get; init; }
+
+  internal DateTimeOffset? RetryAfterDate { get; init; }
+
+  // Convert a relative header once, when the refusal arrives, so later renders
+  // and locale changes cannot push the deadline forward.
+  internal DateTimeOffset? GetRetryAt(TimeProvider clock)
+  {
+    if (StatusCode != HttpStatusCode.TooManyRequests) return null;
+    var now = clock.GetUtcNow();
+    var deadline = RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
+        ? now + delay : RetryAfterDate;
+    return deadline is { } time && time > now ? TimeZoneInfo.ConvertTime(time, clock.LocalTimeZone) : null;
+  }
+
   private readonly ErrorDetails details;
 
   public string? ErrorCode => details.Code;
@@ -43,6 +58,8 @@ public sealed class VouchaApiException : HttpRequestException
   public int? RetryAfterSeconds => details.RetryAfterSeconds;
 
   public bool CanUpgrade => details.CanUpgrade;
+
+  internal string? UserErrorText => details.UserErrorText;
 
   public string? ApiMessage => details.Message;
 
@@ -70,7 +87,7 @@ public sealed class VouchaApiException : HttpRequestException
       string.Equals(ErrorCode, "TAG_LIMIT_REACHED", StringComparison.Ordinal);
 
   private readonly record struct ErrorDetails(
-      string? Code, string? Message, string? Field, int? Limit, int? RetryAfterSeconds, bool CanUpgrade);
+      string? Code, string? Message, string? Field, int? Limit, int? RetryAfterSeconds, bool CanUpgrade, string? UserErrorText);
 
   private static ErrorDetails ParseError(string? responseBody)
   {
@@ -80,6 +97,7 @@ public sealed class VouchaApiException : HttpRequestException
       using var document = JsonDocument.Parse(responseBody);
       var payload = document.RootElement;
       if (payload.ValueKind != JsonValueKind.Object) return default;
+      var userText = StringProperty(payload, "user_error_text");
       if (payload.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object)
       {
         payload = nested;
@@ -88,7 +106,8 @@ public sealed class VouchaApiException : HttpRequestException
       return new ErrorDetails(StringProperty(payload, "code"), StringProperty(payload, "message"),
           StringProperty(payload, "field"), IntegerProperty(payload, "limit"),
           IntegerProperty(payload, "retry_after_seconds"),
-          payload.TryGetProperty("can_upgrade", out var upgrade) && upgrade.ValueKind == JsonValueKind.True);
+          payload.TryGetProperty("can_upgrade", out var upgrade) && upgrade.ValueKind == JsonValueKind.True,
+          userText ?? StringProperty(payload, "user_error_text"));
     }
     catch (JsonException)
     {

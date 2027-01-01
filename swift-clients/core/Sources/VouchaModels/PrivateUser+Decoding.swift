@@ -26,6 +26,7 @@ extension PrivateUser {
         rssFeedFollowsVisibility = privacy.rssFeedFollowsVisibility
         communityMembershipsVisibility = privacy.communityMembershipsVisibility
         followersVisibility = privacy.followersVisibility
+        sharesVisibility = try container.decodeIfPresent(UserPrivacyAudience.self, forKey: .sharesVisibility)
         likesVisibility = privacy.likesVisibility
         directMessagesAudience = privacy.directMessagesAudience
         defaultPostBroadcast = try container.decode(String.self, forKey: .defaultPostBroadcast)

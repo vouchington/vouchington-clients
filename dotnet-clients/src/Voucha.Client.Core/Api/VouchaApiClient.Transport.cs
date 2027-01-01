@@ -21,7 +21,13 @@ public sealed partial class VouchaApiClient
       throw new VouchaApiException(
           response.StatusCode,
           string.IsNullOrEmpty(responseBody) ? null : responseBody,
-          response.Headers.RetryAfter?.Delta);
+          response.Headers.RetryAfter?.Delta)
+      {
+        RetryAfterDate = response.Headers.RetryAfter?.Date,
+        BookmarkBatchLimit = response.Headers.TryGetValues("X-Bookmark-Batch-Limit", out var limits) &&
+            int.TryParse(limits.FirstOrDefault(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var limit) ? limit : null,
+      };
     }
 
     if (response.Content is null) throw DecodeFailure(response, "empty response body");
@@ -61,7 +67,8 @@ public sealed partial class VouchaApiClient
       throw new VouchaApiException(
           response.StatusCode,
           string.IsNullOrEmpty(responseBody) ? null : responseBody,
-          response.Headers.RetryAfter?.Delta);
+          response.Headers.RetryAfter?.Delta)
+      { RetryAfterDate = response.Headers.RetryAfter?.Date };
     }
   }
 

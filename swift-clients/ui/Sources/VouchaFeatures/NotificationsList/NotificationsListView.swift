@@ -75,7 +75,8 @@ public struct NotificationsListView: View {
                 NotificationCard(
                     notification: notification,
                     title: content.title,
-                    detail: content.body,
+                    detail: content.excerpt,
+                    senderNote: content.senderNote,
                     isRead: isRead
                 )
                 .opacity(isRead ? 0.6 : 1.0)
@@ -93,6 +94,15 @@ public struct NotificationsListView: View {
                             }
                         }
                     }
+                }
+                if let sender = notification.sentById, let text = content.senderNote {
+                    DeliveryNoteReportButton(
+                        note: .init(
+                            deliveryId: notification.id, senderId: sender,
+                            text: UiMessages.string(text, locale: nativeUiLocale)
+                        ),
+                        reports: viewModel.noteReports
+                    )
                 }
             }
             HybridPaginationControl(

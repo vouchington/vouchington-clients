@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.FollowerDistributions;
 
-public sealed class FollowerDistributionViewModelTests
+public sealed partial class FollowerDistributionViewModelTests
 {
   [Fact]
   public async Task SelectionCapsAtTheFetchedRecipientLimitAndResetClearsContext()
@@ -15,7 +15,7 @@ public sealed class FollowerDistributionViewModelTests
     {
       ["/api/v1/content-limits"] = (HttpStatusCode.OK, ContentLimits(recipientsMax: 3))
     });
-    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     viewModel.SetAudience(true);
     await viewModel.LoadRecipientLimitAsync(TestContext.Current.CancellationToken);
     Assert.Equal(3, viewModel.RecipientLimit);
@@ -40,10 +40,11 @@ public sealed class FollowerDistributionViewModelTests
       ["/api/v1/content-limits"] = (HttpStatusCode.InternalServerError, "{}"),
       ["/api/v1/posts/post-1/sends"] = (HttpStatusCode.BadRequest, """{"message":"recipient_user_ids can include at most 100 followers"}""")
     });
-    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     viewModel.SetAudience(true);
     await viewModel.LoadRecipientLimitAsync(TestContext.Current.CancellationToken);
     Assert.Null(viewModel.RecipientLimit);
+    Assert.True(viewModel.NoteLimitUnavailable);
 
     foreach (var index in Enumerable.Range(0, 101)) Assert.True(viewModel.ToggleSelection($"01900000-0000-7000-8000-{index:D12}"));
     Assert.True(viewModel.CanSelectMore);
@@ -61,7 +62,7 @@ public sealed class FollowerDistributionViewModelTests
     {
       ["/api/v1/content-limits"] = (HttpStatusCode.OK, ContentLimits(recipientsMax: 3))
     });
-    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     viewModel.SetAudience(true);
     foreach (var index in Enumerable.Range(0, 5)) Assert.True(viewModel.ToggleSelection($"user-{index}"));
     Assert.True(viewModel.CanSubmit);
@@ -77,10 +78,42 @@ public sealed class FollowerDistributionViewModelTests
   }
 
   [Fact]
+  public async Task MissingNoteLimitCanBeRetriedAndDoesNotDiscardTheRecipientCap()
+  {
+    var routes = new Dictionary<string, (HttpStatusCode, string)>
+    {
+      ["/api/v1/content-limits"] = (HttpStatusCode.OK, ContentLimits(recipientsMax: 3)),
+    };
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new RoutingHandler(routes)),
+        FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadRecipientLimitAsync(token);
+    Assert.True(model.NoteLimitUnavailable);
+    Assert.Equal(3, model.RecipientLimit);
+    model.SetAudience(true);
+    foreach (var index in Enumerable.Range(0, 3)) Assert.True(model.ToggleSelection($"user-{index}"));
+    routes["/api/v1/content-limits"] = (HttpStatusCode.ServiceUnavailable, "{}");
+    await model.LoadRecipientLimitAsync(token);
+    Assert.True(model.NoteLimitUnavailable);
+    Assert.Equal(3, model.RecipientLimit);
+    Assert.False(model.ToggleSelection("one-too-many"));
+    routes["/api/v1/content-limits"] = (HttpStatusCode.OK,
+        """{"follower_distribution_note_max":4,"follower_distribution_recipients_max":2}""");
+    await model.LoadRecipientLimitAsync(token);
+    Assert.False(model.NoteLimitUnavailable);
+    Assert.Equal(4, model.NoteLimit);
+    Assert.Equal(2, model.RecipientLimit);
+    Assert.Equal(3, model.SelectedIds.Count);
+    Assert.False(model.CanSubmit);
+    model.Reset("post-2");
+    Assert.Null(model.RecipientLimit);
+  }
+
+  [Fact]
   public async Task LimitResponseFromBeforeAResetIsIgnored()
   {
     var handler = new GatedHandler(ContentLimits(recipientsMax: 1));
-    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     var staleLoad = viewModel.LoadRecipientLimitAsync(TestContext.Current.CancellationToken);
     await handler.Requested.Task.WaitAsync(TestContext.Current.CancellationToken);
 
@@ -95,7 +128,7 @@ public sealed class FollowerDistributionViewModelTests
   public async Task SubmitSuppressesDuplicatesAndPreservesSelectionOnFailure()
   {
     var handler = new RecordingHandler(HttpStatusCode.InternalServerError);
-    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     viewModel.SetAudience(true);
     const string recipientId = "01900000-0000-7000-8000-000000000001";
     viewModel.ToggleSelection(recipientId);
@@ -108,7 +141,7 @@ public sealed class FollowerDistributionViewModelTests
   public async Task SearchForwardsQueryAndCursorWithoutLocalFiltering()
   {
     var friends = new Friends(new UserFollowersResponse([new User("user-1", "server result")], new PageInfo("cursor-2", true, null)));
-    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     await viewModel.SearchFollowersAsync("owner", "needle", TestContext.Current.CancellationToken);
     await viewModel.LoadMoreFollowersAsync(TestContext.Current.CancellationToken);
     Assert.Equal([("owner", "needle", (string?)null), ("owner", "needle", "cursor-2")], friends.Requests);
@@ -118,7 +151,7 @@ public sealed class FollowerDistributionViewModelTests
   public async Task EmptySearchLoadsTheCurrentFollowersPage()
   {
     var friends = new Friends();
-    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     await viewModel.SearchFollowersAsync("owner", "  ", TestContext.Current.CancellationToken);
     Assert.Equal([("owner", (string?)null, (string?)null)], friends.Requests);
   }
@@ -127,7 +160,7 @@ public sealed class FollowerDistributionViewModelTests
   public async Task NewSearchCancelsTheDebounceBeforeItCanFetch()
   {
     var friends = new Friends();
-    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     var first = viewModel.SearchFollowersAsync("owner", "first", TestContext.Current.CancellationToken);
     await viewModel.SearchFollowersAsync("owner", "second", TestContext.Current.CancellationToken);
     await first;
@@ -140,7 +173,7 @@ public sealed class FollowerDistributionViewModelTests
     var friends = new RetryingFriends(
         Task.FromException<UserFollowersResponse>(new HttpRequestException("offline")),
         Task.FromResult(new UserFollowersResponse([], new PageInfo(null, false, null))));
-    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
 
     await viewModel.SearchFollowersAsync("owner", "needle", TestContext.Current.CancellationToken);
     Assert.IsType<HttpRequestException>(viewModel.Error);
@@ -162,7 +195,7 @@ public sealed class FollowerDistributionViewModelTests
     var friends = new RetryingFriends(
         Task.FromResult(new UserFollowersResponse([first, second], new PageInfo(null, false, null))),
         Task.FromResult(new UserFollowersResponse([updated], new PageInfo(null, false, null))));
-    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     viewModel.SetAudience(true);
 
     await viewModel.SearchFollowersAsync("owner", "", TestContext.Current.CancellationToken);
@@ -181,7 +214,7 @@ public sealed class FollowerDistributionViewModelTests
     var friends = new RetryingFriends(
         Task.FromResult(new UserFollowersResponse([retained], new PageInfo(null, false, null))),
         Task.FromResult(new UserFollowersResponse([new User("user-2", "Replacement result")], new PageInfo(null, false, null))));
-    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1");
+    using var viewModel = new FollowerDistributionViewModel(friends, Client(HttpStatusCode.OK), FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
     viewModel.SetAudience(true);
 
     await viewModel.SearchFollowersAsync("owner", "retained", TestContext.Current.CancellationToken);

@@ -11,6 +11,10 @@ public sealed partial class ApiSettingsService : ISettingsService, INotification
   public ApiSettingsService(VouchaApiClient client) =>
       this.client = client ?? throw new ArgumentNullException(nameof(client));
 
+  public Task<IdentityVerificationSessionResponse> ResumeIdentityVerificationAsync(
+      long sessionEpoch, CancellationToken cancellationToken = default) =>
+      client.ResumeIdentityVerificationAsync(sessionEpoch, cancellationToken);
+
   public Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default) =>
       client.FetchMyIdentityAsync(cancellationToken);
 
@@ -41,6 +45,12 @@ public sealed partial class ApiSettingsService : ISettingsService, INotification
       bool includeBio = false,
       CancellationToken cancellationToken = default) =>
       client.FetchUserAsync(idOrSlug, includeBio, cancellationToken);
+
+  public Task<UserResponse> UpdateSharesVisibilityAsync(string id, string audience, long sessionEpoch,
+      CancellationToken cancellationToken = default) =>
+      client.SendAsync<UserResponse>(
+          VouchaApiEndpoints.UpdateUser(id, new UpdateUserPrivacyBody(SharesVisibility: audience)) with { ExpectedSessionEpoch = sessionEpoch },
+          cancellationToken);
 
   public Task<UserResponse> UpdateUserAsync(
       string idOrSlug,

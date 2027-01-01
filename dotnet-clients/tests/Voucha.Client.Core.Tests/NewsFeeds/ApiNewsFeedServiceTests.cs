@@ -50,12 +50,33 @@ public sealed class ApiNewsFeedServiceTests
     Assert.Equal(expectedPath, handler.PathAndQuery);
     Assert.Equal(NewsFeedItemKind.Media, items[0].Kind);
     Assert.True(items[0].HasDirectPlayback);
+    Assert.Equal(new Uri("https://example.com/podcast-ep-1.mp3"), items[0].MediaUrl);
+    Assert.Equal(new Uri("https://example.com/podcast-ep-1"), items[0].Link);
+    Assert.True(items[0].HasDuration);
+    Assert.Equal("30:30", items[0].DurationText);
   }
 
   [Fact]
-  public async Task GetNewsFeedItemsAsyncMapsMediaFieldsAndThumbnailSidecar()
+  public async Task PublishedVideoUsesOnlyItsOwnEmbedForPlayback()
   {
-    var (service, _) = CreateService(MediaRssFeedItemsJson);
+    var (service, _) = CreateService(ApiFixtureLoader.LoadResponse("swift.integration.rss-feed-items.video"));
+    var items = await service.GetNewsFeedItemsAsync(NewsFeedScope.AllVideos, TestContext.Current.CancellationToken);
+    var item = Assert.Single(items, row => row.Id == "item-1");
+    Assert.True(item.IsEmbedOnlyVideo);
+    Assert.True(item.EmbedPreview?.CanPlay);
+    Assert.Equal("youtube", item.VideoPlatform);
+    Assert.Equal("video-123", item.VideoId);
+    Assert.Null(item.MediaUrl);
+    Assert.False(item.HasDuration);
+    Assert.Null(item.DurationText);
+  }
+
+  [Theory]
+  [InlineData("3600")]
+  [InlineData("3600.875")]
+  public async Task GetNewsFeedItemsAsyncMapsMediaFieldsAndThumbnailSidecar(string duration)
+  {
+    var (service, _) = CreateService(MediaRssFeedItemsJson.Replace("3600", duration, StringComparison.Ordinal));
 
     var items = await service.GetNewsFeedItemsAsync(
         NewsFeedScope.AllPodcasts,
@@ -66,12 +87,13 @@ public sealed class ApiNewsFeedServiceTests
     Assert.Equal(new Uri("https://images.example.com/sideload/thumb?w=400"), item.ThumbnailUrl);
     Assert.Equal("audio", item.ProtocolMediaType);
     Assert.Equal(3600, item.DurationSeconds);
+    Assert.Equal("1:00:00", item.DurationText);
   }
 
   [Fact]
-  public async Task GetNewsFeedItemsAsyncUsesNestedAudioMediaTypeWhenTopLevelMediaTypeIsAbsent()
+  public async Task GetNewsFeedItemsAsyncUsesEmbedAudioMediaTypeWhenTopLevelMediaTypeIsAbsent()
   {
-    var (service, _) = CreateService(NestedAudioMediaTypeRssFeedItemsJson);
+    var (service, _) = CreateService(EmbedAudioMediaTypeRssFeedItemsJson);
 
     var item = Assert.Single(await service.GetNewsFeedItemsAsync(
         NewsFeedScope.AllPodcasts,
@@ -85,9 +107,9 @@ public sealed class ApiNewsFeedServiceTests
   }
 
   [Fact]
-  public async Task GetNewsFeedItemsAsyncPrefersTopLevelMediaFields()
+  public async Task GetNewsFeedItemsAsyncUsesEmbedMediaFields()
   {
-    var (service, _) = CreateService(TopLevelMediaRssFeedItemsJson);
+    var (service, _) = CreateService(EmbedMediaRssFeedItemsJson);
 
     var items = await service.GetNewsFeedItemsAsync(
         NewsFeedScope.AllVideos,
@@ -139,10 +161,12 @@ public sealed class ApiNewsFeedServiceTests
     Assert.Null(item.ThumbnailUrl);
   }
 
-  [Fact]
-  public async Task GetNewsFeedItemsAsyncMapsSharedItemsByEntityIdWithReadState()
+  [Theory]
+  [InlineData("item-1", true)]
+  [InlineData("share-1", false)]
+  public async Task GetNewsFeedItemsAsyncMapsSharedItemsByEntityIdWithReadState(string bookmarkId, bool expected)
   {
-    var (service, _) = CreateService(SharedRssFeedItemsJson);
+    var (service, _) = CreateService(SharedRssFeedItemsJson.Replace("bookmark-id", bookmarkId, StringComparison.Ordinal));
 
     var items = await service.GetNewsFeedItemsAsync(
         NewsFeedScope.AllNews,
@@ -151,7 +175,7 @@ public sealed class ApiNewsFeedServiceTests
     var item = Assert.Single(items);
     Assert.Equal("item-1", item.Id);
     Assert.Equal("share-1", item.FeedRowId);
-    Assert.True(item.IsRead);
+    Assert.Equal(expected, item.IsRead);
   }
 
   [Fact]
@@ -263,12 +287,12 @@ public sealed class ApiNewsFeedServiceTests
         request =>
         {
           Assert.Equal(HttpMethod.Put, request.Method);
-          Assert.Equal("/api/v1/rss-feed-items/item%201/read", request.PathAndQuery);
+          Assert.Equal("/api/v1/bookmarks/rss_feed_item/item%201/read", request.PathAndQuery);
         },
         request =>
         {
           Assert.Equal(HttpMethod.Delete, request.Method);
-          Assert.Equal("/api/v1/rss-feed-items/item%201/read", request.PathAndQuery);
+          Assert.Equal("/api/v1/bookmarks/rss_feed_item/item%201/read", request.PathAndQuery);
         },
         request =>
         {
@@ -333,24 +357,17 @@ public sealed class ApiNewsFeedServiceTests
 
   private const string SharedRssFeedItemsJson = """
       {
-        "results": [
-          {
-            "id": "share-1",
-            "entity_id": "item-1",
-            "read_at": "2026-06-28T11:00:00Z"
-          }
-        ],
-        "page_info": { "has_next_page": false },
+        "bookmarks": {"bookmark-id": {"read": true}},
+        "results": [{"id": "share-1", "entity_id": "item-1"}],
+        "page_info": {"has_next_page": false},
         "rss_feed_items": {
           "item-1": {
             "id": "item-1",
-            "title": "Shared article",
-            "description": "Saved by someone you follow",
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Example Feed", "feed_type": "article" },
+            "rss_feed": {"id": "feed-1", "title": "Example Feed", "feed_type": "article"},
             "media_type": "article",
-            "rss_feed_sources": [],
-            "url": { "url": "https://example.com/shared" }
+            "url": {"url": "https://example.com/shared"},
+            "data": {"title": "Shared article", "description": "Saved by someone you follow"}
           }
         }
       }
@@ -358,68 +375,68 @@ public sealed class ApiNewsFeedServiceTests
 
   private const string MediaRssFeedItemsJson = """
       {
-        "results": [{ "id": "episode-1" }],
-        "page_info": { "has_next_page": false },
-        "rss_feed_item_thumbnail_url": { "episode-1": "https://images.example.com/sideload/thumb?w=400" },
+        "results": [{"id": "episode-1"}],
+        "page_info": {"has_next_page": false},
+        "rss_feed_item_thumbnail_url": {"episode-1": "https://images.example.com/sideload/thumb?w=400"},
         "rss_feed_items": {
           "episode-1": {
             "id": "episode-1",
-            "data": {
-              "title": "Episode 1",
-              "description": "Summary",
-              "media_type": "audio",
-              "enclosure_url": "https://cdn.example.com/episode.mp3",
-              "duration_seconds": 3600
-            },
+            "data": {"title": "Episode 1", "description": "Summary"},
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Show", "feed_type": "podcast" },
-            "media_type": "audio",
-            "rss_feed_sources": []
+            "rss_feed": {"id": "feed-1", "title": "Show", "feed_type": "podcast"},
+            "media_type": "audio"
+          }
+        },
+        "rss_feed_item_embeds": {
+          "episode-1": {
+            "enclosure_url": "https://cdn.example.com/episode.mp3",
+            "duration_seconds": 3600,
+            "media_type": "audio"
           }
         }
       }
       """;
 
-  private const string NestedAudioMediaTypeRssFeedItemsJson = """
+  private const string EmbedAudioMediaTypeRssFeedItemsJson = """
       {
-        "results": [{ "id": "external-audio-1" }],
-        "page_info": { "has_next_page": false },
+        "results": [{"id": "external-audio-1"}],
+        "page_info": {"has_next_page": false},
         "rss_feed_items": {
           "external-audio-1": {
             "id": "external-audio-1",
-            "data": {
-              "title": "External audio",
-              "link": "https://example.com/external-audio",
-              "media_type": "audio"
-            },
+            "data": {"title": "External audio"},
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Show", "feed_type": "podcast" },
-            "rss_feed_sources": []
+            "rss_feed": {"id": "feed-1", "title": "Show", "feed_type": "podcast"},
+            "url": {"url": "https://example.com/external-audio"}
+          }
+        },
+        "rss_feed_item_embeds": {
+          "external-audio-1": {
+            "media_type": "audio"
           }
         }
       }
       """;
 
-  private const string TopLevelMediaRssFeedItemsJson = """
+  private const string EmbedMediaRssFeedItemsJson = """
       {
-        "results": [{ "id": "video-1" }],
-        "page_info": { "has_next_page": false },
+        "results": [{"id": "video-1"}],
+        "page_info": {"has_next_page": false},
         "rss_feed_items": {
           "video-1": {
             "id": "video-1",
-            "data": {
-              "title": "Video 1",
-              "description": "Summary",
-              "media_type": "video"
-            },
+            "data": {"title": "Video 1", "description": "Summary", "video_platform": "peertube"},
+            "published_at": "2026-06-28T10:00:00Z",
+            "rss_feed": {"id": "feed-1", "title": "Channel", "feed_type": "video"},
+            "media_type": "video"
+          }
+        },
+        "rss_feed_item_embeds": {
+          "video-1": {
             "enclosure_url": "https://cdn.example.com/video.mp4",
             "duration_seconds": 180,
-            "video_platform": "peertube",
             "video_id": "video-123",
-            "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Channel", "feed_type": "video" },
-            "media_type": "video",
-            "rss_feed_sources": []
+            "media_type": "video"
           }
         }
       }
@@ -427,22 +444,22 @@ public sealed class ApiNewsFeedServiceTests
 
   private const string HttpMediaRssFeedItemsJson = """
       {
-        "results": [{ "id": "episode-1" }],
-        "page_info": { "has_next_page": false },
+        "results": [{"id": "episode-1"}],
+        "page_info": {"has_next_page": false},
         "rss_feed_items": {
           "episode-1": {
             "id": "episode-1",
-            "data": {
-              "title": "Episode 1",
-              "description": "Summary",
-              "media_type": "audio",
-              "enclosure_url": "http://cdn.example.com/episode.mp3",
-              "duration_seconds": 3600
-            },
+            "data": {"title": "Episode 1", "description": "Summary"},
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Show", "feed_type": "podcast" },
-            "media_type": "audio",
-            "rss_feed_sources": []
+            "rss_feed": {"id": "feed-1", "title": "Show", "feed_type": "podcast"},
+            "media_type": "audio"
+          }
+        },
+        "rss_feed_item_embeds": {
+          "episode-1": {
+            "enclosure_url": "http://cdn.example.com/episode.mp3",
+            "duration_seconds": 3600,
+            "media_type": "audio"
           }
         }
       }
@@ -450,23 +467,23 @@ public sealed class ApiNewsFeedServiceTests
 
   private const string InvalidThumbnailRssFeedItemsJson = """
       {
-        "results": [{ "id": "episode-1" }],
-        "page_info": { "has_next_page": false },
-        "rss_feed_item_thumbnail_url": { "episode-1": "http://[::1" },
+        "results": [{"id": "episode-1"}],
+        "page_info": {"has_next_page": false},
+        "rss_feed_item_thumbnail_url": {"episode-1": "http://[::1"},
         "rss_feed_items": {
           "episode-1": {
             "id": "episode-1",
-            "data": {
-              "title": "Episode 1",
-              "description": "Summary",
-              "media_type": "audio",
-              "enclosure_url": "https://cdn.example.com/episode.mp3",
-              "duration_seconds": 3600
-            },
+            "data": {"title": "Episode 1", "description": "Summary"},
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Show", "feed_type": "podcast" },
-            "media_type": "audio",
-            "rss_feed_sources": []
+            "rss_feed": {"id": "feed-1", "title": "Show", "feed_type": "podcast"},
+            "media_type": "audio"
+          }
+        },
+        "rss_feed_item_embeds": {
+          "episode-1": {
+            "enclosure_url": "https://cdn.example.com/episode.mp3",
+            "duration_seconds": 3600,
+            "media_type": "audio"
           }
         }
       }

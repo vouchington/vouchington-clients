@@ -39,7 +39,7 @@ public sealed partial class TagManagementViewModel
         break;
       case "rss_feed_item":
         var itemResponse = await client.FetchRssFeedItemAsync(route.EntityIdOrSlug, cancellationToken).ConfigureAwait(true);
-        EntityLabel = itemResponse.RssFeedItem.Title ?? itemResponse.RssFeedItem.Data?.Title ?? itemResponse.RssFeedItem.Id;
+        EntityLabel = itemResponse.RssFeedItem.Data?.Title ?? itemResponse.RssFeedItem.Id;
         Context = route with { EntityIdOrSlug = itemResponse.RssFeedItem.Id };
         break;
       case "user":

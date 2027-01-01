@@ -6,7 +6,7 @@ extension PostsListViewModel {
     public func vote(postId: String, choice: ElectionVoteChoice?) async {
         guard !inFlightVotePostIds.contains(postId) else { return }
         let previous = myVotesByPostId[postId]
-        let previousPost = pagination.items.first(where: { $0.id == postId })
+        let previousPost = items.first(where: { $0.id == postId })
         let generation = listGeneration
         inFlightVotePostIds.insert(postId)
         defer { inFlightVotePostIds.remove(postId) }
@@ -25,8 +25,16 @@ extension PostsListViewModel {
         })
     }
 
+    private func updatePosts(_ update: (Post) -> Post) {
+        pagination.replaceItems(pagination.items.map { row in
+            var updated = row
+            updated.post = update(row.post)
+            return updated
+        })
+    }
+
     private func reconcileVote(postId: String, previous: ElectionVoteChoice?, next: ElectionVoteChoice?) {
-        pagination.replaceItems(pagination.items.map { post in
+        updatePosts { post in
             guard post.id == postId, let election = post.election else { return post }
             let counts = ElectionVoteCountReconciler.reconcile(
                 previous: previous ?? election.myVote,
@@ -45,14 +53,14 @@ extension PostsListViewModel {
                 ),
                 voteChoice: next
             )
-        })
+        }
     }
 
     private func restoreVote(postId: String, previousPost: Post?) {
         guard let election = previousPost?.election else { return }
-        pagination.replaceItems(pagination.items.map { post in
+        updatePosts { post in
             guard post.id == postId else { return post }
             return post.hydrated(renderedHtml: nil, metrics: nil, election: election, voteChoice: nil)
-        })
+        }
     }
 }

@@ -23,12 +23,15 @@ internal static class NativeContentFixtureRequests
   private static void AddComments(Dictionary<string, ApiRequest> registry)
   {
     registry["native.comments.post-detail.default"] = VouchaApiEndpoints.Post("comment-root");
+    registry["native.posts.author-proof.requested"] = VouchaApiEndpoints.PostProof("70000000-0000-7000-8000-000000005541");
+    registry["native.posts.author-proof.attached"] = VouchaApiEndpoints.PostProof("70000000-0000-7000-8000-000000005542");
     const string review = "70000000-0000-7000-8000-000000005605";
     registry["native.posts.review-editable-experiences"] = VouchaApiEndpoints.Post(review);
     registry["native.posts.review-update-experiences"] = VouchaApiEndpoints.UpdatePost(
         review, new UpdatePostBody(Markdown: "Here is how my application went.", ReviewExperienceIds: []));
     registry["native.posts.review-linked-experiences"] = VouchaApiEndpoints.Post("review-with-linked-experiences");
     registry["native.posts.hacker-news.detail"] = VouchaApiEndpoints.Post("comment-root");
+    registry["native.posts.author-review.ratings"] = VouchaApiEndpoints.Post("two-topic-review");
     registry["native.posts.author-community-review.pending-approval"] = VouchaApiEndpoints.Post("waiting-community-post");
     registry["native.posts.author-community-review.automod-held"] = VouchaApiEndpoints.Post("waiting-community-post");
     registry["native.posts.author-community-review.community-rejected"] = VouchaApiEndpoints.Post("rejected-community-post");

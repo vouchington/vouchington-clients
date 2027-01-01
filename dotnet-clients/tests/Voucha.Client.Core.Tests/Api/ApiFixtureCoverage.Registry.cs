@@ -40,11 +40,14 @@ internal static partial class ApiFixtureCoverage
     ["native.stories.get.after"] = typeof(StoryPageResponse),
     ["native.users.followers.search"] = typeof(UserFollowersResponse),
     ["native.content-limits.default"] = typeof(ContentLimitsResponse),
+    ["native.posts.followers.share-moderated"] = typeof(JsonElement),
+    ["native.rss-feed-items.followers.send-moderated"] = typeof(JsonElement),
     ["native.posts.followers.share"] = typeof(FollowerDistributionAcceptedResponse),
     ["native.posts.followers.send-selected"] = typeof(FollowerDistributionAcceptedResponse),
     ["native.rss-feed-items.followers.share"] = typeof(FollowerDistributionAcceptedResponse),
     ["native.rss-feed-items.followers.send-selected"] = typeof(FollowerDistributionAcceptedResponse),
     ["native.admin-ai-costs.default"] = typeof(AiCostTotalsResponse),
+    ["native.my.identity-verification.session-url"] = typeof(IdentityVerificationSessionResponse),
     ["native.identity-verification-attempts.grant.default"] = typeof(GrantIdentityVerificationAttemptResponse),
     ["native.admin-ai-costs.page-2"] = typeof(AiCostTotalsResponse),
     ["native.admin-ai-costs.empty"] = typeof(AiCostTotalsResponse),
@@ -175,6 +178,9 @@ internal static partial class ApiFixtureCoverage
     ["native.moderation.report-integrity.penalties.revoke"] = typeof(ReportAbusePenaltyResponse),
     ["web.communities.ai-agents.default"] = typeof(CommunityAiAgentsResponse),
     ["web.communities.agent-prompts.default"] = typeof(CommunityAgentPromptsResponse),
+    ["web.communities.classifier-slot.default"] = typeof(CommunityClassifierSlotResponse),
+    ["web.communities.classifier-slot.claim"] = typeof(CommunityClassifierSlotResponse),
+    ["web.communities.classifier-slot.release"] = typeof(CommunityClassifierSlotResponse),
     ["web.communities.agent-prompts.history.default"] = typeof(CommunityAgentPromptHistoryResponse),
     ["web.communities.automod-simulate.default"] = typeof(CommunityAutomodSimulation),
     ["web.communities.search.default"] = typeof(CommunitySearchResponse),
@@ -277,6 +283,13 @@ internal static partial class ApiFixtureCoverage
     ["native.search.combined"] = typeof(CombinedSearchResponse),
     ["native.memberships.plans.default"] = typeof(MembershipPlansResponse),
     ["native.memberships.me.default"] = typeof(NativeMembershipOverview),
+    ["web.memberships.refundable-charges.default"] = typeof(RefundableCharges),
+    ["web.memberships.refundable-charges.unavailable"] = typeof(RefundableCharges),
+    ["native.admin.stripe-reviews.page"] = typeof(StripeReviewPage),
+    ["native.admin.stripe-reviews.after"] = typeof(StripeReviewPage),
+    ["native.admin.stripe-reviews.detail"] = typeof(StripePurchaseReview),
+    ["native.admin.stripe-reviews.dismiss"] = typeof(StripeReviewReceipt),
+    ["native.admin.stripe-reviews.reversal"] = typeof(StripeReviewReceipt),
     ["native.memberships.grant.default"] = typeof(GrantMembershipResponse),
     ["native.lists.default"] = typeof(ListsSearchResponse),
     ["native.list-items.default"] = typeof(ListItemsResponse),
@@ -396,8 +409,6 @@ internal static partial class ApiFixtureCoverage
   [
     "post.is_flagged_by_openai_omni_moderation",
     "post.post_related_topics",
-    "post.proof_verified",
-    "post.review_topic_ratings",
     "post.topic_recommendation",
     "post.updated_by",
     "post.updated_by.__entity_type",
@@ -421,13 +432,6 @@ internal static partial class ApiFixtureCoverage
   public static readonly IReadOnlyDictionary<string, string[]> IgnoredPaths =
       new Dictionary<string, string[]>(StringComparer.Ordinal)
       {
-        // The API has no item-level text outside `data`; this fixture predates `data`.
-        ["swift.rss-feed-items.feed.default"] =
-            [.. new[] { "item-1", "item-peer" }.SelectMany(id => new[] { $"rss_feed_items.{id}.content", $"rss_feed_items.{id}.description" })],
-        // `markdown` is not decoded: story pages show no item body, and the article page renders the detail
-        // response's `content_html`.
-        ["native.stories.get.default"] = ["rss_feed_items.01950000-0000-7000-8000-000000000009.data.markdown"],
-        ["native.stories.get.after"] = ["rss_feed_items.01950000-0000-7000-8000-000000000008.data.markdown"],
         ["web.topics.show.default"] =
         [
           "html",
@@ -472,6 +476,7 @@ internal static partial class ApiFixtureCoverage
         ],
         ["native.communities.modlog.posts"] = UnreadModlogActionPaths(),
         ["native.topics.experiences.list"] = UnreadExperiencePostPaths(),
+        ["native.posts.author-review.ratings"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.pending-approval"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.automod-held"] = UnreadPostRowPaths,
         ["native.posts.author-community-review.community-rejected"] = UnreadPostRowPaths,

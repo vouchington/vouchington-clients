@@ -19,7 +19,6 @@ public sealed partial class AuthPage : ContentPage
   private void OnSendEmailCodeClicked(object? sender, EventArgs args) { }
   private void OnResendEmailCodeClicked(object? sender, EventArgs args) { }
   private void OnVerifyEmailOtpClicked(object? sender, EventArgs args) { }
-  private void OnVerifyTotpClicked(object? sender, EventArgs args) { }
   private void OnAppleSignInClicked(object? sender, EventArgs args) { }
   public AuthPage(AuthViewModel model)
   {

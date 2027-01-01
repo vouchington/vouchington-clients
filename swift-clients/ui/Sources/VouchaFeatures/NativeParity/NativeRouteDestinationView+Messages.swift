@@ -55,7 +55,15 @@ extension NativeRouteDestinationSurface {
         VStack(alignment: .leading, spacing: Spacing.md) {
             NativeRouteDestinationHeader(entry: entry)
                 .padding([.horizontal, .top], Spacing.md)
-            MembershipGrantSurface(client: viewModel.client)
+            if isSignedIn, isAdministrator, let client, let currentUserId {
+                StripeReviewsEntry(client: client)
+                    .id(currentUserId)
+                    .padding(.horizontal, Spacing.md)
+            }
+            MembershipGrantSurface(
+                client: client, administrator: isSignedIn && isAdministrator && currentUserId != nil
+            )
+            .id("\(currentUserId ?? "")|\(isSignedIn)|\(isAdministrator)|\(client?.sessionEpoch ?? 0)")
         }
     }
 

@@ -4,6 +4,10 @@ import VouchaCore
 import VouchaModels
 
 public extension SessionManager {
+    var isSuspended: Bool {
+        currentUserId.map { $0 == suspendedUserId } ?? false
+    }
+
     /// Whether the signed-in account holds a site staff role this session cannot use until it
     /// signs in with a second factor. Bound to the account that reported it.
     var staffMfaRequired: Bool {
@@ -22,11 +26,19 @@ public extension SessionManager {
     func signOut() async {
         guard !signingOut else { return }
         signingOut = true
+        retainedAccountEpoch = nil
         generation &+= 1
         let signingOutGeneration = generation
-        defer { if generation == signingOutGeneration { signingOut = false } }
-        client.fenceSessionRequests()
-        let signingOutEpoch = client.sessionEpoch
+        let signingOutEpoch = client.fenceSessionRequests(forSignOut: true)
+        defer {
+            if generation == signingOutGeneration {
+                signingOut = false
+                if lastSignOutErrorMessage != nil, let accountId = currentUserId {
+                    client.retainAccount(accountId, afterFailedSignOutAt: signingOutEpoch)
+                    retainedAccountEpoch = signingOutEpoch
+                }
+            }
+        }
         refreshTask = nil
         isRefreshing = false
         lastSignOutErrorMessage = nil
@@ -82,8 +94,19 @@ public extension SessionManager {
             roles: user.roles,
             accountType: user.accountType
         )
+        suspendedUserId = user.suspendedAt == nil ? nil : user.id
         staffMfaRequiredUserId = user.staffMfaRequired == true ? user.id : nil
+        sharesVisibility = user.sharesVisibility
         publishedSession = (client.sessionEpoch, client.sessionRevision)
         uiLocale = user.uiLocale
+    }
+}
+
+public extension SessionManager {
+    /// An identity refresh already in flight may still carry the old profile audience.
+    func applySavedShareAudience(_ user: PrivateUser, epoch: UInt64) {
+        guard user.id == currentUserId, epoch == client.sessionEpoch else { return }
+        audienceRevision &+= 1
+        sharesVisibility = user.sharesVisibility
     }
 }

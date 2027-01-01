@@ -27,6 +27,9 @@ public struct ListsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.md) {
+                if let followed = viewModel.followed {
+                    FollowedListsSection(model: followed)
+                }
                 controls
                 content
             }
@@ -34,7 +37,11 @@ public struct ListsView: View {
         }
         .navigationTitle(UiMessages.string(.nativeSwiftListsLists, locale: nativeUiLocale))
         .task(id: isStaffViewer) { await viewModel.reload() }
-        .refreshable { await viewModel.reload() }
+        .task { await viewModel.followed?.reload() }
+        .refreshable {
+            await viewModel.reload()
+            await viewModel.followed?.reload()
+        }
         .sheet(isPresented: $showingCreate) {
             ListsCreateSheet { await viewModel.createList(name: $0) }
         }
@@ -127,6 +134,7 @@ struct ListsRouteSurface: View {
     var nativeUiLocale
     let client: APIClient?
     let isSignedIn: Bool
+    var viewerId: String?
     var isStaffViewer = false
     let showSignIn: () -> Void
 
@@ -140,7 +148,9 @@ struct ListsRouteSurface: View {
                 action: showSignIn
             )
         } else if let client {
-            ListsRouteLoadedSurface(client: client, isStaffViewer: isStaffViewer)
+            ListsRouteLoadedSurface(client: client, viewerId: viewerId, isStaffViewer: isStaffViewer)
+                .id(viewerId)
+                .id(client.sessionEpoch)
                 .id(isStaffViewer)
         }
     }

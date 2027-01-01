@@ -83,8 +83,14 @@ public struct PostsListView: View {
         List {
             postFilters
                 .listRowSeparator(.hidden)
-            ForEach(viewModel.items) { post in
-                sharerLine(postId: post.id)
+            ForEach(viewModel.pagination.items) { delivery in
+                let post = delivery.post
+                if let share = delivery.share {
+                    FeedShareByline(
+                        share: share, deliveryId: delivery.shareId, viewerId: isSignedIn ? currentUserId : nil,
+                        reports: viewModel.noteReports
+                    )
+                }
                 PostCard(
                     post: post,
                     authorName: AccountNamePresentation.cardAuthor(of: post),

@@ -34,6 +34,7 @@ extension SettingsSurface {
 
     var identitySection: some View {
         section(.nativeSwiftSettingsAccount, systemImage: "person.crop.circle") {
+            identityVerificationAction
             HStack(alignment: .top, spacing: Spacing.md) {
                 Avatar(
                     imageURL: viewModel.identity?.profileImageId == viewModel.profileImageId.trimmed
@@ -96,6 +97,9 @@ extension SettingsSurface {
                 selection: $viewModel.communityMembershipsVisibility
             )
             privacyPicker(.nativeSwiftSettingsFollowers, selection: $viewModel.followersVisibility)
+            if let selection = Binding($viewModel.sharesVisibility) {
+                privacyPicker(.settingsPrivacySeeShares, selection: selection)
+            }
             privacyPicker(.nativeSwiftSettingsLikes, selection: $viewModel.likesVisibility)
             privacyPicker(.nativeSwiftSettingsCards, selection: $viewModel.cardsVisibility)
             privacyPicker(.nativeSwiftSettingsRewardStatuses, selection: $viewModel.rewardsProgramStatusesVisibility)
@@ -141,11 +145,11 @@ extension SettingsSurface {
                 isOn: $viewModel.thirdPartyMarketing
             )
             Button(UiMessages.string(.nativeSwiftSettingsSavePrivacy, locale: nativeUiLocale)) {
-                Task { await viewModel.savePrivacy() }
+                Task { await viewModel.savePrivacy(session: viewerSession) }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(viewModel.isLoading)
         }
+        .disabled(viewModel.isLoading || viewModel.privacySave != nil)
     }
 
 }

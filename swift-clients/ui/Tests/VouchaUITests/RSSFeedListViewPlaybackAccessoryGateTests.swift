@@ -81,6 +81,28 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
         return vm
     }
 
+    func testNewsShareKeepsTheNoteOnItsOwnDelivery() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (Data(#"""
+        {
+          "results": [
+            {"id":"share","entity_id":"item","delivery_type":"share","shared_by_id":"user","note":"For you"},
+            {"id":"direct","entity_id":"item","delivery_type":"direct","shared_by_id":"user","note":"Ignore"},
+            {"id":"other","entity_id":"item","delivery_type":"share","shared_by_id":"missing","note":"Withheld"}
+          ],
+          "users":{"user":{"id":"user","username":"friend"}},
+          "page_info":{"has_next_page":false,"end_cursor":null},
+          "rss_feed_items":{"item":{"id":"item","rss_feed_id":"feed","title":"Article"}}
+        }
+        """#.utf8), 200)
+        let model = RSSFeedListViewModel(client: makeClient(), contentType: .news)
+        await model.load()
+        XCTAssertEqual(model.feedRows.map { $0.share?.note }, ["For you", nil, nil])
+        let view = RSSFeedListView(viewModel: model, playbackController: makePlaybackController())
+        XCTAssertNoThrow(try view.inspect().find(text: "Shared by friend"))
+        XCTAssertNoThrow(try view.inspect().find(text: "For you"))
+        XCTAssertThrowsError(try view.inspect().find(text: "Withheld"))
+    }
+
     func testNewsFeedHidesPlaybackAccessoryForPlayableMediaItems() async throws {
         let viewModel = await makeViewModel(contentType: .news)
         let sut = RSSFeedListView(
@@ -92,13 +114,23 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
     }
 
     func testPodcastFeedShowsPlaybackAccessoryForPlayableMediaItems() async throws {
-        let viewModel = await makeViewModel(contentType: .podcast)
-        let sut = RSSFeedListView(
-            viewModel: viewModel,
-            playbackController: makePlaybackController()
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
+            ApiFixtureLoader.data("swift.integration.rss-feed-items.audio"), 200
         )
+        let viewModel = RSSFeedListViewModel(client: makeClient(), contentType: .podcast)
+        await viewModel.load()
+        let item = try XCTUnwrap(viewModel.feedRows.first?.item)
+        XCTAssertEqual(item.playbackKind, .audio(url: "https://example.com/podcast-ep-1.mp3"))
+        XCTAssertEqual(item.durationSeconds, 1_830)
+        let controller = makePlaybackController()
+        let sut = RSSFeedListView(viewModel: viewModel, playbackController: controller)
 
         XCTAssertNoThrow(try sut.inspect().find(button: "Play"))
+        await controller.togglePlayback(for: item)
+        defer { controller.pause() }
+        XCTAssertTrue(controller.isPlaying)
+        XCTAssertEqual(controller.currentItem?.id, "episode-1")
+        XCTAssertNoThrow(try PodcastMiniPlayerView(controller: controller).inspect().find(text: "30:30"))
     }
 
     func testApprovedEmbedSuppressesUnavailableAccessoryAndShowsProviderActions() async throws {

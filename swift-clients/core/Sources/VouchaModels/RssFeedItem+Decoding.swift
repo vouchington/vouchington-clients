@@ -15,39 +15,27 @@ extension RssFeedItem {
             )
         }
 
-        let decodedVideoID = try container.decodeIfPresent(String.self, forKey: .videoID) ?? data?.videoID
         let decodedVideoPlatform = try container.decodeIfPresent(String.self, forKey: .videoPlatform)
             ?? data?.videoPlatform
         try self.init(
             id: container.decode(String.self, forKey: .id),
             rssFeedId: rssFeedId,
             title: container.decodeIfPresent(String.self, forKey: .title) ?? data?.title,
-            link: container.decodeIfPresent(String.self, forKey: .link) ?? data?.link,
             url: container.decodeIfPresent(RssFeedItemURL.self, forKey: .url),
             publishedAt: container.decodeIfPresent(Date.self, forKey: .publishedAt),
             creator: container.decodeIfPresent(String.self, forKey: .creator),
             categories: container.decodeIfPresent([RssFeedItemCategory].self, forKey: .categories),
             data: data,
-            rssFeed: rssFeedSidecar?.resolvedSource,
+            rssFeed: rssFeedSidecar,
             mediaContent: mediaContent,
-            thumbnailURL: container.decodeIfPresent(String.self, forKey: .thumbnailURL) ?? data?.thumbnailURL,
+            thumbnailURL: container.decodeIfPresent(String.self, forKey: .thumbnailURL),
             mediaType: container.decodeIfPresent(String.self, forKey: .mediaType)
                 ?? data?.mediaType
                 ?? mediaContent?.medium
                 ?? mediaContent?.type,
-            enclosureURL: container.decodeIfPresent(String.self, forKey: .enclosureURL)
-                ?? data?.enclosureURL,
-            enclosureType: container.decodeIfPresent(String.self, forKey: .enclosureType)
-                ?? data?.enclosureType,
-            durationSeconds: container.decodeIfPresent(Int.self, forKey: .durationSeconds)
-                ?? data?.durationSeconds
-                ?? mediaContent?.duration,
-            videoID: Self.trimmedNonEmpty(decodedVideoID),
             videoPlatform: Self.trimmedNonEmpty(decodedVideoPlatform),
             election: container.decodeIfPresent(RssFeedItemElection.self, forKey: .election),
             entityType: container.decodeIfPresent(String.self, forKey: .entityType),
-            rssFeedSources: container.decodeIfPresent([RssFeedSource].self, forKey: .rssFeedSources),
-            guid: container.decodeIfPresent(String.self, forKey: .guid),
             linguaRsDetectedLanguage: container.decodeIfPresent(String.self, forKey: .linguaRsDetectedLanguage)
         )
     }

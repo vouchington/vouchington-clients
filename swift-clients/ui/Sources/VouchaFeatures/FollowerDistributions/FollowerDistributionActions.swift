@@ -3,17 +3,22 @@ import VouchaAPI
 import VouchaCore
 import VouchaDesignSystem
 import VouchaLocalization
-import VouchaModels
 
 public struct FollowerDistributionActions: View {
     @Environment(\.locale)
     private var nativeUiLocale
+    @Environment(\.profileShareAudience)
+    private var profile
+    @Environment(\.retainedAccountEpoch)
+    private var retainedAccountEpoch
+    @State
+    private var shareMode: ShareMode?
     @State
     private var isSendSheetPresented = false
     @State
     private var isShareFailurePresented = false
     @State
-    private var viewModel: FollowerDistributionViewModel
+    private(set) var viewModel: FollowerDistributionViewModel
     private let client: APIClient
     private let currentUserId: String?
     private let target: FollowerDistributionTarget
@@ -27,17 +32,26 @@ public struct FollowerDistributionActions: View {
 
     public var body: some View {
         Menu {
-            Button {
-                Task {
-                    let didShare = await viewModel.share()
-                    if !didShare, viewModel.error != nil {
-                        isShareFailurePresented = true
+            if viewModel.shareId != nil {
+                Button(UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale), role: .destructive) {
+                    Task {
+                        if await !(viewModel.withdraw()), viewModel.error != nil { isShareFailurePresented = true }
                     }
                 }
-            } label: {
-                Label(message(.shareWithFollowers), systemImage: "person.2")
+                .disabled(viewModel.isSharing)
+            } else if profile?.userId == currentUserId, currentUserId != nil {
+                Button {
+                    shareMode = .plain
+                } label: {
+                    Label(message(.shareWithFollowers), systemImage: "person.2")
+                }
+                .disabled(viewModel.isSharing)
+
+                Button(UiMessages.string(.sharedShareWithNote, locale: nativeUiLocale)) {
+                    shareMode = .note
+                }
+                .disabled(viewModel.isSharing)
             }
-            .disabled(viewModel.isSharing)
 
             Button {
                 isSendSheetPresented = true
@@ -48,21 +62,39 @@ public struct FollowerDistributionActions: View {
             Image(systemName: "square.and.arrow.up")
         }
         .accessibilityLabel(message(.actions))
-        .alert(message(.actions), isPresented: $isShareFailurePresented) {
+        .alert(
+            UiMessages.string(viewModel.withdrawalAlertTitle, locale: nativeUiLocale),
+            isPresented: $isShareFailurePresented
+        ) {
             Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
                 viewModel.clearError()
             }
         } message: {
-            Text(message(.unableToShare))
+            Text(verbatim: UiMessages.string(
+                viewModel.withdrawalAlertMessage, locale: nativeUiLocale
+            ))
         }
         .sheet(isPresented: $isSendSheetPresented, onDismiss: viewModel.resetSendSheet) {
             Self.sendSheet(viewModel: viewModel, client: client)
         }
+        .sheet(item: $shareMode, onDismiss: viewModel.resetSendSheet) { mode in
+            ShareNoteSheet(viewModel: viewModel, withNote: mode == .note)
+        }
+        .onChange(of: retainedAccountEpoch, initial: true) { _, epoch in
+            guard viewModel.resumeAfterFailedSignOut(epoch) else { return }
+            shareMode = nil
+            isSendSheetPresented = false
+            isShareFailurePresented = false
+        }
         .onChange(of: currentUserId) { _, nextUserId in
+            shareMode = nil
+            isSendSheetPresented = false
             isShareFailurePresented = false
             viewModel.replaceContext(currentUserId: nextUserId, target: target)
         }
         .onChange(of: target) { _, nextTarget in
+            shareMode = nil
+            isSendSheetPresented = false
             isShareFailurePresented = false
             viewModel.replaceContext(currentUserId: currentUserId, target: nextTarget)
         }
@@ -83,108 +115,9 @@ public struct FollowerDistributionActions: View {
     }
 }
 
-struct FollowerDistributionSendSheet: View {
-    @Environment(\.dismiss)
-    private var dismiss
-    @Environment(\.locale)
-    var nativeUiLocale
-    @Bindable var viewModel: FollowerDistributionViewModel
-    let imageConfig: AppConfig
-
-    init(viewModel: FollowerDistributionViewModel, imageConfig: AppConfig = .shared) {
-        self.viewModel = viewModel
-        self.imageConfig = imageConfig
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Picker(message(.audience), selection: $viewModel.sendsToAllFollowers) {
-                    Text(message(.allFollowers)).tag(true)
-                    Text(message(.selectedFollowers)).tag(false)
-                }
-                .pickerStyle(.segmented)
-
-                if !viewModel.sendsToAllFollowers {
-                    TextField(
-                        message(.searchFollowers),
-                        text: Binding(
-                            get: { viewModel.query },
-                            set: { query in Task { await viewModel.searchRecipients(query: query) } }
-                        )
-                    )
-                    ForEach(displayedRecipients) { recipient in
-                        recipientToggle(recipient)
-                            .disabled(!viewModel.canToggleRecipient(recipient.id))
-                    }
-                    if viewModel.canLoadMoreRecipients {
-                        Button(message(.loadMoreFollowers)) { Task { await viewModel.loadMoreRecipients() } }
-                    }
-                }
-            }
-            .navigationTitle(message(.sendToFollowers))
-            .task { await viewModel.loadRecipientLimit() }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(UiMessages.string(.commonCancel, locale: nativeUiLocale)) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(UiMessages.string(.nativeSwiftCommonSend, locale: nativeUiLocale)) {
-                        Task {
-                            if await viewModel.send() {
-                                dismiss()
-                            }
-                        }
-                    }
-                    .disabled(!viewModel.canSend || viewModel.isSending)
-                }
-            }
-        }
-        .alert(message(.actions), isPresented: errorIsPresented) {
-            Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
-                viewModel.clearError()
-            }
-        } message: {
-            Text(message(.unableToSend))
-        }
-    }
-
-    private var errorIsPresented: Binding<Bool> {
-        Binding(get: { viewModel.error != nil }, set: {
-            if !$0 {
-                viewModel.clearError()
-            }
-        })
-    }
-
-    var displayedRecipients: [PublicUser] {
-        let selected = viewModel.selectedRecipients
-        let selectedIds = Set(selected.map(\.id))
-        return selected + viewModel.recipients.filter { !selectedIds.contains($0.id) }
-    }
-
-    private func message(_ key: FollowerDistributionCopy) -> String {
-        UiMessages.string(key.messageKey, locale: nativeUiLocale)
-    }
-
-}
-
-private enum FollowerDistributionCopy {
-    case actions, shareWithFollowers, sendToFollowers, audience, allFollowers
-    case selectedFollowers, searchFollowers, loadMoreFollowers, unableToSend, unableToShare
-
-    var messageKey: UiMessageKey {
-        switch self {
-        case .actions: .nativeSwiftFollowerDistributionActions
-        case .shareWithFollowers: .nativeSwiftFollowerDistributionShareWithFollowers
-        case .sendToFollowers: .nativeSwiftFollowerDistributionSendToFollowers
-        case .audience: .nativeSwiftFollowerDistributionAudience
-        case .allFollowers: .nativeSwiftFollowerDistributionAllFollowers
-        case .selectedFollowers: .nativeSwiftFollowerDistributionSelectedFollowers
-        case .searchFollowers: .nativeSwiftFollowerDistributionSearchFollowers
-        case .loadMoreFollowers: .nativeSwiftFollowerDistributionLoadMoreFollowers
-        case .unableToSend: .nativeSwiftFollowerDistributionUnableToSend
-        case .unableToShare: .nativeSwiftFollowerDistributionUnableToShare
-        }
+private enum ShareMode: String, Identifiable {
+    case plain, note
+    var id: String {
+        rawValue
     }
 }

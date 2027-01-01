@@ -19,6 +19,8 @@ public sealed partial class TopicDetailViewModel
 
   public void Deactivate()
   {
+    Parents.Reset();
+    Children.Reset();
     isActive = false;
     if (State == LoadState.Loading) State = LoadState.Idle;
     ResetRelationPreviews();

@@ -47,7 +47,8 @@ extension NativeRouteSurfaceViewModel {
         targetPath: String? = nil,
         provenance: PublicContentProvenance? = nil,
         staffProvenance: StaffContentProvenance? = nil,
-        accountType: AccountType? = nil
+        accountType: AccountType? = nil,
+        showsProofBadge: Bool = false
     ) -> NativeForwardRow {
         .init(
             id: id,
@@ -60,7 +61,8 @@ extension NativeRouteSurfaceViewModel {
                 targetPath: targetPath,
                 provenance: provenance,
                 staffProvenance: staffProvenance,
-                accountType: accountType
+                accountType: accountType,
+                showsProofBadge: showsProofBadge
             )
         )
     }

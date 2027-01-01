@@ -38,12 +38,21 @@ extension NativeRouteSurfaceViewModel {
             for: response.rssFeedItemThumbnailUrl?[response.rssFeedItem.id],
             relativeTo: client.baseURL
         )
-        focusedRssFeedItem = response.rssFeedItem.replacingThumbnailURL(thumbnailURL)
+        let embed = response.rssFeedItemEmbeds?[response.rssFeedItem.id]
+        focusedRssFeedItem = response.rssFeedItem.replacingThumbnailURL(thumbnailURL).applyingEmbed(embed)
         focusedRssFeedItemContentHtml = response.contentHtml
         focusedRssFeedItemElection = response.rssFeedItemElection
         focusedRssFeedItemBookmarks = response.bookmarks?[response.rssFeedItem.id] ?? [:]
+        if destination == .feedNews, focusedRssFeedItem?.playbackKind == .unavailable,
+           isSignedIn, let currentUserId, !currentUserId.isEmpty,
+           client.sessionEpoch == epoch,
+           response.rssFeedItem.id == id, focusedRssFeedItemBookmarks["hide"] != true {
+            articleReadBookmark = ArticleReadBookmark(
+                client: client, viewerId: currentUserId, itemId: id, isRead: focusedRssFeedItemBookmarks["read"] == true
+            )
+        }
         focusedRssFeedItemVote = response.electionVote?.choice ?? response.rssFeedItemElection?.myVote
         focusedHackerNewsReferences = response.rssFeedItemHackerNewsReferences?[response.rssFeedItem.id]
-        focusedRssFeedItemEmbed = response.rssFeedItemEmbeds?[response.rssFeedItem.id]
+        focusedRssFeedItemEmbed = embed
     }
 }

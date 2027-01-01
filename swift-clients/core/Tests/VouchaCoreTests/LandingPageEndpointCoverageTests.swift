@@ -69,6 +69,7 @@ final class LandingPageEndpointCoverageTests: XCTestCase {
         assertEndpoint(
             Endpoint.replaceMyLandingPageItems(
                 id: "page 1",
+                expectedItemIds: ["item-2", "item-1"],
                 items: [
                     .profileLink(id: "profile-link-1"),
                     .review(id: "review-1"),
@@ -86,6 +87,7 @@ final class LandingPageEndpointCoverageTests: XCTestCase {
             method: .PUT,
             path: "/api/v1/my/landing-pages/page%201/items",
             body: [
+                "expected_item_ids": ["item-2", "item-1"],
                 "items": [
                     [
                         "type": "profile_link",

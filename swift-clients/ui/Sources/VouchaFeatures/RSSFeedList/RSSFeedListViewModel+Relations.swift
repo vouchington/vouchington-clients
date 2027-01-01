@@ -3,14 +3,6 @@ import VouchaModels
 
 @MainActor
 public extension RSSFeedListViewModel {
-    func isSaved(rssFeedItemId: String) -> Bool {
-        savedItemIds.contains(rssFeedItemId)
-    }
-
-    func isHidden(rssFeedItemId: String) -> Bool {
-        hiddenItemIds.contains(rssFeedItemId)
-    }
-
     func toggleSave(rssFeedItemId: String) async {
         await toggleBookmark(rssFeedItemId: rssFeedItemId, predicate: "save") {
             self.savedItemIds.contains($0)
@@ -23,6 +15,7 @@ public extension RSSFeedListViewModel {
 
     func toggleHide(rssFeedItemId: String) async {
         guard !inFlightBookmarkKeys.contains("\(rssFeedItemId)|hide") else { return }
+        let originalFeed = feedGeneration
         let wasHidden = hiddenItemIds.contains(rssFeedItemId)
         let generation = bookmarkMutationGeneration
         defer {
@@ -51,9 +44,11 @@ public extension RSSFeedListViewModel {
             },
             deactivate: { self.hiddenItemIds.remove($0) },
             onRollbackActivate: {
-                self.restoreItem(removedItem)
-                if let removedStoryGroup {
-                    self.restoreStoryGroup(removedStoryGroup)
+                if originalFeed == self.feedGeneration {
+                    self.restoreItem(removedItem)
+                    if let removedStoryGroup {
+                        self.restoreStoryGroup(removedStoryGroup)
+                    }
                 }
                 self.restoreSkippedPendingHideDeliveries(for: rssFeedItemId)
             }
@@ -64,6 +59,7 @@ public extension RSSFeedListViewModel {
         guard let skipped = skippedPendingHideDeliveriesByItemId.removeValue(forKey: itemId) else { return }
         var rows = pagination.items
         for delivery in skipped where !rows.contains(where: { $0.deliveryId == delivery.row.deliveryId }) {
+            restorePendingStory(delivery)
             if delivery.row.showsStory,
                let storyId = storyIdsByItemId[itemId],
                let group = storyRelatedArticlesByStoryId[storyId],
@@ -116,7 +112,7 @@ public extension RSSFeedListViewModel {
         onRollbackActivate: @escaping () -> Void = {}
     ) async {
         let key = "\(rssFeedItemId)|\(predicate)"
-        guard !inFlightBookmarkKeys.contains(key) else { return }
+        guard !inFlightBookmarkKeys.contains(key), bookmarkEpoch == client.sessionEpoch else { return }
         let generation = bookmarkMutationGeneration
         inFlightBookmarkKeys.insert(key)
         defer {
@@ -135,7 +131,10 @@ public extension RSSFeedListViewModel {
             let endpoint = wasActive
                 ? Endpoint.unbookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: predicate)
                 : Endpoint.bookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: predicate)
-            let _: EmptyResponse = try await client.send(endpoint)
+            let _: EmptyResponse = try await client.send(endpoint, expectedSessionEpoch: bookmarkEpoch)
+            if generation == bookmarkMutationGeneration {
+                bookmarkRevisions[key, default: 0] += 1
+            }
         } catch {
             guard generation == bookmarkMutationGeneration else { return }
             if wasActive {

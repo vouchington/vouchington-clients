@@ -274,9 +274,9 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
             "item-1": {
               "id": "item-1",
               "data": {
-                "title": "Native item",
-                "link": "https://example.com/item"
+                "title": "Native item"
               },
+              "url": { "url": "https://example.com/item" },
               "media_type": "article",
               "published_at": "2026-01-01T00:00:00Z",
               "rss_feed": {

@@ -4,6 +4,8 @@ struct PostsPage: Decodable {
     struct ResultItem: Decodable {
         let id: String?
         let entityId: String?
+        let deliveryType: String?
+        let note: String?
         let sharedById: String?
     }
 

@@ -116,6 +116,43 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertEqual(query.first { $0.name == "after" }?.value, "key+/=")
     }
 
+    func testThrottledClaimDecisionShowsOnlyTheCurrentWait() async throws {
+        defer { CannedFeedURLProtocol.reset() }
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
+            ApiFixtureLoader.data("native.notifications.topic-claims"), 200
+        )
+        let model = makeViewModel()
+        await model.load()
+        let row = try XCTUnwrap(model.items.first { $0.kind == .topicClaimVerified })
+        let target = try XCTUnwrap(ClaimDecision(row, path: row.targetPath ?? ""))
+        let path = "/api/v1/topics/\(target.topicId)/claims"
+        let now = Date(timeIntervalSince1970: 100)
+        let client = try APIClient(
+            config: AppConfig(baseURL: XCTUnwrap(URL(string: "http://localhost:2999")), turnstileSiteKey: "test"),
+            cookieStorage: HTTPCookieStorage(),
+            protocolClasses: [CannedFeedURLProtocol.self],
+            now: { now }
+        )
+        let sheet = ClaimDecisionView(target: target, client: client)
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 429)
+        CannedFeedURLProtocol.setResponseHeaders(["Retry-After": "75"], path: path)
+        let wait = UiMessages.date(
+            now.addingTimeInterval(75),
+            time: .standard,
+            locale: Locale.current,
+            timeZone: .current
+        )
+        try await sheet.inspect().navigationStack().callTask(id: sheet.loading.requestId)
+        XCTAssertNoThrow(try sheet.inspect().find(text: "Too many requests. Please try again later."))
+        XCTAssertNoThrow(try sheet.inspect().find(text: wait))
+        CannedFeedURLProtocol.setResponseHeaders([:], path: path)
+        try sheet.inspect().find(button: uiEnglish(.message(.nativeCommonRetry))).tap()
+        try await sheet.inspect().navigationStack().callTask(id: sheet.loading.requestId)
+        XCTAssertNoThrow(try sheet.inspect().find(text: "Too many requests. Please try again later."))
+        XCTAssertThrowsError(try sheet.inspect().find(text: wait))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 2)
+    }
+
     func testVerificationNoticeShowsCurrentRevocationAndClearsReadErrors() async throws {
         CannedFeedURLProtocol.handlers["/api/v1/my/notifications"] = (
             ApiFixtureLoader.data("native.notifications.topic-claims"), 200
@@ -179,6 +216,26 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertEqual(uiEnglish(viewModel.content(for: viewModel.items[1]).title), "Someone started following you")
         viewModel.reset()
         XCTAssertEqual(uiEnglish(viewModel.content(for: first).title), "Someone started following you")
+    }
+
+    func testCardShowsTheWholeSenderNoteAboveTheExcerpt() throws {
+        let note = String(repeating: "Read this part.\n", count: 30) + "Last line"
+        let notification = try Support.notification("post_manual_send", fields: ["sent_by_id": "u3", "post_id": "p1"])
+        let content = try NotificationTextRenderer.render(
+            notification,
+            hydration: Support.hydration([
+                "actors": Support.actors("u3", "carol"), "posts": Support.post(type: "review"),
+                "public_texts": ["n1": note]
+            ]),
+            webOrigin: Support.webOrigin
+        )
+        let card = NotificationCard(
+            notification: notification, title: content.title, detail: content.excerpt, senderNote: content.senderNote
+        )
+        let inspected = try card.inspect()
+        XCTAssertNoThrow(try inspected.find(text: "@carol sent you a review"))
+        XCTAssertNil(try inspected.find(text: note).lineLimit())
+        XCTAssertEqual(try inspected.find(text: "Hello world").lineLimit(), 3)
     }
 
     func testCardShowsTitleAndBodyForRowsWithBody() throws {

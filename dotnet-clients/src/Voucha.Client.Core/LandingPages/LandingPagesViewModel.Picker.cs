@@ -15,13 +15,14 @@ public sealed partial class LandingPagesViewModel
 
   public IReadOnlyList<LandingPageItemTypeOption> ItemTypeOptions { get; private set; } = [];
 
+  [System.Diagnostics.CodeAnalysis.AllowNull]
   public LandingPageItemTypeOption SelectedItemTypeOption
   {
     get => ItemTypeOptions.Single(option => option.Type == addType);
     set
     {
-      ArgumentNullException.ThrowIfNull(value);
-      if (addType == value.Type) return;
+      // The picker clears SelectedItem while replacing localized options.
+      if (value is null || addType == value.Type) return;
       addType = value.Type;
       ClearCandidateAndTopicSelection();
       NotifyPickerState();

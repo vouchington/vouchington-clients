@@ -203,7 +203,6 @@ final class DesignSystemViewTests: XCTestCase {
             id: "item-1",
             rssFeedId: "feed-1",
             title: "Item title",
-            link: nil,
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Author",
             categories: [],

@@ -49,7 +49,8 @@ public sealed record CommunityPendingReport(
     [property: JsonPropertyName("target_automod_held")] bool? TargetAutomodHeld = null,
     [property: JsonPropertyName("author_sees_rejection_reason"), JsonRequired] bool AuthorSeesRejectionReason = false,
     [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
-    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null)
+    [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null,
+    [property: JsonPropertyName("reported_note")] string? ReportedNote = null)
     : IJsonOnDeserialized
 {
   void IJsonOnDeserialized.OnDeserialized()
@@ -57,7 +58,7 @@ public sealed record CommunityPendingReport(
     // The API omits eligibility along with reporter identity, notes and judgements for community moderators.
     if (AutomaticJudgementEnabled is null &&
         (ReporterUserId is not null || ReporterUsername is not null || ReporterDisplayName is not null ||
-         Note is not null || Judgement is not null))
+         Note is not null || ReportedNote is not null || Judgement is not null))
     {
       throw new JsonException("Staff report data requires automatic_judgement_enabled.");
     }

@@ -21,6 +21,13 @@ public struct LandingPagesView: View {
                 detailsSection
                 contentSection
             }
+            if let conflict = viewModel.itemSaveConflict, let pageID = viewModel.selectedPage?.id {
+                Section {
+                    Text(UiMessages.string(conflict, locale: nativeUiLocale))
+                        .foregroundStyle(Colors.negativeVote)
+                    LandingPageDiscardControl(viewModel: viewModel, pageID: pageID, conflict: conflict)
+                }
+            }
             if let error = viewModel.errorMessage {
                 Section {
                     Text(UiMessages.string(error, locale: nativeUiLocale))
@@ -140,5 +147,34 @@ private extension LandingPage {
             ]
             .compactMap { $0 }
         )
+    }
+}
+
+struct LandingPageDiscardControl: View {
+    @Environment(\.locale)
+    var locale
+    @Bindable var viewModel: LandingPagesViewModel
+    let pageID: String
+    let conflict: UiMessageKey
+
+    var body: some View {
+        let label = UiMessages.string(.nativeLandingPagesDiscardAndReload, locale: locale)
+        Button(label) { viewModel.confirmingItemDiscard = true }
+            .disabled(viewModel.isLoading)
+            .confirmationDialog(
+                UiMessages.string(.sharedLandingPageEditorLeaveTitle, locale: locale),
+                isPresented: $viewModel.confirmingItemDiscard,
+                titleVisibility: .visible
+            ) {
+                Button(label, role: .destructive) {
+                    viewModel.confirmingItemDiscard = false
+                    Task { await viewModel.discardItemEditsAndReload(pageID: pageID) }
+                }
+                Button(UiMessages.string(.commonCancel, locale: locale), role: .cancel) {
+                    viewModel.confirmingItemDiscard = false
+                }
+            } message: {
+                Text(UiMessages.string(conflict, locale: locale))
+            }
     }
 }

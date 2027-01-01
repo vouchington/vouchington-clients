@@ -30,7 +30,15 @@ final class SessionCookieCoordinator: @unchecked Sendable {
     let storage: HTTPCookieStorage
     let lock = NSRecursiveLock()
     var signingOut = false
-    private(set) var epoch: UInt64 = 0
+    private(set) var epoch: UInt64 = 0 {
+        didSet {
+            for observer in epochObservers.values {
+                Task { @MainActor in observer() }
+            }
+        }
+    }
+
+    var epochObservers: [UUID: @MainActor @Sendable () -> Void] = [:]
     private(set) var credentialOwnership: UInt64 = 0
     private(set) var revision: UInt64 = 0
     private(set) var authenticationOrder: UInt64 = 0
@@ -81,10 +89,33 @@ final class SessionCookieCoordinator: @unchecked Sendable {
     }
 
     /// Fences caller intent/publication without abandoning a credential replacement already in flight.
-    func fenceRequests() {
+    @discardableResult
+    func fenceRequests(forSignOut: Bool = false) -> UInt64 {
         lock.withLock {
             epoch &+= 1
             authenticationOrder &+= 1
+            signOutFence = forSignOut ? (epoch, nil) : nil
+            return epoch
+        }
+    }
+
+    private var signOutFence: (epoch: UInt64, retainedAccount: String?)?
+
+    func retainAccount(_ accountId: String, afterFailedSignOutAt expected: UInt64) {
+        lock.withLock {
+            guard epoch == expected, signOutFence?.epoch == expected else { return }
+            signOutFence?.retainedAccount = accountId
+        }
+    }
+
+    func readEpoch(accountId: String?, scope: (epoch: UInt64, credentialOwnership: UInt64)) -> UInt64? {
+        lock.withLock {
+            guard credentialOwnership == scope.credentialOwnership else { return nil }
+            if let fence = signOutFence, fence.epoch == epoch {
+                guard let accountId, accountId == fence.retainedAccount else { return nil }
+                return epoch
+            }
+            return scope.epoch == epoch ? epoch : nil
         }
     }
 
@@ -93,6 +124,7 @@ final class SessionCookieCoordinator: @unchecked Sendable {
         lock.withLock {
             epoch &+= 1
             credentialOwnership &+= 1
+            signOutFence = nil
             if !preservingAuthentication { authenticationOrder &+= 1 }
             confirmedIdentityRevision = nil
             rotation = nil

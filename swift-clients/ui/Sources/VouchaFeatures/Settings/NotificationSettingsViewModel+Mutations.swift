@@ -70,6 +70,7 @@ public extension NotificationSettingsViewModel {
 
     @discardableResult
     func update(_ field: NotificationPreferenceField, snapshot: NotificationSettingsSnapshot) async -> Bool {
+        guard field != .days || (!daysNeedRefresh && committed != nil) else { return false }
         guard let client, !pendingFields.contains(field), let previous = current else { return false }
         let generation = (generations[field] ?? 0) + 1
         generations[field] = generation
@@ -89,7 +90,11 @@ public extension NotificationSettingsViewModel {
             guard generations[field] == generation else { return false }
             apply(previous, field: field, to: &current)
             pendingFields.remove(field)
-            statusMessage = .verbatim((error as? VouchaError)?.errorDescription ?? error.localizedDescription)
+            if field == .days, (error as? VouchaError)?.apiStatusCode == 409 {
+                daysNeedRefresh = true
+            } else {
+                statusMessage = .verbatim((error as? VouchaError)?.errorDescription ?? error.localizedDescription)
+            }
             state = .loaded
             return false
         }
@@ -107,7 +112,7 @@ public extension NotificationSettingsViewModel {
         case .moderation: updated.moderation = source.moderation
         case .communityDigest: updated.communityDigest = source.communityDigest
         case .cadence: updated.cadence = source.cadence
-        case .days: updated.days = source.days
+        case .days: updated.orderedDays = source.orderedDays
         case .time: updated.time = source.time
         case .timezone: updated.timezone = source.timezone
         }
@@ -121,7 +126,10 @@ public extension NotificationSettingsViewModel {
         case .moderation: .updateMyEmailPreferences(moderationEmailsEnabled: snapshot.moderation)
         case .communityDigest: .updateMyEmailPreferences(communityDigestFrequency: snapshot.communityDigest)
         case .cadence: .updateMyEmailPreferences(moderationEmailCadence: snapshot.cadence)
-        case .days: .updateMyEmailPreferences(moderationEmailDaysOfWeek: snapshot.days.sorted())
+        case .days: .updateMyEmailPreferences(
+                moderationEmailDaysOfWeek: snapshot.days.sorted(),
+                expectedModerationEmailDaysOfWeek: committed?.orderedDays
+            )
         case .time: .updateMyEmailPreferences(moderationEmailTimeOfDay: snapshot.time)
         case .timezone: .updateMyEmailPreferences(moderationEmailTimezone: snapshot.timezone)
         }

@@ -43,7 +43,7 @@
             let expand = app.buttons["story-related-\(fixture.primaryID)"]
             XCTAssertTrue(expand.waitForExistence(timeout: LaunchSmokeTiming.interaction))
             waitForHittable(expand, "Related articles toggle was not hittable")
-            expand.tap()
+            press(expand)
             XCTAssertTrue(
                 related.waitForExistence(timeout: LaunchSmokeTiming.interaction),
                 "Related articles did not expand. \(LaunchSmokeTiming.visibleText(in: app))"
@@ -51,12 +51,23 @@
             XCTAssertTrue(primary.exists)
 
             waitForHittable(expand, "Related articles toggle was not hittable")
-            expand.tap()
+            press(expand)
             XCTAssertTrue(
                 related.waitForNonExistence(timeout: LaunchSmokeTiming.interaction),
                 "Related articles did not collapse. \(LaunchSmokeTiming.visibleText(in: app))"
             )
             XCTAssertTrue(primary.exists, "Collapsing related articles must retain the primary news row")
+        }
+
+        /// `tap()` adds a virtual touchscreen each time. In CI run 52941573880 (#1115) the
+        /// Simulator registered it twice and cancelled the touch. A pointer click never uses a
+        /// touchscreen. iPhone has no pointer, so it still taps.
+        private func press(_ element: XCUIElement) {
+            if XCUIDevice.shared.supportsPointerInteraction {
+                element.click()
+            } else {
+                element.tap()
+            }
         }
 
         private func loadFixtures() throws -> Fixtures {

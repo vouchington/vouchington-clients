@@ -156,6 +156,7 @@ public sealed class BookmarkApiTests
   [InlineData(BookmarkPredicate.Subscribe, "subscribe")]
   [InlineData(BookmarkPredicate.DismissRecommendation, "dismiss_recommendation")]
   [InlineData(BookmarkPredicate.ProxyFollow, "proxy_follow")]
+  [InlineData(BookmarkPredicate.Read, "read")]
   [InlineData(BookmarkPredicate.ProxyMute, "proxy_mute")]
   public void BookmarkPredicatesMapToApiNames(BookmarkPredicate predicate, string apiName)
   {

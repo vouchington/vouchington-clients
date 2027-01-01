@@ -39,6 +39,8 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
     var primary = Assert.Single(feed.Items);
     var preview = Assert.Single(Assert.IsType<StoryRelatedArticles>(primary.StoryArticles).Items);
     Assert.Equal("peer-3", preview.Id);
+    Assert.Equal("<p>Preview</p>", preview.InlineHtml);
+    Assert.Equal("<p>Full <i>article</i></p><script>bad()</script>", primary.InlineHtml);
     Assert.Equal("Mentioned on Hacker News · 2", preview.HackerNews.Summary);
     Assert.True(preview.IsSaved);
     Assert.Equal(ElectionVoteChoice.Like, preview.CurrentVoteChoice);
@@ -46,7 +48,9 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
     Assert.Equal(new Uri("/peer.jpg", UriKind.Relative), preview.ThumbnailUrl);
 
     var page = await service.GetStoryRelatedArticlesPageAsync("story/one", "primary/one", "opaque+/=", TestContext.Current.CancellationToken);
+    Assert.Equal("<p>Next</p>", Assert.Single(page.Items).InlineHtml);
     Assert.Equal(["peer-2"], page.Items.Select(item => item.Id));
+    Assert.True(page.Items[0].IsRead);
     Assert.True(page.Items[0].IsSaved);
     Assert.True(page.Items[0].IsHidden);
     Assert.False(page.PageInfo.HasNextPage);
@@ -157,6 +161,7 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
   {
     results = new[] { new { id = "primary", entity_id = "primary", story_id = "story-1", delivery_type = shared ? "share" : "direct" } },
     page_info = new { has_next_page = false },
+    rss_feed_item_content_html = new Dictionary<string, string> { ["primary"] = "<p>Full <i>article</i></p><script>bad()</script>", ["peer-3"] = "<p>Preview</p>" },
     story_expansions = !expand ? null : new Dictionary<string, object>
     {
       ["story-1"] = new { item_ids = new[] { "official", "primary", "missing", "peer-3", "official" } },
@@ -173,12 +178,13 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
   private static string Page() => JsonSerializer.Serialize(new
   {
     story = new { id = "story/one", created_at = "2026-01-01T00:00:00Z", updated_at = "2026-01-01T00:00:00Z" },
+    rss_feed_item_content_html = new Dictionary<string, string> { ["peer-2"] = "<p>Next</p>" },
     item_ids = new[] { "peer-2", "primary/one" },
     page_info = new { has_next_page = false },
     rss_feed_items = new Dictionary<string, object> { ["peer-2"] = Article("peer-2"), ["primary/one"] = Article("primary/one") },
-    rss_feed_bookmarks = new Dictionary<string, object> { ["peer-2"] = new { save = true, hide = true } },
+    bookmarks = new Dictionary<string, object> { ["peer-2"] = new { read = true, save = true, hide = true } },
     story_post_ids = new Dictionary<string, string> { ["story/one"] = "post-1" },
   });
 
-  private static object Article(string id) => new { id, title = id, published_at = "2026-01-01T00:00:00Z" };
+  private static object Article(string id) => new { id, data = new { title = id }, published_at = "2026-01-01T00:00:00Z" };
 }

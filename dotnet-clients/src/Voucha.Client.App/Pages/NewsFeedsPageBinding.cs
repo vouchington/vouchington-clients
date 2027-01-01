@@ -17,24 +17,21 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
   {
     this.viewModel = viewModel;
     this.sessionStore = sessionStore;
+    ReadCommand = new Command<NewsFeedItem>(
+        item => _ = viewModel.ToggleReadForViewerAsync(item, sessionStore.Current),
+        item => item is not null && viewModel.CanChangeRead(sessionStore.Current) && !viewModel.PendingReadIds.Contains(item.Id));
     RefreshCommand = new Command(() => _ = RefreshAsync());
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = RefreshAfterSessionChangedAsync());
     viewModel.PropertyChanged += (_, e) =>
     {
-      if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.Items))
-      {
-        OnPropertyChanged(nameof(Items));
-      }
+      if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.Items)) OnPropertyChanged(nameof(Items));
+      if (e.PropertyName is null or "" or nameof(NewsFeedsViewModel.Items) or nameof(NewsFeedsViewModel.PendingReadIds))
+        ReadCommand.ChangeCanExecute();
 
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.ErrorMessage))
-      {
         OnPropertyChanged(nameof(ErrorMessage));
-      }
-
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.HasError))
-      {
         OnPropertyChanged(nameof(HasError));
-      }
 
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is
           nameof(NewsFeedsViewModel.HasMore) or
@@ -85,6 +82,13 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
       }
 
       ForwardHackerNewsProperties(e.PropertyName);
+      if (e.PropertyName is null or "" or nameof(NewsFeedsViewModel.Items) or nameof(NewsFeedsViewModel.HasMore)
+          or nameof(NewsFeedsViewModel.IsSourceScopeSelected))
+      {
+        OnPropertyChanged(nameof(CanReadInline));
+        OnPropertyChanged(nameof(ShowReadingTail));
+      }
+      ForwardUnreadProperties(e.PropertyName);
     };
   }
 
@@ -92,6 +96,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
   {
     if (!sessionChangedSubscription.TryAttach(sessionStore, sessionChangedHandler)) return;
     OnPropertyChanged(nameof(Items));
+    ReadCommand.ChangeCanExecute();
   }
 
   public void DetachSessionChanged() =>
@@ -104,15 +109,6 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
   }).ToArray();
 
   public string PageTitle => viewModel.PageTitle;
-
-  public string PrimaryScopeLabel => viewModel.PrimaryScopeLabel;
-
-  public string AllItemsScopeLabel => viewModel.AllItemsScopeLabel;
-
-  public string SourcesScopeLabel => viewModel.SourcesScopeLabel;
-
-  public string AllSourcesScopeLabel => viewModel.AllSourcesScopeLabel;
-
 
   public bool IsRefreshing
   {
@@ -139,25 +135,10 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
 
   public bool CanClearVote => sessionStore.Current.IsAuthenticated && !sessionStore.Current.CanCastPublicVotes();
 
+  public Command<NewsFeedItem> ReadCommand { get; }
   public bool CanRelate => sessionStore.Current.IsAuthenticated;
 
   public bool CanImportExport => sessionStore.Current.IsAuthenticated;
-
-  public bool IsYourFeedSelected => viewModel.IsYourFeedSelected;
-
-  public bool IsAllNewsSelected => viewModel.IsAllNewsSelected;
-
-  public bool IsYourSourcesSelected => viewModel.IsYourSourcesSelected;
-
-  public bool IsAllSourcesSelected => viewModel.IsAllSourcesSelected;
-
-  public bool IsSourceScopeSelected => viewModel.IsSourceScopeSelected;
-
-  public bool IsArticleSourceFeedTypeSelected => viewModel.IsArticleSourceFeedTypeSelected;
-
-  public bool IsPodcastSourceFeedTypeSelected => viewModel.IsPodcastSourceFeedTypeSelected;
-
-  public bool IsVideoSourceFeedTypeSelected => viewModel.IsVideoSourceFeedTypeSelected;
 
   public ICommand RefreshCommand { get; }
 
@@ -171,7 +152,9 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
     OnPropertyChanged(nameof(Items));
     try
     {
+      viewModel.BeginReading(sessionStore);
       viewModel.UseViewer(sessionStore.Current.Identity?.Id);
+      ReadCommand.ChangeCanExecute();
       await viewModel.ReloadAfterSessionChangedAsync(sessionStore.Current.IsAuthenticated).ConfigureAwait(true);
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)

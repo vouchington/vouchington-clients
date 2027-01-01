@@ -4,9 +4,9 @@ public extension PostsListViewModel {
     /// Reset all pagination state.
     func reset() {
         pagination.reset()
+        if !noteReports.isCurrent { noteReports = DeliveryNoteReports(client: client) }
         listGeneration += 1
         requestedCursors = []
-        sharerNamesByPostId = [:]
         myVotesByPostId = [:]
         savedPostIds = []
         hiddenPostIds = []

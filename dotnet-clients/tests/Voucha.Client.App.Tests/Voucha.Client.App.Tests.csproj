@@ -18,6 +18,7 @@
     <Compile Include="../../src/Voucha.Client.App/AppShell.NativePaths.cs" Link="AppShell.NativePaths.cs" />
     <Compile Include="../../src/Voucha.Client.App/AppShell.ShellContentEnumeration.cs" Link="AppShell.ShellContentEnumeration.cs" />
     <Compile Include="../../src/Voucha.Client.App/AppShell.SettingsIntentPages.cs" Link="AppShell.SettingsIntentPages.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.NotificationPreferences.cs" Link="Pages/SettingsPage.NotificationPreferences.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.NotificationFocus.cs" Link="Pages/SettingsPage.NotificationFocus.cs" />
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiSessionCookiePersistence.cs" Link="CatalystGuiSessionCookiePersistence.cs" />
     <Compile Include="../../src/Voucha.Client.App/CatalystGuiFixtureHandler.cs" Link="CatalystGuiFixtureHandler.cs" />
@@ -79,14 +80,17 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.WebResults.cs" Link="Pages/OmnisearchPage.WebResults.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPageBinding.cs" Link="Pages/OmnisearchPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NativeReportPrompt.cs" Link="Pages/NativeReportPrompt.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/DeliveryReportButton.cs" Link="Pages/DeliveryReportButton.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml.cs" Link="Pages/ListsPage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.Follows.cs" Link="Pages/ListsPage.Follows.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPageBinding.cs" Link="Pages/ListsPageBinding.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml" Link="Pages/TopicExperiencesPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml.cs" Link="Pages/TopicExperiencesPage.xaml.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.xaml" Link="Pages/TopicDetailPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.xaml.cs" Link="Pages/TopicDetailPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.Images.cs" Link="Pages/TopicDetailPage.Images.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.Hierarchy.cs" Link="Pages/TopicDetailPage.Hierarchy.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicDetailPage.Followers.cs" Link="Pages/TopicDetailPage.Followers.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicsPage.xaml" Link="Pages/TopicsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicsPage.xaml.cs" Link="Pages/TopicsPage.xaml.cs" />
@@ -99,18 +103,27 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/FriendRecommendationsPage.xaml" Link="Pages/FriendRecommendationsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FriendRecommendationsPage.xaml.cs" Link="Pages/FriendRecommendationsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/SemanticVoteActionSheet.cs" Link="Controls/SemanticVoteActionSheet.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ShownWheelRow.cs" Link="Controls/ShownWheelRow.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.xaml" Link="Pages/NewsFeedsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.xaml.cs" Link="Pages/NewsFeedsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Feeds.cs" Link="Pages/NewsFeedsPage.Feeds.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsArticleBody.cs" Link="Pages/NewsArticleBody.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Inline.cs" Link="Pages/NewsFeedsPage.Inline.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.Inline.cs" Link="Pages/NewsFeedsPageBinding.Inline.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.HackerNews.cs" Link="Pages/NewsFeedsPage.HackerNews.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.HackerNews.cs" Link="Pages/NewsFeedsPageBinding.HackerNews.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.Unread.cs" Link="Pages/NewsFeedsPageBinding.Unread.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.cs" Link="Pages/NewsFeedsPageBinding.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.Scopes.cs" Link="Pages/NewsFeedsPageBinding.Scopes.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Pagination.cs" Link="Pages/NewsFeedsPage.Pagination.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.StoryDiscussions.cs" Link="Pages/NewsFeedsPage.StoryDiscussions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.StoryPages.cs" Link="Pages/NewsFeedsPage.StoryPages.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.FollowerDistribution.cs" Link="Pages/NewsFeedsPage.FollowerDistribution.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.cs" Link="Pages/FollowerDistributionSendPage.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionChooserPage.cs" Link="Pages/FollowerDistributionChooserPage.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionActions.cs" Link="Pages/FollowerDistributionActions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.Avatars.cs" Link="Pages/FollowerDistributionSendPage.Avatars.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.Audience.cs" Link="Pages/FollowerDistributionSendPage.Audience.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.EmbedPreview.cs" Link="Pages/NewsFeedsPage.EmbedPreview.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicManagementPage.xaml" Link="Pages/TopicManagementPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicManagementPage.xaml.cs" Link="Pages/TopicManagementPage.xaml.cs" />
@@ -142,7 +155,11 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.StaffProvenance.cs" Link="Pages/ProfilePage.StaffProvenance.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostsPageBinding.cs" Link="Pages/PostsPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/LoadablePageBinding.cs" Link="Pages/LoadablePageBinding.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/PostReadPanel.cs" Link="Pages/PostReadPanel.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/AuthorProofPanel.cs" Link="Pages/AuthorProofPanel.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPage.Mutations.cs" Link="Pages/PostDetailPage.Mutations.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ReviewRatingEditor.cs" Link="Pages/ReviewRatingEditor.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPage.Bluesky.cs" Link="Pages/PostDetailPage.Bluesky.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.cs" Link="Pages/PostDetailPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.Rows.cs" Link="Pages/PostDetailPageBinding.Rows.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPageBinding.CommunityReview.cs" Link="Pages/PostDetailPageBinding.CommunityReview.cs" />
@@ -188,6 +205,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationDisputesPageLifetime.cs" Link="Pages/ModerationDisputesPageLifetime.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationDetailPage.cs" Link="Pages/ModerationDetailPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationSummaryRow.cs" Link="Pages/ModerationSummaryRow.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/EmbeddingCalibrationPage.cs" Link="Pages/EmbeddingCalibrationPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationAppealsPage.cs" Link="Pages/ModerationAppealsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationDisputeCardView.cs" Link="Pages/ModerationDisputeCardView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/AuthoredLabel.cs" Link="Controls/AuthoredLabel.cs" />
@@ -227,7 +245,9 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SettingsOAuthGrantsView.xaml" Link="Pages/SettingsOAuthGrantsView.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsOAuthGrantsView.xaml.cs" Link="Pages/SettingsOAuthGrantsView.xaml.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/SettingsPage.xaml" Link="Pages/SettingsPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Fediverse.cs" Link="Pages/SettingsPage.Fediverse.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.Credentials.cs" Link="Pages/SettingsPage.Credentials.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.IdentityVerification.cs" Link="Pages/SettingsPage.IdentityVerification.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/SettingsPage.OAuth.cs" Link="Pages/SettingsPage.OAuth.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/AuthPage.xaml" Link="Pages/AuthPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/AuthPage.Passkeys.cs" Link="Pages/AuthPage.Passkeys.cs" />
@@ -237,10 +257,13 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityRuleActionView.cs" Link="Pages/CommunityRuleActionView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityRuleTextView.cs" Link="Pages/CommunityRuleTextView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityRuleSimulationView.cs" Link="Pages/CommunityRuleSimulationView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/CommunityClassifierSlotView.cs" Link="Pages/CommunityClassifierSlotView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunitySectionPage*.cs" Link="Pages/%(Filename)%(Extension)" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationPage.cs" Link="Pages/ModerationPage.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Controls/PostTimeRangePicker.xaml" Link="Controls/PostTimeRangePicker.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Controls/PostTimeRangePicker.xaml.cs" Link="Controls/PostTimeRangePicker.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.Shares.cs" Link="Pages/ProfilePage.Shares.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.SafeRun.cs" Link="Pages/ProfilePage.SafeRun.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.TimeRange.cs" Link="Pages/ProfilePage.TimeRange.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Controls/HybridPaginationControl.xaml" Link="Controls/HybridPaginationControl.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Controls/HybridPaginationControl.xaml.cs" Link="Controls/HybridPaginationControl.xaml.cs" />
@@ -262,13 +285,17 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/HouseholdPage.xaml" Link="Pages/HouseholdPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/HouseholdPage.xaml.cs" Link="Pages/HouseholdPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/MembershipGrantOptions.cs" Link="Pages/MembershipGrantOptions.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/StripeReviewsPage.cs" Link="Pages/StripeReviewsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/MembershipGrantPage.cs" Link="Pages/MembershipGrantPage.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/MembershipRefundPanel.cs" Link="Pages/MembershipRefundPanel.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/IdentityVerificationAttemptGrantPage.cs" Link="Pages/IdentityVerificationAttemptGrantPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/UsersBrowsePage.cs" Link="Pages/UsersBrowsePage.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ReferralLinksPage.xaml" Link="Pages/ReferralLinksPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReferralLinksPage.xaml.cs" Link="Pages/ReferralLinksPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReferralLinksPage.Delete.cs" Link="Pages/ReferralLinksPage.Delete.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReferralLinksPageBinding.cs" Link="Pages/ReferralLinksPageBinding.cs" />
+    <MauiXaml Include="../../src/Voucha.Client.App/Pages/ImportExportPage.xaml" Link="Pages/ImportExportPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ImportExportPage.xaml.cs" Link="Pages/ImportExportPage.xaml.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/LandingPagesPage.xaml" Link="Pages/LandingPagesPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/LandingPagesPage.xaml.cs" Link="Pages/LandingPagesPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/InvertedBooleanConverter.cs" Link="Pages/InvertedBooleanConverter.cs" />
@@ -288,6 +315,7 @@
     <Compile Include="../Voucha.Client.Core.Tests/Support/StubDeviceLanguageProvider.cs" Link="TestSupport/StubDeviceLanguageProvider.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/AnonymousSessionStore.cs" Link="TestSupport/AnonymousSessionStore.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/RepositoryFilePath.cs" Link="TestSupport/RepositoryFilePath.cs" />
+    <Compile Include="../../src/Voucha.Client.App/FeedFlyoutLinks.cs" Link="FeedFlyoutLinks.cs" />
     <Compile Include="../../src/Voucha.Client.App/BottomTabFactory.cs" Link="BottomTabFactory.cs" />
     <Compile Include="../../src/Voucha.Client.App/UiLocalizedValueExtension.cs" Link="UiLocalizedValueExtension.cs" />
     <Compile Include="../../src/Voucha.Client.App/UiLocalizedValueConverter.cs" Link="UiLocalizedValueConverter.cs" />
@@ -298,6 +326,8 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.cs" Link="Pages/ModerationReportsPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Actions.cs" Link="Pages/ModerationReportsPage.Actions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Cards.cs" Link="Pages/ModerationReportsPage.Cards.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.StaffReading.cs" Link="Pages/ModerationReportsPage.StaffReading.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/StaffReviewReaderPage.cs" Link="Pages/StaffReviewReaderPage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Filters.cs" Link="Pages/ModerationReportsPage.Filters.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationReportsPage.Presentation.cs" Link="Pages/ModerationReportsPage.Presentation.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReportIntegrityPage.cs" Link="Pages/ReportIntegrityPage.cs" />

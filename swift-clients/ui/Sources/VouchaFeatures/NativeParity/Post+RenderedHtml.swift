@@ -39,6 +39,7 @@ extension Post {
             staffProvenance: staffProvenance,
             broadcast: broadcast,
             privacy: privacy,
+            proofVerified: proofVerified,
             isAnonymous: isAnonymous,
             communityId: communityId,
             clearanceStatus: clearanceStatus,
@@ -59,6 +60,7 @@ extension Post {
             images: images
         )
         copy.removedFromCommunity = removedFromCommunity
+        copy.reviewTopicRatings = reviewTopicRatings
         copy.inheritExperience(from: self)
         return copy
     }

@@ -89,7 +89,10 @@ extension SettingsSurface {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
                             ForEach(moderationEmailDays, id: \.self) { day in
                                 Toggle(localizedWeekday(day), isOn: dayBinding(day))
-                                    .disabled(isFinalSelectedDay(day) || notificationSettingsViewModel.isPending(.days))
+                                    .disabled(
+                                        isFinalSelectedDay(day) || notificationSettingsViewModel.isPending(.days)
+                                            || notificationSettingsViewModel.daysNeedRefresh
+                                    )
                             }
                         }
                     }

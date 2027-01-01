@@ -25,6 +25,7 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let rssFeedFollowsVisibility: UserPrivacyAudience
     public let communityMembershipsVisibility: UserPrivacyAudience
     public let followersVisibility: UserPrivacyAudience
+    public let sharesVisibility: UserPrivacyAudience?
     public let likesVisibility: UserPrivacyAudience
     public let directMessagesAudience: UserPrivacyAudience
     public let defaultPostBroadcast: String
@@ -37,7 +38,7 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let moderationEmailDaysOfWeek: [Int]
     public let moderationEmailTimeOfDay: String
     public let moderationEmailTimezone: String?
-    public let fediverseFederationEnabled: Bool?
+    public internal(set) var fediverseFederationEnabled: Bool?
     public let blueskyAccount: BlueskyAccount?
     public let facebookAccount: OAuthAccountInfo?
     public let xAccount: OAuthAccountInfo?
@@ -50,13 +51,19 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let country: String?
     public let uiLocale: String?
 
+    public func withFederationEnabled(_ enabled: Bool) -> Self {
+        var updated = self
+        updated.fediverseFederationEnabled = enabled
+        return updated
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, username, useDisplayNameFrom, roles, accountType, profileImageId, profileImagePlacement, markdown,
              emailAddress
         case membershipPlan, verificationStatus, suspendedAt, cardsVisibility
         case rewardsProgramStatusesVisibility, spendingCategoriesVisibility, followsVisibility
         case topicFollowsVisibility, rssFeedFollowsVisibility, communityMembershipsVisibility
-        case followersVisibility, likesVisibility, directMessagesAudience, defaultPostBroadcast
+        case followersVisibility, sharesVisibility, likesVisibility, directMessagesAudience, defaultPostBroadcast
         case defaultPostPrivacy, newsDigestFrequency
         case communityDigestFrequency, moderationEmailCadence
         case moderationEmailDaysOfWeek, moderationEmailTimeOfDay, moderationEmailTimezone

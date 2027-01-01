@@ -17,6 +17,7 @@ struct NativeChatGeneralPreferencesFactView: View {
                 value: audience(preferences.communityMembershipsVisibility.rawValue)
             )
             row(.nativeSwiftSettingsFollowers, value: audience(preferences.followersVisibility.rawValue))
+            row(.sharedProfileShares, value: audience(preferences.sharesVisibility.rawValue))
             row(.nativeSwiftSettingsLikes, value: audience(preferences.likesVisibility.rawValue))
             row(.nativeSwiftSettingsDirectMessages, value: audience(preferences.directMessagesAudience.rawValue))
             row(.nativeSwiftSettingsDefaultPostAudience, value: audience(preferences.defaultPostBroadcast.rawValue))

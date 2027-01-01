@@ -10,6 +10,10 @@
     x:DataType="topics:TopicDetailViewModel"
     Title="{DynamicResource native.swift.topicRecommendation.topic}">
     <ContentPage.Resources>
+        <DataTemplate x:Key="TopicHierarchyTemplate" x:DataType="topics:TopicHierarchyLink">
+            <Button Text="{app:UiLocalizedValue Path=Name, Format=uiText}" CommandParameter="{Binding .}" Clicked="OnHierarchyTopicClicked"
+                    HorizontalOptions="Start" MinimumHeightRequest="44" LineBreakMode="WordWrap" />
+        </DataTemplate>
         <DataTemplate x:Key="TopicFollowerTemplate" x:DataType="topics:TopicFollowerRow">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <Image AutomationId="topic-follower-avatar" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"
@@ -33,6 +37,22 @@
             <Label AutomationId="topic-experiences-count" Text="{Binding ExperiencesCountLabel}" IsVisible="{Binding HasNoExperiences}" />
             <Button AutomationId="topic-experiences-open" Text="{Binding ExperiencesCountLabel}" IsVisible="{Binding HasExperiences}" Clicked="OnShowExperiencesClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
             <controls:NativeHtmlContentView Html="{Binding Topic.Html}" Fallback="{Binding Topic.Markdown}" />
+            <VerticalStackLayout IsVisible="{Binding Parents.IsVisible}" Spacing="8">
+                <Label Text="{Binding Parents.Heading}" AutomationId="topic-parents-heading" Style="{StaticResource Eyebrow}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Parents.Links}"
+                                     BindableLayout.ItemTemplate="{StaticResource TopicHierarchyTemplate}" />
+                <controls:HybridPaginationControl PaginationId="topic-parents" HasMore="{Binding Parents.HasMore}"
+                        HasError="{Binding Parents.HasError}" IsLoading="{Binding Parents.IsLoading}"
+                        LoadNextPageRequested="OnLoadMoreParents" />
+            </VerticalStackLayout>
+            <VerticalStackLayout IsVisible="{Binding Children.IsVisible}" Spacing="8">
+                <Label Text="{Binding Children.Heading}" AutomationId="topic-children-heading" Style="{StaticResource Eyebrow}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Children.Links}"
+                                     BindableLayout.ItemTemplate="{StaticResource TopicHierarchyTemplate}" />
+                <controls:HybridPaginationControl PaginationId="topic-children" HasMore="{Binding Children.HasMore}"
+                        HasError="{Binding Children.HasError}" IsLoading="{Binding Children.IsLoading}"
+                        LoadNextPageRequested="OnLoadMoreChildren" />
+            </VerticalStackLayout>
             <HorizontalStackLayout Spacing="10">
                 <Button Text="{DynamicResource extracted.votes.semanticVote.vote}" Clicked="OnChooseVoteClicked" MinimumHeightRequest="44" />
                 <Label Text="{Binding VoteCountUp}" Style="{StaticResource Metadata}" VerticalTextAlignment="Center" />

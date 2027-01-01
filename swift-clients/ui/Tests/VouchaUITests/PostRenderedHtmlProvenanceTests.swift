@@ -79,8 +79,20 @@ final class PostRenderedHtmlProvenanceTests: XCTestCase {
         XCTAssertEqual(updated.staffProvenance, replacement)
     }
 
+    func testProofStatusSurvivesRenderingAndPartialMutations() {
+        let model = NativeCommentThreadViewModel(client: nil, rootPostId: "post-1")
+        let verified = makePost(provenance: nil, proofVerified: true)
+        let unverified = makePost(provenance: nil, proofVerified: false)
+        let partial = makePost(provenance: nil)
+        XCTAssertEqual(verified.withRenderedHtml("<p>Rendered</p>").proofVerified, true)
+        XCTAssertEqual(model.newReplyMutationPost(unverified).proofVerified, false)
+        XCTAssertEqual(model.mergedMutationPost(partial, preserving: verified).proofVerified, true)
+        XCTAssertEqual(model.mergedMutationPost(unverified, preserving: verified).proofVerified, false)
+    }
+
     private func makePost(
-        provenance: PublicContentProvenance?, staffProvenance: StaffContentProvenance? = nil
+        provenance: PublicContentProvenance?, staffProvenance: StaffContentProvenance? = nil,
+        proofVerified: Bool? = nil
     ) -> Post {
         Post(
             id: "post-1",
@@ -97,6 +109,7 @@ final class PostRenderedHtmlProvenanceTests: XCTestCase {
             staffProvenance: staffProvenance,
             broadcast: nil,
             privacy: .public,
+            proofVerified: proofVerified,
             isAnonymous: false,
             communityId: nil,
             clearanceStatus: nil

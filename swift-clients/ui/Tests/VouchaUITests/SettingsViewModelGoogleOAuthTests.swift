@@ -63,7 +63,7 @@ extension SettingsViewModelOAuthTests {
         CannedFeedURLProtocol.handlers["/api/v1/auth/oauth/google/authorizations"] = (
             Data("""
             {"flow_id":"google-flow","redirect_url":"https://accounts.google.com/o/oauth2/v2/auth",
-            "expires_at":"2027-01-01T00:05:00.000Z"}
+            "expires_at":"\(futureExpiry())"}
             """.utf8),
             200
         )

@@ -8,7 +8,7 @@ namespace Voucha.Client.Core.Tests.LandingPages;
 public sealed class LandingPagesDraftMergeTests
 {
   [Fact]
-  public async Task SamePageRefreshPreservesDirtySectionsAndAdvancesBothBaselines()
+  public async Task SamePageRefreshPreservesTheItemBaselineWhileAdvancingMetadata()
   {
     var service = new LandingPagesFeatureService();
     var viewModel = await LoadedAsync(service);
@@ -33,8 +33,12 @@ public sealed class LandingPagesDraftMergeTests
     viewModel.Subtitle = "Server subtitle";
     viewModel.Slug = "server-slug";
     viewModel.RemoveItem(Assert.Single(viewModel.DraftItems));
-    Assert.True(viewModel.AddLink("Server", new Uri("https://example.com/server")));
     Assert.False(viewModel.HasUnsavedMetadata);
+    Assert.False(viewModel.HasUnsavedItems);
+    Assert.True(viewModel.AddLink("Server", new Uri("https://example.com/server")));
+    Assert.True(viewModel.HasUnsavedItems);
+    Assert.True(await viewModel.SaveContentAsync(TestContext.Current.CancellationToken));
+    Assert.Empty(service.LastReplaceBody!.ExpectedItemIds);
     Assert.False(viewModel.HasUnsavedItems);
   }
 

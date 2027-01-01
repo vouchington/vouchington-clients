@@ -23,6 +23,7 @@ public extension PrivateUser {
             rssFeedFollowsVisibility: rssFeedFollowsVisibility,
             communityMembershipsVisibility: communityMembershipsVisibility,
             followersVisibility: followersVisibility,
+            sharesVisibility: sharesVisibility,
             likesVisibility: likesVisibility,
             directMessagesAudience: directMessagesAudience,
             defaultPostBroadcast: defaultPostBroadcast,

@@ -24,24 +24,30 @@ public final class SettingsViewModel {
     var apiKeyRotationOwnerState = ApiKeyRotationOwnerState()
     @ObservationIgnored
     var activeMainSettingsLoadGeneration: Int?
+    var federationSave: FederationSave?
     @ObservationIgnored
     var createdApiKeysDuringMainLoad: [ApiKey] = []
     @ObservationIgnored
     var credentialLoadGeneration = 0
+    var privacySave: PrivacySave?
+    var privacySaveRevision = 0
+    var identityResume = IdentityResumeState()
     @ObservationIgnored
     var oauthGrantLoadGeneration = 0
     @ObservationIgnored
     var revokedOAuthGrantIds: Set<String> = []
     var pushSubscriptionPagination = CursorPaginationState<WebPushSubscription>()
     var sessionPagination = CursorPaginationState<AuthSession>()
-    @ObservationIgnored var settingsLoadGeneration = 0
+    @ObservationIgnored
+    var settingsLoadGeneration = 0
     @ObservationIgnored
     var revokedApiKeyIds: Set<String> = []
     @ObservationIgnored
     var revokedPushSubscriptionIds: Set<String> = []
     @ObservationIgnored
     var revokedSessionIds: Set<String> = []
-    @ObservationIgnored var revokedAllSessions = false
+    @ObservationIgnored
+    var revokedAllSessions = false
     public internal(set) var membership: NativeMembershipEntitlement?
     public internal(set) var membershipOverview: NativeMembershipOverview?
     public internal(set) var membershipSnapshotIsStale = false
@@ -69,6 +75,7 @@ public final class SettingsViewModel {
     public var rssFeedFollowsVisibility: UserPrivacyAudience = .everyone
     public var communityMembershipsVisibility: UserPrivacyAudience = .everyone
     public var followersVisibility: UserPrivacyAudience = .everyone
+    public var sharesVisibility: UserPrivacyAudience?
     public var likesVisibility: UserPrivacyAudience = .everyone
     public var cardsVisibility: UserPrivacyAudience = .everyone
     public var rewardsProgramStatusesVisibility: UserPrivacyAudience = .everyone
@@ -151,12 +158,7 @@ public final class SettingsViewModel {
             object: nil,
             queue: nil
         ) { [weak self] _ in
-            let task = Task { @MainActor [weak self] in
-                if let self {
-                    await consumeBlueskyLinkResult()
-                }
-            }
-            self?.blueskyResultTasks.set(task)
+            self?.scheduleBlueskyResultConsumption()
         }
     }
 
@@ -167,19 +169,13 @@ public final class SettingsViewModel {
     }
 }
 
-public enum NativeBlueskyLinkState: Equatable, Sendable {
-    case idle
-    case linking
-    case awaitingCallback
-    case finalizing
-    case disconnecting
-    case cancelled
-    case expired
-    case success
-    case error(UiVerbatimText)
-}
-
 extension SettingsViewModel {
+    private nonisolated func scheduleBlueskyResultConsumption() {
+        blueskyResultTasks.set(Task { @MainActor [weak self] in
+            if let self { await consumeBlueskyLinkResult() }
+        })
+    }
+
     func waitForBlueskyLinkResultConsumption() async {
         await blueskyResultTasks.wait()
     }

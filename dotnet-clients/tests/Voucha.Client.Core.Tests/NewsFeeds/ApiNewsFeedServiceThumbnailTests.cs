@@ -20,7 +20,7 @@ public sealed class ApiNewsFeedServiceThumbnailTests
   }
 
   [Fact]
-  public async Task GetNewsFeedItemsAsyncFallsBackToDataThumbnailWhenSidecarIsInvalid()
+  public async Task GetNewsFeedItemsAsyncIgnoresRetiredDataThumbnailWhenSidecarIsInvalid()
   {
     var (service, _) = CreateService(InvalidSidecarAndDataThumbnailJson);
 
@@ -29,7 +29,7 @@ public sealed class ApiNewsFeedServiceThumbnailTests
         TestContext.Current.CancellationToken);
 
     var item = Assert.Single(items);
-    Assert.Equal(new Uri("https://cdn.example.com/data-thumb.jpg"), item.ThumbnailUrl);
+    Assert.Null(item.ThumbnailUrl);
   }
 
   private static (ApiNewsFeedService Service, RecordingHandler Handler) CreateService(string responseBody)
@@ -45,24 +45,23 @@ public sealed class ApiNewsFeedServiceThumbnailTests
 
   private const string SidecarAndDataThumbnailJson = """
       {
-        "results": [{ "id": "episode-1" }],
-        "page_info": { "has_next_page": false },
-        "rss_feed_item_thumbnail_url": { "episode-1": "/sidecar/thumb.jpg" },
+        "results": [{"id": "episode-1"}],
+        "page_info": {"has_next_page": false},
+        "rss_feed_item_thumbnail_url": {"episode-1": "/sidecar/thumb.jpg"},
         "rss_feed_items": {
           "episode-1": {
             "id": "episode-1",
-            "data": {
-              "title": "Episode 1",
-              "description": "Summary",
-              "thumbnail_url": "https://cdn.example.com/data-thumb.jpg",
-              "media_type": "audio",
-              "enclosure_url": "https://cdn.example.com/episode.mp3",
-              "duration_seconds": 3600
-            },
+            "data": {"title": "Episode 1", "description": "Summary", "thumbnail_url": "https://cdn.example.com/data-thumb.jpg"},
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Show", "feed_type": "podcast" },
-            "media_type": "audio",
-            "rss_feed_sources": []
+            "rss_feed": {"id": "feed-1", "title": "Show", "feed_type": "podcast"},
+            "media_type": "audio"
+          }
+        },
+        "rss_feed_item_embeds": {
+          "episode-1": {
+            "enclosure_url": "https://cdn.example.com/episode.mp3",
+            "duration_seconds": 3600,
+            "media_type": "audio"
           }
         }
       }
@@ -70,24 +69,23 @@ public sealed class ApiNewsFeedServiceThumbnailTests
 
   private const string InvalidSidecarAndDataThumbnailJson = """
       {
-        "results": [{ "id": "episode-1" }],
-        "page_info": { "has_next_page": false },
-        "rss_feed_item_thumbnail_url": { "episode-1": "http://[::1" },
+        "results": [{"id": "episode-1"}],
+        "page_info": {"has_next_page": false},
+        "rss_feed_item_thumbnail_url": {"episode-1": "http://[::1"},
         "rss_feed_items": {
           "episode-1": {
             "id": "episode-1",
-            "data": {
-              "title": "Episode 1",
-              "description": "Summary",
-              "thumbnail_url": "https://cdn.example.com/data-thumb.jpg",
-              "media_type": "audio",
-              "enclosure_url": "https://cdn.example.com/episode.mp3",
-              "duration_seconds": 3600
-            },
+            "data": {"title": "Episode 1", "description": "Summary", "thumbnail_url": "https://cdn.example.com/data-thumb.jpg"},
             "published_at": "2026-06-28T10:00:00Z",
-            "rss_feed": { "id": "feed-1", "title": "Show", "feed_type": "podcast" },
-            "media_type": "audio",
-            "rss_feed_sources": []
+            "rss_feed": {"id": "feed-1", "title": "Show", "feed_type": "podcast"},
+            "media_type": "audio"
+          }
+        },
+        "rss_feed_item_embeds": {
+          "episode-1": {
+            "enclosure_url": "https://cdn.example.com/episode.mp3",
+            "duration_seconds": 3600,
+            "media_type": "audio"
           }
         }
       }

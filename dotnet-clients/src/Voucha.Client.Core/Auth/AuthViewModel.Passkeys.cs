@@ -1,3 +1,4 @@
+using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 
@@ -5,6 +6,8 @@ namespace Voucha.Client.Core.Auth;
 
 public sealed partial class AuthViewModel
 {
+  private readonly TimeProvider clock;
+  private DateTimeOffset? mfaRetryAt;
   private Action? cancelPasskeyOperation;
   private MfaChallenge? activeChallenge;
 
@@ -51,32 +54,59 @@ public sealed partial class AuthViewModel
     {
       await authenticationService.VerifyMfaPasskeyAsync(challenge.LoginAttemptId, operation.Token)
           .ConfigureAwait(true);
-      if (operation.IsCancellationRequested) return;
+      if (!ReferenceEquals(ActiveChallenge, challenge)) return;
       ClearMfaChallenge();
       SetLocalizedStatusMessage(UiMessageKey.NativeDotnetAuthSignedInWithPasskey);
     }
-    catch (OperationCanceledException)
+    catch (OperationCanceledException error)
     {
-      // Dismissing the system prompt leaves the challenge available for another attempt.
+      // A timed-out HTTP request needs retry guidance. Dismissing the system prompt stays silent.
+      if (!operation.IsCancellationRequested && error.InnerException is TimeoutException)
+        SetLocalizedStatusMessage(UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233);
     }
-    catch (Exception error) when (error is HttpRequestException or
+    catch (Exception error) when (error is HttpRequestException or IOException or TimeoutException or
         InvalidOperationException or InvalidDataException or UnauthorizedAccessException or
         FormatException or System.Text.Json.JsonException or NotSupportedException or System.Runtime.InteropServices.COMException)
     {
       if (operation.IsCancellationRequested) return;
-      if (error is VouchaApiException { ErrorCode: "LOGIN_ATTEMPT_EXPIRED" })
+      if (error is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } limited)
+      {
+        ShowMfaRetry(limited);
+      }
+      else if (error is VouchaApiException { ErrorCode: "LOGIN_ATTEMPT_EXPIRED" })
       {
         ClearMfaChallenge();
         SetLocalizedStatusMessage(UiMessageKey.SharedLoginAttemptExpired);
       }
       else
       {
-        SetLocalizedStatusMessage(UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96);
+        SetLocalizedStatusMessage(error switch
+        {
+          HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError } =>
+              UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
+          HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout } or TimeoutException or IOException =>
+              UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233,
+          _ => UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96,
+        });
       }
     }
     finally
     {
       cancelPasskeyOperation = null;
     }
+  }
+
+  private void ShowMfaRetry(VouchaApiException error)
+  {
+    mfaRetryAt = error.GetRetryAt(clock);
+    SetLocalizedStatusMessage(UiMessageKey.SharedRateLimitRetryLater);
+  }
+
+  private string ResolveStatusMessage(UiText text)
+  {
+    var message = localization.Resolve(text);
+    return text.Key == UiMessageKey.SharedRateLimitRetryLater && mfaRetryAt is { } retryAt
+        ? message + " " + retryAt.ToString("G", localization.Culture)
+        : message;
   }
 }

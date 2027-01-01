@@ -5,9 +5,21 @@ namespace Voucha.Client.Core.NewsFeeds;
 public sealed record NewsFeedPage(
     IReadOnlyList<NewsFeedItem> Items,
     PageInfo PageInfo,
-    IReadOnlyDictionary<string, string>? StoryPostIds = null);
+    IReadOnlyDictionary<string, string>? StoryPostIds = null,
+    int? BookmarkBatchLimit = null);
 
-public interface INewsFeedService
+public interface INewsReadService
+{
+  Task SetReadForSessionAsync(string id, bool read, long sessionEpoch, CancellationToken cancellationToken = default) =>
+      SetReadAsync(id, read, cancellationToken);
+
+  Task SetReadAsync(
+      string itemId,
+      bool read,
+      CancellationToken cancellationToken = default);
+}
+
+public interface INewsFeedService : INewsReadService
 {
   Task<IReadOnlyList<NewsFeedItem>> GetNewsFeedItemsAsync(
       NewsFeedScope scope,
@@ -37,10 +49,11 @@ public interface INewsFeedService
       string? after,
       int limit,
       bool? hasHackerNewsReferences,
+      bool? read = null,
       CancellationToken cancellationToken = default) =>
-      hasHackerNewsReferences is null
+      hasHackerNewsReferences is null && read is null
           ? GetNewsFeedPageAsync(scope, after, limit, cancellationToken)
-          : Task.FromException<NewsFeedPage>(new NotSupportedException("Hacker News filtering is not implemented by this news service."));
+          : Task.FromException<NewsFeedPage>(new NotSupportedException("Item filtering is not implemented by this news service."));
 
   Task<IReadOnlyList<NewsFeedItem>> GetNewsFeedItemsAsync(
       NewsFeedScope scope,
@@ -55,11 +68,6 @@ public interface INewsFeedService
   Task SetTopicFollowAsync(
       string topicId,
       bool following,
-      CancellationToken cancellationToken = default);
-
-  Task SetReadAsync(
-      string itemId,
-      bool read,
       CancellationToken cancellationToken = default);
 
   Task VoteRssFeedItemAsync(

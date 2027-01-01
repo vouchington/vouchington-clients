@@ -38,6 +38,7 @@ struct UpdateUserSettingsBody: Encodable {
     let rssFeedFollowsVisibility: UserPrivacyAudience?
     let communityMembershipsVisibility: UserPrivacyAudience?
     let followersVisibility: UserPrivacyAudience?
+    let sharesVisibility: UserPrivacyAudience?
     let likesVisibility: UserPrivacyAudience?
     let directMessagesAudience: UserPrivacyAudience?
     let defaultPostBroadcast: String?
@@ -66,6 +67,7 @@ struct UpdateUserSettingsBody: Encodable {
         case rssFeedFollowsVisibility = "rss_feed_follows_visibility"
         case communityMembershipsVisibility = "community_memberships_visibility"
         case followersVisibility = "followers_visibility"
+        case sharesVisibility = "shares_visibility"
         case likesVisibility = "likes_visibility"
         case directMessagesAudience = "direct_messages_audience"
         case defaultPostBroadcast = "default_post_broadcast"
@@ -92,6 +94,7 @@ struct UpdateEmailPreferencesBody: Encodable {
     let communityDigestFrequency: String?
     let moderationEmailCadence: String?
     let moderationEmailDaysOfWeek: [Int]?
+    let expectedModerationEmailDaysOfWeek: [Int]?
     let moderationEmailTimeOfDay: String?
     let moderationEmailTimezone: String?
 
@@ -102,6 +105,7 @@ struct UpdateEmailPreferencesBody: Encodable {
         case communityDigestFrequency = "community_digest_frequency"
         case moderationEmailCadence = "moderation_email_cadence"
         case moderationEmailDaysOfWeek = "moderation_email_days_of_week"
+        case expectedModerationEmailDaysOfWeek = "expected_moderation_email_days_of_week"
         case moderationEmailTimeOfDay = "moderation_email_time_of_day"
         case moderationEmailTimezone = "moderation_email_timezone"
     }

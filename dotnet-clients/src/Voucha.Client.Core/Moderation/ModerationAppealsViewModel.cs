@@ -156,6 +156,8 @@ public sealed partial class ModerationAppealsViewModel :
   public void Dispose()
   {
     if (Interlocked.Exchange(ref admissionObserverDisposed, 1) != 0) return;
+    if (calibrationSession is not null) calibrationSession.SessionChanged -= CalibrationSessionChanged;
+    Calibration?.Reset();
     Classifiers?.Dispose();
     Classifiers?.ClearClassifiers();
     admissionStore.Changed -= OnAdmissionChanged;

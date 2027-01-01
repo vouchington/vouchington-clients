@@ -4,6 +4,9 @@ namespace Voucha.Client.Core.Settings;
 
 public partial interface ISettingsService
 {
+  Task<IdentityVerificationSessionResponse> ResumeIdentityVerificationAsync(
+      long sessionEpoch, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
   Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default);
 
   Task<MyIdentityResponse> UpdateMyIdentityAsync(
@@ -26,6 +29,9 @@ public partial interface ISettingsService
       string idOrSlug,
       bool includeBio = false,
       CancellationToken cancellationToken = default);
+
+  Task<UserResponse> UpdateSharesVisibilityAsync(string id, string audience, long sessionEpoch,
+      CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
   Task<UserResponse> UpdateUserAsync(
       string idOrSlug,
