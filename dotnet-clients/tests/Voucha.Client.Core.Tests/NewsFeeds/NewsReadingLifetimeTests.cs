@@ -23,6 +23,8 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.True(model.QueueInlineRead(model.Items[3]));
     await model.FlushInlineReadsAsync();
     Assert.Equal(["a", "a", "c"], model.Items.Where(row => row.ReadStatus.SaveFailed).Select(row => row.Id));
+    model.OnUiLocaleChanged();
+    Assert.Equal(["a", "a", "c"], model.Items.Where(row => row.ReadStatus.SaveFailed).Select(row => row.Id));
     if (changeViewer) session.Current = session.Current with { NativeSessionEpoch = 5 };
     model.ReopenReader(session);
     await model.LoadAsync(TestContext.Current.CancellationToken);
