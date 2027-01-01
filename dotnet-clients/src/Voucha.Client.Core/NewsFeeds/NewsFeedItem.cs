@@ -117,7 +117,7 @@ public sealed record NewsFeedItem(
 
   public string HideActionLabel => L.Localize(IsHidden ? UiMessageKey.NativeDotnetDynamicUnhide : UiMessageKey.NativeDotnetDynamicHide);
 
-  public string ReadActionLabel => L.Localize(IsRead ? UiMessageKey.NativeDotnetDynamicUnread : UiMessageKey.NativeDotnetDynamicRead);
+  public string ReadActionLabel => L.Localize(IsRead ? UiMessageKey.SharedReadBookmarkMarkUnread : UiMessageKey.NativeDotnetDynamicMarkRead);
 
   public string StoryDiscussionActionLabel => L.Localize(IsStartingStoryDiscussion ? UiMessageKey.NativeDotnetDynamicCreating : UiMessageKey.NativeDotnetDynamicDiscussStory);
 }

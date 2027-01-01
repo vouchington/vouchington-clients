@@ -128,7 +128,7 @@ public partial class NewsFeedsPage : ContentPage
 
   private async void OnToggleReadClicked(object? sender, EventArgs e)
   {
-    if (sender is Button { CommandParameter: NewsFeedItem item })
+    if (sender is Button { CommandParameter: NewsFeedItem item } && viewModel.CanChangeRead(sessionStore.Current))
     {
       await viewModel.ToggleReadAsync(item);
     }
@@ -183,7 +183,7 @@ public partial class NewsFeedsPage : ContentPage
     }
 
     if (item.HasItemActions) serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), item.Link);
-    await Launcher.Default.OpenAsync(item.Link);
+    await viewModel.OpenSourceAsync(item, sessionStore, () => Launcher.Default.OpenAsync(item.Link));
   }
 
   private NewsFeedScope GetPrimaryScope() =>
