@@ -18,6 +18,18 @@ public sealed class PostsListViewModelSharerTests
     Assert.Equal("account-named", Assert.Single(response.Results).SharedById);
   }
 
+  [Fact]
+  public async Task LegacyDeliveryKeepsBylineWithoutShowingTheNote()
+  {
+    using var handler = new QueueHandler(Page("post", "account-named", false, deliveryType: null));
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    using var model = new PostsListViewModel(new ApiPostsService(new VouchaApiClient(http)));
+    await model.LoadFeedAsync(cancellationToken: TestContext.Current.CancellationToken);
+    var row = Assert.Single(model.Items);
+    Assert.Equal("Shared by sharer", row.Subtitle);
+    Assert.Null(row.ShareNote);
+  }
+
   [Theory]
   [InlineData("account-named", "Shared by sharer")]
   [InlineData("account-unnamed", "Review by author")]
@@ -116,7 +128,7 @@ public sealed class PostsListViewModelSharerTests
   }
 
   private static string Page(string postId, string? sharerId, bool hasMore, string? deliveryId = null,
-      string deliveryType = "share", string note = "<b>literal</b>") => JsonSerializer.Serialize(new
+      string? deliveryType = "share", string note = "<b>literal</b>") => JsonSerializer.Serialize(new
       {
         results = new[] { new { id = deliveryId ?? postId, entity_id = postId, shared_by_id = sharerId, delivery_type = deliveryType, note } },
         page_info = new { has_next_page = hasMore, end_cursor = hasMore ? deliveryId ?? "next" : null, start_cursor = (string?)null },

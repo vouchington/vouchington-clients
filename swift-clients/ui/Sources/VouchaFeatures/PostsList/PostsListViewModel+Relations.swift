@@ -89,9 +89,13 @@ public extension PostsListViewModel {
 
     private func restorePost(_ snapshot: [(offset: Int, element: PostDelivery)]) {
         var rows = pagination.items
+        guard let postId = snapshot.first?.element.post.id else { return }
+        let current = rows.first { $0.post.id == postId }?.post
         let present = Set(rows.map(\.id))
         for (index, delivery) in snapshot where !present.contains(delivery.id) {
-            rows.insert(delivery, at: min(index, rows.count))
+            var restored = delivery
+            restored.post = current ?? delivery.post
+            rows.insert(restored, at: min(index, rows.count))
         }
         pagination.replaceItems(rows)
     }
