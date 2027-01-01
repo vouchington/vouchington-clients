@@ -233,6 +233,7 @@
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="{Binding Label}" Style="{StaticResource Body}" />
                                     <Picker
+                                        IsEnabled="{Binding IsEnabled}"
                                         ItemsSource="{Binding Options}"
                                         ItemDisplayBinding="{Binding DisplayLabel}"
                                         SelectedItem="{Binding SelectedOption}"

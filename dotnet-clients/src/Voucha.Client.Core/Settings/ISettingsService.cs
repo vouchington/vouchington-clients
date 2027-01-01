@@ -30,6 +30,9 @@ public partial interface ISettingsService
       bool includeBio = false,
       CancellationToken cancellationToken = default);
 
+  Task<UserResponse> UpdateSharesVisibilityAsync(string id, string audience, long sessionEpoch,
+      CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
   Task<UserResponse> UpdateUserAsync(
       string idOrSlug,
       UpdateUserPrivacyBody body,
