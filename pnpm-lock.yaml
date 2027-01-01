@@ -24,8 +24,8 @@ importers:
         specifier: ^6.58.0
         version: 6.58.0
       no-mistakes:
-        specifier: ^0.120.0
-        version: 0.120.0
+        specifier: ^0.121.0
+        version: 0.121.0
       oxfmt:
         specifier: ^0.84.0
         version: 0.84.0
@@ -34,7 +34,7 @@ importers:
         version: 1.99.0
       vouchington-tooling:
         specifier: ^11.0.0
-        version: 11.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.120.0)(supports-color@7.2.0)
+        version: 11.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.121.0)(supports-color@7.2.0)
 
 packages:
 
@@ -1210,30 +1210,30 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-  no-mistakes-darwin-arm64@0.120.0:
-    resolution: {integrity: sha512-1GdHvN0doWdEVNaqvAx0blYxJdALI+gP7Hq2NYBgXmqYfGljwkM6wIp8vnrPZ2tbEjydj9+HPOrOMRu9Ye5JoA==}
+  no-mistakes-darwin-arm64@0.121.0:
+    resolution: {integrity: sha512-Xqc3xAtvrGZtkp02n3JX/A8zAyZd/Mxn9vcny9qQ7X93u1fw/u6p8iMhaggSa8S0FB4i7/zCJXj01nBTSHZehA==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.120.0:
-    resolution: {integrity: sha512-UPuX5Rn+3DS6Pxr04e4iqLl5iB9hyrGRsFg9MrkK+1ercn9SeHCV5Fi/y68fha/t2jrPTIGoZdXenx4/+nYiUA==}
+  no-mistakes-linux-arm64-gnu@0.121.0:
+    resolution: {integrity: sha512-Zh706RH19nQQRK1S6zw/5kV7P4/UzJSAfHAGOFiOF/So4UyVND24JrX84j2IhK8ekGEFh8olhfBQoYaJPUBOjQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.120.0:
-    resolution: {integrity: sha512-vSQ9b7H6uBDWCCVBYEU2BAvvXo2wJgE+bXUIECcEq3Cpz3UQ04ZMLo67lVePcTbeXk67WgJDYx/cAS719StuFg==}
+  no-mistakes-linux-x64-gnu@0.121.0:
+    resolution: {integrity: sha512-ue6CJuE6qR1c7/RuHXgZ7RCDRJZ2Qri7JKCCZJ52WxS3AfL0jnXtVzA47KAJCdpnuhgSZsjlIvAAN2FyOdyziw==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.120.0:
-    resolution: {integrity: sha512-V8I/QlX0WTcDY2V0itBtisXpV8u5OOnLHCQZ1Irb8Oj4zPvz512+KNIcVTnvsN5as/TjqC/M+3Yn8qvWJebsfg==}
+  no-mistakes-win32-x64-msvc@0.121.0:
+    resolution: {integrity: sha512-xc2q6AsKQrUJgg6iWRHNDAi/+VwZiJOvTzbDV21g9J3iH0m0svtVeGHhUn+531IxqH1J+ACM1iDf+U8tIh5jqg==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.120.0:
-    resolution: {integrity: sha512-FUX4mdluX9KrSDwjL3lJ9CNHUB08MevxrYoIkolygkR1d7QY4tJtsfM+gbxNP0CvLeX7JFQiPaJIokAGZy2bMw==}
+  no-mistakes@0.121.0:
+    resolution: {integrity: sha512-uBut1s1YKJrhKDStqGO2lm9aj6C/JWvX4r7/zLt8heIbRjclUu5WcN3ScPnfOx9gTwxAqgjN/MqwcXt4rFIsKA==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -2628,24 +2628,24 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  no-mistakes-darwin-arm64@0.120.0:
+  no-mistakes-darwin-arm64@0.121.0:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.120.0:
+  no-mistakes-linux-arm64-gnu@0.121.0:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.120.0:
+  no-mistakes-linux-x64-gnu@0.121.0:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.120.0:
+  no-mistakes-win32-x64-msvc@0.121.0:
     optional: true
 
-  no-mistakes@0.120.0:
+  no-mistakes@0.121.0:
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.120.0
-      no-mistakes-linux-arm64-gnu: 0.120.0
-      no-mistakes-linux-x64-gnu: 0.120.0
-      no-mistakes-win32-x64-msvc: 0.120.0
+      no-mistakes-darwin-arm64: 0.121.0
+      no-mistakes-linux-arm64-gnu: 0.121.0
+      no-mistakes-linux-x64-gnu: 0.121.0
+      no-mistakes-win32-x64-msvc: 0.121.0
 
   optionator@0.9.4:
     dependencies:
@@ -2943,7 +2943,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vouchington-tooling@11.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.120.0)(supports-color@7.2.0):
+  vouchington-tooling@11.0.0(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(no-mistakes@0.121.0)(supports-color@7.2.0):
     dependencies:
       '@types/mdast': 4.0.4
       '@typescript-eslint/parser': 8.77.0(@typescript/typescript6@6.0.2)(eslint@10.12.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
@@ -2956,7 +2956,7 @@ snapshots:
       yaml: 2.9.1
     optionalDependencies:
       '@typescript/typescript6': 6.0.2
-      no-mistakes: 0.120.0
+      no-mistakes: 0.121.0
     transitivePeerDependencies:
       - '@typescript/native'
       - eslint
