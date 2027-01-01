@@ -14,11 +14,35 @@ public sealed partial class VouchaApiClientTests
         VouchaApiEndpoints.FollowedListFeed("next"), TestContext.Current.CancellationToken);
 
     AssertRequest(handler, HttpMethod.Get, "/api/v1/lists/feed?after=next");
-    var entry = page.ListItems[Assert.Single(page.Results).Id!];
+    var reference = Assert.Single(page.Results);
+    var entry = page.ListItems[reference.Id!];
+    Assert.Equal("list_item", entry.EntityType);
+    Assert.Equal(reference.Id, entry.Id);
+    Assert.Equal("rss_feed_item", entry.ItemType);
+    Assert.Equal("article", entry.MediaType);
+    Assert.Equal("/news?rss_item=item-1", entry.Path);
+    Assert.Equal(0, entry.OrderIndex);
+    Assert.Equal(new DateTimeOffset(2026, 6, 28, 10, 5, 0, TimeSpan.Zero), entry.CreatedAt);
     Assert.Equal("Reading", entry.ListName);
     Assert.Equal("list-1", entry.ListId);
     Assert.Equal("Saved article", page.RssFeedItems[entry.EntityId].Data?.Title);
+    Assert.Equal("Saved article", entry.EntityLabel);
+    Assert.True(entry.IsRead);
     Assert.True(page.Bookmarks[entry.EntityId].Read);
+    Assert.Equal(500, page.BookmarkBatchLimit);
+    Assert.Empty(page.RssFeedBookmarks);
+    Assert.Empty(page.RssFeedItemEmbeds);
+    Assert.Empty(page.RssFeedItemElections);
+    Assert.Empty(page.RssFeedItemContentHtml);
+    Assert.Empty(page.RssFeedItemThumbnailUrl);
+    Assert.Empty(page.RssFeedItemHackerNewsReferences);
+    Assert.Empty(page.RelatedPostsByUrlId);
+    Assert.Empty(page.Posts);
+    Assert.Empty(page.PostElections);
+    Assert.Empty(page.PostHackerNewsReferences);
+    Assert.Empty(page.PostsMetrics);
+    Assert.Empty(page.ElectionVotes);
+    Assert.Empty(page.Communities);
     Assert.False(page.PageInfo.HasMorePages);
   }
 
