@@ -393,16 +393,22 @@ public sealed partial class NotificationPreferencesViewTests
   {
     public Func<bool> PinAccountSession() => () => true;
 
+    public Exception? LoadError { get; set; }
+    public UpdateEmailPreferencesBody? LastUpdate { get; private set; }
     public TaskCompletionSource<EmailPreferencesResponse>? PendingUpdate { get; set; }
     public EmailPreferences Preferences { get; set; } = new(true, "weekly", true, "weekly", "selected_days", [1], "09:00", null);
 
     public Task<EmailPreferencesResponse> FetchEmailPreferencesAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new EmailPreferencesResponse(Preferences));
+        LoadError is null ? Task.FromResult(new EmailPreferencesResponse(Preferences)) :
+            Task.FromException<EmailPreferencesResponse>(LoadError);
 
     public Task<EmailPreferencesResponse> UpdateEmailPreferencesAsync(
         UpdateEmailPreferencesBody body,
-        CancellationToken cancellationToken = default) =>
-        PendingUpdate?.Task ?? FetchEmailPreferencesAsync(cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+      LastUpdate = body;
+      return PendingUpdate?.Task ?? FetchEmailPreferencesAsync(cancellationToken);
+    }
     public Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new MyIdentityResponse(new User("user-1", "alice")));
 

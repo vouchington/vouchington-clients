@@ -70,15 +70,6 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
   public string? ErrorMessage => errorOwner is null ? null : localization.Localize(UiMessageKey.NativeDotnetSettingsNotificationSettingsSaveError);
   public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
   public void Dispose() => localeSubscription?.Dispose();
-  public async Task LoadAsync(CancellationToken cancellationToken = default)
-  {
-    var generation = ++loadGeneration;
-    var fieldVersions = new Dictionary<string, long>(fieldGenerations);
-    foreach (var field in mutations.Keys) fieldVersions[field] = -1;
-    IsLoading = true;
-    try { var response = await service.FetchEmailPreferencesAsync(cancellationToken).ConfigureAwait(true); if (generation != loadGeneration) return; Apply(response.EmailPreferences, fieldVersions); HasLoadedPreferences = true; await InitializeTimezoneAsync(fieldVersions.GetValueOrDefault("timezone"), cancellationToken).ConfigureAwait(true); }
-    finally { if (generation == loadGeneration) IsLoading = false; }
-  }
   public Task SetEngagementEmailsAsync(bool value, CancellationToken ct = default) => MutateAsync("engagement", value, p => new(EngagementEmailsEnabled: p), ct);
   public Task SetNewsDigestAsync(string value, CancellationToken ct = default) => MutateAsync("news", value, p => new(NewsDigestFrequency: p), ct);
   public Task SetModerationEmailsAsync(bool value, CancellationToken ct = default) => MutateAsync("moderation", value, p => new(ModerationEmailsEnabled: p), ct);
@@ -187,7 +178,7 @@ public sealed partial class NotificationPreferencesViewModel : ObservableObject,
     foreach (var field in Fields)
     {
       if (fieldVersions is not null && fieldGenerations.GetValueOrDefault(field) > fieldVersions.GetValueOrDefault(field)) continue;
-      if (field == "days") DaysNeedRefresh = false;
+      if (field == "days") { DaysNeedRefresh = false; DaysRefreshFailed = false; }
       saved = Merge(saved, value, field);
       ApplyField(field, Field(value, field));
     }
