@@ -70,6 +70,28 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         }
     }
 
+    func testFullArticlesToggleShowsOnlyTheSelectedBodyAndStopsTrackingWhenClosed() async throws {
+        let (sut, model) = await makeSut(pages: [page(ids: ["story"], hasMore: false)])
+        let item = try XCTUnwrap(model.items.first)
+        model.receiveArticles(["story": "<p>Full story</p>"], bookmarks: nil, limit: 2)
+        XCTAssertThrowsError(try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self))
+        try sut.inspect().group().toolbar().itemGroup().toggle(0).tap()
+        let article = try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self).actualView()
+        XCTAssertEqual(article.html, "<p>Full story</p>")
+        XCTAssertEqual(article.id, "story")
+        let reader = InlineNewsReader(client: model.client, viewer: "reader")
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            PrivateUserTestFixture.identityEnvelope(id: "reader"), 200
+        )
+        model.reader = reader
+        await reader.enable()
+        XCTAssertTrue(reader.enabled)
+        try sut.inspect().group().toolbar().itemGroup().toggle(0).tap()
+        try sut.inspect().group().callOnChange(oldValue: true, newValue: false)
+        XCTAssertFalse(reader.enabled)
+        XCTAssertThrowsError(try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self))
+    }
+
     func testSignedOutHidesFilterAndGlobalFeedForwardsSelection() async throws {
         let (sut, model) = await makeSut(pages: [page(ids: [], hasMore: false)])
         let signedOut = RSSFeedListView(

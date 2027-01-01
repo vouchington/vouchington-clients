@@ -1,6 +1,8 @@
 import Foundation
+import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import XCTest
 
 @MainActor
@@ -16,10 +18,41 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         return reader
     }
 
+    func testArticleShowsFailedUndoAndDisablesRetryUntilTheDeleteCompletes() async throws {
+        let reader = try await makeReader()
+        let path = "/api/v1/bookmarks/rss_feed_item/a/read"
+        let article = InlineArticle(id: "a", html: "<p>Story</p>", reader: reader, scroll: InlineScrollIntent())
+        XCTAssertThrowsError(try article.inspect().find(button: "Mark unread"))
+        reader.receive(limit: 3, bookmarks: ["a": ["read": true]])
+        CannedFeedURLProtocol.handlers[path] = (Data(), 503)
+        await reader.markUnread("a")
+        let error = UiMessages.string(.extractedMyFediverseFollowingSaveFailed, locale: .current)
+        XCTAssertNoThrow(try article.inspect().find(text: error))
+
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "DELETE")
+        let saved = expectation(description: "Article is unread")
+        reader.onChange = { id, read in
+            XCTAssertEqual(id, "a")
+            XCTAssertFalse(read)
+            saved.fulfill()
+        }
+        try article.inspect().find(button: "Mark unread").tap()
+        _ = try await barrier.wait()
+        XCTAssertTrue(try article.inspect().find(button: "Mark unread").isDisabled())
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await fulfillment(of: [saved], timeout: 2)
+        XCTAssertThrowsError(try article.inspect().find(button: "Mark unread"))
+        XCTAssertThrowsError(try article.inspect().find(text: error))
+    }
+
     func testOnlyPreviouslyVisibleEndsPassedByForwardScrollingCount() {
         let intent = InlineScrollIntent()
         XCTAssertFalse(intent.passed(from: 12, to: -1, height: 400))
         intent.moved()
+        intent.continueMovement()
         XCTAssertFalse(intent.passed(from: -8, to: 1, height: 400))
         XCTAssertFalse(intent.passed(from: 401, to: 0, height: 400))
         XCTAssertFalse(intent.passed(from: 300, to: -320, height: 400))
