@@ -94,9 +94,13 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
 
   private sealed class LimitSession : ISessionStore
   {
-    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
     public SessionSnapshot Current { get; private set; } = new(new User("viewer", "viewer", SharesVisibility: "mutual_followers"));
-    public void SwitchAccount() => Current = new(new User("other", "other"));
+    public void SwitchAccount(bool notify = false)
+    {
+      Current = new(new User("other", "other"));
+      if (notify) SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
+    }
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
