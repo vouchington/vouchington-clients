@@ -128,9 +128,9 @@ public partial class NewsFeedsPage : ContentPage
 
   private async void OnToggleReadClicked(object? sender, EventArgs e)
   {
-    if (sender is Button { CommandParameter: NewsFeedItem item } && viewModel.CanChangeRead(sessionStore.Current))
+    if (sender is Button { CommandParameter: NewsFeedItem item })
     {
-      await viewModel.ToggleReadAsync(item);
+      await viewModel.ToggleReadForViewerAsync(item, sessionStore.Current);
     }
   }
 

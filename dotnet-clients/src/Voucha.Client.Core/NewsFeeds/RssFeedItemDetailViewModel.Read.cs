@@ -32,17 +32,18 @@ public sealed partial class RssFeedItemDetailViewModel
   {
     if (!ReadActionEnabled || service is not INewsReadService reads || Detail is not { } current) return;
     var version = loadVersion;
+    var epoch = readViewer!.NativeSessionEpoch;
     updatingRead = true;
     OnPropertyChanged(nameof(ReadActionEnabled));
     ErrorMessage = null;
     try
     {
-      await reads.SetReadAsync(current.Item.Id, !current.Item.IsRead, cancellationToken).ConfigureAwait(true);
+      await reads.SetReadForSessionAsync(current.Item.Id, !current.Item.IsRead, epoch, cancellationToken).ConfigureAwait(true);
       if (version == loadVersion && CanChangeRead)
         Detail = current with { Item = current.Item with { IsRead = !current.Item.IsRead } };
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
-    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException or OperationCanceledException)
+    catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException or OperationCanceledException)
     {
       if (version == loadVersion && CanChangeRead) ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
     }

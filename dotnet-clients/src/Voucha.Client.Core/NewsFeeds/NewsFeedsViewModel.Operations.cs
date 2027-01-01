@@ -81,7 +81,7 @@ public sealed partial class NewsFeedsViewModel
       "Design",
       "CA1031:Do not catch general exception types",
       Justification = "Native news mutations surface API failures in view state before MAUI async event handlers observe them.")]
-  public async Task ToggleReadAsync(NewsFeedItem item, CancellationToken cancellationToken = default)
+  private async Task ToggleReadCoreAsync(NewsFeedItem item, long? sessionEpoch, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(item);
     if (item.Kind is not (NewsFeedItemKind.Article or NewsFeedItemKind.Media)) return;
@@ -93,10 +93,13 @@ public sealed partial class NewsFeedsViewModel
       var mutationScope = SelectedScope;
       var mutationLoadRequestId = loadRequestId;
       var isRead = !item.IsRead;
+      Task SaveAsync() => sessionEpoch is { } epoch
+          ? newsFeedService.SetReadForSessionAsync(item.Id, isRead, epoch, cancellationToken)
+          : newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken);
       if (FindStoryPeer(item.Id) is { } related)
       {
         await MutateStoryPeerAsync(related, item, peer => peer with { IsRead = isRead }, false,
-            () => newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken)).ConfigureAwait(true);
+            SaveAsync).ConfigureAwait(true);
         return;
       }
       Items = ToggleRead(previousItems, item.Id, isRead);
@@ -105,7 +108,7 @@ public sealed partial class NewsFeedsViewModel
 
       try
       {
-        await newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken).ConfigureAwait(true);
+        await SaveAsync().ConfigureAwait(true);
         if (SelectedScope == mutationScope && loadRequestId == mutationLoadRequestId)
           Items = ToggleRead(Items, item.Id, isRead);
       }

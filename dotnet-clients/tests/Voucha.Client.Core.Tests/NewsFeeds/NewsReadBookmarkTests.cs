@@ -111,6 +111,9 @@ public sealed partial class NewsFeedsViewModelTests
     await detail.LoadAsync(TestContext.Current.CancellationToken);
     Assert.Equal("Action failed", detail.ErrorMessage);
     Assert.False(detail.Detail?.Item.IsRead);
+    service.Write = Task.FromException(new UnauthorizedAccessException("private"));
+    await detail.ChangeReadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal("Action failed", detail.ErrorMessage);
     service.Write = Task.CompletedTask;
     await detail.ChangeReadAsync(TestContext.Current.CancellationToken);
     Assert.True(detail.Detail?.Item.IsRead);
@@ -163,6 +166,37 @@ public sealed partial class NewsFeedsViewModelTests
     await detail.LoadAsync(TestContext.Current.CancellationToken);
     Assert.True(detail.HasDetail);
     Assert.Single(service.Writes);
+  }
+
+  [Fact]
+  public async Task SourceOpenAndManualUndoPinTheNativeSessionAtDispatch()
+  {
+    using var handler = new ReadRequests();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new ReaderSession { Current = new(new User("viewer", "viewer")) { NativeSessionEpoch = 42 } };
+    var service = new ApiNewsFeedService(new VouchaApiClient(http));
+    using var model = new NewsFeedsViewModel(service, NewsFeedScope.AllNews);
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(token);
+    await model.OpenSourceAsync(Assert.Single(model.Items), session, () => Task.FromResult(true));
+    await model.ToggleReadForViewerAsync(Assert.Single(model.Items), session.Current, token);
+    Assert.Equal([(HttpMethod.Put, 42L), (HttpMethod.Delete, 42L)], handler.Writes);
+  }
+
+  private sealed class ReadRequests : HttpMessageHandler
+  {
+    public List<(HttpMethod Method, long Epoch)> Writes { get; } = [];
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Get)
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+          Content = new StringContent("""{"results":[{"id":"a"}],"page_info":{"has_next_page":false},"rss_feed_items":{"a":{"id":"a","data":{"title":"Item"}}}}"""),
+        });
+      request.Options.TryGetValue(ClientMetadataHandler.ExpectedSessionEpoch, out var epoch);
+      Writes.Add((request.Method, epoch));
+      return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+    }
   }
 
   private sealed class FocusedReader : IRssFeedItemDetailService, INewsReadService

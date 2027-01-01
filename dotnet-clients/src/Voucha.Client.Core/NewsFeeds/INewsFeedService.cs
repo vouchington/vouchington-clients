@@ -9,6 +9,9 @@ public sealed record NewsFeedPage(
 
 public interface INewsReadService
 {
+  Task SetReadForSessionAsync(string id, bool read, long sessionEpoch, CancellationToken cancellationToken = default) =>
+      SetReadAsync(id, read, cancellationToken);
+
   Task SetReadAsync(
       string itemId,
       bool read,

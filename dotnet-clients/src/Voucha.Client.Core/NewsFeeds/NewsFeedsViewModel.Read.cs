@@ -7,6 +7,12 @@ public sealed partial class NewsFeedsViewModel
   public bool CanChangeRead(SessionSnapshot viewer) =>
       viewer?.Identity is { SuspendedAt: null } identity && (!viewerBound || viewerId == identity.Id);
 
+  public Task ToggleReadAsync(NewsFeedItem item, CancellationToken cancellationToken = default) =>
+      ToggleReadCoreAsync(item, null, cancellationToken);
+
+  public Task ToggleReadForViewerAsync(NewsFeedItem item, SessionSnapshot viewer, CancellationToken cancellationToken = default) =>
+      CanChangeRead(viewer) ? ToggleReadCoreAsync(item, viewer.NativeSessionEpoch, cancellationToken) : Task.CompletedTask;
+
   public async Task OpenSourceAsync(NewsFeedItem item, ISessionStore session, Func<Task<bool>> launch)
   {
     ArgumentNullException.ThrowIfNull(item);
@@ -21,7 +27,7 @@ public sealed partial class NewsFeedsViewModel
         !CanChangeRead(session.Current) || request != loadRequestId ||
         !ReferenceEquals(current, FindArticle(item))) return;
 
-    await ToggleReadAsync(current).ConfigureAwait(true);
+    await ToggleReadForViewerAsync(current, viewer).ConfigureAwait(true);
   }
 
   private NewsFeedItem? FindArticle(NewsFeedItem item) =>
