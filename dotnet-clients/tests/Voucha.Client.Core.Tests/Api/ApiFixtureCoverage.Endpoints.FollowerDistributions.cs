@@ -14,6 +14,9 @@ internal static partial class ApiFixtureCoverage
     registry["native.posts.followers.send-selected"] = VouchaApiEndpoints.SendPostToFollowers("post-abc", FollowerDistributionBody.Selected([recipient]));
     registry["native.rss-feed-items.followers.share"] = VouchaApiEndpoints.ShareRssFeedItemWithFollowers("01900000-0000-7000-8000-000000000503");
     registry["native.rss-feed-items.followers.send-selected"] = VouchaApiEndpoints.SendRssFeedItemToFollowers("01900000-0000-7000-8000-000000000503", FollowerDistributionBody.Selected([recipient]));
+    registry["native.posts.followers.share-moderated"] = VouchaApiEndpoints.SharePostWithFollowers("post-abc", "Example note");
+    registry["native.rss-feed-items.followers.send-moderated"] = VouchaApiEndpoints.SendRssFeedItemToFollowers(
+        "01900000-0000-7000-8000-000000000503", FollowerDistributionBody.Selected([recipient]) with { Note = "Example note" });
     return registry;
   }
 }

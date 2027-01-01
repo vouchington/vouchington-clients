@@ -27,6 +27,8 @@ public sealed partial class FollowerDistributionViewModel
     var key = Error switch
     {
       HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => UiMessageKey.SharedRateLimitRetryLater,
+      VouchaApiException { StatusCode: HttpStatusCode.BadRequest, ErrorCode: "MODERATION_VIOLATION" } =>
+          UiMessageKey.NativeFollowerDistributionNoteRejected,
       HttpRequestException { StatusCode: HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout } =>
           UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
       HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout }

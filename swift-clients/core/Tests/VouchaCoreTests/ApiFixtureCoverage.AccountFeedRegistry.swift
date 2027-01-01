@@ -1,11 +1,23 @@
-import VouchaAPI
+import Foundation
+@testable import VouchaAPI
 import VouchaModels
+import XCTest
 
 private struct NotificationRedirectTargetCoverageResponse: Codable {
     let targetUrl: String
 }
 
 let accountFeedFixtureCoverage: [RegisteredFixture] = [
+    "native.posts.followers.share-moderated",
+    "native.rss-feed-items.followers.send-moderated"
+].map { id in
+    RegisteredFixture(id: id) {
+        let data = ApiFixtureLoader.data($0)
+        let payload = try JSONDecoder().decode(APIErrorPayload.self, from: data)
+        XCTAssertEqual(payload.code, "MODERATION_VIOLATION")
+        XCTAssertEqual(JsonKeyPaths.extract(data), Set(["code", "message"]))
+    }
+} + [
     RegisteredFixture(id: "native.my.identity-verification.session-url") {
         try assertFixtureCoversDTO($0, as: IdentityVerificationSessionResponse.self)
     },

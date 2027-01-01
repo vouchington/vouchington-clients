@@ -52,6 +52,25 @@ final class FollowerDistributionFailureTests: NativeRouteSurfaceViewModelTestCas
         }
     }
 
+    func testRefusedNotesUseLocalizedGuidanceAndKeepTheDraft() async throws {
+        for (path, fixture) in [
+            (share, "native.posts.followers.share-moderated"),
+            (send, "native.rss-feed-items.followers.send-moderated")
+        ] {
+            let model = try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
+            model.note = "draft"
+            model.noteLimit = 10
+            CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data(fixture), 400)
+            let accepted = path == share ? await model.share(withNote: true) : await model.send()
+            XCTAssertFalse(accepted)
+            XCTAssertEqual(model.note, "draft")
+            XCTAssertEqual(
+                model.failureMessage(fallback: .nativeSwiftFollowerDistributionUnableToSend),
+                .message(.nativeFollowerDistributionNoteRejected)
+            )
+        }
+    }
+
     func testSendDistinguishesThrottlingFromNetworkFailuresAndResetsTheDeadline() async throws {
         let model = try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
         model.note = "draft"
@@ -89,7 +108,7 @@ final class FollowerDistributionFailureTests: NativeRouteSurfaceViewModelTestCas
         ]
         for expected in [
             UiMessageKey.sharedRateLimitRetryLater, .extractedCommunitiesPersonalEvalsUnavailable,
-            .extractedCommunitiesPersonalEvalsUnavailable, .nativeSwiftModerationReportsActionFailed
+            .extractedCommunitiesPersonalEvalsUnavailable, .nativeFollowerDistributionUnableToWithdraw
         ] {
             let deleted = await model.withdraw()
             XCTAssertFalse(deleted)
