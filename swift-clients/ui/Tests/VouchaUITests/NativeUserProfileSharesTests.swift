@@ -86,6 +86,15 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         _ = try surface.inspect().find(text: "No results")
     }
 
+    func testEmptyPageOnlyShowsNoResultsAfterTheFinalCursor() async throws {
+        let surface = try await load(page(next: true, empty: true))
+        XCTAssertThrowsError(try surface.inspect().find(text: "No results"))
+        XCTAssertNoThrow(try surface.inspect().find(button: "Load more"))
+        CannedFeedURLProtocol.handlers[pagePath] = try (page(empty: true), 200)
+        await surface.viewModel.loadMoreUserProfileRows()
+        XCTAssertNoThrow(try surface.inspect().find(text: "No results"))
+    }
+
     func testHiddenTabAndDeepLinkNeverRequestRestrictedShares() async throws {
         let surface = try await load(page(), restricted: true)
         let model = surface.viewModel
@@ -116,6 +125,8 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(model.userProfile.collection.isEmpty)
         XCTAssertTrue(model.userProfile.pagination.hasMore)
         XCTAssertFalse(model.userProfile.withdrawalFailed)
+        XCTAssertThrowsError(try owner.inspect().find(text: "No results"))
+        XCTAssertNoThrow(try owner.inspect().find(button: "Load more"))
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(deletion), 2)
         CannedFeedURLProtocol.handlers[pagePath] = try (page("nobody"), 200)
         await model.loadMoreUserProfileRows()

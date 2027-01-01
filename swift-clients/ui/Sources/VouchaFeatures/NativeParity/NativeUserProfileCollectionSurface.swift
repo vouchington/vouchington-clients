@@ -18,7 +18,7 @@ extension NativeUserProfileSurface {
         case let .error(error):
             ErrorStateView(error: error) { await viewModel.load() }
         default:
-            if viewModel.userProfile.collection.isEmpty {
+            if viewModel.userProfile.collection.isEmpty, !viewModel.userProfile.pagination.hasMore {
                 EmptyStateView(
                     icon: "square.stack.3d.down.right",
                     title: .message(currentScope?.emptyTitle ?? .nativeSwiftEmptyStateNoNativeRows),
