@@ -52,8 +52,11 @@ explicit and must never be used from the primary worktree.
 Journal sessions through the `agent-blackboard` plugin and the `agent-journaling` skills from the
 `ratchet-stack` marketplace, which
 [jongleberry/machines](https://github.com/jongleberry/machines/blob/main/docs/agent-config.md)
-enables. No repository file registers an MCP server, plugin, marketplace, or MCP tool approval.
-Session ids, agent/version identities, and parent-session ids must be explicit; never infer or
-generate them from host state. Use only the client credential supplied by `AGENT_BLACKBOARD_TOKEN`
-with `AGENT_BLACKBOARD_URL`; fail closed when either credential is missing, malformed, or
-unavailable, and never substitute an admin credential.
+enables. No repository file registers an MCP server, plugin, marketplace, or MCP tool approval. Pass
+your session id explicitly: the one your harness gives you (such as `CLAUDE_CODE_SESSION_ID` or
+`CODEX_THREAD_ID`, read in a shell) or, when it gives none, one `<agent>-<uuid>` that you generate
+once and reuse for the whole session. A missing id is never a reason to skip an entry. A subagent
+never uses its parent's id, which its shell can show: it uses the one it was assigned or generates
+its own, and passes its direct parent's as `parentSessionId`. Use only the client credential
+supplied by `AGENT_BLACKBOARD_TOKEN` with `AGENT_BLACKBOARD_URL`; fail closed when either credential
+is missing, malformed, or unavailable, and never substitute an admin credential.

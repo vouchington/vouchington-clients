@@ -83,12 +83,14 @@ describe('machine-owned agent host configuration', () => {
     )
   })
 
-  it('requires fail-closed, explicit journaling through the machine-enabled plugin', () => {
+  it('requires fail-closed journaling with an explicit own session id through the machine-enabled plugin', () => {
     const instructions = read('AGENTS.md').replace(/\s+/gu, ' ')
     for (const rule of [
       /`agent-blackboard` plugin and the `agent-journaling` skills from the `ratchet-stack` marketplace/u,
       /No repository file registers an MCP server, plugin, marketplace, or MCP tool approval\./u,
-      /Session ids, agent\/version identities, and parent-session ids must be explicit; never infer or generate them from host state\./u,
+      /Pass your session id explicitly: the one your harness gives you/u,
+      /generate once and reuse for the whole session\. A missing id is never a reason to skip an entry\./u,
+      /A subagent never uses its parent's id, which its shell can show:/u,
       /Use only the client credential supplied by `AGENT_BLACKBOARD_TOKEN` with `AGENT_BLACKBOARD_URL`;/u,
       /fail closed when either credential is missing, malformed, or unavailable, and never substitute an admin credential\./u,
     ])
