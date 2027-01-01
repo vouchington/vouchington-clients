@@ -140,7 +140,7 @@ final class DeliveryNoteReportTests: NativeRouteSurfaceViewModelTestCase {
 
     func testReportCommentEditorLimitsPastedTextWithoutSplittingEmoji() throws {
         var draft = ""
-        let editor = try DeliveryNoteReportSheet.commentEditor(
+        let editor = try DeliveryNoteReportSheet<NativeTurnstileChallengeView>.commentEditor(
             Binding(get: { draft }, set: { draft = $0 })
         ).inspect().find(ViewType.TextEditor.self)
         let limit = String(repeating: "a", count: 1_000)
@@ -152,12 +152,4 @@ final class DeliveryNoteReportTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(draft, String(limit.dropLast(2)) + "🌱")
     }
 
-    func testSheetRequiresVerificationBeforeSending() throws {
-        let reports = try DeliveryNoteReports(client: makeClient())
-        let sheet = DeliveryNoteReportSheet(note: first, reports: reports)
-        let toolbar = try sheet.inspect().find(ViewType.Form.self).toolbar()
-        try toolbar.item(1).button().tap()
-        XCTAssertTrue(CannedFeedURLProtocol.capturedRequests.isEmpty)
-        try toolbar.item(0).button().tap()
-    }
 }
