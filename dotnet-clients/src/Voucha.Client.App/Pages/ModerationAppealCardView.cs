@@ -148,23 +148,6 @@ internal sealed partial class ModerationAppealCardView : VerticalStackLayout
     UpdateActions();
   }
 
-  private void UpdateActions()
-  {
-    if (Appeal is not { } appeal) return;
-    publicResponse.IsEnabled = viewModel.CanEdit(appeal);
-    save.IsEnabled = viewModel.CanEdit(appeal);
-    approve.IsEnabled = viewModel.CanApprove(appeal);
-    deliver.IsEnabled = viewModel.CanDeliver(appeal);
-    rerun.IsEnabled = viewModel.CanRerun(appeal);
-    refreshAIRerun.IsVisible = viewModel.IsAIRerunPending(appeal);
-    refreshAIRerun.IsEnabled = viewModel.CanRefreshAIRerun(appeal);
-    aiRerunPending.IsVisible = refreshAIRerun.IsVisible;
-    accept.IsEnabled = viewModel.CanResolve(appeal, ModerationAppealAction.Accept);
-    reduce.IsEnabled = viewModel.CanResolve(appeal, ModerationAppealAction.Reduce);
-    deny.IsEnabled = viewModel.CanResolve(appeal, ModerationAppealAction.Deny);
-    refreshDelivery.IsVisible = viewModel.IsDeliveryAmbiguous(appeal);
-  }
-
   private void ViewModelChanged(object? sender, PropertyChangedEventArgs args) => Populate();
 
   private void OnLoaded(object? sender, EventArgs args)

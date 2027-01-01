@@ -1,3 +1,4 @@
+import VouchaLocalization
 import VouchaModels
 
 extension ModerationAppealsViewModel {
@@ -10,6 +11,8 @@ extension ModerationAppealsViewModel {
 
     func loadDetail(id: String) async {
         guard canAccess, let client else { return }
+        let conflict = approvalConflicts.contains(id)
+        let epoch = client.sessionEpoch
         detailRevision += 1
         let revision = detailRevision
         let expectedOutcomeRevision = targetedOutcomeRevision
@@ -22,15 +25,22 @@ extension ModerationAppealsViewModel {
         selectedDetailId = id
         detailModerationAppeal = nil
         do {
-            let response: ModerationAppealEnvelope = try await client.send(.appeal(id: id))
+            let response: ModerationAppealEnvelope = try await client.send(
+                .appeal(id: id, primary: conflict), expectedSessionEpoch: epoch
+            )
             try Task.checkCancellation()
-            guard revision == detailRevision, response.appeal.id == id,
+            guard epoch == client.sessionEpoch else { return }
+            guard response.appeal.id == id else { throw StaffApprovalError.mismatchedDetail }
+            guard revision == detailRevision,
                   expectedOutcomeRevision == targetedOutcomeRevision || detailModerationAppeal?.id != id
             else { return }
             reconcileAIReruns(from: [response.appeal])
-            replace(with: response.appeal, preservingEditedDraft: true)
-        } catch is CancellationError {
-            guard revision == detailRevision else { return }
+            replace(with: response.appeal, preservingEditedDraft: !conflict)
+            if approvalConflicts.remove(id) != nil {
+                errorMessage = .message(.sharedModerationApprovalConflict)
+            }
+        } catch is CancellationError where !conflict {
+            return
         } catch {
             guard revision == detailRevision,
                   expectedOutcomeRevision == targetedOutcomeRevision || detailModerationAppeal?.id != id

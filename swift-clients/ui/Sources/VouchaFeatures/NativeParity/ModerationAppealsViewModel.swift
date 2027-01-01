@@ -20,6 +20,7 @@ final class ModerationAppealsViewModel {
     var detailModerationAppeal: ModerationAppeal?
     var isLoadingDetail = false
     var detailError: UiVerbatimText?
+    var approvalConflicts = Set<String>()
     var detailRevision = 0
     var selectedDetailId: String?
 

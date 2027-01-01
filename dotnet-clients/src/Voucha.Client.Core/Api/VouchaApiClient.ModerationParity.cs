@@ -4,9 +4,10 @@ public sealed partial class VouchaApiClient
 {
   public Task<ModerationDisputeResponse> FetchDisputeAsync(
       string id,
+      bool primary = false,
       CancellationToken cancellationToken = default) =>
       SendAsync<ModerationDisputeResponse>(
-          VouchaApiEndpoints.Dispute(id),
+          VouchaApiEndpoints.Dispute(id, primary),
           cancellationToken);
 
   public Task<ModerationDisputeResponse> UpdateDisputeAsync(

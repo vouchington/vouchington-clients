@@ -44,7 +44,7 @@ public sealed partial class ModerationDisputesViewModel
     {
       var dispute = (await service.FetchDisputeAsync(
           disputeId,
-          cancellationToken).ConfigureAwait(true)).Dispute;
+          cancellationToken: cancellationToken).ConfigureAwait(true)).Dispute;
       if (!CanAccess || dispute.Id != disputeId) return;
       var wasAmbiguous = ambiguousMutationIds.Remove(disputeId);
       if (held is not null && !SettlesRerun(held, dispute) && !wasAmbiguous) return;

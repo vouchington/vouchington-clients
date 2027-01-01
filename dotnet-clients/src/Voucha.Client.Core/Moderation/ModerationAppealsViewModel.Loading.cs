@@ -80,7 +80,7 @@ public sealed partial class ModerationAppealsViewModel
     if (!detailReads.Add(readKey)) return;
     try
     {
-      var response = await service.FetchAppealAsync(id, cancellationToken).ConfigureAwait(true);
+      var response = await service.FetchAppealAsync(id, cancellationToken: cancellationToken).ConfigureAwait(true);
       if (!CanAccess || IsMutating || revision != Volatile.Read(ref loadRevision) ||
           ownerRevision != Volatile.Read(ref accountRevision) ||
           !ReferenceEquals(Appeals.FirstOrDefault(row => row.Id == id), original) ||

@@ -22,7 +22,7 @@ public sealed partial class VouchaApiClientTests
         new HttpClient(handler) { BaseAddress = new Uri("https://api.test") });
     var token = TestContext.Current.CancellationToken;
 
-    await client.FetchDisputeAsync("dispute-1", token);
+    await client.FetchDisputeAsync("dispute-1", primary: true, token);
     await client.UpdateDisputeAsync("dispute-1", "Public response", "Internal notes", token);
     await client.ApproveDisputeAsync("dispute-1", "  Exact response  ", token);
     await client.DeliverDisputeAsync("dispute-1", token);
@@ -38,7 +38,7 @@ public sealed partial class VouchaApiClientTests
         ModerationRevealSurface.ReviewQueue,
         token);
 
-    Assert.Equal("/api/v1/disputes/dispute-1", handler.Requests[0].PathAndQuery);
+    Assert.Equal("/api/v1/disputes/dispute-1?consistency=primary", handler.Requests[0].PathAndQuery);
     Assert.Equal(
         """{"public_response":"Public response","internal_notes":"Internal notes"}""",
         handler.Requests[1].Body);

@@ -33,7 +33,7 @@ public sealed partial class ModerationAppealsViewModel
     {
       if (admission.RunId is null)
       {
-        var current = (await service.FetchAppealAsync(appeal.Id, cancellationToken)
+        var current = (await service.FetchAppealAsync(appeal.Id, cancellationToken: cancellationToken)
             .ConfigureAwait(true)).Appeal;
         cancellationToken.ThrowIfCancellationRequested();
         if (!IsCurrentAIRerun(appeal.Id, admission, revision, ownerRevision, current)) return;
@@ -59,7 +59,7 @@ public sealed partial class ModerationAppealsViewModel
       }
       if (run.Status != ModerationRunStatus.Succeeded) throw new TimeoutException(localization.Localize(
           UiMessageKey.NativeSwiftReviewDisputesRerunStillProcessing));
-      var refreshed = (await service.FetchAppealAsync(appeal.Id, cancellationToken)
+      var refreshed = (await service.FetchAppealAsync(appeal.Id, cancellationToken: cancellationToken)
           .ConfigureAwait(true)).Appeal;
       cancellationToken.ThrowIfCancellationRequested();
       if (!IsCurrentAIRerun(appeal.Id, admission, revision, ownerRevision, refreshed)) return;
@@ -166,6 +166,7 @@ public sealed partial class ModerationAppealsViewModel
     OnPropertyChanged(nameof(CanAccess));
     drafts.Clear();
     dirtyDraftIds.Clear();
+    approvalConflicts.Clear();
     ambiguousDeliveryIds.Clear();
     Appeals = [];
     Summaries = [];

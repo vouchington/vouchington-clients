@@ -42,7 +42,7 @@ public sealed partial class ModerationAppealsViewModel
   {
     var revision = Volatile.Read(ref loadRevision);
     var original = Appeals.FirstOrDefault(row => row.Id == id);
-    var response = await service.FetchAppealAsync(id, cancellationToken).ConfigureAwait(true);
+    var response = await service.FetchAppealAsync(id, cancellationToken: cancellationToken).ConfigureAwait(true);
     cancellationToken.ThrowIfCancellationRequested();
     if (!CanAccess || IsMutating || ownerRevision != Volatile.Read(ref accountRevision) ||
         revision != Volatile.Read(ref loadRevision) ||
