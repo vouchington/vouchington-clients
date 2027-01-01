@@ -29,7 +29,7 @@ public extension FollowerDistributionViewModel {
             }
         }
         do {
-            let result: FollowerDistributionAcceptedResponse = try await client.send(
+            let result: FollowerDistributionAcceptedResponse = try await client.sendFollowerDistribution(
                 endpoint,
                 expectedSessionEpoch: sessionEpoch
             )
@@ -39,7 +39,7 @@ public extension FollowerDistributionViewModel {
             return true
         } catch {
             guard generation == contextGeneration, canWrite else { return false }
-            self.error = vouchaError(error)
+            recordSubmissionFailure(error)
             return false
         }
     }
@@ -50,7 +50,7 @@ public extension FollowerDistributionViewModel {
         isSharing = true
         defer { if generation == contextGeneration { isSharing = false } }
         do {
-            let _: EmptyResponse = try await client.send(
+            let _: EmptyResponse = try await client.sendFollowerDistribution(
                 .deleteShare(distributionId: shareId),
                 expectedSessionEpoch: sessionEpoch
             )
@@ -60,7 +60,7 @@ public extension FollowerDistributionViewModel {
             return true
         } catch {
             guard generation == contextGeneration, canWrite else { return false }
-            self.error = vouchaError(error)
+            recordSubmissionFailure(error)
             return false
         }
     }
@@ -79,7 +79,7 @@ public extension FollowerDistributionViewModel {
                 ? .allFollowers(note: trimmedNote)
                 : try .init(selectedRecipientIds: selectedRecipientIds.sorted(), note: trimmedNote)
             let endpoint = target.sendEndpoint(request: request)
-            let _: FollowerDistributionAcceptedResponse = try await client.send(
+            let _: FollowerDistributionAcceptedResponse = try await client.sendFollowerDistribution(
                 endpoint,
                 expectedSessionEpoch: sessionEpoch
             )
@@ -88,7 +88,7 @@ public extension FollowerDistributionViewModel {
             return true
         } catch {
             guard generation == contextGeneration, canWrite else { return false }
-            self.error = vouchaError(error)
+            recordSubmissionFailure(error)
             return false
         }
     }
@@ -98,6 +98,7 @@ public extension FollowerDistributionViewModel {
     }
 
     func vouchaError(_ error: Error) -> VouchaError {
-        (error as? VouchaError) ?? .api(statusCode: 0, preconditionCode: nil)
+        if let network = error as? URLError { return .network(network) }
+        return (error as? VouchaError) ?? .api(statusCode: 0, preconditionCode: nil)
     }
 }
