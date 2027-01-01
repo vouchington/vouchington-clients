@@ -291,6 +291,7 @@ final class FollowerDistributionActionsTests: XCTestCase {
 
     private func actions(target: FollowerDistributionTarget) -> some View {
         FollowerDistributionActions(client: makeClient(), currentUserId: "viewer-1", target: target)
+            .environment(\.profileShareAudience, .init(userId: "viewer-1", audience: .followers))
             .environment(\.locale, Locale(identifier: "en_US"))
     }
 

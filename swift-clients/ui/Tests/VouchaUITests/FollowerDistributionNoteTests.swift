@@ -1,0 +1,91 @@
+import Foundation
+import SwiftUI
+import ViewInspector
+@testable import VouchaAPI
+@testable import VouchaFeatures
+import XCTest
+
+@MainActor
+final class FollowerDistributionNoteTests: NativeRouteSurfaceViewModelTestCase {
+    private let path = "/api/v1/posts/p/shares"
+    private let withdrawal = "/api/v1/shares/01900000-0000-7000-8000-000000000501"
+
+    private func model() throws -> FollowerDistributionViewModel {
+        CannedFeedURLProtocol.handlers["/api/v1/content-limits"] = (
+            ApiFixtureLoader.data("native.content-limits.default"),
+            200
+        )
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.posts.followers.share"), 202)
+        return try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
+    }
+
+    func testNotesUseRuntimeScalarLimitAndOnlyAcceptedShareCanBeWithdrawn() async throws {
+        let vm = try model()
+        vm.note = "  🐈  "
+        XCTAssertFalse(vm.canSend)
+        await vm.loadRecipientLimit()
+        let limit = try XCTUnwrap(vm.noteLimit)
+        vm.note = String(repeating: "🐈", count: limit)
+        XCTAssertTrue(vm.canSend)
+        vm.note += "\u{0301}"
+        XCTAssertFalse(vm.canSend)
+        let tooLong = await vm.share(withNote: true)
+        XCTAssertFalse(tooLong)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 0)
+        vm.note = "  hello  "
+        CannedFeedURLProtocol.queuedHandlers[path] = [
+            (Data("{}".utf8), 422, 0), (ApiFixtureLoader.data("native.posts.followers.share"), 202, 0)
+        ]
+        let rejected = await vm.share(withNote: true)
+        XCTAssertFalse(rejected)
+        XCTAssertNil(vm.shareId)
+        XCTAssertNotNil(vm.error)
+        XCTAssertEqual(vm.trimmedNote, "hello")
+        let accepted = await vm.share(withNote: true)
+        XCTAssertTrue(accepted)
+        XCTAssertNil(vm.error)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedBodies.last ?? nil, #"{"note":"hello"}"#)
+        vm.resetSendSheet()
+        XCTAssertEqual(vm.note, "")
+        CannedFeedURLProtocol.queuedHandlers[withdrawal] = [(Data("{}".utf8), 403, 0), (Data(), 204, 0)]
+        let refused = await vm.withdraw()
+        XCTAssertFalse(refused)
+        XCTAssertNotNil(vm.shareId)
+        let removed = await vm.withdraw()
+        XCTAssertTrue(removed)
+        XCTAssertNil(vm.shareId)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.last, "DELETE")
+    }
+
+    func testSendNoteDoesNotCreateDeleteShareActionAndAccountChangeDropsDraft() async throws {
+        let vm = try model()
+        await vm.loadRecipientLimit()
+        vm.note = "For you"
+        CannedFeedURLProtocol.handlers["/api/v1/posts/p/sends"] = (
+            ApiFixtureLoader.data("native.posts.followers.share"),
+            202
+        )
+        let sent = await vm.send()
+        XCTAssertTrue(sent)
+        XCTAssertTrue(CannedFeedURLProtocol.capturedBodies.last??.contains("For you") == true)
+        XCTAssertNil(vm.shareId)
+        vm.replaceContext(currentUserId: nil, target: .post("p"))
+        XCTAssertNil(vm.trimmedNote)
+        XCTAssertFalse(vm.canSend)
+        let shared = await vm.share()
+        XCTAssertFalse(shared)
+    }
+
+    func testRenderedShareNoteShowsProfileAudienceAndDisablesOverLimitSubmission() throws {
+        let vm = try model()
+        vm.noteLimit = 2
+        let profile = try XCTUnwrap(ProfileShareAudience(userId: "me", audience: .followers))
+        let sheet = ShareNoteSheet(viewModel: vm, profile: profile).environment(\.locale, Locale(identifier: "en"))
+        XCTAssertNoThrow(try sheet.inspect().find(text: "On your profile: Followers"))
+        try sheet.inspect().find(ViewType.TextField.self).setInput("abc")
+        XCTAssertNoThrow(try sheet.inspect().find(text: "3/2"))
+        XCTAssertTrue(try sheet.inspect().find(button: "Share with followers").isDisabled())
+        vm.note = "ok"
+        XCTAssertFalse(try sheet.inspect().find(button: "Share with followers").isDisabled())
+    }
+}

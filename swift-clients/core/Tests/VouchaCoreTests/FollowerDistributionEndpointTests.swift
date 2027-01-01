@@ -16,6 +16,36 @@ final class FollowerDistributionEndpointTests: XCTestCase {
         )
     }
 
+    func testDistributionNotesAndWithdrawal() throws {
+        assertEndpoint(
+            .sharePostWithFollowers(postId: "post", note: "Message"),
+            method: .POST,
+            path: "/api/v1/posts/post/shares",
+            body: ["note": "Message"]
+        )
+        assertEndpoint(
+            .shareRssFeedItemWithFollowers(rssFeedItemId: "rss", note: "Message"),
+            method: .POST,
+            path: "/api/v1/rss-feed-items/rss/shares",
+            body: ["note": "Message"]
+        )
+        assertEndpoint(
+            .sendPostToFollowers(postId: "post", request: .allFollowers(note: "Message")),
+            method: .POST,
+            path: "/api/v1/posts/post/sends",
+            body: ["audience": "all_followers", "note": "Message"]
+        )
+        let recipient = "01900000-0000-7000-8000-000000000001"
+        let request = try FollowerDistributionRequest(selectedRecipientIds: [recipient], note: "Message")
+        assertEndpoint(
+            .sendRssFeedItemToFollowers(rssFeedItemId: "rss", request: request),
+            method: .POST,
+            path: "/api/v1/rss-feed-items/rss/sends",
+            body: ["audience": "selected_followers", "note": "Message", "recipient_user_ids": [recipient]]
+        )
+        assertEndpoint(.deleteShare(distributionId: "a/b"), method: .DELETE, path: "/api/v1/shares/a%2Fb")
+    }
+
     func testSendEndpointsEncodeSelectedRecipientIds() throws {
         let request = try FollowerDistributionRequest(selectedRecipientIds: [
             "01900000-0000-7000-8000-000000000001",

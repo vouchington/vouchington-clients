@@ -6,16 +6,19 @@ public extension FollowerDistributionViewModel {
     /// validation decides, so a stale hardcoded value never blocks a selection the server allows.
     /// A response that finishes after the sheet was reset or its context replaced is dropped.
     func loadRecipientLimit() async {
+        limitLoadFailed = false
+        recipientLimitGeneration += 1
         let generation = recipientLimitGeneration
-        let limit: Int?
+        let limits: ContentLimitsResponse?
         do {
-            let limits: ContentLimitsResponse = try await client.send(.contentLimits())
-            limit = limits.followerDistributionRecipientsMax
+            limits = try await client.send(.contentLimits())
         } catch {
-            limit = nil
+            limits = nil
         }
         guard generation == recipientLimitGeneration else { return }
-        recipientLimit = limit
+        recipientLimit = limits?.followerDistributionRecipientsMax
+        noteLimit = limits?.followerDistributionNoteMax
+        limitLoadFailed = (noteLimit ?? 0) < 1
     }
 
     internal var hasRecipientCapacity: Bool {

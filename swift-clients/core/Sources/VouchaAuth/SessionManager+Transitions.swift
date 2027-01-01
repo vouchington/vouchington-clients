@@ -88,6 +88,7 @@ public extension SessionManager {
             roles: user.roles,
             accountType: user.accountType
         )
+        sharesVisibility = user.sharesVisibility
         staffMfaRequiredUserId = user.staffMfaRequired == true ? user.id : nil
         publishedSession = (client.sessionEpoch, client.sessionRevision)
         uiLocale = user.uiLocale
