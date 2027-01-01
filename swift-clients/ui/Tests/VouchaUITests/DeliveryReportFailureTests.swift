@@ -14,7 +14,7 @@ final class DeliveryReportFailureTests: NativeRouteSurfaceViewModelTestCase {
         let next = DeliveryNote(deliveryId: "two", senderId: "actor", text: "Other")
         let sheet = DeliveryNoteReportSheet(note: first, reports: reports)
         let cases: [(Int, UiMessageKey)] = [
-            (400, .sharedExperienceFormSubmitInvalid),
+            (400, .extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96),
             (403, .nativeSwiftDetailReportFailed),
             (408, .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233),
             (422, .sharedExperienceFormSubmitInvalid),
@@ -24,7 +24,8 @@ final class DeliveryReportFailureTests: NativeRouteSurfaceViewModelTestCase {
             (504, .extractedCommunitiesPersonalEvalsUnavailable)
         ]
         for (status, key) in cases {
-            CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), status)
+            let body = status == 400 ? #"{"message":"CAPTCHA verification failed"}"# : "{}"
+            CannedFeedURLProtocol.handlers[path] = (Data(body.utf8), status)
             let accepted = await reports.submit(first, reason: "spam", comment: "Note", token: "challenge")
             XCTAssertFalse(accepted)
             XCTAssertEqual(reports.failures[first.deliveryId], key)
