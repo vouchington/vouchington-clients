@@ -36,7 +36,7 @@ internal static class NotificationPostText
   {
     var post = input.Post(input.Notification.PostId);
     var username = input.Username(input.Notification.SentById);
-    return new(ByUser(ManualSendTitles, post?.PostType, username), ManualSendBody(input, post?.Snippet));
+    return new(ByUser(ManualSendTitles, post?.PostType, username), Snippet(post?.Snippet), ManualSendNote(input));
   }
 
   public static NotificationText PostReply(NotificationRenderInput input)
@@ -70,16 +70,15 @@ internal static class NotificationPostText
               input.Username(input.Notification.SentById),
               UiMessageKey.NotificationsKindRssItemManualSendByUser,
               UiMessageKey.NotificationsKindRssItemManualSendAnonymous),
-          ManualSendBody(input, input.FeedItem()?.Snippet));
+          Snippet(input.FeedItem()?.Snippet),
+          ManualSendNote(input));
 
-  private static IReadOnlyList<UiText> ManualSendBody(NotificationRenderInput input, string? snippet)
+  private static NotificationSenderNote? ManualSendNote(NotificationRenderInput input)
   {
     var note = input.PublicText(input.Notification.Id);
-    if (input.Username(input.Notification.SentById) is null || string.IsNullOrEmpty(note)) return Snippet(snippet);
-    var senderText = UiText.UserContent(note);
-    return string.IsNullOrEmpty(snippet)
-        ? [senderText]
-        : [UiText.Joined("\n", [senderText, UiText.UserContent(snippet)])];
+    if (input.Notification.SentById is not { } sender || input.Username(sender) is null || string.IsNullOrEmpty(note))
+      return null;
+    return new(sender, UiText.UserContent(note));
   }
 
   /// <summary>The key with <c>{username}</c> when the user is known, otherwise the anonymous key.</summary>

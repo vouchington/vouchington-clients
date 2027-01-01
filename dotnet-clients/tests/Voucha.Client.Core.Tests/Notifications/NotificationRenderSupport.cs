@@ -32,6 +32,6 @@ internal static class NotificationRenderSupport
     var text = NotificationRenderer.Render(response.Notifications["n"], response, webBase ?? WebBase);
     var row = new NotificationRow("n", text, null, null, null, false)
         .WithLocalization(new UiLocalization(new UiLocaleController(new StubDeviceLanguageProvider(locale))));
-    return (row.LocalizedTitle, row.LocalizedBody);
+    return (row.LocalizedTitle, string.Join("\n", new[] { row.LocalizedSenderNote, row.LocalizedBody }.Where(line => line.Length > 0)));
   }
 }

@@ -8,7 +8,7 @@ public struct NotificationCard: View {
     private var nativeUiLocale
     public let notification: VouchaNotification
     public let title: UiVerbatimText
-    /// Nil for a title-only row.
+    public let senderNote: UiVerbatimText?
     public let detail: UiVerbatimText?
     /// Overrides `notification.readAt`; pass `true` to suppress the unread indicator after a local optimistic read.
     public let isRead: Bool
@@ -17,11 +17,13 @@ public struct NotificationCard: View {
         notification: VouchaNotification,
         title: UiVerbatimText,
         detail: UiVerbatimText? = nil,
+        senderNote: UiVerbatimText? = nil,
         isRead: Bool = false
     ) {
         self.notification = notification
         self.title = title
         self.detail = detail
+        self.senderNote = senderNote
         self.isRead = isRead
     }
 
@@ -41,6 +43,12 @@ public struct NotificationCard: View {
                     .fontWeight(isUnread ? .semibold : .regular)
                     .foregroundStyle(.primary)
                     .lineLimit(2)
+                if let senderNote {
+                    Text(verbatim: UiMessages.string(senderNote, locale: nativeUiLocale))
+                        .font(Typography.body)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let detail {
                     Text(UiMessages.string(detail, locale: nativeUiLocale))
                         .font(Typography.body)

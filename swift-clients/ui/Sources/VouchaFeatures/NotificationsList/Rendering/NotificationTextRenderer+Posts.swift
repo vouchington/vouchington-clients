@@ -92,19 +92,17 @@ extension NotificationTextRenderer {
         )
     }
 
-    private static func manualSendBody(_ context: NotificationTextContext, snippet: String?) -> UiVerbatimText? {
-        let excerpt = NotificationTextContext.snippet(snippet)
-        guard context.username(context.notification.sentById) != nil,
-              let note = context.publicText(context.notification.id) else { return excerpt }
-        guard let excerpt else { return note }
-        return .joined([note, excerpt], separator: "\n")
+    private static func manualSendNote(_ context: NotificationTextContext) -> UiVerbatimText? {
+        guard context.username(context.notification.sentById) != nil else { return nil }
+        return context.publicText(context.notification.id)
     }
 
     static func postManualSend(_ context: NotificationTextContext) -> NotificationContent {
         let keys = PostTitleSet.manualSend.keys(for: context.post?.postType)
         return NotificationContent(
             title: context.byUser(keys.byUser, keys.anonymous, userId: context.notification.sentById),
-            body: manualSendBody(context, snippet: context.post?.snippet)
+            body: NotificationTextContext.snippet(context.post?.snippet),
+            senderNote: manualSendNote(context)
         )
     }
 
@@ -129,7 +127,8 @@ extension NotificationTextRenderer {
                 .notificationsKindRssItemManualSendAnonymous,
                 userId: context.notification.sentById
             ),
-            body: manualSendBody(context, snippet: context.feedItem?.snippet)
+            body: NotificationTextContext.snippet(context.feedItem?.snippet),
+            senderNote: manualSendNote(context)
         )
     }
 }

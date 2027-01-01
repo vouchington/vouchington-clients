@@ -5,11 +5,18 @@ import VouchaModels
 /// The sentence a notification row shows. A nil body means the row has only a title.
 public struct NotificationContent: Equatable, Sendable {
     public let title: UiVerbatimText
-    public let body: UiVerbatimText?
+    public let excerpt: UiVerbatimText?
+    public let senderNote: UiVerbatimText?
 
-    public init(title: UiVerbatimText, body: UiVerbatimText? = nil) {
+    public var body: UiVerbatimText? {
+        guard let senderNote, let excerpt else { return senderNote ?? excerpt }
+        return .joined([senderNote, excerpt], separator: "\n")
+    }
+
+    public init(title: UiVerbatimText, body: UiVerbatimText? = nil, senderNote: UiVerbatimText? = nil) {
         self.title = title
-        self.body = body
+        excerpt = body
+        self.senderNote = senderNote
     }
 }
 

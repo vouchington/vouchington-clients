@@ -35,8 +35,11 @@ public sealed class NotificationsViewModelTests
     var token = TestContext.Current.CancellationToken;
     await model.LoadAsync(token);
     Assert.Equal("@alice sent you an article", Assert.Single(model.Items).LocalizedTitle);
-    Assert.Equal("Take a look\nStory", Assert.Single(model.Items).LocalizedBody);
+    Assert.Equal("Take a look", Assert.Single(model.Items).LocalizedSenderNote);
+    Assert.Equal("u1", Assert.Single(model.Items).Text.SenderNote?.SenderId);
+    Assert.Equal("Story", Assert.Single(model.Items).LocalizedBody);
     await model.ReloadAsync(token);
+    Assert.False(Assert.Single(model.Items).HasSenderNote);
     Assert.Equal("Story", Assert.Single(model.Items).LocalizedBody);
   }
 
