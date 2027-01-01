@@ -132,8 +132,8 @@ public final class RSSFeedListViewModel {
 
 }
 
-extension RSSFeedListViewModel {
-    public func election(for itemId: String) -> RssFeedItemElection? {
+public extension RSSFeedListViewModel {
+    func election(for itemId: String) -> RssFeedItemElection? {
         guard let election = itemElectionsById[itemId] else { return nil }
         return RssFeedItemElection(
             votesScoreNet: election.votesScoreNet,
@@ -143,7 +143,7 @@ extension RSSFeedListViewModel {
         )
     }
 
-    public func vote(rssFeedItemId: String, choice: ElectionVoteChoice?) async {
+    func vote(rssFeedItemId: String, choice: ElectionVoteChoice?) async {
         guard !votingItemIds.contains(rssFeedItemId) else { return }
         votingItemIds.insert(rssFeedItemId)
         defer { votingItemIds.remove(rssFeedItemId) }
