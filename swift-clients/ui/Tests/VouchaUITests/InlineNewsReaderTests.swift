@@ -1,5 +1,6 @@
 #if os(macOS)
     import AppKit
+    import SwiftUI
 #endif
 import Foundation
 import ViewInspector
@@ -53,6 +54,69 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     #if os(macOS)
+        func testScrollbarIntentRequiresTheMountedListAndUserInitiatedScroll() {
+            let scroll = InlineScrollIntent()
+            let region = InlineWheelInput.Region(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+            let window = NSWindow(contentRect: region.frame, styleMask: .borderless, backing: .buffered, defer: true)
+            let feed = NSScrollView(frame: region.frame)
+            let anchor = NSHostingView(rootView: InlineFeedAnchor(scroll: scroll))
+            anchor.frame = CGRect(x: 0, y: 0, width: 200, height: 800)
+            feed.documentView = anchor
+            region.scroll = scroll
+            region.addSubview(feed)
+            window.contentView = region
+            defer { window.contentView = nil }
+            anchor.layoutSubtreeIfNeeded()
+            XCTAssertTrue(scroll.feed === feed)
+            feed.contentView.scroll(to: CGPoint(x: 0, y: 100))
+            NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: NSScrollView())
+            XCTAssertFalse(scroll.passed(from: 10, to: 0, height: 200))
+            NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: feed)
+            XCTAssertTrue(scroll.passed(from: 10, to: 0, height: 200))
+        }
+
+        func testForwardKeyboardIntentRequiresFocusInsideTheSameFeedWindow() throws {
+            final class Focusable: NSView {
+                override var acceptsFirstResponder: Bool {
+                    true
+                }
+            }
+            let region = InlineWheelInput.Region(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+            let window = NSWindow(contentRect: region.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            let other = NSWindow(contentRect: region.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            let feed = NSScrollView(frame: region.frame)
+            let target = Focusable(frame: CGRect(x: 0, y: 0, width: 200, height: 800))
+            feed.documentView = target
+            region.addSubview(feed)
+            let outside = Focusable()
+            region.addSubview(outside)
+            window.contentView = region
+            defer { window.contentView = nil }
+            func key(_ text: String, in source: NSWindow) throws -> NSEvent {
+                try XCTUnwrap(NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                    windowNumber: source.windowNumber, context: nil, characters: text,
+                    charactersIgnoringModifiers: text, isARepeat: false, keyCode: 0
+                ))
+            }
+            for input in ["\u{F72D}", "\u{F701}", "\u{F72B}", " "] {
+                let scroll = InlineScrollIntent()
+                region.scroll = scroll
+                scroll.feed = feed
+                XCTAssertTrue(window.makeFirstResponder(outside))
+                try region.recordKey(key(input, in: window))
+                XCTAssertTrue(window.makeFirstResponder(target))
+                try region.recordKey(key(input, in: other))
+                try region.recordKey(key("\u{F700}", in: window))
+                XCTAssertFalse(scroll.passed(from: 10, to: 0, height: 200))
+                try region.recordKey(key(input, in: window))
+                XCTAssertFalse(scroll.passed(from: 10, to: 0, height: 200))
+                let before = feed.contentView.bounds.minY
+                feed.contentView.scroll(to: CGPoint(x: 0, y: before > 100 ? before - 20 : before + 20))
+                XCTAssertTrue(scroll.passed(from: 10, to: 0, height: 200))
+            }
+        }
+
         func testWheelIntentIsLimitedToForwardMovementInTheMountedFeed() {
             let scroll = InlineScrollIntent()
             let region = InlineWheelInput.Region(frame: CGRect(x: 0, y: 0, width: 200, height: 200))

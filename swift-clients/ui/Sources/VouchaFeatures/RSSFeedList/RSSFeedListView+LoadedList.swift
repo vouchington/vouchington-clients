@@ -21,6 +21,13 @@ extension RSSFeedListView {
                         )
                     }
                     rssFeedArticleCard(row.item)
+                    #if os(macOS)
+                        .background {
+                            if #unavailable(macOS 15), viewModel.inlineMode {
+                                InlineFeedAnchor(scroll: scroll)
+                            }
+                        }
+                    #endif
                     storyRelatedArticlesView(for: row)
                     if let embed = viewModel.embedsByItemId[row.item.id] {
                         ProviderEmbedPreview(embed: embed)
@@ -112,3 +119,32 @@ private extension RSSFeedListView {
         viewModel.contentType != .news
     }
 }
+
+#if os(macOS)
+    /// Only a mounted row knows which native scroll view owns this list.
+    struct InlineFeedAnchor: NSViewRepresentable {
+        let scroll: InlineScrollIntent
+
+        func makeNSView(context _: Context) -> Anchor {
+            Anchor()
+        }
+
+        func updateNSView(_ view: Anchor, context _: Context) {
+            view.scroll = scroll
+            view.connect()
+        }
+
+        final class Anchor: NSView {
+            weak var scroll: InlineScrollIntent?
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                connect()
+            }
+
+            func connect() {
+                if let feed = enclosingScrollView, window != nil { scroll?.feed = feed }
+            }
+        }
+    }
+#endif
