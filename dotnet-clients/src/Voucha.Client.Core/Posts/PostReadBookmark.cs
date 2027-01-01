@@ -71,7 +71,8 @@ public sealed class PostReadBookmark
       // model and only render it when the same viewer and root are active again.
       if (session.Current.MemberBinding == viewer.MemberBinding) Read = read;
     }
-    catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException)
+    catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException
+        or JsonException or UnauthorizedAccessException or InvalidDataException)
     {
       if (Active) Failed = true;
     }
