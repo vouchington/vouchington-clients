@@ -42,24 +42,7 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
-    struct Viewer: Equatable {
-        let isSignedIn: Bool
-        let userId: String?
-    }
-
-    private var viewer: Viewer?
-    func load(for next: Viewer) async {
-        if let viewer, viewer != next {
-            if unreadOnly {
-                unreadOnly = false
-            } else {
-                reset()
-            }
-        }
-        viewer = next
-        await loadIfNeeded()
-    }
-
+    var viewer: Viewer?
     var unreadFilterTask: Task<Void, Never>?
     var unreadOnly = false {
         didSet {
@@ -103,16 +86,6 @@ public final class RSSFeedListViewModel {
         self.contentType = contentType
         self.feedSource = feedSource
         apiBaseURL = client.baseURL
-    }
-
-    /// Load the first page if idle and there is more to load.
-    public func load() async {
-        await loadIfNeeded()
-    }
-
-    /// Fetch the next page and append results.
-    public func loadNextPage() async {
-        await loadNextFeedPage()
     }
 
     /// Reset all pagination state (safe to call before reload).

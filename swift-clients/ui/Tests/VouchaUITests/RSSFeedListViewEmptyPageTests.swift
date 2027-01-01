@@ -88,7 +88,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         )
     }
 
-    func testReturningToCachedFeedAfterViewerChangeClearsFilterAndRows() async throws {
+    func testReturningToCachedFeedAfterViewerChangeClearsFilterAndRows() async {
         let (_, model) = await makeSut(pages: [
             page(ids: ["first"], hasMore: false), page(ids: ["private"], hasMore: false),
             page(ids: ["second"], hasMore: false), page(ids: ["public"], hasMore: false)
