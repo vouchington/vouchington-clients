@@ -6,6 +6,23 @@ namespace Voucha.Client.Core.NewsFeeds;
 
 public sealed partial class NewsFeedsViewModel
 {
+  private sealed class CompactRead(bool target)
+  {
+    // Duplicate deliveries have separate labels, and their value-based hash changes as we update them.
+    private readonly Dictionary<NewsReadStatus, bool> previous = new(ReferenceEqualityComparer.Instance);
+
+    public void Show(NewsReadStatus status, NewsReadStatus? source = null)
+    {
+      previous.TryAdd(status, source is not null && previous.TryGetValue(source, out var original) ? original : status.IsRead);
+      status.Confirm(target);
+    }
+
+    public void Restore()
+    {
+      foreach (var (status, original) in previous) status.Confirm(original);
+    }
+  }
+
   private sealed class SourceOpen(string itemId)
   {
     public string ItemId { get; } = itemId;
@@ -85,18 +102,20 @@ public sealed partial class NewsFeedsViewModel
       if (inlineSession is { IsCurrent: true } reading && item.IsArticle && CanChangeRead(reading.Viewer))
       {
         var generation = reading.Generation;
-        (NewsReadStatus ReadStatus, bool IsRead)[] optimistic = InlineReading ? [] : Items
-            .Where(row => row.Id == item.Id)
-            .Append(item)
-            .Select(row => (row.ReadStatus, row.IsRead))
-            .ToArray();
-        foreach (var row in optimistic) row.ReadStatus.Confirm(isRead);
+        if (!InlineReading)
+        {
+          var pending = new CompactRead(isRead);
+          reading.Compact.Add(item.Id, pending);
+          pending.Show(item.ReadStatus);
+          ApplyInlineReceipts();
+        }
         ErrorMessage = null;
         try
         {
           await SaveAsync().ConfigureAwait(true);
           if (reading == inlineSession && reading.IsCurrent)
           {
+            reading.Compact.Remove(item.Id);
             reading.Receipts[item.Id] = isRead;
             if (!isRead && generation == reading.Generation) reading.Unread.Add(item.Id);
             ApplyInlineReceipts();
@@ -105,7 +124,11 @@ public sealed partial class NewsFeedsViewModel
         catch (Exception ex)
         {
           if (reading != inlineSession || !reading.IsCurrent) return;
-          foreach (var row in optimistic) row.ReadStatus.Confirm(row.IsRead);
+          if (reading.Compact.Remove(item.Id, out var pending))
+          {
+            pending.Restore();
+            ApplyInlineReceipts();
+          }
           if (ex is not OperationCanceledException)
             ErrorMessage = NewsReadFailure.From(ex).Message(localization);
         }

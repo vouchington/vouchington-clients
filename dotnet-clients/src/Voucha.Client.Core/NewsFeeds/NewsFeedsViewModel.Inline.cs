@@ -13,6 +13,7 @@ public sealed partial class NewsFeedsViewModel
     public long Generation { get; set; }
     public HashSet<string> Pending { get; } = new(StringComparer.Ordinal);
     public HashSet<string> Unread { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, CompactRead> Compact { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, bool> Receipts { get; } = new(StringComparer.Ordinal);
     public bool IsCurrent => Viewer.MemberBinding == session.Current.MemberBinding &&
         session.Current.Identity is { SuspendedAt: null };
@@ -30,6 +31,8 @@ public sealed partial class NewsFeedsViewModel
     ArgumentNullException.ThrowIfNull(session);
     if (inlineSession is not null && inlineSession.Viewer.MemberBinding == session.Current.MemberBinding &&
         inlineSession.Viewer.Identity?.SuspendedAt == session.Current.Identity?.SuspendedAt) return;
+    if (inlineSession is not null)
+      foreach (var pending in inlineSession.Compact.Values) pending.Restore();
     togglingReadIds.Clear();
     sourceOpens.Clear();
     inlineSession = new(session);
@@ -122,6 +125,11 @@ public sealed partial class NewsFeedsViewModel
 
     void Confirm(NewsFeedItem row)
     {
+      if (reading.Compact.TryGetValue(row.Id, out var pending))
+      {
+        pending.Show(row.ReadStatus);
+        return;
+      }
       if (reading.Receipts.TryGetValue(row.Id, out var value)) row.ReadStatus.Confirm(value);
     }
   }
