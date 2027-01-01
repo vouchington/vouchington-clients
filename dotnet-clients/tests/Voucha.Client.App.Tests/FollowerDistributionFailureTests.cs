@@ -43,8 +43,10 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.Equal("Too many requests. Please try again later. " + deadline, error.Text);
     await TryAsync("Service temporarily unavailable. Please try again later.");
     await TryAsync("Unable to connect. Please try again.");
+    await TryAsync("Service temporarily unavailable. Please try again later.");
+    await TryAsync("Service temporarily unavailable. Please try again later.");
     await TryAsync(share ? "Unable to share with followers." : "Unable to send to followers.");
-    Assert.Equal(4, handler.Submissions);
+    Assert.Equal(6, handler.Submissions);
 
     async Task TryAsync(string expected)
     {
@@ -56,7 +58,7 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
       };
       Assert.True(send.IsEnabled);
       ((IButtonController)send).SendClicked();
-      await restored.Task.WaitAsync(TestContext.Current.CancellationToken);
+      await AwaitComposerTransitionAsync(restored.Task, "failure restores Cancel", TestContext.Current.CancellationToken);
       Assert.Equal(expected, error.Text);
       Assert.Equal(draft, note.Text);
       Assert.Equal(draft, state.Note);
@@ -88,6 +90,8 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
         1 => HttpStatusCode.TooManyRequests,
         2 => HttpStatusCode.ServiceUnavailable,
         3 => throw new HttpRequestException("private network details"),
+        4 => HttpStatusCode.BadGateway,
+        5 => HttpStatusCode.GatewayTimeout,
         _ => HttpStatusCode.UnprocessableEntity,
       };
       var response = new HttpResponseMessage(code)

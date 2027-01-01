@@ -77,11 +77,13 @@ public final class PostsListViewModel {
     var inFlightBookmarkKeys: Set<String> = []
 
     let client: APIClient
+    var noteReports: DeliveryNoteReports
     /// The feed scope path segment, e.g. "any" (default), "follow_users".
     var feedType: String
 
     public init(client: APIClient, feedType: String = "any", timeRange: PostTimeRange? = nil) {
         self.client = client
+        noteReports = DeliveryNoteReports(client: client)
         self.feedType = feedType
         self.timeRange = feedType == "all" ? (timeRange == .last30Days ? nil : timeRange) : .lastWeek
     }

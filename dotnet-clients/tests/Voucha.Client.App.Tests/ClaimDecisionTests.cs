@@ -105,6 +105,20 @@ public sealed class ClaimDecisionTests
     Assert.Contains(labels, label => label.Text == "@carol sent you a review");
     var senderNote = Assert.Single(labels, label => label.Text == note);
     Assert.True(senderNote.IsVisible);
+    var report = Assert.Single(VisualTreeElements.Descendants<DeliveryReportButton>(card));
+    Assert.True(report.IsVisible);
+    Assert.Equal("n", report.Target?.DeliveryId);
+    Assert.Equal("u3", report.Target?.SenderId);
+    Assert.Equal("\u2068שלום\u2069\n\u2068<b>text</b>\u2069", DeliveryReportButton.IsolatedPreview("שלום\n<b>text</b>"));
+    var action = ((IDeliveryReportHost)inbox).Reports.For(report.Target);
+    Assert.NotNull(action);
+    using var accepted = new HttpClient(new RecordingHandler("", HttpStatusCode.NoContent))
+        { BaseAddress = new Uri("https://api.test") };
+    Assert.True(await action.SubmitAsync(new VouchaApiClient(accepted), "spam", null, "proof", TestContext.Current.CancellationToken));
+    Assert.False(report.IsEnabled);
+    Assert.Equal("Report submitted", report.Text);
+    report.Target = null;
+    Assert.False(report.IsVisible);
     Assert.Equal(-1, senderNote.MaxLines);
     Assert.Equal(Microsoft.Maui.LineBreakMode.CharacterWrap, senderNote.LineBreakMode);
     Assert.Equal(3, Assert.Single(labels, label => label.Text == "Hello world").MaxLines);

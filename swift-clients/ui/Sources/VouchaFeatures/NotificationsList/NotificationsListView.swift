@@ -95,6 +95,15 @@ public struct NotificationsListView: View {
                         }
                     }
                 }
+                if let sender = notification.sentById, let text = content.senderNote {
+                    DeliveryNoteReportButton(
+                        note: .init(
+                            deliveryId: notification.id, senderId: sender,
+                            text: UiMessages.string(text, locale: nativeUiLocale)
+                        ),
+                        reports: viewModel.noteReports
+                    )
+                }
             }
             HybridPaginationControl(
                 hasMore: viewModel.hasMore,

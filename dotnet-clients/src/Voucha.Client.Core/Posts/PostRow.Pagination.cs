@@ -7,6 +7,7 @@ public sealed partial record PostRow
   internal string? ShareDeliveryId { get; init; }
   internal UiText? ShareByline { get; init; }
   internal UiText? ShareNoteText { get; init; }
+  public Content.ReportableNote? ReportTarget { get; init; }
   public bool HasShareNote => ShareNoteText.HasValue;
   public string? ShareNote => ShareNoteText is { } note ? L.Resolve(note) : null;
   private (string Post, string? Share) DeliveryKey => (Id, ShareDeliveryId);
@@ -40,6 +41,7 @@ public sealed partial record PostRow
             ShareDeliveryId = delivery.ShareDeliveryId,
             ShareByline = delivery.ShareByline,
             ShareNoteText = delivery.ShareNoteText,
+            ReportTarget = delivery.ReportTarget,
           };
         }).ToArray();
   }

@@ -121,6 +121,7 @@
                                 </VerticalStackLayout>
                                 <Label Text="{Binding Subtitle}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding ShareNote}" TextType="Text" Style="{StaticResource Body}" IsVisible="{Binding HasShareNote}" />
+                                <pages:DeliveryReportButton Host="{x:Reference PageRoot}" Target="{Binding ReportTarget}" />
                                 <controls:ExperienceSeriesLinksView Rows="{Binding SeriesLatest}" />
                                 <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
                                 <Label Text="{Binding AuthorAccountTypeLabel}" Style="{StaticResource Metadata}" />
