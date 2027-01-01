@@ -50,7 +50,8 @@ public final class RSSFeedListViewModel {
     /// The backend flag; the filter stays hidden until a request reports references visible.
     public internal(set) var hackerNewsReferencesVisible = false
     /// Bumped per config request; only the newest request may publish its result.
-    @ObservationIgnored var hackerNewsConfigGeneration = 0
+    @ObservationIgnored
+    var hackerNewsConfigGeneration = 0
 
     public let feedSource: FeedSource
 
@@ -59,8 +60,11 @@ public final class RSSFeedListViewModel {
     var embedsByItemId: [String: UrlEmbed] = [:]
     private var votingItemIds: Set<String> = []
     var inFlightBookmarkKeys: Set<String> = []
+    @ObservationIgnored
+    var bookmarkRevisions: [String: Int] = [:]
     var bookmarkMutationGeneration = 0
-    @ObservationIgnored var skippedPendingHideDeliveriesByItemId: [String: [PendingHideDelivery]] = [:]
+    @ObservationIgnored
+    var skippedPendingHideDeliveriesByItemId: [String: [PendingHideDelivery]] = [:]
     var storyIdsByItemId: [String: String] = [:]
     var storyRelatedArticlesByStoryId: [String: StoryRelatedArticles] = [:]
     var storyPostIdsByStoryId: [String: String] = [:]
@@ -101,6 +105,7 @@ public final class RSSFeedListViewModel {
         savedItemIds = []
         hiddenItemIds = []
         inFlightBookmarkKeys = []
+        bookmarkRevisions = [:]
         skippedPendingHideDeliveriesByItemId = [:]
         storyIdsByItemId = [:]
         storyRelatedArticlesByStoryId = [:]
