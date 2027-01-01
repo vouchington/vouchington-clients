@@ -4,6 +4,10 @@ import VouchaCore
 import VouchaModels
 
 public extension SessionManager {
+    var isSuspended: Bool {
+        currentUserId.map { $0 == suspendedUserId } ?? false
+    }
+
     /// Whether the signed-in account holds a site staff role this session cannot use until it
     /// signs in with a second factor. Bound to the account that reported it.
     var staffMfaRequired: Bool {
@@ -88,6 +92,7 @@ public extension SessionManager {
             roles: user.roles,
             accountType: user.accountType
         )
+        suspendedUserId = user.suspendedAt == nil ? nil : user.id
         staffMfaRequiredUserId = user.staffMfaRequired == true ? user.id : nil
         publishedSession = (client.sessionEpoch, client.sessionRevision)
         uiLocale = user.uiLocale

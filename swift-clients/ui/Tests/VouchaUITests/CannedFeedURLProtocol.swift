@@ -3,15 +3,6 @@ import VouchaTestSupport
 
 /// A `URLProtocol` that serves canned responses keyed by URL path and captures requested URLs.
 final class CannedFeedURLProtocol: URLProtocol {
-    struct CapturedRequest {
-        let sequence: UInt64
-        let url: URL
-        let method: String
-        let body: String?
-        let ifNoneMatch: String?
-        let idempotencyKey: String?
-    }
-
     struct RequestBarrier {
         private let path: String
         private let method: String
@@ -463,7 +454,8 @@ final class CannedFeedURLProtocol: URLProtocol {
             method: request.httpMethod ?? "GET",
             body: URLRequestHTTPBody.utf8String(from: request),
             ifNoneMatch: request.value(forHTTPHeaderField: "If-None-Match"),
-            idempotencyKey: request.value(forHTTPHeaderField: "Idempotency-Key")
+            idempotencyKey: request.value(forHTTPHeaderField: "Idempotency-Key"),
+            expectedViewer: request.value(forHTTPHeaderField: "X-Expected-Viewer-Id")
         ))
         return sequence
     }
