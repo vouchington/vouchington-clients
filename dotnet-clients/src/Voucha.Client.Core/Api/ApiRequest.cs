@@ -60,7 +60,8 @@ public sealed record FetchRssFeedItemsRequest(
     string? MediaType = null,
     string? After = null,
     int Limit = 20,
-    bool? HasHackerNewsReferences = null);
+    bool? HasHackerNewsReferences = null,
+    bool? Read = null);
 
 public sealed record FetchReferralLinksFeedRequest(
     string FeedType = "follow_users",

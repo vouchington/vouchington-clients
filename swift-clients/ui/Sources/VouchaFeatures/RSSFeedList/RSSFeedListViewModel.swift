@@ -42,6 +42,16 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var viewer: Viewer?
+    var unreadFilterTask: Task<Void, Never>?
+    var unreadOnly = false {
+        didSet {
+            guard oldValue != unreadOnly else { return }
+            reset()
+            unreadFilterTask = Task { await loadIfNeeded() }
+        }
+    }
+
     var hackerNewsFilterTask: Task<Void, Never>?
     public var hasHackerNewsReferences = false {
         didSet { hackerNewsFilterTask = Task { await reload() } }
@@ -80,16 +90,6 @@ public final class RSSFeedListViewModel {
         self.contentType = contentType
         self.feedSource = feedSource
         apiBaseURL = client.baseURL
-    }
-
-    /// Load the first page if idle and there is more to load.
-    public func load() async {
-        await loadIfNeeded()
-    }
-
-    /// Fetch the next page and append results.
-    public func loadNextPage() async {
-        await loadNextFeedPage()
     }
 
     /// Reset all pagination state (safe to call before reload).

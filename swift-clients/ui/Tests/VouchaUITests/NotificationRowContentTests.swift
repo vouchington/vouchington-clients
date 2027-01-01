@@ -218,6 +218,26 @@ final class NotificationRowContentTests: XCTestCase {
         XCTAssertEqual(uiEnglish(viewModel.content(for: first).title), "Someone started following you")
     }
 
+    func testCardShowsTheWholeSenderNoteAboveTheExcerpt() throws {
+        let note = String(repeating: "Read this part.\n", count: 30) + "Last line"
+        let notification = try Support.notification("post_manual_send", fields: ["sent_by_id": "u3", "post_id": "p1"])
+        let content = try NotificationTextRenderer.render(
+            notification,
+            hydration: Support.hydration([
+                "actors": Support.actors("u3", "carol"), "posts": Support.post(type: "review"),
+                "public_texts": ["n1": note]
+            ]),
+            webOrigin: Support.webOrigin
+        )
+        let card = NotificationCard(
+            notification: notification, title: content.title, detail: content.excerpt, senderNote: content.senderNote
+        )
+        let inspected = try card.inspect()
+        XCTAssertNoThrow(try inspected.find(text: "@carol sent you a review"))
+        XCTAssertNil(try inspected.find(text: note).lineLimit())
+        XCTAssertEqual(try inspected.find(text: "Hello world").lineLimit(), 3)
+    }
+
     func testCardShowsTitleAndBodyForRowsWithBody() throws {
         let notification = try Support.notification("report_reviewed")
         let content = NotificationTextRenderer.render(

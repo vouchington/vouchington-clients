@@ -39,6 +39,7 @@ public struct RSSFeedListView: View {
     }
 
     public var body: some View {
+        let viewer = RSSFeedListViewModel.Viewer(isSignedIn: isSignedIn, userId: currentUserId)
         Group {
             if viewModel.items.isEmpty {
                 emptyOrLoadingView
@@ -47,6 +48,13 @@ public struct RSSFeedListView: View {
             }
         }
         .toolbar {
+            if isSignedIn {
+                Toggle(
+                    UiMessages.string(.sharedReadBookmarkUnreadOnly, locale: nativeUiLocale),
+                    isOn: $viewModel.unreadOnly
+                )
+                .accessibilityIdentifier("rss-feed-unread-only")
+            }
             if viewModel.isHackerNewsFilterVisible {
                 Toggle(
                     UiMessages.string(.sharedHackerNewsFilterLabel, locale: nativeUiLocale),
@@ -59,7 +67,7 @@ public struct RSSFeedListView: View {
         .navigationTitle(UiMessages.string(navigationTitle, locale: nativeUiLocale))
         .environment(\.readerQueue, filterQueue)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
-        .task { await viewModel.load() }
+        .task(id: viewer) { await viewModel.load(for: viewer) }
         .refreshable { await viewModel.refresh() }
         .navigationDestination(item: $storyDiscussionDestination) { destination in
             storyDiscussionDestinationView(destination)

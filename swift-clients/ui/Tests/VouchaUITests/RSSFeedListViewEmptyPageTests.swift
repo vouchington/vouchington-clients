@@ -44,6 +44,68 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         return (RSSFeedListView(viewModel: viewModel, playbackController: playback), viewModel)
     }
 
+    func testUnreadFilterRestartsAndSurvivesManualContinuation() async throws {
+        let cap = CursorPaginationLimits.maxConsecutiveEmptyPages
+        let empties = (0 ..< cap).map { _ in page(ids: [], hasMore: true) }
+        let (sut, model) = await makeSut(pages: [page(ids: ["old"], hasMore: true)] + empties + [
+            page(ids: ["late"], hasMore: false), page(ids: ["all"], hasMore: false)
+        ])
+        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(0)
+        XCTAssertEqual(try toggle.labelView().text().string(), "Unread only")
+        try toggle.tap()
+        await model.unreadFilterTask?.value
+        XCTAssertTrue(model.items.isEmpty)
+        XCTAssertNoThrow(try sut.inspect().find(button: "Load more"))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.count, cap + 1)
+        await model.loadNextPage()
+        XCTAssertEqual(model.items.map(\.id), ["late"])
+        try toggle.tap()
+        await model.unreadFilterTask?.value
+        XCTAssertEqual(model.items.map(\.id), ["all"])
+        for (index, url) in CannedFeedURLProtocol.capturedURLs.enumerated() {
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            let unread = (1 ... cap + 1).contains(index)
+            XCTAssertEqual(query?.first { $0.name == "read" }?.value, unread ? "false" : nil)
+            XCTAssertEqual(query?.first { $0.name == "after" }?.value, unread && index > 1 ? "next" : nil)
+        }
+    }
+
+    func testSignedOutHidesFilterAndGlobalFeedForwardsSelection() async throws {
+        let (sut, model) = await makeSut(pages: [page(ids: [], hasMore: false)])
+        let signedOut = RSSFeedListView(
+            viewModel: model, playbackController: sut.playbackController, isSignedIn: false
+        )
+        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(0))
+        let global = RSSFeedListViewModel(client: model.client, contentType: .news, feedSource: .all)
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items"] = (page(ids: ["new"], hasMore: false), 200)
+        global.unreadOnly = true
+        await global.unreadFilterTask?.value
+        XCTAssertEqual(global.items.map(\.id), ["new"])
+        let url = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last)
+        XCTAssertEqual(
+            URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "read" }?.value,
+            "false"
+        )
+    }
+
+    func testReturningToCachedFeedAfterViewerChangeClearsFilterAndRows() async {
+        let (_, model) = await makeSut(pages: [
+            page(ids: ["first"], hasMore: false), page(ids: ["private"], hasMore: false),
+            page(ids: ["second"], hasMore: false), page(ids: ["public"], hasMore: false)
+        ])
+        let first = RSSFeedListViewModel.Viewer(isSignedIn: true, userId: "one")
+        await model.load(for: first)
+        model.unreadOnly = true
+        await model.unreadFilterTask?.value
+        await model.load(for: first)
+        XCTAssertEqual(model.items.map(\.id), ["private"])
+        await model.load(for: .init(isSignedIn: true, userId: "two"))
+        XCTAssertFalse(model.unreadOnly)
+        XCTAssertEqual(model.items.map(\.id), ["second"])
+        await model.load(for: .init(isSignedIn: false, userId: nil))
+        XCTAssertEqual(model.items.map(\.id), ["public"])
+    }
+
     func testCappedEmptyPagesShowLoadMoreInsteadOfTheEmptyState() async throws {
         let cap = CursorPaginationLimits.maxConsecutiveEmptyPages
         let empties = (0 ..< cap).map { _ in page(ids: [], hasMore: true) }
