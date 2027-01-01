@@ -16,6 +16,11 @@ extension NativeRouteSurfaceViewModel {
         return value?.isEmpty == false ? value : nil
     }
 
+    func closeFocusedItemWithButton(_ id: String) {
+        guard focusedRssFeedItem?.id == id, recordedProductSignalKeys.contains("rss-item-open:\(id)") else { return }
+        recordProductSignalOnce("rss-item-close:\(id)", event: ProductEvent(closingRssItemWithButton: id))
+    }
+
     func loadFocusedRssFeedItem(client: APIClient, id: String) async throws {
         let epoch = client.sessionEpoch
         func recordVisit() {

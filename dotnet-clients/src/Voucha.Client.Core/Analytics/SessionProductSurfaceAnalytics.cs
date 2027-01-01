@@ -18,6 +18,8 @@ public interface IProductSurfaceAnalytics
 
   Action? PrepareItemOpen(string itemId);
 
+  Action? PrepareItemButtonClose(string itemId);
+
   PlaybackObservation? ObservePlayback(string targetKind, string targetId);
 
   void RecordReaderClick(ReaderClick click, Uri destination);
@@ -71,6 +73,15 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
   public Action? PrepareItemOpen(string itemId)
   {
     var item = new ProductEvent("open", null, null, "rss_feed_item", itemId);
+    var owner = sessionStore.Current;
+    return !item.IsValid || client.GlobalPrivacyControlEnabled || !owner.IsAuthenticated
+        ? null
+        : () => Dispatch(item, owner);
+  }
+
+  public Action? PrepareItemButtonClose(string itemId)
+  {
+    var item = new ProductEvent("close", null, null, "rss_feed_item", itemId, Method: "button");
     var owner = sessionStore.Current;
     return !item.IsValid || client.GlobalPrivacyControlEnabled || !owner.IsAuthenticated
         ? null
