@@ -99,6 +99,81 @@ final class SettingsViewModelLocaleTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.sharesVisibility, .nobody)
     }
 
+    func testRefreshCannotUnlockOrReplacePendingPrivacyDraft() async throws {
+        for writeFirst in [false, true] {
+            seedLocaleSettingsResponses(uiLocaleJSON: "null")
+            let model = try SettingsViewModel(client: makeClient())
+            await model.load()
+            let surface = SettingsSurface(viewModel: model)
+            model.sharesVisibility = .nobody
+            model.thirdPartyMarketing = false
+            model.uiLocale = "es"
+            let path = "/api/v1/users/user-1"
+            let identity = "/api/v1/my/identity"
+            CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+            let write = CannedFeedURLProtocol.requestBarrier(path: path, method: "PATCH")
+            CannedFeedURLProtocol.suspendResponse(path: path)
+            defer { CannedFeedURLProtocol.discardPendingResponses() }
+            let save = Task { await model.savePrivacy() }
+            _ = try await write.wait()
+            let read = CannedFeedURLProtocol.requestBarrier(path: identity, method: "GET")
+            CannedFeedURLProtocol.suspendResponse(path: identity)
+            let refresh = Task { await model.load() }
+            _ = try await read.wait()
+            if writeFirst {
+                CannedFeedURLProtocol.releaseResponse(path: path)
+                await save.value
+            }
+            CannedFeedURLProtocol.releaseResponse(path: identity)
+            await refresh.value
+            if !writeFirst {
+                let controls = try surface.privacySection.inspect()
+                let pickers = controls.findAll(ViewType.Picker.self)
+                XCTAssertFalse(pickers.isEmpty)
+                XCTAssertTrue(pickers.allSatisfy { $0.isDisabled() })
+                let toggles = controls.findAll(ViewType.Toggle.self)
+                XCTAssertEqual(toggles.count, 2)
+                XCTAssertTrue(toggles.allSatisfy { $0.isDisabled() })
+                XCTAssertTrue(try controls.find(button: "Save Privacy").isDisabled())
+                XCTAssertEqual(model.sharesVisibility, .nobody)
+                CannedFeedURLProtocol.releaseResponse(path: path)
+                await save.value
+            }
+            XCTAssertEqual(model.sharesVisibility, .nobody)
+            XCTAssertFalse(model.thirdPartyMarketing)
+            XCTAssertEqual(model.uiLocale, "es")
+            XCTAssertFalse(try surface.privacySection.inspect().find(button: "Save Privacy").isDisabled())
+            CannedFeedURLProtocol.reset()
+        }
+    }
+
+    func testNewAccountDoesNotInheritPendingDraftOrFailure() async throws {
+        seedLocaleSettingsResponses(uiLocaleJSON: "null")
+        let model = try SettingsViewModel(client: makeClient())
+        await model.load()
+        model.sharesVisibility = .nobody
+        let path = "/api/v1/users/user-1"
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+        let write = CannedFeedURLProtocol.requestBarrier(path: path, method: "PATCH")
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.discardPendingResponses() }
+        let save = Task { await model.savePrivacy() }
+        _ = try await write.wait()
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            PrivateUserTestFixture.identityEnvelope(id: "user-2", overrides: ["shares_visibility": "everyone"]), 200
+        )
+        CannedFeedURLProtocol.handlers["/api/v1/users/user-2/data-request"] = (Data("{}".utf8), 404)
+        await model.load()
+        XCTAssertEqual(model.identity?.id, "user-2")
+        XCTAssertEqual(model.sharesVisibility, .everyone)
+        let surface = SettingsSurface(viewModel: model)
+        XCTAssertFalse(try surface.privacySection.inspect().find(button: "Save Privacy").isDisabled())
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await save.value
+        XCTAssertNil(model.statusMessage)
+        XCTAssertEqual(model.sharesVisibility, .everyone)
+    }
+
     func testPrivacySaveDoesNotPublishAnotherAccountsAudience() async throws {
         seedLocaleSettingsResponses(uiLocaleJSON: "null")
         let client = try makeClient()
