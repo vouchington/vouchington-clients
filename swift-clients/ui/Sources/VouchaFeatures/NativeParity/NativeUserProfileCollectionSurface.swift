@@ -117,6 +117,8 @@ extension NativeUserProfileSurface {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("public-profile-community-row")
             }
+        case let .shares(items, _):
+            sharedRows(items)
         case let .referralLinks(links):
             ForEach(links) { link in
                 NativeUserProfileReferralLinkRow(link: link) {
