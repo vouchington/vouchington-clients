@@ -64,7 +64,9 @@ public sealed partial class ProfilePrivateMetricRenderingTests
       {
         handler.Response.SetResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
       }
-      await PageTestWait.WaitUntilAsync(() => model.ShareItems.Count == 1);
+      // The list changes before the page redraws; this turns true only after both.
+      await PageTestWait.WaitUntilAsync(() => model.CanChangeShares);
+      Assert.Single(model.ShareItems);
     }
     Assert.Equal(owner, handler.Deleted);
     Assert.False(model.ShowEmptyShares);
