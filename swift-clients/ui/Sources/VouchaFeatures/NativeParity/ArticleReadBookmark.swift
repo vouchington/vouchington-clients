@@ -11,7 +11,6 @@ final class ArticleReadBookmark {
     private let itemId: String
     @ObservationIgnored
     var unreadTask: Task<Void, Never>?
-    private var opened = false
     private(set) var isRead: Bool
     private(set) var isSaving = false
     private(set) var failed = false
@@ -26,12 +25,11 @@ final class ArticleReadBookmark {
     }
 
     func open() async {
-        guard !opened, client.sessionEpoch == epoch else { return }
-        opened = true
+        guard !canEdit, client.sessionEpoch == epoch else { return }
         // The route knows the viewer ID but not whether the account is suspended.
         guard let response: NativeIdentityResponse = try? await client.send(.myIdentity, expectedSessionEpoch: epoch),
               response.identity.id == viewerId, response.identity.suspendedAt == nil,
-              client.sessionEpoch == epoch, !Task.isCancelled else { return }
+              client.sessionEpoch == epoch, !Task.isCancelled, !canEdit else { return }
         canEdit = true
         if !isRead { await save(read: true) }
     }

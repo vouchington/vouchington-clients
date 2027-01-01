@@ -23,8 +23,12 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[bookmarkPath] = (Data("{}".utf8), 200)
     }
 
-    private func load(viewer: String?, hidden: Bool = false) async throws -> NativeRouteSurfaceViewModel {
-        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/news"))
+    private func load(
+        viewer: String?,
+        hidden: Bool = false,
+        path: String = "/news"
+    ) async throws -> NativeRouteSurfaceViewModel {
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
         let model = try NativeRouteSurfaceViewModel(
             entry: route.entry, client: makeClient(), routeMatch: route.match,
             routeQuery: "rss_item=\(id)", isSignedIn: viewer != nil, currentUserId: viewer
@@ -62,6 +66,44 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try screen.inspect().find(button: "Mark unread"))
         XCTAssertEqual(model.focusedRssFeedItem?.id, id)
         XCTAssertTrue(model.focusedRssFeedItemBookmarks["save"] == true)
+    }
+
+    func testIdentityFailureCanRecoverOnRedisplayWithoutRepeatingTheMark() async throws {
+        let state = try ArticleReadBookmark(client: makeClient(), viewerId: "user-abc", itemId: id, isRead: false)
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (Data("{}".utf8), 503)
+        await state.open()
+        XCTAssertFalse(state.canEdit)
+        XCTAssertTrue(methods.isEmpty)
+
+        serveIdentity()
+        await state.open()
+        await state.open()
+        XCTAssertTrue(state.canEdit)
+        XCTAssertTrue(state.isRead)
+        XCTAssertEqual(methods, ["PUT"])
+    }
+
+    func testCancelledIdentityCheckCanRecoverTheUnreadActionOnRedisplay() async throws {
+        serveIdentity()
+        let state = try ArticleReadBookmark(client: makeClient(), viewerId: "user-abc", itemId: id, isRead: true)
+        let attempt = Task { await state.open() }
+        attempt.cancel()
+        await attempt.value
+        XCTAssertFalse(state.canEdit)
+        await state.open()
+        XCTAssertTrue(state.canEdit)
+        await state.markUnread()
+        XCTAssertEqual(methods, ["DELETE"])
+    }
+
+    func testMediaDetailRoutesDoNotAutomaticallyMarkAnArticleRead() async throws {
+        serveIdentity()
+        for path in ["/podcast-episodes", "/videos"] {
+            let model = try await load(viewer: "user-abc", path: path)
+            XCTAssertEqual(model.focusedRssFeedItem?.id, id)
+            XCTAssertNil(model.articleReadBookmark)
+        }
+        XCTAssertTrue(methods.isEmpty)
     }
 
     func testHiddenAndAnonymousArticlesHaveNoAction() async throws {
