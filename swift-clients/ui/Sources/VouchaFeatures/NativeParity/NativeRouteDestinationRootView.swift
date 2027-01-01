@@ -119,7 +119,7 @@ public struct NativeRouteDestinationView: View {
                 ImportExportView(route: route, client: client)
             } else if entry.destinationIdentifier == .lists {
                 ListsRouteSurface(
-                    client: client, isSignedIn: isSignedIn,
+                    client: client, isSignedIn: isSignedIn, viewerId: currentUserId,
                     isStaffViewer: isAdministrator || isSiteModerator, showSignIn: showSignIn
                 )
             } else {

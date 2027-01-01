@@ -54,7 +54,7 @@ struct NativeSearchSurface: View {
         .onDisappear { searchTask?.cancel() }
         .sheet(item: $viewModel.openedSearchList) { list in
             if let client = viewModel.client {
-                PublicSearchListView(client: client, list: list)
+                PublicSearchListView(client: client, list: list, viewerId: viewModel.listViewerId)
             }
         }
     }

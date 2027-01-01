@@ -23,6 +23,10 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/lists", after: after, limit: limit)
     }
 
+    static func followedLists(after: String?) -> Endpoint {
+        pagedGet(path: "/api/v1/lists/following", after: after, limit: 25)
+    }
+
     static func createList(name: String, description: String? = nil, visibility: String = "private") -> Endpoint {
         Endpoint(
             .POST,

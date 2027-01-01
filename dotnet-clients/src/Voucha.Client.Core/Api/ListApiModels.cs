@@ -31,6 +31,12 @@ public sealed record ListsSearchResponse(
     [property: JsonPropertyName("page_info")] PageInfo PageInfo,
     [property: JsonPropertyName("lists")] IReadOnlyDictionary<string, UserList> Lists);
 
+public sealed record FollowedListsResponse(
+    [property: JsonPropertyName("results"), JsonRequired] IReadOnlyList<EntityReference> Results,
+    [property: JsonPropertyName("page_info"), JsonRequired] PageInfo PageInfo,
+    [property: JsonPropertyName("lists"), JsonRequired] IReadOnlyDictionary<string, UserList> Lists,
+    [property: JsonPropertyName("unavailable_list_ids"), JsonRequired] IReadOnlyList<string> UnavailableListIds);
+
 public sealed record ListItemsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo,

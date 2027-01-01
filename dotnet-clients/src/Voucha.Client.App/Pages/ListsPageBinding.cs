@@ -111,8 +111,11 @@ public sealed class ListsPageBinding : BindableObject
   private bool IsStaffViewer => sessionStore.Current.Identity?.Roles?.Any(role =>
       role is "administrator" or "moderator") == true;
 
+  internal event Action? ViewerChanged;
+
   internal async Task RefreshAfterSessionChangedAsync()
   {
+    if (sessionChangedSubscription.IsAttached) ViewerChanged?.Invoke();
     var isStaffViewer = IsStaffViewer;
     var gainedStaffAccess = isStaffViewer && !lastStaffViewer;
     lastStaffViewer = isStaffViewer;
