@@ -12,6 +12,34 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Fact]
+  public async Task PublicReaderUsesViewerWhoSignedInDuringListLoad()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var model = new ListsViewModel(Client(
+        """{"list":{"id":"l1","visibility":"public","owner_user_id":"writer","name":"Outdoors"}}""",
+        Fixture("native.list-items.default"), """{"bookmarks":{"follow":true}}"""), publicListId: "l1");
+    var session = new MutableStaffSessionStore();
+    var member = session.Current with { Identity = session.Current.Identity! with { Roles = [] } };
+    session.SetCurrentWithoutNotification(SessionSnapshot.Anonymous);
+    var page = new ListsPage(model, session);
+    Task? changed = null;
+    model.PropertyChanged += (_, change) =>
+    {
+      if (change.PropertyName != nameof(model.IsLoading) || !model.IsLoading) return;
+      session.SetCurrentWithoutNotification(member);
+      changed = ((ListsPageBinding)page.BindingContext).RefreshAfterSessionChangedAsync();
+    };
+    await page.LoadPageAsync();
+    Assert.NotNull(changed);
+    await changed;
+    var unfollow = UiCopy.Localize(UiMessageKey.NativeDotnetDynamicUnfollow);
+    Assert.Contains(VisualTreeElements.Descendants<Button>(page), button => button.Text == unfollow);
+  }
+
+  [Fact]
   public async Task PublicReaderShowsCurrentBookmarkAndHidesItAfterSignOut()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

@@ -89,6 +89,18 @@ final class ListFollowTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(CannedFeedURLProtocol.capturedURLs.contains { $0.path == bookmarks })
     }
 
+    func testFollowedListSheetOffersUnfollowForItsViewer() async throws {
+        let model = try FollowedLists(session: session())
+        CannedFeedURLProtocol.handlers[followed] = (page(visible: true, hidden: []), 200)
+        await model.reload()
+        let list = try XCTUnwrap(model.pages.items.first?.list)
+        CannedFeedURLProtocol.handlers["/api/v1/lists/list-1/items"] = (ListsViewModelTests.itemsData, 200)
+        CannedFeedURLProtocol.handlers[bookmarks] = (Data(#"{"bookmarks":{"follow":true}}"#.utf8), 200)
+        let detail = FollowedListsSection(model: model).detail(for: list)
+        try await detail.inspect().find(ViewType.ScrollView.self).callTask()
+        XCTAssertNoThrow(try detail.inspect().find(button: "Unfollow"))
+    }
+
     func testUnavailableRowsAndPublicListsStaySeparateFromOwnedSelection() async throws {
         let viewer = try session()
         let parent = ListsViewModel(client: viewer.client, publicListId: nil, viewerId: viewer.viewerId)

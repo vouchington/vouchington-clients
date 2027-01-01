@@ -38,11 +38,15 @@ public partial class ListsPage : ContentPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    await LoadPageAsync();
+  }
+
+  internal async Task LoadPageAsync()
+  {
     ((ListsPageBinding)BindingContext).AttachSessionChanged();
-    var viewer = session.Current;
     var initial = ++generation;
     await viewModel.LoadAsync();
-    if (initial == generation) await LoadFollowsAsync(viewer);
+    if (initial == generation && follows?.Active != true) await LoadFollowsAsync(session.Current);
   }
 
   protected override void OnDisappearing()
@@ -56,7 +60,6 @@ public partial class ListsPage : ContentPage
 
   internal async Task LoadFollowsAsync(SessionSnapshot viewer)
   {
-    generation++;
     follows = viewModel.CreateFollows(session, viewer);
     FollowControls.Children.Clear();
     if (follows is { } model) await RefreshAsync(model, model.LoadAsync()).ConfigureAwait(true);

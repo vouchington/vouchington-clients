@@ -38,13 +38,17 @@ struct FollowedListsSection: View {
                 ) { await model.loadMore() }
             }
             .sheet(item: $showing) { list in
-                PublicSearchListView(client: model.session.client, list: NativeRouteDestinationRow(
-                    id: list.id, icon: "list.bullet", title: .verbatim(list.name), detail: .verbatim("")
-                ))
+                detail(for: list)
             }
             Text(UiMessages.string(.extractedListsMyListsYourLists, locale: locale))
                 .font(.headline)
         }
+    }
+
+    func detail(for list: UserList) -> PublicSearchListView {
+        PublicSearchListView(client: model.session.client, list: NativeRouteDestinationRow(
+            id: list.id, icon: "list.bullet", title: .verbatim(list.name), detail: .verbatim("")
+        ), viewerId: model.session.viewerId)
     }
 
     private func unfollowTitle(_ row: FollowedList) -> String {
