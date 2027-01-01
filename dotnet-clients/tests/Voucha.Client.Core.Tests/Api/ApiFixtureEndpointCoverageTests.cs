@@ -287,6 +287,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             VouchaApiEndpoints.UserCommunities("user-abc", "proxy-following"),
         ["native.lists-containing.default"] = VouchaApiEndpoints.ListsContaining("rss_feed_item", "item-1"),
         ["native.list-import.default"] = VouchaApiEndpoints.ImportCommunityList("list-1", ImportCommunityListFixtureBody()),
+        ["native.followed-list-feed.default"] = VouchaApiEndpoints.FollowedListFeed(),
         ["native.lists.default"] = VouchaApiEndpoints.Lists(),
         ["native.list-items.default"] = VouchaApiEndpoints.ListItems("list-1"),
         ["native.landing-pages.default"] = VouchaApiEndpoints.MyLandingPages(),

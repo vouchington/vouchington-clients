@@ -20,6 +20,9 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.posts.author-community-review.automod-held") {
             Endpoint.post(idOrSlug: "waiting-community-post")
         },
+        ManifestRegisteredEndpoint(id: "native.followed-list-feed.default") {
+            Endpoint.followedListFeed()
+        },
         ManifestRegisteredEndpoint(id: "native.lists.default") {
             Endpoint.lists()
         },

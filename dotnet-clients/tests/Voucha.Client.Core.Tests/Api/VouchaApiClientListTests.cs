@@ -7,6 +7,22 @@ namespace Voucha.Client.Core.Tests.Api;
 public sealed partial class VouchaApiClientTests
 {
   [Fact]
+  public async Task FollowedListFeedResolvesOrderedEntriesWithAttributionAndReadState()
+  {
+    var (client, handler) = CreateClient("native.followed-list-feed.default");
+    var page = await client.SendAsync<FollowedListFeedResponse>(
+        VouchaApiEndpoints.FollowedListFeed("next"), TestContext.Current.CancellationToken);
+
+    AssertRequest(handler, HttpMethod.Get, "/api/v1/lists/feed?after=next");
+    var entry = page.ListItems[Assert.Single(page.Results).Id!];
+    Assert.Equal("Reading", entry.ListName);
+    Assert.Equal("list-1", entry.ListId);
+    Assert.Equal("Saved article", page.RssFeedItems[entry.EntityId].Data?.Title);
+    Assert.True(page.Bookmarks[entry.EntityId].Read);
+    Assert.False(page.PageInfo.HasMorePages);
+  }
+
+  [Fact]
   public async Task FetchListsAsyncUsesSharedFixture()
   {
     var (client, handler) = CreateClient("native.lists.default");

@@ -23,6 +23,13 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/lists", after: after, limit: limit)
     }
 
+    static func followedListFeed(after: String? = nil) -> Endpoint {
+        Endpoint(
+            .GET, path: "/api/v1/lists/feed",
+            queryItems: after.map { [.init(name: "after", value: $0)] } ?? []
+        )
+    }
+
     static func followedLists(after: String?) -> Endpoint {
         pagedGet(path: "/api/v1/lists/following", after: after, limit: 25)
     }

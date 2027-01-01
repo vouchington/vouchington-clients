@@ -291,6 +291,7 @@ internal static partial class ApiFixtureCoverage
     ["native.admin.stripe-reviews.dismiss"] = typeof(StripeReviewReceipt),
     ["native.admin.stripe-reviews.reversal"] = typeof(StripeReviewReceipt),
     ["native.memberships.grant.default"] = typeof(GrantMembershipResponse),
+    ["native.followed-list-feed.default"] = typeof(FollowedListFeedResponse),
     ["native.lists.default"] = typeof(ListsSearchResponse),
     ["native.list-items.default"] = typeof(ListItemsResponse),
     ["native.lists-containing.default"] = typeof(ListsContainingResponse),

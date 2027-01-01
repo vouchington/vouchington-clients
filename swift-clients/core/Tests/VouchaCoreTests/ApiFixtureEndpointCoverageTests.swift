@@ -373,6 +373,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
                 .post(idOrSlug: "rejected-community-post"),
             "native.posts.moderator-removed-community-post": Endpoint.post(idOrSlug: "removed-community-post"),
             "native.posts.author-community-review.automod-held": Endpoint.post(idOrSlug: "waiting-community-post"),
+            "native.followed-list-feed.default": Endpoint.followedListFeed(),
             "native.lists.default": Endpoint.lists(),
             "native.list-items.default": Endpoint.listItems(listId: "list-1"),
             "native.hostname.default": Endpoint.hostname(idOrHostname: "hostname-1"),

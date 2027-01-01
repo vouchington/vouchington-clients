@@ -349,6 +349,7 @@ internal static partial class ApiFixtureCoverage
         ["swift.integration.rss-feed-items.audio"] = VouchaApiEndpoints.RssFeedItems(mediaType: "audio"),
         ["swift.podcast-playback-position.default"] = VouchaApiEndpoints.PodcastPlaybackPosition("episode-1"),
         ["swift.podcast-episode-chapters.default"] = VouchaApiEndpoints.PodcastEpisodeChapters("episode-1"),
+        ["native.followed-list-feed.default"] = VouchaApiEndpoints.FollowedListFeed(),
         ["native.lists.default"] = VouchaApiEndpoints.Lists(),
         ["native.list-items.default"] = VouchaApiEndpoints.ListItems("list-1"),
         ["native.lists-containing.default"] = VouchaApiEndpoints.ListsContaining("rss_feed_item", "item-1"),

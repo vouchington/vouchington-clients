@@ -8,6 +8,19 @@ import XCTest
 
 @MainActor
 final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
+    func testFollowingFeedResolvesListAttributionArticleAndReadBookmarkFromOrderedReferences() throws {
+        let response = try decoder().decode(
+            FollowedListFeedResponse.self, from: ApiFixtureLoader.data("native.followed-list-feed.default")
+        )
+        let id = try XCTUnwrap(response.results.first?.id)
+        let entry = try XCTUnwrap(response.listItems[id])
+        XCTAssertEqual(entry.listName, "Reading")
+        XCTAssertEqual(entry.listId, "list-1")
+        XCTAssertEqual(response.rssFeedItems[entry.entityId]?.data?.title, "Saved article")
+        XCTAssertEqual(response.bookmarks[entry.entityId]?["read"], true)
+        XCTAssertFalse(response.pageInfo.hasNextPage)
+    }
+
     func testSavedListRowsRenderFixtureLabelAndLocalizedUntitledPost() throws {
         let response = try decoder().decode(
             ListItemsResponse.self, from: ApiFixtureLoader.data("native.list-items.default")
