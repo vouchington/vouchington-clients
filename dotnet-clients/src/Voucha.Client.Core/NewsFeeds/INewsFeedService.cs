@@ -7,7 +7,18 @@ public sealed record NewsFeedPage(
     PageInfo PageInfo,
     IReadOnlyDictionary<string, string>? StoryPostIds = null);
 
-public interface INewsFeedService
+public interface INewsReadService
+{
+  Task SetReadForSessionAsync(string id, bool read, long sessionEpoch, CancellationToken cancellationToken = default) =>
+      SetReadAsync(id, read, cancellationToken);
+
+  Task SetReadAsync(
+      string itemId,
+      bool read,
+      CancellationToken cancellationToken = default);
+}
+
+public interface INewsFeedService : INewsReadService
 {
   Task<IReadOnlyList<NewsFeedItem>> GetNewsFeedItemsAsync(
       NewsFeedScope scope,
@@ -56,11 +67,6 @@ public interface INewsFeedService
   Task SetTopicFollowAsync(
       string topicId,
       bool following,
-      CancellationToken cancellationToken = default);
-
-  Task SetReadAsync(
-      string itemId,
-      bool read,
       CancellationToken cancellationToken = default);
 
   Task VoteRssFeedItemAsync(

@@ -115,6 +115,12 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
               : VouchaApiEndpoints.Unbookmark("topic", topicId, "follow"),
           cancellationToken);
 
+  public Task SetReadForSessionAsync(string id, bool read, long sessionEpoch, CancellationToken cancellationToken = default)
+  {
+    var request = read ? VouchaApiEndpoints.MarkRssFeedItemRead(id) : VouchaApiEndpoints.MarkRssFeedItemUnread(id);
+    return client.SendAsync(request with { ExpectedSessionEpoch = sessionEpoch }, cancellationToken);
+  }
+
   public Task SetReadAsync(
       string itemId,
       bool read,

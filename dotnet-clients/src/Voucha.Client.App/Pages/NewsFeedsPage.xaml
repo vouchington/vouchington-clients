@@ -307,6 +307,7 @@
                                     <Button
                                         Text="{Binding ReadActionLabel}"
                                         Clicked="OnToggleReadClicked"
+                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeRead}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding HasItemActions}" />
                                     <Button
@@ -343,6 +344,7 @@
                                     CanVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
                                     CanClearVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanClearVote}"
                                     CanRelate="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}"
+                                    CanChangeRead="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeRead}"
                                     LoadMoreRequested="OnLoadMoreStoryArticlesClicked"
                                     ChooseVoteRequested="OnChooseVoteClicked"
                                     ClearVoteRequested="OnClearVoteClicked"

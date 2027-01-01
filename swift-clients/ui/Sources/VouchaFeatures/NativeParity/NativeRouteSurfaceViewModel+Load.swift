@@ -100,6 +100,7 @@ public extension NativeRouteSurfaceViewModel {
         focusedRssFeedItemContentHtml = nil
         focusedRssFeedItemElection = nil
         focusedRssFeedItemBookmarks = [:]
+        articleReadBookmark = nil
         focusedRssFeedItemVote = nil
         focusedRssFeedItemEmbed = nil
         focusedHackerNewsReferences = nil

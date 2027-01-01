@@ -20,6 +20,7 @@ public final class NativeRouteSurfaceViewModel {
     public internal(set) var focusedRssFeedItemContentHtml: String?
     public internal(set) var focusedRssFeedItemElection: RssFeedItemElection?
     public internal(set) var focusedRssFeedItemBookmarks: [String: Bool] = [:]
+    var articleReadBookmark: ArticleReadBookmark?
     public internal(set) var focusedRssFeedItemVote: ElectionVoteChoice?
     var topicPreviewRevision = 0
     var sourcePreviewTopicId: String?
