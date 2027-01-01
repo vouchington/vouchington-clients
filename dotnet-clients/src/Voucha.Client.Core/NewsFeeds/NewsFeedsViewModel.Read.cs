@@ -80,6 +80,13 @@ public sealed partial class NewsFeedsViewModel
           : newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken);
       if (inlineSession is { IsCurrent: true } reading && item.IsArticle && CanChangeRead(reading.Viewer))
       {
+        var generation = reading.Generation;
+        (NewsReadStatus ReadStatus, bool IsRead)[] optimistic = InlineReading ? [] : Items
+            .Where(row => row.Id == item.Id)
+            .Append(item)
+            .Select(row => (row.ReadStatus, row.IsRead))
+            .ToArray();
+        foreach (var row in optimistic) row.ReadStatus.Confirm(isRead);
         ErrorMessage = null;
         try
         {
@@ -87,14 +94,15 @@ public sealed partial class NewsFeedsViewModel
           if (reading == inlineSession && reading.IsCurrent)
           {
             reading.Receipts[item.Id] = isRead;
-            if (!isRead) reading.Unread.Add(item.Id);
+            if (!isRead && generation == reading.Generation) reading.Unread.Add(item.Id);
             ApplyInlineReceipts();
           }
         }
-        catch (OperationCanceledException) { }
-        catch (Exception)
+        catch (Exception ex)
         {
-          if (reading == inlineSession && reading.IsCurrent)
+          if (reading != inlineSession || !reading.IsCurrent) return;
+          foreach (var row in optimistic) row.ReadStatus.Confirm(row.IsRead);
+          if (ex is not OperationCanceledException)
             ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
         }
         return;

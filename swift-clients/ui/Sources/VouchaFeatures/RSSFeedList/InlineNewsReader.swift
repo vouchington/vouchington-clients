@@ -108,12 +108,13 @@ final class InlineNewsReader {
     func markUnread(_ id: String) async {
         guard enabled, epoch == client.sessionEpoch, read.contains(id), saving.insert(id).inserted else { return }
         defer { saving.remove(id) }
+        let requestGeneration = generation
         do {
             let _: EmptyResponse = try await client.send(
                 .markRssFeedItemUnread(rssFeedItemId: id), expectedSessionEpoch: epoch
             )
             guard client.sessionEpoch == epoch else { return }
-            ignored.insert(id)
+            if requestGeneration == generation { ignored.insert(id) }
             onChange?(id, false)
             read.remove(id)
             failed.remove(id)

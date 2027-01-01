@@ -158,6 +158,7 @@ public sealed partial class NewsFeedsViewModelTests
   private sealed class ReadBatchHandler : HttpMessageHandler
   {
     public List<string> Chunks { get; } = [];
+    public bool HoldUndo { get; init; }
     public bool RejectUndo { get; set; }
     public int Undo { get; private set; }
     public bool Hold { get; init; }
@@ -188,6 +189,11 @@ public sealed partial class NewsFeedsViewModelTests
       if (request.Method == HttpMethod.Delete)
       {
         Assert.Equal("/api/v1/bookmarks/rss_feed_item/a/read", request.RequestUri?.AbsolutePath);
+        if (HoldUndo)
+        {
+          Started.SetResult();
+          await Release.Task.WaitAsync(cancellationToken);
+        }
         if (RejectUndo) return new(HttpStatusCode.BadRequest);
         Undo++;
         return new(HttpStatusCode.NoContent);

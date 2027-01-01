@@ -10,6 +10,7 @@ public sealed partial class NewsFeedsViewModel
   private sealed class ReadingSession(ISessionStore session)
   {
     public SessionSnapshot Viewer { get; } = session.Current;
+    public long Generation { get; set; }
     public HashSet<string> Pending { get; } = new(StringComparer.Ordinal);
     public HashSet<string> Unread { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, bool> Receipts { get; } = new(StringComparer.Ordinal);
@@ -38,7 +39,8 @@ public sealed partial class NewsFeedsViewModel
   public void ReopenReader(ISessionStore session)
   {
     BeginReading(session);
-    inlineSession!.Receipts.Clear();
+    inlineSession!.Generation++;
+    inlineSession.Receipts.Clear();
     inlineSession.Unread.Clear();
   }
 
