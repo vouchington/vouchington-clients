@@ -64,6 +64,56 @@ public sealed class PostsListViewModelSharerTests
     Assert.Equal([null, "<b>literal</b>", "Second note"], model.Items.Select(row => row.ShareNote));
   }
 
+  [Fact]
+  public async Task NewDeliveryKeepsInteractionsChangedWhileItsPageWasInFlight()
+  {
+    using var handler = new DelayedSharePage();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    using var model = new PostsListViewModel(new ApiPostsService(new VouchaApiClient(http)));
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadFeedAsync(cancellationToken: token);
+    var loading = model.LoadMoreAsync(token);
+    await handler.Started.Task.WaitAsync(token);
+    await model.VotePostAsync(model.Items[0], ElectionVoteChoice.Like, token);
+    await model.ToggleSaveAsync(model.Items[0], token);
+    await model.ToggleHideAsync(model.Items[0], token);
+    handler.Release.SetResult();
+    await loading;
+
+    Assert.Equal(["Shared by sharer", "Shared by another"], model.Items.Select(row => row.Subtitle));
+    Assert.Equal(["Original", "New delivery"], model.Items.Select(row => row.ShareNote));
+    Assert.All(model.Items, row =>
+    {
+      Assert.Equal(ElectionVoteChoice.Like, row.CurrentVoteChoice);
+      Assert.Equal(2, row.VoteCountUp);
+      Assert.Equal(0, row.VoteCountDown);
+      Assert.Equal(1, row.VoteScoreNet);
+      Assert.True(row.IsSaved);
+      Assert.True(row.IsHidden);
+    });
+  }
+
+  private sealed class DelayedSharePage : HttpMessageHandler
+  {
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method != HttpMethod.Get) return new(HttpStatusCode.NoContent);
+      var next = request.RequestUri!.Query.Contains("after=", StringComparison.Ordinal);
+      if (next)
+      {
+        Started.SetResult();
+        await Release.Task.WaitAsync(cancellationToken);
+      }
+      var body = next
+          ? Page("post", "second", false, "second", note: "New delivery")
+          : Page("post", "account-named", true, "first", note: "Original");
+      return new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    }
+  }
+
   private static string Page(string postId, string? sharerId, bool hasMore, string? deliveryId = null,
       string deliveryType = "share", string note = "<b>literal</b>") => JsonSerializer.Serialize(new
       {
@@ -81,7 +131,7 @@ public sealed class PostsListViewModelSharerTests
             created_by = new { id = "account-author", username = "author" },
           },
         },
-        post_elections = new Dictionary<string, object> { [postId] = new { id = postId, votes_count_up = 1 } },
+        post_elections = new Dictionary<string, object> { [postId] = new { id = postId, votes_count_up = 1, votes_score_net = hasMore ? 1 : 0 } },
         users = new Dictionary<string, object>
         {
           ["second"] = new { id = "second", username = "another" },

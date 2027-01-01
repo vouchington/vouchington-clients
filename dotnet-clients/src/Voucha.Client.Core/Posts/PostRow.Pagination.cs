@@ -14,26 +14,21 @@ public sealed partial record PostRow
   // from the latest page together. A missing placement revokes the previous thumbnail.
   internal static PostRow[] AppendPage(IReadOnlyList<PostRow> current, IReadOnlyList<PostRow> page)
   {
+    var interactions = current.DistinctBy(row => row.Id, StringComparer.Ordinal)
+        .ToDictionary(row => row.Id, StringComparer.Ordinal);
     var incoming = page.DistinctBy(row => row.DeliveryKey)
-        .ToDictionary(row => row.DeliveryKey);
-    var rows = new List<PostRow>(current.Count + incoming.Count);
-    var seen = new HashSet<(string Post, string? Share)>();
-    foreach (var row in current)
-    {
-      if (!seen.Add(row.DeliveryKey)) continue;
-      rows.Add(incoming.TryGetValue(row.DeliveryKey, out var latest)
-          ? latest with
-          {
-            VoteScoreNet = row.VoteScoreNet,
-            VoteCountUp = row.VoteCountUp,
-            VoteCountDown = row.VoteCountDown,
-            CurrentVoteChoice = row.CurrentVoteChoice,
-            IsSaved = row.IsSaved,
-            IsHidden = row.IsHidden,
-          }
-          : row);
-    }
-    rows.AddRange(page.Where(row => seen.Add(row.DeliveryKey)));
-    return rows.ToArray();
+        .ToDictionary(row => row.DeliveryKey, row => interactions.TryGetValue(row.Id, out var local)
+            ? row with
+            {
+              VoteScoreNet = local.VoteScoreNet,
+              VoteCountUp = local.VoteCountUp,
+              VoteCountDown = local.VoteCountDown,
+              CurrentVoteChoice = local.CurrentVoteChoice,
+              IsSaved = local.IsSaved,
+              IsHidden = local.IsHidden,
+            }
+            : row);
+    return current.Concat(page).DistinctBy(row => row.DeliveryKey)
+        .Select(row => incoming.GetValueOrDefault(row.DeliveryKey, row)).ToArray();
   }
 }
