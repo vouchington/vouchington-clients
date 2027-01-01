@@ -26,16 +26,22 @@ final class MFAChallengeRateLimitTests: XCTestCase {
             let response = try XCTUnwrap(HTTPURLResponse(
                 url: url, statusCode: 429, httpVersion: nil, headerFields: ["Retry-After": header]
             ))
-            for endpoint in [path, "/api/v1/my/identity"] {
-                let valid = endpoint == path && ["75", "Thu, 01 Jan 2026 00:01:15 GMT"].contains(header)
+            let article = Endpoint.markRssFeedItemRead(rssFeedItemId: "a").path
+            for endpoint in [path, article, "/api/v1/my/identity", Endpoint.markPostRead(postId: "p").path] {
+                let valid = ["75", "Thu, 01 Jan 2026 00:01:15 GMT"].contains(header)
                 do {
                     try await client.validate(response: response, data: Data(), endpointPath: endpoint)
                     XCTFail("Expected refusal")
+                } catch let failure as ArticleReadRateLimit {
+                    XCTAssertEqual(endpoint, article)
+                    XCTAssertEqual(failure.retryAt, valid ? now.addingTimeInterval(75) : nil)
                 } catch let failure as MFAChallengeRateLimit {
+                    XCTAssertEqual(endpoint, path)
                     XCTAssertTrue(valid, header)
                     XCTAssertEqual(failure.retryAt, now.addingTimeInterval(75))
                 } catch let failure as VouchaError {
-                    XCTAssertFalse(valid, header)
+                    XCTAssertNotEqual(endpoint, article)
+                    XCTAssertFalse(valid && endpoint == path, header)
                     XCTAssertEqual(failure.apiStatusCode, 429)
                 }
             }
