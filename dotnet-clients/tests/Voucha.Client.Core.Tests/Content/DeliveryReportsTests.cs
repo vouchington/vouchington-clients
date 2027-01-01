@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Content;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Tests.Support;
 using Xunit;
@@ -26,6 +27,60 @@ public sealed class DeliveryReportsTests
     Assert.False(report.Submitted);
   }
 
+  [Theory]
+  [InlineData(400, "shared.experienceForm.submitInvalid")]
+  [InlineData(422, "shared.experienceForm.submitInvalid")]
+  [InlineData(429, "shared.rateLimit.retryLater")]
+  [InlineData(502, "extracted.communities.personalEvals.unavailable")]
+  [InlineData(503, "extracted.communities.personalEvals.unavailable")]
+  [InlineData(504, "extracted.communities.personalEvals.unavailable")]
+  [InlineData(408, "extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233")]
+  [InlineData(403, null)]
+  [InlineData(500, null)]
+  public async Task MapsOnlyKnownReportRefusals(int status, string? key)
+  {
+    var report = new DeliveryReports(new ConfirmationSessionStore()).For(First)!;
+    using var handler = new RecordingHandler("""{"message":"private detail"}""", (HttpStatusCode)status);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    Assert.False(await report.SubmitAsync(
+        new VouchaApiClient(http), "spam", null, "proof", TestContext.Current.CancellationToken));
+    Assert.Equal(key, report.FailureKey?.Value);
+    Assert.True(report.CanSubmit);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ConnectionFailureAndTimeoutRemainVisible(bool timeout)
+  {
+    Exception error = timeout ? new TaskCanceledException("private", new TimeoutException()) : new HttpRequestException();
+    var report = new DeliveryReports(new ConfirmationSessionStore()).For(First)!;
+    using var handler = new FailureHandler(error);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    Assert.False(await report.SubmitAsync(
+        new VouchaApiClient(http), "spam", null, "proof", TestContext.Current.CancellationToken));
+    Assert.Equal(UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233, report.FailureKey);
+    Assert.True(report.CanSubmit);
+  }
+
+  [Fact]
+  public async Task DeliberateCancellationDoesNotSetAnError()
+  {
+    var report = new DeliveryReports(new ConfirmationSessionStore()).For(First)!;
+    using var handler = new FailureHandler(new OperationCanceledException());
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => report.SubmitAsync(
+        new VouchaApiClient(http), "spam", null, "proof", TestContext.Current.CancellationToken));
+    Assert.Null(report.FailureKey);
+    Assert.True(report.CanSubmit);
+  }
+
+  private sealed class FailureHandler(Exception error) : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromException<HttpResponseMessage>(error);
+  }
+
   private sealed class SessionFailure(bool unauthorized) : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
@@ -45,8 +100,10 @@ public sealed class DeliveryReportsTests
     var token = TestContext.Current.CancellationToken;
 
     Assert.False(await first.SubmitAsync(api, "spam", null, " ", token));
+    Assert.Equal(UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96, first.FailureKey);
     Assert.True(await first.SubmitAsync(api, "spam", "  own comment  ", "proof", token));
     Assert.True(reports.For(First)!.Submitted);
+    Assert.Null(first.FailureKey);
     Assert.False(second.Submitted);
     Assert.False(await first.SubmitAsync(api, "spam", null, "proof", token));
     var request = Assert.Single(handler.Requests);
