@@ -17,7 +17,8 @@ public sealed class ClientMetadataHandlerTests
     var terminal = new CaptureHandler();
     var origin = new Uri("https://voucha.test");
     using var http = new HttpClient(new ClientMetadataHandler(
-        new ClientMetadata(platform, "2.3.4.56"), origin, CreateCookieJar(), terminal)) { BaseAddress = origin };
+        new ClientMetadata(platform, "2.3.4.56"), origin, CreateCookieJar(), terminal));
+    http.BaseAddress = origin;
     var client = new VouchaApiClient(http);
     var batch = VouchaApiEndpoints.ProductEvents(
         [new("page_view", "rss_feed_item", "00000000-0000-7000-8000-000000000001")], 0);
