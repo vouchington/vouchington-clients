@@ -31,7 +31,8 @@ public sealed record EntityReference(
     [property: JsonPropertyName("published_at")] DateTimeOffset? PublishedAt = null,
     [property: JsonPropertyName("post_type")] string? PostType = null,
     [property: JsonPropertyName("ranking")] double? Ranking = null,
-    [property: JsonPropertyName("search_vector_ts")] string? SearchVectorTs = null);
+    [property: JsonPropertyName("search_vector_ts")] string? SearchVectorTs = null,
+    [property: JsonPropertyName("note")] string? Note = null);
 
 public sealed record User(
     [property: JsonPropertyName("id")] string Id,
