@@ -10,6 +10,7 @@ public sealed partial class RssFeedItemDetailViewModel
   private sealed class ReadAttempt(bool target)
   {
     public bool Target { get; } = target;
+    public NewsReadFailure Failure { get; set; }
     public bool? Succeeded { get; set; }
   }
 
@@ -82,6 +83,7 @@ public sealed partial class RssFeedItemDetailViewModel
     catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException or OperationCanceledException)
     {
       // A reappearing page can finish reloading before or after this write.
+      attempt.Failure = NewsReadFailure.From(ex);
       attempt.Succeeded = false;
     }
     finally
@@ -106,7 +108,7 @@ public sealed partial class RssFeedItemDetailViewModel
     else
     {
       retryRead = true;
-      ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
+      ErrorMessage = attempt.Failure.Message(localization);
     }
   }
 }

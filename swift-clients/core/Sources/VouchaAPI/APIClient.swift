@@ -134,9 +134,9 @@ extension APIClient {
         guard let http = response as? HTTPURLResponse else { return }
         let status = http.statusCode
         guard status >= 200, status < 300 else {
-            try ArticleReadRateLimit.check(http, path: endpointPath, now: now)
             try MFAChallengeRateLimit.check(http, path: endpointPath, now: now)
             let payload = APIErrorPayload.decode(from: data, logger: logger)
+            try ArticleReadRateLimit.check(http, path: endpointPath, payload: payload, now: now)
             let code = payload?.code
             try payload?.checkLimits(status: status, endpointPath: endpointPath)
             try EmailCodeRecentlySent.check(response: http, code: code)

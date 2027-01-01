@@ -159,6 +159,7 @@ public sealed partial class NewsFeedsViewModelTests
   {
     public List<string> Chunks { get; } = [];
     public bool HoldUndo { get; init; }
+    public Func<HttpResponseMessage>? Refusal { get; set; }
     public bool RejectUndo { get; set; }
     public int Undo { get; private set; }
     public bool Hold { get; init; }
@@ -194,6 +195,7 @@ public sealed partial class NewsFeedsViewModelTests
           Started.SetResult();
           await Release.Task.WaitAsync(cancellationToken);
         }
+        if (Refusal is not null) return Refusal();
         if (RejectUndo) return new(HttpStatusCode.BadRequest);
         Undo++;
         return new(HttpStatusCode.NoContent);

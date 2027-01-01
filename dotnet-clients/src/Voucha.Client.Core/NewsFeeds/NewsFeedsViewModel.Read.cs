@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Voucha.Client.Core.Auth;
-using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.NewsFeeds;
 
@@ -50,6 +50,10 @@ public sealed partial class NewsFeedsViewModel
       sourceOpens.Remove(pending);
     }
   }
+
+  private string ToggleFailure(Exception failure) => failure is VouchaApiException
+      ? NewsReadFailure.From(failure).Message(localization)
+      : failure.Message;
 
   private NewsFeedItem? FindArticle(NewsFeedItem item) =>
       Items.FirstOrDefault(row => row.FeedRowId == item.FeedRowId && row.Id == item.Id)
@@ -103,14 +107,14 @@ public sealed partial class NewsFeedsViewModel
           if (reading != inlineSession || !reading.IsCurrent) return;
           foreach (var row in optimistic) row.ReadStatus.Confirm(row.IsRead);
           if (ex is not OperationCanceledException)
-            ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
+            ErrorMessage = NewsReadFailure.From(ex).Message(localization);
         }
         return;
       }
       if (FindStoryPeer(item.Id) is { } related)
       {
         await MutateStoryPeerAsync(related, item, peer => peer with { IsRead = isRead }, false,
-            SaveAsync).ConfigureAwait(true);
+            SaveAsync, formatFailure: ToggleFailure).ConfigureAwait(true);
         return;
       }
       Items = ToggleRead(previousItems, item.Id, isRead);
@@ -129,7 +133,7 @@ public sealed partial class NewsFeedsViewModel
       }
       catch (Exception ex)
       {
-        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, ex.Message);
+        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, ToggleFailure(ex));
       }
     }
     finally
