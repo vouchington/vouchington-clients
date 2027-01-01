@@ -10,6 +10,10 @@ extension RSSFeedListViewModel {
 
     func load(for next: Viewer) async {
         if let viewer, viewer != next {
+            fallbackStoryDestinationsByStoryId = [:]
+            startingDiscussionStoryIds = []
+            contributionIdentity = .init()
+            emailVerificationGate = .init()
             if unreadOnly {
                 unreadOnly = false
             } else {
