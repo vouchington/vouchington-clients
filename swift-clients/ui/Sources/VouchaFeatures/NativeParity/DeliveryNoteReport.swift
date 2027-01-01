@@ -17,6 +17,7 @@ final class DeliveryNoteReports {
     private let client: APIClient
     private let epoch: UInt64
     private var pending: Set<String> = []
+    private(set) var failures: [String: UiMessageKey] = [:]
     private var submitted: Set<String> = []
 
     init(client: APIClient) {
@@ -41,9 +42,14 @@ final class DeliveryNoteReports {
     }
 
     func submit(_ note: DeliveryNote, reason: String, comment: String, token: String) async -> Bool {
-        guard isCurrent, !note.deliveryId.isEmpty, !note.senderId.isEmpty, !token.isEmpty,
+        guard isCurrent, !note.deliveryId.isEmpty, !note.senderId.isEmpty,
               !isReported(note), pending.insert(note.deliveryId).inserted else { return false }
         defer { pending.remove(note.deliveryId) }
+        guard !token.trimmed.isEmpty else {
+            failures[note.deliveryId] = .extractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96
+            return false
+        }
+        failures[note.deliveryId] = nil
         do {
             let _: EmptyResponse = try await client.send(
                 .report(
@@ -56,6 +62,7 @@ final class DeliveryNoteReports {
             submitted.insert(note.deliveryId)
             return true
         } catch {
+            if isCurrent { failures[note.deliveryId] = Self.failure(for: error) }
             return false
         }
     }
@@ -87,7 +94,9 @@ struct DeliveryNoteReportButton: View {
     }
 }
 
-struct DeliveryNoteReportSheet: View {
+struct DeliveryNoteReportSheet<Challenge: View>: View {
+    let challenge: (@escaping (String) -> Void) -> Challenge
+
     @Environment(\.locale)
     private var locale
     @Environment(\.dismiss)
@@ -97,7 +106,26 @@ struct DeliveryNoteReportSheet: View {
     @State private var reason = "spam"
     @State private var comment = ""
     @State private var verifying = false
-    @State private var failed = false
+    var inspectionDidAppear: ((Self) -> Void)?
+
+    init(
+        note: DeliveryNote,
+        reports: DeliveryNoteReports,
+        challenge: @escaping (@escaping (String) -> Void) -> Challenge
+    ) {
+        self.note = note
+        self.reports = reports
+        self.challenge = challenge
+    }
+
+    init(note: DeliveryNote, reports: DeliveryNoteReports) where Challenge == NativeTurnstileChallengeView {
+        self.init(note: note, reports: reports) { completion in
+            NativeTurnstileChallengeView(
+                siteKey: AppConfig.shared.requiredTurnstileSiteKey, action: .reportsCreate,
+                baseURL: reports.baseURL, onToken: completion
+            )
+        }
+    }
 
     static func commentEditor(_ draft: Binding<String>) -> some View {
         TextEditor(text: Binding(
@@ -125,8 +153,8 @@ struct DeliveryNoteReportSheet: View {
                 Section(UiMessages.string(.nativeSwiftDesignSystemComment, locale: locale)) {
                     Self.commentEditor($comment)
                 }
-                if failed {
-                    Text(UiMessages.string(.nativeSwiftDetailReportFailed, locale: locale))
+                if let failure = reports.failures[note.deliveryId] {
+                    Text(UiMessages.string(failure, locale: locale))
                 }
             }
             .disabled(reports.isPending(note))
@@ -144,18 +172,15 @@ struct DeliveryNoteReportSheet: View {
                 }
             }
         }
+        .onAppear { inspectionDidAppear?(self) }
         .interactiveDismissDisabled(reports.isPending(note))
         .sheet(isPresented: $verifying) {
-            NativeTurnstileChallengeView(
-                siteKey: AppConfig.shared.requiredTurnstileSiteKey, action: .reportsCreate, baseURL: reports.baseURL
-            ) { token in
+            challenge { token in
                 guard verifying else { return }
                 verifying = false
                 Task {
                     if await reports.submit(note, reason: reason, comment: comment, token: token) {
                         dismiss()
-                    } else {
-                        failed = true
                     }
                 }
             }
