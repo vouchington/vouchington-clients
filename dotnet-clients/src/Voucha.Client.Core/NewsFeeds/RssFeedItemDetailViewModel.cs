@@ -1,12 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using Voucha.Client.Core.Analytics;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.NewsFeeds;
 
-public sealed class RssFeedItemDetailViewModel :
+public sealed partial class RssFeedItemDetailViewModel :
     ObservableObject,
     IDisposable,
     IUiLocaleChangeListener
@@ -19,6 +20,7 @@ public sealed class RssFeedItemDetailViewModel :
   private readonly IProductSurfaceAnalytics? productSignals;
   private int loadVersion;
   private bool opened;
+  private bool readHandled;
   private bool recordedItemView;
   private RssFeedItemDetail? detail;
   private string? errorMessage;
@@ -30,10 +32,12 @@ public sealed class RssFeedItemDetailViewModel :
       NewsFeedItemKind kind,
       IUiLocalization? localization = null,
       IUiLocaleController? localeController = null,
-      IProductSurfaceAnalytics? productSignals = null)
+      IProductSurfaceAnalytics? productSignals = null,
+      ISessionStore? sessionStore = null)
   {
     this.service = service ?? throw new ArgumentNullException(nameof(service));
     this.productSignals = productSignals;
+    this.sessionStore = sessionStore;
     this.itemId = string.IsNullOrWhiteSpace(itemId) ? throw new ArgumentException("An item ID is required.", nameof(itemId)) : itemId;
     this.kind = kind;
     this.localization = localization ?? UiLocalization.English;
@@ -98,7 +102,9 @@ public sealed class RssFeedItemDetailViewModel :
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Focused feed item errors are presented with retry.")]
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
-    if (IsLoading) return;
+    if (IsLoading || updatingRead) return;
+    var viewer = sessionStore?.Current;
+    readViewer = viewer;
     var version = ++loadVersion;
     var reportOpen = opened ? null : productSignals?.PrepareItemOpen(itemId);
     if (!recordedItemView)
@@ -112,11 +118,15 @@ public sealed class RssFeedItemDetailViewModel :
     {
       var result = await service.FetchAsync(itemId, kind, cancellationToken).ConfigureAwait(true);
       if (loadVersion != version || cancellationToken.IsCancellationRequested) return;
+      if (viewer?.MemberBinding != sessionStore?.Current.MemberBinding) return;
       Detail = result;
-      if (!opened && loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
+      if (loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
       {
         opened = true;
         reportOpen?.Invoke();
+        if (readHandled || viewer?.Identity is null) return;
+        readHandled = true;
+        if (CanChangeRead && !result.Item.IsRead) await ChangeReadAsync(cancellationToken).ConfigureAwait(true);
       }
     }
     catch (Exception ex)
@@ -135,6 +145,8 @@ public sealed class RssFeedItemDetailViewModel :
   {
     loadVersion++;
     IsLoading = false;
+    if (updatingRead) Detail = null;
+    updatingRead = false;
   }
 
   public void Dispose()
@@ -154,6 +166,7 @@ public sealed class RssFeedItemDetailViewModel :
 
   private void RaisePresentationChanged()
   {
+    NotifyReadState();
     OnPropertyChanged(nameof(HackerNews));
     OnPropertyChanged(nameof(UserContentSource));
     OnPropertyChanged(nameof(UserContentTitle));

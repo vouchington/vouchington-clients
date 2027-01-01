@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.NewsFeeds;
 
-public sealed class NewsFeedsViewModelTests
+public sealed partial class NewsFeedsViewModelTests
 {
   [Fact]
   public async Task LoadAsyncLoadsYourFeedByDefault()

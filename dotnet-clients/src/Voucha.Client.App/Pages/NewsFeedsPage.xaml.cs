@@ -130,7 +130,7 @@ public partial class NewsFeedsPage : ContentPage
   {
     if (sender is Button { CommandParameter: NewsFeedItem item })
     {
-      await viewModel.ToggleReadAsync(item);
+      await viewModel.ToggleReadForViewerAsync(item, sessionStore.Current);
     }
   }
 
@@ -183,7 +183,7 @@ public partial class NewsFeedsPage : ContentPage
     }
 
     if (item.HasItemActions) serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), item.Link);
-    await Launcher.Default.OpenAsync(item.Link);
+    await viewModel.OpenSourceAsync(item, sessionStore, () => Launcher.Default.OpenAsync(item.Link));
   }
 
   private NewsFeedScope GetPrimaryScope() =>

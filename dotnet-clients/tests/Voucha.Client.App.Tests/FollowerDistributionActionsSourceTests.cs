@@ -34,7 +34,13 @@ public sealed class FollowerDistributionActionsSourceTests
     var page = AppSource.Read("Pages", "RssFeedItemDetailPage.cs");
 
     AssertSessionSubscriptionLifecycle(page);
-    Assert.Contains("MainThread.BeginInvokeOnMainThread(RefreshFollowerSendVisibility)", page, StringComparison.Ordinal);
+    Assert.Contains("MainThread.BeginInvokeOnMainThread(RefreshViewer)", page, StringComparison.Ordinal);
+    Assert.Contains("""
+        var reload = viewModel.EnsureViewerAsync();
+        RefreshFollowerSendVisibility();
+        await reload.ConfigureAwait(true);
+        RefreshFollowerSendVisibility();
+    """.Trim(), page.ReplaceLineEndings(Environment.NewLine), StringComparison.Ordinal);
     Assert.Contains("followerSend.IsVisible =", page, StringComparison.Ordinal);
     Assert.Contains("FollowerDistributionActions.CanSendRssItem(sessionStore)", page, StringComparison.Ordinal);
   }

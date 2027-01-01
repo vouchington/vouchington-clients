@@ -24,6 +24,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.Items))
       {
         OnPropertyChanged(nameof(Items));
+        OnPropertyChanged(nameof(CanChangeRead));
       }
 
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.ErrorMessage))
@@ -93,6 +94,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
   {
     if (!sessionChangedSubscription.TryAttach(sessionStore, sessionChangedHandler)) return;
     OnPropertyChanged(nameof(Items));
+    OnPropertyChanged(nameof(CanChangeRead));
   }
 
   public void DetachSessionChanged() =>
@@ -105,15 +107,6 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
   }).ToArray();
 
   public string PageTitle => viewModel.PageTitle;
-
-  public string PrimaryScopeLabel => viewModel.PrimaryScopeLabel;
-
-  public string AllItemsScopeLabel => viewModel.AllItemsScopeLabel;
-
-  public string SourcesScopeLabel => viewModel.SourcesScopeLabel;
-
-  public string AllSourcesScopeLabel => viewModel.AllSourcesScopeLabel;
-
 
   public bool IsRefreshing
   {
@@ -140,25 +133,10 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
 
   public bool CanClearVote => sessionStore.Current.IsAuthenticated && !sessionStore.Current.CanCastPublicVotes();
 
+  public bool CanChangeRead => viewModel.CanChangeRead(sessionStore.Current);
   public bool CanRelate => sessionStore.Current.IsAuthenticated;
 
   public bool CanImportExport => sessionStore.Current.IsAuthenticated;
-
-  public bool IsYourFeedSelected => viewModel.IsYourFeedSelected;
-
-  public bool IsAllNewsSelected => viewModel.IsAllNewsSelected;
-
-  public bool IsYourSourcesSelected => viewModel.IsYourSourcesSelected;
-
-  public bool IsAllSourcesSelected => viewModel.IsAllSourcesSelected;
-
-  public bool IsSourceScopeSelected => viewModel.IsSourceScopeSelected;
-
-  public bool IsArticleSourceFeedTypeSelected => viewModel.IsArticleSourceFeedTypeSelected;
-
-  public bool IsPodcastSourceFeedTypeSelected => viewModel.IsPodcastSourceFeedTypeSelected;
-
-  public bool IsVideoSourceFeedTypeSelected => viewModel.IsVideoSourceFeedTypeSelected;
 
   public ICommand RefreshCommand { get; }
 
@@ -173,6 +151,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
     try
     {
       viewModel.UseViewer(sessionStore.Current.Identity?.Id);
+      OnPropertyChanged(nameof(CanChangeRead));
       await viewModel.ReloadAfterSessionChangedAsync(sessionStore.Current.IsAuthenticated).ConfigureAwait(true);
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
