@@ -55,26 +55,37 @@ extension RSSFeedListViewModel {
               let storyId = storyIdsByItemId[rssFeedItemId],
               !startingDiscussionStoryIds.contains(storyId)
         else { return nil }
+        let identity = contributionIdentity
+        let epoch = client.sessionEpoch
         startingDiscussionStoryIds.insert(storyId)
-        defer { startingDiscussionStoryIds.remove(storyId) }
+        defer {
+            if identity === contributionIdentity { startingDiscussionStoryIds.remove(storyId) }
+        }
 
         do {
             let storyIntent = "story\u{001F}\(storyId)"
             let storyScope = "story-discussion\u{001F}\(storyId)"
-            let idempotencyKey = await contributionIdentity.key(
+            let idempotencyKey = await identity.key(
                 surface: storyScope,
                 canonicalIntent: storyIntent
             )
+            guard identity === contributionIdentity else { return nil }
             let result: StoryPostResult = try await emailVerificationGate.perform(rollbackOnFailure: {}, {
-                try await client.send(.createStoryDiscussion(storyId: storyId, idempotencyKey: idempotencyKey))
+                try await client.send(
+                    .createStoryDiscussion(storyId: storyId, idempotencyKey: idempotencyKey),
+                    expectedSessionEpoch: epoch
+                )
             })
-            await contributionIdentity.complete(surface: storyScope, canonicalIntent: storyIntent)
+            await identity.complete(surface: storyScope, canonicalIntent: storyIntent)
+            guard identity === contributionIdentity, client.sessionEpoch == epoch else { return nil }
             storyPostIdsByStoryId[storyId] = result.post.id
             let destination = StoryDiscussionDestination(postId: result.post.id, postType: result.post.postType)
             storyDiscussionDestinationsByStoryId[storyId] = destination
             startedDiscussionStoryIds.insert(storyId)
             state = .loaded
             return destination
+        } catch where identity !== contributionIdentity || client.sessionEpoch != epoch {
+            return nil
         } catch let error as ContributionAdmissionFailure {
             state = .error(.api(statusCode: error.statusCode, preconditionCode: error.code))
             return nil
@@ -82,6 +93,7 @@ extension RSSFeedListViewModel {
             return await startLinkDiscussionFallback(rssFeedItemId: rssFeedItemId, storyId: storyId)
         } catch let error as VouchaError where error.isConflict {
             await reload()
+            guard identity === contributionIdentity, client.sessionEpoch == epoch else { return nil }
             return storyDiscussionDestination(rssFeedItemId: rssFeedItemId)
         } catch let error as VouchaError {
             state = .error(error)
@@ -96,16 +108,20 @@ extension RSSFeedListViewModel {
         rssFeedItemId: String,
         storyId: String
     ) async -> StoryDiscussionDestination? {
+        let identity = contributionIdentity
+        let epoch = client.sessionEpoch
         do {
             let rssIntent = "rss\u{001F}\(rssFeedItemId)"
             let rssScope = "rss-discussion\u{001F}\(rssFeedItemId)"
-            let idempotencyKey = await contributionIdentity.key(surface: rssScope, canonicalIntent: rssIntent)
+            let idempotencyKey = await identity.key(surface: rssScope, canonicalIntent: rssIntent)
+            guard identity === contributionIdentity else { return nil }
             let result: PostEnvelope = try await emailVerificationGate.perform(rollbackOnFailure: {}, {
                 try await client.send(.createRssFeedItemDiscussion(
                     rssFeedItemId: rssFeedItemId, idempotencyKey: idempotencyKey
-                ))
+                ), expectedSessionEpoch: epoch)
             })
-            await contributionIdentity.complete(surface: rssScope, canonicalIntent: rssIntent)
+            await identity.complete(surface: rssScope, canonicalIntent: rssIntent)
+            guard identity === contributionIdentity, client.sessionEpoch == epoch else { return nil }
             storyPostIdsByStoryId[storyId] = result.post.id
             let destination = StoryDiscussionDestination(postId: result.post.id, postType: result.post.postType)
             storyDiscussionDestinationsByStoryId[storyId] = destination
@@ -113,6 +129,8 @@ extension RSSFeedListViewModel {
             startedDiscussionStoryIds.insert(storyId)
             state = .loaded
             return destination
+        } catch where identity !== contributionIdentity || client.sessionEpoch != epoch {
+            return nil
         } catch let error as ContributionAdmissionFailure {
             state = .error(.api(statusCode: error.statusCode, preconditionCode: error.code))
             return nil

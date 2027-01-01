@@ -32,8 +32,8 @@ public final class RSSFeedListViewModel {
     public internal(set) var myVotesByItemId: [String: ElectionVoteChoice] = [:]
     public internal(set) var savedItemIds: Set<String> = []
     public internal(set) var hiddenItemIds: Set<String> = []
-    let emailVerificationGate = EmailVerificationGatedMutation()
-    let contributionIdentity = ContributionRequestIdentity()
+    var emailVerificationGate = EmailVerificationGatedMutation()
+    var contributionIdentity = ContributionRequestIdentity()
     var serverVotesByItemId: [String: ElectionVoteChoice] = [:]
     public let apiBaseURL: URL
 
