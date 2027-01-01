@@ -68,6 +68,61 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.Equal(!retry, state.CanWithdraw);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ComposerCannotCancelDuringPostAndRestoresCancelOnRefusal(bool share)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var session = new Member();
+    var handler = new PendingPostHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
+        FollowerDistributionTargetKind.Post, "post-1", session);
+    var token = TestContext.Current.CancellationToken;
+    await state.LoadRecipientLimitAsync(token);
+    var page = new FollowerDistributionSendPage(state, "viewer", session, new AppConfig(http.BaseAddress), share);
+    var action = Assert.Single(Descendants<Button>(page), b => b.Text == (share ? "Share with followers" : "Send"));
+    var cancel = Assert.Single(Descendants<Button>(page), b => b.AutomationId == "follower-distribution-cancel");
+    var note = Assert.Single(Descendants<Editor>(page));
+    note.Text = "abc";
+    Assert.True(cancel.IsEnabled);
+    ((IButtonController)action).SendClicked();
+    await handler.Started.Task.WaitAsync(token);
+    Assert.False(cancel.IsEnabled);
+    Assert.False(action.IsEnabled);
+    Assert.False(note.IsEnabled);
+
+    var restored = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    cancel.PropertyChanged += (_, args) =>
+    {
+      if (args.PropertyName == nameof(Button.IsEnabled) && cancel.IsEnabled) restored.TrySetResult();
+    };
+    handler.Response.SetResult(new HttpResponseMessage(HttpStatusCode.BadRequest));
+    await restored.Task.WaitAsync(token);
+    Assert.True(cancel.IsEnabled);
+    Assert.True(action.IsEnabled);
+    Assert.True(note.IsEnabled);
+    Assert.Equal("abc", note.Text);
+  }
+
+  private sealed class PendingPostHandler : HttpMessageHandler
+  {
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource<HttpResponseMessage> Response { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Get)
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+          Content = new StringContent("""{"follower_distribution_note_max":3,"follower_distribution_recipients_max":2}"""),
+        });
+      Assert.Equal(HttpMethod.Post, request.Method);
+      Started.SetResult();
+      return Response.Task.WaitAsync(cancellationToken);
+    }
+  }
+
   private sealed class WithdrawalHandler : HttpMessageHandler
   {
     public int Deletes { get; private set; }

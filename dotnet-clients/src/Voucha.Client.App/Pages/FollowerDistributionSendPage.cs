@@ -83,7 +83,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   private async Task SendAsync()
   {
     if (isDismissing || !state.IsCurrent || !send.IsEnabled) return;
-    send.IsEnabled = note.IsEnabled = false;
+    cancel.IsEnabled = send.IsEnabled = note.IsEnabled = false;
     if (share)
     {
       if (await state.ShareAsync())
@@ -95,10 +95,13 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     }
     else if (await state.SubmitAsync()) { await DismissAsync(); return; }
     Refresh();
+    cancel.IsEnabled = state.IsCurrent && !isDismissing;
   }
 
-  private async void OnCancelClicked(object? sender, EventArgs args) =>
-      await DismissAsync().ConfigureAwait(true);
+  private async void OnCancelClicked(object? sender, EventArgs args)
+  {
+    if (cancel.IsEnabled) await DismissAsync().ConfigureAwait(true);
+  }
 
   private async Task DismissAsync()
   {
