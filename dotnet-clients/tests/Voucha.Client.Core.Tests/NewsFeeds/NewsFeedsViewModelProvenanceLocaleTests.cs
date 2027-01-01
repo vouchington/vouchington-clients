@@ -89,8 +89,10 @@ public sealed class NewsFeedsViewModelProvenanceLocaleTests
     }
   }
 
-  [Fact]
-  public async Task ConcurrentReadTogglesForTheSameArticleAreIgnoredWhileMutationIsPending()
+  [Theory]
+  [InlineData(NewsFeedItemKind.Article)]
+  [InlineData(NewsFeedItemKind.Media)]
+  public async Task ConcurrentReadTogglesIgnoreDuplicatesAndRollBackWithoutDiagnostics(NewsFeedItemKind kind)
   {
     var item = new NewsFeedItem(
         "article-1",
@@ -98,7 +100,7 @@ public sealed class NewsFeedsViewModelProvenanceLocaleTests
         "Fixture source",
         "Summary",
         null,
-        DateTimeOffset.UnixEpoch);
+        DateTimeOffset.UnixEpoch, kind);
     var feed = new HeldContinuationFeedService(item);
     var readStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     var readResult = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -124,11 +126,13 @@ public sealed class NewsFeedsViewModelProvenanceLocaleTests
       Assert.Equal(1, Volatile.Read(ref readCalls));
       Assert.True(Assert.Single(viewModel.Items).IsRead);
 
-      readResult.TrySetResult(new InvalidOperationException("Read failed."));
+      readResult.TrySetResult(kind == NewsFeedItemKind.Media
+          ? new HttpRequestException("Transport diagnostics")
+          : new InvalidOperationException("Read failed."));
       await mutation;
 
       Assert.False(Assert.Single(viewModel.Items).IsRead);
-      Assert.Equal("Read failed.", viewModel.ErrorMessage);
+      Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), viewModel.ErrorMessage);
 
       await viewModel.ToggleReadAsync(viewModel.Items[0], cancellation.Token);
       Assert.Equal(2, Volatile.Read(ref readCalls));

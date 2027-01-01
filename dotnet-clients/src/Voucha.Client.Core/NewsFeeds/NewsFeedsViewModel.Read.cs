@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Voucha.Client.Core.Auth;
-using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.NewsFeeds;
 
@@ -68,9 +67,7 @@ public sealed partial class NewsFeedsViewModel
     }
   }
 
-  private string ToggleFailure(Exception failure) => failure is VouchaApiException
-      ? NewsReadFailure.From(failure).Message(localization)
-      : failure.Message;
+  private string ToggleFailure(Exception failure) => NewsReadFailure.From(failure).Message(localization);
 
   private NewsFeedItem? FindArticle(NewsFeedItem item) =>
       Items.FirstOrDefault(row => row.FeedRowId == item.FeedRowId && row.Id == item.Id)
@@ -130,7 +127,7 @@ public sealed partial class NewsFeedsViewModel
             ApplyInlineReceipts();
           }
           if (ex is not OperationCanceledException)
-            ErrorMessage = NewsReadFailure.From(ex).Message(localization);
+            ErrorMessage = ToggleFailure(ex);
         }
         return;
       }
