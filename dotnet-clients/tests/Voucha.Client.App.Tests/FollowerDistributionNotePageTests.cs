@@ -40,6 +40,50 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.Equal(note.Text, state.Note);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task FailedWithdrawalNeedsAnotherExplicitChoice(bool retry)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    var handler = new WithdrawalHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
+        FollowerDistributionTargetKind.Post, "post-1", new Member());
+    Assert.True(await state.ShareAsync(TestContext.Current.CancellationToken));
+    var choices = new Queue<bool>([true, retry]);
+    var failures = 0;
+    await FollowerDistributionActions.OfferWithdrawalAsync(state,
+        () => Task.FromResult(choices.Dequeue()),
+        () =>
+        {
+          Assert.True(state.CanWithdraw);
+          Assert.Equal(1, handler.Deletes);
+          failures++;
+          return Task.CompletedTask;
+        });
+    Assert.Empty(choices);
+    Assert.Equal(1, failures);
+    Assert.Equal(retry ? 2 : 1, handler.Deletes);
+    Assert.Equal(!retry, state.CanWithdraw);
+  }
+
+  private sealed class WithdrawalHandler : HttpMessageHandler
+  {
+    public int Deletes { get; private set; }
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Post)
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted)
+        {
+          Content = new StringContent("""{"status":"accepted","distribution_id":"01900000-0000-7000-8000-000000000501"}"""),
+        });
+      Assert.Equal(HttpMethod.Delete, request.Method);
+      Assert.Equal("/api/v1/shares/01900000-0000-7000-8000-000000000501", request.RequestUri!.AbsolutePath);
+      return Task.FromResult(new HttpResponseMessage(++Deletes == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.NoContent));
+    }
+  }
+
   private sealed class Member : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }

@@ -55,13 +55,22 @@ internal static class FollowerDistributionActions
           ? UiCopy.Format(UiMessageKey.SharedProfileAudience, ("audience", T(key)))
           : T(UiMessageKey.NativeSwiftFollowerDistributionActions);
 
-  internal static async Task OfferWithdrawalAsync(Page page, FollowerDistributionViewModel state)
+  internal static Task OfferWithdrawalAsync(Page page, FollowerDistributionViewModel state)
   {
-    if (!state.CanWithdraw) return;
     var delete = T(UiMessageKey.SharedDeleteShare);
-    var choice = await page.DisplayActionSheetAsync(T(UiMessageKey.SharedProfileShares),
-        T(UiMessageKey.NativeDotnetCsharpOk), delete);
-    if (choice == delete && state.CanWithdraw && !await state.WithdrawAsync() && state.IsCurrent)
-      await page.DisplayAlertAsync(delete, T(UiMessageKey.NativeSwiftModerationReportsActionFailed), T(UiMessageKey.NativeDotnetCsharpOk));
+    var ok = T(UiMessageKey.NativeDotnetCsharpOk);
+    return OfferWithdrawalAsync(state,
+        async () => await page.DisplayActionSheetAsync(T(UiMessageKey.SharedProfileShares), ok, delete) == delete,
+        () => page.DisplayAlertAsync(delete, T(UiMessageKey.NativeSwiftModerationReportsActionFailed), ok));
+  }
+
+  internal static async Task OfferWithdrawalAsync(
+      FollowerDistributionViewModel state, Func<Task<bool>> confirm, Func<Task> showFailure)
+  {
+    while (state.CanWithdraw && await confirm() && state.CanWithdraw)
+    {
+      if (await state.WithdrawAsync() || !state.CanWithdraw) return;
+      await showFailure();
+    }
   }
 }
