@@ -29,10 +29,12 @@ extension RSSFeedListViewModel {
                 items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
                 thumbnails: page.rssFeedItemThumbnailUrl
             )
+            let bookmarks = currentBookmarks(page.bookmarks, since: revisions)
+            receiveArticles(page.rssFeedItemContentHtml, bookmarks: bookmarks, limit: nil)
             itemElectionsById.merge(page.rssFeedItemElections ?? [:], uniquingKeysWith: { _, new in new })
             embedsByItemId.merge(page.rssFeedItemEmbeds ?? [:], uniquingKeysWith: { _, new in new })
             storyPostIdsByStoryId.merge(page.storyPostIds ?? [:], uniquingKeysWith: { _, new in new })
-            applyBookmarkState(from: currentBookmarks(page.bookmarks, since: revisions))
+            applyBookmarkState(from: bookmarks)
             mergeVotes(page.electionVotes)
             related.pagination.complete(
                 request, items: items, endCursor: page.pageInfo.endCursor, hasNextPage: page.pageInfo.hasNextPage

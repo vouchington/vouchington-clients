@@ -1,0 +1,138 @@
+import Foundation
+@testable import VouchaAPI
+@testable import VouchaFeatures
+import XCTest
+
+@MainActor
+final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
+    private let batch = "/api/v1/bookmarks/batch"
+    private let identity = "/api/v1/my/identity"
+
+    private func makeReader() async throws -> InlineNewsReader {
+        CannedFeedURLProtocol.handlers[identity] = (PrivateUserTestFixture.identityEnvelope(id: "reader"), 200)
+        let reader = try InlineNewsReader(client: makeClient(), viewer: "reader")
+        reader.receive(limit: 3, bookmarks: nil)
+        await reader.enable()
+        return reader
+    }
+
+    func testOnlyPreviouslyVisibleEndsPassedByForwardScrollingCount() {
+        let intent = InlineScrollIntent()
+        XCTAssertFalse(intent.passed(from: 12, to: -1, height: 400))
+        intent.moved()
+        XCTAssertFalse(intent.passed(from: -8, to: 1, height: 400))
+        XCTAssertFalse(intent.passed(from: 401, to: 0, height: 400))
+        XCTAssertFalse(intent.passed(from: 300, to: -320, height: 400))
+        XCTAssertTrue(intent.passed(from: 300, to: 0, height: 400))
+    }
+
+    func testExitFlushLimitsDeduplicatesAndSplitsOnlyUnsavedIds() async throws {
+        let reader = try await makeReader()
+        CannedFeedURLProtocol.setResponseHeaders(["X-Bookmark-Batch-Limit": "1"], path: batch)
+        CannedFeedURLProtocol.queuedHandlers[batch] = [
+            (Data(#"{"entity_ids":["a","b","c"]}"#.utf8), 200, 0),
+            (Data(), 422, 0),
+            (Data(#"{"entity_ids":["d"]}"#.utf8), 200, 0),
+            (Data(#"{"entity_ids":[]}"#.utf8), 200, 0)
+        ]
+        for id in ["a", "a", "b", "c", "d", "e"] {
+            reader.passed(id)
+        }
+        await reader.flush()?.value
+        let writes = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == batch }
+        XCTAssertEqual(writes.count, 4)
+        XCTAssertTrue(writes.allSatisfy { $0.method == "PUT" && $0.expectedViewer == "reader" })
+        XCTAssertEqual(try writes.map { write in
+            let data = try XCTUnwrap(write.body?.data(using: .utf8))
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertEqual(body["entity_type"] as? String, "rss_feed_item")
+            XCTAssertEqual(body["predicate"] as? String, "read")
+            return try XCTUnwrap(body["entity_ids"] as? [String])
+        }, [["a", "b", "c"], ["d", "e"], ["d"], ["e"]])
+        XCTAssertEqual(reader.read, ["a", "b", "c", "d"])
+        XCTAssertEqual(reader.failed, ["e"])
+    }
+
+    func testUnreadSuppressesRepeatedScrollAndStalePageUntilReopen() async throws {
+        let reader = try await makeReader()
+        let marks = ["a": ["read": true]]
+        reader.receive(limit: 3, bookmarks: marks)
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed_item/a/read"] = (Data(), 204)
+        await reader.markUnread("a")
+        reader.receive(limit: 3, bookmarks: marks)
+        reader.passed("a")
+        XCTAssertNil(reader.flush())
+        XCTAssertTrue(reader.read.isEmpty)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.last, "DELETE")
+    }
+
+    func testCompactLoadDoesNotMarkAndExitFlushesToTheOriginalViewer() async throws {
+        let vm = try RSSFeedListViewModel(client: makeClient(), contentType: .news)
+        let fixture = ApiFixtureLoader.data("native.rss-feed-items.hacker-news.list")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        page["rss_feed_item_content_html"] = ["item-1": "<p>Inline story</p>"]
+        CannedFeedURLProtocol.handlers[vm.feedEndpoint(after: nil).path] = try (
+            JSONSerialization.data(withJSONObject: page), 200
+        )
+        CannedFeedURLProtocol.handlers[identity] = (PrivateUserTestFixture.identityEnvelope(id: "reader"), 200)
+        CannedFeedURLProtocol.handlers[batch] = (Data(#"{"entity_ids":["item-1"]}"#.utf8), 200)
+        await vm.load(for: .signedIn(userId: "reader"))
+        await vm.startReader()
+        XCTAssertNil(vm.reader)
+        XCTAssertEqual(vm.articleHtml["item-1"], "<p>Inline story</p>")
+        vm.inlineMode = true
+        await vm.startReader()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(batch), 0)
+        CannedFeedURLProtocol.suspendResponse(path: batch)
+        defer { CannedFeedURLProtocol.releaseResponse(path: batch) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: batch, method: "PUT")
+        let reader = try XCTUnwrap(vm.reader)
+        reader.passed("item-1")
+        vm.stopReader()
+        let request = try await barrier.wait()
+        XCTAssertEqual(request.expectedViewer, "reader")
+        XCTAssertFalse(reader.enabled)
+        await vm.startReader()
+        XCTAssertTrue(reader === vm.reader)
+        reader.passed("item-1")
+        XCTAssertNil(reader.flush())
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(batch), 1)
+        XCTAssertEqual(vm.items.map(\.id), ["item-1"])
+    }
+
+    func testEqualOrLargerLimitDoesNotResubmitAndReopeningAllowsANewRead() async throws {
+        let reader = try await makeReader()
+        CannedFeedURLProtocol.setResponseHeaders(["X-Bookmark-Batch-Limit": "2"], path: batch)
+        CannedFeedURLProtocol.handlers[batch] = (Data(), 422)
+        reader.passed("a")
+        reader.passed("b")
+        await reader.flush()?.value
+        XCTAssertEqual(reader.failed, ["a", "b"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(batch), 1)
+        reader.receive(limit: 1, bookmarks: ["a": ["read": true]])
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed_item/a/read"] = (Data(), 204)
+        await reader.markUnread("a")
+        reader.close()
+        await reader.enable()
+        CannedFeedURLProtocol.handlers[batch] = (Data(#"{"entity_ids":["a"]}"#.utf8), 200)
+        reader.passed("a")
+        await reader.flush()?.value
+        XCTAssertEqual(reader.read, ["a"])
+        XCTAssertEqual(reader.failed, ["b"])
+    }
+
+    func testSuspendedAndChangedViewersCannotWrite() async throws {
+        for data in [
+            PrivateUserTestFixture.identityEnvelope(id: "other"),
+            PrivateUserTestFixture.identityEnvelope(id: "reader", overrides: ["suspended_at": "2026-01-01T00:00:00Z"])
+        ] {
+            CannedFeedURLProtocol.handlers[identity] = (data, 200)
+            let reader = try InlineNewsReader(client: makeClient(), viewer: "reader")
+            reader.receive(limit: 3, bookmarks: nil)
+            await reader.enable()
+            reader.passed("a")
+            XCTAssertNil(reader.flush())
+        }
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(batch), 0)
+    }
+}

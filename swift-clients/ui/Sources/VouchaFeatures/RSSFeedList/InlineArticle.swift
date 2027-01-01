@@ -1,0 +1,86 @@
+import SwiftUI
+import VouchaDesignSystem
+import VouchaLocalization
+
+struct InlineArticle: View {
+    @Environment(\.locale)
+    private var locale
+    @AccessibilityFocusState
+    private var focused: Bool
+    @State
+    private var previous: CGFloat?
+    let id: String
+    let html: String?
+    let reader: InlineNewsReader?
+    let scroll: InlineScrollIntent
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            NativeHtmlContent(html: html)
+            if let reader, reader.enabled {
+                if reader.read.contains(id) {
+                    Button(UiMessages.string(.sharedReadBookmarkMarkUnread, locale: locale)) {
+                        Task {
+                            await reader.markUnread(id)
+                            if !reader.read.contains(id) { focused = true }
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(reader.saving.contains(id))
+                }
+                if reader.failed.contains(id) {
+                    Text(UiMessages.string(.extractedMyFediverseFollowingSaveFailed, locale: locale))
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityFocused($focused)
+        .onGeometryChange(for: CGPoint?.self) { proxy in
+            guard let viewport = proxy.bounds(of: .scrollView(axis: .vertical)) else { return nil }
+            return CGPoint(x: viewport.height, y: proxy.size.height - viewport.minY)
+        } action: { geometry in
+            defer { previous = geometry?.y }
+            guard let geometry, let previous, scroll.passed(from: previous, to: geometry.y, height: geometry.x)
+            else { return }
+            reader?.passed(id)
+        }
+    }
+}
+
+@MainActor
+final class InlineScrollIntent {
+    private var lastMovement: ContinuousClock.Instant?
+
+    func moved() {
+        lastMovement = .now
+    }
+
+    func continueMovement() {
+        if let lastMovement, lastMovement.duration(to: .now) < .milliseconds(800) { moved() }
+    }
+
+    func passed(from start: CGFloat, to end: CGFloat, height: CGFloat) -> Bool {
+        guard let lastMovement, lastMovement.duration(to: .now) < .milliseconds(800) else { return false }
+        return start > 0 && start <= height && end <= 0 && start - end <= 1.5 * height
+    }
+}
+
+extension RSSFeedListView {
+    @ViewBuilder
+    func trackingInlineScroll(_ content: some View) -> some View {
+        if !viewModel.inlineMode {
+            content
+        } else if #available(iOS 18.0, macOS 15.0, *) {
+            content.onScrollPhaseChange { _, phase in
+                if phase == .interacting || phase == .decelerating { scroll.moved() }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { old, new in
+                if new > old { scroll.continueMovement() }
+            }
+        } else {
+            content.simultaneousGesture(DragGesture().onChanged { event in
+                if event.translation.height < 0 { scroll.moved() }
+            })
+        }
+    }
+}

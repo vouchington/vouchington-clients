@@ -93,6 +93,11 @@ extension RSSFeedListView {
                 } : nil,
                 apiBaseURL: viewModel.apiBaseURL
             )
+            if viewModel.inlineMode, viewModel.contentType == .news {
+                InlineArticle(
+                    id: item.id, html: viewModel.articleHtml[item.id], reader: viewModel.reader, scroll: scroll
+                )
+            }
             HackerNewsReferencesView(references: viewModel.hackerNewsReferencesByItemId[item.id])
         }
     }

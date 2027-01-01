@@ -50,7 +50,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let (sut, model) = await makeSut(pages: [page(ids: ["old"], hasMore: true)] + empties + [
             page(ids: ["late"], hasMore: false), page(ids: ["all"], hasMore: false)
         ])
-        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(0)
+        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(1)
         XCTAssertEqual(try toggle.labelView().text().string(), "Unread only")
         try toggle.tap()
         await model.unreadFilterTask?.value
@@ -75,7 +75,12 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let signedOut = RSSFeedListView(
             viewModel: model, playbackController: sut.playbackController, isSignedIn: false
         )
-        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(0))
+        let inline = try signedOut.inspect().group().toolbar().itemGroup().toggle(0)
+        XCTAssertEqual(try inline.labelView().text().string(), "Full articles")
+        XCTAssertFalse(model.inlineMode)
+        try inline.tap()
+        XCTAssertTrue(model.inlineMode)
+        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(1))
         let global = RSSFeedListViewModel(client: model.client, contentType: .news, feedSource: .all)
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items"] = (page(ids: ["new"], hasMore: false), 200)
         global.unreadOnly = true

@@ -1,6 +1,7 @@
 import VouchaModels
 
 struct RssFeedPage: Decodable {
+    let rssFeedItemContentHtml: [String: String]?
     let bookmarkBatchLimit: Int?
     struct ResultItem: Decodable {
         let id: String

@@ -42,6 +42,11 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var inlineMode = false
+    var articleHtml: [String: String] = [:]
+    var articleReads: [String: Bool] = [:]
+    var batchLimit: Int?
+    var reader: InlineNewsReader?
     var viewer: Viewer?
     var unreadFilterTask: Task<Void, Never>?
     var unreadOnly = false {
@@ -97,6 +102,13 @@ public final class RSSFeedListViewModel {
 
     /// Reset all pagination state (safe to call before reload).
     public func reset() {
+        if bookmarkEpoch != client.sessionEpoch {
+            stopReader()
+            reader = nil
+            batchLimit = nil
+        }
+        articleHtml = [:]
+        articleReads = [:]
         resetPageBookmarks()
         pagination.reset()
         actionState = nil
@@ -118,6 +130,9 @@ public final class RSSFeedListViewModel {
         await loadNextPage()
     }
 
+}
+
+extension RSSFeedListViewModel {
     public func election(for itemId: String) -> RssFeedItemElection? {
         guard let election = itemElectionsById[itemId] else { return nil }
         return RssFeedItemElection(
