@@ -9,7 +9,7 @@ import XCTest
 
 @MainActor
 final class NativeChatMCPGeneralPreferenceFactTests: XCTestCase {
-    func testCanonicalFactKeepsAllElevenSettingsIncludingNull() throws {
+    func testCanonicalFactKeepsAllSettingsIncludingNull() throws {
         let fixture = try NativeChatMCPGeneralPreferenceFixture()
         let preferences = try preferences(fixture)
         XCTAssertEqual(preferences.followsVisibility, .everyone)
@@ -17,6 +17,7 @@ final class NativeChatMCPGeneralPreferenceFactTests: XCTestCase {
         XCTAssertEqual(preferences.rssFeedFollowsVisibility, .mutualFollowers)
         XCTAssertEqual(preferences.communityMembershipsVisibility, .nobody)
         XCTAssertEqual(preferences.followersVisibility, .users)
+        XCTAssertEqual(preferences.sharesVisibility, .nobody)
         XCTAssertEqual(preferences.likesVisibility, .nobody)
         XCTAssertEqual(preferences.directMessagesAudience, .mutualFollowers)
         XCTAssertEqual(preferences.defaultPostBroadcast, .followers)
@@ -43,12 +44,12 @@ final class NativeChatMCPGeneralPreferenceFactTests: XCTestCase {
         let labels: [UiMessageKey] = [
             .nativeSwiftSettingsFollows, .nativeSwiftSettingsTopicFollows, .nativeSwiftSettingsRssFollows,
             .nativeSwiftSettingsCommunityMemberships, .nativeSwiftSettingsFollowers, .nativeSwiftSettingsLikes,
-            .nativeSwiftSettingsDirectMessages, .nativeSwiftSettingsDefaultPostAudience,
+            .sharedProfileShares, .nativeSwiftSettingsDirectMessages, .nativeSwiftSettingsDefaultPostAudience,
             .nativeSwiftSettingsDefaultPostPrivacy, .settingsLanguageCountryLabel, .settingsLanguageInterfaceLabel
         ]
         for locale in [Locale(identifier: "en"), Locale(identifier: "fr")] {
             let inspected = try NativeChatGeneralPreferencesFactView(preferences: preferences, locale: locale).inspect()
-            XCTAssertEqual(inspected.findAll(ViewType.HStack.self).count, 11)
+            XCTAssertEqual(inspected.findAll(ViewType.HStack.self).count, labels.count)
             for label in labels {
                 XCTAssertNoThrow(try inspected.find(text: UiMessages.string(label, locale: locale)))
             }

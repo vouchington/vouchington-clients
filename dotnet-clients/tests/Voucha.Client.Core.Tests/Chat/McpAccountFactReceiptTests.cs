@@ -305,6 +305,7 @@ public sealed class McpAccountFactReceiptTests
     var general = Lines("native.mcp.read-my-preferences.general");
 
     Assert.Contains(email, line => line.StartsWith("Moderation days: ", StringComparison.Ordinal));
+    Assert.Contains("Shared: Nobody", general);
     Assert.Contains(general, line => line.StartsWith("Country: ", StringComparison.Ordinal));
     var node = JsonNode.Parse(Case("native.mcp.read-my-preferences.general").Structured.GetRawText())!;
     node["settings"]!["country"] = null;
