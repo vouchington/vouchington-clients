@@ -87,7 +87,7 @@ public struct PostsListView: View {
                 let post = delivery.post
                 if let share = delivery.share {
                     FeedShareByline(
-                        share: share, deliveryId: isSignedIn && currentUserId != nil ? delivery.id.shareId : nil,
+                        share: share, deliveryId: isSignedIn && currentUserId != nil ? delivery.shareId : nil,
                         reports: viewModel.noteReports
                     )
                 }
