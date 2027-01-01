@@ -17,13 +17,23 @@ final class CommunityApplicationPendingReviewTests: NativeRouteSurfaceViewModelT
         CannedFeedURLProtocol.handlers[notifications + "/" + notice.id] = (Data("{}".utf8), 204)
         let navigated = expectation(description: "Opened the application notification")
         var path: String?
-        let view = NotificationsListView(viewModel: inbox) {
+        var view = NotificationsListView(viewModel: inbox) {
             path = $0
             navigated.fulfill()
         }
-        let cards = try view.inspect().findAll(ViewType.View<NotificationCard>.self)
-        let card = try XCTUnwrap(cards.first { try $0.actualView().notification.id == notice.id })
-        try card.callOnTapGesture()
+        CannedFeedURLProtocol.handlers[notifications + "/unread"] = (Data("{}".utf8), 200)
+        var tap: (() throws -> Void)?
+        let mounted = view.on(\.inspectionDidAppear) { inspection in
+            tap = {
+                let cards = inspection.findAll(ViewType.View<NotificationCard>.self)
+                let card = try XCTUnwrap(cards.first { try $0.actualView().notification.id == notice.id })
+                try card.callOnTapGesture()
+            }
+        }
+        ViewHosting.host(view: view)
+        defer { ViewHosting.expel() }
+        await fulfillment(of: [mounted], timeout: 3)
+        try XCTUnwrap(tap)()
         await fulfillment(of: [navigated], timeout: 3)
         XCTAssertTrue(inbox.isRead(notice))
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: XCTUnwrap(path)))
