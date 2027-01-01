@@ -20,9 +20,10 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     var session = new Member();
     var clock = new FailureClock();
     using var handler = new Refusals();
-    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var http = new HttpClient(new ViewerIdentity(handler)) { BaseAddress = new Uri("https://api.test") };
     using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
         FollowerDistributionTargetKind.Post, "post-1", session, clock);
+    if (share) await state.CheckAudienceAsync(TestContext.Current.CancellationToken);
     await state.LoadRecipientLimitAsync(TestContext.Current.CancellationToken);
     if (!share)
     {

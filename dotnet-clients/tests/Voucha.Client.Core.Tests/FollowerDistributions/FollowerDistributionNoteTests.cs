@@ -21,7 +21,8 @@ public sealed partial class FollowerDistributionViewModelTests
   public async Task QuickShareHasNoBodyAndCanWithdrawOnlyItsOwnReceipt(FollowerDistributionTargetKind kind, string route)
   {
     var handler = new Recorder([new(Accepted, HttpStatusCode.Accepted), new("", HttpStatusCode.NoContent)]);
-    using var state = new FollowerDistributionViewModel(new Friends(), Client(handler), kind, "target", new DistributionSession());
+    using var state = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)), kind, "target", new DistributionSession());
+    await state.CheckAudienceAsync(Token);
     Assert.Equal(UiMessageKey.NativeSwiftSettingsFollowers, state.ProfileAudience);
     Assert.False(await state.WithdrawAsync(Token));
     Assert.True(await state.ShareAsync(Token));
@@ -51,7 +52,8 @@ public sealed partial class FollowerDistributionViewModelTests
       FollowerDistributionTargetKind kind, bool share, bool selected)
   {
     var handler = new Recorder([new(Limits), new("""{"code":"INVALID_INPUT"}""", HttpStatusCode.BadRequest), new(Accepted)]);
-    using var state = new FollowerDistributionViewModel(new Friends(), Client(handler), kind, "target", new DistributionSession());
+    using var state = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)), kind, "target", new DistributionSession());
+    if (share) await state.CheckAudienceAsync(Token);
     Task<bool> Send() => share ? state.ShareAsync(Token) : state.SubmitAsync(Token);
     state.Note = "🦊";
     Assert.False(await Send());
@@ -88,7 +90,8 @@ public sealed partial class FollowerDistributionViewModelTests
   {
     var session = new DistributionSession();
     var handler = new Recorder([new(Accepted), new("", HttpStatusCode.Forbidden)]);
-    using var state = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "target", session);
+    using var state = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)), FollowerDistributionTargetKind.Post, "target", session);
+    await state.CheckAudienceAsync(Token);
     var original = session.Current;
     session.Current = new(new User("owner", "name", SharesVisibility: "everyone"));
     Assert.False(await state.ShareAsync(Token));
@@ -110,7 +113,8 @@ public sealed partial class FollowerDistributionViewModelTests
   public async Task LateReceiptCannotWithdrawAfterReset()
   {
     var handler = new GatedHandler(Accepted);
-    using var state = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "target", new DistributionSession());
+    using var state = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)), FollowerDistributionTargetKind.Post, "target", new DistributionSession());
+    await state.CheckAudienceAsync(Token);
     var share = state.ShareAsync(Token);
     await handler.Requested.Task.WaitAsync(Token);
     Assert.False(await state.SubmitAsync(Token));
@@ -126,12 +130,23 @@ public sealed partial class FollowerDistributionViewModelTests
   {
     var session = new DistributionSession { Current = new(new User("owner", "name")) };
     var handler = new Recorder("""{"status":"accepted","distribution_id":"invalid"}""");
-    using var state = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "target", session);
+    using var state = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)), FollowerDistributionTargetKind.Post, "target", session);
     Assert.False(await state.ShareAsync(Token));
     Assert.True(state.CanSubmit);
     Assert.False(await state.SubmitAsync(Token));
     Assert.IsType<InvalidDataException>(state.Error);
     Assert.False(state.CanWithdraw);
+  }
+
+  private sealed class OwnerIdentity(HttpMessageHandler handler) : DelegatingHandler(handler)
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        request.RequestUri!.AbsolutePath == "/api/v1/my/identity"
+            ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+              Content = new StringContent("""{"identity":{"id":"owner","username":"name","shares_visibility":"followers"}}"""),
+            })
+            : base.SendAsync(request, cancellationToken);
   }
 
   private sealed class DistributionSession : ISessionStore

@@ -18,8 +18,9 @@ public sealed partial class FollowerDistributionViewModelTests
     var deadline = clock.GetUtcNow().AddSeconds(seconds);
     using var handler = new Throttle(deadline);
     var session = new DistributionSession();
-    using var model = new FollowerDistributionViewModel(new Friends(), Client(handler),
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)),
         FollowerDistributionTargetKind.Post, "post", session, clock);
+    await model.CheckAudienceAsync(TestContext.Current.CancellationToken);
     Assert.False(await model.ShareAsync(TestContext.Current.CancellationToken));
     var locale = UiLocalization.English;
     var expected = locale.Localize(UiMessageKey.SharedRateLimitRetryLater);
