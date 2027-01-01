@@ -10,103 +10,56 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         return decoder
     }()
 
-    func testDecodesRicherMediaFieldsAndPlaybackHelpers() throws {
-        let json = Data(
-            #"""
-            {
-              "id": "item-1",
-              "rss_feed_id": "feed-1",
-              "title": null,
-              "link": null,
-              "published_at": "2026-01-01T00:00:00Z",
-              "creator": "Host",
-              "categories": [],
-              "data": {
-                "title": "Episode 1",
-                "link": "https://example.com/episode-1",
-                "media_type": "audio",
-                "enclosure_url": "https://example.com/episode-1.mp3",
-                "enclosure_type": "audio/mpeg",
-                "duration_seconds": 1800,
-                "thumbnail_url": "https://example.com/artwork.jpg",
-                "video_id": null,
-                "video_platform": null
-              },
-              "rss_feed": {
-                "id": "feed-1",
-                "title": "Example Podcast",
-                "feed_type": "podcast",
-                "rss_feed_url": { "url": "https://example.com/rss", "canonical_url_id": null },
-                "etag": null,
-                "home_page_url": null,
-                "last_modified_at": null,
-                "hostname": null,
-                "topic": null,
-                "publisher_type": null,
-                "podcast_show": null
-              },
-              "url": { "url": "https://example.com/episode-1", "canonical_url_id": null },
-              "media_content": {
-                "url": "https://example.com/episode-1.mp3",
-                "type": "audio/mpeg",
-                "medium": "audio",
-                "duration": 1800
-              },
-              "thumbnail_url": "https://example.com/proxy-artwork.jpg"
-            }
-            """#
-            .utf8
+    func testAudioUsesEmbedAndThumbnailMapsWithoutSerializingPlaybackData() throws {
+        let feed = try decoder.decode(
+            RssFeedItemFeedResponse.self, from: ApiFixtureLoader.data("swift.integration.rss-feed-items.audio")
         )
-
-        let item = try decoder.decode(RssFeedItem.self, from: json)
-        XCTAssertEqual(item.title, "Episode 1")
-        XCTAssertEqual(item.link, "https://example.com/episode-1")
-        XCTAssertEqual(item.sourceTitle, "Example Podcast")
-        XCTAssertEqual(item.thumbnailURL, "https://example.com/proxy-artwork.jpg")
-        XCTAssertEqual(item.displayThumbnailURLString, "https://example.com/proxy-artwork.jpg")
-        XCTAssertEqual(item.mediaType, "audio")
-        XCTAssertEqual(item.enclosureURL, "https://example.com/episode-1.mp3")
-        XCTAssertEqual(item.enclosureType, "audio/mpeg")
-        XCTAssertEqual(item.durationSeconds, 1_800)
-        XCTAssertEqual(item.playbackKind, .audio(url: "https://example.com/episode-1.mp3"))
+        let item = try XCTUnwrap(feed.rssFeedItems["episode-1"])
+        XCTAssertEqual(item.title, "Test Podcast Episode 1")
+        XCTAssertEqual(item.sourceTitle, "Example Podcast Feed")
+        XCTAssertEqual(item.externalURLString, "https://example.com/podcast-ep-1")
+        XCTAssertEqual(item.playbackKind, .externalAudio(url: item.externalURLString))
+        XCTAssertNil(item.durationSeconds)
+        let playable = item.applyingEmbed(feed.rssFeedItemEmbeds?[item.id])
+            .replacingThumbnailURL(feed.rssFeedItemThumbnailUrl?[item.id])
+        XCTAssertEqual(
+            playable.displayThumbnailURLString,
+            "https://images.example.com/sideload/episode-1-thumbnail.jpg?w=400"
+        )
+        XCTAssertEqual(playable.durationSeconds, 1_830)
+        XCTAssertEqual(playable.playbackKind, .audio(url: "https://example.com/podcast-ep-1.mp3"))
+        XCTAssertTrue(playable.hasPlayableMedia)
+        XCTAssertFalse(playable.applyingEmbed(nil).hasPlayableMedia)
+        let encoded = try JSONEncoder().encode(playable)
+        let restored = try JSONDecoder().decode(RssFeedItem.self, from: encoded)
+        XCTAssertEqual(restored.playbackKind, item.playbackKind)
+        XCTAssertNil(restored.durationSeconds)
     }
 
-    func testClassifiesYouTubeEmbedOnlyVideoWithoutPlaybackURL() throws {
-        let json = Data(
-            #"""
-            {
-              "id": "item-2",
-              "rss_feed_id": "feed-2",
-              "title": "Video Episode",
-              "link": "https://example.com/video",
-              "published_at": "2026-01-01T00:00:00Z",
-              "creator": null,
-              "categories": [],
-              "media_type": "video",
-              "lingua_rs_detected_language": "en",
-              "video_id": "abc123",
-              "video_platform": "youtube",
-              "media_content": {
-                "url": null,
-                "type": null,
-                "medium": "video",
-                "duration": null
-              }
-            }
-            """#
-            .utf8
+    func testVideoUsesEmbedProviderWithoutEnablingDirectPlayback() throws {
+        let feed = try decoder.decode(
+            RssFeedItemFeedResponse.self, from: ApiFixtureLoader.data("swift.integration.rss-feed-items.video")
         )
-
-        let item = try decoder.decode(RssFeedItem.self, from: json)
-        XCTAssertEqual(
-            item.playbackKind,
-            .embedOnlyVideo(platform: "youtube", videoID: "abc123")
-        )
+        let raw = try XCTUnwrap(feed.rssFeedItems["item-1"])
+        let item = raw.applyingEmbed(feed.rssFeedItemEmbeds?[raw.id])
+        XCTAssertEqual(item.playbackKind, .embedOnlyVideo(platform: "youtube", videoID: "video-123"))
         XCTAssertFalse(item.hasPlayableMedia)
+    }
 
+    func testRemovedInlineMediaCannotOverrideServerSidecars() throws {
+        let item = try decoder.decode(RssFeedItem.self, from: Data(#"""
+        {
+          "id": "item-1", "rss_feed_id": "feed-1", "media_type": "audio",
+          "lingua_rs_detected_language": "en", "enclosure_url": "https://example.com/untrusted.mp3",
+          "data": { "link": "https://example.com/stale", "duration_seconds": 42, "thumbnail_url": "stale" }
+        }
+        """#.utf8))
+        XCTAssertNil(item.externalURLString)
+        XCTAssertNil(item.durationSeconds)
+        XCTAssertNil(item.displayThumbnailURLString)
+        XCTAssertEqual(item.playbackKind, .externalAudio(url: nil))
         let updated = item.replacingThumbnailURL("https://example.com/proxy.jpg")
         XCTAssertEqual(updated.linguaRsDetectedLanguage, "en")
-        XCTAssertEqual(updated.thumbnailURL, "https://example.com/proxy.jpg")
         XCTAssertEqual(updated.displayThumbnailURLString, "https://example.com/proxy.jpg")
     }
 
@@ -115,7 +68,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         {
           "id": "item-vimeo", "rss_feed_id": "feed-1", "title": "Vimeo",
           "published_at": "2026-01-01T00:00:00Z", "media_type": "video",
-          "video_id": "vimeo-123", "video_platform": "vimeo"
+          "video_platform": "vimeo"
         }
         """#.utf8))
         let providerless = try decoder.decode(RssFeedItem.self, from: Data(#"""
@@ -131,7 +84,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         }
         """#.utf8))
 
-        XCTAssertEqual(vimeo.playbackKind, .embedOnlyVideo(platform: "vimeo", videoID: "vimeo-123"))
+        XCTAssertEqual(vimeo.playbackKind, .embedOnlyVideo(platform: "vimeo", videoID: nil))
         XCTAssertEqual(providerless.playbackKind, .embedOnlyVideo(platform: nil, videoID: nil))
         XCTAssertEqual(unknownProvider.playbackKind, .embedOnlyVideo(platform: "unknown", videoID: nil))
         XCTAssertFalse(vimeo.hasPlayableMedia)
@@ -143,8 +96,8 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         let item = try decoder.decode(RssFeedItem.self, from: Data(#"""
         {
           "id": "item-audio-mime", "rss_feed_id": "feed-1", "title": "Audio",
-          "link": "https://example.com/audio", "published_at": "2026-01-01T00:00:00Z",
-          "video_id": "abc123", "video_platform": "youtube",
+          "url": { "url": "https://example.com/audio" }, "published_at": "2026-01-01T00:00:00Z",
+          "video_platform": "youtube",
           "media_content": { "url": null, "type": " AUDIO/MPEG ", "medium": null, "duration": null }
         }
         """#.utf8))
@@ -157,14 +110,14 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         let item = try decoder.decode(RssFeedItem.self, from: Data(#"""
         {
           "id": "item-video-medium", "rss_feed_id": "feed-1", "title": "Video",
-          "link": "https://example.com/video", "published_at": "2026-01-01T00:00:00Z",
-          "video_id": "abc123", "video_platform": "youtube",
+          "url": { "url": "https://example.com/video" }, "published_at": "2026-01-01T00:00:00Z",
+          "video_platform": "youtube",
           "media_content": { "url": null, "type": "audio/mpeg", "medium": "video", "duration": null }
         }
         """#.utf8))
 
         XCTAssertEqual(item.mediaType, "video")
-        XCTAssertEqual(item.playbackKind, .embedOnlyVideo(platform: "youtube", videoID: "abc123"))
+        XCTAssertEqual(item.playbackKind, .embedOnlyVideo(platform: "youtube", videoID: nil))
         XCTAssertFalse(item.hasPlayableMedia)
     }
 
@@ -172,7 +125,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         let item = try decoder.decode(RssFeedItem.self, from: Data(#"""
         {
           "id": "item-video-mime", "rss_feed_id": "feed-1", "title": "Video",
-          "link": "https://example.com/video", "published_at": "2026-01-01T00:00:00Z",
+          "url": { "url": "https://example.com/video" }, "published_at": "2026-01-01T00:00:00Z",
           "media_content": { "url": null, "type": " VIDEO/MP4 ", "medium": null, "duration": null }
         }
         """#.utf8))
@@ -187,7 +140,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
             id: "audio-missing",
             rssFeedId: "feed-1",
             title: "Audio",
-            link: "https://example.com/audio",
+            url: .init(url: "https://example.com/audio"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
@@ -208,7 +161,7 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
             id: "video-direct",
             rssFeedId: "feed-1",
             title: "Video",
-            link: "https://example.com/video",
+            url: .init(url: "https://example.com/video"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
@@ -219,14 +172,13 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
                 duration: 120
             ),
             mediaType: "video",
-            videoID: "youtube-123",
             videoPlatform: "youtube"
         )
 
         XCTAssertEqual(audioWithoutURL.playbackKind, .externalAudio(url: "https://example.com/audio"))
         XCTAssertFalse(audioWithoutURL.hasPlayableMedia)
         XCTAssertEqual(audioWithoutURL.displayThumbnailURLString, "https://example.com/show.jpg")
-        XCTAssertEqual(enclosureVideo.playbackKind, .embedOnlyVideo(platform: "youtube", videoID: "youtube-123"))
+        XCTAssertEqual(enclosureVideo.playbackKind, .embedOnlyVideo(platform: "youtube", videoID: nil))
         XCTAssertFalse(enclosureVideo.hasPlayableMedia)
     }
 

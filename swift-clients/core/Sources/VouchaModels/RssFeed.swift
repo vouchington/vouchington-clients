@@ -1,47 +1,40 @@
 import Foundation
 
-struct EmbeddedRssFeedSidecar: Decodable {
-    let entityType: String?
-    let id: String
-    let title: String?
-    let feedType: String?
-    let categories: [DecodedJSONValue]?
-    let rssFeedUrl: RssFeedSource.SourceUrl?
-    let hostname: RssFeedSource.SourceHostname?
-    let topic: RssFeedTopic?
-    let publisherType: TopicReference?
-    let podcastShow: RssFeedSource.PodcastShowInfo?
-    let provenance: PublicContentProvenance?
-    let staffProvenance: StaffContentProvenance?
-    let isDiscoverable: Bool?
-    let isEnabled: Bool?
-    let lastFetchedAt: Date?
+public struct EmbeddedRssFeedSidecar: Codable, Sendable {
+    public let entityType: String?
+    public let id: String
+    public let title: String?
+    public let feedType: String?
+    public let categories: [DecodedJSONValue]?
+    public let hostname: RssFeedSource.SourceHostname?
+    public let topic: RssFeedTopic?
+    public let publisherType: TopicReference?
+    @TolerantNullable public var podcastShow: RssFeedSource.PodcastShowInfo?
+    public let provenance: PublicContentProvenance?
+    public let staffProvenance: StaffContentProvenance?
+    public let isEnabled: Bool?
+    public let lastFetchedAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case id, title, categories, feedType, rssFeedUrl, hostname, topic, publisherType, podcastShow
-        case isDiscoverable, isEnabled, lastFetchedAt, provenance, staffProvenance
+        case id, title, categories, feedType, hostname, topic, publisherType, podcastShow
+        case isEnabled, lastFetchedAt, provenance, staffProvenance
     }
 
-    var resolvedSource: RssFeedSource? {
-        guard title != nil || feedType != nil || rssFeedUrl != nil || podcastShow != nil else { return nil }
-        return RssFeedSource(
-            id: id,
-            title: title ?? "",
-            feedType: feedType ?? "podcast",
-            rssFeedUrl: rssFeedUrl ?? .init(url: ""),
-            entityType: entityType,
-            isDiscoverable: isDiscoverable,
-            isEnabled: isEnabled,
-            lastFetchedAt: lastFetchedAt,
-            hostname: hostname,
-            topic: topic,
-            publisherType: publisherType,
-            podcastShow: podcastShow,
-            provenance: provenance,
-            staffProvenance: staffProvenance,
-            categories: categories
-        )
+    init(_ source: RssFeedSource) {
+        entityType = source.entityType
+        id = source.id
+        title = source.title
+        feedType = source.feedType
+        categories = source.categories
+        hostname = source.hostname
+        topic = source.topic
+        publisherType = source.publisherType
+        podcastShow = source.podcastShow
+        provenance = source.provenance
+        staffProvenance = source.staffProvenance
+        isEnabled = source.isEnabled
+        lastFetchedAt = source.lastFetchedAt
     }
 }
 
@@ -50,24 +43,18 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
     public let id: String
     public let rssFeedId: String
     public let title: String?
-    public let link: String?
     public let url: RssFeedItemURL?
     public let publishedAt: Date?
     public let creator: String?
     public let categories: [RssFeedItemCategory]?
     public let data: RssFeedItemData?
-    public let rssFeedSources: [RssFeedSource]?
-    public let rssFeed: RssFeedSource?
+    var embed: UrlEmbed?
+    public internal(set) var rssFeed: EmbeddedRssFeedSidecar?
     public let mediaContent: MediaContent?
     public internal(set) var thumbnailURL: String?
     public let mediaType: String?
-    public let enclosureURL: String?
-    public let enclosureType: String?
-    public let durationSeconds: Int?
-    public let videoID: String?
     public let videoPlatform: String?
     public let election: RssFeedItemElection?
-    public let guid: String?
     @TolerantNullable public var linguaRsDetectedLanguage: String?
 
     public typealias RssFeedItemCategory = RssFeedItemCategoryModel
@@ -79,7 +66,6 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         id: String,
         rssFeedId: String,
         title: String?,
-        link: String?,
         url: RssFeedItemURL? = nil,
         publishedAt: Date?,
         creator: String?,
@@ -89,39 +75,26 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         mediaContent: MediaContent?,
         thumbnailURL: String? = nil,
         mediaType: String? = nil,
-        enclosureURL: String? = nil,
-        enclosureType: String? = nil,
-        durationSeconds: Int? = nil,
-        videoID: String? = nil,
         videoPlatform: String? = nil,
         election: RssFeedItemElection? = nil,
         entityType: String? = nil,
-        rssFeedSources: [RssFeedSource]? = nil,
-        guid: String? = nil,
         linguaRsDetectedLanguage: String? = nil
     ) {
         self.entityType = entityType
         self.id = id
         self.rssFeedId = rssFeedId
         self.title = title
-        self.link = link
         self.url = url
         self.publishedAt = publishedAt
         self.creator = creator
         self.categories = categories
         self.data = data
-        self.rssFeedSources = rssFeedSources
-        self.rssFeed = rssFeed
+        self.rssFeed = rssFeed.map(EmbeddedRssFeedSidecar.init)
         self.mediaContent = mediaContent
         self.thumbnailURL = thumbnailURL
         self.mediaType = mediaType
-        self.enclosureURL = enclosureURL
-        self.enclosureType = enclosureType
-        self.durationSeconds = durationSeconds
-        self.videoID = videoID
         self.videoPlatform = videoPlatform
         self.election = election
-        self.guid = guid
         self.linguaRsDetectedLanguage = linguaRsDetectedLanguage
     }
 
@@ -130,24 +103,17 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         case id
         case rssFeedId
         case title
-        case link
         case url
         case publishedAt
         case creator
         case categories
         case data
-        case rssFeedSources
         case rssFeed
         case mediaContent
         case thumbnailURL = "thumbnailUrl"
         case mediaType
-        case enclosureURL = "enclosureUrl"
-        case enclosureType
-        case durationSeconds
-        case videoID = "videoId"
         case videoPlatform
         case election
-        case guid
         case linguaRsDetectedLanguage
     }
 
