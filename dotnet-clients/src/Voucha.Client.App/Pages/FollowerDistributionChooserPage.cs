@@ -1,4 +1,3 @@
-using Microsoft.Maui.ApplicationModel;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.FollowerDistributions;
 using Voucha.Client.Core.Localization;
@@ -103,7 +102,7 @@ internal sealed class FollowerDistributionChooserPage : ContentPage
   }
 
   private void OnSessionChanged(object? sender, SessionChangedEventArgs args) =>
-      MainThread.BeginInvokeOnMainThread(Refresh);
+      Dispatcher.Dispatch(Refresh);
 
   protected override void OnDisappearing()
   {
