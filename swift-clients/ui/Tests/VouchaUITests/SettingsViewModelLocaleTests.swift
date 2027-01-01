@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 import VouchaAuth
 @testable import VouchaFeatures
 import XCTest
@@ -70,6 +71,32 @@ final class SettingsViewModelLocaleTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.identity?.sharesVisibility, .nobody)
         await model.load()
         XCTAssertEqual(model.sharesVisibility, .followers)
+    }
+
+    func testPrivacyControlsRemainDisabledUntilTheWriteFinishes() async throws {
+        seedLocaleSettingsResponses(uiLocaleJSON: "null")
+        let model = try SettingsViewModel(client: makeClient())
+        await model.load()
+        let surface = SettingsSurface(viewModel: model)
+        model.sharesVisibility = .nobody
+        let path = "/api/v1/users/user-1"
+        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 503)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let write = CannedFeedURLProtocol.requestBarrier(path: path, method: "PATCH")
+        let pending = Task { await model.savePrivacy() }
+        _ = try await write.wait()
+        let controls = try surface.privacySection.inspect()
+        let pickers = controls.findAll(ViewType.Picker.self)
+        XCTAssertTrue(pickers.contains { (try? $0.labelView().text().string()) == "Who can see your shares?" })
+        XCTAssertTrue(pickers.allSatisfy { $0.isDisabled() })
+        XCTAssertTrue(try controls.find(ViewType.Toggle.self).isDisabled())
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await pending.value
+        let restored = try surface.privacySection.inspect()
+        XCTAssertFalse(try restored.find(ViewType.Picker.self).isDisabled())
+        XCTAssertFalse(try restored.find(ViewType.Toggle.self).isDisabled())
+        XCTAssertEqual(model.sharesVisibility, .nobody)
     }
 
     func testPrivacySaveDoesNotPublishAnotherAccountsAudience() async throws {
