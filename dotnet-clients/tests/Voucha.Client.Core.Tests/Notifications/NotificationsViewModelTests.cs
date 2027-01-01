@@ -19,6 +19,31 @@ public sealed class NotificationsViewModelTests
   }
 
   [Fact]
+  public async Task ReloadDropsWithdrawnNoteButRetainsArticleSnippet()
+  {
+    var sent = NotificationRenderSupport.Response(
+        "rss_item_manual_send",
+        """ "sent_by_id":"u1","rss_feed_item_id":"r1" """,
+        """
+        "actors":{"u1":{"id":"u1","username":"alice"}},
+        "rss_feed_items":{"r1":{"id":"r1","feed_name":"Daily","snippet":"Story"}},
+        "public_texts":{"n":"Take a look"}
+        """);
+    sent = sent with { Results = Page(["n"], false).Results };
+    var withdrawn = sent with { PublicTexts = new Dictionary<string, string> { ["other"] = "Unrelated" } };
+    var model = new NotificationsViewModel(new RecordingNotificationsService(sent, withdrawn));
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync(token);
+    Assert.Equal("@alice sent you an article", Assert.Single(model.Items).LocalizedTitle);
+    Assert.Equal("Take a look", Assert.Single(model.Items).LocalizedSenderNote);
+    Assert.Equal("u1", Assert.Single(model.Items).Text.SenderNote?.SenderId);
+    Assert.Equal("Story", Assert.Single(model.Items).LocalizedBody);
+    await model.ReloadAsync(token);
+    Assert.False(Assert.Single(model.Items).HasSenderNote);
+    Assert.Equal("Story", Assert.Single(model.Items).LocalizedBody);
+  }
+
+  [Fact]
   public async Task LoadAsyncBuildsRowsInResultOrder()
   {
     var service = new RecordingNotificationsService(Page(["n2", "n1"], false));

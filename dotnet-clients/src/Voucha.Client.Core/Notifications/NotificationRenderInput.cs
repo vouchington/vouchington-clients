@@ -32,7 +32,7 @@ internal readonly record struct NotificationRenderInput(
           ? UiText.UserContent(name)
           : UiText.Localized(UiMessageKey.NotificationsKindFallbackCommunity);
 
-  /// <summary>Moderator-authored text for the row that owns it; empty when it is unsent or gone.</summary>
+  /// <summary>Public text for the delivered row that owns it; empty when it is unsent or gone.</summary>
   public string PublicText(string? ownerId) =>
       ownerId is null ? string.Empty : Hydration.PublicTexts?.GetValueOrDefault(ownerId) ?? string.Empty;
 

@@ -75,7 +75,8 @@ public struct NotificationsListView: View {
                 NotificationCard(
                     notification: notification,
                     title: content.title,
-                    detail: content.body,
+                    detail: content.excerpt,
+                    senderNote: content.senderNote,
                     isRead: isRead
                 )
                 .opacity(isRead ? 0.6 : 1.0)

@@ -68,11 +68,7 @@ public sealed class ClaimDecisionTests
     }
   }
 
-  [Theory]
-  [InlineData("verified", "Your topic claim was verified")]
-  [InlineData("rejected", "Your topic claim was rejected")]
-  [InlineData("revoked", "Your topic claim was revoked")]
-  public async Task OpenDecisionFromInbox(string state, string title)
+  private static void PrepareInbox()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var app = new Application();
@@ -81,6 +77,46 @@ public sealed class ClaimDecisionTests
     app.Resources["UiLocaleVersion"] = new UiLocaleVersion(new UiLocaleController(new StubDeviceLanguageProvider("en")));
     app.Resources["AccentColor"] = Colors.Blue;
     foreach (var key in UiMessageKey.All) app.Resources[key.Value] = UiLocalization.English.Localize(key);
+  }
+
+  [Fact]
+  public async Task SenderNoteWrapsWithoutConsumingTheExcerptLineLimit()
+  {
+    PrepareInbox();
+    var note = string.Concat(Enumerable.Repeat("Read this part.\n", 30)) + "Last line";
+    var page = JsonNode.Parse("""
+        {
+          "results":[{"id":"n"}],"page_info":{"has_next_page":false},
+          "notifications":{"n":{"id":"n","kind":"post_manual_send","post_id":"p1","sent_by_id":"u3"}},
+          "actors":{"u3":{"id":"u3","username":"carol"}},
+          "posts":{"p1":{"id":"p1","post_type":"review","snippet":"Hello world"}}
+        }
+        """)!;
+    page["public_texts"] = new JsonObject { ["n"] = note };
+    using var http = new HttpClient(new RecordingHandler(page.ToJsonString())) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    using var model = new NotificationsViewModel(new ApiNotificationsService(client));
+    var inbox = new NotificationsPage(model, new AppShell(), client, new Session(), NullLogger<NotificationsPage>.Instance);
+    var list = Assert.Single(VisualTreeElements.Descendants<CollectionView>(inbox));
+    var card = Assert.IsType<Border>(list.ItemTemplate.CreateContent());
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    card.BindingContext = Assert.Single(model.Items);
+    var labels = VisualTreeElements.Descendants<Label>(card).ToList();
+    Assert.Contains(labels, label => label.Text == "@carol sent you a review");
+    var senderNote = Assert.Single(labels, label => label.Text == note);
+    Assert.True(senderNote.IsVisible);
+    Assert.Equal(-1, senderNote.MaxLines);
+    Assert.Equal(Microsoft.Maui.LineBreakMode.CharacterWrap, senderNote.LineBreakMode);
+    Assert.Equal(3, Assert.Single(labels, label => label.Text == "Hello world").MaxLines);
+  }
+
+  [Theory]
+  [InlineData("verified", "Your topic claim was verified")]
+  [InlineData("rejected", "Your topic claim was rejected")]
+  [InlineData("revoked", "Your topic claim was revoked")]
+  public async Task OpenDecisionFromInbox(string state, string title)
+  {
+    PrepareInbox();
     var json = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.topic-claims.page"))!;
     var claim = json["results"]![0]!;
     claim["state"] = state;
