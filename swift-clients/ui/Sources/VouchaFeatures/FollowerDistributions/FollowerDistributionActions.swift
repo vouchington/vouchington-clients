@@ -14,7 +14,7 @@ public struct FollowerDistributionActions: View {
     @State
     private var isSendSheetPresented = false
     @State
-    private var isWithdrawalFailurePresented = false
+    private var isShareFailurePresented = false
     @State
     private var viewModel: FollowerDistributionViewModel
     private let client: APIClient
@@ -33,7 +33,7 @@ public struct FollowerDistributionActions: View {
             if viewModel.shareId != nil {
                 Button(UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale), role: .destructive) {
                     Task {
-                        if await !(viewModel.withdraw()), viewModel.error != nil { isWithdrawalFailurePresented = true }
+                        if await !(viewModel.withdraw()), viewModel.error != nil { isShareFailurePresented = true }
                     }
                 }
                 .disabled(viewModel.isSharing)
@@ -62,7 +62,7 @@ public struct FollowerDistributionActions: View {
         .accessibilityLabel(message(.actions))
         .alert(
             UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale),
-            isPresented: $isWithdrawalFailurePresented
+            isPresented: $isShareFailurePresented
         ) {
             Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
                 viewModel.clearError()
@@ -81,13 +81,13 @@ public struct FollowerDistributionActions: View {
         .onChange(of: currentUserId) { _, nextUserId in
             shareMode = nil
             isSendSheetPresented = false
-            isWithdrawalFailurePresented = false
+            isShareFailurePresented = false
             viewModel.replaceContext(currentUserId: nextUserId, target: target)
         }
         .onChange(of: target) { _, nextTarget in
             shareMode = nil
             isSendSheetPresented = false
-            isWithdrawalFailurePresented = false
+            isShareFailurePresented = false
             viewModel.replaceContext(currentUserId: currentUserId, target: nextTarget)
         }
     }
