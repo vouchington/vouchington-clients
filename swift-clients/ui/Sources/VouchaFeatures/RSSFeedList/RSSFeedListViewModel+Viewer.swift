@@ -15,6 +15,9 @@ extension RSSFeedListViewModel {
             } else {
                 reset()
             }
+            invalidateBookmarkMutations()
+        } else if bookmarkEpoch != client.sessionEpoch {
+            reset()
         }
         viewer = next
         await load()

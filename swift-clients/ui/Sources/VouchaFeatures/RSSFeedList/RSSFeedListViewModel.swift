@@ -73,6 +73,8 @@ public final class RSSFeedListViewModel {
     @ObservationIgnored
     var bookmarkRevisions: [String: Int] = [:]
     var bookmarkMutationGeneration = 0
+    var feedGeneration = 0
+    var bookmarkEpoch: UInt64
     @ObservationIgnored
     var skippedPendingHideDeliveriesByItemId: [String: [PendingHideDelivery]] = [:]
     var storyIdsByItemId: [String: String] = [:]
@@ -87,6 +89,7 @@ public final class RSSFeedListViewModel {
 
     public init(client: APIClient, contentType: ContentType, feedSource: FeedSource = .your) {
         self.client = client
+        bookmarkEpoch = client.sessionEpoch
         self.contentType = contentType
         self.feedSource = feedSource
         apiBaseURL = client.baseURL
@@ -94,7 +97,7 @@ public final class RSSFeedListViewModel {
 
     /// Reset all pagination state (safe to call before reload).
     public func reset() {
-        bookmarkMutationGeneration += 1
+        resetPageBookmarks()
         pagination.reset()
         actionState = nil
         itemElectionsById = [:]
@@ -102,11 +105,6 @@ public final class RSSFeedListViewModel {
         hackerNewsReferencesByItemId = [:]
         serverVotesByItemId = [:]
         myVotesByItemId = [:]
-        savedItemIds = []
-        hiddenItemIds = []
-        inFlightBookmarkKeys = []
-        bookmarkRevisions = [:]
-        skippedPendingHideDeliveriesByItemId = [:]
         storyIdsByItemId = [:]
         storyRelatedArticlesByStoryId = [:]
         storyPostIdsByStoryId = [:]
