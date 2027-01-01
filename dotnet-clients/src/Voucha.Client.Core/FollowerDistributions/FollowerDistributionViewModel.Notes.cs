@@ -101,6 +101,7 @@ public sealed partial class FollowerDistributionViewModel
   {
     Note = null;
     NoteLimit = null;
+    NoteLimitUnavailable = false;
     distributionId = null;
     accepted = false;
   }

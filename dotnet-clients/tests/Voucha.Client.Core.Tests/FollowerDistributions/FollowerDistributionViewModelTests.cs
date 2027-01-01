@@ -44,6 +44,7 @@ public sealed partial class FollowerDistributionViewModelTests
     viewModel.SetAudience(true);
     await viewModel.LoadRecipientLimitAsync(TestContext.Current.CancellationToken);
     Assert.Null(viewModel.RecipientLimit);
+    Assert.True(viewModel.NoteLimitUnavailable);
 
     foreach (var index in Enumerable.Range(0, 101)) Assert.True(viewModel.ToggleSelection($"01900000-0000-7000-8000-{index:D12}"));
     Assert.True(viewModel.CanSelectMore);
@@ -74,6 +75,27 @@ public sealed partial class FollowerDistributionViewModelTests
     Assert.True(viewModel.ToggleSelection("user-0"));
     Assert.True(viewModel.ToggleSelection("user-1"));
     Assert.True(viewModel.CanSubmit);
+  }
+
+  [Fact]
+  public async Task MissingNoteLimitCanBeRetriedAndDoesNotDiscardTheRecipientCap()
+  {
+    var routes = new Dictionary<string, (HttpStatusCode, string)>
+    {
+      ["/api/v1/content-limits"] = (HttpStatusCode.OK, ContentLimits(recipientsMax: 3)),
+    };
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new RoutingHandler(routes)),
+        FollowerDistributionTargetKind.Post, "post-1", new DistributionSession());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadRecipientLimitAsync(token);
+    Assert.True(model.NoteLimitUnavailable);
+    Assert.Equal(3, model.RecipientLimit);
+    routes["/api/v1/content-limits"] = (HttpStatusCode.OK,
+        """{"follower_distribution_note_max":4,"follower_distribution_recipients_max":2}""");
+    await model.LoadRecipientLimitAsync(token);
+    Assert.False(model.NoteLimitUnavailable);
+    Assert.Equal(4, model.NoteLimit);
+    Assert.Equal(2, model.RecipientLimit);
   }
 
   [Fact]
