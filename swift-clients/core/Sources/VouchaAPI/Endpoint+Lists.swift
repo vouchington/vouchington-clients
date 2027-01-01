@@ -123,18 +123,18 @@ public extension Endpoint {
     }
 
     static func markRssFeedItemRead(rssFeedItemId: String) -> Endpoint {
-        Endpoint(.PUT, path: "/api/v1/rss-feed-items/\(pathSegment(rssFeedItemId))/read")
+        bookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: "read")
     }
 
     static func markRssFeedItemUnread(rssFeedItemId: String) -> Endpoint {
-        Endpoint(.DELETE, path: "/api/v1/rss-feed-items/\(pathSegment(rssFeedItemId))/read")
+        unbookmark(entityType: "rss_feed_item", entityId: rssFeedItemId, predicate: "read")
     }
 
     static func markPostRead(postId: String) -> Endpoint {
-        Endpoint(.PUT, path: "/api/v1/posts/\(pathSegment(postId))/read")
+        bookmark(entityType: "post", entityId: postId, predicate: "read")
     }
 
     static func markPostUnread(postId: String) -> Endpoint {
-        Endpoint(.DELETE, path: "/api/v1/posts/\(pathSegment(postId))/read")
+        unbookmark(entityType: "post", entityId: postId, predicate: "read")
     }
 }

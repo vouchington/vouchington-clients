@@ -13,7 +13,6 @@ public sealed partial class ApiNewsFeedService
           .Select(reference => (
               ItemId: reference.EntityId ?? reference.Id,
               DeliveryId: reference.Id ?? reference.EntityId,
-              reference.ReadAt,
               StoryId: reference.DeliveryType == "share" ? null : reference.StoryId))
           .Where(reference =>
               reference.ItemId is { } itemId &&
@@ -23,7 +22,6 @@ public sealed partial class ApiNewsFeedService
               response.RssFeedItemElections,
               response.ElectionVotes,
               response.Bookmarks,
-              reference.ReadAt is not null,
               kind,
               response.RssFeedItemThumbnailUrl,
               response.RssFeedItemEmbeds,
@@ -38,7 +36,6 @@ public sealed partial class ApiNewsFeedService
       IReadOnlyDictionary<string, RssFeedItemElection>? elections,
       IReadOnlyDictionary<string, ElectionVote>? votes,
       IReadOnlyDictionary<string, BookmarkPredicates>? bookmarks,
-      bool isRead,
       NewsFeedItemKind kind,
       IReadOnlyDictionary<string, string>? thumbnailUrls,
       IReadOnlyDictionary<string, UrlEmbed>? embeds,
@@ -79,7 +76,7 @@ public sealed partial class ApiNewsFeedService
         item.Link ?? item.Url?.Url ?? item.Data?.Link,
         item.PublishedAt,
         kind,
-        IsRead: isRead,
+        IsRead: BookmarkSidecar.IsActive(bookmarks, item.Id, BookmarkPredicate.Read),
         IsSaved: BookmarkSidecar.IsActive(bookmarks, item.Id, BookmarkPredicate.Save),
         IsHidden: BookmarkSidecar.IsActive(bookmarks, item.Id, BookmarkPredicate.Hide),
         VoteScoreNet: election?.VotesScoreNet,
