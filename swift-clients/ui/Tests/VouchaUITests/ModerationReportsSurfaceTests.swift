@@ -124,6 +124,8 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         )
         let inspection = try card.inspect()
 
+        let labels = try inspection.findAll(ViewType.Text.self).map { try $0.string() }
+        XCTAssertTrue(labels.contains { $0.hasPrefix("3 reports on this target in this view · spam") })
         XCTAssertNoThrow(try inspection.find(text: "Reporter: alice"))
         XCTAssertNoThrow(try inspection.find(text: "Note: Looks automated."))
         XCTAssertNoThrow(try inspection.find(text: "AI judgement: remove"))
@@ -172,6 +174,9 @@ final class ModerationReportsSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         let clusterCard = StaffModerationReportClusterCard(
             cluster: mixed, viewModel: viewModel, onNavigate: { _ in }, onConfirm: { _ in }
         )
+        let labels = try clusterCard.inspect().findAll(ViewType.Text.self).map { try $0.string() }
+        XCTAssertTrue(labels.contains("2 reports · 2 reporters"))
+        XCTAssertFalse(labels.contains { $0.contains("on this target") })
         XCTAssertNoThrow(try clusterCard.inspect().find(button: "Confirm ban evasion"))
         XCTAssertNoThrow(try clusterCard.inspect().find(button: "Dismiss loaded reports"))
 
