@@ -17,14 +17,17 @@ public sealed partial class FollowerDistributionViewModel
   {
     var generation = recipientLimitGeneration;
     int? limit;
+    int? noteLimit = null;
     try
     {
       var limits = await client.GetContentLimitsAsync(cancellationToken).ConfigureAwait(false);
       limit = limits.FollowerDistributionRecipientsMax;
+      noteLimit = limits.FollowerDistributionNoteMax;
     }
-    catch (HttpRequestException) { limit = null; }
+    catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or UnauthorizedAccessException) { limit = null; }
     if (generation != recipientLimitGeneration) return;
     RecipientLimit = limit;
+    NoteLimit = noteLimit is > 0 ? noteLimit : null;
     OnPropertyChanged(nameof(CanSelectMore));
     OnPropertyChanged(nameof(CanSubmit));
   }

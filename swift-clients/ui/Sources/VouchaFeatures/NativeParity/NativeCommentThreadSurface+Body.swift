@@ -55,13 +55,17 @@ extension NativeCommentThreadSurface {
                         currentUserId: currentUserId,
                         isStaffViewer: isStaffViewer,
                         onViewAppeals: { onNavigate("/my/appeals") },
-                        isUnpublished: viewModel.communityReviewState != nil
+                        isUnpublished: viewModel.communityReviewState != nil,
+                        manuallyUnread: viewModel.readBookmark.manuallyUnread
                     )
                     if let client {
                         BlueskyPostShare(
                             post: rootPost, baseURL: client.baseURL, enabled: fediverseEnabled,
                             isSignedIn: isSignedIn, underReview: viewModel.communityReviewState != nil
                         )
+                    }
+                    if isSignedIn, currentUserId == viewModel.currentUserId {
+                        OpenedPostBookmark(viewer: postReadViewer, thread: viewModel)
                     }
                     if isSignedIn, currentUserId == viewModel.currentUserId, let postId = viewModel.authorProofPostId {
                         AuthorProofPanel(model: AuthorProofModel(thread: viewModel, postId: postId))

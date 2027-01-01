@@ -39,20 +39,29 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   private readonly SessionChangedSubscription sessionChangedSubscription = new();
   private UiLocaleVersion? localeVersion;
   private bool isDismissing;
+  private readonly bool share;
+  private readonly Editor note = new() { AutomationId = "follower-note", AutoSize = EditorAutoSizeOption.TextChanges };
+  private readonly Label noteLimit = new() { AutomationId = "follower-note-limit" };
+  private readonly Label disclosure = new() { AutomationId = "follower-profile-audience" };
 
   public FollowerDistributionSendPage(
       FollowerDistributionViewModel state,
       string userId,
       ISessionStore sessionStore,
-      AppConfig config)
+      AppConfig config,
+      bool share = false)
   {
     this.state = state; this.userId = userId; this.sessionStore = sessionStore; this.config = config;
+    this.share = share;
+    all.IsVisible = selected.IsVisible = !share;
+    disclosure.IsVisible = share;
+    note.TextChanged += (_, args) => { state.Note = args.NewTextValue; Refresh(); };
     sessionChangedHandler = (_, args) =>
     {
-      if (args.Snapshot.Identity?.Id != userId)
+      if (args.Snapshot.Identity?.Id != userId || !state.IsCurrent)
         MainThread.BeginInvokeOnMainThread(() => _ = DismissAsync());
     };
-    Title = T(UiMessageKey.NativeSwiftFollowerDistributionSendToFollowers);
+
     all.Clicked += (_, _) => { state.SetAudience(false); Refresh(); };
     selected.Clicked += async (_, _) =>
     {
@@ -65,7 +74,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     more.Clicked += async (_, _) => { await state.LoadMoreFollowersAsync(); Refresh(); };
     send.Clicked += async (_, _) => await SendAsync();
     cancel.Clicked += OnCancelClicked;
-    Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 10, Children = { new HorizontalStackLayout { Children = { all, selected } }, search, selectedRecipients, recipients, more, error, new HorizontalStackLayout { Spacing = 8, Children = { cancel, send } } } } };
+    Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 10, Children = { disclosure, new HorizontalStackLayout { Children = { all, selected } }, search, selectedRecipients, recipients, more, note, noteLimit, error, new HorizontalStackLayout { Spacing = 8, Children = { cancel, send } } } } };
     Refresh();
   }
 
@@ -73,12 +82,26 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
 
   private async Task SendAsync()
   {
-    if (await state.SubmitAsync()) { await DismissAsync(); return; }
+    if (isDismissing || !state.IsCurrent || !send.IsEnabled) return;
+    cancel.IsEnabled = send.IsEnabled = note.IsEnabled = false;
+    if (share)
+    {
+      if (await state.ShareAsync())
+      {
+        await FollowerDistributionActions.OfferWithdrawalAsync(this, state);
+        if (state.IsCurrent) await DismissAsync();
+        return;
+      }
+    }
+    else if (await state.SubmitAsync()) { await DismissAsync(); return; }
     Refresh();
+    cancel.IsEnabled = state.IsCurrent && !isDismissing;
   }
 
-  private async void OnCancelClicked(object? sender, EventArgs args) =>
-      await DismissAsync().ConfigureAwait(true);
+  private async void OnCancelClicked(object? sender, EventArgs args)
+  {
+    if (cancel.IsEnabled) await DismissAsync().ConfigureAwait(true);
+  }
 
   private async Task DismissAsync()
   {
@@ -93,10 +116,16 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     selectedRecipients.IsVisible = state.IsSelectedAudience && state.SelectedRecipients.Count > 0;
     recipients.IsVisible = state.IsSelectedAudience;
     more.IsVisible = state.IsSelectedAudience && state.HasMore;
-    send.IsEnabled = state.CanSubmit;
+    Title = T(share ? UiMessageKey.SharedShareWithNote : UiMessageKey.NativeSwiftFollowerDistributionSendToFollowers);
+    if (share) disclosure.Text = FollowerDistributionActions.ActionTitle(state);
+    note.Placeholder = T(UiMessageKey.NativeDotnetCsharpDialogsOptionalNote);
+    note.IsEnabled = state.NoteLimit.HasValue && !state.IsSending && !state.IsSharing;
+    noteLimit.Text = state.NoteLimit is { } max ? UiCopy.Format(UiMessageKey.SharedCharacterLimit, ("max", max)) : string.Empty;
+    send.Text = T(share ? UiMessageKey.NativeSwiftFollowerDistributionShareWithFollowers : UiMessageKey.NativeSwiftCommonSend);
+    send.IsEnabled = share ? state.CanShare : state.CanSubmit;
     error.Text = state.Error is null
         ? string.Empty
-        : T(UiMessageKey.NativeSwiftFollowerDistributionUnableToSend);
+        : T(share ? UiMessageKey.NativeSwiftFollowerDistributionUnableToShare : UiMessageKey.NativeSwiftFollowerDistributionUnableToSend);
     RefreshRows(recipients, state.Followers, recipientRows, isSelected: false);
     RefreshRows(selectedRecipients, state.SelectedRecipients, selectedRecipientRows, isSelected: true);
   }
@@ -126,6 +155,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   {
     DetachSessionChanged();
     DetachLocaleChanged();
+    note.Text = string.Empty;
     state.Dispose();
     base.OnDisappearing();
   }

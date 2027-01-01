@@ -45,8 +45,11 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest Post(string postIdOrSlug) =>
       Get($"/api/v1/posts/{Path(postIdOrSlug)}");
 
-  public static ApiRequest SharePostWithFollowers(string postIdOrSlug) =>
-      new(HttpMethod.Post, $"/api/v1/posts/{Path(postIdOrSlug)}/shares");
+  public static ApiRequest DeleteShare(Guid distributionId) =>
+      new(HttpMethod.Delete, $"/api/v1/shares/{distributionId:D}");
+
+  public static ApiRequest SharePostWithFollowers(string postIdOrSlug, string? note = null) =>
+      new(HttpMethod.Post, $"/api/v1/posts/{Path(postIdOrSlug)}/shares") { Body = note is null ? null : new FollowerShareBody(note) };
 
   public static ApiRequest SendPostToFollowers(
       string postIdOrSlug,

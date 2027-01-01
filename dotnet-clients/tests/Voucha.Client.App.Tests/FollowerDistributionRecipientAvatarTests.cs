@@ -14,7 +14,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class FollowerDistributionRecipientAvatarTests
+public sealed partial class FollowerDistributionRecipientAvatarTests
 {
   [Theory]
   [InlineData("https://images.test")]
@@ -36,7 +36,7 @@ public sealed class FollowerDistributionRecipientAvatarTests
         friends,
         new VouchaApiClient(new HttpClient()),
         FollowerDistributionTargetKind.Post,
-        "post-1");
+        "post-1", new SessionStore());
     state.SetAudience(true);
     const string viewerId = "01900000-0000-7000-8000-000000000099";
     var config = new AppConfig(new Uri("https://api.test"), ImageBaseUrl: new Uri(imageHost));

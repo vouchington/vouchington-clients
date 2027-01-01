@@ -164,14 +164,18 @@ public sealed partial class PostDetailPageBinding : ObservableObject, IUiLocaleC
 
   public bool IsCommentCollapsed(string postId) => viewModel.CollapsedCommentIds.Contains(postId);
 
+  internal Action<SessionSnapshot>? DetailOpened { get; set; }
+
   private async Task LoadInternalAsync(string? focusedCommentId, CancellationToken cancellationToken)
   {
+    var viewer = sessionStore.Current;
     var loading = focusedCommentId is null
         ? viewModel.LoadAsync(cancellationToken)
         : viewModel.LoadPermalinkAsync(focusedCommentId, cancellationToken);
     RefreshRows();
     await loading.ConfigureAwait(true);
     RefreshRows();
+    if (RootRow is not null) DetailOpened?.Invoke(viewer);
   }
 }
 

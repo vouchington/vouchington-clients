@@ -48,6 +48,13 @@ public partial class PostDetailPage : ContentPage
         serviceProvider.GetRequiredService<IUiLocaleController>(),
         new AnonymousCommentCollapseStore());
     ratings = new ReviewRatingHost(RatingHost, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>());
+    var readPanel = new PostReadPanel(binding.ViewModel, sessionStore, serviceProvider.GetRequiredService<VouchaApiClient>(),
+        () => { if (sessionChangedSubscription.IsAttached) PostHeading.SetSemanticFocus(); });
+    PostReadHost.Content = readPanel;
+    binding.DetailOpened = viewer =>
+    {
+      if (sessionChangedSubscription.IsAttached) _ = readPanel.OpenAsync(viewer);
+    };
     RootReferences.ReferenceOpened = link =>
     {
       if (binding.RootRow is { } row)
@@ -62,6 +69,7 @@ public partial class PostDetailPage : ContentPage
     {
       if (args.PropertyName is not (nameof(PostDetailPageBinding.RootRow)
           or nameof(PostDetailPageBinding.ReviewLinkedExperiences))) return;
+      readPanel.Render();
       ratings.Show(binding.RootRow);
       ShowAuthorProof();
       ShowExperienceReferrals();
