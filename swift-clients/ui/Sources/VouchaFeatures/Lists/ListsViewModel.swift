@@ -25,13 +25,15 @@ public final class ListsViewModel {
     public var selectedFilter: ListsItemFilter = .all
 
     let client: APIClient
+    let followed: FollowedLists?
     let publicListId: String?
 
     public convenience init(client: APIClient) {
         self.init(client: client, publicListId: nil)
     }
 
-    init(client: APIClient, publicListId: String?) {
+    init(client: APIClient, publicListId: String?, viewerId: String? = nil) {
+        followed = viewerId.map { FollowedLists(session: ListFollowSession(client: client, viewerId: $0)) }
         self.publicListId = publicListId
         self.client = client
     }

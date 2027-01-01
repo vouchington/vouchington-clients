@@ -1,0 +1,107 @@
+import Observation
+import VouchaAPI
+import VouchaCore
+import VouchaModels
+
+private struct FollowedListsResponse: Decodable {
+    let results: [ListReference]
+    let pageInfo: Page<ListReference>.PageInfo
+    let lists: [String: UserList]
+    let unavailableListIds: [String]
+}
+
+struct FollowedList: Identifiable {
+    let id: String
+    let list: UserList?
+    let number: Int
+}
+
+@Observable
+@MainActor
+final class FollowedLists {
+    let session: ListFollowSession
+    private(set) var pages = CursorPaginationState<FollowedList>()
+    private(set) var canUnfollow = false
+    private(set) var removing = false
+    private(set) var removalFailed = false
+    private var number = 0
+    private var removed = Set<String>()
+
+    init(session: ListFollowSession) {
+        self.session = session
+    }
+
+    func reload() async {
+        guard !removing else { return }
+        pages.reset()
+        removed.removeAll()
+        number = 0
+        removalFailed = false
+        await loadMore()
+    }
+
+    func loadMore() async {
+        guard !removing, var request = pages.beginNextPage() else { return }
+        do {
+            let enabled = try await session.verify()
+            guard pages.isCurrent(request) else { return }
+            canUnfollow = enabled
+            repeat {
+                let response: FollowedListsResponse = try await session.client.send(
+                    .followedLists(after: request.cursor), expectedSessionEpoch: session.epoch
+                )
+                guard pages.isCurrent(request) else { return }
+                guard session.isCurrent else { throw VouchaError.sessionExpired }
+                try Task.checkCancellation()
+                let cursor = response.pageInfo.endCursor
+                pages.complete(
+                    request, items: rows(response),
+                    endCursor: cursor,
+                    hasNextPage: response.pageInfo.hasNextPage && cursor?.isEmpty == false && cursor != request.cursor
+                )
+                guard let next = pages.continueThroughEmptyPage() else { return }
+                request = next
+            } while true
+        } catch {
+            if !session.isCurrent {
+                pages.reset()
+            } else if Task.isCancelled {
+                pages.cancel(request)
+            } else {
+                pages.fail(request, error: error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
+            }
+        }
+    }
+
+    func unfollow(_ id: String) async {
+        guard canUnfollow, !removing, !pages.isLoading, session.isCurrent,
+              pages.items.contains(where: { $0.id == id }) else { return }
+        removing = true
+        removalFailed = false
+        defer { removing = false }
+        do {
+            try await session.setFollowing(false, id: id)
+            removed.insert(id)
+            pages.remove { $0.id == id }
+        } catch {
+            removalFailed = session.isCurrent
+        }
+    }
+
+    private func rows(_ response: FollowedListsResponse) -> [FollowedList] {
+        var seen = removed.union(pages.items.map(\.id))
+        var result: [FollowedList] = []
+        for id in response.unavailableListIds where seen.insert(id).inserted {
+            number += 1
+            result.append(FollowedList(id: id, list: nil, number: number))
+        }
+        for reference in response.results {
+            let id = reference.id
+            guard seen.insert(id).inserted,
+                  let list = response.lists[id], list.id == id, list.visibility == .public,
+                  list.removedAt == nil else { continue }
+            result.append(FollowedList(id: id, list: list, number: 0))
+        }
+        return result
+    }
+}

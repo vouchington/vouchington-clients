@@ -2,6 +2,17 @@ import VouchaAPI
 import XCTest
 
 final class PagedGetEndpointTests: XCTestCase {
+    func testFollowedListsUseTheirOwnRouteAndForwardOpaqueCursor() {
+        let first = Endpoint.followedLists(after: nil)
+        XCTAssertEqual(first.method, .GET)
+        XCTAssertEqual(first.path, "/api/v1/lists/following")
+        XCTAssertEqual(first.queryItems.map(\.name), ["limit"])
+        XCTAssertEqual(first.queryItems.map(\.value), ["25"])
+        let later = Endpoint.followedLists(after: "opaque+/=cursor")
+        XCTAssertEqual(later.queryItems.map(\.name), ["limit", "after"])
+        XCTAssertEqual(later.queryItems.map(\.value), ["25", "opaque+/=cursor"])
+    }
+
     func testCursorPagesPutLimitFirstAndOmitAMissingCursor() {
         let pages = [
             Endpoint.paymentCards(limit: 2),
