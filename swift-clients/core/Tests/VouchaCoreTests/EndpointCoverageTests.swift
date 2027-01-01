@@ -288,7 +288,7 @@ final class EndpointCoverageTests: XCTestCase {
             path: "/api/v1/rss-feed-items/item%201/shares"
         )
         assertEndpoint(
-            Endpoint.sendRssFeedItemToFollowers(rssFeedItemId: "item 1", request: .allFollowers),
+            Endpoint.sendRssFeedItemToFollowers(rssFeedItemId: "item 1", request: .allFollowers(note: nil)),
             method: .POST,
             path: "/api/v1/rss-feed-items/item%201/sends",
             body: ["audience": "all_followers"]

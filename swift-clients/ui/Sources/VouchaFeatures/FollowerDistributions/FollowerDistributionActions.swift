@@ -3,7 +3,6 @@ import VouchaAPI
 import VouchaCore
 import VouchaDesignSystem
 import VouchaLocalization
-import VouchaModels
 
 public struct FollowerDistributionActions: View {
     @Environment(\.locale)

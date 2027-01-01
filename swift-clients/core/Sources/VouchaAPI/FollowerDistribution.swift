@@ -12,7 +12,6 @@ public enum FollowerDistributionRequestError: Error, Equatable, Sendable {
 }
 
 public struct FollowerDistributionRequest: Encodable, Sendable {
-    public static let allFollowers = Self(audience: .allFollowers, recipientUserIds: nil)
     public static func allFollowers(note: String?) -> Self {
         Self(audience: .allFollowers, recipientUserIds: nil, note: note)
     }
