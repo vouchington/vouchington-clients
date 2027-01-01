@@ -2,6 +2,7 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.NewsFeeds;
 using Xunit;
@@ -131,6 +132,47 @@ public sealed class StoryRelatedArticlesViewTests
     Assert.Same(primary, view.PrimaryItem);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task PendingReadDisablesEveryDeliveryOfThatItemUntilTheRequestCompletes(bool success)
+  {
+    ConfigureResources();
+    var peer = Item("first");
+    var related = new StoryRelatedArticles("story", "primary", [peer, Item("other")], new(null, false, null), UiLocalization.English)
+    { IsExpanded = true };
+    var primary = Item("primary") with { StoryArticles = related };
+    var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var service = new Service(primary) { Write = held.Task };
+    using var model = new NewsFeedsViewModel(service);
+    var session = new ViewerSession();
+    var binding = new NewsFeedsPageBinding(model, session);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var view = new StoryRelatedArticlesView { PrimaryItem = primary, ReadCommand = binding.ReadCommand };
+    Button ReadButton(string id) => Assert.Single(VisualTreeElements.Descendants<Button>(view),
+        button => button.Command == binding.ReadCommand && button.CommandParameter is NewsFeedItem item && item.Id == id);
+    var opening = model.OpenSourceAsync(peer, session, () => Task.FromResult(true));
+    Assert.False(ReadButton("first").IsEnabled);
+    Assert.True(ReadButton("other").IsEnabled);
+    Assert.False(binding.ReadCommand.CanExecute(peer with { DeliveryId = "another" }));
+    if (success) held.SetResult();
+    else held.SetException(new HttpRequestException());
+    await opening;
+    Assert.True(ReadButton("first").IsEnabled);
+    Assert.Equal(success, related.Items[0].IsRead);
+    Assert.True(binding.ReadCommand.CanExecute(peer with { DeliveryId = "another" }));
+    session.Current = SessionSnapshot.Anonymous;
+    Assert.False(binding.ReadCommand.CanExecute(peer));
+  }
+
+  private sealed class ViewerSession : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public SessionSnapshot Current { get; set; } = new(new User("viewer", "viewer"));
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+
   private static void ConfigureResources()
   {
     DispatcherProvider.SetCurrent(new ImmediateTimerDispatcherProvider(ImmediateTimerStart.StopAfterTick));
@@ -150,6 +192,7 @@ public sealed class StoryRelatedArticlesViewTests
   private sealed class Service(NewsFeedItem primary) : INewsFeedService, IStoryRelatedArticlesService
   {
     public TaskCompletionSource<NewsFeedPage> Completion { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Task Write { get; init; } = Task.CompletedTask;
     public int StoryRequests { get; private set; }
     public Task<NewsFeedPage> GetStoryRelatedArticlesPageAsync(string storyId, string primaryItemId, string? after, CancellationToken cancellationToken = default)
     { StoryRequests++; return Completion.Task; }
@@ -157,6 +200,6 @@ public sealed class StoryRelatedArticlesViewTests
     public Task<IReadOnlyList<NewsFeedItem>> GetNewsFeedItemsAsync(NewsFeedScope scope, NewsFeedSourceType sourceFeedType, CancellationToken cancellationToken = default) => GetNewsFeedItemsAsync(scope, cancellationToken);
     public Task SetSourceFollowAsync(string sourceId, bool following, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SetTopicFollowAsync(string topicId, bool following, CancellationToken cancellationToken = default) => Task.CompletedTask;
-    public Task SetReadAsync(string itemId, bool read, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SetReadAsync(string itemId, bool read, CancellationToken cancellationToken = default) => Write;
   }
 }

@@ -7,7 +7,14 @@ public sealed partial class RssFeedItemDetailViewModel
 {
   private readonly ISessionStore? sessionStore;
   private SessionSnapshot? readViewer;
-  private bool updatingRead;
+  private sealed class ReadAttempt(bool target)
+  {
+    public bool Target { get; } = target;
+    public bool? Succeeded { get; set; }
+  }
+
+  private ReadAttempt? pendingRead;
+  private bool retryRead;
 
   public bool CanChangeRead => service is INewsReadService &&
       Detail?.Item is { IsArticle: true, IsHidden: false } item &&
@@ -16,12 +23,18 @@ public sealed partial class RssFeedItemDetailViewModel
       sessionStore?.Current.Identity is { SuspendedAt: null } &&
       readViewer.MemberBinding == sessionStore.Current.MemberBinding;
 
-  public bool ReadActionEnabled => CanChangeRead && !updatingRead;
+  public bool ReadActionEnabled => CanChangeRead && pendingRead is null;
   public string ReadActionLabel => Detail?.Item.IsRead == true
       ? localization.Localize(UiMessageKey.SharedReadBookmarkMarkUnread)
       : localization.Localize(UiMessageKey.NativeDotnetDynamicMarkRead);
 
   public Task EnsureViewerAsync(CancellationToken cancellationToken = default)
+  {
+    ResetChangedViewer();
+    return HasDetail ? Task.CompletedTask : LoadAsync(cancellationToken);
+  }
+
+  private void ResetChangedViewer()
   {
     if (readViewer?.MemberBinding != sessionStore?.Current.MemberBinding)
     {
@@ -29,9 +42,11 @@ public sealed partial class RssFeedItemDetailViewModel
       // transfer an already authenticated reader's open action to another session.
       if (readViewer?.Identity is not null) readHandled = true;
       Deactivate();
+      pendingRead = null;
+      readViewer = null;
+      retryRead = false;
       Detail = null;
     }
-    return HasDetail ? Task.CompletedTask : LoadAsync(cancellationToken);
   }
 
   public void NotifyReadState()
@@ -41,32 +56,52 @@ public sealed partial class RssFeedItemDetailViewModel
     OnPropertyChanged(nameof(ReadActionLabel));
   }
 
+  public Task RetryAsync(CancellationToken cancellationToken = default)
+  {
+    if (readViewer?.MemberBinding != sessionStore?.Current.MemberBinding) return EnsureViewerAsync(cancellationToken);
+    return retryRead ? ChangeReadAsync(cancellationToken) : LoadAsync(cancellationToken);
+  }
+
   public async Task ChangeReadAsync(CancellationToken cancellationToken = default)
   {
     if (!ReadActionEnabled || service is not INewsReadService reads || Detail is not { } current) return;
-    var version = loadVersion;
     var epoch = readViewer!.NativeSessionEpoch;
-    updatingRead = true;
+    var attempt = new ReadAttempt(!current.Item.IsRead);
+    pendingRead = attempt;
+    retryRead = false;
     OnPropertyChanged(nameof(ReadActionEnabled));
     ErrorMessage = null;
     try
     {
-      await reads.SetReadForSessionAsync(current.Item.Id, !current.Item.IsRead, epoch, cancellationToken).ConfigureAwait(true);
-      if (version == loadVersion && CanChangeRead)
-        Detail = current with { Item = current.Item with { IsRead = !current.Item.IsRead } };
+      await reads.SetReadForSessionAsync(current.Item.Id, attempt.Target, epoch, cancellationToken).ConfigureAwait(true);
+      attempt.Succeeded = true;
     }
-    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
     catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException or OperationCanceledException)
     {
-      if (version == loadVersion && CanChangeRead) ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
+      // A reappearing page can finish reloading before or after this write.
+      attempt.Succeeded = false;
     }
     finally
     {
-      if (version == loadVersion)
+      if (pendingRead == attempt)
       {
-        updatingRead = false;
+        if (attempt.Succeeded is not null) ReconcileRead(attempt);
+        pendingRead = null;
         NotifyReadState();
       }
+    }
+  }
+
+  private void ReconcileRead(ReadAttempt attempt)
+  {
+    if (!CanChangeRead || Detail is not { } current || current.Item.IsRead == attempt.Target) return;
+    if (attempt.Succeeded == true)
+      Detail = current with { Item = current.Item with { IsRead = attempt.Target } };
+    else
+    {
+      retryRead = true;
+      ErrorMessage = localization.Localize(UiMessageKey.NativeDotnetCsharpActionFailed);
     }
   }
 }

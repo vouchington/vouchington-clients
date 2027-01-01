@@ -26,6 +26,7 @@ public sealed partial class NewsFeedsViewModel
   {
     ArgumentNullException.ThrowIfNull(item);
     if (!item.HasItemActions) return;
+    sourceOpens.RemoveAll(open => open.ItemId == item.Id);
     await ToggleArticleBookmarkAsync(item, BookmarkPredicate.Hide, removeOnActivate: true, cancellationToken)
         .ConfigureAwait(true);
   }
