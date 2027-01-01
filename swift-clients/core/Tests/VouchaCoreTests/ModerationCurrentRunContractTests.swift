@@ -51,6 +51,19 @@ final class ModerationCurrentRunContractTests: XCTestCase {
         XCTAssertThrowsError(try decode(ModerationReportJudgementResponse.self, object: missing))
     }
 
+    func testReportedNoteStaysSeparateFromReporterComment() throws {
+        let list = try fixtureObject("native.moderation.reports.default")
+        let rows = try XCTUnwrap(list["results"] as? [[String: Any]])
+        var row = try XCTUnwrap(rows.first)
+        row["note"] = "My comment"
+        row["reported_note"] = "<b>مرحبا</b>"
+        let report = try decode(StaffModerationReport.self, object: row)
+        XCTAssertEqual(report.note, "My comment")
+        XCTAssertEqual(report.reportedNote, "<b>مرحبا</b>")
+        row["reported_note"] = NSNull()
+        XCTAssertNil(try decode(StaffModerationReport.self, object: row).reportedNote)
+    }
+
     func testStaffReportRequiresAutomaticJudgementEligibility() throws {
         let list = try fixtureObject("native.moderation.reports.default")
         let rows = try XCTUnwrap(list["results"] as? [[String: Any]])

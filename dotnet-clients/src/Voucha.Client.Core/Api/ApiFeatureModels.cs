@@ -147,6 +147,7 @@ public sealed record ReportBody(
     [property: JsonPropertyName("entityId")] string EntityId,
     [property: JsonPropertyName("reason")] string Reason,
     [property: JsonPropertyName("note")] string? Note = null,
-    [property: JsonPropertyName("cf_turnstile_response")] string? TurnstileToken = null);
+    [property: JsonPropertyName("cf_turnstile_response")] string? TurnstileToken = null,
+    [property: JsonPropertyName("deliveryId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeliveryId = null);
 
 #pragma warning restore CA1054, CA1056

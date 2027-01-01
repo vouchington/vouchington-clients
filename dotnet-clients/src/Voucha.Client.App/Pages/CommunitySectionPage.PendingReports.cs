@@ -36,6 +36,11 @@ public abstract partial class CommunitySectionPage
 
   private View PendingReportTemplate()
   {
+    var heading = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedReportedNoteLabel);
+    heading.SetBinding(IsVisibleProperty, nameof(CommunityModerationRow.HasReportedNote));
+    var note = new AuthoredLabel();
+    note.SetBinding(Label.TextProperty, nameof(CommunityModerationRow.ReportedNote));
+    note.SetBinding(IsVisibleProperty, nameof(CommunityModerationRow.HasReportedNote));
     var excerpt = new AuthoredLabel { AutomationId = "report-excerpt" };
     excerpt.SetBinding(Label.TextProperty, nameof(CommunityModerationRow.Excerpt));
     excerpt.BindingContextChanged += (_, _) =>
@@ -52,7 +57,7 @@ public abstract partial class CommunitySectionPage
       if (open.CommandParameter is string path && Shell.Current is AppShell shell)
         await shell.OpenNativePathAsync(path).ConfigureAwait(true);
     };
-    return new VerticalStackLayout { Spacing = 4, Children = { RowTemplate(), excerpt, open } };
+    return new VerticalStackLayout { Spacing = 4, Children = { RowTemplate(), heading, note, excerpt, open } };
   }
 
   private void RenderPendingReports()

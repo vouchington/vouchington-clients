@@ -330,7 +330,7 @@ public sealed partial class CommunityModerationLabelActionsTests
     var template = Assert.IsType<VerticalStackLayout>(list.ItemTemplate.CreateContent());
     var row = model.PendingReportRows.First(item => item.HasExcerpt);
     template.BindingContext = row;
-    var excerpt = Assert.Single(VisualTreeElements.Descendants<AuthoredLabel>(template));
+    var excerpt = Assert.Single(VisualTreeElements.Descendants<AuthoredLabel>(template), label => label.AutomationId == "report-excerpt");
     Assert.Equal("ar", excerpt.LanguageTag);
     var source = Assert.IsType<AuthoredContentText>(row.TargetContent);
     template.BindingContext = row with { TargetContent = source with { Preview = new("Bonjour", false, null, "fr-CA") } };

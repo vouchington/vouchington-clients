@@ -36,6 +36,7 @@ public struct ModerationReportDetailResponse: Codable, Sendable {
         public let entityId: String
         public let entityType: String
         public let note: String?
+        public let reportedNote: String?
         public let reason: String
         public let reporterUserId: String
         public let resolvedById: String?

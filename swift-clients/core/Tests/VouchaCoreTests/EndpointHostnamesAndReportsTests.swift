@@ -34,6 +34,21 @@ final class EndpointHostnamesAndReportsTests: XCTestCase {
         )
     }
 
+    func testNoteReportTargetsTheSenderAndReferencesOnlyTheDelivery() {
+        assertEndpoint(
+            Endpoint.report(entityType: "user", entityId: "sender", reason: "spam", note: "My comment", deliveryId: "entry"),
+            method: .POST,
+            path: "/api/v1/reports",
+            body: [
+                "entityType": "user",
+                "entityId": "sender",
+                "reason": "spam",
+                "note": "My comment",
+                "deliveryId": "entry"
+            ]
+        )
+    }
+
     func testUrlEndpointsUseExpectedRoutes() {
         assertEndpoint(Endpoint.url(urlId: "url 1"), path: "/api/v1/urls/url%201")
         XCTAssertEqual(Endpoint.urlCrawls(urlId: "url 1").path, "/api/v1/urls/url%201/crawls")
