@@ -21,7 +21,7 @@ public partial class ProfilePage
 
   private async void OnProfileShareClicked(object? sender, EventArgs e)
   {
-    if (sender is not Button { CommandParameter: ProfileShareRow row } || !viewModel.IsCurrentShare(row)) return;
+    if (sender is not Button { CommandParameter: ProfileShareRow row } || !row.CanOpen || !viewModel.IsCurrentShare(row)) return;
     var id = $"{row.Share.EntityId:D}";
     if (row.Share.EntityType == "post")
       await RunProfileActionAsync(() => Navigation.PushAsync(new PostDetailPage(

@@ -468,7 +468,7 @@ final class NativeUserProfileViewModelTests: NativeRouteSurfaceViewModelTestCase
         case let .topics(items): items.first.map(NativeUserProfileNavigationTarget.topic)
         case let .sources(items): items.first.map(NativeUserProfileNavigationTarget.source)
         case let .communities(items): items.first.map(NativeUserProfileNavigationTarget.community)
-        case let .shares(items, _): items.first.flatMap(NativeUserProfileNavigationTarget.share)
+        case let .shares(items, _): items.first?.source.flatMap(NativeUserProfileNavigationTarget.share)
         case let .referralLinks(items): items.first.flatMap(NativeUserProfileNavigationTarget.referralLink)
         case .none: nil
         }

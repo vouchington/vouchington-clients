@@ -21,9 +21,10 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class ProfilePrivateMetricRenderingTests
 {
   [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public async Task SharedProfileShowsNotesAndOnlyOwnerCanWithdraw(bool owner)
+  [InlineData(true, true)]
+  [InlineData(true, false)]
+  [InlineData(false, false)]
+  public async Task SharedProfileShowsNotesAndOnlyOwnerCanWithdraw(bool owner, bool unavailable)
   {
     using var controller = PrepareAdminProfile();
     using var model = new ProfileViewModel(
@@ -34,7 +35,7 @@ public sealed partial class ProfilePrivateMetricRenderingTests
         new AppConfig(new Uri("https://api.test")), UiLocalization.English, controller);
     var store = new MetricSessionStore();
     if (!owner) store.ChangeIdentity("viewer");
-    var handler = new SharesHandler();
+    var handler = new SharesHandler(unavailable);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     model.ConfigureShares(new VouchaApiClient(http), store);
     var page = new ProfilePage(model);
@@ -44,8 +45,20 @@ public sealed partial class ProfilePrivateMetricRenderingTests
     Assert.Null(model.CollectionErrorMessage);
     Assert.True(Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-shared-rss").IsVisible);
     Assert.Equal("A note", Assert.Single(VisualTreeElements.Descendants<Label>(page), l => l.AutomationId == "profile-share-note" && l.IsVisible).Text);
-    var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-delete"
-        && b.CommandParameter is ProfileShareRow { Title: "A post" });
+    var action = unavailable ? "profile-share-remove" : "profile-share-delete";
+    var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == action
+        && b.CommandParameter is ProfileShareRow { HasNote: true });
+    var row = Assert.IsType<ProfileShareRow>(delete.CommandParameter);
+    Assert.Equal(unavailable, VisualTreeElements.Descendants<Label>(page)
+        .Any(l => l.AutomationId == "profile-share-unavailable" && l.IsVisible));
+    Assert.Equal(!unavailable, VisualTreeElements.Descendants<Button>(page)
+        .Any(b => b.AutomationId == "profile-share-open" && b.IsVisible && ReferenceEquals(b.CommandParameter, row)));
+    if (unavailable)
+    {
+      Assert.Null(row.Share.EntityId);
+      Assert.Empty(row.Title);
+      Assert.False(row.ShowDelete);
+    }
     var other = Assert.Single(VisualTreeElements.Descendants<Button>(page),
         b => b.AutomationId == "profile-share-open" && b.Text == "Another post");
     var otherRow = Assert.IsType<ProfileShareRow>(other.CommandParameter);
@@ -76,7 +89,7 @@ public sealed partial class ProfilePrivateMetricRenderingTests
     Assert.False(model.IsCurrentShare(otherRow));
   }
 
-  private sealed class SharesHandler : HttpMessageHandler
+  private sealed class SharesHandler(bool unavailable) : HttpMessageHandler
   {
     public TaskCompletionSource<HttpResponseMessage> Response { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public bool Deleted { get; private set; }
@@ -85,16 +98,20 @@ public sealed partial class ProfilePrivateMetricRenderingTests
     {
       if (request.Method == HttpMethod.Delete)
       {
+        Assert.Equal("/api/v1/shares/01900000-0000-7000-8000-000000000111", request.RequestUri?.AbsolutePath);
         Deleted = true;
         return Response.Task.WaitAsync(cancellationToken);
       }
+      var source = unavailable ? "\"unavailable\":true" :
+          """
+          "entity_id":"01900000-0000-7000-8000-000000000112","entity_type":"post","path":"/post/test","title":"A post"
+          """;
       return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
       {
-        Content = new StringContent("""
+        Content = new StringContent($$$"""
           {"shares_visibility":"everyone","page_info":{"has_next_page":false},
            "results":[{"id":"01900000-0000-7000-8000-000000000111","shared_at":"2026-01-01T00:00:00Z",
-           "entity_id":"01900000-0000-7000-8000-000000000112","entity_type":"post","path":"/post/test",
-           "title":"A post","note":"A note"},
+           {{{source}}},"note":"A note"},
            {"id":"01900000-0000-7000-8000-000000000113","shared_at":"2026-01-01T00:00:00Z",
            "entity_id":"01900000-0000-7000-8000-000000000114","entity_type":"post","path":"/post/other",
            "title":"Another post"}]}

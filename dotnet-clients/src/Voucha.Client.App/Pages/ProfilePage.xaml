@@ -421,12 +421,16 @@
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="profiles:ProfileShareRow">
                             <VerticalStackLayout Spacing="4">
-                                <Button Text="{Binding Title}" CommandParameter="{Binding .}" Clicked="OnProfileShareClicked" AutomationId="profile-share-open" />
+                                <Label Text="{DynamicResource shared.profile.itemUnavailable}" IsVisible="{Binding ShowRemove}" Style="{StaticResource Body}" AutomationId="profile-share-unavailable" />
+                                <Button Text="{Binding Title}" IsVisible="{Binding CanOpen}" CommandParameter="{Binding .}" Clicked="OnProfileShareClicked" AutomationId="profile-share-open" />
                                 <Label Text="{Binding Note}" IsVisible="{Binding HasNote}" Style="{StaticResource Body}" AutomationId="profile-share-note" />
                                 <Label Text="{app:UiLocalizedValue Path=Share.SharedAt, Format=dateTime}" Style="{StaticResource Metadata}" />
-                                <Button Text="{DynamicResource shared.deleteShare}" IsVisible="{Binding CanDelete}" CommandParameter="{Binding .}"
+                                <Button Text="{DynamicResource shared.deleteShare}" IsVisible="{Binding ShowDelete}" CommandParameter="{Binding .}"
                                         IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeShares}"
                                         Clicked="OnDeleteShareClicked" AutomationId="profile-share-delete" />
+                                <Button Text="{DynamicResource shared.profile.remove}" IsVisible="{Binding ShowRemove}" CommandParameter="{Binding .}"
+                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeShares}"
+                                        Clicked="OnDeleteShareClicked" AutomationId="profile-share-remove" />
                             </VerticalStackLayout>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>

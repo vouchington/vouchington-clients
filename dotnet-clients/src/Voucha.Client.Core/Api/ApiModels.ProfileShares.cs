@@ -11,7 +11,8 @@ public sealed record ProfileShare(
     [property: JsonPropertyName("id")] Guid Id,
     [property: JsonPropertyName("shared_at")] DateTimeOffset SharedAt,
     [property: JsonPropertyName("note")] string? Note,
-    [property: JsonPropertyName("entity_id")] Guid EntityId,
-    [property: JsonPropertyName("entity_type")] string EntityType,
-    [property: JsonPropertyName("title")] string Title,
-    [property: JsonPropertyName("path")] string Path);
+    [property: JsonPropertyName("entity_id")] Guid? EntityId,
+    [property: JsonPropertyName("entity_type")] string? EntityType,
+    [property: JsonPropertyName("title")] string? Title,
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("unavailable")] bool Unavailable = false);
