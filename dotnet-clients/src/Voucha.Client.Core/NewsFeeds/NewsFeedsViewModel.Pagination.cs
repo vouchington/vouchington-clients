@@ -110,6 +110,7 @@ public sealed partial class NewsFeedsViewModel
   private NewsFeedItem Localized(NewsFeedItem item)
   {
     var localized = item with { Localization = localization, IsRead = item.IsRead };
+    localized.ReadStatus.SetSaveFailed(item.ReadStatus.SaveFailed);
     if (inlineSession is { IsCurrent: true } reading && reading.Compact.TryGetValue(item.Id, out var pending))
       pending.Show(localized.ReadStatus, item.ReadStatus);
     return localized;

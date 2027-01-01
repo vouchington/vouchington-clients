@@ -8,6 +8,35 @@ namespace Voucha.Client.Core.Tests.NewsFeeds;
 public sealed partial class NewsFeedsViewModelTests
 {
   [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task FailedExitBatchFollowsOnlyOriginalReaderUntilRetry(bool changeViewer)
+  {
+    using var handler = new ReadBatchHandler { RejectBatch = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new ReaderSession { Current = new(new User("viewer", "viewer")) { NativeSessionEpoch = 4 } };
+    using var model = new NewsFeedsViewModel(new ApiNewsFeedService(new(http)), NewsFeedScope.AllNews) { InlineReading = true };
+    model.UseViewer("viewer");
+    model.BeginReading(session);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.QueueInlineRead(model.Items[0]));
+    Assert.True(model.QueueInlineRead(model.Items[3]));
+    await model.FlushInlineReadsAsync();
+    Assert.Equal(["a", "a", "c"], model.Items.Where(row => row.ReadStatus.SaveFailed).Select(row => row.Id));
+    model.OnUiLocaleChanged();
+    Assert.Equal(["a", "a", "c"], model.Items.Where(row => row.ReadStatus.SaveFailed).Select(row => row.Id));
+    if (changeViewer) session.Current = session.Current with { NativeSessionEpoch = 5 };
+    model.ReopenReader(session);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(!changeViewer, model.Items[0].ReadStatus.SaveFailed);
+    if (changeViewer) return;
+    handler.RejectBatch = false;
+    Assert.True(model.QueueInlineRead(model.Items[0]));
+    await model.FlushInlineReadsAsync();
+    Assert.Equal(["c"], model.Items.Where(row => row.ReadStatus.SaveFailed).Select(row => row.Id));
+  }
+
+  [Theory]
   [InlineData(false, false)]
   [InlineData(false, true)]
   [InlineData(true, false)]

@@ -25,7 +25,7 @@ internal readonly record struct NewsReadFailure(UiText Reason, DateTimeOffset? R
 
     // Capture a relative delay on receipt, even if a covered article is reconciled much later.
     var now = DateTimeOffset.UtcNow;
-    var deadline = api.RetryAfterDate;
+    var deadline = api.RetryAfterDate is { } date && date > now ? date : (DateTimeOffset?)null;
     if (api.RetryAfter is { } delta && delta > TimeSpan.Zero && delta <= DateTimeOffset.MaxValue - now)
       deadline = now + delta;
     else if (deadline is null && api.RetryAfterSeconds is > 0 and var seconds)

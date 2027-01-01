@@ -12,7 +12,7 @@ public sealed record ReportableNote(string DeliveryId, string SenderId, string P
           ? null : new(id, sender, preview);
 }
 
-public sealed class DeliveryReports(ISessionStore session)
+public sealed class DeliveryReports(ISessionStore session, TimeProvider? clock = null)
 {
   private readonly Dictionary<(string Delivery, string Sender), DeliveryReport> reports = [];
   private SessionSnapshot actor = session.Current;
@@ -33,7 +33,7 @@ public sealed class DeliveryReports(ISessionStore session)
 
     var key = (target.DeliveryId, target.SenderId);
     if (!reports.TryGetValue(key, out var report))
-      reports[key] = report = new(session, actor, target.DeliveryId, target.SenderId);
+      reports[key] = report = new(session, actor, target.DeliveryId, target.SenderId, clock ?? TimeProvider.System);
     return report;
   }
 }
@@ -44,14 +44,16 @@ public sealed class DeliveryReport : ObservableObject
   private readonly SessionSnapshot actor;
   private readonly string deliveryId;
   private readonly string senderId;
+  private readonly TimeProvider clock;
   private bool pending;
 
-  internal DeliveryReport(ISessionStore session, SessionSnapshot actor, string deliveryId, string senderId)
+  internal DeliveryReport(ISessionStore session, SessionSnapshot actor, string deliveryId, string senderId, TimeProvider clock)
   {
     this.session = session;
     this.actor = actor;
     this.deliveryId = deliveryId;
     this.senderId = senderId;
+    this.clock = clock;
   }
 
   public event EventHandler<SessionChangedEventArgs>? SessionChanged
@@ -68,6 +70,7 @@ public sealed class DeliveryReport : ObservableObject
       return current.MemberBinding == actor.MemberBinding && !current.IsStaffMfaRequired;
     }
   }
+  public DateTimeOffset? RetryAt { get; private set; }
   public UiMessageKey? FailureKey { get; private set; }
   public bool Submitted { get; private set; }
   public bool CanSubmit => IsCurrent && !Submitted && !pending;
@@ -78,6 +81,7 @@ public sealed class DeliveryReport : ObservableObject
     ArgumentNullException.ThrowIfNull(client);
     if (!CanSubmit) return false;
     FailureKey = null;
+    RetryAt = null;
     if (string.IsNullOrWhiteSpace(token))
     {
       FailureKey = UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96;
@@ -97,7 +101,8 @@ public sealed class DeliveryReport : ObservableObject
       OnPropertyChanged(nameof(Submitted));
       return true;
     }
-    catch (OperationCanceledException ex) when (ex.InnerException is TimeoutException && !cancellationToken.IsCancellationRequested)
+    catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+        ex is IOException or OperationCanceledException { InnerException: TimeoutException })
     {
       if (IsCurrent) FailureKey = UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233;
       return false;
@@ -108,12 +113,21 @@ public sealed class DeliveryReport : ObservableObject
       {
         FailureKey = (int?)request.StatusCode switch
         {
+          400 when request is VouchaApiException { ErrorCode: null } =>
+              UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96,
           400 or 422 => UiMessageKey.SharedExperienceFormSubmitInvalid,
           429 => UiMessageKey.SharedRateLimitRetryLater,
           502 or 503 or 504 => UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
           null or 408 => UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233,
           _ => null,
         };
+        if (request is VouchaApiException { StatusCode: System.Net.HttpStatusCode.TooManyRequests } throttled)
+        {
+          var now = clock.GetUtcNow();
+          var deadline = throttled.RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
+              ? now + delay : throttled.RetryAfterDate;
+          if (deadline is { } time && time > now) RetryAt = TimeZoneInfo.ConvertTime(time, clock.LocalTimeZone);
+        }
       }
       return false;
     }

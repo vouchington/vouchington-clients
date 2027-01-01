@@ -3,10 +3,19 @@ using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.NewsFeeds;
 
-// The collection stays in place when an automatic mark arrives. Only its action label changes.
+// The collection stays in place when an automatic mark arrives. Its action and failure indicator update in place.
 public sealed class NewsReadStatus(bool read, IUiLocalization? localization) : ObservableObject
 {
   public bool IsRead { get; private set; } = read;
+
+  public bool SaveFailed { get; private set; }
+
+  internal void SetSaveFailed(bool value)
+  {
+    if (SaveFailed == value) return;
+    SaveFailed = value;
+    OnPropertyChanged(nameof(SaveFailed));
+  }
 
   public string Label => (localization ?? UiLocalization.English).Localize(
       IsRead ? UiMessageKey.SharedReadBookmarkMarkUnread : UiMessageKey.NativeDotnetDynamicMarkRead);

@@ -47,7 +47,7 @@ public sealed class DeliveryReportsTests
   }
 
   [Theory]
-  [InlineData(400, "shared.experienceForm.submitInvalid")]
+  [InlineData(400, "extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96")]
   [InlineData(422, "shared.experienceForm.submitInvalid")]
   [InlineData(429, "shared.rateLimit.retryLater")]
   [InlineData(502, "extracted.communities.personalEvals.unavailable")]

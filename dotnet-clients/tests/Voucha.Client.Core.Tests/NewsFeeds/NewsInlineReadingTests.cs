@@ -38,6 +38,7 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.True(model.Items[1].IsRead);
     Assert.False(model.Items[2].IsRead);
     Assert.True(model.Items[3].IsRead);
+    Assert.Equal(["b"], model.Items.Where(row => row.ReadStatus.SaveFailed).Select(row => row.Id));
     Assert.Same(article, model.Items[0]);
     Assert.Equal("Mark unread", article.ReadStatus.Label);
     handler.RejectUndo = true;
@@ -160,6 +161,7 @@ public sealed partial class NewsFeedsViewModelTests
     public List<string> Chunks { get; } = [];
     public bool HoldUndo { get; init; }
     public Func<HttpResponseMessage>? Refusal { get; set; }
+    public bool RejectBatch { get; set; }
     public bool RejectUndo { get; set; }
     public int Undo { get; private set; }
     public bool Hold { get; init; }
@@ -214,6 +216,7 @@ public sealed partial class NewsFeedsViewModelTests
       Assert.Equal("rss_feed_item", body.RootElement.GetProperty("entity_type").GetString());
       Assert.Equal("read", body.RootElement.GetProperty("predicate").GetString());
       var ids = body.RootElement.GetProperty("entity_ids").Deserialize<string[]>()!;
+      if (RejectBatch) return new(HttpStatusCode.ServiceUnavailable);
       Chunks.Add(string.Join(',', ids));
       if (ids.Length > 1)
       {
