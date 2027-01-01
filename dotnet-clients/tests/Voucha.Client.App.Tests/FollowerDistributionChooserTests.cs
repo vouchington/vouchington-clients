@@ -91,6 +91,48 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.Empty(navigation.ModalStack);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task SessionEventDismissesChooserBeforeOrAfterAudienceArrives(bool pending)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var handler = new PendingAudience();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new LimitSession();
+    using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
+        FollowerDistributionTargetKind.Post, "target", session);
+    var page = new FollowerDistributionChooserPage(state, "target", session);
+    var navigation = new ContentPage().Navigation;
+    var choice = page.ShowAsync(navigation, true);
+    var token = TestContext.Current.CancellationToken;
+    if (!pending)
+    {
+      var enabled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+      var share = ChooserButton(page, QuickShare);
+      share.PropertyChanged += (_, args) =>
+      {
+        if (args.PropertyName == nameof(Button.IsEnabled) && share.IsEnabled) enabled.TrySetResult();
+      };
+      handler.Release.SetResult();
+      await AwaitComposerTransitionAsync(enabled.Task, "share enabled after audience lookup", token);
+    }
+
+    Assert.Equal(pending, state.IsCheckingAudience);
+    Assert.Same(page, Assert.Single(navigation.ModalStack));
+    session.SwitchAccount(notify: true);
+    Assert.True(page.Choice.IsCompletedSuccessfully);
+    await AwaitComposerTransitionAsync(choice, "session event dismissed chooser", token);
+    Assert.Null(await choice);
+    Assert.Empty(navigation.ModalStack);
+    if (pending)
+    {
+      Assert.True(handler.Token.IsCancellationRequested);
+      handler.Release.SetResult();
+    }
+    Assert.Equal(1, handler.Reads);
+  }
+
   [Fact]
   public async Task RetryUpdatesTheSameChooserWithoutChoosingAProfileAction()
   {
