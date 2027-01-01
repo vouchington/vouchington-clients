@@ -36,6 +36,7 @@ struct CommentThreadPostSection: View {
     var onViewAppeals: () -> Void = {}
     var isUnpublished = false
     var reveals = CommentReveals()
+    var manuallyUnread = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -161,6 +162,7 @@ private extension CommentThreadPostSection {
     var postTitle: some View {
         Text(verbatim: UiMessages.string(title, locale: nativeUiLocale))
             .font(Typography.headline)
+            .modifier(PostUnreadFocus(manuallyUnread: manuallyUnread))
             .authoredContentLanguage(
                 declared: isRoot && post.title != nil ? post.declaredLanguage : nil,
                 detected: isRoot && post.title != nil ? post.linguaRsDetectedLanguage : nil
