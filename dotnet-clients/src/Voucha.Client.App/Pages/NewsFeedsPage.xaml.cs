@@ -26,12 +26,16 @@ public partial class NewsFeedsPage : ContentPage
     this.serviceProvider = serviceProvider;
     this.emailRecovery = emailRecovery;
     AttachFeedPicker();
-    BindingContext = new NewsFeedsPageBinding(viewModel, sessionStore);
+#if WINDOWS
+    FeedItemsView.HandlerChanged += BindReadingInput;
+#endif
+    BindingContext = new NewsFeedsPageBinding(viewModel, sessionStore) { MeasureBottom = marker => MeasureEnd(marker).Bottom };
   }
 
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    viewModel.ReopenReader(sessionStore);
     if (BindingContext is NewsFeedsPageBinding binding) binding.AttachSessionChanged();
     await LoadCurrentAsync();
   }
@@ -39,6 +43,7 @@ public partial class NewsFeedsPage : ContentPage
   protected override void OnDisappearing()
   {
     if (BindingContext is NewsFeedsPageBinding binding) binding.DetachSessionChanged();
+    FlushReading();
     base.OnDisappearing();
   }
 

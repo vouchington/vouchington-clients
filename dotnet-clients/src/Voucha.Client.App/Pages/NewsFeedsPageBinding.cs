@@ -82,6 +82,12 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
       }
 
       ForwardHackerNewsProperties(e.PropertyName);
+      if (e.PropertyName is null or "" or nameof(NewsFeedsViewModel.Items) or nameof(NewsFeedsViewModel.HasMore)
+          or nameof(NewsFeedsViewModel.IsSourceScopeSelected))
+      {
+        OnPropertyChanged(nameof(CanReadInline));
+        OnPropertyChanged(nameof(ShowReadingTail));
+      }
       ForwardUnreadProperties(e.PropertyName);
     };
   }
@@ -146,6 +152,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
     OnPropertyChanged(nameof(Items));
     try
     {
+      viewModel.BeginReading(sessionStore);
       viewModel.UseViewer(sessionStore.Current.Identity?.Id);
       ReadCommand.ChangeCanExecute();
       await viewModel.ReloadAfterSessionChangedAsync(sessionStore.Current.IsAuthenticated).ConfigureAwait(true);

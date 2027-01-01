@@ -57,6 +57,27 @@ final class APIClientAccountBoundRequestTests: XCTestCase {
         XCTAssertNil(client.readEpoch(accountId: "a", scope: original))
     }
 
+    func testInlineBatchCannotMoveToAnotherAccount() async throws {
+        InvitationURLProtocol.reset()
+        let id = "00000000-0000-7000-8000-000000007886"
+        let response = Data(#"{"entity_ids":["00000000-0000-7000-8000-000000007886"]}"#.utf8)
+        InvitationURLProtocol.requestHandlers = ["PUT /api/v1/bookmarks/batch": (response, 200)]
+        let client = try APIClient(
+            config: AppConfig(baseURL: XCTUnwrap(URL(string: "http://localhost:2999")), turnstileSiteKey: "test"),
+            cookieStorage: IsolatedHTTPCookieStorage.make(), protocolClasses: [InvitationURLProtocol.self]
+        )
+        let epoch = client.sessionEpoch
+        let result = try await client.markArticlesRead([id], viewer: "reader", epoch: epoch)
+        guard case let .saved(ids) = result else { return XCTFail("Expected saved IDs") }
+        XCTAssertEqual(ids, [id])
+        client.fenceSessionRequests()
+        do {
+            _ = try await client.markArticlesRead([id], viewer: "reader", epoch: epoch)
+            XCTFail("A queued read cannot use a replacement session")
+        } catch is CancellationError {}
+        XCTAssertEqual(InvitationURLProtocol.capturedMethods, ["PUT"])
+    }
+
     func testRequestBoundToAReplacedSessionIsNotSent() async throws {
         InvitationURLProtocol.reset()
         InvitationURLProtocol.requestHandlers = ["DELETE /account": (Data("{}".utf8), 200)]

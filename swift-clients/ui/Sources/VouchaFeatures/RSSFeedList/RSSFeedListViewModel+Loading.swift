@@ -54,6 +54,7 @@ extension RSSFeedListViewModel {
     }
 
     private func mergeSidecarsAndBuildItems(page: RssFeedPage) -> [RssFeedListRow] {
+        receiveArticles(page.rssFeedItemContentHtml, bookmarks: page.bookmarks, limit: page.bookmarkBatchLimit)
         var newItems: [RssFeedListRow] = []
         var skipped: [(index: Int, row: RssFeedListRow)] = []
         for (index, result) in page.results.enumerated() {

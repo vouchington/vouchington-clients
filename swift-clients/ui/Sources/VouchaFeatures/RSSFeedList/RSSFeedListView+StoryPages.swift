@@ -74,7 +74,8 @@ extension RSSFeedListView {
     }
 
     func rssFeedArticleCard(_ item: RssFeedItem) -> some View {
-        VStack(alignment: .leading) {
+        let inline = viewModel.inlineMode && viewModel.contentType == .news
+        return VStack(alignment: .leading) {
             RssFeedItemCard(
                 item: item, variant: .compact,
                 election: viewModel.election(for: item.id), myVote: viewModel.myVotesByItemId[item.id],
@@ -85,6 +86,7 @@ extension RSSFeedListView {
                 onSignedOutTap: isSignedIn ? nil : showSignIn,
                 isSaved: viewModel.isSaved(rssFeedItemId: item.id),
                 isHidden: viewModel.isHidden(rssFeedItemId: item.id),
+                showsDescription: !inline,
                 onToggleSaved: isSignedIn ? {
                     _ = Task<Void, Never> { await viewModel.toggleSave(rssFeedItemId: item.id) }
                 } : nil,
@@ -93,6 +95,12 @@ extension RSSFeedListView {
                 } : nil,
                 apiBaseURL: viewModel.apiBaseURL
             )
+            if inline {
+                InlineArticle(
+                    id: item.id, html: viewModel.articleHtml[item.id],
+                    summary: item.displayDescription, reader: viewModel.reader, scroll: scroll
+                )
+            }
             HackerNewsReferencesView(references: viewModel.hackerNewsReferencesByItemId[item.id])
         }
     }

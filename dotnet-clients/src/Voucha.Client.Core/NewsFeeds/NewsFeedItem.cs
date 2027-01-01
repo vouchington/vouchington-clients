@@ -49,6 +49,18 @@ public sealed record NewsFeedItem(
           : FormattableString.Invariant($"{seconds / 60}:{seconds % 60:00}")
       : null;
 
+  public NewsReadStatus ReadStatus { get; private init; } = new(IsRead, Localization);
+
+  public bool IsRead
+  {
+    get => ReadStatus.IsRead;
+    init => ReadStatus = new(value, Localization);
+  }
+
+  public string? InlineHtml { get; init; }
+  public string ReadingSummary => L.Resolve(UiText.ExternalContent(Summary));
+  public bool HasReadingContent => !string.IsNullOrWhiteSpace(Summary) || NativeHtmlRenderer.Parse(InlineHtml).Blocks.Count > 0;
+
   public string FeedRowId => DeliveryId ?? Id;
 
   internal FeedShare? Share { get; init; }
@@ -132,7 +144,7 @@ public sealed record NewsFeedItem(
 
   public string HideActionLabel => L.Localize(IsHidden ? UiMessageKey.NativeDotnetDynamicUnhide : UiMessageKey.NativeDotnetDynamicHide);
 
-  public string ReadActionLabel => L.Localize(IsRead ? UiMessageKey.SharedReadBookmarkMarkUnread : UiMessageKey.NativeDotnetDynamicMarkRead);
+  public string ReadActionLabel => ReadStatus.Label;
 
   public string StoryDiscussionActionLabel => L.Localize(IsStartingStoryDiscussion ? UiMessageKey.NativeDotnetDynamicCreating : UiMessageKey.NativeDotnetDynamicDiscussStory);
 }

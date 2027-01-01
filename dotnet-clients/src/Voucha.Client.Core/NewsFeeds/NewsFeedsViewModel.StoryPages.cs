@@ -35,6 +35,7 @@ public sealed partial class NewsFeedsViewModel
           page.StoryPostIds?.TryGetValue(related.StoryId, out var postId) == true &&
           !string.IsNullOrWhiteSpace(postId))
         Items = SetStoryDiscussionPost(Items, related.StoryId, postId);
+      ApplyInlineReceipts();
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {

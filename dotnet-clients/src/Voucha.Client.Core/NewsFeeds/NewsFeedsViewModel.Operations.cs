@@ -77,59 +77,6 @@ public sealed partial class NewsFeedsViewModel
     }
   }
 
-  [SuppressMessage(
-      "Design",
-      "CA1031:Do not catch general exception types",
-      Justification = "Native news mutations surface API failures in view state before MAUI async event handlers observe them.")]
-  private async Task ToggleReadCoreAsync(NewsFeedItem item, long? sessionEpoch, CancellationToken cancellationToken)
-  {
-    ArgumentNullException.ThrowIfNull(item);
-    if (item.Kind is not (NewsFeedItemKind.Article or NewsFeedItemKind.Media)) return;
-    if (!togglingReadIds.Add(item.Id)) return;
-    sourceOpens.RemoveAll(open => open.ItemId == item.Id);
-    OnPropertyChanged(nameof(PendingReadIds));
-
-    try
-    {
-      var previousItems = Items;
-      var mutationScope = SelectedScope;
-      var mutationLoadRequestId = loadRequestId;
-      var isRead = !item.IsRead;
-      Task SaveAsync() => sessionEpoch is { } epoch
-          ? newsFeedService.SetReadForSessionAsync(item.Id, isRead, epoch, cancellationToken)
-          : newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken);
-      if (FindStoryPeer(item.Id) is { } related)
-      {
-        await MutateStoryPeerAsync(related, item, peer => peer with { IsRead = isRead }, false,
-            SaveAsync).ConfigureAwait(true);
-        return;
-      }
-      Items = ToggleRead(previousItems, item.Id, isRead);
-      var optimisticItems = Items;
-      ErrorMessage = null;
-
-      try
-      {
-        await SaveAsync().ConfigureAwait(true);
-        if (SelectedScope == mutationScope && loadRequestId == mutationLoadRequestId)
-          Items = ToggleRead(Items, item.Id, isRead);
-      }
-      catch (OperationCanceledException)
-      {
-        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, null);
-      }
-      catch (Exception ex)
-      {
-        RollbackOptimisticMutation(mutationScope, mutationLoadRequestId, optimisticItems, previousItems, ex.Message);
-      }
-    }
-    finally
-    {
-      togglingReadIds.Remove(item.Id);
-      OnPropertyChanged(nameof(PendingReadIds));
-    }
-  }
-
   private static NewsFeedItem[] ToggleSourceFollow(
       IReadOnlyList<NewsFeedItem> sourceItems,
       string sourceId,

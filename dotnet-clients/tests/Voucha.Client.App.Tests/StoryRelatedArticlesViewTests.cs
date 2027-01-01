@@ -1,5 +1,6 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
@@ -165,6 +166,54 @@ public sealed class StoryRelatedArticlesViewTests
     Assert.False(binding.ReadCommand.CanExecute(peer));
   }
 
+  [Fact]
+  public async Task InlineStoryReadsOnlyAfterForwardIntentAndKeepsTheUndoButtonInPlace()
+  {
+    ConfigureResources();
+    var peer = Item("first") with { InlineHtml = "<p>Full article</p><ul><li>Peer details</li></ul>" };
+    var related = new StoryRelatedArticles("story", "primary", [peer], new(null, false, null), UiLocalization.English);
+    var primary = Item("primary") with { StoryArticles = related };
+    using var model = new NewsFeedsViewModel(new Service(primary));
+    var session = new ViewerSession();
+    var binding = new NewsFeedsPageBinding(model, session);
+    Assert.True(binding.CanReadInline);
+    Assert.False(binding.InlineReading);
+    Assert.False(string.IsNullOrEmpty(binding.InlineLabel));
+    model.BeginReading(session);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    binding.InlineReading = true;
+    var boundPrimary = Assert.Single(binding.Items);
+    Assert.True(model.QueueInlineRead(boundPrimary));
+    await model.FlushInlineReadsAsync();
+    Assert.True(boundPrimary.IsRead);
+    Assert.False(model.QueueInlineRead(peer));
+    related.IsExpanded = true;
+    var view = new StoryRelatedArticlesView { Reader = binding, PrimaryItem = primary, ReadCommand = binding.ReadCommand };
+    var marker = Assert.Single(VisualTreeElements.Descendants<NewsArticleBody>(view));
+    var html = Assert.IsType<NativeHtmlContentView>(marker.Content);
+    Assert.Equal(peer.InlineHtml, html.Html);
+    Assert.Equal(2, Assert.IsType<VerticalStackLayout>(html.Content).Children.Count);
+    Assert.False(marker.Crossed(-5, 10, 400, true));
+    Assert.False(marker.Crossed(15, -20, 400, true));
+    Assert.False(marker.Crossed(-5, 20, 400, false));
+    Assert.False(marker.Crossed(15, -20, 400, true));
+    Assert.False(marker.Crossed(-5, 1, 400, true));
+    Assert.False(marker.Crossed(15, -20, 400, true));
+    Assert.False(marker.Crossed(-685, 700, 400, true));
+    Assert.False(marker.Crossed(15, -700, 400, true));
+    Assert.True(marker.Crossed(-5, 20, 400, true));
+    var read = Assert.Single(VisualTreeElements.Descendants<Button>(view), b => b.Command == binding.ReadCommand);
+    Assert.True(model.QueueInlineRead(peer));
+    Assert.False(read.IsEnabled);
+    await model.FlushInlineReadsAsync();
+    Assert.Equal("Mark unread", read.Text);
+    Assert.True(read.IsEnabled);
+    read.SendClicked();
+    Assert.Equal("Mark read", read.Text);
+    Assert.False(model.QueueInlineRead(peer));
+    Assert.Same(read, Assert.Single(VisualTreeElements.Descendants<Button>(view), b => b.Command == binding.ReadCommand));
+  }
+
   private sealed class ViewerSession : ISessionStore
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
@@ -189,10 +238,11 @@ public sealed class StoryRelatedArticlesViewTests
   private static NewsFeedItem Item(string id) => new(id, id, "Source", "Summary", null, DateTimeOffset.UnixEpoch);
   private static T Find<T>(Element root, string id) where T : Element => Assert.Single(VisualTreeElements.Descendants<T>(root), element => element.AutomationId == id);
 
-  private sealed class Service(NewsFeedItem primary) : INewsFeedService, IStoryRelatedArticlesService
+  private sealed class Service(NewsFeedItem primary) : INewsFeedService, IStoryRelatedArticlesService, IInlineReadService
   {
     public TaskCompletionSource<NewsFeedPage> Completion { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public Task Write { get; init; } = Task.CompletedTask;
+    public Task<IReadOnlyList<string>> MarkReadAsync(IReadOnlyList<string> ids, SessionSnapshot viewer) => Task.FromResult(ids);
     public int StoryRequests { get; private set; }
     public Task<NewsFeedPage> GetStoryRelatedArticlesPageAsync(string storyId, string primaryItemId, string? after, CancellationToken cancellationToken = default)
     { StoryRequests++; return Completion.Task; }

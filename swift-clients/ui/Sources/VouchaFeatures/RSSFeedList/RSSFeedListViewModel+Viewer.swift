@@ -10,6 +10,9 @@ extension RSSFeedListViewModel {
 
     func load(for next: Viewer) async {
         if let viewer, viewer != next {
+            batchLimit = nil
+            stopReader()
+            reader = nil
             fallbackStoryDestinationsByStoryId = [:]
             startingDiscussionStoryIds = []
             contributionIdentity = .init()

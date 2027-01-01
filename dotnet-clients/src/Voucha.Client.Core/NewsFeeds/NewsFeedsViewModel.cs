@@ -87,6 +87,7 @@ public sealed partial class NewsFeedsViewModel : ObservableObject, IDisposable, 
       OnPropertyChanged(nameof(SelectedItemFeedIndex));
       OnPropertyChanged(nameof(IsHackerNewsFilterVisible));
       OnPropertyChanged(nameof(CanFilterUnread));
+      OnPropertyChanged(nameof(CanReadInline));
     }
   }
 
@@ -171,6 +172,7 @@ public sealed partial class NewsFeedsViewModel : ObservableObject, IDisposable, 
   {
     OnPropertyChanged(nameof(HackerNewsFilterLabel));
     OnPropertyChanged(nameof(UnreadOnlyLabel));
+    OnPropertyChanged(nameof(InlineLabel));
     OnPropertyChanged(nameof(ItemFeedLabels));
     foreach (var related in Items.Select(item => item.StoryArticles).OfType<StoryRelatedArticles>()) related.Notify();
     SetItems(Items.Select(Localized).ToArray(), synchronizeFeedPages: feedPages.HasLoadedPage || !feedPages.IsLoading);

@@ -85,6 +85,53 @@ final class RSSFeedListViewStoryDiscussionTests: XCTestCase {
         XCTAssertNoThrow(try sut.inspect().find(FollowerDistributionActions.self))
     }
 
+    func testInlinePrimaryAndRelatedCardsOnlyQueueReadableArticles() async throws {
+        let model = makeViewModel()
+        model.inlineMode = true
+        let reader = InlineNewsReader(client: model.client, viewer: "reader")
+        CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+            PrivateUserTestFixture.identityEnvelope(id: "reader"), 200
+        )
+        model.reader = reader
+        await reader.enable()
+        XCTAssertTrue(reader.enabled)
+        let view = RSSFeedListView(viewModel: model, playbackController: makePlaybackController())
+        let primary = article("primary")
+        let related = article("related")
+        let description = String(repeating: "More than a short preview. ", count: 20) + "Last sentence."
+        let summary = try JSONDecoder().decode(
+            RssFeedItem.RssFeedItemData.self, from: Data(#"{"description":"\#(description)"}"#.utf8)
+        )
+        let group = StoryRelatedArticles(
+            primaryItemId: primary.id, items: [related], pageInfo: .init(hasNextPage: false, endCursor: nil)
+        )
+        model.storyIdsByItemId[primary.id] = "story"
+        model.storyRelatedArticlesByStoryId["story"] = group
+        group.isExpanded = true
+        let row = RssFeedListRow(deliveryId: primary.id, item: primary, showsStory: true)
+        model.receiveArticles(nil, bookmarks: nil, limit: 5)
+        try view.rssFeedArticleCard(primary).inspect().find(InlineArticle.self).actualView().passedEnd()
+        try view.storyRelatedArticlesView(for: row).inspect().find(InlineArticle.self).actualView().passedEnd()
+        XCTAssertNil(reader.flush())
+
+        model.receiveArticles(["primary": "<script>ignored()</script>"], bookmarks: nil, limit: nil)
+        try view.rssFeedArticleCard(primary).inspect().find(InlineArticle.self).actualView().passedEnd()
+        XCTAssertNil(reader.flush())
+
+        group.pagination.replaceItems([article("related", data: summary)])
+        model.receiveArticles(["primary": "<p>Full body</p>"], bookmarks: nil, limit: nil)
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/batch"] = (
+            Data(#"{"entity_ids":["primary","related"]}"#.utf8), 200
+        )
+        try view.rssFeedArticleCard(primary).inspect().find(InlineArticle.self).actualView().passedEnd()
+        try view.storyRelatedArticlesView(for: row).inspect().find(InlineArticle.self).actualView().passedEnd()
+        let expanded = try view.storyRelatedArticlesView(for: row).inspect()
+        XCTAssertFalse(try expanded.find(RssFeedItemCard.self).actualView().showsDescription)
+        XCTAssertEqual(try expanded.find(InlineArticle.self).find(ViewType.Text.self).string(), description)
+        await reader.flush()?.value
+        XCTAssertEqual(reader.read, ["primary", "related"])
+    }
+
     func testRelatedArticlesRenderImmediatelyWithLoadedCountAndExplicitRetry() async throws {
         let primary = article("primary")
         let peer = article("peer")
@@ -150,7 +197,7 @@ final class RSSFeedListViewStoryDiscussionTests: XCTestCase {
         XCTAssertNoThrow(try view.storyRelatedArticlesView(for: row).inspect().find(button: "Load more"))
     }
 
-    private func article(_ id: String) -> RssFeedItem {
+    private func article(_ id: String, data: RssFeedItem.RssFeedItemData? = nil) -> RssFeedItem {
         RssFeedItem(
             id: id,
             rssFeedId: "feed",
@@ -158,6 +205,7 @@ final class RSSFeedListViewStoryDiscussionTests: XCTestCase {
             publishedAt: nil,
             creator: nil,
             categories: nil,
+            data: data,
             mediaContent: nil
         )
     }
