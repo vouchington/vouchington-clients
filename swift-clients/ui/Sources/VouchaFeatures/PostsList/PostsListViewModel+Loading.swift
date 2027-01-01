@@ -40,13 +40,16 @@ extension PostsListViewModel {
 
     private func apply(_ page: PostsPage, to request: CursorPageRequest) -> Bool {
         let listed = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        var sharers: [String: String] = [:]
+        var sharers: [String: FeedShare] = [:]
         var seen = Set(listed.keys)
         var refreshed: [String: Post] = [:]
         let newItems = page.results.compactMap { result -> Post? in
             guard let id = result.entityId ?? result.id, let base = page.posts[id] else { return nil }
             if seen.insert(base.id).inserted {
-                sharers[base.id] = result.sharedById.flatMap { page.users?[$0]?.username }
+                sharers[base.id] = FeedShare(
+                    deliveryType: result.deliveryType, sharedById: result.sharedById, users: page.users,
+                    note: result.note
+                )
             }
             let previous = listed[base.id]
             let post = base.hydrated(
@@ -83,8 +86,8 @@ extension PostsListViewModel {
         return true
     }
 
-    private func recordSidecars(of page: PostsPage, cursor: String?, sharers: [String: String]) {
-        sharerNamesByPostId.merge(sharers) { current, _ in current }
+    private func recordSidecars(of page: PostsPage, cursor: String?, sharers: [String: FeedShare]) {
+        sharesByPostId.merge(sharers) { current, _ in current }
         guard let cursor else {
             postEmbedsByPostId = page.postLinkEmbeds ?? [:]
             hackerNewsReferencesByPostId = page.postHackerNewsReferences ?? [:]

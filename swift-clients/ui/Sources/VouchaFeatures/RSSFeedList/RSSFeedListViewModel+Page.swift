@@ -7,6 +7,8 @@ struct RssFeedPage: Decodable {
         let entityId: String?
         let storyId: String?
         let deliveryType: String?
+        let sharedById: String?
+        let note: String?
     }
 
     struct PageInfo: Decodable {
@@ -14,6 +16,7 @@ struct RssFeedPage: Decodable {
         let endCursor: String?
     }
 
+    let users: [String: PublicUser]?
     let results: [ResultItem]
     let pageInfo: PageInfo
     let rssFeedItems: [String: RssFeedItem]

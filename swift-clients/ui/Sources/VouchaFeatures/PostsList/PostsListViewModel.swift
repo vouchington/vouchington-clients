@@ -35,7 +35,11 @@ public final class PostsListViewModel {
     public internal(set) var postEmbedsByPostId: [String: UrlEmbed] = [:]
     public internal(set) var hackerNewsReferencesByPostId: [String: HackerNewsReferences] = [:]
     /// Who shared a row into the feed, by post id.
-    public internal(set) var sharerNamesByPostId: [String: String] = [:]
+    var sharesByPostId: [String: FeedShare] = [:]
+    public var sharerNamesByPostId: [String: String] {
+        sharesByPostId.mapValues(\.username)
+    }
+
     var requestedCursors: Set<String> = []
     /// Bumped on every reset, so a failed change never rolls back into a later list.
     var listGeneration = 0
@@ -58,7 +62,8 @@ public final class PostsListViewModel {
     /// The backend flag; the filter stays hidden until a request reports references visible.
     public internal(set) var hackerNewsReferencesVisible = false
     /// Bumped per config request; only the newest request may publish its result.
-    @ObservationIgnored var hackerNewsConfigGeneration = 0
+    @ObservationIgnored
+    var hackerNewsConfigGeneration = 0
 
     public var filter: PostFilter = .all {
         didSet {

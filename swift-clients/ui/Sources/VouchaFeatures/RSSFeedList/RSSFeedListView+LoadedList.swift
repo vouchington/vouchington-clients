@@ -14,6 +14,9 @@ extension RSSFeedListView {
             }
             ForEach(viewModel.feedRows) { row in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let share = row.share {
+                        FeedShareByline(share: share)
+                    }
                     rssFeedArticleCard(row.item)
                     storyRelatedArticlesView(for: row)
                     if let embed = viewModel.embedsByItemId[row.item.id] {

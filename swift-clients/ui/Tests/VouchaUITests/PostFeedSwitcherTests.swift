@@ -253,14 +253,19 @@ final class PostFeedSwitcherTests: XCTestCase {
 
     func testSharedRowsNameTheSharer() async throws {
         CannedFeedURLProtocol.handlers[people] = (
-            page(ids: ["p1"], next: nil, sharedBy: "friend"),
+            page(ids: ["p1"], next: nil, sharedBy: "friend", note: "A **literal** note"),
             200
         )
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
 
         await model.reload()
 
-        XCTAssertNoThrow(try PostsListView(viewModel: model).inspect().find(text: "Shared by friend"))
+        let view = PostsListView(viewModel: model)
+        XCTAssertNoThrow(try view.inspect().find(text: "Shared by friend"))
+        XCTAssertNoThrow(try view.inspect().find(text: "A **literal** note"))
+        CannedFeedURLProtocol.handlers[people] = (page(ids: ["p1"], next: nil), 200)
+        await model.reload()
+        XCTAssertThrowsError(try view.inspect().find(text: "A **literal** note"))
     }
 
     func testAnUnnamedSharerOnALaterPageAddsNoSharerLine() async {
@@ -279,7 +284,7 @@ final class PostFeedSwitcherTests: XCTestCase {
 
     /// A page whose posts are copies of the shared feed fixture's post under new ids.
     private func page(
-        ids: [String], next: String?, sharedBy: String? = nil, sharerHasUsername: Bool = true
+        ids: [String], next: String?, sharedBy: String? = nil, sharerHasUsername: Bool = true, note: String? = nil
     ) -> Data {
         do {
             let fixture = try XCTUnwrap(JSONSerialization.jsonObject(
@@ -294,6 +299,8 @@ final class PostFeedSwitcherTests: XCTestCase {
                 "results": ids.map { id in
                     var result = ["entity_id": id]
                     result["shared_by_id"] = sharedBy
+                    result["delivery_type"] = sharedBy == nil ? "direct" : "share"
+                    result["note"] = note
                     return result
                 },
                 "posts": posts,
