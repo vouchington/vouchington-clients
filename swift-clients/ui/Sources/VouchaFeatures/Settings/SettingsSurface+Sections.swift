@@ -148,8 +148,8 @@ extension SettingsSurface {
                 Task { await viewModel.savePrivacy(session: viewerSession) }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(viewModel.isLoading)
         }
+        .disabled(viewModel.isLoading)
     }
 
 }
