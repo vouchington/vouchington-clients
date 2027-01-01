@@ -4,6 +4,7 @@ using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Posts;
@@ -14,8 +15,10 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
-  [Fact]
-  public async Task FeedCardsRenderLiteralNotesUnderTheSharerAndHideThemWhenReused()
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task FeedCardsRenderLiteralNotesUnderTheSharerAndHideThemWhenReused(bool signedIn)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
@@ -38,17 +41,18 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var client = new VouchaApiClient(http);
     using var posts = new PostsListViewModel(new ApiPostsService(client));
-    var postsPage = new PostsPage(posts, new AnonymousSessionStore(), null!, Recovery(locale));
+    ISessionStore session = signedIn ? new Core.Tests.Support.ConfirmationSessionStore() : new AnonymousSessionStore();
+    var postsPage = new PostsPage(posts, session, null!, Recovery(locale));
     await posts.LoadFeedAsync(cancellationToken: TestContext.Current.CancellationToken);
-    AssertShareTemplate(postsPage, posts.Items);
+    AssertShareTemplate(postsPage, posts.Items, signedIn);
 
     using var news = new NewsFeedsViewModel(new ApiNewsFeedService(client));
-    var newsPage = new NewsFeedsPage(news, new AnonymousSessionStore(), null!, Recovery(locale));
+    var newsPage = new NewsFeedsPage(news, session, null!, Recovery(locale));
     await news.LoadAsync(TestContext.Current.CancellationToken);
-    AssertShareTemplate(newsPage, news.Items);
+    AssertShareTemplate(newsPage, news.Items, signedIn);
   }
 
-  private static void AssertShareTemplate<T>(Page page, IReadOnlyList<T> items)
+  private static void AssertShareTemplate<T>(Page page, IReadOnlyList<T> items, bool signedIn)
   {
     var collection = Assert.Single(VisualTreeElements.Descendants<CollectionView>(page), view => view.ItemsSource is IReadOnlyList<T>);
     var card = Assert.IsAssignableFrom<View>(collection.ItemTemplate.CreateContent());
@@ -59,7 +63,13 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var note = labels[index + 1];
     Assert.Equal("<b>hello</b>", note.Text);
     Assert.Equal(TextType.Text, note.TextType);
+    var report = Assert.Single(VisualTreeElements.Descendants<DeliveryReportButton>(card));
+    Assert.Equal(signedIn, report.IsVisible);
+    Assert.Equal("user", report.Target?.SenderId);
+    Assert.Equal("share", report.Target?.DeliveryId);
     card.BindingContext = items[1];
+    Assert.False(report.IsVisible);
+    Assert.Null(report.Target);
     Assert.False(note.IsVisible);
     Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(card), label => label.IsVisible && label.Text == "Shared by ada");
   }

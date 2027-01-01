@@ -71,6 +71,8 @@ public sealed class PostsListViewModelSharerTests
 
     await model.VotePostAsync(model.Items[1], ElectionVoteChoice.Like, token);
     Assert.NotNull(model.ErrorMessage);
+    Assert.Equal([null, "first", "second"], model.Items.Select(row => row.ReportTarget?.DeliveryId));
+    Assert.Equal([null, "account-named", "second"], model.Items.Select(row => row.ReportTarget?.SenderId));
     Assert.All(model.Items, row => Assert.Equal(1, row.VoteCountUp));
     Assert.Equal(["Review by author", "Shared by sharer", "Shared by another"], model.Items.Select(row => row.Subtitle));
     Assert.Equal([null, "<b>literal</b>", "Second note"], model.Items.Select(row => row.ShareNote));

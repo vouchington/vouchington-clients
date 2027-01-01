@@ -27,6 +27,7 @@ public sealed partial class PostsListViewModel
       ShareDeliveryId = result.DeliveryType == "share" ? result.Id : null,
       ShareByline = share?.Byline,
       ShareNoteText = share?.Note,
+      ReportTarget = share?.ReportTarget,
     };
   }
 

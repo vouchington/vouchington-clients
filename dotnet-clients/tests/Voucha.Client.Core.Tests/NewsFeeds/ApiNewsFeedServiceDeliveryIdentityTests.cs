@@ -25,6 +25,8 @@ public sealed class ApiNewsFeedServiceDeliveryIdentityTests
     Assert.Equal([null, "First note", "<em>Second</em>"], items.Select(item => item.ShareNote));
     Assert.Equal([false, true, true], items.Select(item => item.HasShareByline));
     Assert.Equal([false, true, true], items.Select(item => item.HasShareNote));
+    Assert.Equal([null, "share-A", "share-B"], items.Select(item => item.ReportTarget?.DeliveryId));
+    Assert.Equal([null, "a", "b"], items.Select(item => item.ReportTarget?.SenderId));
     Assert.Equal("story-1", items[0].StoryId);
     Assert.Equal("peer-1", Assert.Single(items[0].StoryArticles!.Items).Id);
     Assert.All(items.Skip(1), item => Assert.Null(item.StoryId));

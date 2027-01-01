@@ -20,10 +20,11 @@ internal static class NativeReportPrompt
       Page page,
       UiText reportTitle,
       ITurnstileTokenProvider turnstileTokenProvider,
-      Func<string, string?, string, Task<NativeReportSubmissionResult>> submit)
+      Func<string, string?, string, Task<NativeReportSubmissionResult>> submit,
+      Func<bool>? isCurrent = null)
   {
     var reason = await SelectReasonAsync(page, reportTitle).ConfigureAwait(true);
-    if (reason is null) return;
+    if (reason is null || isCurrent?.Invoke() == false) return;
 
     var note = await page.DisplayPromptAsync(
         UiCopy.Resolve(reportTitle),
@@ -35,7 +36,7 @@ internal static class NativeReportPrompt
     if (note is null) return;
     note = TrimmedText.NonEmpty(note);
 
-    while (true)
+    while (isCurrent?.Invoke() != false)
     {
       string token;
       try
@@ -48,13 +49,16 @@ internal static class NativeReportPrompt
       }
       catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or VouchaApiException)
       {
-        if (await ShouldRetryAsync(page, UiText.ExternalContent(ex.Message)).ConfigureAwait(true))
+        if (isCurrent?.Invoke() == false) return;
+        if (await ShouldRetryAsync(page, isCurrent is null ? UiText.ExternalContent(ex.Message)
+            : UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionFailed)).ConfigureAwait(true))
         {
           continue;
         }
         return;
       }
 
+      if (isCurrent?.Invoke() == false) return;
       NativeReportSubmissionResult result;
       try
       {
@@ -66,13 +70,16 @@ internal static class NativeReportPrompt
       }
       catch (Exception ex) when (ex is HttpRequestException or VouchaApiException)
       {
-        if (await ShouldRetryAsync(page, UiText.ExternalContent(ex.Message)).ConfigureAwait(true))
+        if (isCurrent?.Invoke() == false) return;
+        if (await ShouldRetryAsync(page, isCurrent is null ? UiText.ExternalContent(ex.Message)
+            : UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionFailed)).ConfigureAwait(true))
         {
           continue;
         }
         return;
       }
 
+      if (isCurrent?.Invoke() == false) return;
       if (result is NativeReportSubmissionResult.Failed failure)
       {
         if (await ShouldRetryAsync(page, failure.Message).ConfigureAwait(true)) continue;
