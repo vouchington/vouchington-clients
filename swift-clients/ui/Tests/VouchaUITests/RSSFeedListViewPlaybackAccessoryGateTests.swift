@@ -81,6 +81,28 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
         return vm
     }
 
+    func testNewsShareKeepsTheNoteOnItsOwnDelivery() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (Data(#"""
+        {
+          "results": [
+            {"id":"share","entity_id":"item","delivery_type":"share","shared_by_id":"user","note":"For you"},
+            {"id":"direct","entity_id":"item","delivery_type":"direct","shared_by_id":"user","note":"Ignore"},
+            {"id":"other","entity_id":"item","delivery_type":"share","shared_by_id":"missing","note":"Withheld"}
+          ],
+          "users":{"user":{"id":"user","username":"friend"}},
+          "page_info":{"has_next_page":false,"end_cursor":null},
+          "rss_feed_items":{"item":{"id":"item","rss_feed_id":"feed","title":"Article"}}
+        }
+        """#.utf8), 200)
+        let model = RSSFeedListViewModel(client: makeClient(), contentType: .news)
+        await model.load()
+        XCTAssertEqual(model.feedRows.map { $0.share?.note }, ["For you", nil, nil])
+        let view = RSSFeedListView(viewModel: model, playbackController: makePlaybackController())
+        XCTAssertNoThrow(try view.inspect().find(text: "Shared by friend"))
+        XCTAssertNoThrow(try view.inspect().find(text: "For you"))
+        XCTAssertThrowsError(try view.inspect().find(text: "Withheld"))
+    }
+
     func testNewsFeedHidesPlaybackAccessoryForPlayableMediaItems() async throws {
         let viewModel = await makeViewModel(contentType: .news)
         let sut = RSSFeedListView(

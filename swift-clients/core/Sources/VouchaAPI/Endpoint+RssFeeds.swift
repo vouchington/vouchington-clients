@@ -75,8 +75,12 @@ public extension Endpoint {
         Endpoint(.POST, path: "/api/v1/rss-feeds/\(pathSegment(rssFeedId))/refreshes", body: body)
     }
 
-    static func shareRssFeedItemWithFollowers(rssFeedItemId: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/rss-feed-items/\(pathSegment(rssFeedItemId))/shares")
+    static func shareRssFeedItemWithFollowers(rssFeedItemId: String, note: String? = nil) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/rss-feed-items/\(pathSegment(rssFeedItemId))/shares",
+            body: note.map { ["note": $0] }
+        )
     }
 
     static func sendRssFeedItemToFollowers(

@@ -7,6 +7,26 @@ extension RSSFeedListViewModel {
         hiddenItemIds.contains(rssFeedItemId)
     }
 
+    /// A refresh invalidates rollback rows, but not a pending action for the same viewer.
+    func resetPageBookmarks() {
+        feedGeneration += 1
+        if bookmarkEpoch != client.sessionEpoch {
+            invalidateBookmarkMutations()
+        }
+        savedItemIds = savedItemIds.filter { inFlightBookmarkKeys.contains("\($0)|save") }
+        hiddenItemIds = hiddenItemIds.filter { inFlightBookmarkKeys.contains("\($0)|hide") }
+        bookmarkRevisions = [:]
+        skippedPendingHideDeliveriesByItemId = [:]
+    }
+
+    func invalidateBookmarkMutations() {
+        bookmarkEpoch = client.sessionEpoch
+        bookmarkMutationGeneration += 1
+        inFlightBookmarkKeys.removeAll()
+        savedItemIds.removeAll()
+        hiddenItemIds.removeAll()
+    }
+
     /// Only apply flags that have stayed unchanged since the page request began.
     func currentBookmarks(
         _ bookmarks: [String: [String: Bool]]?,

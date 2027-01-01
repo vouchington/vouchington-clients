@@ -11,6 +11,7 @@ public sealed partial class ApiNewsFeedService
       NewsFeedItemKind kind) =>
       AttachStoryPreviews(response, response.Results
           .Select(reference => (
+              Delivery: reference,
               ItemId: reference.EntityId ?? reference.Id,
               DeliveryId: reference.Id ?? reference.EntityId,
               StoryId: reference.DeliveryType == "share" ? null : reference.StoryId))
@@ -28,8 +29,17 @@ public sealed partial class ApiNewsFeedService
               reference.StoryId,
               response.StoryPostIds,
               reference.DeliveryId) with
-          { HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(reference.ItemId!) })
+          {
+            HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(reference.ItemId!),
+            Share = ShareFrom(response, reference.Delivery),
+          })
           .ToArray());
+
+  private static FeedShare? ShareFrom(RssFeedItemsFeedResponse response, EntityReference delivery)
+  {
+    var user = delivery.SharedById is { } id ? response.Users?.GetValueOrDefault(id) : null;
+    return FeedShare.From(delivery, user?.Id, user?.Username);
+  }
 
   private NewsFeedItem MapItem(
       RssFeedItem item,

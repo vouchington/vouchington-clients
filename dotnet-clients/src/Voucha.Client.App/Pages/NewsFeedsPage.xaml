@@ -208,6 +208,8 @@
                             </Border.StrokeShape>
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="{Binding Source}" Style="{StaticResource Eyebrow}" />
+                                <Label Text="{Binding ShareByline}" Style="{StaticResource Metadata}" IsVisible="{Binding HasShareByline}" />
+                                <Label Text="{Binding ShareNote}" TextType="Text" Style="{StaticResource Body}" IsVisible="{Binding HasShareNote}" />
                                 <Label Text="{Binding LocalizedProvenanceLabel}" IsVisible="{Binding HasProvenance}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding StaffChannelLabel}" IsVisible="{Binding HasStaffChannel}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-item-title-{0}'}" Style="{StaticResource Headline}" />
@@ -306,6 +308,7 @@
                                     <Button
                                         Text="{Binding ReadActionLabel}"
                                         Clicked="OnToggleReadClicked"
+                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeRead}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding HasItemActions}" />
                                     <Button
@@ -342,6 +345,7 @@
                                     CanVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
                                     CanClearVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanClearVote}"
                                     CanRelate="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}"
+                                    CanChangeRead="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanChangeRead}"
                                     LoadMoreRequested="OnLoadMoreStoryArticlesClicked"
                                     ChooseVoteRequested="OnChooseVoteClicked"
                                     ClearVoteRequested="OnClearVoteClicked"

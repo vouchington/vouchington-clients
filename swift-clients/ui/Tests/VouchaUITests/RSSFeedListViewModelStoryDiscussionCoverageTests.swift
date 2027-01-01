@@ -195,7 +195,7 @@ final class RSSFeedListViewModelStoryDiscussionCoverageTests: XCTestCase {
             (makePostEnvelope(postId: "post-link", postType: "link"), 201, 0)
         ]
         let vm = makeViewModel()
-        await vm.load()
+        await vm.load(for: .signedIn(userId: "one"))
 
         let destination = await vm.startStoryDiscussion(rssFeedItemId: "story-primary")
         await vm.reload()
@@ -204,6 +204,38 @@ final class RSSFeedListViewModelStoryDiscussionCoverageTests: XCTestCase {
         XCTAssertEqual(destination?.postType, .link)
         XCTAssertEqual(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"), destination)
         XCTAssertFalse(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
+
+        await vm.load(for: .signedIn(userId: "two"))
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        XCTAssertTrue(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
+    }
+
+    func testViewerChangeDropsPendingStoryResultEvenAfterSwitchingBack() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
+            makeFeedPage(
+                ids: ["story-primary", "story-peer"],
+                storyIds: ["story-primary": "story-1", "story-peer": "story-1"],
+                storyRelatedIds: ["story-1": ["story-primary", "story-peer"]]
+            ),
+            200
+        )
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.handlers[path] = (makeStoryPostResult(postId: "old-post"), 201)
+        let vm = makeViewModel()
+        await vm.load(for: .signedIn(userId: "one"))
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let request = CannedFeedURLProtocol.requestBarrier(path: path, method: "POST")
+        async let pending = vm.startStoryDiscussion(rssFeedItemId: "story-primary")
+        _ = try await request.wait()
+        await vm.load(for: .signedIn(userId: "two"))
+        XCTAssertTrue(vm.startingDiscussionStoryIds.isEmpty)
+        await vm.load(for: .signedIn(userId: "one"))
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        let destination = await pending
+        XCTAssertNil(destination)
+        XCTAssertNil(vm.storyDiscussionDestination(rssFeedItemId: "story-primary"))
+        XCTAssertTrue(vm.canStartStoryDiscussion(rssFeedItemId: "story-primary"))
     }
 
     func testStartingStateTracksQueuedRequest() async throws {

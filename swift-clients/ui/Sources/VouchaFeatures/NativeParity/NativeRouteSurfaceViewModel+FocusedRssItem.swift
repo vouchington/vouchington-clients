@@ -43,6 +43,13 @@ extension NativeRouteSurfaceViewModel {
         focusedRssFeedItemContentHtml = response.contentHtml
         focusedRssFeedItemElection = response.rssFeedItemElection
         focusedRssFeedItemBookmarks = response.bookmarks?[response.rssFeedItem.id] ?? [:]
+        if destination == .feedNews, isSignedIn, let currentUserId, !currentUserId.isEmpty,
+           client.sessionEpoch == epoch,
+           response.rssFeedItem.id == id, focusedRssFeedItemBookmarks["hide"] != true {
+            articleReadBookmark = ArticleReadBookmark(
+                client: client, viewerId: currentUserId, itemId: id, isRead: focusedRssFeedItemBookmarks["read"] == true
+            )
+        }
         focusedRssFeedItemVote = response.electionVote?.choice ?? response.rssFeedItemElection?.myVote
         focusedHackerNewsReferences = response.rssFeedItemHackerNewsReferences?[response.rssFeedItem.id]
         focusedRssFeedItemEmbed = response.rssFeedItemEmbeds?[response.rssFeedItem.id]

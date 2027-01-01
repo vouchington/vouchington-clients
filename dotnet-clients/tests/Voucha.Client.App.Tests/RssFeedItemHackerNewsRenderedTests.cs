@@ -22,6 +22,36 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class RssFeedItemHackerNewsRenderedTests
 {
+  [Fact]
+  public async Task OpenedArticleKeepsAnInPlaceReadActionAfterMarkingUnread()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var session = new SessionStore(new SessionSnapshot(new User("member", "ada")));
+    using var http = new HttpClient(new EventsHandler()) { BaseAddress = new Uri("https://api.test") };
+    using var services = new ServiceCollection()
+        .AddSingleton<ISessionStore>(session)
+        .AddSingleton<IProductSurfaceAnalytics>(new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session))
+        .BuildServiceProvider();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    const string id = "00000000-0000-7000-8000-000000000001";
+    var service = new DetailService(new(id, "Story", "Source", "Body", null, DateTimeOffset.UnixEpoch));
+    var page = new RssFeedItemDetailPage(service, services, id, NewsFeedItemKind.Article, new UiLocalization(locale), locale);
+    var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Button ReadButton() => Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), b => b.AutomationId == "rss-item-read");
+    var action = ReadButton();
+    Assert.True(action.IsVisible);
+    Assert.True(action.IsEnabled);
+    Assert.Equal("Mark unread", action.Text);
+    action.SendClicked();
+    Assert.Same(action, ReadButton());
+    Assert.True(action.IsVisible);
+    Assert.Equal("Mark read", action.Text);
+    Assert.Equal([(id, true), (id, false)], service.Writes);
+    Assert.Equal("Story", model.UserContentTitle);
+  }
+
   [Theory]
   [InlineData(NewsFeedItemKind.Article)]
   [InlineData(NewsFeedItemKind.Media)]
@@ -239,8 +269,14 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
   }
 
-  private sealed class DetailService(NewsFeedItem item) : IRssFeedItemDetailService
+  private sealed class DetailService(NewsFeedItem item) : IRssFeedItemDetailService, INewsReadService
   {
+    public List<(string Id, bool Read)> Writes { get; } = [];
+    public Task SetReadAsync(string itemId, bool read, CancellationToken cancellationToken = default)
+    {
+      Writes.Add((itemId, read));
+      return Task.CompletedTask;
+    }
     public NewsFeedItem Item { get; set; } = item;
     public Task<RssFeedItemDetail> FetchAsync(string itemId, NewsFeedItemKind kind, CancellationToken cancellationToken = default) =>
         Task.FromResult(new RssFeedItemDetail(Item, null));

@@ -34,10 +34,10 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
         kind,
         localization,
         localeController,
-        serviceProvider.GetRequiredService<IProductSurfaceAnalytics>());
+        serviceProvider.GetRequiredService<IProductSurfaceAnalytics>(), sessionStore);
     BindingContext = viewModel;
     Title = UiCopy.Localize(UiMessageKey.NativeTaxonomyListsRssFeedItem);
-    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(RefreshFollowerSendVisibility);
+    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(RefreshViewer);
 
     var image = new Image { HeightRequest = 220, Aspect = Aspect.AspectFill };
     image.SetBinding(Image.SourceProperty, "Detail.Item.ThumbnailUrl");
@@ -63,6 +63,11 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     var error = BoundLabel(nameof(RssFeedItemDetailViewModel.ErrorMessage), 14);
     error.TextColor = Colors.IndianRed;
 
+    var read = new Button { AutomationId = "rss-item-read" };
+    read.SetBinding(Button.TextProperty, nameof(RssFeedItemDetailViewModel.ReadActionLabel));
+    read.SetBinding(IsVisibleProperty, nameof(RssFeedItemDetailViewModel.CanChangeRead));
+    read.SetBinding(IsEnabledProperty, nameof(RssFeedItemDetailViewModel.ReadActionEnabled));
+    read.Clicked += async (_, _) => await viewModel.ChangeReadAsync().ConfigureAwait(true);
     var retry = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftCommonTryAgain);
     retry.SetBinding(IsVisibleProperty, nameof(RssFeedItemDetailViewModel.HasError));
     retry.Clicked += async (_, _) => await viewModel.LoadAsync().ConfigureAwait(true);
@@ -100,7 +105,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
         {
           image, source, title, hackerNews, embedPreview, summary, duration, published, votes, bookmarks, hidden,
           new HorizontalStackLayout { Spacing = 8, Children = { play, playEmbed, videoUnavailable, open, embedOpen, followerSend } },
-          error, retry,
+          read, error, retry,
         },
       },
     };
@@ -110,7 +115,16 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
   {
     base.OnAppearing();
     AttachSessionChanged();
-    if (!viewModel.HasDetail) await viewModel.LoadAsync().ConfigureAwait(true);
+    await viewModel.EnsureViewerAsync().ConfigureAwait(true);
+    RefreshFollowerSendVisibility();
+  }
+
+  private async void RefreshViewer()
+  {
+    if (!sessionChangedSubscription.IsAttached) return;
+    var reload = viewModel.EnsureViewerAsync();
+    RefreshFollowerSendVisibility();
+    await reload.ConfigureAwait(true);
     RefreshFollowerSendVisibility();
   }
 
@@ -157,9 +171,12 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     return label;
   }
 
-  private void RefreshFollowerSendVisibility() =>
-      followerSend.IsVisible =
-          viewModel.Detail?.Item.HasItemActions == true && FollowerDistributionActions.CanSendRssItem(sessionStore);
+  private void RefreshFollowerSendVisibility()
+  {
+    viewModel.NotifyReadState();
+    followerSend.IsVisible =
+        viewModel.Detail?.Item.HasItemActions == true && FollowerDistributionActions.CanSendRssItem(sessionStore);
+  }
 
   private void AttachSessionChanged() =>
       sessionChangedSubscription.TryAttach(sessionStore, sessionChangedHandler);

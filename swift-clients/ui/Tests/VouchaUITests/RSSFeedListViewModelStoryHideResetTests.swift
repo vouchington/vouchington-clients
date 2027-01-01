@@ -85,7 +85,7 @@ extension RSSFeedListViewModelTests {
         XCTAssertFalse(original?.pagination.items.contains { $0.id == "stale" } ?? true)
     }
 
-    func testOldHideFailureAfterReloadCannotRestoreOldGroupOrClearNewHideGuard() async throws {
+    func testOldHideFailureAfterViewerChangeCannotRestoreOldGroupOrClearNewHideGuard() async throws {
         let feedPath = "/api/v1/feeds/rss_feed_items/any"
         let hidePath = "/api/v1/bookmarks/rss_feed_item/primary/hide"
         CannedFeedURLProtocol.handlers[feedPath] = (
@@ -96,7 +96,7 @@ extension RSSFeedListViewModelTests {
             ), 200
         )
         let vm = makeViewModel()
-        await vm.load()
+        await vm.load(for: .signedIn(userId: "first"))
         let oldGroup = vm.relatedArticles(rssFeedItemId: "primary")
         XCTAssertNotNil(oldGroup)
         CannedFeedURLProtocol.handlers[hidePath] = (Data("{}".utf8), 500)
@@ -122,7 +122,7 @@ extension RSSFeedListViewModelTests {
                 storyHasMore: true, storyEndCursor: "fresh-cursor"
             ), 200
         )
-        await vm.reload()
+        await vm.load(for: .signedIn(userId: "next"))
         let freshGroup = vm.relatedArticles(rssFeedItemId: "primary")
         XCTAssertNotNil(freshGroup)
         XCTAssertFalse(freshGroup === oldGroup)

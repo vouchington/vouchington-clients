@@ -22,7 +22,7 @@ public partial class NewsFeedsPage
     if (sender is Button { CommandParameter: NewsFeedItem { EmbedPreview.SourceUrl: { } sourceUrl } item })
     {
       if (item.HasItemActions) serviceProvider.RecordReaderClick(ReaderClick.Article(item.Id), sourceUrl);
-      await Launcher.Default.OpenAsync(sourceUrl).ConfigureAwait(true);
+      await viewModel.OpenSourceAsync(item, sessionStore, () => Launcher.Default.OpenAsync(sourceUrl)).ConfigureAwait(true);
     }
   }
 }

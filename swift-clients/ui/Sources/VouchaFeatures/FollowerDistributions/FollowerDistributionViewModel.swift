@@ -3,30 +3,6 @@ import VouchaAPI
 import VouchaCore
 import VouchaModels
 
-public enum FollowerDistributionTarget: Sendable, Equatable {
-    case post(String)
-    case rssFeedItem(String)
-
-    func shareEndpoint() -> Endpoint {
-        switch self {
-        case let .post(id): .sharePostWithFollowers(postId: id)
-        case let .rssFeedItem(id): .shareRssFeedItemWithFollowers(rssFeedItemId: id)
-        }
-    }
-
-    func sendEndpoint(request: FollowerDistributionRequest) -> Endpoint {
-        switch self {
-        case let .post(id): .sendPostToFollowers(postId: id, request: request)
-        case let .rssFeedItem(id): .sendRssFeedItemToFollowers(rssFeedItemId: id, request: request)
-        }
-    }
-}
-
-public func canDistributeToFollowers(_ post: Post, currentUserId: String?, isSignedIn: Bool) -> Bool {
-    isSignedIn && currentUserId != nil && post.createdById != currentUserId && post.postType != .comment &&
-        post.parentId == nil && post.privacy == .public && (post.broadcast == .everyone || post.broadcast == .users)
-}
-
 @Observable
 @MainActor
 public final class FollowerDistributionViewModel {
@@ -44,7 +20,15 @@ public final class FollowerDistributionViewModel {
     public var sendsToAllFollowers = true
 
     let client: APIClient
-    private var currentUserId: String?
+    private(set) var currentUserId: String?
+    var note = ""
+    var noteLimit: Int?
+    var limitLoadFailed = false
+    var verifiedAudience: ProfileShareAudience?
+    var audienceRequest = 0
+    var checkingAudience = false
+    var shareId: String?
+    var sessionEpoch: UInt64
     var target: FollowerDistributionTarget
     private var nextRecipientCursor: String?
     private var searchGeneration = 0
@@ -54,17 +38,20 @@ public final class FollowerDistributionViewModel {
 
     public init(client: APIClient, currentUserId: String?, target: FollowerDistributionTarget) {
         self.client = client
+        sessionEpoch = client.sessionEpoch
         self.currentUserId = currentUserId
         self.target = target
     }
 
     public var canSend: Bool {
-        sendsToAllFollowers || (!selectedRecipientIds.isEmpty && selectionFitsRecipientLimit)
+        canWrite && noteFits && (sendsToAllFollowers || (!selectedRecipientIds.isEmpty && selectionFitsRecipientLimit))
     }
 
     public func replaceContext(currentUserId: String?, target: FollowerDistributionTarget) {
         guard self.currentUserId != currentUserId || self.target != target else { return }
         contextGeneration += 1
+        sessionEpoch = client.sessionEpoch
+        shareId = nil
         self.currentUserId = currentUserId
         self.target = target
         isSending = false
@@ -73,6 +60,7 @@ public final class FollowerDistributionViewModel {
     }
 
     public func resetSendSheet() {
+        invalidateAudience()
         searchTask?.cancel()
         searchTask = nil
         searchGeneration += 1
@@ -86,6 +74,9 @@ public final class FollowerDistributionViewModel {
         canLoadMoreRecipients = false
         recipientLimitGeneration += 1
         recipientLimit = nil
+        noteLimit = nil
+        limitLoadFailed = false
+        note = ""
         error = nil
     }
 
@@ -100,10 +91,6 @@ public final class FollowerDistributionViewModel {
                 retainSelectedRecipient(recipient)
             }
         }
-    }
-
-    public func canToggleRecipient(_ id: String) -> Bool {
-        selectedRecipientIds.contains(id) || hasRecipientCapacity
     }
 
     public func searchRecipients(query: String) async {

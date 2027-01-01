@@ -51,6 +51,12 @@ public sealed record NewsFeedItem(
 
   public string FeedRowId => DeliveryId ?? Id;
 
+  internal FeedShare? Share { get; init; }
+  public bool HasShareByline => Share is not null;
+  public string? ShareByline => Share is { } share ? L.Resolve(share.Byline) : null;
+  public bool HasShareNote => Share?.Note is not null;
+  public string? ShareNote => Share?.Note is { } note ? L.Resolve(note) : null;
+
   public bool IsSource => Kind == NewsFeedItemKind.Source;
 
   public string? LocalizedProvenanceLabel => PublicProvenanceLabels.Resolve(Provenance, L);
@@ -125,7 +131,7 @@ public sealed record NewsFeedItem(
 
   public string HideActionLabel => L.Localize(IsHidden ? UiMessageKey.NativeDotnetDynamicUnhide : UiMessageKey.NativeDotnetDynamicHide);
 
-  public string ReadActionLabel => L.Localize(IsRead ? UiMessageKey.NativeDotnetDynamicUnread : UiMessageKey.NativeDotnetDynamicRead);
+  public string ReadActionLabel => L.Localize(IsRead ? UiMessageKey.SharedReadBookmarkMarkUnread : UiMessageKey.NativeDotnetDynamicMarkRead);
 
   public string StoryDiscussionActionLabel => L.Localize(IsStartingStoryDiscussion ? UiMessageKey.NativeDotnetDynamicCreating : UiMessageKey.NativeDotnetDynamicDiscussStory);
 }

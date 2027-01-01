@@ -26,6 +26,7 @@ public final class SessionManager {
     public internal(set) var lastRefreshErrorMessage: String?
     var suspendedUserId: String?
     var staffMfaRequiredUserId: String?
+    public internal(set) var sharesVisibility: UserPrivacyAudience?
 
     let client: APIClient
     let beforeClearSessionCookies: (@Sendable () async throws -> Void)?
@@ -150,6 +151,7 @@ public final class SessionManager {
             )
             suspendedUserId = identity.suspendedAt == nil ? nil : identity.id
             staffMfaRequiredUserId = identity.staffMfaRequired == true ? identity.id : nil
+            sharesVisibility = identity.sharesVisibility
             publishedSession = (client.sessionEpoch, client.sessionRevision)
             uiLocale = identity.uiLocale
             logger.info("Session restored: \(identity.username ?? "")")

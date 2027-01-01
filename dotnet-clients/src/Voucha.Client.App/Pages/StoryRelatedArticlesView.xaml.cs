@@ -8,6 +8,8 @@ public partial class StoryRelatedArticlesView : ContentView
       nameof(PrimaryItem), typeof(NewsFeedItem), typeof(StoryRelatedArticlesView), null);
   public static readonly BindableProperty CanVoteProperty = BindableProperty.Create(nameof(CanVote), typeof(bool), typeof(StoryRelatedArticlesView), false);
   public static readonly BindableProperty CanClearVoteProperty = BindableProperty.Create(nameof(CanClearVote), typeof(bool), typeof(StoryRelatedArticlesView), false);
+  public static readonly BindableProperty CanChangeReadProperty = BindableProperty.Create(nameof(CanChangeRead), typeof(bool), typeof(StoryRelatedArticlesView), false);
+  public bool CanChangeRead { get => (bool)GetValue(CanChangeReadProperty); set => SetValue(CanChangeReadProperty, value); }
   public static readonly BindableProperty CanRelateProperty = BindableProperty.Create(nameof(CanRelate), typeof(bool), typeof(StoryRelatedArticlesView), false);
 
   public StoryRelatedArticlesView() => InitializeComponent();

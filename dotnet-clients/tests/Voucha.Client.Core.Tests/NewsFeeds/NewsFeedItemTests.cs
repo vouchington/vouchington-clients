@@ -88,7 +88,8 @@ public sealed class NewsFeedItemTests
     Assert.Equal(ElectionVoteChoice.Like, item.CurrentVoteChoice);
     Assert.Equal("Unfollow Source", item.SourceFollowActionLabel);
     Assert.Equal("Unfollow Topic", item.TopicFollowActionLabel);
-    Assert.Equal("Unread", item.ReadActionLabel);
+    Assert.Equal("Mark unread", item.ReadActionLabel);
+    Assert.Equal("Mark read", (item with { IsRead = false }).ReadActionLabel);
   }
 
   [Fact]
