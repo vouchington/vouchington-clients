@@ -13,7 +13,7 @@ public static partial class NavigationCatalog
             UiMessageKey.ExtractedIntentsProductPostsBrowse3227aa96,
             "sidebar-group-browse",
             [
-              new NavItem(UiMessageKey.ExtractedIntentsProductPostsMyPostsFeedA1ed6e47, "/feed/posts", "sidebar-nav-your-posts", RequiresAuth: true),
+              new NavItem(UiMessageKey.ExtractedLibFeedRouteConfigDataPostsFeedA7a6413a, "/feed/posts", "sidebar-nav-your-posts", RequiresAuth: true),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsStories6d09cf57, "/stories", "sidebar-nav-stories"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsAllPosts0fae3f21, "/posts", "sidebar-nav-all-posts"),
               new NavItem(UiMessageKey.ExtractedIntentsProductPostsDiscussions60157cfc, "/discussions", "sidebar-nav-discussions"),
@@ -90,7 +90,7 @@ public static partial class NavigationCatalog
             UiMessageKey.ExtractedIntentsProductOtherBrowse3227aa96,
             "sidebar-group-browse",
             [
-              new NavItem(UiMessageKey.ExtractedIntentsProductOtherMyReferralLinkFeedD8f7c5a4, "/feed/referral-links", "sidebar-nav-my-referral-link-feed", RequiresAuth: true),
+              new NavItem(UiMessageKey.ExtractedLibFeedRouteConfigDataReferralLinksFeed77c0e8f1, "/feed/referral-links", "sidebar-nav-my-referral-link-feed", RequiresAuth: true),
               new NavItem(UiMessageKey.ExtractedIntentsProductOtherMyReferralLinksCe5b4e52, "/my/referral-links", "sidebar-nav-my-referral-links", RequiresAuth: true),
               new NavItem(UiMessageKey.ExtractedIntentsProductOtherReferralProgramsCeb8b9ad, "/referral-programs", "sidebar-nav-referral-programs"),
             ]),
