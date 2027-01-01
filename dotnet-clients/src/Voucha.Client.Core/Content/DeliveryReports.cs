@@ -17,7 +17,10 @@ public sealed class DeliveryReports(ISessionStore session)
   private readonly Dictionary<(string Delivery, string Sender), DeliveryReport> reports = [];
   private SessionSnapshot actor = session.Current;
 
-  public DeliveryReport? For(ReportableNote? target)
+  public DeliveryReport? For(ReportableNote? target) => Track(target) is { IsCurrent: true } report ? report : null;
+
+  // Keep the original member binding while a mounted button waits for staff MFA to clear.
+  public DeliveryReport? Track(ReportableNote? target)
   {
     var current = session.Current;
     if (current.MemberBinding != actor.MemberBinding)
@@ -26,7 +29,7 @@ public sealed class DeliveryReports(ISessionStore session)
       actor = current;
     }
     if (target is null || string.IsNullOrWhiteSpace(actor.Identity?.Id) ||
-        actor.Identity.Id == target.SenderId || actor.IsStaffMfaRequired) return null;
+        actor.Identity.Id == target.SenderId) return null;
 
     var key = (target.DeliveryId, target.SenderId);
     if (!reports.TryGetValue(key, out var report))
@@ -51,7 +54,20 @@ public sealed class DeliveryReport : ObservableObject
     this.senderId = senderId;
   }
 
-  public bool IsCurrent => session.Current.MemberBinding == actor.MemberBinding && !session.Current.IsStaffMfaRequired;
+  public event EventHandler<SessionChangedEventArgs>? SessionChanged
+  {
+    add => session.SessionChanged += value;
+    remove => session.SessionChanged -= value;
+  }
+
+  public bool IsCurrent
+  {
+    get
+    {
+      var current = session.Current;
+      return current.MemberBinding == actor.MemberBinding && !current.IsStaffMfaRequired;
+    }
+  }
   public UiMessageKey? FailureKey { get; private set; }
   public bool Submitted { get; private set; }
   public bool CanSubmit => IsCurrent && !Submitted && !pending;

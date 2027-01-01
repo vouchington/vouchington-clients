@@ -13,6 +13,25 @@ public sealed class DeliveryReportsTests
 {
   private static readonly ReportableNote First = new("first", "sender", "Untrusted original");
 
+  [Fact]
+  public void TrackedDeliveryKeepsOriginalEpochAndCanStopObserving()
+  {
+    var session = new DeletionSessionStore();
+    session.Change("viewer", 1);
+    var reports = new DeliveryReports(session);
+    var report = Assert.IsType<DeliveryReport>(reports.Track(First));
+    int updates = 0;
+    void Refresh(object? sender, EventArgs args) => updates++;
+    report.SessionChanged += Refresh;
+    session.Change("viewer", 2);
+    Assert.Equal(1, updates);
+    Assert.False(report.IsCurrent);
+    Assert.NotSame(report, reports.For(First));
+    report.SessionChanged -= Refresh;
+    session.Change("viewer", 3);
+    Assert.Equal(1, updates);
+  }
+
   [Theory]
   [InlineData(true)]
   [InlineData(false)]

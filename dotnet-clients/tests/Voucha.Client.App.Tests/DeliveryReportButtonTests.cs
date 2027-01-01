@@ -3,6 +3,7 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
@@ -68,9 +69,72 @@ public sealed class DeliveryReportButtonTests
         Task.FromException<HttpResponseMessage>(new TaskCanceledException("private", new TimeoutException()));
   }
 
-  private sealed class HostPage : ContentPage, IDeliveryReportHost
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task MountedButtonFollowsSameMemberMfaAndKeepsItsOriginalAccount(bool initiallyBlocked)
   {
-    public DeliveryReports Reports { get; } = new(new ConfirmationSessionStore());
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    var session = new EligibilitySession();
+    session.Publish("viewer", initiallyBlocked);
+    var page = new HostPage(session);
+    var target = new ReportableNote("first", "sender", "preview");
+    var button = new DeliveryReportButton { Host = page, Target = target };
+    page.Content = button;
+    button.SetAttached(true);
+    Assert.Equal(!initiallyBlocked, button.IsVisible);
+    session.Publish("viewer", false);
+    var original = Assert.IsType<DeliveryReport>(page.Reports.For(target));
+    Assert.True(button.IsVisible);
+    Assert.True(button.IsEnabled);
+
+    session.Publish("viewer", true);
+    Assert.False(button.IsVisible);
+    Assert.False(button.IsEnabled);
+    Assert.Null(page.Reports.For(target));
+    using var handler = new RecordingHandler("", HttpStatusCode.NoContent);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    Assert.False(await original.SubmitAsync(new VouchaApiClient(http), "spam", null, "proof", TestContext.Current.CancellationToken));
+    Assert.Empty(handler.Requests);
+
+    session.Publish("viewer", false);
+    Assert.True(button.IsVisible);
+    Assert.Same(original, page.Reports.For(target));
+    button.Target = null;
+    Assert.False(session.HasListeners);
+    button.Target = target;
+    Assert.True(session.HasListeners);
+    button.SetAttached(false);
+    Assert.False(session.HasListeners);
+    session.Publish("viewer", true);
+    button.SetAttached(true);
+    Assert.False(button.IsVisible);
+    session.Publish("viewer", false);
+    Assert.True(button.IsVisible);
+    session.Publish("another", false);
+    Assert.False(button.IsVisible);
+    button.SetAttached(false);
+  }
+
+  private sealed class EligibilitySession : ISessionStore
+  {
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged;
+    public bool HasListeners => SessionChanged is not null;
+    public SessionSnapshot Current { get; private set; } = SessionSnapshot.Anonymous;
+    public void Publish(string id, bool blocked)
+    {
+      Current = new(new User(id, id, StaffMfaRequired: blocked));
+      SessionChanged?.Invoke(this, new SessionChangedEventArgs(Current));
+    }
+
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+
+  private sealed class HostPage(ISessionStore? session = null) : ContentPage, IDeliveryReportHost
+  {
+    public DeliveryReports Reports { get; } = new(session ?? new ConfirmationSessionStore());
     public IServiceProvider? Services => null;
   }
 }

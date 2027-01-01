@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Localization;
 
@@ -54,6 +55,7 @@ public sealed class DeliveryReportButton : Button
 
   private DeliveryReport? report;
   private bool presenting;
+  private bool attached;
 
   private static readonly BindableProperty CanReportProperty = BindableProperty.Create(
       "CanReport", typeof(bool), typeof(DeliveryReportButton), false,
@@ -68,18 +70,40 @@ public sealed class DeliveryReportButton : Button
     IsVisible = false;
     HorizontalOptions = LayoutOptions.Start;
     Clicked += OnClicked;
+    Loaded += (_, _) => SetAttached(true);
+    Unloaded += (_, _) => SetAttached(false);
+  }
+
+  internal void SetAttached(bool value)
+  {
+    if (attached == value) return;
+    attached = value;
+    if (report is null) return;
+    if (attached)
+    {
+      report.SessionChanged += OnSessionChanged;
+      UpdateStatus();
+    }
+    else report.SessionChanged -= OnSessionChanged;
+  }
+
+  private void OnSessionChanged(object? sender, SessionChangedEventArgs args)
+  {
+    Dispatcher.Dispatch(UpdateStatus);
   }
 
   private static void Refresh(BindableObject source, object oldValue, object newValue)
   {
     var button = (DeliveryReportButton)source;
+    if (button.attached && button.report is not null) button.report.SessionChanged -= button.OnSessionChanged;
     button.report = button.Target is { } target && button.Host is IDeliveryReportHost host
-        ? host.Reports.For(target)
+        ? host.Reports.Track(target)
         : null;
     button.RemoveBinding(CanReportProperty);
     button.RemoveBinding(SubmittedProperty);
     if (button.report is { } report)
     {
+      if (button.attached) report.SessionChanged += button.OnSessionChanged;
       button.SetBinding(CanReportProperty, Binding.Create(static (DeliveryReport row) => row.CanSubmit, source: report));
       button.SetBinding(SubmittedProperty, Binding.Create(static (DeliveryReport row) => row.Submitted, source: report));
     }
