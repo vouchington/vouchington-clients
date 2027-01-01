@@ -12,6 +12,38 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Fact]
+  public void WindowsPanAndScrollbarRequireUserInputAtTheArticleBoundary()
+  {
+    PrepareHackerNewsFilters();
+    var input = new WindowsReadingGesture();
+    var marker = new NewsArticleBody();
+    bool Cross(double offset, long time)
+    {
+      Assert.False(marker.Crossed(15, -20, 400, false));
+      return marker.Crossed(-5, 20, 400, input.Consume(offset, time));
+    }
+
+    Assert.False(Cross(100, 1));
+    input.Panning = true;
+    Assert.True(Cross(120, 2));
+    Assert.True(Cross(140, 1200));
+    input.Panning = false;
+    Assert.False(Cross(160, 1201));
+
+    input.TrackBar(180, 1300);
+    Assert.True(Cross(180, 1301));
+    Assert.False(Cross(180, 1302));
+    input.TrackBar(200, 1400);
+    Assert.False(Cross(220, 1401));
+    input.TrackBar(240, 1500);
+    Assert.False(Cross(240, 2500));
+    input.Panning = true;
+    input.TrackBar(260, 2600);
+    input.Reset();
+    Assert.False(Cross(260, 2601));
+  }
+
+  [Fact]
   public void PrimaryArticleKeepsOneEndMarkerAcrossCompactAndNativeHtmlContent()
   {
     PrepareHackerNewsFilters();
