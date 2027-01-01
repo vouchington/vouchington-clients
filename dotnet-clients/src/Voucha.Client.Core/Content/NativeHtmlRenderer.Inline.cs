@@ -7,13 +7,13 @@ public static partial class NativeHtmlRenderer
 {
   private static List<NativeHtmlInline> InlineChildren(INode node)
   {
-    return InlineChildren(node.ChildNodes, skipNestedLists: false);
+    return InlineChildren(node.ChildNodes);
   }
 
-  private static List<NativeHtmlInline> InlineChildren(IEnumerable<INode> children, bool skipNestedLists)
+  private static List<NativeHtmlInline> InlineChildren(IEnumerable<INode> children)
   {
     var output = new List<NativeHtmlInline>();
-    AppendInlineChildren(children, output, strong: false, emphasis: false, skipNestedLists);
+    AppendInlineChildren(children, output, strong: false, emphasis: false);
     return MergeAdjacentText(output);
   }
 
@@ -21,8 +21,7 @@ public static partial class NativeHtmlRenderer
       IEnumerable<INode> children,
       List<NativeHtmlInline> output,
       bool strong,
-      bool emphasis,
-      bool skipNestedLists)
+      bool emphasis)
   {
     foreach (var child in children)
     {
@@ -41,7 +40,6 @@ public static partial class NativeHtmlRenderer
 
       if (child is not IElement element) continue;
       if (IsUnsafeElement(element)) continue;
-      if (skipNestedLists && IsListElement(element)) continue;
 
       switch (element.TagName.ToUpperInvariant())
       {
@@ -50,11 +48,11 @@ public static partial class NativeHtmlRenderer
           break;
         case "STRONG":
         case "B":
-          AppendInlineChildren(element.ChildNodes, output, strong: true, emphasis, skipNestedLists);
+          AppendInlineChildren(element.ChildNodes, output, strong: true, emphasis);
           break;
         case "EM":
         case "I":
-          AppendInlineChildren(element.ChildNodes, output, strong, emphasis: true, skipNestedLists);
+          AppendInlineChildren(element.ChildNodes, output, strong, emphasis: true);
           break;
         case "CODE":
           output.Add(new NativeHtmlInline(NativeHtmlInlineKind.Code, element.TextContent, Strong: strong, Emphasis: emphasis));
@@ -66,7 +64,7 @@ public static partial class NativeHtmlRenderer
           output.Add(Text($"[{element.GetAttribute("alt") ?? string.Empty}]", strong, emphasis));
           break;
         default:
-          AppendInlineChildren(element.ChildNodes, output, strong, emphasis, skipNestedLists);
+          AppendInlineChildren(element.ChildNodes, output, strong, emphasis);
           break;
       }
     }
@@ -88,23 +86,20 @@ public static partial class NativeHtmlRenderer
     }
   }
 
-  private static List<NativeHtmlInline> QuoteChildren(
+  private static List<NativeHtmlInline> StructuredInlines(
       IElement element,
       IReadOnlySet<IElement> authoredImageAlts)
   {
-    if (!element.Children.Any(IsStructuredChild)) return InlineChildren(element);
+    if (!element.Children.Any(IsBlockElement)) return InlineChildren(element);
 
     var blocks = new List<NativeHtmlBlock>();
-    foreach (var child in element.ChildNodes)
-    {
-      AppendNode(child, blocks, authoredImageAlts);
-    }
+    AppendWrapper(element, blocks, authoredImageAlts);
     if (blocks.Count == 0) return InlineChildren(element);
 
     var output = new List<NativeHtmlInline>();
     foreach (var block in blocks)
     {
-      var runs = QuoteBlockInlines(block);
+      var runs = BlockInlines(block);
       if (runs.Count == 0) continue;
       if (output.Count > 0) output.Add(Text("\n"));
       output.AddRange(runs);
@@ -113,22 +108,13 @@ public static partial class NativeHtmlRenderer
     return MergeAdjacentText(output);
   }
 
-  private static IReadOnlyList<NativeHtmlInline> QuoteBlockInlines(NativeHtmlBlock block) =>
+  private static IReadOnlyList<NativeHtmlInline> BlockInlines(NativeHtmlBlock block) =>
       block.Kind switch
       {
         NativeHtmlBlockKind.Image => [Text($"[{block.ImageAlt ?? string.Empty}]")],
         NativeHtmlBlockKind.Rule => [Text("---")],
         _ => block.Inlines,
       };
-
-  private static bool IsStructuredChild(IElement element) =>
-      element.TagName.Equals("P", StringComparison.OrdinalIgnoreCase) ||
-      element.TagName.Equals("DIV", StringComparison.OrdinalIgnoreCase) ||
-      element.TagName.Equals("SECTION", StringComparison.OrdinalIgnoreCase) ||
-      element.TagName.Equals("ARTICLE", StringComparison.OrdinalIgnoreCase) ||
-      element.TagName.Equals("UL", StringComparison.OrdinalIgnoreCase) ||
-      element.TagName.Equals("OL", StringComparison.OrdinalIgnoreCase) ||
-      element.TagName.Equals("TABLE", StringComparison.OrdinalIgnoreCase);
 
   internal static bool IsUnsafeElement(IElement element) =>
       element.TagName.ToUpperInvariant() is

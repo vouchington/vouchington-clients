@@ -58,6 +58,20 @@ public sealed class NativeHtmlRendererTests
     Assert.Contains(document.Blocks[2].Inlines, inline => inline.Text == "text" && inline.Emphasis);
   }
 
+  [Theory]
+  [InlineData("<ul><li>Parent<div><ul><li>Child</li></ul></div>After</li></ul>", "- Parent\n- Child\nAfter")]
+  [InlineData("<ul><li>One</li><ol><li>Child</li></ol><li>Two</li></ul>", "- One\n1. Child\n- Two")]
+  [InlineData("<ol>Start<li>One</li><div>Aside</div><li>Two</li></ol>", "Start\n1. One\nAside\n2. Two")]
+  [InlineData("<table><caption>Prices</caption><tr><td>Price</td></tr></table>", "Prices\nPrice")]
+  [InlineData("<table><tr><td>Outer<table><tr><td>A</td><td>B</td></tr></table></td></tr></table>", "Outer\nA | B")]
+  [InlineData("<pre><img alt='Chart'><br>  Note</pre>", "[Chart]\n  Note")]
+  [InlineData("<pre>First<br><code>  Second</code><script>drop</script></pre>", "First\n  Second")]
+  [InlineData("<blockquote><ul><li>Parent<div><ol><li>Child</li></ol></div></li></ul></blockquote>", "- Parent\n1. Child")]
+  public void WrappedStructuresKeepContentInOrderExactlyOnce(string html, string expected)
+  {
+    Assert.Equal(expected, NativeHtmlRenderer.Parse($"<div>{html}</div>").PlainText);
+  }
+
   [Fact]
   public void ParseCoversNativeBlockKinds()
   {
