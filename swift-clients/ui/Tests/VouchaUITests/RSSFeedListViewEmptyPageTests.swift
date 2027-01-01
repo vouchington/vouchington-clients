@@ -50,7 +50,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let (sut, model) = await makeSut(pages: [page(ids: ["old"], hasMore: true)] + empties + [
             page(ids: ["late"], hasMore: false), page(ids: ["all"], hasMore: false)
         ])
-        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle()
+        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(0)
         XCTAssertEqual(try toggle.labelView().text().string(), "Unread only")
         try toggle.tap()
         await model.unreadFilterTask?.value
@@ -75,7 +75,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let signedOut = RSSFeedListView(
             viewModel: model, playbackController: sut.playbackController, isSignedIn: false
         )
-        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle())
+        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(0))
         let global = RSSFeedListViewModel(client: model.client, contentType: .news, feedSource: .all)
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items"] = (page(ids: ["new"], hasMore: false), 200)
         global.unreadOnly = true
@@ -86,6 +86,24 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
             URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "read" }?.value,
             "false"
         )
+    }
+
+    func testReturningToCachedFeedAfterViewerChangeClearsFilterAndRows() async throws {
+        let (_, model) = await makeSut(pages: [
+            page(ids: ["first"], hasMore: false), page(ids: ["private"], hasMore: false),
+            page(ids: ["second"], hasMore: false), page(ids: ["public"], hasMore: false)
+        ])
+        let first = RSSFeedListViewModel.Viewer(isSignedIn: true, userId: "one")
+        await model.load(for: first)
+        model.unreadOnly = true
+        await model.unreadFilterTask?.value
+        await model.load(for: first)
+        XCTAssertEqual(model.items.map(\.id), ["private"])
+        await model.load(for: .init(isSignedIn: true, userId: "two"))
+        XCTAssertFalse(model.unreadOnly)
+        XCTAssertEqual(model.items.map(\.id), ["second"])
+        await model.load(for: .init(isSignedIn: false, userId: nil))
+        XCTAssertEqual(model.items.map(\.id), ["public"])
     }
 
     func testCappedEmptyPagesShowLoadMoreInsteadOfTheEmptyState() async throws {

@@ -42,6 +42,24 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    struct Viewer: Equatable {
+        let isSignedIn: Bool
+        let userId: String?
+    }
+
+    private var viewer: Viewer?
+    func load(for next: Viewer) async {
+        if let viewer, viewer != next {
+            if unreadOnly {
+                unreadOnly = false
+            } else {
+                reset()
+            }
+        }
+        viewer = next
+        await loadIfNeeded()
+    }
+
     var unreadFilterTask: Task<Void, Never>?
     var unreadOnly = false {
         didSet {
