@@ -25,8 +25,11 @@ final class CommunityApplicationPendingReviewTests: NativeRouteSurfaceViewModelT
         var tap: (() throws -> Void)?
         let mounted = view.on(\.inspectionDidAppear) { inspection in
             tap = {
-                let cards = inspection.findAll(ViewType.View<NotificationCard>.self)
-                let card = try XCTUnwrap(cards.first { try $0.actualView().notification.id == notice.id })
+                // Inspect the selected row without evaluating every card outside its SwiftUI environment.
+                let rows = try inspection.find(ViewType.ForEach.self)
+                let index = try XCTUnwrap(inbox.items.firstIndex { $0.id == notice.id })
+                let card = try rows.tupleView(index).view(NotificationCard.self, 0)
+                XCTAssertEqual(try card.actualView().notification.id, notice.id)
                 try card.callOnTapGesture()
             }
         }
