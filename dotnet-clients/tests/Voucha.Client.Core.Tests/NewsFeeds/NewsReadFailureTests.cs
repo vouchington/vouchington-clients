@@ -59,9 +59,11 @@ public sealed partial class NewsFeedsViewModelTests
   }
 
   [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public async Task ArticleDetailKeepsTheRefusalAndRetryDelayUntilAConfirmedRetry(bool header)
+  [InlineData(true, false, 180)]
+  [InlineData(false, false, 300)]
+  [InlineData(false, true, 300)]
+  public async Task ArticleDetailKeepsTheRefusalAndRetryDelayUntilAConfirmedRetry(
+      bool header, bool expired, int expectedSeconds)
   {
     var service = new FocusedReader();
     using var model = new RssFeedItemDetailViewModel(service, Article.Id, NewsFeedItemKind.Article, sessionStore: new ReaderSession());
@@ -69,9 +71,22 @@ public sealed partial class NewsFeedsViewModelTests
     await model.LoadAsync(token);
     service.Write = Task.FromException(new VouchaApiException(HttpStatusCode.BadRequest,
         """{"error":{"user_error_text":"Check your subscription.","retry_after_seconds":300}}""",
-        header ? TimeSpan.FromSeconds(180) : null));
+        header ? TimeSpan.FromSeconds(180) : null)
+    {
+      RetryAfterDate = expired ? DateTimeOffset.UnixEpoch : null,
+    });
+    var start = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     await model.ChangeReadAsync(token);
-    Assert.StartsWith("Check your subscription. ", model.ErrorMessage, StringComparison.Ordinal);
+    var end = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    var locale = UiLocalization.English;
+    // The UI formats deadlines to whole seconds. Allow the response to cross a second boundary.
+    var expected = Enumerable.Range(0, checked((int)(end - start + 1))).Select(offset =>
+    {
+      var time = DateTimeOffset.FromUnixTimeSeconds(start + offset + expectedSeconds);
+      return "Check your subscription. " + locale.Format(UiMessageKey.SharedContributionRetryAt,
+          ("wait", time.ToLocalTime().ToString("G", locale.Culture)));
+    });
+    Assert.Contains(model.ErrorMessage, expected);
     Assert.True(model.Detail!.Item.IsRead);
     service.Write = Task.CompletedTask;
     await model.RetryAsync(token);
