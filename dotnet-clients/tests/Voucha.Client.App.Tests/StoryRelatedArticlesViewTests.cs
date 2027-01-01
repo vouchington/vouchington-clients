@@ -1,5 +1,6 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
@@ -169,7 +170,7 @@ public sealed class StoryRelatedArticlesViewTests
   public async Task InlineStoryReadsOnlyAfterForwardIntentAndKeepsTheUndoButtonInPlace()
   {
     ConfigureResources();
-    var peer = Item("first") with { InlineText = "Full article" };
+    var peer = Item("first") with { InlineHtml = "<p>Full article</p><ul><li>Peer details</li></ul>" };
     var related = new StoryRelatedArticles("story", "primary", [peer], new(null, false, null), UiLocalization.English);
     var primary = Item("primary") with { StoryArticles = related };
     using var model = new NewsFeedsViewModel(new Service(primary));
@@ -188,17 +189,19 @@ public sealed class StoryRelatedArticlesViewTests
     Assert.False(model.QueueInlineRead(peer));
     related.IsExpanded = true;
     var view = new StoryRelatedArticlesView { Reader = binding, PrimaryItem = primary, ReadCommand = binding.ReadCommand };
-    var label = Assert.Single(VisualTreeElements.Descendants<NewsArticleLabel>(view));
-    Assert.Equal("Full article", label.Text);
-    Assert.False(label.Crossed(-5, 10, 400, true));
-    Assert.False(label.Crossed(15, -20, 400, true));
-    Assert.False(label.Crossed(-5, 20, 400, false));
-    Assert.False(label.Crossed(15, -20, 400, true));
-    Assert.False(label.Crossed(-5, 1, 400, true));
-    Assert.False(label.Crossed(15, -20, 400, true));
-    Assert.False(label.Crossed(-685, 700, 400, true));
-    Assert.False(label.Crossed(15, -700, 400, true));
-    Assert.True(label.Crossed(-5, 20, 400, true));
+    var marker = Assert.Single(VisualTreeElements.Descendants<NewsArticleBody>(view));
+    var html = Assert.IsType<NativeHtmlContentView>(marker.Content);
+    Assert.Equal(peer.InlineHtml, html.Html);
+    Assert.Equal(2, Assert.IsType<VerticalStackLayout>(html.Content).Children.Count);
+    Assert.False(marker.Crossed(-5, 10, 400, true));
+    Assert.False(marker.Crossed(15, -20, 400, true));
+    Assert.False(marker.Crossed(-5, 20, 400, false));
+    Assert.False(marker.Crossed(15, -20, 400, true));
+    Assert.False(marker.Crossed(-5, 1, 400, true));
+    Assert.False(marker.Crossed(15, -20, 400, true));
+    Assert.False(marker.Crossed(-685, 700, 400, true));
+    Assert.False(marker.Crossed(15, -700, 400, true));
+    Assert.True(marker.Crossed(-5, 20, 400, true));
     var read = Assert.Single(VisualTreeElements.Descendants<Button>(view), b => b.Command == binding.ReadCommand);
     Assert.True(model.QueueInlineRead(peer));
     Assert.False(read.IsEnabled);

@@ -1,12 +1,13 @@
+using Voucha.Client.App.Controls;
 using Voucha.Client.Core.NewsFeeds;
 
 namespace Voucha.Client.App.Pages;
 
-public sealed class NewsArticleLabel : Label
+public sealed class NewsArticleBody : ContentView
 {
   public static readonly BindableProperty ReaderProperty = BindableProperty.Create(
-      nameof(Reader), typeof(NewsFeedsPageBinding), typeof(NewsArticleLabel), null,
-      propertyChanged: (owner, _, _) => ((NewsArticleLabel)owner).Refresh());
+      nameof(Reader), typeof(NewsFeedsPageBinding), typeof(NewsArticleBody), null,
+      propertyChanged: (owner, _, _) => ((NewsArticleBody)owner).Refresh());
 
   public NewsFeedsPageBinding? Reader
   {
@@ -17,7 +18,7 @@ public sealed class NewsArticleLabel : Label
   private NewsFeedsPageBinding? registered;
   private double? previousBottom;
 
-  public NewsArticleLabel()
+  public NewsArticleBody()
   {
     Loaded += (_, _) => Refresh();
     Unloaded += (_, _) => Detach();
@@ -35,11 +36,34 @@ public sealed class NewsArticleLabel : Label
   internal void Refresh()
   {
     Detach();
-    Text = (BindingContext as NewsFeedItem)?.ReadingText(Reader?.InlineReading == true);
+    UpdateBody(BindingContext as NewsFeedItem);
     if (!IsLoaded || Reader is null) return;
     registered = Reader;
     registered.Markers.Add(this);
     previousBottom = registered.MeasureBottom?.Invoke(this);
+  }
+
+  // The wrapper stays registered as the end marker. Its bottom follows the last rendered block.
+  private void UpdateBody(NewsFeedItem? item)
+  {
+    if (item is null)
+    {
+      Content = null;
+      return;
+    }
+    if (Reader?.InlineReading == true && item.IsArticle && !string.IsNullOrWhiteSpace(item.InlineHtml))
+    {
+      if (Content is not NativeHtmlContentView article || article.Html != item.InlineHtml || article.Fallback != item.ReadingSummary)
+        Content = new NativeHtmlContentView { Fallback = item.ReadingSummary, Html = item.InlineHtml };
+      return;
+    }
+    if (Content is not Label compact)
+    {
+      compact = new Label();
+      compact.SetDynamicResource(StyleProperty, "Body");
+      Content = compact;
+    }
+    compact.Text = item.ReadingSummary;
   }
 
   internal bool Crossed(double bottom, double delta, double height, bool intentional)

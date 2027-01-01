@@ -29,7 +29,7 @@ public partial class NewsFeedsPage
     _ = viewModel.FlushInlineReadsAsync();
   }
 
-  private (double Bottom, bool Intentional) MeasureEnd(NewsArticleLabel marker)
+  private (double Bottom, bool Intentional) MeasureEnd(NewsArticleBody marker)
   {
 #if MACCATALYST
     if (marker.Handler?.PlatformView is UIKit.UIView { Window: not null } label &&

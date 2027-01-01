@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
@@ -10,6 +11,47 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
+  [Fact]
+  public void PrimaryArticleKeepsOneEndMarkerAcrossCompactAndNativeHtmlContent()
+  {
+    PrepareHackerNewsFilters();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var copy = UiCopy.PushLocalization(new UiLocalization(locale));
+    using var model = new NewsFeedsViewModel(Proxy<INewsFeedService>(), NewsFeedKind.News, NewsFeedScope.AllNews);
+    var page = new NewsFeedsPage(model, new FilterSession(true), null!, Recovery(locale));
+    var binding = Assert.IsType<NewsFeedsPageBinding>(page.BindingContext);
+    var item = new NewsFeedItem("post", "Title", "Source", "Brief", null, DateTimeOffset.UnixEpoch)
+    {
+      InlineHtml = """<p>First</p><p><a href="https://example.org/story">Read on</a></p><img src="https://example.org/image.jpg" alt="A view"><script>bad()</script>""",
+    };
+    var card = Assert.IsAssignableFrom<View>(page.FindByName<CollectionView>("FeedItemsView").ItemTemplate.CreateContent());
+    card.BindingContext = item;
+    var marker = Assert.Single(VisualTreeElements.Descendants<NewsArticleBody>(card));
+    Assert.Same(binding, marker.Reader);
+    Assert.Equal("Brief", Assert.IsType<Label>(marker.Content).Text);
+    Assert.False(marker.Crossed(12, 1, 400, true));
+
+    // A detached MAUI template has no platform Loaded event.
+    binding.Markers.Add(marker);
+    binding.InlineReading = true;
+    Assert.Same(marker, Assert.Single(VisualTreeElements.Descendants<NewsArticleBody>(card)));
+    Assert.False(marker.Crossed(-8, 20, 400, true));
+    var html = Assert.IsType<NativeHtmlContentView>(marker.Content);
+    var blocks = Assert.IsType<VerticalStackLayout>(html.Content);
+    Assert.Equal(3, blocks.Children.Count);
+    Assert.Equal("A view", Assert.IsType<Label>(blocks.Children[2]).Text);
+    Assert.Equal("First", Assert.Single(Assert.IsType<Label>(blocks.Children[0]).FormattedText.Spans).Text);
+    var link = Assert.Single(Assert.IsType<Label>(blocks.Children[1]).FormattedText.Spans);
+    Assert.Equal("Read on", link.Text);
+    Assert.Single(link.GestureRecognizers);
+
+    card.BindingContext = item with { InlineHtml = null, Summary = "Another summary" };
+    Assert.Equal("Another summary", Assert.IsType<Label>(marker.Content).Text);
+    card.BindingContext = item;
+    binding.InlineReading = false;
+    Assert.Equal("Brief", Assert.IsType<Label>(marker.Content).Text);
+  }
+
   [Theory]
   [InlineData(true)]
   [InlineData(false)]

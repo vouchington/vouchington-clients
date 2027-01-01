@@ -21,8 +21,10 @@ public sealed partial class NewsFeedsViewModelTests
     await model.LoadAsync(TestContext.Current.CancellationToken);
     var article = model.Items[0];
     Assert.False(model.InlineReading);
-    Assert.Equal("Brief", article.ReadingText(false));
-    Assert.Equal("Full article", article.ReadingText(true));
+    Assert.Equal("Brief", article.ReadingSummary);
+    Assert.Equal("<p>Full article</p>", article.InlineHtml);
+    Assert.True((article with { Summary = "" }).HasReadingContent);
+    Assert.False((article with { Summary = "", InlineHtml = "<script>bad()</script>" }).HasReadingContent);
     Assert.False(model.QueueInlineRead(article));
     model.InlineReading = true;
     Assert.True(model.QueueInlineRead(article));

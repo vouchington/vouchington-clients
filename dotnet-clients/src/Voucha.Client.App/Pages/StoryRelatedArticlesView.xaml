@@ -17,7 +17,7 @@
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="{Binding Source}" Style="{StaticResource Eyebrow}"/>
                                 <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-related-title-{0}'}" Style="{StaticResource Headline}"/>
-                                <pages:NewsArticleLabel Reader="{Binding Source={x:Reference StoryRoot}, Path=Reader}" Style="{StaticResource Body}"/>
+                                <pages:NewsArticleBody Reader="{Binding Source={x:Reference StoryRoot}, Path=Reader}"/>
                                 <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}"/>
                                 <VerticalStackLayout Spacing="4" IsVisible="{Binding EmbedPreview.HasPreview}">
                                     <Image HeightRequest="180" Aspect="AspectFit" Source="{Binding EmbedPreview.ThumbnailUrl}"/>

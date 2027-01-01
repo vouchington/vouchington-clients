@@ -39,8 +39,8 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
     var primary = Assert.Single(feed.Items);
     var preview = Assert.Single(Assert.IsType<StoryRelatedArticles>(primary.StoryArticles).Items);
     Assert.Equal("peer-3", preview.Id);
-    Assert.Equal("Preview", preview.InlineText);
-    Assert.Equal("Full article", primary.InlineText);
+    Assert.Equal("<p>Preview</p>", preview.InlineHtml);
+    Assert.Equal("<p>Full <i>article</i></p><script>bad()</script>", primary.InlineHtml);
     Assert.Equal("Mentioned on Hacker News · 2", preview.HackerNews.Summary);
     Assert.True(preview.IsSaved);
     Assert.Equal(ElectionVoteChoice.Like, preview.CurrentVoteChoice);
@@ -48,7 +48,7 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
     Assert.Equal(new Uri("/peer.jpg", UriKind.Relative), preview.ThumbnailUrl);
 
     var page = await service.GetStoryRelatedArticlesPageAsync("story/one", "primary/one", "opaque+/=", TestContext.Current.CancellationToken);
-    Assert.Equal("Next", Assert.Single(page.Items).InlineText);
+    Assert.Equal("<p>Next</p>", Assert.Single(page.Items).InlineHtml);
     Assert.Equal(["peer-2"], page.Items.Select(item => item.Id));
     Assert.True(page.Items[0].IsRead);
     Assert.True(page.Items[0].IsSaved);

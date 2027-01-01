@@ -57,8 +57,9 @@ public sealed record NewsFeedItem(
     init => ReadStatus = new(value, Localization);
   }
 
-  public string? InlineText { get; init; }
-  public string ReadingText(bool inline) => L.Resolve(UiText.ExternalContent(inline && IsArticle ? InlineText ?? Summary : Summary));
+  public string? InlineHtml { get; init; }
+  public string ReadingSummary => L.Resolve(UiText.ExternalContent(Summary));
+  public bool HasReadingContent => !string.IsNullOrWhiteSpace(Summary) || NativeHtmlRenderer.Parse(InlineHtml).Blocks.Count > 0;
 
   public string FeedRowId => DeliveryId ?? Id;
 

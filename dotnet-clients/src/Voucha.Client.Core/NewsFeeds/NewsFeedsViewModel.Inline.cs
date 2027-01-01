@@ -47,7 +47,7 @@ public sealed partial class NewsFeedsViewModel
     ArgumentNullException.ThrowIfNull(item);
     if (!CanReadInline || !InlineReading || IsLoading || newsFeedService is not IInlineReadService ||
         inlineSession is not { IsCurrent: true } reading || !CanChangeRead(reading.Viewer) ||
-        !item.IsArticle || item.IsRead || item.IsHidden || string.IsNullOrWhiteSpace(item.ReadingText(true)) ||
+        !item.IsArticle || item.IsRead || item.IsHidden || !item.HasReadingContent ||
         reading.Unread.Contains(item.Id) || togglingReadIds.Contains(item.Id) ||
         !Items.Any(row => (row.FeedRowId == item.FeedRowId && ReferenceEquals(row.ReadStatus, item.ReadStatus)) ||
             row.StoryArticles is { IsExpanded: true } group &&
