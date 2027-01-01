@@ -2,6 +2,7 @@ import Foundation
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import XCTest
 
@@ -47,7 +48,7 @@ final class OpenedPostBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(model.readBookmark.read)
         XCTAssertTrue(model.readBookmark.manuallyUnread)
         XCTAssertThrowsError(try control.inspect().find(button: "Mark unread"))
-        XCTAssertFalse(model.readBookmark.failed)
+        XCTAssertNil(model.readBookmark.failure)
         XCTAssertEqual(model.bookmarksByPostId[id]?["save"], true)
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["PUT", "DELETE"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.map(\.expectedViewer), ["reader", "reader"])
@@ -62,9 +63,30 @@ final class OpenedPostBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         await model.opened(target)
         await model.setPostRead(false, target: target)
         XCTAssertTrue(model.readBookmark.read)
-        XCTAssertTrue(model.readBookmark.failed)
+        XCTAssertEqual(model.readBookmark.failure, .nativeCommonSomethingWentWrong)
         XCTAssertFalse(model.readBookmark.pending)
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["DELETE"])
+    }
+
+    func testThrottledReadAndStaffRefusalUseLocalizedCopyWithoutServerText() async throws {
+        let model = try thread()
+        let target = try XCTUnwrap(model.readTarget(viewer(model)))
+        let failure = Data(#"{"error":{"code":"STAFF_MFA_REQUIRED","message":"private detail"}}"#.utf8)
+        CannedFeedURLProtocol.requestHandlers["PUT " + path] = (failure, 429)
+        await model.opened(target)
+        XCTAssertFalse(model.readBookmark.read)
+        let control = OpenedPostBookmark(viewer: target.viewer, thread: model)
+        _ = try control.inspect().find(text: "Too many requests. Please try again later.")
+        CannedFeedURLProtocol.requestHandlers["PUT " + path] = (Data("{}".utf8), 200)
+        await model.setPostRead(true, target: target)
+        XCTAssertNil(model.readBookmark.failure)
+        CannedFeedURLProtocol.requestHandlers["DELETE " + path] = (failure, 403)
+        await model.setPostRead(false, target: target)
+        XCTAssertTrue(model.readBookmark.read)
+        XCTAssertEqual(model.readBookmark.failure, .sharedStaffMfaBannerBody)
+        CannedFeedURLProtocol.requestHandlers["DELETE " + path] = (failure, 503)
+        await model.setPostRead(false, target: target)
+        XCTAssertEqual(model.readBookmark.failure, .nativeCommonSomethingWentWrong)
     }
 
     func testNoWritesForMissingViewerMismatchedEpochOrUnpublishedPost() throws {
@@ -96,7 +118,7 @@ final class OpenedPostBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.releaseResponse(path: path)
         await opening.value
         XCTAssertFalse(model.readBookmark.read)
-        XCTAssertFalse(model.readBookmark.failed)
+        XCTAssertNil(model.readBookmark.failure)
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["PUT"])
     }
 }

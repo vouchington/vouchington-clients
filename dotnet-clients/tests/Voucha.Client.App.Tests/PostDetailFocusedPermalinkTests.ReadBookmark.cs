@@ -57,21 +57,33 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.True(binding.ViewModel.RootBookmarks[ReadPostId]["save"]);
   }
 
-  [Fact]
-  public async Task AlreadyReadSkipsPutAndRefusalKeepsUnreadAvailable()
+  [Theory]
+  [InlineData(HttpStatusCode.Forbidden, "STAFF_MFA_REQUIRED")]
+  [InlineData(HttpStatusCode.TooManyRequests, "UNKNOWN")]
+  [InlineData(HttpStatusCode.Conflict, "UNKNOWN")]
+  [InlineData(HttpStatusCode.ServiceUnavailable, "STAFF_MFA_REQUIRED")]
+  public async Task AlreadyReadSkipsPutAndRefusalKeepsUnreadAvailable(HttpStatusCode status, string code)
   {
     PrepareCollapseResources();
     using var copy = UiCopy.PushLocalization(UiLocalization.English);
     var session = new SessionStore(new(new User("reader", "reader")));
     var binding = ReadDetail(session, read: true);
     await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
-    using var handler = new RecordingHandler("", HttpStatusCode.Conflict);
+    var key = status switch
+    {
+      HttpStatusCode.Forbidden => UiMessageKey.SharedStaffMfaBannerBody,
+      HttpStatusCode.TooManyRequests => UiMessageKey.SharedRateLimitRetryLater,
+      _ => UiMessageKey.NativeDotnetCsharpActionFailed,
+    };
+    Application.Current!.Resources[key.Value] = UiCopy.Localize(key);
+    using var handler = new RecordingHandler($$"""{"code":"{{code}}","message":"private detail"}""", status);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var panel = new PostReadPanel(binding.ViewModel, session, new VouchaApiClient(http), () => Assert.Fail("Unread failed"));
     await panel.OpenAsync(session.Current);
     Assert.Empty(handler.Requests);
     Assert.Single(panel.Children.OfType<Button>()).SendClicked();
     await PageTestWait.WaitUntilAsync(() => panel.Children.OfType<Label>().Any());
+    Assert.Equal(UiCopy.Localize(key), Assert.Single(panel.Children.OfType<Label>()).Text);
     Assert.True(Assert.Single(panel.Children.OfType<Button>()).IsEnabled);
     Assert.Equal(HttpMethod.Delete, Assert.Single(handler.Requests).Method);
     session.SetCurrent(SessionSnapshot.Anonymous);
