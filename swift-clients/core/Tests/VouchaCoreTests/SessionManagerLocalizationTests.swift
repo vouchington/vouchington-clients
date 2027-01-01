@@ -30,6 +30,18 @@ final class SessionManagerLocalizationTests: XCTestCase {
         XCTAssertEqual(sessionManager.uiLocale, "es")
     }
 
+    func testSuspensionFollowsThePublishedIdentity() async throws {
+        let manager = makeSessionManager()
+        MockURLProtocol.handlers["/api/v1/my/identity"] = try (
+            identityEnvelope(uiLocale: "en", suspended: true), 200
+        )
+        let refreshed = await manager.refresh()
+        XCTAssertTrue(refreshed)
+        XCTAssertTrue(manager.isSuspended)
+        try manager.synchronize(with: identity(uiLocale: "en"))
+        XCTAssertFalse(manager.isSuspended)
+    }
+
     func testRefreshUsesEveryAccountClassificationForPublicVoteEligibility() async throws {
         let cases: [AccountType?] = [.official, .system, .aiAgent, nil]
         for accountType in cases {
@@ -248,13 +260,18 @@ final class SessionManagerLocalizationTests: XCTestCase {
         ).identity
     }
 
-    private func identityEnvelope(uiLocale: String, accountType: String? = nil) throws -> Data {
+    private func identityEnvelope(
+        uiLocale: String,
+        accountType: String? = nil,
+        suspended: Bool = false
+    ) throws -> Data {
         var envelope = try XCTUnwrap(
             JSONSerialization.jsonObject(
                 with: ApiFixtureLoader.data("swift.my.identity.default")
             ) as? [String: Any]
         )
         var identity = try XCTUnwrap(envelope["identity"] as? [String: Any])
+        if suspended { identity["suspended_at"] = "2026-01-01T00:00:00Z" }
         identity["ui_locale"] = uiLocale
         identity["account_type"] = accountType as Any? ?? NSNull()
         envelope["identity"] = identity

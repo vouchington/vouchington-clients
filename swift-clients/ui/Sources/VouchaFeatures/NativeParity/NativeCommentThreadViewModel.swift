@@ -47,6 +47,7 @@ public final class NativeCommentThreadViewModel {
     public internal(set) var focusedState: LoadState = .idle
     public internal(set) var authorAside: PostAuthorAside?
     var threadEpoch: UInt64?
+    var readBookmark = PostReadBookmark()
     var reviewEdit: ReviewExperienceEdit?
     var reviewLinkedExperiences: [ReviewLinkedExperience] = []
     var deletionRefusal: UiVerbatimText?
