@@ -15,7 +15,8 @@ public sealed partial class VouchaApiClient
               requiredRequest.After,
               requiredRequest.Limit,
               requiredRequest.MediaType,
-              hasHackerNewsReferences: requiredRequest.HasHackerNewsReferences),
+              hasHackerNewsReferences: requiredRequest.HasHackerNewsReferences,
+              read: requiredRequest.Read),
           cancellationToken);
   }
 
@@ -24,9 +25,10 @@ public sealed partial class VouchaApiClient
       int limit = 20,
       string? mediaType = null,
       bool? hasHackerNewsReferences = null,
+      bool? read = null,
       CancellationToken cancellationToken = default) =>
       SendAsync<RssFeedItemsFeedResponse>(
-          VouchaApiEndpoints.AllRssFeedItems(after, limit, mediaType, hasHackerNewsReferences),
+          VouchaApiEndpoints.AllRssFeedItems(after, limit, mediaType, hasHackerNewsReferences, read),
           cancellationToken);
 
   public Task<RssFeedsResponse> FetchRssFeedsAsync(

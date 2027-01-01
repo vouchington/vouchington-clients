@@ -6,9 +6,13 @@ public extension Endpoint {
         after: String? = nil,
         limit: Int = 20,
         mediaType: String? = nil,
-        hasHackerNewsReferences: Bool? = nil
+        hasHackerNewsReferences: Bool? = nil,
+        unreadOnly: Bool = false
     ) -> Endpoint {
         var additional: [URLQueryItem] = []
+        if unreadOnly {
+            additional.append(.init(name: "read", value: "false"))
+        }
         if let mediaType {
             additional.append(.init(name: "media_type", value: mediaType))
         }
@@ -31,9 +35,13 @@ public extension Endpoint {
         after: String? = nil,
         limit: Int = 20,
         mediaType: String? = nil,
-        hasHackerNewsReferences: Bool? = nil
+        hasHackerNewsReferences: Bool? = nil,
+        unreadOnly: Bool = false
     ) -> Endpoint {
         var additional: [URLQueryItem] = []
+        if unreadOnly {
+            additional.append(.init(name: "read", value: "false"))
+        }
         if let mediaType {
             additional.append(.init(name: "media_type", value: mediaType))
         }

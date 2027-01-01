@@ -92,10 +92,18 @@
                 IsVisible="{Binding CanImportExport}" />
         </HorizontalStackLayout>
 
-        <Picker x:Name="FeedPicker" AutomationId="news-feed-picker" Grid.Row="1" HorizontalOptions="Start" MinimumWidthRequest="220"
-                Title="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
-                SemanticProperties.Description="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
-                SelectedIndexChanged="OnFeedPickerChanged" />
+        <HorizontalStackLayout Grid.Row="1" Spacing="12">
+            <Picker x:Name="FeedPicker" AutomationId="news-feed-picker" HorizontalOptions="Start" MinimumWidthRequest="220"
+                    Title="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
+                    SemanticProperties.Description="{DynamicResource extracted.feed.feedSubFilterTabs.feedFilters_57702fa5}"
+                    SelectedIndexChanged="OnFeedPickerChanged" />
+            <CheckBox AutomationId="news-unread-only"
+                      IsVisible="{Binding CanFilterUnread}"
+                      IsChecked="{Binding IsUnreadOnly, Mode=OneWay}"
+                      SemanticProperties.Description="{Binding UnreadOnlyLabel}"
+                      CheckedChanged="OnUnreadOnlyChanged" />
+            <Label Text="{Binding UnreadOnlyLabel}" IsVisible="{Binding CanFilterUnread}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
 
         <Border
             Grid.Row="1"

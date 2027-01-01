@@ -85,6 +85,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
       }
 
       ForwardHackerNewsProperties(e.PropertyName);
+      ForwardUnreadProperties(e.PropertyName);
     };
   }
 

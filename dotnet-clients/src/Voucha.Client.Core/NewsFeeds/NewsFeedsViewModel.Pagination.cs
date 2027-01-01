@@ -56,6 +56,7 @@ public sealed partial class NewsFeedsViewModel
       {
         // A requested filter is only sent once the flag is known on; an unfiltered load never waits for it.
         if (firstPage && hackerNewsConfig is not null && hasHackerNewsReferences is not null) await hackerNewsConfig.ConfigureAwait(true);
+        if (!IsCurrentFeedRequest(requestId, scope, sourceFeedType)) return;
         // Resolved once so a flag flip mid-continuation cannot pair a filtered cursor with an unfiltered query.
         hackerNewsReferences ??= EffectiveHackerNewsReferences;
         var page = await LoadNewsFeedPageAsync(
