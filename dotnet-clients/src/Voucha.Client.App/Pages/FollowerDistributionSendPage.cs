@@ -41,6 +41,8 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   private bool isDismissing;
   private readonly bool share;
   private readonly Editor note = new() { AutomationId = "follower-note", AutoSize = EditorAutoSizeOption.TextChanges };
+  private bool loadingLimits;
+  private readonly Button retryLimits = new() { AutomationId = "follower-note-retry" };
   private readonly Label noteLimit = new() { AutomationId = "follower-note-limit" };
   private readonly Label disclosure = new() { AutomationId = "follower-profile-audience" };
 
@@ -72,9 +74,10 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     };
     search.TextChanged += (_, args) => _ = SearchAsync(args.NewTextValue ?? string.Empty);
     more.Clicked += async (_, _) => { await state.LoadMoreFollowersAsync(); Refresh(); };
+    retryLimits.Clicked += async (_, _) => { if (retryLimits.IsEnabled) await LoadRecipientLimitAsync(); };
     send.Clicked += async (_, _) => await SendAsync();
     cancel.Clicked += OnCancelClicked;
-    Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 10, Children = { disclosure, new HorizontalStackLayout { Children = { all, selected } }, search, selectedRecipients, recipients, more, note, noteLimit, error, new HorizontalStackLayout { Spacing = 8, Children = { cancel, send } } } } };
+    Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 10, Children = { disclosure, new HorizontalStackLayout { Children = { all, selected } }, search, selectedRecipients, recipients, more, note, noteLimit, retryLimits, error, new HorizontalStackLayout { Spacing = 8, Children = { cancel, send } } } } };
     Refresh();
   }
 
@@ -83,7 +86,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   private async Task SendAsync()
   {
     if (isDismissing || !state.IsCurrent || !send.IsEnabled) return;
-    cancel.IsEnabled = send.IsEnabled = note.IsEnabled = false;
+    cancel.IsEnabled = send.IsEnabled = note.IsEnabled = retryLimits.IsEnabled = false;
     if (share)
     {
       if (await state.ShareAsync())
@@ -119,8 +122,13 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     Title = T(share ? UiMessageKey.SharedShareWithNote : UiMessageKey.NativeSwiftFollowerDistributionSendToFollowers);
     if (share) disclosure.Text = FollowerDistributionActions.ActionTitle(state);
     note.Placeholder = T(UiMessageKey.NativeDotnetCsharpDialogsOptionalNote);
-    note.IsEnabled = state.NoteLimit.HasValue && !state.IsSending && !state.IsSharing;
-    noteLimit.Text = state.NoteLimit is { } max ? UiCopy.Format(UiMessageKey.SharedCharacterLimit, ("max", max)) : string.Empty;
+    var canEdit = state.IsCurrent && !state.IsSending && !state.IsSharing && !isDismissing;
+    note.IsEnabled = state.NoteLimit.HasValue && canEdit;
+    retryLimits.Text = T(UiMessageKey.NativeCommonRetry);
+    var unavailable = state.NoteLimitUnavailable && state.IsCurrent;
+    noteLimit.Text = state.NoteLimit is { } max
+        ? UiCopy.Format(UiMessageKey.SharedCharacterLimit, ("max", max))
+        : unavailable ? T(UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable) : string.Empty;
     send.Text = T(share ? UiMessageKey.NativeSwiftFollowerDistributionShareWithFollowers : UiMessageKey.NativeSwiftCommonSend);
     send.IsEnabled = share ? state.CanShare : state.CanSubmit;
     error.Text = state.Error is null
@@ -128,6 +136,8 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
         : T(share ? UiMessageKey.NativeSwiftFollowerDistributionUnableToShare : UiMessageKey.NativeSwiftFollowerDistributionUnableToSend);
     RefreshRows(recipients, state.Followers, recipientRows, isSelected: false);
     RefreshRows(selectedRecipients, state.SelectedRecipients, selectedRecipientRows, isSelected: true);
+    retryLimits.IsEnabled = unavailable && canEdit && !loadingLimits;
+    retryLimits.IsVisible = unavailable;
   }
 
   private void OnLocaleVersionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) =>
@@ -147,7 +157,11 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
 
   private async Task LoadRecipientLimitAsync()
   {
+    if (loadingLimits || !state.IsCurrent || isDismissing) return;
+    loadingLimits = true;
+    retryLimits.IsEnabled = false;
     await state.LoadRecipientLimitAsync().ConfigureAwait(true);
+    loadingLimits = false;
     Refresh();
   }
 
