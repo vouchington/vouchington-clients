@@ -1,5 +1,8 @@
+import Foundation
 import Observation
 import VouchaAPI
+import VouchaCore
+import VouchaLocalization
 
 /// One successful article open. A refresh of the view must not undo an explicit Mark unread.
 @MainActor
@@ -16,7 +19,8 @@ final class ArticleReadBookmark {
     private var openCompleted = false
     private(set) var isRead: Bool
     private(set) var isSaving = false
-    private(set) var failed = false
+    private(set) var failure: UiMessageKey?
+    private(set) var retryAt: Date?
     private(set) var canEdit = false
 
     init(client: APIClient, viewerId: String, itemId: String, isRead: Bool) {
@@ -61,7 +65,8 @@ final class ArticleReadBookmark {
     private func save(read: Bool) async {
         guard !isSaving, client.sessionEpoch == epoch, !Task.isCancelled else { return }
         isSaving = true
-        failed = false
+        failure = nil
+        retryAt = nil
         defer { isSaving = false }
         let endpoint = read
             ? Endpoint.markRssFeedItemRead(rssFeedItemId: itemId)
@@ -71,7 +76,15 @@ final class ArticleReadBookmark {
             guard client.sessionEpoch == epoch else { return }
             isRead = read
         } catch {
-            failed = client.sessionEpoch == epoch && !Task.isCancelled
+            guard client.sessionEpoch == epoch, !Task.isCancelled else { return }
+            if let limit = error as? ArticleReadRateLimit {
+                failure = .sharedRateLimitRetryLater
+                retryAt = limit.retryAt
+            } else if let api = error as? VouchaError, api.apiStatusCode == 403, api.isStaffMfaRequired {
+                failure = .sharedStaffMfaBannerBody
+            } else {
+                failure = .extractedMyFediverseFollowingSaveFailed
+            }
         }
     }
 }

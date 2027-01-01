@@ -19,6 +19,8 @@ extension NativeRouteSurfaceViewModel {
             try await userSourcePage(userId: userId, filter: filter, after: after, client: client)
         case .communitiesMember:
             try await userCommunityPage(userId: userId, after: after, client: client)
+        case .shares:
+            try await userSharesPage(userId: userId, after: after, client: client)
         case .referralLinks:
             try await userReferralLinkPage(userId: userId, after: after, client: client)
         case .overview:
@@ -30,6 +32,8 @@ extension NativeRouteSurfaceViewModel {
         guard let client,
               let scope = userProfile.scope,
               let userId = userProfile.header?.user.id,
+              scope != .shares || userProfile.pagination.hasLoadedPage,
+              userProfile.withdrawingShareId == nil,
               let request = userProfile.pagination.beginNextPage()
         else { return }
         do {
@@ -49,6 +53,12 @@ extension NativeRouteSurfaceViewModel {
             profileHackerNewsReferences.merge(page.hackerNewsReferences) { _, new in new }
             userProfile.collection = userProfile.collection.appending(page.collection)
         } catch let error as VouchaError {
+            if scope == .shares, userProfile.pagination.isCurrent(request), hidesShares(error) {
+                userProfile.pagination.reset()
+                userProfile.collection = .none
+                state = .error(error)
+                return
+            }
             userProfile.pagination.fail(request, error: error)
         } catch {
             userProfile.pagination.fail(

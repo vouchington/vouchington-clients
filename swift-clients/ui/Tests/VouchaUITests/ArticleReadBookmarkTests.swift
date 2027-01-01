@@ -2,6 +2,7 @@ import Foundation
 import ViewInspector
 @testable import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import XCTest
 
 @MainActor
@@ -26,19 +27,26 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
     private func load(
         viewer: String?,
         hidden: Bool = false,
-        path: String = "/news"
+        path: String = "/news",
+        mediaType: String? = nil
     ) async throws -> NativeRouteSurfaceViewModel {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
         let model = try NativeRouteSurfaceViewModel(
             entry: route.entry, client: makeClient(), routeMatch: route.match,
             routeQuery: "rss_item=\(id)", isSignedIn: viewer != nil, currentUserId: viewer
         )
-        var data = ApiFixtureLoader.data("native.rss-feed-item.detail.default")
-        if hidden {
-            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-            json["bookmarks"] = [id: ["hide": true]]
-            data = try JSONSerialization.data(withJSONObject: json)
+        let fixture = ApiFixtureLoader.data("native.rss-feed-item.detail.default")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        if mediaType != "video" {
+            var item = try XCTUnwrap(json["rss_feed_item"] as? [String: Any])
+            item["media_type"] = mediaType
+            json["rss_feed_item"] = item
+            json["rss_feed_item_embeds"] = nil
         }
+        if hidden {
+            json["bookmarks"] = [id: ["hide": true]]
+        }
+        let data = try JSONSerialization.data(withJSONObject: json)
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/\(id)"] = (data, 200)
         await model.load()
         await settleProductSignals(model)
@@ -96,6 +104,17 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(methods, ["DELETE"])
     }
 
+    func testSharedMediaOnNewsRouteDoesNotMarkAnArticleRead() async throws {
+        serveIdentity()
+        for kind in ["audio", "video"] {
+            let model = try await load(viewer: "user-abc", mediaType: kind)
+            XCTAssertEqual(model.focusedRssFeedItem?.normalizedMediaType, kind)
+            XCTAssertNil(model.articleReadBookmark)
+            await model.articleReadBookmark?.open()
+        }
+        XCTAssertTrue(methods.isEmpty)
+    }
+
     func testMediaDetailRoutesDoNotAutomaticallyMarkAnArticleRead() async throws {
         serveIdentity()
         for path in ["/podcast-episodes", "/videos"] {
@@ -112,11 +131,11 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[bookmarkPath] = (Data("{}".utf8), 503)
         await state.open()
         XCTAssertFalse(state.isRead)
-        XCTAssertTrue(state.failed)
+        XCTAssertEqual(state.failure, .extractedMyFediverseFollowingSaveFailed)
         serveIdentity()
         await state.open()
         XCTAssertTrue(state.isRead)
-        XCTAssertFalse(state.failed)
+        XCTAssertNil(state.failure)
         await state.markUnread()
         await state.open()
         XCTAssertFalse(state.isRead)
@@ -149,6 +168,81 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(methods.isEmpty)
     }
 
+    func testThrottledAutomaticMarkShowsLocalizedDeadlineAndLeavesArticleIntact() async throws {
+        serveIdentity()
+        let model = try await load(viewer: "user-abc")
+        let state = try XCTUnwrap(model.articleReadBookmark)
+        let screen = NativeFocusedRssFeedItemSurface(
+            viewModel: model, playbackController: nil, currentUserId: "user-abc"
+        )
+        let refusal = Data(#"{"error":{"code":"STAFF_MFA_REQUIRED","message":"private detail"}}"#.utf8)
+        CannedFeedURLProtocol.handlers[bookmarkPath] = (refusal, 429)
+        CannedFeedURLProtocol.setResponseHeaders(["Retry-After": "120"], path: bookmarkPath)
+        await state.open()
+        XCTAssertFalse(state.isRead)
+        XCTAssertEqual(state.failure, .sharedRateLimitRetryLater)
+        let deadline = try XCTUnwrap(state.retryAt)
+        let locale = Locale(identifier: "en")
+        let wait = UiMessages.date(deadline, time: .standard, locale: locale, timeZone: .current)
+        let retry = UiMessages.string(.sharedContributionRetryAt, parameters: ["wait": wait], locale: locale)
+        XCTAssertNoThrow(try screen.inspect().find(text: retry))
+        XCTAssertThrowsError(try screen.inspect().find(text: "private detail"))
+        XCTAssertEqual(model.focusedRssFeedItem?.id, id)
+        XCTAssertTrue(model.focusedRssFeedItemBookmarks["save"] == true)
+
+        serveIdentity()
+        await state.open()
+        XCTAssertTrue(state.isRead)
+        XCTAssertNil(state.retryAt)
+        CannedFeedURLProtocol.handlers[bookmarkPath] = (refusal, 403)
+        await state.markUnread()
+        XCTAssertEqual(state.failure, .sharedStaffMfaBannerBody)
+        XCTAssertNil(state.retryAt)
+        XCTAssertTrue(state.isRead)
+        XCTAssertNoThrow(try screen.inspect().find(button: "Mark unread"))
+        XCTAssertEqual(methods, ["PUT", "PUT", "DELETE"])
+    }
+
+    func testInvalidDeadlineGivesSafeWarningAndLateRefusalCannotUpdateNewViewer() async throws {
+        serveIdentity()
+        let client = try makeClient()
+        let state = ArticleReadBookmark(client: client, viewerId: "user-abc", itemId: id, isRead: true)
+        await state.open()
+        CannedFeedURLProtocol.handlers[bookmarkPath] = (Data("private invalid response".utf8), 429)
+        CannedFeedURLProtocol.setResponseHeaders(["Retry-After": "invalid"], path: bookmarkPath)
+        await state.markUnread()
+        XCTAssertEqual(state.failure, .sharedRateLimitRetryLater)
+        XCTAssertNil(state.retryAt)
+        XCTAssertTrue(state.isRead)
+
+        CannedFeedURLProtocol.suspendResponse(path: bookmarkPath)
+        let request = Task { await state.markUnread() }
+        let started = await CannedFeedURLProtocol.waitForSuspendedResponse(path: bookmarkPath)
+        XCTAssertTrue(started)
+        _ = client.fenceSessionRequests()
+        CannedFeedURLProtocol.releaseResponse(path: bookmarkPath)
+        await request.value
+        XCTAssertNil(state.failure)
+        XCTAssertNil(state.retryAt)
+        XCTAssertTrue(state.isRead)
+    }
+
+    func testOfflineAndMalformedSavesKeepTheConfirmedReadWithGenericCopy() async throws {
+        serveIdentity()
+        let state = try ArticleReadBookmark(client: makeClient(), viewerId: "user-abc", itemId: id, isRead: true)
+        await state.open()
+        CannedFeedURLProtocol.errors[bookmarkPath] = URLError(.notConnectedToInternet)
+        await state.markUnread()
+        XCTAssertTrue(state.isRead)
+        XCTAssertEqual(state.failure, .extractedMyFediverseFollowingSaveFailed)
+        CannedFeedURLProtocol.errors[bookmarkPath] = nil
+        CannedFeedURLProtocol.handlers[bookmarkPath] = (Data("untrusted".utf8), 200)
+        await state.markUnread()
+        XCTAssertTrue(state.isRead)
+        XCTAssertEqual(state.failure, .extractedMyFediverseFollowingSaveFailed)
+        XCTAssertNil(state.retryAt)
+    }
+
     func testFailedDeleteRetainsReadAndRetiredSessionCannotWrite() async throws {
         serveIdentity()
         let client = try makeClient()
@@ -156,7 +250,7 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         await state.open()
         CannedFeedURLProtocol.handlers[bookmarkPath] = (Data("{}".utf8), 403)
         await state.markUnread()
-        XCTAssertTrue(state.failed)
+        XCTAssertEqual(state.failure, .extractedMyFediverseFollowingSaveFailed)
         XCTAssertTrue(state.isRead)
         _ = client.fenceSessionRequests()
         await state.markUnread()

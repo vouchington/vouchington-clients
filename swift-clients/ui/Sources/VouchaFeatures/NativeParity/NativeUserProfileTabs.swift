@@ -1,13 +1,6 @@
 import VouchaLocalization
 import VouchaModels
 
-private extension UserProfileMetrics? {
-    func permitsList(_ name: String) -> Bool {
-        guard let flags = self?.listsVisible else { return true }
-        return flags[name] == true
-    }
-}
-
 extension NativeUserProfileSurface {
     struct TabItem {
         let title: UiMessageKey
@@ -50,6 +43,12 @@ extension NativeUserProfileSurface {
                 path: "\(basePath)/communities/member",
                 allowed: metrics.permitsList("communities_member"),
                 count: metrics?.visibleCount("communities_member")
+            ),
+            .init(
+                title: .sharedProfileShares,
+                path: "\(basePath)/shared",
+                allowed: metrics.permitsList("shares"),
+                count: nil
             ),
             .init(title: .nativeSwiftLandingPagesReferralLinks, path: "\(basePath)/referral-links", count: nil)
         ]

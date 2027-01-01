@@ -19,16 +19,17 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var session = new Member();
-    using var http = new HttpClient(new LimitsHandler()) { BaseAddress = new Uri("https://api.test") };
+    using var http = new HttpClient(new ViewerIdentity(new LimitsHandler())) { BaseAddress = new Uri("https://api.test") };
     using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
         FollowerDistributionTargetKind.Post, "post-1", session);
+    if (share) await state.CheckAudienceAsync(TestContext.Current.CancellationToken);
     await state.LoadRecipientLimitAsync(TestContext.Current.CancellationToken);
     var page = new FollowerDistributionSendPage(state, "viewer", session, new AppConfig(http.BaseAddress), share);
     var action = Assert.Single(Descendants<Button>(page), b => b.Text == (share ? "Share with followers" : "Send"));
     var note = Assert.Single(Descendants<Editor>(page), input => input.AutomationId == "follower-note");
     var audience = Assert.Single(Descendants<Label>(page), label => label.AutomationId == "follower-profile-audience");
     Assert.Equal(share, audience.IsVisible);
-    Assert.Equal("On your profile: Mutual followers", FollowerDistributionActions.ActionTitle(state));
+    if (share) Assert.Equal("On your profile: Mutual followers", FollowerDistributionActions.ActionTitle(state));
     if (share) Assert.Equal(FollowerDistributionActions.ActionTitle(state), audience.Text);
     Assert.Contains(Descendants<Label>(page), label => label.Text == "Use 3 characters or fewer.");
     Assert.True(note.IsEnabled);
@@ -47,9 +48,10 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var handler = new WithdrawalHandler();
-    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var http = new HttpClient(new ViewerIdentity(handler)) { BaseAddress = new Uri("https://api.test") };
     using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
         FollowerDistributionTargetKind.Post, "post-1", new Member());
+    await state.CheckAudienceAsync(TestContext.Current.CancellationToken);
     Assert.True(await state.ShareAsync(TestContext.Current.CancellationToken));
     var choices = new Queue<bool>([true, retry]);
     var failures = 0;
@@ -76,10 +78,11 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var session = new Member();
     var handler = new PendingPostHandler();
-    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var http = new HttpClient(new ViewerIdentity(handler)) { BaseAddress = new Uri("https://api.test") };
     using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
         FollowerDistributionTargetKind.Post, "post-1", session);
     var token = TestContext.Current.CancellationToken;
+    if (share) await state.CheckAudienceAsync(TestContext.Current.CancellationToken);
     await state.LoadRecipientLimitAsync(token);
     var page = new FollowerDistributionSendPage(state, "viewer", session, new AppConfig(http.BaseAddress), share);
     var action = Assert.Single(Descendants<Button>(page), b => b.Text == (share ? "Share with followers" : "Send"));
@@ -145,6 +148,17 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     public SessionSnapshot Current { get; } = new(new User("viewer", "viewer", SharesVisibility: "mutual_followers"));
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+
+  private sealed class ViewerIdentity(HttpMessageHandler handler) : DelegatingHandler(handler)
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        request.RequestUri!.AbsolutePath == "/api/v1/my/identity"
+            ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+              Content = new StringContent("""{"identity":{"id":"viewer","username":"viewer","shares_visibility":"mutual_followers"}}"""),
+            })
+            : base.SendAsync(request, cancellationToken);
   }
 
   private sealed class LimitsHandler : HttpMessageHandler

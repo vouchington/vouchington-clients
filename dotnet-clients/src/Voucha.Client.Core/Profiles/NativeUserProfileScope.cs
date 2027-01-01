@@ -11,6 +11,7 @@ public enum NativeUserProfileSection
   Sources,
   Communities,
   ReferralLinks,
+  Shares,
 }
 
 public enum NativeUserProfileCollectionKind
@@ -29,6 +30,7 @@ public enum NativeUserProfileCollectionKind
   SourcesVideos,
   CommunitiesMember,
   ReferralLinks,
+  Shares,
 }
 
 public sealed record NativeUserProfileScope(
@@ -63,6 +65,7 @@ public sealed record NativeUserProfileScope(
       "/USERS/FOLLOWING" => new(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowing),
       "/USERS/FOLLOWERS" => new(NativeUserProfileSection.Friends, NativeUserProfileCollectionKind.UsersFollowers),
       "/COMMUNITIES/MEMBER" => new(NativeUserProfileSection.Communities, NativeUserProfileCollectionKind.CommunitiesMember),
+      "/SHARED" => new(NativeUserProfileSection.Shares, NativeUserProfileCollectionKind.Shares),
       "/REFERRAL-LINKS" => new(NativeUserProfileSection.ReferralLinks, NativeUserProfileCollectionKind.ReferralLinks),
       "/RSS-FEEDS/FOLLOWING" => Sources(match.QueryValue("feed_type")),
       _ => null,

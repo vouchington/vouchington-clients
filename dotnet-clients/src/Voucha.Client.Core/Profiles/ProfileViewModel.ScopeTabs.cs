@@ -10,6 +10,7 @@ public sealed partial class ProfileViewModel
     if (userMetrics?.ListsVisible is not { } visible) return true;
     return collection switch
     {
+      NativeUserProfileCollectionKind.Shares => visible.GetValueOrDefault("shares"),
       NativeUserProfileCollectionKind.UsersFollowing => visible.GetValueOrDefault("users_following"),
       NativeUserProfileCollectionKind.UsersFollowers => visible.GetValueOrDefault("users_followers"),
       NativeUserProfileCollectionKind.TopicsFollowing => visible.GetValueOrDefault("topics_following"),
@@ -70,6 +71,7 @@ public sealed partial class ProfileViewModel
     NativeUserProfileCollectionKind.SourcesAll or NativeUserProfileCollectionKind.SourcesNews or
         NativeUserProfileCollectionKind.SourcesPodcasts or NativeUserProfileCollectionKind.SourcesVideos => NativeUserProfileSection.Sources,
     NativeUserProfileCollectionKind.CommunitiesMember => NativeUserProfileSection.Communities,
+    NativeUserProfileCollectionKind.Shares => NativeUserProfileSection.Shares,
     NativeUserProfileCollectionKind.ReferralLinks => NativeUserProfileSection.ReferralLinks,
     _ => NativeUserProfileSection.Overview,
   };

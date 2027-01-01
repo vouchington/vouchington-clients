@@ -66,8 +66,12 @@ struct NativeFocusedRssFeedItemSurface: View {
             .disabled(bookmark.isSaving)
             .accessibilityIdentifier("focused-rss-mark-unread")
         }
-        if bookmark.failed {
-            Text(UiMessages.string(.extractedMyFediverseFollowingSaveFailed, locale: nativeUiLocale))
+        if let failure = bookmark.failure {
+            Text(UiMessages.string(failure, locale: nativeUiLocale))
+            if let retryAt = bookmark.retryAt {
+                let wait = UiMessages.date(retryAt, time: .standard, locale: nativeUiLocale, timeZone: .current)
+                Text(UiMessages.string(.sharedContributionRetryAt, parameters: ["wait": wait], locale: nativeUiLocale))
+            }
         }
     }
 

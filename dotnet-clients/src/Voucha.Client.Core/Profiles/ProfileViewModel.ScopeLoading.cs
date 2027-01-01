@@ -133,7 +133,13 @@ public sealed partial class ProfileViewModel
 
   private async Task LoadCollectionAsync(string? after, bool append, CancellationToken cancellationToken)
   {
-    if (profileCollectionsService is null || User?.Id is not { } userId) return;
+    if (User?.Id is not { } userId) return;
+    if (IsSharesScope)
+    {
+      await LoadSharesAsync(userId, after, cancellationToken).ConfigureAwait(true);
+      return;
+    }
+    if (profileCollectionsService is null) return;
     var version = System.Threading.Interlocked.Increment(ref collectionLoadVersion);
     var scope = ProfileScope;
     CollectionErrorMessage = null;

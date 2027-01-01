@@ -27,6 +27,7 @@ enum NativeUserProfileScope: Equatable {
     case usersFollowers
     case sourcesFollowing(SourceFilter?)
     case communitiesMember
+    case shares
     case referralLinks
 
     init?(match: NativeRouteMatch) {
@@ -54,6 +55,7 @@ enum NativeUserProfileScope: Equatable {
         "users/following": .usersFollowing,
         "users/followers": .usersFollowers,
         "communities/member": .communitiesMember,
+        "shared": .shares,
         "referral-links": .referralLinks
     ]
 
@@ -65,6 +67,7 @@ enum NativeUserProfileScope: Equatable {
         case .usersFollowing, .usersFollowers: .nativeSwiftNavigationTitlesFriends
         case .sourcesFollowing: .nativeSwiftRouteMetadataMainSourcesBrowseSourcesTitle
         case .communitiesMember: .nativeSwiftNavigationTitlesCommunities
+        case .shares: .sharedProfileShares
         case .referralLinks: .nativeSwiftLandingPagesReferralLinks
         }
     }
@@ -78,6 +81,7 @@ enum NativeUserProfileScope: Equatable {
         case .usersFollowers: .nativeSwiftFriendsNoFollowers
         case .sourcesFollowing: .nativeSwiftEmptyStateNoSources
         case .communitiesMember: .nativeSwiftProfileNoCommunities
+        case .shares: .nativeSwiftRouteSurfaceNoResults
         case .referralLinks: .nativeSwiftEmptyStateNoReferralLinks
         }
     }

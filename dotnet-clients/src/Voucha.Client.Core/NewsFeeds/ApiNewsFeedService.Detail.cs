@@ -32,6 +32,11 @@ public sealed partial class ApiNewsFeedService : IRssFeedItemDetailService
         response.RssFeedItemEmbeds,
         null,
         null);
+    if (kind == NewsFeedItemKind.Automatic)
+    {
+      var media = item with { Kind = NewsFeedItemKind.Media };
+      item = media.IsAudioMedia || media.IsVideoMedia ? media : item with { Kind = NewsFeedItemKind.Article };
+    }
     return new(item with { HackerNewsReferences = response.RssFeedItemHackerNewsReferences?.GetValueOrDefault(item.Id) }, response.ContentHtml);
   }
 }
