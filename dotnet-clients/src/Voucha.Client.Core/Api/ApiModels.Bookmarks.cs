@@ -13,6 +13,7 @@ public enum BookmarkPredicate
   DismissRecommendation,
   ProxyFollow,
   ProxyMute,
+  Read,
 }
 
 public static class BookmarkPredicateExtensions
@@ -20,6 +21,7 @@ public static class BookmarkPredicateExtensions
   public static string ToApiName(this BookmarkPredicate predicate) =>
       predicate switch
       {
+        BookmarkPredicate.Read => "read",
         BookmarkPredicate.Save => "save",
         BookmarkPredicate.Hide => "hide",
         BookmarkPredicate.Follow => "follow",
@@ -42,11 +44,13 @@ public sealed record BookmarkPredicates(
     [property: JsonPropertyName("subscribe")] bool? Subscribe = null,
     [property: JsonPropertyName("dismiss_recommendation")] bool? DismissRecommendation = null,
     [property: JsonPropertyName("proxy_follow")] bool? ProxyFollow = null,
-    [property: JsonPropertyName("proxy_mute")] bool? ProxyMute = null)
+    [property: JsonPropertyName("proxy_mute")] bool? ProxyMute = null,
+    [property: JsonPropertyName("read")] bool? Read = null)
 {
   public bool IsActive(BookmarkPredicate predicate) =>
       predicate switch
       {
+        BookmarkPredicate.Read => Read == true,
         BookmarkPredicate.Save => Save == true,
         BookmarkPredicate.Hide => Hide == true,
         BookmarkPredicate.Follow => Follow == true,

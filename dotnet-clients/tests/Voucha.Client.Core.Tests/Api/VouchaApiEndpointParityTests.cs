@@ -337,10 +337,10 @@ public sealed partial class VouchaApiEndpointParityTests
     yield return Case("removeListPost", VouchaApiEndpoints.RemoveListPost("list 1", "post 1"), HttpMethod.Delete, "/api/v1/lists/list%201/items/posts/post%201", Query());
     yield return Case("listsContaining", VouchaApiEndpoints.ListsContaining("rss_feed_item", "item 1"), HttpMethod.Get, "/api/v1/lists/contains", Query(("item_type", "rss_feed_item"), ("entity_id", "item 1")));
     yield return Case("importCommunityList", VouchaApiEndpoints.ImportCommunityList("list 1", new ImportCommunityListBody("community 1")), HttpMethod.Post, "/api/v1/lists/list%201/import", Query(), true);
-    yield return Case("markRssFeedItemRead", VouchaApiEndpoints.MarkRssFeedItemRead("item 1"), HttpMethod.Put, "/api/v1/rss-feed-items/item%201/read", Query());
-    yield return Case("markRssFeedItemUnread", VouchaApiEndpoints.MarkRssFeedItemUnread("item 1"), HttpMethod.Delete, "/api/v1/rss-feed-items/item%201/read", Query());
-    yield return Case("markPostRead", VouchaApiEndpoints.MarkPostRead("post 1"), HttpMethod.Put, "/api/v1/posts/post%201/read", Query());
-    yield return Case("markPostUnread", VouchaApiEndpoints.MarkPostUnread("post 1"), HttpMethod.Delete, "/api/v1/posts/post%201/read", Query());
+    yield return Case("markRssFeedItemRead", VouchaApiEndpoints.MarkRssFeedItemRead("item 1"), HttpMethod.Put, "/api/v1/bookmarks/rss_feed_item/item%201/read", Query());
+    yield return Case("markRssFeedItemUnread", VouchaApiEndpoints.MarkRssFeedItemUnread("item 1"), HttpMethod.Delete, "/api/v1/bookmarks/rss_feed_item/item%201/read", Query());
+    yield return Case("markPostRead", VouchaApiEndpoints.MarkPostRead("post 1"), HttpMethod.Put, "/api/v1/bookmarks/post/post%201/read", Query());
+    yield return Case("markPostUnread", VouchaApiEndpoints.MarkPostUnread("post 1"), HttpMethod.Delete, "/api/v1/bookmarks/post/post%201/read", Query());
     yield return Case("requestEmailOtp", VouchaApiEndpoints.RequestEmailOtp("test@example.com", "token"), HttpMethod.Post, "/api/v1/auth/email-address/tokens", Query(), true);
     yield return Case("verifyEmailOtp", VouchaApiEndpoints.VerifyEmailOtp("test@example.com", "ABCDEFGH23"), HttpMethod.Post, "/api/v1/auth/email-address/login", Query(), true);
     yield return Case("verifyMfaTotp", VouchaApiEndpoints.VerifyMfaTotp("attempt-1", "123456"), HttpMethod.Post, "/api/v1/auth/mfa/totp/verification", Query(), true);

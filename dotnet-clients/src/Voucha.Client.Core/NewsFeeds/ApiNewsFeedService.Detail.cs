@@ -27,7 +27,6 @@ public sealed partial class ApiNewsFeedService : IRssFeedItemDetailService
         elections,
         votes,
         response.Bookmarks,
-        false,
         kind,
         response.RssFeedItemThumbnailUrl,
         response.RssFeedItemEmbeds,

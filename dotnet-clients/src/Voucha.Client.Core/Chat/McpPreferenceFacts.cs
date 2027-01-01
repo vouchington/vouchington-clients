@@ -27,6 +27,7 @@ internal static class McpPreferenceFacts
     ("rss_feed_follows_visibility", UiMessageKey.NativeDotnetBookmarksFollowedFeeds),
     ("community_memberships_visibility", UiMessageKey.NativeDotnetSettingsCommunityMemberships),
     ("followers_visibility", UiMessageKey.NativeDotnetBookmarksFollowers),
+    ("shares_visibility", UiMessageKey.SharedProfileShares),
     ("likes_visibility", UiMessageKey.NativeDotnetSettingsVouchesDisavows),
     ("direct_messages_audience", UiMessageKey.NativeDotnetDirectMessagesDirectMessages),
   ];

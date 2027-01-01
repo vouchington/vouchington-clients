@@ -361,7 +361,7 @@ extension RSSFeedListViewModelTests {
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.count, requests)
     }
 
-    func testStoryContinuationAppliesRssFeedBookmarkSidecar() async {
+    func testStoryContinuationAppliesItemBookmarks() async {
         let vm = await loadStoryPreview(peers: ["peer-3"])
         CannedFeedURLProtocol.handlers["/api/v1/stories/story-1"] = (
             storyPage(ids: ["peer-2"], bookmarkedItemId: "peer-2"), 200
@@ -463,7 +463,7 @@ extension RSSFeedListViewModelTests {
             .joined(separator: ",")
         let idsJSON = ids.map { "\"\($0)\"" }.joined(separator: ",")
         let bookmarksJSON = bookmarkedItemId.map {
-            ",\"rss_feed_bookmarks\":{\"\($0)\":{\"save\":true,\"hide\":true}}"
+            ",\"bookmarks\":{\"\($0)\":{\"save\":true,\"hide\":true}}"
         } ?? ""
         return Data("""
         {"story":{"id":"story-1","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},

@@ -120,10 +120,10 @@ public static partial class VouchaApiEndpoints
       new(HttpMethod.Delete, $"/api/v1/topics/{Path(topicId)}/vote");
 
   public static ApiRequest MarkPostRead(string postId) =>
-      new(HttpMethod.Put, $"/api/v1/posts/{Path(postId)}/read");
+      Bookmark("post", postId, "read");
 
   public static ApiRequest MarkPostUnread(string postId) =>
-      new(HttpMethod.Delete, $"/api/v1/posts/{Path(postId)}/read");
+      Unbookmark("post", postId, "read");
 
   public static ApiRequest FollowUser(string userId) =>
       new(HttpMethod.Put, $"/api/v1/bookmarks/user/{Path(userId)}/follow");

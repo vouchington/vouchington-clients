@@ -25,6 +25,7 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
     public let rssFeedFollowsVisibility: UserPrivacyAudience
     public let communityMembershipsVisibility: UserPrivacyAudience
     public let followersVisibility: UserPrivacyAudience
+    public let sharesVisibility: UserPrivacyAudience?
     public let likesVisibility: UserPrivacyAudience
     public let directMessagesAudience: UserPrivacyAudience
     public let defaultPostBroadcast: String
@@ -62,7 +63,7 @@ public struct PrivateUser: Codable, Identifiable, Sendable {
         case membershipPlan, verificationStatus, suspendedAt, cardsVisibility
         case rewardsProgramStatusesVisibility, spendingCategoriesVisibility, followsVisibility
         case topicFollowsVisibility, rssFeedFollowsVisibility, communityMembershipsVisibility
-        case followersVisibility, likesVisibility, directMessagesAudience, defaultPostBroadcast
+        case followersVisibility, sharesVisibility, likesVisibility, directMessagesAudience, defaultPostBroadcast
         case defaultPostPrivacy, newsDigestFrequency
         case communityDigestFrequency, moderationEmailCadence
         case moderationEmailDaysOfWeek, moderationEmailTimeOfDay, moderationEmailTimezone

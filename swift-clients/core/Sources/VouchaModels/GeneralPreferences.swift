@@ -1,12 +1,13 @@
 import Foundation
 
-/// The eleven settings exposed by the general member-preferences tool option.
+/// The settings exposed by the general member-preferences tool option.
 public struct GeneralPreferences: Codable, Equatable, Sendable {
     public let followsVisibility: UserPrivacyAudience
     public let topicFollowsVisibility: UserPrivacyAudience
     public let rssFeedFollowsVisibility: UserPrivacyAudience
     public let communityMembershipsVisibility: UserPrivacyAudience
     public let followersVisibility: UserPrivacyAudience
+    public let sharesVisibility: UserPrivacyAudience
     public let likesVisibility: UserPrivacyAudience
     public let directMessagesAudience: UserPrivacyAudience
     public let defaultPostBroadcast: BroadcastScope
@@ -17,7 +18,7 @@ public struct GeneralPreferences: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case followsVisibility, topicFollowsVisibility, rssFeedFollowsVisibility, communityMembershipsVisibility
         case followersVisibility, likesVisibility, directMessagesAudience, defaultPostBroadcast, defaultPostPrivacy
-        case country, uiLocale
+        case country, uiLocale, sharesVisibility
     }
 
     public init(from decoder: any Decoder) throws {
@@ -30,6 +31,7 @@ public struct GeneralPreferences: Codable, Equatable, Sendable {
             forKey: .communityMembershipsVisibility
         )
         followersVisibility = try values.decode(UserPrivacyAudience.self, forKey: .followersVisibility)
+        sharesVisibility = try values.decode(UserPrivacyAudience.self, forKey: .sharesVisibility)
         likesVisibility = try values.decode(UserPrivacyAudience.self, forKey: .likesVisibility)
         directMessagesAudience = try values.decode(UserPrivacyAudience.self, forKey: .directMessagesAudience)
         defaultPostBroadcast = try values.decode(BroadcastScope.self, forKey: .defaultPostBroadcast)
@@ -46,6 +48,7 @@ public struct GeneralPreferences: Codable, Equatable, Sendable {
         try values.encode(rssFeedFollowsVisibility, forKey: .rssFeedFollowsVisibility)
         try values.encode(communityMembershipsVisibility, forKey: .communityMembershipsVisibility)
         try values.encode(followersVisibility, forKey: .followersVisibility)
+        try values.encode(sharesVisibility, forKey: .sharesVisibility)
         try values.encode(likesVisibility, forKey: .likesVisibility)
         try values.encode(directMessagesAudience, forKey: .directMessagesAudience)
         try values.encode(defaultPostBroadcast, forKey: .defaultPostBroadcast)

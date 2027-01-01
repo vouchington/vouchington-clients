@@ -148,10 +148,10 @@ public sealed partial class VouchaApiClientTests
           Assert.Contains("\"post_id\":\"post 1\"", request.Body!, StringComparison.Ordinal);
         },
         request => Assert.Equal("/api/v1/lists/list%201/items/posts/post%201", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/rss-feed-items/item%201/read", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/rss-feed-items/item%201/read", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/posts/post%201/read", request.PathAndQuery),
-        request => Assert.Equal("/api/v1/posts/post%201/read", request.PathAndQuery));
+        request => Assert.Equal("/api/v1/bookmarks/rss_feed_item/item%201/read", request.PathAndQuery),
+        request => Assert.Equal("/api/v1/bookmarks/rss_feed_item/item%201/read", request.PathAndQuery),
+        request => Assert.Equal("/api/v1/bookmarks/post/post%201/read", request.PathAndQuery),
+        request => Assert.Equal("/api/v1/bookmarks/post/post%201/read", request.PathAndQuery));
   }
 
   private const string ListResponseJson = """

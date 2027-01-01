@@ -17,6 +17,7 @@ public struct ImagePlacement: Codable, Equatable, Sendable {
 public struct PublicUser: Codable, Identifiable, Sendable {
     public let id: String
     public let name: String?
+    public let sharesVisibility: UserPrivacyAudience?
     public let username: String?
     public let entityType: String?
     public let displayAccount: UserDisplayAccount?
@@ -39,6 +40,7 @@ public struct PublicUser: Codable, Identifiable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id
         case name
+        case sharesVisibility
         case username
         case entityType = "__entity_type"
         case displayAccount
@@ -63,6 +65,7 @@ public struct PublicUser: Codable, Identifiable, Sendable {
         let raw = try decoder.singleValueContainer().decode([String: DecodedJSONValue].self)
         id = try container.decode(String.self, forKey: .id)
         name = try container.decodeIfPresent(String.self, forKey: .name)
+        sharesVisibility = try container.decodeIfPresent(UserPrivacyAudience.self, forKey: .sharesVisibility)
         username = try container.decodeIfPresent(String.self, forKey: .username)
         if case let .string(value) = raw["__entity_type"] {
             entityType = value
@@ -90,6 +93,7 @@ public struct PublicUser: Codable, Identifiable, Sendable {
         var object: [String: DecodedJSONValue] = [
             "id": .string(id)
         ]
+        object["shares_visibility"] = sharesVisibility.map { .string($0.rawValue) }
         object["username"] = username.map { .string($0) }
         object["__entity_type"] = entityType.map { .string($0) }
         object["name"] = name.map { .string($0) }

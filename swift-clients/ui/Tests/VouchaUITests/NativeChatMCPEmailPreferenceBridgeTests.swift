@@ -103,6 +103,7 @@ import XCTest
                     "follows_visibility": "everyone", "topic_follows_visibility": "everyone",
                     "rss_feed_follows_visibility": "everyone", "community_memberships_visibility": "everyone",
                     "followers_visibility": "everyone", "likes_visibility": "everyone",
+                    "shares_visibility": "nobody",
                     "direct_messages_audience": "everyone", "default_post_broadcast": "everyone",
                     "default_post_privacy": "private", "country": NSNull(), "ui_locale": "en"
                 ]

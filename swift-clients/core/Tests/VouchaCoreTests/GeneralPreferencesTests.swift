@@ -3,7 +3,7 @@ import VouchaModels
 import XCTest
 
 final class GeneralPreferencesTests: XCTestCase {
-    func testRoundTripRetainsAllElevenFieldsIncludingExplicitNulls() throws {
+    func testRoundTripRetainsAllFieldsIncludingExplicitNulls() throws {
         let payload = settings()
         let preferences = try decode(payload)
         XCTAssertNil(preferences.country)
@@ -15,7 +15,7 @@ final class GeneralPreferencesTests: XCTestCase {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(preferences)) as? NSDictionary)
-        XCTAssertEqual(encoded.count, 11)
+        XCTAssertEqual(encoded.count, 12)
         XCTAssertTrue(encoded.isEqual(to: payload))
     }
 
@@ -36,7 +36,7 @@ final class GeneralPreferencesTests: XCTestCase {
     func testUnknownAudiencePrivacyAndWrongScalarTypesAreRejected() throws {
         let audienceKeys = [
             "follows_visibility", "topic_follows_visibility", "rss_feed_follows_visibility",
-            "community_memberships_visibility", "followers_visibility", "likes_visibility",
+            "community_memberships_visibility", "followers_visibility", "likes_visibility", "shares_visibility",
             "direct_messages_audience", "default_post_broadcast", "default_post_privacy"
         ]
         for key in audienceKeys {
@@ -61,7 +61,7 @@ final class GeneralPreferencesTests: XCTestCase {
         [
             "follows_visibility": "everyone", "topic_follows_visibility": "followers",
             "rss_feed_follows_visibility": "mutual_followers", "community_memberships_visibility": "nobody",
-            "followers_visibility": "users", "likes_visibility": "nobody",
+            "followers_visibility": "users", "likes_visibility": "nobody", "shares_visibility": "users",
             "direct_messages_audience": "mutual_followers", "default_post_broadcast": "followers",
             "default_post_privacy": "private", "country": NSNull(), "ui_locale": NSNull()
         ]

@@ -82,10 +82,10 @@ public static partial class VouchaApiEndpoints
           Query(("limit", limit), ("feed_type", feedType), ("after", after)));
 
   public static ApiRequest MarkRssFeedItemRead(string rssFeedItemId) =>
-      new(HttpMethod.Put, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/read");
+      Bookmark("rss_feed_item", rssFeedItemId, "read");
 
   public static ApiRequest MarkRssFeedItemUnread(string rssFeedItemId) =>
-      new(HttpMethod.Delete, $"/api/v1/rss-feed-items/{Path(rssFeedItemId)}/read");
+      Unbookmark("rss_feed_item", rssFeedItemId, "read");
 
   public static ApiRequest VoteRssFeedItem(string rssFeedItemId, ElectionVoteChoice choice)
   {

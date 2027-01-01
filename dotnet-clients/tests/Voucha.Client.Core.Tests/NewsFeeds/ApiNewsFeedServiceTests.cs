@@ -139,10 +139,12 @@ public sealed class ApiNewsFeedServiceTests
     Assert.Null(item.ThumbnailUrl);
   }
 
-  [Fact]
-  public async Task GetNewsFeedItemsAsyncMapsSharedItemsByEntityIdWithReadState()
+  [Theory]
+  [InlineData("item-1", true)]
+  [InlineData("share-1", false)]
+  public async Task GetNewsFeedItemsAsyncMapsSharedItemsByEntityIdWithReadState(string bookmarkId, bool expected)
   {
-    var (service, _) = CreateService(SharedRssFeedItemsJson);
+    var (service, _) = CreateService(SharedRssFeedItemsJson.Replace("bookmark-id", bookmarkId, StringComparison.Ordinal));
 
     var items = await service.GetNewsFeedItemsAsync(
         NewsFeedScope.AllNews,
@@ -151,7 +153,7 @@ public sealed class ApiNewsFeedServiceTests
     var item = Assert.Single(items);
     Assert.Equal("item-1", item.Id);
     Assert.Equal("share-1", item.FeedRowId);
-    Assert.True(item.IsRead);
+    Assert.Equal(expected, item.IsRead);
   }
 
   [Fact]
@@ -263,12 +265,12 @@ public sealed class ApiNewsFeedServiceTests
         request =>
         {
           Assert.Equal(HttpMethod.Put, request.Method);
-          Assert.Equal("/api/v1/rss-feed-items/item%201/read", request.PathAndQuery);
+          Assert.Equal("/api/v1/bookmarks/rss_feed_item/item%201/read", request.PathAndQuery);
         },
         request =>
         {
           Assert.Equal(HttpMethod.Delete, request.Method);
-          Assert.Equal("/api/v1/rss-feed-items/item%201/read", request.PathAndQuery);
+          Assert.Equal("/api/v1/bookmarks/rss_feed_item/item%201/read", request.PathAndQuery);
         },
         request =>
         {
@@ -333,11 +335,11 @@ public sealed class ApiNewsFeedServiceTests
 
   private const string SharedRssFeedItemsJson = """
       {
+        "bookmarks": { "bookmark-id": { "read": true } },
         "results": [
           {
             "id": "share-1",
-            "entity_id": "item-1",
-            "read_at": "2026-06-28T11:00:00Z"
+            "entity_id": "item-1"
           }
         ],
         "page_info": { "has_next_page": false },

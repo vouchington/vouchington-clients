@@ -86,7 +86,8 @@ public sealed record User(
     [property: JsonPropertyName("verification_status")] string? VerificationStatus = null,
     [property: JsonPropertyName("profile_image_placement")] TopicImagePlacement? ProfileImagePlacement = null,
     [property: JsonPropertyName("is_verified_badge_visible")] bool? IsVerifiedBadgeVisible = null,
-    [property: JsonPropertyName("staff_mfa_required")] bool? StaffMfaRequired = null);
+    [property: JsonPropertyName("staff_mfa_required")] bool? StaffMfaRequired = null,
+    [property: JsonPropertyName("shares_visibility")] string? SharesVisibility = null);
 
 public sealed record PublicDisplayAccount(
     [property: JsonPropertyName("name")] string? Name);
@@ -188,6 +189,7 @@ public sealed record PublicUser(
     [property: JsonPropertyName("display_account")] PublicDisplayAccount? DisplayAccount = null,
     [property: JsonPropertyName("lingua_rs_detected_language")] string? LinguaRsDetectedLanguage = null,
     [property: JsonPropertyName("__entity_type")] string? EntityType = null,
-    [property: JsonPropertyName("profile_image_placement")] TopicImagePlacement? ProfileImagePlacement = null);
+    [property: JsonPropertyName("profile_image_placement")] TopicImagePlacement? ProfileImagePlacement = null,
+    [property: JsonPropertyName("shares_visibility")] string? SharesVisibility = null);
 
 #pragma warning restore CA1054, CA1056, CA1720
