@@ -58,7 +58,10 @@ public sealed partial class SettingsViewModelTests
     Assert.Empty(harness.Service.ShareEpochs);
 
     using var oldShare = harness.Disclosure();
+    Assert.False(oldShare.CanShare);
+    await oldShare.CheckAudienceAsync(TestContext.Current.CancellationToken);
     Assert.True(oldShare.CanShare);
+    Assert.Equal(UiMessageKey.NativeSwiftSettingsFollowers, oldShare.ProfileAudience);
     harness.Model.Username = "unsaved";
     row.Value = "nobody";
     await harness.SaveAsync(row);
@@ -67,7 +70,11 @@ public sealed partial class SettingsViewModelTests
     Assert.Equal(harness.Store.Current.NativeSessionEpoch, Assert.Single(harness.Service.ShareEpochs));
     Assert.Equal(new UpdateUserPrivacyBody(SharesVisibility: "nobody"), harness.Service.LastPrivacyUpdateBody);
     Assert.False(oldShare.CanShare);
+    Assert.Equal("nobody", harness.Store.Current.Identity?.SharesVisibility);
+    harness.Handler.Audience = "nobody";
     using var current = harness.Disclosure();
+    Assert.False(current.CanShare);
+    await current.CheckAudienceAsync(TestContext.Current.CancellationToken);
     Assert.True(current.CanShare);
     Assert.Equal(UiMessageKey.NativeSwiftPresentationValuesNobody, current.ProfileAudience);
     harness.Model.OnUiLocaleChanged();
@@ -212,6 +219,7 @@ public sealed partial class SettingsViewModelTests
 
   private sealed class ShareHandler : HttpMessageHandler
   {
+    public string Audience { get; set; } = "followers";
     public TaskCompletionSource? IdentityGate { get; set; }
     public TaskCompletionSource IdentityStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public long? Epoch { get; private set; }
@@ -233,7 +241,7 @@ public sealed partial class SettingsViewModelTests
       }
       return new(HttpStatusCode.OK)
       {
-        Content = new StringContent("""{"identity":{"id":"user-1","username":"alice","shares_visibility":"followers"}}"""),
+        Content = new StringContent($$$"""{"identity":{"id":"user-1","username":"alice","shares_visibility":"{{{Audience}}}"}}"""),
       };
     }
   }

@@ -22,6 +22,47 @@ final class FollowerDistributionNoteTests: NativeRouteSurfaceViewModelTestCase {
         return try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
     }
 
+    private struct MountedActions: View {
+        let actions: FollowerDistributionActions
+        let session: SessionManager
+
+        var body: some View {
+            actions.environment(\.retainedAccountEpoch, session.retainedAccountEpoch)
+        }
+    }
+
+    func testMountedActionsAcceptAFreshSendAfterCleanupFailure() async throws {
+        let client = try makeClient()
+        let session = SessionManager(client: client)
+        let member = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PrivateUser.self, from: PrivateUserTestFixture.userData(id: "me")
+        )
+        session.synchronize(with: member)
+        session.setBeforeSignOut { _ in throw URLError(.cancelled) }
+        let actions = FollowerDistributionActions(client: client, currentUserId: "me", target: .post("p"))
+        let host = MountedActions(actions: actions, session: session)
+        let send = "/api/v1/posts/p/sends"
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.posts.followers.share"), 202)
+        CannedFeedURLProtocol.handlers[send] = (ApiFixtureLoader.data("native.posts.followers.share"), 202)
+        try await ViewHosting.host(host) {
+            let vm = try host.inspect().find(FollowerDistributionActions.self).actualView().viewModel
+            let accepted = await vm.share()
+            XCTAssertTrue(accepted)
+            await session.signOut()
+            let retained = try XCTUnwrap(session.retainedAccountEpoch)
+            let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+            while vm.sessionEpoch != retained, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertEqual(vm.sessionEpoch, retained)
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(send), 0)
+            let sent = await vm.send()
+            XCTAssertTrue(sent)
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(send), 1)
+            XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+        }
+    }
+
     func testCleanupFailureAllowsNewActionsOnlyForTheRetainedAccount() async throws {
         let vm = try model()
         let session = SessionManager(client: vm.client)

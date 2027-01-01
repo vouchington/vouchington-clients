@@ -57,6 +57,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     this.share = share;
     all.IsVisible = selected.IsVisible = !share;
     disclosure.IsVisible = share;
+    retryAudience.Clicked += async (_, _) => { if (retryAudience.IsEnabled) await CheckAudienceAsync(); };
     note.TextChanged += (_, args) => { state.Note = args.NewTextValue; Refresh(); };
     sessionChangedHandler = (_, args) =>
     {
@@ -77,7 +78,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     retryLimits.Clicked += async (_, _) => { if (retryLimits.IsEnabled) await LoadRecipientLimitAsync(); };
     send.Clicked += async (_, _) => await SendAsync();
     cancel.Clicked += OnCancelClicked;
-    Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 10, Children = { disclosure, new HorizontalStackLayout { Children = { all, selected } }, search, selectedRecipients, recipients, more, note, noteLimit, retryLimits, error, new HorizontalStackLayout { Spacing = 8, Children = { cancel, send } } } } };
+    Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 10, Children = { disclosure, retryAudience, new HorizontalStackLayout { Children = { all, selected } }, search, selectedRecipients, recipients, more, note, noteLimit, retryLimits, error, new HorizontalStackLayout { Spacing = 8, Children = { cancel, send } } } } };
     Refresh();
   }
 
@@ -120,9 +121,9 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     recipients.IsVisible = state.IsSelectedAudience;
     more.IsVisible = state.IsSelectedAudience && state.HasMore;
     Title = T(share ? UiMessageKey.SharedShareWithNote : UiMessageKey.NativeSwiftFollowerDistributionSendToFollowers);
-    if (share) disclosure.Text = FollowerDistributionActions.ActionTitle(state);
+    RefreshAudience();
     note.Placeholder = T(UiMessageKey.NativeDotnetCsharpDialogsOptionalNote);
-    var canEdit = state.IsCurrent && !state.IsSending && !state.IsSharing && !isDismissing;
+    var canEdit = state.IsCurrent && !state.IsCheckingAudience && !state.IsSending && !state.IsSharing && !isDismissing;
     note.IsEnabled = state.NoteLimit.HasValue && canEdit;
     retryLimits.Text = T(UiMessageKey.NativeCommonRetry);
     var unavailable = state.NoteLimitUnavailable && state.IsCurrent;
@@ -150,6 +151,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
     base.OnAppearing();
     AttachSessionChanged();
     AttachLocaleChanged();
+    if (share) _ = CheckAudienceAsync();
     _ = LoadRecipientLimitAsync();
   }
 

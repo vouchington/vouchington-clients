@@ -2,11 +2,22 @@ import VouchaAPI
 import VouchaCore
 import VouchaModels
 
+extension UserProfileMetrics? {
+    func permitsList(_ name: String) -> Bool {
+        guard let flags = self?.listsVisible else { return true }
+        return flags[name] == true
+    }
+}
+
 struct NativeUserProfileState {
     var scope: NativeUserProfileScope?
     var header: UserProfileResponse?
     var collection: NativeUserProfileCollection = .none
     var pagination = CursorPaginationState<NativeUserProfilePaginationItem>()
+    var shareEpoch: UInt64?
+    var withdrawingShareId: String?
+    var withdrawalFailed = false
+    var withdrawnShares: Set<String> = []
     var trustChoice: ElectionVoteChoice?
     var trustContext: UserTrustContext?
     var trustVoteInFlight = false
@@ -42,6 +53,7 @@ enum NativeUserProfileCollection {
     case topics([Topic])
     case sources([RssFeedSource])
     case communities([Community])
+    case shares([UserProfileShare], UserPrivacyAudience)
     case referralLinks([NativeReferralLink])
 
     var isEmpty: Bool {
@@ -52,6 +64,7 @@ enum NativeUserProfileCollection {
         case let .topics(items): items.isEmpty
         case let .sources(items): items.isEmpty
         case let .communities(items): items.isEmpty
+        case let .shares(items, _): items.isEmpty
         case let .referralLinks(items): items.isEmpty
         }
     }
@@ -64,6 +77,7 @@ enum NativeUserProfileCollection {
         case let .topics(items): items.map { .init(id: $0.id) }
         case let .sources(items): items.map { .init(id: $0.id) }
         case let .communities(items): items.map { .init(id: $0.id) }
+        case let .shares(items, _): items.map { .init(id: $0.id) }
         case let .referralLinks(items): items.map { .init(id: $0.id) }
         }
     }
@@ -76,6 +90,7 @@ enum NativeUserProfileCollection {
         case let (.topics(current), .topics(items)): .topics(Self.mergeLatest(current, items))
         case let (.sources(current), .sources(items)): .sources(Self.merge(current, items))
         case let (.communities(current), .communities(items)): .communities(Self.mergeLatest(current, items))
+        case let (.shares(current, _), .shares(items, audience)): .shares(Self.mergeLatest(current, items), audience)
         case let (.referralLinks(current), .referralLinks(items)): .referralLinks(Self.merge(current, items))
         case (.none, _): next
         default: next

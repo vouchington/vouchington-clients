@@ -50,6 +50,7 @@ public partial class ProfilePage : ContentPage
     viewModel.ConfigureProfileSafetyService(serviceProvider.GetRequiredService<IProfileSafetyService>());
     viewModel.ConfigureProfileCollectionsService(serviceProvider.GetRequiredService<IProfileCollectionsService>());
     viewModel.ConfigureUserTagClient(apiClient);
+    viewModel.ConfigureShares(apiClient, sessionStore);
     viewModel.ConfigureUserTrustClient(apiClient);
     SetValue(IsPublicProfileProperty, !string.IsNullOrWhiteSpace(idOrUsername));
     BindingContext = viewModel;

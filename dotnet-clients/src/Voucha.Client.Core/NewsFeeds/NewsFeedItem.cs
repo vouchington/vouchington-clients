@@ -142,4 +142,5 @@ public enum NewsFeedItemKind
   Article,
   Media,
   Source,
+  Automatic,
 }
