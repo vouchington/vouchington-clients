@@ -36,16 +36,7 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],
-            rssFeed: .init(
-                id: "feed-1",
-                title: "Example Feed",
-                feedType: mediaType == "audio" ? "podcast" : "video",
-                rssFeedUrl: .init(url: "https://example.com/rss"),
-                hostname: nil,
-                topic: nil,
-                publisherType: nil,
-                podcastShow: nil
-            ),
+            rssFeed: .playbackFixture(title: "Example Feed", feedType: mediaType == "audio" ? "podcast" : "video"),
             mediaContent: nil,
             thumbnailURL: "/sideload/\(id).jpg",
             mediaType: mediaType

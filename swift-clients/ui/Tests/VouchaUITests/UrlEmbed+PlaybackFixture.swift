@@ -21,3 +21,19 @@ extension UrlEmbed {
         )
     }
 }
+
+extension RssFeedItemURLModel {
+    init(url: String) {
+        self.init(entityType: nil, id: nil, url: url, pathname: nil, searchParams: nil)
+    }
+}
+
+extension EmbeddedRssFeedSidecar {
+    static func playbackFixture(title: String, feedType: String) -> Self {
+        .init(
+            entityType: nil, id: "feed-1", title: title, feedType: feedType, categories: nil,
+            hostname: nil, topic: nil, publisherType: nil, podcastShow: nil,
+            provenance: nil, staffProvenance: nil, isEnabled: nil, lastFetchedAt: nil
+        )
+    }
+}

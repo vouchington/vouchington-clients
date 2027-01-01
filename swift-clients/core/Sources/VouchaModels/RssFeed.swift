@@ -20,22 +20,6 @@ public struct EmbeddedRssFeedSidecar: Codable, Sendable {
         case id, title, categories, feedType, hostname, topic, publisherType, podcastShow
         case isEnabled, lastFetchedAt, provenance, staffProvenance
     }
-
-    init(_ source: RssFeedSource) {
-        entityType = source.entityType
-        id = source.id
-        title = source.title
-        feedType = source.feedType
-        categories = source.categories
-        hostname = source.hostname
-        topic = source.topic
-        publisherType = source.publisherType
-        podcastShow = source.podcastShow
-        provenance = source.provenance
-        staffProvenance = source.staffProvenance
-        isEnabled = source.isEnabled
-        lastFetchedAt = source.lastFetchedAt
-    }
 }
 
 public struct RssFeedItem: Codable, Identifiable, Sendable {
@@ -71,7 +55,7 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         creator: String?,
         categories: [RssFeedItemCategory]?,
         data: RssFeedItemData? = nil,
-        rssFeed: RssFeedSource? = nil,
+        rssFeed: EmbeddedRssFeedSidecar? = nil,
         mediaContent: MediaContent?,
         thumbnailURL: String? = nil,
         mediaType: String? = nil,
@@ -89,7 +73,7 @@ public struct RssFeedItem: Codable, Identifiable, Sendable {
         self.creator = creator
         self.categories = categories
         self.data = data
-        self.rssFeed = rssFeed.map(EmbeddedRssFeedSidecar.init)
+        self.rssFeed = rssFeed
         self.mediaContent = mediaContent
         self.thumbnailURL = thumbnailURL
         self.mediaType = mediaType

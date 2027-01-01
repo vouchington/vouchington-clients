@@ -58,16 +58,7 @@ final class PodcastPlaybackControllerConcurrencyTests: XCTestCase {
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],
-            rssFeed: .init(
-                id: "feed-1",
-                title: "Example Podcast",
-                feedType: "podcast",
-                rssFeedUrl: .init(url: "https://example.com/rss"),
-                hostname: nil,
-                topic: nil,
-                publisherType: nil,
-                podcastShow: nil
-            ),
+            rssFeed: .playbackFixture(title: "Example Podcast", feedType: "podcast"),
             mediaContent: nil,
             thumbnailURL: thumbnailURL ?? "https://example.com/\(id).jpg",
             mediaType: "audio"

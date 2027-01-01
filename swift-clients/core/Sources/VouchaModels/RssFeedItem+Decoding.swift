@@ -26,6 +26,7 @@ extension RssFeedItem {
             creator: container.decodeIfPresent(String.self, forKey: .creator),
             categories: container.decodeIfPresent([RssFeedItemCategory].self, forKey: .categories),
             data: data,
+            rssFeed: rssFeedSidecar,
             mediaContent: mediaContent,
             thumbnailURL: container.decodeIfPresent(String.self, forKey: .thumbnailURL),
             mediaType: container.decodeIfPresent(String.self, forKey: .mediaType)
@@ -37,7 +38,6 @@ extension RssFeedItem {
             entityType: container.decodeIfPresent(String.self, forKey: .entityType),
             linguaRsDetectedLanguage: container.decodeIfPresent(String.self, forKey: .linguaRsDetectedLanguage)
         )
-        rssFeed = rssFeedSidecar
     }
 
     private static func trimmedNonEmpty(_ value: String?) -> String? {

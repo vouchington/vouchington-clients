@@ -147,33 +147,20 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         XCTAssertFalse(item.hasPlayableMedia)
     }
 
-    func testPlaybackKindCoversUnavailableAudioDirectVideoAndFallbackThumbnail() {
-        let audioWithoutURL = RssFeedItem(
-            id: "audio-missing",
-            rssFeedId: "feed-1",
-            title: "Audio",
-            url: .init(url: "https://example.com/audio"),
-            publishedAt: Date(timeIntervalSince1970: 0),
-            creator: nil,
-            categories: [],
-            rssFeed: .init(
-                id: "feed-1",
-                title: "Podcast",
-                feedType: "podcast",
-                rssFeedUrl: .init(url: "https://example.com/rss"),
-                hostname: nil,
-                topic: nil,
-                publisherType: nil,
-                podcastShow: .init(coverArtUrl: "https://example.com/show.jpg")
-            ),
-            mediaContent: nil,
-            mediaType: "audio"
-        )
+    func testPlaybackKindCoversUnavailableAudioDirectVideoAndFallbackThumbnail() throws {
+        let audioWithoutURL = try decoder.decode(RssFeedItem.self, from: Data(#"""
+        {
+          "id": "audio-missing", "title": "Audio", "media_type": "audio",
+          "url": {"url": "https://example.com/audio"},
+          "rss_feed": {"id": "feed-1", "title": "Podcast", "feed_type": "podcast",
+                       "podcast_show": {"cover_art_url": "https://example.com/show.jpg"}}
+        }
+        """#.utf8))
         let enclosureVideo = RssFeedItem(
             id: "video-direct",
             rssFeedId: "feed-1",
             title: "Video",
-            url: .init(url: "https://example.com/video"),
+            url: .init(entityType: nil, id: nil, url: "https://example.com/video", pathname: nil, searchParams: nil),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],

@@ -18,7 +18,7 @@ struct VideoFeedLaunchFixture {
             query: [:], root: contract.root, fixtures: contract.fixtures
         )
         let feed = try LaunchSmokeFixtures.fixtureData(
-            id: "swift.rss-feed-items.feed.default",
+            id: "swift.integration.rss-feed-items.video",
             path: "/api/v1/feeds/rss_feed_items/any",
             query: ["limit": "20", "media_type": "video"], root: contract.root, fixtures: contract.fixtures
         )
@@ -35,9 +35,11 @@ struct VideoFeedLaunchFixture {
         let title = try XCTUnwrap(data["title"] as? String)
         _ = try XCTUnwrap(title.isEmpty ? nil : title)
         guard item["media_type"] as? String == "video",
-              data["media_type"] as? String == "video",
-              let contentType = data["enclosure_type"] as? String,
-              contentType.hasPrefix("video/"), contentType.count > "video/".count
+              let embeds = body["rss_feed_item_embeds"] as? [String: [String: Any]],
+              let embed = embeds[itemID], embed["rss_feed_item_id"] as? String == itemID,
+              embed["media_type"] as? String == "video",
+              embed["video_platform"] as? String == "youtube",
+              let videoID = embed["video_id"] as? String, !videoID.isEmpty
         else {
             throw ValidationError.invalidVideoMedia
         }

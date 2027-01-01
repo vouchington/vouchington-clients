@@ -44,14 +44,6 @@ public struct RssFeedItemURLModel: Codable, Sendable {
     public let pathname: String?
     public let searchParams: [String: String]?
 
-    public init(url: String) {
-        self.url = url
-        entityType = nil
-        id = nil
-        pathname = nil
-        searchParams = nil
-    }
-
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
         case id, url, pathname, searchParams
