@@ -63,7 +63,7 @@ public struct FollowerDistributionActions: View {
         }
         .accessibilityLabel(message(.actions))
         .alert(
-            UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale),
+            UiMessages.string(viewModel.withdrawalAlertTitle, locale: nativeUiLocale),
             isPresented: $isShareFailurePresented
         ) {
             Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
@@ -71,7 +71,7 @@ public struct FollowerDistributionActions: View {
             }
         } message: {
             Text(verbatim: UiMessages.string(
-                viewModel.failureMessage(fallback: .nativeSwiftModerationReportsActionFailed), locale: nativeUiLocale
+                viewModel.withdrawalAlertMessage, locale: nativeUiLocale
             ))
         }
         .sheet(isPresented: $isSendSheetPresented, onDismiss: viewModel.resetSendSheet) {

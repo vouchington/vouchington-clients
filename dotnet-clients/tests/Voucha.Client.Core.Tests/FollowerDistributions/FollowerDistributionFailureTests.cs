@@ -53,6 +53,25 @@ public sealed partial class FollowerDistributionViewModelTests
     Assert.Equal("draft", model.Note);
   }
 
+  [Theory]
+  [InlineData(HttpStatusCode.BadGateway)]
+  [InlineData(HttpStatusCode.ServiceUnavailable)]
+  [InlineData(HttpStatusCode.GatewayTimeout)]
+  public async Task ServiceOutageGuidanceTakesPrecedenceOverTheShareOrSendFallback(HttpStatusCode status)
+  {
+    using var handler = new Api.RecordingHandler([new("{}", status), new("{}", status)]);
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)),
+        FollowerDistributionTargetKind.Post, "post", new DistributionSession());
+    var locale = UiLocalization.English;
+    var expected = locale.Localize(UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable);
+    await model.CheckAudienceAsync(Token);
+    Assert.False(await model.ShareAsync(Token));
+    Assert.Equal(expected, model.FailureMessage(true, locale));
+    Assert.False(await model.SubmitAsync(Token));
+    Assert.Equal(expected, model.FailureMessage(false, locale));
+    Assert.Equal(["/api/v1/posts/post/shares", "/api/v1/posts/post/sends"], handler.Requests.Select(request => request.PathAndQuery));
+  }
+
   private sealed class CancelledDistribution(bool timedOut) : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

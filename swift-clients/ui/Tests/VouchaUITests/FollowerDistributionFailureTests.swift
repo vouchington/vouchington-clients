@@ -34,6 +34,24 @@ final class FollowerDistributionFailureTests: NativeRouteSurfaceViewModelTestCas
         }
     }
 
+    func testGatewayFailuresPreserveTheDraftAndShowOutageGuidance() async throws {
+        for path in [share, send] {
+            let model = try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
+            model.note = "draft"
+            model.noteLimit = 10
+            for status in [502, 504] {
+                CannedFeedURLProtocol.handlers[path] = (Data(), status)
+                let accepted = path == share ? await model.share(withNote: true) : await model.send()
+                XCTAssertFalse(accepted)
+                XCTAssertEqual(model.note, "draft")
+                XCTAssertEqual(
+                    model.failureMessage(fallback: .nativeSwiftFollowerDistributionUnableToSend),
+                    .message(.extractedCommunitiesPersonalEvalsUnavailable)
+                )
+            }
+        }
+    }
+
     func testSendDistinguishesThrottlingFromNetworkFailuresAndResetsTheDeadline() async throws {
         let model = try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
         model.note = "draft"
@@ -66,16 +84,18 @@ final class FollowerDistributionFailureTests: NativeRouteSurfaceViewModelTestCas
         let shared = await model.share()
         XCTAssertTrue(shared)
         CannedFeedURLProtocol.queuedHandlers[withdrawal] = [
-            (Data("{}".utf8), 429, 0), (Data("{}".utf8), 403, 0), (Data(), 204, 0)
+            (Data("{}".utf8), 429, 0), (Data(), 502, 0), (Data(), 504, 0),
+            (Data("{}".utf8), 403, 0), (Data(), 204, 0)
         ]
-        for expected in [UiMessageKey.sharedRateLimitRetryLater, .nativeSwiftModerationReportsActionFailed] {
+        for expected in [
+            UiMessageKey.sharedRateLimitRetryLater, .extractedCommunitiesPersonalEvalsUnavailable,
+            .extractedCommunitiesPersonalEvalsUnavailable, .nativeSwiftModerationReportsActionFailed
+        ] {
             let deleted = await model.withdraw()
             XCTAssertFalse(deleted)
             XCTAssertNotNil(model.shareId)
-            XCTAssertEqual(
-                model.failureMessage(fallback: .nativeSwiftModerationReportsActionFailed),
-                .message(expected)
-            )
+            XCTAssertEqual(model.withdrawalAlertTitle, .sharedDeleteShare)
+            XCTAssertEqual(model.withdrawalAlertMessage, .message(expected))
         }
         let deleted = await model.withdraw()
         XCTAssertTrue(deleted)

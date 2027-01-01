@@ -27,7 +27,8 @@ public sealed partial class FollowerDistributionViewModel
     var key = Error switch
     {
       HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => UiMessageKey.SharedRateLimitRetryLater,
-      HttpRequestException { StatusCode: HttpStatusCode.ServiceUnavailable } => UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
+      HttpRequestException { StatusCode: HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout } =>
+          UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
       HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout }
           or OperationCanceledException { InnerException: TimeoutException } =>
           UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233,

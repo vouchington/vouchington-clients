@@ -12,6 +12,14 @@ extension FollowerDistributionViewModel {
         submissionFailure = refusal
     }
 
+    var withdrawalAlertTitle: UiMessageKey {
+        .sharedDeleteShare
+    }
+
+    var withdrawalAlertMessage: UiVerbatimText {
+        failureMessage(fallback: .nativeSwiftModerationReportsActionFailed)
+    }
+
     func failureMessage(fallback: UiMessageKey) -> UiVerbatimText {
         if case .network = error { return .message(.extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233) }
         switch error?.apiStatusCode {
@@ -24,7 +32,7 @@ extension FollowerDistributionViewModel {
                     "date": .init(deadline, dateStyle: .numeric, timeStyle: .standard)
                 ])
             ], separator: " ")
-        case 503: return .message(.extractedCommunitiesPersonalEvalsUnavailable)
+        case 502, 503, 504: return .message(.extractedCommunitiesPersonalEvalsUnavailable)
         default:
             if let message = submissionFailure?.userMessage { return .verbatim(message) }
             return .message(fallback)
