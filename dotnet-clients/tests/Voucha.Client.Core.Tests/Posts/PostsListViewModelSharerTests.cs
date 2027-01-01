@@ -28,6 +28,7 @@ public sealed class PostsListViewModelSharerTests
     var row = Assert.Single(model.Items);
     Assert.Equal("Shared by sharer", row.Subtitle);
     Assert.Null(row.ShareNote);
+    Assert.Null(row.ReportTarget);
   }
 
   [Theory]
