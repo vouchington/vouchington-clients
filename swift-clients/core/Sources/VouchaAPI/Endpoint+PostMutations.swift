@@ -55,8 +55,8 @@ private struct SetPostImagesBody: Encodable {
 }
 
 public extension Endpoint {
-    static func sharePostWithFollowers(postId: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/posts/\(pathSegment(postId))/shares")
+    static func sharePostWithFollowers(postId: String, note: String? = nil) -> Endpoint {
+        Endpoint(.POST, path: "/api/v1/posts/\(pathSegment(postId))/shares", body: note.map { ["note": $0] })
     }
 
     static func sendPostToFollowers(postId: String, request: FollowerDistributionRequest) -> Endpoint {

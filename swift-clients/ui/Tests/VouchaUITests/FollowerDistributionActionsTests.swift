@@ -22,27 +22,30 @@ final class FollowerDistributionActionsTests: XCTestCase {
 
     func testRenderedShareActionSendsSuccessAndFailureRequests() async throws {
         let path = "/api/v1/posts/post-1/shares"
-        CannedFeedURLProtocol.handlers[path] = (acceptedResponse(), 202)
-        let success = actions(target: .post("post-1"))
-
-        try await ViewHosting.host(success) {
-            let menu = try success.inspect().find(ViewType.Menu.self)
+        let menuView = actions(target: .post("post-1"))
+        try await ViewHosting.host(menuView) {
+            let menu = try menuView.inspect().find(ViewType.Menu.self)
             XCTAssertNoThrow(try menu.labelView().image())
             XCTAssertEqual(try menu.accessibilityLabel().string(), "Follower actions")
+            XCTAssertThrowsError(try menu.find(text: "On your profile: Followers"))
             try menu.find(button: "Share with followers").tap()
-            await waitUntil { CannedFeedURLProtocol.hasCapturedRequest(path: path) }
-
-            XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.last?.method, "POST")
+            XCTAssertFalse(CannedFeedURLProtocol.hasCapturedRequest(path: path))
         }
-
-        CannedFeedURLProtocol.reset()
-        CannedFeedURLProtocol.handlers[path] = (Data("{}".utf8), 500)
-        let failure = actions(target: .post("post-1"))
-
-        try await ViewHosting.host(failure) {
-            try failure.inspect().find(ViewType.Menu.self).find(button: "Share with followers").tap()
-            await waitUntil { CannedFeedURLProtocol.capturedPathCount(path) == 1 }
+        for success in [true, false] {
+            CannedFeedURLProtocol.reset()
+            CannedFeedURLProtocol.handlers["/api/v1/my/identity"] = (
+                PrivateUserTestFixture.identityEnvelope(id: "viewer-1", overrides: ["shares_visibility": "followers"]),
+                200
+            )
+            CannedFeedURLProtocol.handlers[path] = success ? (acceptedResponse(), 202) : (Data("{}".utf8), 500)
+            let vm = makeViewModel()
+            await vm.checkAudience()
+            let sheet = ShareNoteSheet(viewModel: vm, withNote: false).environment(\.locale, Locale(identifier: "en"))
+            XCTAssertNoThrow(try sheet.inspect().find(text: "On your profile: Followers"))
+            try sheet.inspect().find(button: "Share with followers").tap()
+            await waitUntil { vm.shareId != nil || vm.error != nil }
             XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.last?.method, "POST")
+            XCTAssertEqual(vm.shareId != nil, success)
         }
     }
 
@@ -291,6 +294,7 @@ final class FollowerDistributionActionsTests: XCTestCase {
 
     private func actions(target: FollowerDistributionTarget) -> some View {
         FollowerDistributionActions(client: makeClient(), currentUserId: "viewer-1", target: target)
+            .environment(\.profileShareAudience, .init(userId: "viewer-1", audience: .followers))
             .environment(\.locale, Locale(identifier: "en_US"))
     }
 

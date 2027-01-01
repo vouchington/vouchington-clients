@@ -94,6 +94,7 @@ public extension SessionManager {
         )
         suspendedUserId = user.suspendedAt == nil ? nil : user.id
         staffMfaRequiredUserId = user.staffMfaRequired == true ? user.id : nil
+        sharesVisibility = user.sharesVisibility
         publishedSession = (client.sessionEpoch, client.sessionRevision)
         uiLocale = user.uiLocale
     }
