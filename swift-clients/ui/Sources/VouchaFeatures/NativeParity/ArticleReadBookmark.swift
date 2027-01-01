@@ -11,6 +11,9 @@ final class ArticleReadBookmark {
     private let itemId: String
     @ObservationIgnored
     var unreadTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var marking: Task<Void, Never>?
+    private var openCompleted = false
     private(set) var isRead: Bool
     private(set) var isSaving = false
     private(set) var failed = false
@@ -25,13 +28,29 @@ final class ArticleReadBookmark {
     }
 
     func open() async {
-        guard !canEdit, client.sessionEpoch == epoch else { return }
+        // A returning view can arrive before its cancelled predecessor leaves the transport.
+        await marking?.value
+        guard !openCompleted, client.sessionEpoch == epoch, !Task.isCancelled else { return }
         // The route knows the viewer ID but not whether the account is suspended.
         guard let response: NativeIdentityResponse = try? await client.send(.myIdentity, expectedSessionEpoch: epoch),
               response.identity.id == viewerId, response.identity.suspendedAt == nil,
-              client.sessionEpoch == epoch, !Task.isCancelled, !canEdit else { return }
+              client.sessionEpoch == epoch, !Task.isCancelled, !openCompleted, marking == nil else { return }
         canEdit = true
-        if !isRead { await save(read: true) }
+        if isRead {
+            openCompleted = true
+            return
+        }
+        let request = Task {
+            await save(read: true)
+            openCompleted = isRead
+            marking = nil
+        }
+        marking = request
+        await withTaskCancellationHandler {
+            await request.value
+        } onCancel: {
+            request.cancel()
+        }
     }
 
     func markUnread() async {

@@ -106,6 +106,23 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(methods.isEmpty)
     }
 
+    func testFailedAutomaticMarkRetriesOnReturnButManualUnreadSticks() async throws {
+        serveIdentity()
+        let state = try ArticleReadBookmark(client: makeClient(), viewerId: "user-abc", itemId: id, isRead: false)
+        CannedFeedURLProtocol.handlers[bookmarkPath] = (Data("{}".utf8), 503)
+        await state.open()
+        XCTAssertFalse(state.isRead)
+        XCTAssertTrue(state.failed)
+        serveIdentity()
+        await state.open()
+        XCTAssertTrue(state.isRead)
+        XCTAssertFalse(state.failed)
+        await state.markUnread()
+        await state.open()
+        XCTAssertFalse(state.isRead)
+        XCTAssertEqual(methods, ["PUT", "PUT", "DELETE"])
+    }
+
     func testHiddenAndAnonymousArticlesHaveNoAction() async throws {
         let hidden = try await load(viewer: "user-abc", hidden: true)
         XCTAssertNil(hidden.articleReadBookmark)
