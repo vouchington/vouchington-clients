@@ -24,7 +24,7 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
     func testArticleShowsFailedUndoAndDisablesRetryUntilTheDeleteCompletes() async throws {
         let reader = try await makeReader()
         let path = "/api/v1/bookmarks/rss_feed_item/a/read"
-        let article = InlineArticle(id: "a", html: nil, hasSummary: false, reader: reader, scroll: InlineScrollIntent())
+        let article = InlineArticle(id: "a", html: nil, summary: nil, reader: reader, scroll: InlineScrollIntent())
         XCTAssertThrowsError(try article.inspect().find(button: "Mark unread"))
         reader.receive(limit: 3, bookmarks: ["a": ["read": true]])
         CannedFeedURLProtocol.handlers[path] = (Data(), 503)

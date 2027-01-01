@@ -98,8 +98,9 @@ final class RSSFeedListViewStoryDiscussionTests: XCTestCase {
         let view = RSSFeedListView(viewModel: model, playbackController: makePlaybackController())
         let primary = article("primary")
         let related = article("related")
+        let description = String(repeating: "More than a short preview. ", count: 20) + "Last sentence."
         let summary = try JSONDecoder().decode(
-            RssFeedItem.RssFeedItemData.self, from: Data(#"{"description":"A short summary"}"#.utf8)
+            RssFeedItem.RssFeedItemData.self, from: Data(#"{"description":"\#(description)"}"#.utf8)
         )
         let group = StoryRelatedArticles(
             primaryItemId: primary.id, items: [related], pageInfo: .init(hasNextPage: false, endCursor: nil)
@@ -124,6 +125,9 @@ final class RSSFeedListViewStoryDiscussionTests: XCTestCase {
         )
         try view.rssFeedArticleCard(primary).inspect().find(InlineArticle.self).actualView().passedEnd()
         try view.storyRelatedArticlesView(for: row).inspect().find(InlineArticle.self).actualView().passedEnd()
+        let expanded = try view.storyRelatedArticlesView(for: row).inspect()
+        XCTAssertFalse(try expanded.find(RssFeedItemCard.self).actualView().showsDescription)
+        XCTAssertEqual(try expanded.find(InlineArticle.self).find(ViewType.Text.self).string(), description)
         await reader.flush()?.value
         XCTAssertEqual(reader.read, ["primary", "related"])
     }

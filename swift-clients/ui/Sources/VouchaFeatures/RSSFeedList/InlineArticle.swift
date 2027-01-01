@@ -11,13 +11,13 @@ struct InlineArticle: View {
     private var previous: CGFloat?
     let id: String
     let html: String?
-    let hasSummary: Bool
+    let summary: String?
     let reader: InlineNewsReader?
     let scroll: InlineScrollIntent
 
     var body: some View {
         VStack(alignment: .leading) {
-            NativeHtmlContent(html: html)
+            NativeHtmlContent(html: html, fallback: summary)
             if let reader, reader.enabled {
                 if reader.read.contains(id) {
                     Button(UiMessages.string(.sharedReadBookmarkMarkUnread, locale: locale)) {
@@ -49,7 +49,7 @@ struct InlineArticle: View {
 
     func passedEnd() {
         guard let reader, reader.enabled else { return }
-        if !hasSummary {
+        if summary == nil {
             let body = NativeHtmlText.attributedText(html: html, locale: locale)
             guard body.characters.contains(where: { !$0.isWhitespace }) else { return }
         }
