@@ -3,7 +3,7 @@ import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
 
-struct PostDelivery: Identifiable, Sendable {
+struct PostDelivery: Identifiable {
     struct DeliveryKey: Hashable {
         let postId: String
         let shareId: String?
@@ -14,7 +14,7 @@ struct PostDelivery: Identifiable, Sendable {
     let share: FeedShare?
 }
 
-struct FeedShare: Sendable {
+struct FeedShare {
     let username: String
     let note: String?
 
