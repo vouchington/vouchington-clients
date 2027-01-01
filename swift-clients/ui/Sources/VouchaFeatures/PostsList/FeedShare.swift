@@ -4,12 +4,12 @@ import VouchaLocalization
 import VouchaModels
 
 struct PostDelivery: Identifiable, Sendable {
-    struct ID: Hashable {
+    struct DeliveryKey: Hashable {
         let postId: String
         let shareId: String?
     }
 
-    let id: ID
+    let id: DeliveryKey
     var post: Post
     let share: FeedShare?
 }
