@@ -62,6 +62,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/PlacementImageSourceConverter.cs" Link="Pages/PlacementImageSourceConverter.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.ImagePreview.cs" Link="Pages/ProfilePage.ImagePreview.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.xaml" Link="Pages/DirectMessagesPage.xaml" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NotificationsPageBinding.cs" Link="Pages/NotificationsPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.xaml.cs" Link="Pages/DirectMessagesPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.Routing.cs" Link="Pages/DirectMessagesPage.Routing.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/DirectMessagesPage.SafeRun.cs" Link="Pages/DirectMessagesPage.SafeRun.cs" />

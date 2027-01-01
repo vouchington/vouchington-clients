@@ -18,6 +18,7 @@ public partial class NotificationsPage : ContentPage
   private bool isNavigating;
   private readonly VouchaApiClient client;
   private readonly ISessionStore session;
+  private CancellationTokenSource? polling;
 
   public NotificationsPage(
       NotificationsViewModel viewModel,
@@ -39,7 +40,23 @@ public partial class NotificationsPage : ContentPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
-    await PageLoadGuard.RunAsync(() => viewModel.LoadAsync());
+    polling?.Cancel();
+    using var current = new CancellationTokenSource();
+    polling = current;
+    try
+    {
+      await PageLoadGuard.RunAsync(() => Task.WhenAll(viewModel.LoadAsync(), viewModel.PollUnreadAsync(current.Token)));
+    }
+    finally
+    {
+      if (polling == current) polling = null;
+    }
+  }
+
+  protected override void OnDisappearing()
+  {
+    polling?.Cancel();
+    base.OnDisappearing();
   }
 
   [SuppressMessage(
@@ -152,49 +169,4 @@ public partial class NotificationsPage : ContentPage
   private static partial void LogNotificationSettingsNavigationFailed(
       ILogger logger,
       Exception exception);
-}
-
-public sealed class NotificationsPageBinding : LoadablePageBinding<NotificationRow>
-{
-  private readonly NotificationsViewModel viewModel;
-
-  public NotificationsPageBinding(NotificationsViewModel viewModel, Func<Task> refresh) : base(refresh)
-  {
-    this.viewModel = viewModel;
-    // Only surface the view-model changes this page binds to.
-    viewModel.PropertyChanged += (_, e) =>
-    {
-      if (string.IsNullOrEmpty(e.PropertyName) ||
-          e.PropertyName == nameof(NotificationsViewModel.Items) ||
-          e.PropertyName == nameof(NotificationsViewModel.HasError) ||
-          e.PropertyName == nameof(NotificationsViewModel.ErrorMessage) ||
-          e.PropertyName == nameof(NotificationsViewModel.IsLoading) ||
-          e.PropertyName == nameof(NotificationsViewModel.HasMore))
-      {
-        NotifyLoadStateChanged();
-        OnPropertyChanged(nameof(HasMore));
-        OnPropertyChanged(nameof(PaginationIsLoading));
-      }
-
-      if (string.IsNullOrEmpty(e.PropertyName) ||
-          e.PropertyName == nameof(NotificationsViewModel.CanMarkAllRead))
-      {
-        OnPropertyChanged(nameof(CanMarkAllRead));
-      }
-    };
-  }
-
-  public override IReadOnlyList<NotificationRow> Items => viewModel.Items;
-
-  public override bool HasError => viewModel.HasError;
-
-  public override string? ErrorMessage => viewModel.ErrorMessage;
-
-  public bool CanMarkAllRead => viewModel.CanMarkAllRead;
-
-  public bool HasMore => viewModel.HasMore;
-
-  public bool PaginationIsLoading => viewModel.IsLoading;
-
-  protected override bool IsLoading => viewModel.IsLoading;
 }
