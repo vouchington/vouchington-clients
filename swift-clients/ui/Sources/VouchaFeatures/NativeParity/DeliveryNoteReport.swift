@@ -99,6 +99,14 @@ struct DeliveryNoteReportSheet: View {
     @State private var verifying = false
     @State private var failed = false
 
+    static func commentEditor(_ draft: Binding<String>) -> some View {
+        TextEditor(text: Binding(
+            get: { draft.wrappedValue },
+            set: { draft.wrappedValue = $0.prefixByUTF16Length(1_000) }
+        ))
+        .frame(minHeight: 100)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -115,8 +123,7 @@ struct DeliveryNoteReportSheet: View {
                     }
                 }
                 Section(UiMessages.string(.nativeSwiftDesignSystemComment, locale: locale)) {
-                    TextEditor(text: $comment)
-                        .frame(minHeight: 100)
+                    Self.commentEditor($comment)
                 }
                 if failed {
                     Text(UiMessages.string(.nativeSwiftDetailReportFailed, locale: locale))

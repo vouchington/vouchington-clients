@@ -133,6 +133,20 @@ final class DeliveryNoteReportTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try byline.inspect().find(DeliveryNoteReportButton.self).button())
     }
 
+    func testReportCommentEditorLimitsPastedTextWithoutSplittingEmoji() throws {
+        var draft = ""
+        let editor = try DeliveryNoteReportSheet.commentEditor(
+            Binding(get: { draft }, set: { draft = $0 })
+        ).inspect().find(ViewType.TextEditor.self)
+        let limit = String(repeating: "a", count: 1_000)
+        try editor.setInput(limit + "b")
+        XCTAssertEqual(draft, limit)
+        try editor.setInput(String(limit.dropLast()) + "🌱")
+        XCTAssertEqual(draft, String(limit.dropLast()))
+        try editor.setInput(String(limit.dropLast(2)) + "🌱")
+        XCTAssertEqual(draft, String(limit.dropLast(2)) + "🌱")
+    }
+
     func testSheetRequiresVerificationBeforeSending() throws {
         let reports = try DeliveryNoteReports(client: makeClient())
         let sheet = DeliveryNoteReportSheet(note: first, reports: reports)
