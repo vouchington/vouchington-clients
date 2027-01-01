@@ -78,9 +78,52 @@ extension RSSFeedListView {
                 if new > old { scroll.continueMovement() }
             }
         } else {
-            content.simultaneousGesture(DragGesture().onChanged { event in
-                if event.translation.height < 0 { scroll.moved() }
-            })
+            #if os(macOS)
+                content.background(InlineWheelInput(scroll: scroll))
+            #else
+                content.simultaneousGesture(DragGesture().onChanged { event in
+                    if event.translation.height < 0 { scroll.moved() }
+                })
+            #endif
         }
     }
 }
+
+#if os(macOS)
+    /// macOS 14 does not deliver mouse-wheel or trackpad scrolls as drag gestures.
+    struct InlineWheelInput: NSViewRepresentable {
+        let scroll: InlineScrollIntent
+
+        func makeNSView(context _: Context) -> Region {
+            Region()
+        }
+
+        func updateNSView(_ view: Region, context _: Context) {
+            view.scroll = scroll
+        }
+
+        final class Region: NSView {
+            var scroll: InlineScrollIntent?
+            private var monitor: Any?
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                if let monitor {
+                    NSEvent.removeMonitor(monitor)
+                    self.monitor = nil
+                }
+                guard window != nil else { return }
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                    self?.record(window: event.window, point: event.locationInWindow, delta: event.scrollingDeltaY)
+                    return event
+                }
+            }
+
+            func record(window source: NSWindow?, point: CGPoint, delta: CGFloat) {
+                guard let window, source === window, delta < 0, !isHiddenOrHasHiddenAncestor,
+                      visibleRect.contains(convert(point, from: nil)) else { return }
+                scroll?.moved()
+            }
+        }
+    }
+#endif

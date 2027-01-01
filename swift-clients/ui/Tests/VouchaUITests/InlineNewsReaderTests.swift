@@ -1,3 +1,6 @@
+#if os(macOS)
+    import AppKit
+#endif
 import Foundation
 import ViewInspector
 @testable import VouchaAPI
@@ -47,6 +50,24 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try article.inspect().find(button: "Mark unread"))
         XCTAssertThrowsError(try article.inspect().find(text: error))
     }
+
+    #if os(macOS)
+        func testWheelIntentIsLimitedToForwardMovementInTheMountedFeed() {
+            let scroll = InlineScrollIntent()
+            let region = InlineWheelInput.Region(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+            let window = NSWindow(contentRect: region.frame, styleMask: .borderless, backing: .buffered, defer: true)
+            region.scroll = scroll
+            window.contentView = region
+            let point = CGPoint(x: 20, y: 20)
+            region.record(window: nil, point: point, delta: -1)
+            region.record(window: window, point: point, delta: 1)
+            region.record(window: window, point: CGPoint(x: 220, y: 20), delta: -1)
+            XCTAssertFalse(scroll.passed(from: 10, to: 0, height: 200))
+            region.record(window: window, point: point, delta: -1)
+            XCTAssertTrue(scroll.passed(from: 10, to: 0, height: 200))
+            window.contentView = nil
+        }
+    #endif
 
     func testOnlyPreviouslyVisibleEndsPassedByForwardScrollingCount() {
         let intent = InlineScrollIntent()
