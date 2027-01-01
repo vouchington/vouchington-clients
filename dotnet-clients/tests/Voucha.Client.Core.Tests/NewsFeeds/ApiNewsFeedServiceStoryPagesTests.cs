@@ -181,5 +181,5 @@ public sealed class ApiNewsFeedServiceStoryPagesTests
     story_post_ids = new Dictionary<string, string> { ["story/one"] = "post-1" },
   });
 
-  private static object Article(string id) => new { id, title = id, published_at = "2026-01-01T00:00:00Z" };
+  private static object Article(string id) => new { id, data = new { title = id }, published_at = "2026-01-01T00:00:00Z" };
 }

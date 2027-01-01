@@ -64,17 +64,17 @@ public sealed class ApiNewsFeedServiceDeliveryIdentityTests
         "rss_feed_items": {
           "item-X": {
             "id": "item-X",
-            "title": "Shared article",
+            "data": { "title": "Shared article" },
             "published_at": "2026-06-28T10:00:00Z"
           },
           "item-Y": {
             "id": "item-Y",
-            "title": "Other article",
+            "data": { "title": "Other article" },
             "published_at": "2026-06-28T10:00:00Z"
           },
           "peer-1": {
             "id": "peer-1",
-            "title": "Peer",
+            "data": { "title": "Peer" },
             "published_at": "2026-06-28T10:00:00Z"
           }
         }

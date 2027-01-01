@@ -130,26 +130,24 @@ public sealed class ApiNewsFeedServiceStoryDiscussionTests
           "story-2": "post-existing"
         },
         "rss_feed_items": {
-          "item-peer": {"id":"item-peer","title":"Peer","published_at":"2026-06-28T10:00:00Z"},
-          "item-peer-2": {"id":"item-peer-2","title":"Peer","published_at":"2026-06-28T10:00:00Z"},
+          "item-peer": {"id":"item-peer","data":{"title":"Peer"},"published_at":"2026-06-28T10:00:00Z"},
+          "item-peer-2": {"id":"item-peer-2","data":{"title":"Peer"},"published_at":"2026-06-28T10:00:00Z"},
           "item-1": {
             "id": "item-1",
-            "title": "Cluster article",
+            "data": { "title": "Cluster article" },
             "description": "Cluster summary",
             "published_at": "2026-06-28T10:00:00Z",
             "rss_feed": { "id": "feed-1", "title": "Example Feed", "feed_type": "article" },
             "media_type": "article",
-            "rss_feed_sources": [],
             "url": { "url": "https://example.com/story-1" }
           },
           "item-2": {
             "id": "item-2",
-            "title": "Already discussed",
+            "data": { "title": "Already discussed" },
             "description": "Cluster summary",
             "published_at": "2026-06-28T10:00:00Z",
             "rss_feed": { "id": "feed-1", "title": "Example Feed", "feed_type": "article" },
             "media_type": "article",
-            "rss_feed_sources": [],
             "url": { "url": "https://example.com/story-2" }
           }
         }
@@ -167,16 +165,15 @@ public sealed class ApiNewsFeedServiceStoryDiscussionTests
         },
         "story_post_ids": {},
         "rss_feed_items": {
-          "item-peer": {"id":"item-peer","title":"Peer","published_at":"2026-06-28T10:00:00Z"},
-          "item-peer-2": {"id":"item-peer-2","title":"Peer","published_at":"2026-06-28T10:00:00Z"},
+          "item-peer": {"id":"item-peer","data":{"title":"Peer"},"published_at":"2026-06-28T10:00:00Z"},
+          "item-peer-2": {"id":"item-peer-2","data":{"title":"Peer"},"published_at":"2026-06-28T10:00:00Z"},
           "item-1": {
             "id": "item-1",
-            "title": "Fallback discussed",
+            "data": { "title": "Fallback discussed" },
             "description": "Cluster summary",
             "published_at": "2026-06-28T10:00:00Z",
             "rss_feed": { "id": "feed-1", "title": "Example Feed", "feed_type": "article" },
             "media_type": "article",
-            "rss_feed_sources": [],
             "url": { "url": "https://example.com/story-1" }
           }
         }

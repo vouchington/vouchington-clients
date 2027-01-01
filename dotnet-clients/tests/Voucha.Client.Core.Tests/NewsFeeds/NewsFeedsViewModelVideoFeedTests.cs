@@ -56,7 +56,6 @@ public sealed class NewsFeedsViewModelVideoFeedTests
           ["media_type"] = "video",
           ["published_at"] = "2026-06-28T10:00:00Z",
           ["rss_feed"] = new Dictionary<string, object> { ["id"] = "feed-1", ["title"] = "Channel", ["feed_type"] = "video" },
-          ["rss_feed_sources"] = Array.Empty<object>(),
         }),
         ["rss_feed_item_embeds"] = sources.ToDictionary(source => source.Id, source => new Dictionary<string, string?>
         {

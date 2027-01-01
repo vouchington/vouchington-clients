@@ -31,11 +31,10 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("Test Article", response.RssFeedItems["item-1"].Data?.Title);
     Assert.Equal("video", response.RssFeedItems["item-1"].MediaType);
     Assert.Equal("feed-1", response.RssFeedItems["item-1"].RssFeed?.Id);
-    var hashtag = response.RssFeedItems["item-peer"].Categories?.Single().Hashtag;
-    Assert.Equal("00000000-0000-7000-8000-000000000101", hashtag?.Id);
-    Assert.Equal("travel", hashtag?.Key);
-    Assert.Equal("#Travel", hashtag?.DisplayToken);
-    Assert.Equal("topic-1", hashtag?.TopicId);
+    var category = Assert.Single(response.RssFeedItems["item-peer"].Categories!);
+    Assert.Equal("category-1", category.Id);
+    Assert.Equal("#Travel", category.CategoryText);
+    Assert.Equal("topic-1", category.Topic?.Id);
   }
 
   [Fact]
@@ -53,14 +52,14 @@ public sealed partial class VouchaApiClientTests
   }
 
   [Fact]
-  public void FeedItemsStillDecodeFlatFeedReferencesAndMediaContent()
+  public void FeedItemsDecodeEmbeddedFeedAndVideoPlatform()
   {
     const string json = """
-        {"id":"item-1","rss_feed_id":"feed-1","media_content":{"medium":"video","type":"video/mp4"}}
+        {"id":"item-1","rss_feed":{"id":"feed-1"},"data":{"video_platform":"youtube"}}
         """;
     var item = JsonSerializer.Deserialize<RssFeedItem>(json, VouchaApiJson.Options);
-    Assert.Equal("feed-1", item?.RssFeedId);
-    Assert.Equal("video", item?.MediaContent?.Medium);
+    Assert.Equal("feed-1", item?.RssFeed?.Id);
+    Assert.Equal("youtube", item?.Data?.VideoPlatform);
   }
 
   [Fact]
@@ -177,7 +176,6 @@ public sealed partial class VouchaApiClientTests
           "id": "item-1",
           "data": null,
           "published_at": "2026-01-01T00:00:00Z",
-          "rss_feed_sources": [],
           "categories": [
             {
               "id": "category-1",
@@ -187,8 +185,7 @@ public sealed partial class VouchaApiClientTests
                 "name": "Tech",
                 "slug": "tech",
                 "topic_type": "topic"
-              },
-              "votes_score_net": 3
+              }
             }
           ]
         }
@@ -200,7 +197,6 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("category-1", item.Categories?[0].Id);
     Assert.Equal("Travel", item.Categories?[0].CategoryText);
     Assert.Equal("topic-1", item.Categories?[0].Topic?.Id);
-    Assert.Equal(3, item.Categories?[0].VotesScoreNet);
   }
 
   [Fact]
