@@ -69,10 +69,20 @@ CI disables the shared dependency cache instead. The cross-ecosystem source of t
 ownership, frozen commands, cache isolation, and audit evidence is the
 [dependency-update policy](../docs/development/reference-dependency-updates-frozen-install-policy.md#swiftpm).
 
-When planning Swift tests, batch all compatible changed Swift files in one
-per-framework invocation: `pnpm exec no-mistakes tests plan swift --changed-file <file-a>.swift
---changed-file <file-b>.swift --format commands`; use `--format json` to inspect `fallback_reason`
-when the planner widens to the whole suite target(s).
+Batch compatible changed Swift files in one invocation. The script disables the full-suite
+threshold and report size limit so broad changes still print the test commands.
+
+```sh
+pnpm run test:plan:swift --changed-file path/to/A.swift --changed-file path/to/B.swift
+```
+
+To inspect `fallback_reason` for the same files, request JSON directly with the same limits.
+
+```sh
+pnpm exec no-mistakes tests plan swift --format json \
+  --full-suite-threshold off --report-size-limit off --lock-timeout 300 --timeout 120 \
+  --changed-file path/to/A.swift --changed-file path/to/B.swift
+```
 
 ## Test selection
 
