@@ -7,12 +7,21 @@ namespace Voucha.Client.App.Pages;
 public partial class ListsPage
 {
   private ListFollows? returningLibrary;
+  private readonly Dictionary<string, View> removalRows = new(StringComparer.Ordinal);
+  private readonly Dictionary<string, Label> removalErrors = new(StringComparer.Ordinal);
+
+  private void ClearFollowControls()
+  {
+    removalRows.Clear();
+    removalErrors.Clear();
+    FollowControls.Children.Clear();
+  }
 
   internal void LeaveFollows()
   {
-    returningLibrary = follows is { HasPendingRemoval: true } ? follows : null;
+    returningLibrary = follows is { ShouldResumeLibrary: true } ? follows : null;
     follows = null;
-    FollowControls.Children.Clear();
+    ClearFollowControls();
   }
 
   internal async Task LoadFollowsAsync(SessionSnapshot viewer)
@@ -20,12 +29,12 @@ public partial class ListsPage
     var previous = returningLibrary ?? follows;
     returningLibrary = null;
     follows = viewModel.CreateFollows(session, viewer);
-    if (follows is { PublicId: null } && previous is { HasPendingRemoval: true })
+    if (follows is { PublicId: null } && previous is { ShouldResumeLibrary: true })
     {
       previous.RestartLibrary();
       follows = previous;
     }
-    FollowControls.Children.Clear();
+    ClearFollowControls();
     if (follows is { } model) await RefreshAsync(model, model.LoadAsync()).ConfigureAwait(true);
   }
 
@@ -39,7 +48,7 @@ public partial class ListsPage
   private void RenderFollows(ListFollows model)
   {
     if (follows != model) return;
-    FollowControls.Children.Clear();
+    ClearFollowControls();
     if (!model.Active) return;
     if (model.LoadError is { } error)
       FollowControls.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
@@ -66,13 +75,15 @@ public partial class ListsPage
           var line = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
           line.Add(open);
           line.Add(ChangeButton(model, row.Id, false), 1);
+          removalRows[row.Id] = line;
           FollowControls.Children.Add(line);
         }
         else
         {
           var remove = new Button { Text = UiCopy.Format(UiMessageKey.ExtractedListsMyListsUnfollowUnavailable, ("number", ++number)) };
           remove.IsEnabled = !model.Pending(row.Id);
-          remove.Clicked += (_, _) => Change(model, row.Id, false);
+          remove.Clicked += (_, _) => { if (follows == model) _ = ChangeAsync(row.Id, false); };
+          removalRows[row.Id] = remove;
           FollowControls.Children.Add(remove);
         }
         AddActionError(model, row.Id);
@@ -91,10 +102,15 @@ public partial class ListsPage
     }
   }
 
-  private void AddActionError(ListFollows model, string id)
+  private void AddActionError(ListFollows model, string id, View? after = null)
   {
     if (model.ActionError(id) is { } error)
-      FollowControls.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
+    {
+      var label = UiCopy.Bind(new Label(), Label.TextProperty, error);
+      removalErrors[id] = label;
+      if (after is null) FollowControls.Children.Add(label);
+      else FollowControls.Children.Insert(FollowControls.Children.IndexOf(after) + 1, label);
+    }
   }
 
   private Button ChangeButton(ListFollows model, string id, bool follow)
@@ -102,12 +118,51 @@ public partial class ListsPage
     var button = UiCopy.Bind(new Button(), Button.TextProperty,
         follow ? UiMessageKey.NativeDotnetDynamicFollow : UiMessageKey.NativeDotnetDynamicUnfollow);
     button.IsEnabled = !model.Pending(id);
-    button.Clicked += (_, _) => Change(model, id, follow);
+    button.Clicked += (_, _) => { if (follows == model) _ = ChangeAsync(id, follow); };
     return button;
   }
 
-  private void Change(ListFollows model, string id, bool follow)
+  internal async Task ChangeAsync(string id, bool follow)
   {
-    if (follows == model && !model.Pending(id)) _ = RefreshAsync(model, model.ChangeAsync(id, follow));
+    if (follows is not { Active: true } model || model.Pending(id)) return;
+    var update = model.ChangeAsync(id, follow);
+    if (model.PublicId is not null)
+    {
+      await RefreshAsync(model, update).ConfigureAwait(true);
+      return;
+    }
+    if (!update.IsCompleted) RefreshRemoval(model, id);
+    await update.ConfigureAwait(true);
+    RefreshRemoval(model, id);
+  }
+
+  private void RefreshRemoval(ListFollows model, string id)
+  {
+    if (follows != model) return;
+    if (!model.Active)
+    {
+      ClearFollowControls();
+      return;
+    }
+    if (!removalRows.TryGetValue(id, out var row)) return;
+    if (removalErrors.Remove(id, out var old)) FollowControls.Children.Remove(old);
+    if (!model.Rows.Any(item => item.Id == id))
+    {
+      removalRows.Remove(id);
+      FollowControls.Children.Remove(row);
+      var number = 0;
+      foreach (var item in model.Rows)
+      {
+        if (removalRows.TryGetValue(item.Id, out var view) && view is Button button)
+          button.Text = UiCopy.Format(UiMessageKey.ExtractedListsMyListsUnfollowUnavailable, ("number", ++number));
+      }
+      return;
+    }
+    row.IsEnabled = !model.Pending(id);
+    if (row is Grid line)
+    {
+      foreach (var child in line.Children.OfType<Button>()) child.IsEnabled = row.IsEnabled;
+    }
+    AddActionError(model, id, row);
   }
 }

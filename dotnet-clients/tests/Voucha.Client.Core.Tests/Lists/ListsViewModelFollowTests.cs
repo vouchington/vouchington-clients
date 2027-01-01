@@ -175,7 +175,7 @@ public sealed partial class ListsViewModelTests
     var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
     await follows.LoadAsync();
     var write = follows.ChangeAsync("gone", false);
-    Assert.True(follows.HasPendingRemoval);
+    Assert.True(follows.ShouldResumeLibrary);
     follows.RestartLibrary();
     Assert.Empty(follows.Rows);
     Assert.True(follows.CanLoad);
@@ -184,16 +184,83 @@ public sealed partial class ListsViewModelTests
     handler.Complete.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
     await write;
     if (writeFirst) await follows.LoadAsync();
-    Assert.False(follows.HasPendingRemoval);
+    Assert.False(follows.ShouldResumeLibrary);
     follows.RestartLibrary();
     Assert.Equal("list-2", Assert.Single(follows.Rows).Id);
     Assert.False(follows.CanLoad);
     Assert.Equal(1, handler.HeldCount);
   }
 
+  [Theory]
+  [InlineData(true, true)]
+  [InlineData(true, false)]
+  [InlineData(false, false)]
+  public async Task UnfollowsCompleteIndependentlyAndKeepErrorsOnRestart(bool failureFirst, bool restart)
+  {
+    using var handler = new HeldUnfollowHandler { Other = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    var failure = follows.ChangeAsync("gone", false);
+    var success = follows.ChangeAsync("list-2", false);
+    Assert.True(follows.Pending("gone"));
+    Assert.True(follows.Pending("list-2"));
+
+    handler.Finish(failureFirst);
+    await (failureFirst ? failure : success);
+    Assert.Equal(!failureFirst, follows.Pending("gone"));
+    Assert.Equal(failureFirst, follows.Pending("list-2"));
+    Assert.Equal(failureFirst, follows.ActionError("gone") is not null);
+    Assert.Null(follows.ActionError("list-2"));
+    Assert.Equal(failureFirst ? 2 : 1, follows.Rows.Count);
+
+    if (restart)
+    {
+      follows.RestartLibrary();
+      await follows.LoadAsync();
+    }
+    Assert.True(follows.Pending(failureFirst ? "list-2" : "gone"));
+    handler.Finish(!failureFirst);
+    await (failureFirst ? success : failure);
+    Assert.False(follows.Pending("list-2"));
+    Assert.False(follows.Pending("gone"));
+    Assert.True(follows.ShouldResumeLibrary);
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, follows.ActionError("gone"));
+    Assert.Null(follows.ActionError("list-2"));
+    Assert.Equal("gone", Assert.Single(follows.Rows).Id);
+  }
+
+  [Fact]
+  public async Task RestartDropsErrorsOnlyWhenTheCompleteLibraryOmitsTheList()
+  {
+    using var handler = new RecordingHandler([
+        new(Following), new("", HttpStatusCode.Conflict), new(Empty),
+        new("""{"results":[],"lists":{},"unavailable_list_ids":[],"page_info":{"has_next_page":false}}""")]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    await follows.ChangeAsync("gone", false);
+    follows.RestartLibrary();
+    Assert.NotNull(follows.ActionError("gone"));
+    await follows.LoadAsync();
+    Assert.Null(follows.ActionError("gone"));
+    Assert.False(follows.ShouldResumeLibrary);
+  }
+
   private sealed class HeldUnfollowHandler : HttpMessageHandler
   {
     internal TaskCompletionSource<HttpResponseMessage> Complete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal TaskCompletionSource<HttpResponseMessage>? Other { get; init; }
+    internal void Finish(bool failed)
+    {
+      if (failed) Complete.SetResult(new HttpResponseMessage(HttpStatusCode.Conflict));
+      else Other!.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+    }
+
     internal int HeldCount { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -206,7 +273,7 @@ public sealed partial class ListsViewModelTests
         return Complete.Task;
       }
       Assert.Equal("/api/v1/bookmarks/list/list-2/follow", request.RequestUri.AbsolutePath);
-      return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+      return Other?.Task ?? Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
     }
   }
 

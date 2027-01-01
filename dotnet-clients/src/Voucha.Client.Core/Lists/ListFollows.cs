@@ -53,15 +53,14 @@ public sealed class ListFollows
   public bool CanLoad => Active && (PublicId is null ? pages.HasMore : Followed is null);
   public IReadOnlyList<ListFollowRow> Rows => Active ? pages.Items : [];
 
-  public bool HasPendingRemoval => Active && PublicId is null && pending.Count > 0;
+  public bool ShouldResumeLibrary => Active && PublicId is null && (pending.Count > 0 || errors.Count > 0);
 
   public void RestartLibrary()
   {
-    if (!HasPendingRemoval || Loading) return;
+    if (!ShouldResumeLibrary || Loading) return;
     pages.Reset();
     visited.Clear();
     removed.Clear();
-    errors.Clear();
   }
 
   public Task LoadAsync() => CanLoad ? RunAsync(null, ReadAsync) : Task.CompletedTask;
@@ -96,6 +95,11 @@ public sealed class ListFollows
         throw;
       }
       request = pages.ContinueThroughEmptyPage();
+    }
+    if (!pages.HasMore && errors.Count > 0)
+    {
+      var current = pages.Items.Select(row => row.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+      foreach (var id in errors.Keys.Where(id => !current.Contains(id)).ToArray()) errors.Remove(id);
     }
   }
 
@@ -161,8 +165,9 @@ public sealed class ListFollows
     {
       if (!Active) return;
       if (id is null) LoadError = UiMessageKey.NativeDotnetCsharpActionFailed;
-      else errors[id] = ex is VouchaApiException { IsRelationLimitReached: true }
-          ? UiMessageKey.SharedRelationLimitFollow : UiMessageKey.NativeDotnetCsharpActionFailed;
+      else if (PublicId is not null || pages.HasMore || Rows.Any(row => row.Id == id))
+        errors[id] = ex is VouchaApiException { IsRelationLimitReached: true }
+            ? UiMessageKey.SharedRelationLimitFollow : UiMessageKey.NativeDotnetCsharpActionFailed;
     }
     finally
     {

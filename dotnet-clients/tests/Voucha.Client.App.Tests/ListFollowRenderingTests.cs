@@ -86,6 +86,32 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   }
 
   [Fact]
+  public async Task SuccessfulRetryRemovesTheErrorAndRenumbersTheSameRemainingButton()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var handler = new RefusedUnfollowHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowControls");
+    var second = Assert.Single(VisualTreeElements.Descendants<Button>(controls),
+        button => button.Text == "Unfollow unavailable list 2");
+    await page.ChangeAsync("a", false);
+    Assert.Equal(UiCopy.Localize(UiMessageKey.NativeDotnetCsharpActionFailed),
+        Assert.IsType<Label>(controls.Children[2]).Text);
+    handler.AllowRemoval = true;
+    await page.ChangeAsync("a", false);
+    Assert.Equal("Unfollow unavailable list 1", second.Text);
+    Assert.Same(second, controls.Children[1]);
+    Assert.Single(VisualTreeElements.Descendants<Label>(controls));
+  }
+
+  [Fact]
   public async Task ReturningDuringUnfollowKeepsThePendingRemoval()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
@@ -117,6 +143,68 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Equal(2, handler.Reads);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task UnfollowOnAnotherRowKeepsKeyboardFocus(bool refused)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var handler = new HeldUnfollowHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowControls");
+    Button Find(string text) => Assert.Single(VisualTreeElements.Descendants<Button>(controls), button => button.Text == text);
+    var second = Find("Unfollow unavailable list 1");
+    var change = page.ChangeAsync("other", false);
+    Assert.False(Find("Travel").IsEnabled);
+    ((IView)second).IsFocused = true;
+    handler.Removal.SetResult(new HttpResponseMessage(refused ? HttpStatusCode.Conflict : HttpStatusCode.NoContent));
+    await change;
+    Assert.Same(second, Find("Unfollow unavailable list 1"));
+    Assert.True(second.IsFocused);
+    Assert.True(second.IsEnabled);
+    Assert.Equal(refused, VisualTreeElements.Descendants<Button>(controls).Any(button => button.Text == "Travel"));
+    Assert.Equal(refused, VisualTreeElements.Descendants<Label>(controls)
+        .Any(label => label.Text == UiCopy.Localize(UiMessageKey.NativeDotnetCsharpActionFailed)));
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task FailureWhileAwayOnlyReturnsWithTheSameLibrary(bool switchViewer)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var handler = new HeldUnfollowHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowControls");
+    var write = page.ChangeAsync("a", false);
+    page.LeaveFollows();
+    handler.Removal.SetResult(new HttpResponseMessage(HttpStatusCode.Conflict));
+    await write;
+    Assert.Empty(controls.Children);
+    if (switchViewer) session.SetCurrentWithoutNotification(new(new User("another", null)));
+    await page.LoadFollowsAsync(session.Current);
+
+    Assert.Equal(!switchViewer, VisualTreeElements.Descendants<Label>(controls)
+        .Any(label => label.Text == UiCopy.Localize(UiMessageKey.NativeDotnetCsharpActionFailed)));
+    Assert.True(Assert.Single(VisualTreeElements.Descendants<Button>(controls),
+        button => button.Text == "Unfollow unavailable list 1").IsEnabled);
+    Assert.Equal(2, handler.Reads);
+  }
+
   private sealed class HeldUnfollowHandler : HttpMessageHandler
   {
     public TaskCompletionSource<HttpResponseMessage> Removal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -129,7 +217,8 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
       {
         Content = new StringContent("""
-            {"results":[],"lists":{},"unavailable_list_ids":["a"],"page_info":{"has_next_page":false}}
+            {"results":[{"id":"other"}],"lists":{"other":{"id":"other","visibility":"public","owner_user_id":"owner",
+            "name":"Travel"}},"unavailable_list_ids":["a"],"page_info":{"has_next_page":false}}
             """)
       });
     }
@@ -137,10 +226,12 @@ public sealed partial class PublicEntityProvenanceRenderingTests
 
   private sealed class RefusedUnfollowHandler : HttpMessageHandler
   {
+    internal bool AllowRemoval { get; set; }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.Method == HttpMethod.Delete)
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict));
+        return Task.FromResult(new HttpResponseMessage(AllowRemoval ? HttpStatusCode.NoContent : HttpStatusCode.Conflict));
       if (request.RequestUri!.Query.Contains("after=later", StringComparison.Ordinal))
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
       return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
