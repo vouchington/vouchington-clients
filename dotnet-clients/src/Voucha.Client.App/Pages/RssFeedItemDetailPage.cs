@@ -68,7 +68,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     read.Clicked += async (_, _) => await viewModel.ChangeReadAsync().ConfigureAwait(true);
     var retry = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeSwiftCommonTryAgain);
     retry.SetBinding(IsVisibleProperty, nameof(RssFeedItemDetailViewModel.HasError));
-    retry.Clicked += async (_, _) => await viewModel.LoadAsync().ConfigureAwait(true);
+    retry.Clicked += async (_, _) => await viewModel.RetryAsync().ConfigureAwait(true);
     var play = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetMediaPlaybackPlay);
     play.SetBinding(IsVisibleProperty, "Detail.Item.HasMediaPlayback");
     play.Clicked += OnPlayClicked;
