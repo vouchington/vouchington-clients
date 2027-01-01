@@ -105,7 +105,12 @@ final class DeliveryNoteReportTests: NativeRouteSurfaceViewModelTestCase {
         let share = try XCTUnwrap(FeedShare(
             deliveryType: "share", sharedById: first.senderId, users: [first.senderId: user], note: first.text
         ))
-        let byline = FeedShareByline(share: share, deliveryId: first.deliveryId, reports: reports)
+        for viewer in [nil, "", first.senderId] {
+            let own = FeedShareByline(share: share, deliveryId: first.deliveryId, viewerId: viewer, reports: reports)
+            XCTAssertNoThrow(try own.inspect().find(text: first.text))
+            XCTAssertThrowsError(try own.inspect().find(DeliveryNoteReportButton.self))
+        }
+        let byline = FeedShareByline(share: share, deliveryId: first.deliveryId, viewerId: "reader", reports: reports)
         XCTAssertEqual(try byline.inspect().find(DeliveryNoteReportButton.self).actualView().note, first)
         try byline.inspect().find(button: "Report").tap()
         XCTAssertEqual(reports.baseURL, client.baseURL)

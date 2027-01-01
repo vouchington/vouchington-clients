@@ -16,7 +16,7 @@ extension RSSFeedListView {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let share = row.share {
                         FeedShareByline(
-                            share: share, deliveryId: isSignedIn && currentUserId != nil ? row.deliveryId : nil,
+                            share: share, deliveryId: row.deliveryId, viewerId: isSignedIn ? currentUserId : nil,
                             reports: viewModel.noteReports
                         )
                     }

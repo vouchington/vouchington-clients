@@ -40,6 +40,7 @@ struct FeedShareByline: View {
     private var locale
     let share: FeedShare
     let deliveryId: String?
+    let viewerId: String?
     let reports: DeliveryNoteReports
 
     var body: some View {
@@ -52,7 +53,7 @@ struct FeedShareByline: View {
             .foregroundStyle(Colors.secondaryLabel)
             if let note = share.note {
                 Text(verbatim: note)
-                if let deliveryId {
+                if let deliveryId, let viewerId, !viewerId.isEmpty, viewerId != share.senderId {
                     DeliveryNoteReportButton(
                         note: .init(deliveryId: deliveryId, senderId: share.senderId, text: note),
                         reports: reports
