@@ -6,6 +6,7 @@ public sealed partial class NewsFeedsPageBinding
   internal HashSet<NewsArticleLabel> Markers { get; } = [];
 
   public bool CanReadInline => viewModel.CanReadInline;
+  public bool ShowReadingTail => CanReadInline && InlineReading && !HasMore && viewModel.Items.Count > 0;
   public string InlineLabel => viewModel.InlineLabel;
   public bool InlineReading
   {
@@ -16,6 +17,7 @@ public sealed partial class NewsFeedsPageBinding
       viewModel.InlineReading = value;
       foreach (var marker in Markers.ToArray()) marker.Refresh();
       OnPropertyChanged();
+      OnPropertyChanged(nameof(ShowReadingTail));
     }
   }
 }

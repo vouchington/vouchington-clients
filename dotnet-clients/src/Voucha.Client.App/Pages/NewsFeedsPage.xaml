@@ -369,13 +369,19 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
                 <CollectionView.Footer>
-                    <controls:HybridPaginationControl
-                        x:Name="PaginationControl"
-                        PaginationId="news-feeds"
-                        HasMore="{Binding HasMore}"
-                        IsLoading="{Binding IsLoadingMore}"
-                        HasError="{Binding HasPaginationError}"
-                        LoadNextPageRequested="OnLoadNextPageRequested" />
+                    <VerticalStackLayout BindingContext="{Binding BindingContext, Source={x:Reference PageRoot}, x:DataType=ContentPage}">
+                        <controls:HybridPaginationControl
+                            x:Name="PaginationControl"
+                            PaginationId="news-feeds"
+                            HasMore="{Binding HasMore}"
+                            IsLoading="{Binding IsLoadingMore}"
+                            HasError="{Binding HasPaginationError}"
+                            LoadNextPageRequested="OnLoadNextPageRequested" />
+                        <!-- Leave room to scroll the final article end above the viewport. -->
+                        <BoxView x:Name="ReadingTail" Color="Transparent" InputTransparent="True"
+                                 IsVisible="{Binding ShowReadingTail}"
+                                 HeightRequest="{Binding Source={x:Reference FeedItemsView}, Path=Height, x:DataType=CollectionView}" />
+                    </VerticalStackLayout>
                 </CollectionView.Footer>
             </CollectionView>
         </RefreshView>

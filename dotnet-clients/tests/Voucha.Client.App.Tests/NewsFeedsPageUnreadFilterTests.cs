@@ -19,7 +19,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var localization = new UiLocalization(locale);
     using var copy = UiCopy.PushLocalization(localization);
-    var handler = new NewsFeedHandler();
+    var handler = new NewsFeedHandler(article: true);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new NewsFeedsViewModel(new ApiNewsFeedService(new VouchaApiClient(http), localization),
         NewsFeedKind.News, null, localization: localization, localeController: locale);
@@ -31,6 +31,15 @@ public sealed partial class PublicEntityProvenanceRenderingTests
 
     Assert.Equal(authenticated, checkbox.IsVisible);
     Assert.False(checkbox.IsChecked);
+    var tail = page.FindByName<BoxView>("ReadingTail");
+    var feed = page.FindByName<CollectionView>("FeedItemsView");
+    Assert.False(tail.IsVisible);
+    var binding = Assert.IsType<NewsFeedsPageBinding>(page.BindingContext);
+    binding.InlineReading = true;
+    Assert.True(tail.IsVisible);
+    Assert.Equal(feed.Height, tail.HeightRequest);
+    binding.InlineReading = false;
+    Assert.False(tail.IsVisible);
     Assert.DoesNotContain("read=", Assert.Single(handler.Paths), StringComparison.Ordinal);
     if (!authenticated) return;
     Assert.Equal("Unread only", SemanticProperties.GetDescription(checkbox));

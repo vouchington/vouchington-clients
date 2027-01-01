@@ -38,8 +38,14 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.True(model.Items[3].IsRead);
     Assert.Same(article, model.Items[0]);
     Assert.Equal("Mark unread", article.ReadStatus.Label);
+    handler.RejectUndo = true;
+    await model.ToggleReadForViewerAsync(article, session.Current, TestContext.Current.CancellationToken);
+    Assert.NotNull(model.ErrorMessage);
+    Assert.True(article.IsRead);
+    handler.RejectUndo = false;
     await model.ToggleReadForViewerAsync(article, session.Current, TestContext.Current.CancellationToken);
     Assert.Equal(1, handler.Undo);
+    Assert.Null(model.ErrorMessage);
     Assert.Same(article, model.Items[0]);
     Assert.False(model.Items[1].IsRead);
     Assert.Equal("Mark read", article.ReadStatus.Label);
@@ -111,6 +117,7 @@ public sealed partial class NewsFeedsViewModelTests
   private sealed class ReadBatchHandler : HttpMessageHandler
   {
     public List<string> Chunks { get; } = [];
+    public bool RejectUndo { get; set; }
     public int Undo { get; private set; }
     public bool Hold { get; init; }
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -132,6 +139,7 @@ public sealed partial class NewsFeedsViewModelTests
       if (request.Method == HttpMethod.Delete)
       {
         Assert.Equal("/api/v1/bookmarks/rss_feed_item/a/read", request.RequestUri?.AbsolutePath);
+        if (RejectUndo) return new(HttpStatusCode.BadRequest);
         Undo++;
         return new(HttpStatusCode.NoContent);
       }

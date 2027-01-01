@@ -76,6 +76,6 @@ public partial class NewsFeedsPage
   }
 
   private void Key(object sender, KeyRoutedEventArgs e) =>
-      intentDeadline = e.Key == Windows.System.VirtualKey.Down ? Environment.TickCount64 + 800 : 0;
+      intentDeadline = e.Key is Windows.System.VirtualKey.Down or Windows.System.VirtualKey.PageDown ? Environment.TickCount64 + 800 : 0;
 #endif
 }

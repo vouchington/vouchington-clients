@@ -80,6 +80,7 @@ public sealed partial class NewsFeedsViewModel
           : newsFeedService.SetReadAsync(item.Id, isRead, cancellationToken);
       if (inlineSession is { IsCurrent: true } reading && item.IsArticle && CanChangeRead(reading.Viewer))
       {
+        ErrorMessage = null;
         try
         {
           await SaveAsync().ConfigureAwait(true);

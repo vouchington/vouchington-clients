@@ -67,7 +67,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
   }
 
-  private sealed class NewsFeedHandler : HttpMessageHandler
+  private sealed class NewsFeedHandler(bool article = false) : HttpMessageHandler
   {
     public List<string> Paths { get; } = [];
 
@@ -78,7 +78,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       await Task.Yield();
       return new HttpResponseMessage(HttpStatusCode.OK)
       {
-        Content = new StringContent("""{"results":[],"rss_feed_items":{},"page_info":{"has_next_page":false}}"""),
+        Content = new StringContent(article
+            ? """{"results":[{"id":"a"}],"rss_feed_items":{"a":{"id":"a"}},"page_info":{"has_next_page":false}}"""
+            : """{"results":[],"rss_feed_items":{},"page_info":{"has_next_page":false}}"""),
       };
     }
   }
