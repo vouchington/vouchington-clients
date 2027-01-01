@@ -58,6 +58,32 @@ final class ModerationResolverLabelRenderedTests: NativeRouteSurfaceViewModelTes
         XCTAssertEqual(opened, [path, path])
     }
 
+    func testReportedNoteIsSeparatePlainTextForStaffOnly() throws {
+        let text = "<b>مرحبا</b>"
+        let card = try staffCard { row in
+            var patched = row
+            patched["reported_note"] = text
+            patched["note"] = "Reporter comment"
+            return patched
+        }
+        XCTAssertNoThrow(try card.inspect().find(text: text))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.community.pending-reports.paginated")
+        ) as? [String: Any])
+        var reports = try XCTUnwrap(json["reports"] as? [[String: Any]])
+        reports[0]["reported_note"] = text
+        reports[0]["automatic_judgement_enabled"] = true
+        json["reports"] = reports
+        let decoded = try JSONDecoder.vouchaFixtureDecoder.decode(
+            CommunityPendingReportsResponse.self, from: JSONSerialization.data(withJSONObject: json)
+        )
+        let report = try XCTUnwrap(decoded.reports.first)
+        let staff = CommunityPendingReportCard(report: report, isStaff: true) { _ in }
+        let member = CommunityPendingReportCard(report: report) { _ in }
+        XCTAssertNoThrow(try staff.inspect().find(text: text))
+        XCTAssertThrowsError(try member.inspect().find(text: text))
+    }
+
     func testUnavailableCommunityReportShowsTitleAndPreviewWithoutAnOpenButton() throws {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(
             with: ApiFixtureLoader.data("native.community.pending-reports.paginated")

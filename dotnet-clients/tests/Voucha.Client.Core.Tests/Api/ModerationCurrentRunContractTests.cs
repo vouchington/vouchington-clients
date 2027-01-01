@@ -40,6 +40,33 @@ public sealed class ModerationCurrentRunContractTests
   }
 
   [Fact]
+  public void NoteReportReferencesTheDeliveryAndOnlySendsTheReporterComment()
+  {
+    var body = new ReportBody("user", "sender", "spam", "My comment", DeliveryId: "entry");
+    var payload = JsonSerializer.SerializeToNode(body, VouchaApiJson.Options)!.AsObject();
+    Assert.Equal("sender", payload["entityId"]!.GetValue<string>());
+    Assert.Equal("entry", payload["deliveryId"]!.GetValue<string>());
+    Assert.Equal("My comment", payload["note"]!.GetValue<string>());
+    Assert.False(payload.ContainsKey("reported_note"));
+    var ordinary = JsonSerializer.SerializeToNode(body with { DeliveryId = null }, VouchaApiJson.Options)!.AsObject();
+    Assert.False(ordinary.ContainsKey("deliveryId"));
+  }
+
+  [Fact]
+  public void ReportedNoteStaysSeparateFromReporterComment()
+  {
+    var page = FixtureObject("native.moderation.reports.default");
+    var row = page["results"]!.AsArray()[0]!.AsObject();
+    row["note"] = "My comment";
+    row["reported_note"] = "<b>مرحبا</b>";
+    var report = Deserialize<StaffModerationReport>(row);
+    Assert.Equal("My comment", report.Note);
+    Assert.Equal("<b>مرحبا</b>", report.ReportedNote);
+    row["reported_note"] = null;
+    Assert.Null(Deserialize<StaffModerationReport>(row).ReportedNote);
+  }
+
+  [Fact]
   public void StaffReportRequiresAutomaticJudgementEligibility()
   {
     var page = FixtureObject("native.moderation.reports.default");

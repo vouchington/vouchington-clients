@@ -40,7 +40,8 @@ public sealed record ModerationReportDetailReport(
     [property: JsonPropertyName("reporter_user_id")] string ReporterUserId,
     [property: JsonPropertyName("resolved_by_id")] string? ResolvedById,
     [property: JsonPropertyName("reviewed_at")] DateTimeOffset? ReviewedAt,
-    [property: JsonPropertyName("status")] ModerationReportStatus Status);
+    [property: JsonPropertyName("status")] ModerationReportStatus Status,
+    [property: JsonPropertyName("reported_note")] string? ReportedNote = null);
 
 public sealed record ModerationReportDetailResponse(
     [property: JsonPropertyName("judgement"), JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] ModerationReportDetailJudgement? Judgement,

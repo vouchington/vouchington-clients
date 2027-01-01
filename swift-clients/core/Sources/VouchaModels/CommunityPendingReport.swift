@@ -41,6 +41,7 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
     public let resolverUsername: String?
     public let resolverIsDeleted: Bool?
     public let note: String?
+    public let reportedNote: String?
     @RequiredNullable
     public var resolvedById: String?
     public let adminActionPath: String?
@@ -60,7 +61,8 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
         let data = try decoder.container(keyedBy: CodingKeys.self)
         // Community moderators receive redacted rows. Staff rows must include eligibility.
         if data.contains(.reporterUserId) || data.contains(.reporterUsername)
-            || data.contains(.reporterDisplayName) || data.contains(.reporterIsDeleted) || data.contains(.note) {
+            || data.contains(.reporterDisplayName) || data.contains(.reporterIsDeleted) || data.contains(.note)
+            || data.contains(.reportedNote) {
             automaticJudgementEnabled = try data.decode(Bool.self, forKey: .automaticJudgementEnabled)
         } else {
             automaticJudgementEnabled = try data.decodeIfPresent(Bool.self, forKey: .automaticJudgementEnabled)
@@ -89,6 +91,7 @@ public struct CommunityPendingReport: Codable, Identifiable, Sendable {
         resolverDisplayName = try data.decodeIfPresent(String.self, forKey: .resolverDisplayName)
         resolverUsername = try data.decodeIfPresent(String.self, forKey: .resolverUsername)
         resolverIsDeleted = try data.decodeIfPresent(Bool.self, forKey: .resolverIsDeleted)
+        reportedNote = try data.decodeIfPresent(String.self, forKey: .reportedNote)
         note = try data.decodeIfPresent(String.self, forKey: .note)
         _resolvedById = try data.decode(RequiredNullable<String>.self, forKey: .resolvedById)
         adminActionPath = try data.decodeIfPresent(String.self, forKey: .adminActionPath)
