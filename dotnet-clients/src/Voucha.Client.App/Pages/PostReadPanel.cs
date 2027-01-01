@@ -39,7 +39,7 @@ internal sealed class PostReadPanel(
       };
       Add(button);
     }
-    if (bookmark.Failed)
-      Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpActionFailed));
+    if (bookmark.Failure is { } failure)
+      Add(UiCopy.Bind(new Label(), Label.TextProperty, failure));
   }
 }

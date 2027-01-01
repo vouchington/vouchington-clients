@@ -1,6 +1,8 @@
+using System.Net;
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Posts;
 
@@ -41,7 +43,7 @@ public sealed class PostReadBookmark
   public bool Active => Eligible(thread, session, viewer) && thread.RootPost?.Id == postId;
   public bool Read { get; private set; }
   public bool Pending { get; private set; }
-  public bool Failed { get; private set; }
+  public UiMessageKey? Failure { get; private set; }
 
   private bool opened;
 
@@ -58,7 +60,7 @@ public sealed class PostReadBookmark
   {
     if (!Active || Pending || Read == read) return;
     Pending = true;
-    Failed = false;
+    Failure = null;
     try
     {
       var endpoint = read ? VouchaApiEndpoints.MarkPostRead(postId) : VouchaApiEndpoints.MarkPostUnread(postId);
@@ -74,7 +76,12 @@ public sealed class PostReadBookmark
     catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException
         or JsonException or UnauthorizedAccessException or InvalidDataException)
     {
-      if (Active) Failed = true;
+      if (Active) Failure = ex switch
+      {
+        VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } => UiMessageKey.SharedRateLimitRetryLater,
+        VouchaApiException { StatusCode: HttpStatusCode.Forbidden, IsStaffMfaRequired: true } => UiMessageKey.SharedStaffMfaBannerBody,
+        _ => UiMessageKey.NativeDotnetCsharpActionFailed,
+      };
     }
     finally { Pending = false; }
   }
