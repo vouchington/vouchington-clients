@@ -266,7 +266,6 @@ final class RSSFeedListViewModelStoryDiscussionCoverageTests: XCTestCase {
                 id: "story-peer",
                 rssFeedId: "feed1",
                 title: nil,
-                link: nil,
                 publishedAt: nil,
                 creator: nil,
                 categories: nil,

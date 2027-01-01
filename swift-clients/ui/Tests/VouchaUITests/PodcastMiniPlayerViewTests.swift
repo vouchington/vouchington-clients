@@ -26,15 +26,13 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
         id: String = "item-1",
         mediaType: String = "audio",
         mediaURL: String? = "https://example.com/item.mp3",
-        videoID: String? = nil,
-        videoPlatform: String? = nil
+        videoID: String? = nil
     ) -> RssFeedItem {
         RssFeedItem(
             id: id,
             rssFeedId: "feed-1",
             title: "Episode \(id)",
-            link: "https://example.com/\(id)",
-            url: .fixture(url: "https://example.com/\(id)"),
+            url: .init(url: "https://example.com/\(id)"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],
@@ -48,21 +46,12 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
                 publisherType: nil,
                 podcastShow: nil
             ),
-            mediaContent: mediaURL.map {
-                .init(
-                    url: $0,
-                    type: mediaType == "audio" ? "audio/mpeg" : "video/mp4",
-                    medium: mediaType,
-                    duration: 120
-                )
-            },
+            mediaContent: nil,
             thumbnailURL: "/sideload/\(id).jpg",
-            mediaType: mediaType,
-            enclosureURL: mediaURL,
-            enclosureType: mediaURL.map { _ in mediaType == "audio" ? "audio/mpeg" : "video/mp4" },
-            videoID: videoID,
-            videoPlatform: videoPlatform
-        )
+            mediaType: mediaType
+        ).applyingEmbed(.playbackFixture(
+            id: id, mediaType: mediaType, mediaURL: mediaURL, videoID: videoID
+        ))
     }
 
     private func makeChapter(
@@ -114,8 +103,7 @@ final class PodcastMiniPlayerViewTests: XCTestCase {
         controller.currentItem = makeItem(
             mediaType: "video",
             mediaURL: nil,
-            videoID: "abc123",
-            videoPlatform: "youtube"
+            videoID: "abc123"
         )
         let sut = PodcastMiniPlayerView(controller: controller)
 

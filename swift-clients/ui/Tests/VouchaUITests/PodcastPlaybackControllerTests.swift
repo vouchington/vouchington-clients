@@ -46,24 +46,10 @@ final class PodcastPlaybackControllerTests: XCTestCase {
             id: id,
             rssFeedId: "feed-1",
             title: "Episode \(id)",
-            link: "https://example.com/\(id)",
-            url: .fixture(url: "https://example.com/\(id)"),
+            url: .init(url: "https://example.com/\(id)"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],
-            data: .init(
-                title: "Episode \(id)",
-                link: "https://example.com/\(id)",
-                mediaType: "audio",
-                enclosureURL: "https://example.com/\(id).mp3",
-                enclosureType: "audio/mpeg",
-                durationSeconds: 1_800,
-                thumbnailURL: thumbnailURL ?? "https://example.com/\(id).jpg",
-                videoID: nil,
-                videoPlatform: nil,
-                description: nil,
-                guid: nil
-            ),
             rssFeed: .init(
                 id: "feed-1",
                 title: "Example Podcast",
@@ -74,20 +60,12 @@ final class PodcastPlaybackControllerTests: XCTestCase {
                 publisherType: nil,
                 podcastShow: nil
             ),
-            mediaContent: .init(
-                url: "https://example.com/\(id).mp3",
-                type: "audio/mpeg",
-                medium: "audio",
-                duration: 1_800
-            ),
+            mediaContent: nil,
             thumbnailURL: thumbnailURL ?? "https://example.com/\(id).jpg",
-            mediaType: "audio",
-            enclosureURL: "https://example.com/\(id).mp3",
-            enclosureType: "audio/mpeg",
-            durationSeconds: 1_800,
-            videoID: nil,
-            videoPlatform: nil
-        )
+            mediaType: "audio"
+        ).applyingEmbed(.playbackFixture(
+            id: id, mediaType: "audio", mediaURL: "https://example.com/\(id).mp3", seconds: 1_800
+        ))
     }
 
     func testStartsAudioFromSavedPositionForSignedInUsers() async throws {
@@ -160,7 +138,7 @@ final class PodcastPlaybackControllerTests: XCTestCase {
             id: "item-link-only",
             rssFeedId: "feed-1",
             title: "Episode item-link-only",
-            link: "https://example.com/item-link-only",
+            url: .init(url: "https://example.com/item-link-only"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: "Host",
             categories: [],
@@ -180,14 +158,12 @@ final class PodcastPlaybackControllerTests: XCTestCase {
             id: "item-embed-only-video",
             rssFeedId: "feed-1",
             title: "Embed-only video",
-            link: "https://example.com/video",
+            url: .init(url: "https://example.com/video"),
             publishedAt: Date(timeIntervalSince1970: 0),
             creator: nil,
             categories: [],
             mediaContent: nil,
-            mediaType: "video",
-            videoID: "abc123",
-            videoPlatform: "youtube"
+            mediaType: "video"
         )
 
         XCTAssertNil(controller.currentExternalURL)
