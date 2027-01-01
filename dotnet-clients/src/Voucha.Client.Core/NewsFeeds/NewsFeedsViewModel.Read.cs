@@ -113,6 +113,7 @@ public sealed partial class NewsFeedsViewModel
           if (reading == inlineSession && reading.IsCurrent)
           {
             reading.Compact.Remove(item.Id);
+            reading.Failed.Remove(item.Id);
             reading.Receipts[item.Id] = isRead;
             if (!isRead && generation == reading.Generation) reading.Unread.Add(item.Id);
             ApplyInlineReceipts();
