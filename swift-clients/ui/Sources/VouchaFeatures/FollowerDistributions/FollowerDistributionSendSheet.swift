@@ -70,7 +70,9 @@ struct FollowerDistributionSendSheet: View {
                 viewModel.clearError()
             }
         } message: {
-            Text(message(.unableToSend))
+            Text(verbatim: UiMessages.string(
+                viewModel.failureMessage(fallback: .nativeSwiftFollowerDistributionUnableToSend), locale: nativeUiLocale
+            ))
         }
     }
 
@@ -96,7 +98,7 @@ struct FollowerDistributionSendSheet: View {
 
 enum FollowerDistributionCopy {
     case actions, shareWithFollowers, sendToFollowers, audience, allFollowers
-    case selectedFollowers, searchFollowers, loadMoreFollowers, unableToSend, unableToShare
+    case selectedFollowers, searchFollowers, loadMoreFollowers
 
     var messageKey: UiMessageKey {
         switch self {
@@ -108,8 +110,6 @@ enum FollowerDistributionCopy {
         case .selectedFollowers: .nativeSwiftFollowerDistributionSelectedFollowers
         case .searchFollowers: .nativeSwiftFollowerDistributionSearchFollowers
         case .loadMoreFollowers: .nativeSwiftFollowerDistributionLoadMoreFollowers
-        case .unableToSend: .nativeSwiftFollowerDistributionUnableToSend
-        case .unableToShare: .nativeSwiftFollowerDistributionUnableToShare
         }
     }
 }

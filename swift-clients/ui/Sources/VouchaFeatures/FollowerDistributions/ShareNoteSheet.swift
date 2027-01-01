@@ -81,7 +81,10 @@ struct ShareNoteSheet: View {
                 }
                 if withNote { DistributionNoteField(viewModel: viewModel) }
                 if viewModel.error != nil {
-                    Text(UiMessages.string(.nativeSwiftFollowerDistributionUnableToShare, locale: locale))
+                    Text(verbatim: UiMessages.string(
+                        viewModel.failureMessage(fallback: .nativeSwiftFollowerDistributionUnableToShare),
+                        locale: locale
+                    ))
                 }
             }
             .navigationTitle(UiMessages.string(

@@ -14,7 +14,7 @@ public struct FollowerDistributionActions: View {
     @State
     private var isSendSheetPresented = false
     @State
-    private var isShareFailurePresented = false
+    private var isWithdrawalFailurePresented = false
     @State
     private var viewModel: FollowerDistributionViewModel
     private let client: APIClient
@@ -33,7 +33,7 @@ public struct FollowerDistributionActions: View {
             if viewModel.shareId != nil {
                 Button(UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale), role: .destructive) {
                     Task {
-                        if await !(viewModel.withdraw()), viewModel.error != nil { isShareFailurePresented = true }
+                        if await !(viewModel.withdraw()), viewModel.error != nil { isWithdrawalFailurePresented = true }
                     }
                 }
                 .disabled(viewModel.isSharing)
@@ -60,12 +60,17 @@ public struct FollowerDistributionActions: View {
             Image(systemName: "square.and.arrow.up")
         }
         .accessibilityLabel(message(.actions))
-        .alert(message(.actions), isPresented: $isShareFailurePresented) {
+        .alert(
+            UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale),
+            isPresented: $isWithdrawalFailurePresented
+        ) {
             Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
                 viewModel.clearError()
             }
         } message: {
-            Text(message(.unableToShare))
+            Text(verbatim: UiMessages.string(
+                viewModel.failureMessage(fallback: .nativeSwiftModerationReportsActionFailed), locale: nativeUiLocale
+            ))
         }
         .sheet(isPresented: $isSendSheetPresented, onDismiss: viewModel.resetSendSheet) {
             Self.sendSheet(viewModel: viewModel, client: client)
@@ -76,13 +81,13 @@ public struct FollowerDistributionActions: View {
         .onChange(of: currentUserId) { _, nextUserId in
             shareMode = nil
             isSendSheetPresented = false
-            isShareFailurePresented = false
+            isWithdrawalFailurePresented = false
             viewModel.replaceContext(currentUserId: nextUserId, target: target)
         }
         .onChange(of: target) { _, nextTarget in
             shareMode = nil
             isSendSheetPresented = false
-            isShareFailurePresented = false
+            isWithdrawalFailurePresented = false
             viewModel.replaceContext(currentUserId: currentUserId, target: nextTarget)
         }
     }

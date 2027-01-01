@@ -16,7 +16,11 @@ public final class FollowerDistributionViewModel {
     public private(set) var canLoadMoreRecipients = false
     /// The server-configured selection cap; `nil` until fetched, so only server validation applies.
     public internal(set) var recipientLimit: Int?
-    public internal(set) var error: VouchaError?
+    public internal(set) var error: VouchaError? {
+        didSet { submissionFailure = nil }
+    }
+
+    var submissionFailure: FollowerDistributionFailure?
     public var sendsToAllFollowers = true
 
     let client: APIClient
@@ -41,10 +45,6 @@ public final class FollowerDistributionViewModel {
         sessionEpoch = client.sessionEpoch
         self.currentUserId = currentUserId
         self.target = target
-    }
-
-    public var canSend: Bool {
-        canWrite && noteFits && (sendsToAllFollowers || (!selectedRecipientIds.isEmpty && selectionFitsRecipientLimit))
     }
 
     public func replaceContext(currentUserId: String?, target: FollowerDistributionTarget) {
