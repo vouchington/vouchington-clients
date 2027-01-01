@@ -29,6 +29,40 @@ public sealed class RssFeedItemDetailViewModelTests
     Assert.Equal("<p>A short snippet</p>", detail.ContentHtml);
   }
 
+  [Theory]
+  [InlineData("audio/mpeg", NewsFeedItemKind.Media, true)]
+  [InlineData("video/mp4", NewsFeedItemKind.Media, false)]
+  [InlineData("text/html", NewsFeedItemKind.Article, false)]
+  public async Task SharedDetailDerivesPlaybackFromTheReturnedItem(string mediaType, NewsFeedItemKind expected, bool canPlay)
+  {
+    var handler = new RecordingHandler($$"""
+        {
+          "rss_feed_item": {
+            "id": "{{FixtureItemId}}",
+            "media_type": "{{mediaType}}",
+            "enclosure_url": "https://media.example.test/episode"
+          },
+          "rss_feed_item_embeds": {
+            "{{FixtureItemId}}": {
+              "enclosure_url": "https://media.example.test/episode",
+              "enclosure_type": "{{mediaType}}"
+            }
+          }
+        }
+        """);
+    var service = new ApiNewsFeedService(new VouchaApiClient(new HttpClient(handler)
+    {
+      BaseAddress = new Uri("https://api.test"),
+    }));
+    var model = new RssFeedItemDetailViewModel(service, FixtureItemId, NewsFeedItemKind.Automatic);
+
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+
+    var item = Assert.IsType<NewsFeedItem>(model.Detail?.Item);
+    Assert.Equal(expected, item.Kind);
+    Assert.Equal(canPlay, item.HasMediaPlayback);
+  }
+
   [Fact]
   public async Task LoadAsyncPresentsFocusedItemAndSupportsRetry()
   {

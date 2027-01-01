@@ -29,7 +29,7 @@ public partial class ProfilePage
           serviceProvider.GetRequiredService<IPostsService>(), sessionStore, serviceProvider, id)));
     else if (row.Share.EntityType == "rss_feed_item")
       await RunProfileActionAsync(() => Navigation.PushAsync(new RssFeedItemDetailPage(
-          serviceProvider.GetRequiredService<IRssFeedItemDetailService>(), serviceProvider, id, NewsFeedItemKind.Article,
+          serviceProvider.GetRequiredService<IRssFeedItemDetailService>(), serviceProvider, id, NewsFeedItemKind.Automatic,
           serviceProvider.GetRequiredService<IUiLocalization>(), serviceProvider.GetRequiredService<IUiLocaleController>())));
   }
 
