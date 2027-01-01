@@ -35,9 +35,12 @@ public sealed partial class NewsFeedsViewModel
     {
       (newsFeedService as INewsFeedSessionState)?.ResetSessionState();
       ClearRows();
+      IsUnreadOnly = false;
+      OnPropertyChanged(nameof(IsUnreadOnly));
     }
     viewerBound = true;
     viewerId = accountId;
+    OnPropertyChanged(nameof(CanFilterUnread));
 
     if (accountId is null && SelectedScope.GetItemFeed() is not null)
     {

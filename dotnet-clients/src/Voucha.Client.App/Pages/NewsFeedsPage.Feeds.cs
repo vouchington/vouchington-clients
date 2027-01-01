@@ -23,6 +23,12 @@ public partial class NewsFeedsPage
     return viewModel.LoadAsync();
   }
 
+  private async void OnUnreadOnlyChanged(object? sender, CheckedChangedEventArgs e)
+  {
+    if (viewModel.IsUnreadOnly == e.Value || !sessionStore.Current.IsAuthenticated) return;
+    await viewModel.SetUnreadOnlyAsync(e.Value);
+  }
+
   private void AttachFeedPicker()
   {
     viewModel.PropertyChanged += (_, e) =>
