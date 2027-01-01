@@ -121,13 +121,7 @@ public sealed class DeliveryReport : ObservableObject
           null or 408 => UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233,
           _ => null,
         };
-        if (request is VouchaApiException { StatusCode: System.Net.HttpStatusCode.TooManyRequests } throttled)
-        {
-          var now = clock.GetUtcNow();
-          var deadline = throttled.RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
-              ? now + delay : throttled.RetryAfterDate;
-          if (deadline is { } time && time > now) RetryAt = TimeZoneInfo.ConvertTime(time, clock.LocalTimeZone);
-        }
+        RetryAt = (request as VouchaApiException)?.GetRetryAt(clock);
       }
       return false;
     }

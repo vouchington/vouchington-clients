@@ -98,10 +98,7 @@ public sealed partial class AuthViewModel
 
   private void ShowMfaRetry(VouchaApiException error)
   {
-    var now = clock.GetUtcNow();
-    var deadline = error.RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
-        ? now + delay : error.RetryAfterDate;
-    mfaRetryAt = deadline is { } retry && retry > now ? TimeZoneInfo.ConvertTime(retry, clock.LocalTimeZone) : null;
+    mfaRetryAt = error.GetRetryAt(clock);
     SetLocalizedStatusMessage(UiMessageKey.SharedRateLimitRetryLater);
   }
 

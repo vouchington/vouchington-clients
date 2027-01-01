@@ -58,7 +58,7 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
     get => error;
     private set
     {
-      retryAt = RetryTime(value);
+      retryAt = (value as VouchaApiException)?.GetRetryAt(clock);
       SetProperty(ref error, value);
     }
   }

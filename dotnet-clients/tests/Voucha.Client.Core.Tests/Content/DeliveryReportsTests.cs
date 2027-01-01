@@ -48,6 +48,7 @@ public sealed class DeliveryReportsTests
 
   [Theory]
   [InlineData(400, "extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96")]
+  [InlineData(400, "shared.experienceForm.submitInvalid", "INVALID_INPUT")]
   [InlineData(422, "shared.experienceForm.submitInvalid")]
   [InlineData(429, "shared.rateLimit.retryLater")]
   [InlineData(502, "extracted.communities.personalEvals.unavailable")]
@@ -56,10 +57,11 @@ public sealed class DeliveryReportsTests
   [InlineData(408, "extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233")]
   [InlineData(403, null)]
   [InlineData(500, null)]
-  public async Task MapsOnlyKnownReportRefusals(int status, string? key)
+  public async Task MapsOnlyKnownReportRefusals(int status, string? key, string? code = null)
   {
     var report = new DeliveryReports(new ConfirmationSessionStore()).For(First)!;
-    using var handler = new RecordingHandler("""{"message":"private detail"}""", (HttpStatusCode)status);
+    var body = code is null ? """{"message":"private detail"}""" : JsonSerializer.Serialize(new { code });
+    using var handler = new RecordingHandler(body, (HttpStatusCode)status);
     using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
     Assert.False(await report.SubmitAsync(
         new VouchaApiClient(http), "spam", null, "proof", TestContext.Current.CancellationToken));
