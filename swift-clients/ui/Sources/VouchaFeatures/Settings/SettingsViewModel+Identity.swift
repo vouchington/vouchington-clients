@@ -32,6 +32,7 @@ extension SettingsViewModel {
         rssFeedFollowsVisibility = identity.rssFeedFollowsVisibility
         communityMembershipsVisibility = identity.communityMembershipsVisibility
         followersVisibility = identity.followersVisibility
+        sharesVisibility = identity.sharesVisibility
         likesVisibility = identity.likesVisibility
         cardsVisibility = identity.cardsVisibility
         rewardsProgramStatusesVisibility = identity.rewardsProgramStatusesVisibility

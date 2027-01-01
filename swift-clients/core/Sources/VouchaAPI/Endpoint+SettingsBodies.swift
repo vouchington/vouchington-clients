@@ -38,6 +38,7 @@ struct UpdateUserSettingsBody: Encodable {
     let rssFeedFollowsVisibility: UserPrivacyAudience?
     let communityMembershipsVisibility: UserPrivacyAudience?
     let followersVisibility: UserPrivacyAudience?
+    let sharesVisibility: UserPrivacyAudience?
     let likesVisibility: UserPrivacyAudience?
     let directMessagesAudience: UserPrivacyAudience?
     let defaultPostBroadcast: String?
@@ -66,6 +67,7 @@ struct UpdateUserSettingsBody: Encodable {
         case rssFeedFollowsVisibility = "rss_feed_follows_visibility"
         case communityMembershipsVisibility = "community_memberships_visibility"
         case followersVisibility = "followers_visibility"
+        case sharesVisibility = "shares_visibility"
         case likesVisibility = "likes_visibility"
         case directMessagesAudience = "direct_messages_audience"
         case defaultPostBroadcast = "default_post_broadcast"

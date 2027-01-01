@@ -1,10 +1,13 @@
 import SwiftUI
+import VouchaAuth
 import VouchaCore
 import VouchaModels
 
 public struct SettingsSurface: View {
     @Environment(\.locale)
     var nativeUiLocale
+    @Environment(SessionManager.self)
+    var viewerSession: SessionManager?
     @Bindable
     var viewModel: SettingsViewModel
     @State

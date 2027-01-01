@@ -35,35 +35,6 @@ public extension SettingsViewModel {
         }
     }
 
-    func savePrivacy() async {
-        guard let client, let userIdOrSlug else { return }
-        await mutate {
-            let response: SettingsUserResponse = try await client.send(
-                .updateUser(
-                    idOrSlug: userIdOrSlug,
-                    cardsVisibility: cardsVisibility,
-                    rewardsProgramStatusesVisibility: rewardsProgramStatusesVisibility,
-                    spendingCategoriesVisibility: spendingCategoriesVisibility,
-                    followsVisibility: followsVisibility,
-                    topicFollowsVisibility: topicFollowsVisibility,
-                    rssFeedFollowsVisibility: rssFeedFollowsVisibility,
-                    communityMembershipsVisibility: communityMembershipsVisibility,
-                    followersVisibility: followersVisibility,
-                    likesVisibility: likesVisibility,
-                    directMessagesAudience: directMessagesAudience,
-                    defaultPostBroadcast: defaultPostBroadcast,
-                    defaultPostPrivacy: defaultPostPrivacy,
-                    processingRestrictedAt: processingRestrictedAt,
-                    thirdPartyMarketing: thirdPartyMarketing,
-                    uiLocale: uiLocaleForPrivacySave(),
-                    clearUiLocale: shouldClearUiLocaleForPrivacySave()
-                )
-            )
-            apply(identity: response.user)
-            statusMessage = .message(.nativeSwiftSettingsPrivacySaved)
-        }
-    }
-
     func saveProfile() async {
         guard let client else { return }
         await mutate {
