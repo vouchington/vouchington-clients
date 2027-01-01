@@ -29,7 +29,7 @@ public sealed partial class FollowerDistributionViewModel
     }
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or UnauthorizedAccessException) { limit = null; }
     if (generation != recipientLimitGeneration || !IsCurrent) return;
-    RecipientLimit = limit;
+    if (limit is not null) RecipientLimit = limit;
     NoteLimit = noteLimit is > 0 ? noteLimit : null;
     NoteLimitUnavailable = NoteLimit is null;
     OnPropertyChanged(nameof(CanSelectMore));

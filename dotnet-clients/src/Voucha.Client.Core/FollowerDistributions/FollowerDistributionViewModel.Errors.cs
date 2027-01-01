@@ -28,7 +28,8 @@ public sealed partial class FollowerDistributionViewModel
     {
       HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => UiMessageKey.SharedRateLimitRetryLater,
       HttpRequestException { StatusCode: HttpStatusCode.ServiceUnavailable } => UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
-      HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout } =>
+      HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout }
+          or OperationCanceledException { InnerException: TimeoutException } =>
           UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233,
       _ => share ? UiMessageKey.NativeSwiftFollowerDistributionUnableToShare : UiMessageKey.NativeSwiftFollowerDistributionUnableToSend,
     };

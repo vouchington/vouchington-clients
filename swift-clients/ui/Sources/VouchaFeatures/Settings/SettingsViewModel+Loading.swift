@@ -25,6 +25,7 @@ public extension SettingsViewModel {
 
         do {
             let epoch = client.sessionEpoch
+            let overlappingPrivacy = privacySave
             let privacyRevision = privacySaveRevision
             let overlappingSave = federationSave
             let identityResponse: SettingsIdentityResponse = try await client.send(.myIdentity)
@@ -32,7 +33,12 @@ public extension SettingsViewModel {
                   ownerInvalidationGeneration == apiKeyRotationOwnerState.invalidationGeneration else { return }
             // A completed privacy PATCH supplied a newer identity for this account.
             if privacyRevision == privacySaveRevision || identity?.id != identityResponse.identity.id {
-                apply(identity: identityResponse.identity)
+                let current = PrivacySave(
+                    owner: identityResponse.identity.id, epoch: client.sessionEpoch,
+                    ownerGeneration: ownerInvalidationGeneration
+                )
+                if privacySave != current { privacySave = nil }
+                apply(identity: identityResponse.identity, preservePrivacy: overlappingPrivacy == current)
             }
             if let overlappingSave {
                 reconcileFederation(overlappingSave)

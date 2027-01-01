@@ -2,7 +2,7 @@ import Foundation
 import VouchaModels
 
 extension SettingsViewModel {
-    func apply(identity: PrivateUser) {
+    func apply(identity: PrivateUser, preservePrivacy: Bool = false) {
         if let previousOwnerId = apiKeyRotationOwnerState.lastConfirmedOwnerId,
            previousOwnerId != identity.id {
             invalidateApiKeyRotationOwner()
@@ -27,6 +27,9 @@ extension SettingsViewModel {
         username = identity.username ?? ""
         displayNameSource = identity.useDisplayNameFrom ?? .username
         profileImageId = identity.profileImageId ?? ""
+        savedUiLocale = identity.uiLocale
+        uiLocaleController?.update(savedUiLocale: identity.uiLocale)
+        guard !preservePrivacy else { return }
         followsVisibility = identity.followsVisibility
         topicFollowsVisibility = identity.topicFollowsVisibility
         rssFeedFollowsVisibility = identity.rssFeedFollowsVisibility
@@ -38,9 +41,7 @@ extension SettingsViewModel {
         rewardsProgramStatusesVisibility = identity.rewardsProgramStatusesVisibility
         spendingCategoriesVisibility = identity.spendingCategoriesVisibility
         directMessagesAudience = identity.directMessagesAudience
-        savedUiLocale = identity.uiLocale
         uiLocale = identity.uiLocale ?? Self.siteDefaultUiLocale
-        uiLocaleController?.update(savedUiLocale: identity.uiLocale)
         defaultPostBroadcast = identity.defaultPostBroadcast
         defaultPostPrivacy = identity.defaultPostPrivacy
         processingRestrictedAt = identity.processingRestrictedAt != nil
