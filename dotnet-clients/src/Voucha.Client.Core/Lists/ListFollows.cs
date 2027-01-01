@@ -18,6 +18,9 @@ public sealed class ListFollows
   private readonly HashSet<string> visited = new(StringComparer.Ordinal);
   private readonly HashSet<string> removed = new(StringComparer.OrdinalIgnoreCase);
 
+  private readonly HashSet<string> pending = new(StringComparer.OrdinalIgnoreCase);
+  private readonly Dictionary<string, UiMessageKey> errors = new(StringComparer.OrdinalIgnoreCase);
+
   private ListFollows(VouchaApiClient client, ISessionStore session, SessionSnapshot viewer, string? id)
   {
     this.client = client;
@@ -43,12 +46,14 @@ public sealed class ListFollows
 
   public string? PublicId { get; }
   public bool? Followed { get; private set; }
-  public bool Busy { get; private set; }
-  public UiMessageKey? Error { get; private set; }
+  public bool Loading { get; private set; }
+  public UiMessageKey? LoadError { get; private set; }
+  public bool Pending(string id) => Active && pending.Contains(id);
+  public UiMessageKey? ActionError(string id) => Active && errors.TryGetValue(id, out var error) ? error : null;
   public bool CanLoad => Active && (PublicId is null ? pages.HasMore : Followed is null);
   public IReadOnlyList<ListFollowRow> Rows => Active ? pages.Items : [];
 
-  public Task LoadAsync() => CanLoad ? RunAsync(ReadAsync) : Task.CompletedTask;
+  public Task LoadAsync() => CanLoad ? RunAsync(null, ReadAsync) : Task.CompletedTask;
 
   private async Task ReadAsync()
   {
@@ -103,7 +108,7 @@ public sealed class ListFollows
   {
     if (PublicId is null ? follow || !Rows.Any(row => row.Id == id) : id != PublicId || Followed != !follow)
       return Task.CompletedTask;
-    return RunAsync(async () =>
+    return RunAsync(id, async () =>
     {
       var endpoint = follow
           ? VouchaApiEndpoints.Bookmark("list", id, "follow")
@@ -125,18 +130,33 @@ public sealed class ListFollows
     Headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["X-Expected-Viewer-Id"] = viewer.Identity!.Id },
   };
 
-  private async Task RunAsync(Func<Task> operation)
+  private async Task RunAsync(string? id, Func<Task> operation)
   {
-    if (!Active || Busy) return;
-    Busy = true;
-    Error = null;
+    if (!Active) return;
+    if (id is null)
+    {
+      if (Loading) return;
+      Loading = true;
+      LoadError = null;
+    }
+    else
+    {
+      if (!pending.Add(id)) return;
+      errors.Remove(id);
+    }
     try { await operation().ConfigureAwait(true); }
     catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or InvalidDataException
         or OperationCanceledException or UnauthorizedAccessException)
     {
-      if (Active) Error = ex is VouchaApiException { IsRelationLimitReached: true }
+      if (!Active) return;
+      if (id is null) LoadError = UiMessageKey.NativeDotnetCsharpActionFailed;
+      else errors[id] = ex is VouchaApiException { IsRelationLimitReached: true }
           ? UiMessageKey.SharedRelationLimitFollow : UiMessageKey.NativeDotnetCsharpActionFailed;
     }
-    finally { Busy = false; }
+    finally
+    {
+      if (id is null) Loading = false;
+      else pending.Remove(id);
+    }
   }
 }

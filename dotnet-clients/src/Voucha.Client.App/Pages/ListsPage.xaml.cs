@@ -10,7 +10,7 @@ public partial class ListsPage : ContentPage
       "LocaleVersion", typeof(int), typeof(ListsPage), 0,
       propertyChanged: static (page, _, _) =>
       {
-        if (page is ListsPage { follows: { Busy: false } model } lists) _ = lists.RefreshAsync(model, Task.CompletedTask);
+        if (page is ListsPage { follows: { } model } lists) lists.RenderFollows(model);
       });
   private readonly ListsViewModel viewModel;
 
