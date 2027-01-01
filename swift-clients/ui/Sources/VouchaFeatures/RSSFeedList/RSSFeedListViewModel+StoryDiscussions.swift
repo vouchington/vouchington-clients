@@ -95,11 +95,8 @@ extension RSSFeedListViewModel {
             await reload()
             guard identity === contributionIdentity, client.sessionEpoch == epoch else { return nil }
             return storyDiscussionDestination(rssFeedItemId: rssFeedItemId)
-        } catch let error as VouchaError {
-            state = .error(error)
-            return nil
         } catch {
-            state = .error(.api(statusCode: 0, preconditionCode: nil))
+            state = .error(error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
             return nil
         }
     }
