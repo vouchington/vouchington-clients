@@ -70,7 +70,7 @@ internal static class FollowerDistributionActions
     var ok = T(UiMessageKey.NativeDotnetCsharpOk);
     return OfferWithdrawalAsync(state,
         async () => await page.DisplayActionSheetAsync(T(UiMessageKey.SharedProfileShares), ok, delete) == delete,
-        () => page.DisplayAlertAsync(delete, T(UiMessageKey.NativeSwiftModerationReportsActionFailed), ok));
+        () => page.DisplayAlertAsync(delete, T(UiMessageKey.NativeFollowerDistributionUnableToWithdraw), ok));
   }
 
   internal static async Task OfferWithdrawalAsync(

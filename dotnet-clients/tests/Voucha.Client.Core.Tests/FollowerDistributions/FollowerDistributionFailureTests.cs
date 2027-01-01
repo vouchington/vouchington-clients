@@ -2,6 +2,7 @@ using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.FollowerDistributions;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.FollowerDistributions;
@@ -84,6 +85,28 @@ public sealed partial class FollowerDistributionViewModelTests
       Assert.Equal(HttpMethod.Post, request.Method);
       throw new TaskCanceledException("diagnostic", timedOut ? new TimeoutException() : null, cancellationToken);
     }
+  }
+
+  [Theory]
+  [InlineData("native.posts.followers.share-moderated", true)]
+  [InlineData("native.rss-feed-items.followers.send-moderated", false)]
+  public async Task ModeratedResponsesKeepTheDraftAndExplainHowToRetry(string id, bool share)
+  {
+    using var handler = new Api.RecordingHandler([
+        new("""{"follower_distribution_note_max":20,"follower_distribution_recipients_max":2}""", HttpStatusCode.OK),
+        new(ApiFixtureLoader.LoadResponse(id), HttpStatusCode.BadRequest),
+    ]);
+    var kind = share ? FollowerDistributionTargetKind.Post : FollowerDistributionTargetKind.RssFeedItem;
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)),
+        kind, "target", new DistributionSession());
+    await model.LoadRecipientLimitAsync(Token);
+    if (share) await model.CheckAudienceAsync(Token);
+    model.Note = "Example note";
+    Assert.False(share ? await model.ShareAsync(Token) : await model.SubmitAsync(Token));
+    Assert.Equal("MODERATION_VIOLATION", Assert.IsType<VouchaApiException>(model.Error).ErrorCode);
+    Assert.Equal("This note violates the content policy. Edit it and try again.",
+        model.FailureMessage(share, UiLocalization.English));
+    Assert.Equal("Example note", model.Note);
   }
 
   private sealed class RateLimitClock : TimeProvider
