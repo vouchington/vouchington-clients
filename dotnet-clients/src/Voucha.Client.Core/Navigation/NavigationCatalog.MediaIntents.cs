@@ -13,7 +13,7 @@ public static partial class NavigationCatalog
             UiMessageKey.ExtractedIntentsProductMediaNewsBrowse3227aa96,
             "sidebar-group-browse",
             [
-              new NavItem(UiMessageKey.ExtractedIntentsProductMediaNewsMyNewsFeed45cd71ae, "/feed/news", "sidebar-nav-your-news", RequiresAuth: true),
+              new NavItem(UiMessageKey.ExtractedLibFeedRouteConfigDataNewsFeedAdca3118, "/feed/news", "sidebar-nav-your-news", RequiresAuth: true),
               new NavItem(UiMessageKey.ExtractedIntentsProductMediaNewsAllNews3651c3d0, "/news", "sidebar-nav-all-news"),
               new NavItem(UiMessageKey.ExtractedIntentsProductMediaNewsAllNewsSources31ea4dc6, "/news-sources", "sidebar-nav-all-news-sources"),
             ]),
@@ -47,7 +47,7 @@ public static partial class NavigationCatalog
             UiMessageKey.ExtractedIntentsProductMediaPodcastsBrowse3227aa96,
             "sidebar-group-browse",
             [
-              new NavItem(UiMessageKey.ExtractedIntentsProductMediaPodcastsMyPodcastEpisodesFeedA0c523e2, "/feed/podcasts", "sidebar-nav-your-podcasts-feed", RequiresAuth: true),
+              new NavItem(UiMessageKey.ExtractedLibFeedRouteConfigDataPodcastEpisodesFeedA0e2cc3f, "/feed/podcasts", "sidebar-nav-your-podcasts-feed", RequiresAuth: true),
               new NavItem(UiMessageKey.ExtractedIntentsProductMediaPodcastsAllPodcastEpisodes3dcc70fc, "/podcast-episodes", "sidebar-nav-podcast-episodes"),
               new NavItem(UiMessageKey.ExtractedIntentsProductMediaPodcastsAllPodcasts54007cce, "/podcasts", "sidebar-nav-all-podcasts"),
             ]),
@@ -81,7 +81,7 @@ public static partial class NavigationCatalog
             UiMessageKey.ExtractedIntentsProductMediaVideosBrowse3227aa96,
             "sidebar-group-browse",
             [
-              new NavItem(UiMessageKey.ExtractedIntentsProductMediaVideosMyVideoFeedD4cade0f, "/feed/videos", "sidebar-nav-your-videos-feed", RequiresAuth: true),
+              new NavItem(UiMessageKey.ExtractedLibFeedRouteConfigDataVideoFeed9d4b38d8, "/feed/videos", "sidebar-nav-your-videos-feed", RequiresAuth: true),
               new NavItem(UiMessageKey.ExtractedIntentsProductMediaVideosAllVideos1c86e601, "/videos", "sidebar-nav-all-videos"),
               new NavItem(UiMessageKey.ExtractedIntentsProductMediaVideosAllChannels8a422ea5, "/channels", "sidebar-nav-all-channels"),
             ]),
