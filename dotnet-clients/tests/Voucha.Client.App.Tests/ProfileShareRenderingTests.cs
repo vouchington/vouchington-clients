@@ -47,6 +47,20 @@ public sealed partial class ProfilePrivateMetricRenderingTests
     var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-delete");
     Assert.Equal(owner, delete.IsVisible);
     ((IButtonController)delete).SendClicked();
+    if (owner)
+    {
+      try
+      {
+        Assert.True(handler.Deleted);
+        Assert.False(delete.IsEnabled);
+        Assert.True(Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-open").IsEnabled);
+      }
+      finally
+      {
+        handler.Response.SetResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+      }
+      await PageTestWait.WaitUntilAsync(() => model.ShowEmptyShares);
+    }
     Assert.Equal(owner, handler.Deleted);
     Assert.Equal(owner, model.ShowEmptyShares);
     Assert.Equal(owner, !VisualTreeElements.Descendants<Label>(page).Any(l => l.AutomationId == "profile-share-note"));
@@ -54,6 +68,7 @@ public sealed partial class ProfilePrivateMetricRenderingTests
 
   private sealed class SharesHandler : HttpMessageHandler
   {
+    public TaskCompletionSource<HttpResponseMessage> Response { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public bool Deleted { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -61,7 +76,7 @@ public sealed partial class ProfilePrivateMetricRenderingTests
       if (request.Method == HttpMethod.Delete)
       {
         Deleted = true;
-        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+        return Response.Task.WaitAsync(cancellationToken);
       }
       return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
       {
