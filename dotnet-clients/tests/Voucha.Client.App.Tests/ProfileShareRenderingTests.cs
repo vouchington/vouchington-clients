@@ -43,8 +43,12 @@ public sealed partial class ProfilePrivateMetricRenderingTests
         TestContext.Current.CancellationToken);
     Assert.Null(model.CollectionErrorMessage);
     Assert.True(Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-shared-rss").IsVisible);
-    Assert.Equal("A note", Assert.Single(VisualTreeElements.Descendants<Label>(page), l => l.AutomationId == "profile-share-note").Text);
-    var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-delete");
+    Assert.Equal("A note", Assert.Single(VisualTreeElements.Descendants<Label>(page), l => l.AutomationId == "profile-share-note" && l.IsVisible).Text);
+    var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-delete"
+        && b.CommandParameter is ProfileShareRow { Title: "A post" });
+    var other = Assert.Single(VisualTreeElements.Descendants<Button>(page),
+        b => b.AutomationId == "profile-share-open" && b.Text == "Another post");
+    var otherRow = Assert.IsType<ProfileShareRow>(other.CommandParameter);
     Assert.Equal(owner, delete.IsVisible);
     ((IButtonController)delete).SendClicked();
     if (owner)
@@ -53,17 +57,21 @@ public sealed partial class ProfilePrivateMetricRenderingTests
       {
         Assert.True(handler.Deleted);
         Assert.False(delete.IsEnabled);
-        Assert.True(Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == "profile-share-open").IsEnabled);
+        Assert.True(other.IsEnabled);
+        Assert.True(model.IsCurrentShare(otherRow));
       }
       finally
       {
         handler.Response.SetResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
       }
-      await PageTestWait.WaitUntilAsync(() => model.ShowEmptyShares);
+      await PageTestWait.WaitUntilAsync(() => model.ShareItems.Count == 1);
     }
     Assert.Equal(owner, handler.Deleted);
-    Assert.Equal(owner, model.ShowEmptyShares);
-    Assert.Equal(owner, !VisualTreeElements.Descendants<Label>(page).Any(l => l.AutomationId == "profile-share-note"));
+    Assert.False(model.ShowEmptyShares);
+    Assert.Equal(owner, !VisualTreeElements.Descendants<Label>(page).Any(l => l.AutomationId == "profile-share-note" && l.IsVisible));
+    Assert.True(model.IsCurrentShare(otherRow));
+    store.ChangeIdentity("someone-else");
+    Assert.False(model.IsCurrentShare(otherRow));
   }
 
   private sealed class SharesHandler : HttpMessageHandler
@@ -84,7 +92,10 @@ public sealed partial class ProfilePrivateMetricRenderingTests
           {"shares_visibility":"everyone","page_info":{"has_next_page":false},
            "results":[{"id":"01900000-0000-7000-8000-000000000111","shared_at":"2026-01-01T00:00:00Z",
            "entity_id":"01900000-0000-7000-8000-000000000112","entity_type":"post","path":"/post/test",
-           "title":"A post","note":"A note"}]}
+           "title":"A post","note":"A note"},
+           {"id":"01900000-0000-7000-8000-000000000113","shared_at":"2026-01-01T00:00:00Z",
+           "entity_id":"01900000-0000-7000-8000-000000000114","entity_type":"post","path":"/post/other",
+           "title":"Another post"}]}
           """, System.Text.Encoding.UTF8, "application/json"),
       });
     }
