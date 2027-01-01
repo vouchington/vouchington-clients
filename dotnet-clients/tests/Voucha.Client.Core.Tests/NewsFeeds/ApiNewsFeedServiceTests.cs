@@ -71,10 +71,12 @@ public sealed class ApiNewsFeedServiceTests
     Assert.Null(item.DurationText);
   }
 
-  [Fact]
-  public async Task GetNewsFeedItemsAsyncMapsMediaFieldsAndThumbnailSidecar()
+  [Theory]
+  [InlineData("3600")]
+  [InlineData("3600.875")]
+  public async Task GetNewsFeedItemsAsyncMapsMediaFieldsAndThumbnailSidecar(string duration)
   {
-    var (service, _) = CreateService(MediaRssFeedItemsJson);
+    var (service, _) = CreateService(MediaRssFeedItemsJson.Replace("3600", duration, StringComparison.Ordinal));
 
     var items = await service.GetNewsFeedItemsAsync(
         NewsFeedScope.AllPodcasts,

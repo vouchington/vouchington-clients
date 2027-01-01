@@ -15,8 +15,11 @@ public extension RssFeedItem {
     }
 
     var durationSeconds: Int? {
-        guard let seconds = embed?.durationSeconds else { return mediaContent?.duration }
-        return Int(exactly: NSDecimalNumber(decimal: seconds))
+        guard var seconds = embed?.durationSeconds else { return mediaContent?.duration }
+        guard seconds >= 0, seconds <= Decimal(Int.max) else { return nil }
+        var whole = Decimal()
+        NSDecimalRound(&whole, &seconds, 0, .down)
+        return Int(exactly: NSDecimalNumber(decimal: whole))
     }
 
     var sourceTitle: String? {

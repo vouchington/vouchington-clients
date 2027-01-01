@@ -36,6 +36,18 @@ final class RssFeedItemMediaDecodingTests: XCTestCase {
         XCTAssertNil(restored.durationSeconds)
     }
 
+    func testPlaybackTruncatesFractionalSecondsAndRejectsInvalidDurations() throws {
+        let item = try decoder.decode(RssFeedItem.self, from: Data(#"{"id":"episode","rss_feed_id":"feed"}"#.utf8))
+        func duration(_ seconds: String) throws -> Int? {
+            let data = Data(#"{"duration_seconds":\#(seconds)}"#.utf8)
+            return try item.applyingEmbed(decoder.decode(UrlEmbed.self, from: data)).durationSeconds
+        }
+        XCTAssertEqual(try duration("42.125"), 42)
+        XCTAssertEqual(try duration("42.999"), 42)
+        XCTAssertNil(try duration("-1"))
+        XCTAssertNil(try duration("9223372036854775808"))
+    }
+
     func testVideoUsesEmbedProviderWithoutEnablingDirectPlayback() throws {
         let feed = try decoder.decode(
             RssFeedItemFeedResponse.self, from: ApiFixtureLoader.data("swift.integration.rss-feed-items.video")
