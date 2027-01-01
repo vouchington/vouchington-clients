@@ -6,9 +6,25 @@ namespace Voucha.Client.App.Pages;
 
 public partial class ListsPage
 {
+  private ListFollows? returningLibrary;
+
+  internal void LeaveFollows()
+  {
+    returningLibrary = follows is { HasPendingRemoval: true } ? follows : null;
+    follows = null;
+    FollowControls.Children.Clear();
+  }
+
   internal async Task LoadFollowsAsync(SessionSnapshot viewer)
   {
+    var previous = returningLibrary ?? follows;
+    returningLibrary = null;
     follows = viewModel.CreateFollows(session, viewer);
+    if (follows is { PublicId: null } && previous is { HasPendingRemoval: true })
+    {
+      previous.RestartLibrary();
+      follows = previous;
+    }
     FollowControls.Children.Clear();
     if (follows is { } model) await RefreshAsync(model, model.LoadAsync()).ConfigureAwait(true);
   }

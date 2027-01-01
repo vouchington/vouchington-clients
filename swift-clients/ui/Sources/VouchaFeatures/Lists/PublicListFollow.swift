@@ -15,6 +15,7 @@ final class PublicListFollow {
     private(set) var failed = false
     private(set) var refusal: UiVerbatimText?
 
+    private var needsReconciliation = false
     private let onChange: (Bool) -> Void
 
     init(session: ListFollowSession, id: String, onChange: @escaping (Bool) -> Void = { _ in }) {
@@ -42,7 +43,12 @@ final class PublicListFollow {
                 .bookmarks(entityType: "list", entityId: id), expectedSessionEpoch: session.epoch
             )
             guard session.isCurrent, !Task.isCancelled else { return }
-            following = status.bookmarks["follow"] == true
+            let confirmed = status.bookmarks["follow"] == true
+            following = confirmed
+            if needsReconciliation {
+                needsReconciliation = false
+                onChange(confirmed)
+            }
         } catch {
             failed = session.isCurrent && !Task.isCancelled
         }
@@ -58,6 +64,11 @@ final class PublicListFollow {
             try await session.setFollowing(!following, id: id)
             self.following = !following
             onChange(!following)
+        } catch VouchaError.network {
+            guard session.isCurrent, !Task.isCancelled else { return }
+            needsReconciliation = true
+            self.following = nil
+            failed = true
         } catch VouchaError.sessionExpired {
             self.following = nil
             failed = session.isCurrent && !Task.isCancelled

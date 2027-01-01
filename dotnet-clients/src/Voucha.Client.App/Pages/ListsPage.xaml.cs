@@ -52,8 +52,7 @@ public partial class ListsPage : ContentPage
   protected override void OnDisappearing()
   {
     generation++;
-    follows = null;
-    FollowControls.Children.Clear();
+    LeaveFollows();
     ((ListsPageBinding)BindingContext).DetachSessionChanged();
     base.OnDisappearing();
   }

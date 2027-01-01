@@ -53,6 +53,17 @@ public sealed class ListFollows
   public bool CanLoad => Active && (PublicId is null ? pages.HasMore : Followed is null);
   public IReadOnlyList<ListFollowRow> Rows => Active ? pages.Items : [];
 
+  public bool HasPendingRemoval => Active && PublicId is null && pending.Count > 0;
+
+  public void RestartLibrary()
+  {
+    if (!HasPendingRemoval || Loading) return;
+    pages.Reset();
+    visited.Clear();
+    removed.Clear();
+    errors.Clear();
+  }
+
   public Task LoadAsync() => CanLoad ? RunAsync(null, ReadAsync) : Task.CompletedTask;
 
   private async Task ReadAsync()

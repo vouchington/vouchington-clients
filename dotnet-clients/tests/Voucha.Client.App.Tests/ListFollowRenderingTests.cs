@@ -85,6 +85,56 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.True(Find("Unfollow unavailable list 1").IsEnabled);
   }
 
+  [Fact]
+  public async Task ReturningDuringUnfollowKeepsThePendingRemoval()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var handler = new HeldUnfollowHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowControls");
+    Button? Remove() => VisualTreeElements.Descendants<Button>(controls)
+        .SingleOrDefault(button => button.Text == "Unfollow unavailable list 1");
+    ((IButtonController)Remove()!).SendClicked();
+    page.LeaveFollows();
+    Assert.Empty(controls.Children);
+    try
+    {
+      await page.LoadFollowsAsync(session.Current);
+      Assert.False(Remove()!.IsEnabled);
+    }
+    finally
+    {
+      handler.Removal.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+    }
+    await PageTestWait.WaitUntilAsync(() => Remove() is null);
+    Assert.Equal(2, handler.Reads);
+  }
+
+  private sealed class HeldUnfollowHandler : HttpMessageHandler
+  {
+    public TaskCompletionSource<HttpResponseMessage> Removal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public int Reads { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.Method == HttpMethod.Delete) return Removal.Task.WaitAsync(cancellationToken);
+      Reads++;
+      return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = new StringContent("""
+            {"results":[],"lists":{},"unavailable_list_ids":["a"],"page_info":{"has_next_page":false}}
+            """)
+      });
+    }
+  }
+
   private sealed class RefusedUnfollowHandler : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

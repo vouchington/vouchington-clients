@@ -87,6 +87,23 @@ final class ListFollowTests: NativeRouteSurfaceViewModelTestCase {
         )))
     }
 
+    func testLostWriteResponseOffersStatusReloadWithoutAnotherWrite() async throws {
+        var confirmed: [Bool] = []
+        let model = try PublicListFollow(session: session(), id: "list-1") { confirmed.append($0) }
+        await model.load()
+        let write = bookmarks + "/follow"
+        CannedFeedURLProtocol.errors[write] = URLError(.networkConnectionLost)
+        await model.toggle()
+        let button = PublicListFollowButton(model: model)
+        XCTAssertNoThrow(try button.inspect().find(button: "Try Again"))
+        XCTAssertTrue(confirmed.isEmpty)
+        CannedFeedURLProtocol.handlers[bookmarks] = (Data(#"{"bookmarks":{"follow":true}}"#.utf8), 200)
+        await model.load()
+        XCTAssertEqual(confirmed, [true])
+        XCTAssertEqual(model.following, true)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(write), 1)
+    }
+
     func testSlowUnfollowDoesNotBlockAnotherRowOrRestoreItsRemoval() async throws {
         let model = try FollowedLists(session: session())
         CannedFeedURLProtocol.handlers[followed] = (page(visible: true, hidden: ["gone"]), 200)
