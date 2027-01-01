@@ -34,8 +34,8 @@ internal static class FollowerDistributionActions
       var checkOnOpen = true;
       while (state.IsCurrent)
       {
-        var choice = await ChooseAsync(state, id, checkOnOpen, async (title, options) =>
-            await page.DisplayActionSheetAsync(title, T(UiMessageKey.CommonCancel), null, options));
+        var chooser = new FollowerDistributionChooserPage(state, id, sessionStore);
+        var choice = await chooser.ShowAsync(page.Navigation, checkOnOpen);
         checkOnOpen = false;
         if (!state.IsCurrent) return;
         if (choice == share && sessionStore.Current.IsAuthenticated && sessionStore.Current.Identity?.Id == userId)
@@ -57,41 +57,6 @@ internal static class FollowerDistributionActions
       }
     }
     finally { if (!presented) state.Dispose(); }
-  }
-
-  internal static async Task<string?> ChooseAsync(FollowerDistributionViewModel state, string id, bool checkOnOpen,
-      Func<string, string[], Task<string?>> choose)
-  {
-    var share = T(UiMessageKey.NativeSwiftFollowerDistributionShareWithFollowers);
-    var note = T(UiMessageKey.SharedShareWithNote);
-    var send = T(UiMessageKey.NativeSwiftFollowerDistributionSendToFollowers);
-    var retry = T(UiMessageKey.NativeCommonRetry);
-    while (state.IsCurrent)
-    {
-      using var lookup = new CancellationTokenSource();
-      var audience = checkOnOpen ? state.CheckAudienceAsync(lookup.Token) : Task.CompletedTask;
-      var pending = !audience.IsCompleted;
-      var title = pending ? T(UiMessageKey.NativeDotnetResidualLoading)
-          : state.CanShare ? ActionTitle(state)
-          : state.Error is null ? T(UiMessageKey.NativeSwiftFollowerDistributionUnableToShare)
-          : state.FailureMessage(true, UiCopy.CurrentLocalization);
-      var choice = await choose(title, pending || state.CanShare ? [share, note, send] : [retry, send]);
-      if (!state.IsCurrent || (choice != share && choice != note && choice != retry))
-      {
-        // Invalidate the read before cancellation so even a late reply cannot touch the send draft.
-        if (state.IsCurrent) state.Reset(id);
-        await lookup.CancelAsync();
-        return state.IsCurrent && choice == send ? send : null;
-      }
-
-      await audience;
-      if (!state.IsCurrent) return null;
-      checkOnOpen = choice == retry;
-      // A quick share chosen while loading has not yet shown the profile audience.
-      if (checkOnOpen || !state.CanShare || (pending && choice == share)) continue;
-      return choice;
-    }
-    return null;
   }
 
   internal static string ActionTitle(FollowerDistributionViewModel state) =>
