@@ -9,6 +9,7 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable, IUiL
   private readonly VouchaApiClient client;
   private readonly IUiLocalization localization;
   private readonly IDisposable? localeSubscription;
+  private readonly IUiLocaleController? locales;
   private IReadOnlyList<ListSummaryRow> lists = [];
   private IReadOnlyList<ListItemRow> items = [];
   private ListSummaryRow? selectedList;
@@ -27,6 +28,7 @@ public sealed partial class ListsViewModel : ObservableObject, IDisposable, IUiL
     PublicListId = publicListId;
     this.client = client ?? throw new ArgumentNullException(nameof(client));
     this.localization = localization ?? UiLocalization.English;
+    locales = localeController;
     localeSubscription = localeController?.SubscribeLocaleChanges(this);
   }
 

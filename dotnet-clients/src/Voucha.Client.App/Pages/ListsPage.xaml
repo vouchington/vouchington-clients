@@ -8,7 +8,7 @@
     xmlns:pages="clr-namespace:Voucha.Client.App.Pages"
     x:DataType="pages:ListsPageBinding"
     Title="{DynamicResource native.swift.lists.lists}">
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="20" RowSpacing="14">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Padding="20" RowSpacing="14">
         <HorizontalStackLayout Spacing="8" IsVisible="{Binding ShowsLibrary}">
             <Entry
                 x:Name="ListNameEntry"
@@ -81,14 +81,18 @@
             <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
         </Border>
 
-        <HorizontalStackLayout Grid.Row="3" Spacing="8">
+        <ScrollView Grid.Row="3" MaximumHeightRequest="160">
+            <VerticalStackLayout x:Name="FollowControls" Spacing="6" />
+        </ScrollView>
+
+        <HorizontalStackLayout Grid.Row="4" Spacing="8">
             <Button Text="{DynamicResource native.swift.common.all}" Clicked="OnAllClicked" />
             <Button Text="{DynamicResource native.dotnet.mediaPlayback.reading}" Clicked="OnReadingClicked" />
             <Button Text="{DynamicResource native.dotnet.mediaPlayback.watch}" Clicked="OnWatchClicked" />
             <Button Text="{DynamicResource native.dotnet.mediaPlayback.listen}" Clicked="OnListenClicked" />
         </HorizontalStackLayout>
 
-        <Grid Grid.Row="4" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <Grid Grid.Row="5" ColumnDefinitions="Auto,*" ColumnSpacing="16">
             <CollectionView
                 WidthRequest="260"
                 IsVisible="{Binding ShowsLibrary}"
@@ -101,6 +105,9 @@
                 <CollectionView.EmptyView>
                     <Label Text="{DynamicResource native.dotnet.lists.empty}" Style="{StaticResource Body}" />
                 </CollectionView.EmptyView>
+                <CollectionView.Header>
+                    <Label Text="{DynamicResource extracted.lists.myLists.yourLists}" Style="{StaticResource Headline}" />
+                </CollectionView.Header>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="lists:ListSummaryRow">
                         <Border Margin="0,0,0,8" Padding="12" Stroke="#D8DEE9" StrokeThickness="1">

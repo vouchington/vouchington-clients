@@ -1,6 +1,7 @@
 using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 using Xunit;
 
@@ -76,8 +77,33 @@ public sealed partial class CommentThreadViewModelTests
     await model.OpenAsync();
     if (alreadyRead) await model.MarkUnreadAsync();
     Assert.False(model.Pending);
-    Assert.True(model.Failed);
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, model.Failure);
     Assert.Equal(alreadyRead, model.Read);
+  }
+
+  [Theory]
+  [InlineData(HttpStatusCode.Forbidden)]
+  [InlineData(HttpStatusCode.TooManyRequests)]
+  [InlineData(HttpStatusCode.ServiceUnavailable)]
+  public async Task FailedAutomaticReadOnlyUsesKnownRefusalMessages(HttpStatusCode status)
+  {
+    var root = NewPost("70000000-0000-7000-8000-000000005541", postType: "discussion");
+    var service = new RecordingPostsService { RootResponse = new(root), DescendantsResponse = MakeThreadResponse() };
+    var thread = new CommentThreadViewModel(service, root.Id, "viewer");
+    await thread.LoadAsync(TestContext.Current.CancellationToken);
+    var session = new BookmarkSession();
+    using var handler = new Api.RecordingHandler("""{"code":"STAFF_MFA_REQUIRED","message":"private detail"}""", status);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = Assert.IsType<PostReadBookmark>(
+        PostReadBookmark.ForDetail(thread, session, session.Current, new VouchaApiClient(http)));
+    await model.OpenAsync();
+    Assert.False(model.Read);
+    Assert.Equal(status switch
+    {
+      HttpStatusCode.Forbidden => UiMessageKey.SharedStaffMfaBannerBody,
+      HttpStatusCode.TooManyRequests => UiMessageKey.SharedRateLimitRetryLater,
+      _ => UiMessageKey.NativeDotnetCsharpActionFailed,
+    }, model.Failure);
   }
 
   private sealed class FailedBookmarkHandler(bool unauthorized) : HttpMessageHandler

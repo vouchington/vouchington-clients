@@ -1,0 +1,141 @@
+using System.Net;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Lists;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Lists;
+
+public sealed partial class ListsViewModelTests
+{
+  private const string Following = """
+      {"results":[{"id":"list-2"},{"id":"list-2"},{"id":"old"}],
+       "lists":{"list-2":{"id":"list-2","name":"Travel","visibility":"public","owner_user_id":"owner"}},
+       "unavailable_list_ids":["gone"],"page_info":{"has_next_page":false}}
+      """;
+  private const string Empty = """
+      {"results":[],"lists":{},"unavailable_list_ids":[],"page_info":{"has_next_page":true,"end_cursor":"opaque/+"}}
+      """;
+
+  [Fact]
+  public async Task UnavailableOnlyPageCanBeUnfollowedAndDoesNotShareTheOwnedCursor()
+  {
+    using var handler = new RecordingHandler([
+        new(Empty.Replace("\"unavailable_list_ids\":[]", "\"unavailable_list_ids\":[\"gone\"]", StringComparison.Ordinal)),
+        new("", HttpStatusCode.NoContent), new(Following)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    Assert.Null(Assert.Single(follows.Rows).Name);
+    await follows.ChangeAsync("gone", true);
+    await follows.ChangeAsync("unrelated", false);
+    await follows.ChangeAsync("gone", false);
+    Assert.Empty(follows.Rows);
+    Assert.True(follows.CanLoad);
+    await follows.LoadAsync();
+    Assert.Equal("list-2", Assert.Single(follows.Rows).Id);
+    Assert.False(follows.CanLoad);
+    Assert.Empty(model.Lists);
+    Assert.Null(model.SelectedList);
+    Assert.Collection(handler.Requests,
+        r => Assert.Equal("/api/v1/lists/following?limit=25", r.PathAndQuery),
+        r => Assert.Equal((HttpMethod.Delete, "/api/v1/bookmarks/list/gone/follow"), (r.Method, r.PathAndQuery)),
+        r => Assert.Equal("/api/v1/lists/following?after=opaque%2F%2B&limit=25", r.PathAndQuery));
+  }
+
+  [Fact]
+  public async Task FiveEmptyPagesPauseUntilManualContinuationAndFailureCanRetry()
+  {
+    using var handler = new RecordingHandler(Enumerable.Range(1, 5)
+        .Select(i => new RecordedResponse(Empty.Replace("opaque/+", "page-" + i, StringComparison.Ordinal)))
+        .Append(new("", HttpStatusCode.ServiceUnavailable)).Append(new(Following)));
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    Assert.Equal(5, handler.Requests.Count);
+    Assert.True(follows.CanLoad);
+    await follows.LoadAsync();
+    Assert.Equal(UiMessageKey.NativeDotnetCsharpActionFailed, follows.Error);
+    await follows.LoadAsync();
+    Assert.Null(follows.Error);
+    Assert.Equal(2, follows.Rows.Count);
+    Assert.Equal(handler.Requests[5].PathAndQuery, handler.Requests[6].PathAndQuery);
+    session.Current = new(new User("reader", null, Roles: ["moderator"]));
+    Assert.Empty(follows.Rows);
+    await follows.ChangeAsync("list-2", false);
+    Assert.Equal(7, handler.Requests.Count);
+  }
+
+  [Fact]
+  public async Task PublicListUsesItsOwnBookmarkAndPreservesStateOnRefusal()
+  {
+    using var handler = new RecordingHandler([
+        new(UpdatedListJson.Replace("private", "public", StringComparison.Ordinal)),
+        new(ApiFixtureLoader.LoadResponse("native.list-items.default")), new("""{"bookmarks":{}}"""),
+        new("""{"error":{"code":"RELATION_LIMIT_REACHED"}}""", HttpStatusCode.Conflict),
+        new("{}"), new("", HttpStatusCode.NoContent)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    using var detail = model.OpenPublicList("list-1");
+    var session = new ListSession();
+    Assert.Null(detail.CreateFollows(session, session.Current));
+    await detail.LoadAsync(TestContext.Current.CancellationToken);
+    var follows = Assert.IsType<ListFollows>(detail.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    Assert.Equal("/api/v1/bookmarks/list/list-1", handler.Requests[2].PathAndQuery);
+    Assert.False(follows.Followed);
+    await follows.ChangeAsync("list-1", true);
+    Assert.False(follows.Followed);
+    Assert.Equal(UiMessageKey.SharedRelationLimitFollow, follows.Error);
+    await follows.ChangeAsync("list-1", true);
+    Assert.True(follows.Followed);
+    Assert.Null(follows.Error);
+    await follows.ChangeAsync("list-1", false);
+    Assert.False(follows.Followed);
+    Assert.Equal(HttpMethod.Put, handler.Requests[4].Method);
+    Assert.Equal(HttpMethod.Delete, handler.Requests[5].Method);
+    Assert.All(handler.Requests.Skip(3), r => Assert.Equal("/api/v1/bookmarks/list/list-1/follow", r.PathAndQuery));
+    session.Current = new(new User("user-abc", null));
+    Assert.Null(detail.CreateFollows(session, session.Current));
+    await follows.ChangeAsync("list-1", true);
+    Assert.Equal(6, handler.Requests.Count);
+  }
+
+  [Fact]
+  public async Task AccountSwitchWhileLoadingDropsThePreviousLibrary()
+  {
+    var session = new ListSession();
+    using var handler = new SwitchingHandler(session);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    Assert.False(follows.Active);
+    Assert.Empty(follows.Rows);
+    Assert.Null(model.CreateFollows(session, session.Current));
+  }
+
+  private sealed class SwitchingHandler(ListSession session) : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Assert.Equal("reader", Assert.Single(request.Headers.GetValues("X-Expected-Viewer-Id")));
+      session.Current = SessionSnapshot.Anonymous;
+      return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Following) });
+    }
+  }
+
+  private sealed class ListSession : ISessionStore
+  {
+    public SessionSnapshot Current { get; set; } = new(new User("reader", null));
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+}

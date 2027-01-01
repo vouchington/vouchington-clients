@@ -6,13 +6,31 @@ namespace Voucha.Client.App.Pages;
 
 public partial class ListsPage : ContentPage
 {
+  private static readonly BindableProperty LocaleVersionProperty = BindableProperty.Create(
+      "LocaleVersion", typeof(int), typeof(ListsPage), 0,
+      propertyChanged: static (page, _, _) =>
+      {
+        if (page is ListsPage { follows: { Busy: false } model } lists) _ = lists.RefreshAsync(model, Task.CompletedTask);
+      });
   private readonly ListsViewModel viewModel;
+
+  private readonly ISessionStore session;
+  private ListFollows? follows;
+  private int generation;
 
   public ListsPage(ListsViewModel viewModel, ISessionStore sessionStore)
   {
     InitializeComponent();
     this.viewModel = viewModel;
-    BindingContext = new ListsPageBinding(viewModel, sessionStore);
+    session = sessionStore;
+    var binding = new ListsPageBinding(viewModel, sessionStore);
+    binding.ViewerChanged += () =>
+    {
+      if (follows?.Active != true) _ = LoadFollowsAsync(session.Current);
+    };
+    BindingContext = binding;
+    if (UiCopy.LocaleVersion is { } version)
+      SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
     ListsPaginationControl.LoadNextPageRequested += OnLoadMoreListsRequested;
     ItemsPaginationControl.LoadNextPageRequested += OnLoadMoreItemsRequested;
   }
@@ -20,12 +38,22 @@ public partial class ListsPage : ContentPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
+    await LoadPageAsync();
+  }
+
+  internal async Task LoadPageAsync()
+  {
     ((ListsPageBinding)BindingContext).AttachSessionChanged();
+    var initial = ++generation;
     await viewModel.LoadAsync();
+    if (initial == generation && follows?.Active != true) await LoadFollowsAsync(session.Current);
   }
 
   protected override void OnDisappearing()
   {
+    generation++;
+    follows = null;
+    FollowControls.Children.Clear();
     ((ListsPageBinding)BindingContext).DetachSessionChanged();
     base.OnDisappearing();
   }
@@ -38,10 +66,7 @@ public partial class ListsPage : ContentPage
 
   private async void OnDeleteClicked(object? sender, EventArgs e)
   {
-    if (viewModel.SelectedList is null)
-    {
-      return;
-    }
+    if (viewModel.SelectedList is null) return;
 
     if (!await DisplayAlertAsync(
         UiCopy.Localize(UiMessageKey.NativeDotnetDynamicDeleteList),

@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import VouchaAPI
 import VouchaAuth
+import VouchaCore
 import VouchaLocalization
 
 public struct PostReadViewer: Equatable, Sendable {
@@ -36,7 +37,7 @@ struct PostReadBookmark {
     var read = false
     var manuallyUnread = false
     var pending = false
-    var failed = false
+    var failure: UiMessageKey?
 }
 
 extension NativeCommentThreadViewModel {
@@ -60,7 +61,7 @@ extension NativeCommentThreadViewModel {
         guard let client, readTarget(target.viewer) == target, readBookmark.target == target,
               !readBookmark.pending, readBookmark.read != read else { return }
         readBookmark.pending = true
-        readBookmark.failed = false
+        readBookmark.failure = nil
         defer {
             if readBookmark.target == target { readBookmark.pending = false }
         }
@@ -75,7 +76,14 @@ extension NativeCommentThreadViewModel {
             readBookmark.manuallyUnread = !read
         } catch {
             guard readBookmark.target == target, readTarget(target.viewer) == target else { return }
-            readBookmark.failed = true
+            let api = error as? VouchaError
+            if api?.apiStatusCode == 429 {
+                readBookmark.failure = .sharedRateLimitRetryLater
+            } else if api?.apiStatusCode == 403, api?.isStaffMfaRequired == true {
+                readBookmark.failure = .sharedStaffMfaBannerBody
+            } else {
+                readBookmark.failure = .nativeCommonSomethingWentWrong
+            }
         }
     }
 }
@@ -96,8 +104,8 @@ struct OpenedPostBookmark: View {
                         }
                         .disabled(thread.readBookmark.pending)
                     }
-                    if thread.readBookmark.failed {
-                        Text(UiMessages.string(.nativeCommonSomethingWentWrong, locale: locale))
+                    if let failure = thread.readBookmark.failure {
+                        Text(UiMessages.string(failure, locale: locale))
                     }
                 }
             }
