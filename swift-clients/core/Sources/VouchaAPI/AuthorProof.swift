@@ -30,6 +30,24 @@ public extension Endpoint {
     }
 }
 
+/// Only the message of a refused proof write may reach the author, never diagnostics or a file path.
+public struct AuthorProofRefusal: Error {
+    public let message: String
+
+    fileprivate init?(status: Int, data: Data, decoder: JSONDecoder) {
+        struct Message: Decodable { let message: String }
+        struct Envelope: Decodable { let error: Message }
+        guard (400 ..< 500).contains(status), status != 401, status != 408 else { return nil }
+        let reason = (try? decoder.decode(Envelope.self, from: data).error.message)
+            ?? (try? decoder.decode(Message.self, from: data).message)
+        guard let reason, reason.rangeOfCharacter(from: .controlCharacters) == nil,
+              !reason.contains("/"), !reason.contains("\\"),
+              !reason.localizedCaseInsensitiveContains("Exception:") else { return nil }
+        message = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        if message.isEmpty { return nil }
+    }
+}
+
 public enum AuthorProofChange: Sendable {
     case upload(AuthorProofFile)
     case remove
@@ -51,6 +69,10 @@ public extension APIClient {
         let (data, response) = try await mutationData(
             for: buildRequest(endpoint), endpoint: endpoint, expectedEpoch: expectedEpoch
         )
+        if let http = response as? HTTPURLResponse,
+           let refusal = AuthorProofRefusal(status: http.statusCode, data: data, decoder: decoder) {
+            throw refusal
+        }
         try validate(response: response, data: data)
         guard let http = response as? HTTPURLResponse, http.statusCode == 204 else {
             throw URLError(.badServerResponse)

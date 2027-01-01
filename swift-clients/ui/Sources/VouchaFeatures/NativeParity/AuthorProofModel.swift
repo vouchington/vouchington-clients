@@ -28,7 +28,7 @@ final class AuthorProofModel {
     private let postId: String
     private var revision = 0
     private(set) var status: AuthorProofStatus?
-    private(set) var message: UiMessageKey?
+    private(set) var message: UiVerbatimText?
     private(set) var loadFailed = false
     private(set) var busy = false
     private(set) var selection: AuthorProofFile?
@@ -95,7 +95,7 @@ final class AuthorProofModel {
         busy = false
         guard current else { return }
         selection = file
-        if file == nil { message = .sharedProofInvalidFile }
+        if file == nil { message = .message(.sharedProofInvalidFile) }
     }
 
     private nonisolated static func read(_ url: URL) throws -> AuthorProofFile? {
@@ -132,11 +132,12 @@ final class AuthorProofModel {
             guard current, revision == operation else { return }
             // No previous verification applies after the attachment is changed.
             thread.applyProofVerification(false)
-            message = success
+            message = .message(success)
             await thread.refreshAfterEdit(client: client, edit: thread.editSequence, loads: thread.loadSequence)
         } catch {
             guard current, revision == operation else { return }
-            message = .sharedProofUpdateFailed
+            message = (error as? AuthorProofRefusal).map { .verbatim($0.message) }
+                ?? .message(.sharedProofUpdateFailed)
         }
         guard current, revision == operation else { return }
         await refresh(operation)
