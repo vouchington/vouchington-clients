@@ -23,6 +23,7 @@ public final class SessionManager {
     public internal(set) var isRefreshing: Bool = false
     public internal(set) var uiLocale: String?
     public internal(set) var lastSignOutErrorMessage: String?
+    public internal(set) var retainedAccountEpoch: UInt64?
     public internal(set) var lastRefreshErrorMessage: String?
     var suspendedUserId: String?
     var staffMfaRequiredUserId: String?

@@ -9,6 +9,8 @@ public struct FollowerDistributionActions: View {
     private var nativeUiLocale
     @Environment(\.profileShareAudience)
     private var profile
+    @Environment(\.retainedAccountEpoch)
+    private var retainedAccountEpoch
     @State
     private var shareMode: ShareMode?
     @State
@@ -72,6 +74,12 @@ public struct FollowerDistributionActions: View {
         }
         .sheet(item: $shareMode, onDismiss: viewModel.resetSendSheet) { mode in
             ShareNoteSheet(viewModel: viewModel, withNote: mode == .note)
+        }
+        .onChange(of: retainedAccountEpoch, initial: true) { _, epoch in
+            guard viewModel.resumeAfterFailedSignOut(epoch) else { return }
+            shareMode = nil
+            isSendSheetPresented = false
+            isShareFailurePresented = false
         }
         .onChange(of: currentUserId) { _, nextUserId in
             shareMode = nil

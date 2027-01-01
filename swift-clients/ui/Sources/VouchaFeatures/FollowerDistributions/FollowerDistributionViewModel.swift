@@ -28,7 +28,7 @@ public final class FollowerDistributionViewModel {
     var audienceRequest = 0
     var checkingAudience = false
     var shareId: String?
-    var sessionEpoch: UInt64
+    var sessionScope: (epoch: UInt64, credentialOwnership: UInt64)
     var target: FollowerDistributionTarget
     private var nextRecipientCursor: String?
     private var searchGeneration = 0
@@ -38,7 +38,7 @@ public final class FollowerDistributionViewModel {
 
     public init(client: APIClient, currentUserId: String?, target: FollowerDistributionTarget) {
         self.client = client
-        sessionEpoch = client.sessionEpoch
+        sessionScope = client.sessionRequestScope
         self.currentUserId = currentUserId
         self.target = target
     }
@@ -50,7 +50,7 @@ public final class FollowerDistributionViewModel {
     public func replaceContext(currentUserId: String?, target: FollowerDistributionTarget) {
         guard self.currentUserId != currentUserId || self.target != target else { return }
         contextGeneration += 1
-        sessionEpoch = client.sessionEpoch
+        sessionScope = client.sessionRequestScope
         shareId = nil
         self.currentUserId = currentUserId
         self.target = target
