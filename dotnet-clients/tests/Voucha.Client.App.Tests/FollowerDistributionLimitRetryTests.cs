@@ -53,19 +53,19 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     };
 
     ((IButtonController)retry).SendClicked();
-    await AwaitRetryTransitionAsync(failedAgain.Task, "retry button re-enabled after failure", token);
+    await AwaitComposerTransitionAsync(failedAgain.Task, "retry button re-enabled after failure", token);
     Assert.Equal(2, handler.Requests);
     Assert.True(retry.IsVisible);
     Assert.False(note.IsEnabled);
     Assert.Equal("draft", note.Text);
     ((IButtonController)retry).SendClicked();
-    await AwaitRetryTransitionAsync(handler.Started.Task, "next limit request started", token);
+    await AwaitComposerTransitionAsync(handler.Started.Task, "next limit request started", token);
     Assert.False(retry.IsEnabled);
     ((IButtonController)retry).SendClicked();
     Assert.Equal(3, handler.Requests);
     if (changeAccount) session.SwitchAccount();
     handler.Release.SetResult();
-    await AwaitRetryTransitionAsync(hidden.Task, "retry button hidden", token);
+    await AwaitComposerTransitionAsync(hidden.Task, "retry button hidden", token);
 
     Assert.Equal(!changeAccount, note.IsEnabled);
     Assert.False(send.IsEnabled);
@@ -85,11 +85,11 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.True(send.IsEnabled);
   }
 
-  private static async Task AwaitRetryTransitionAsync(Task signal, string transition, CancellationToken token)
+  private static async Task AwaitComposerTransitionAsync(Task signal, string transition, CancellationToken token)
   {
     var transitionDeadline = TimeSpan.FromSeconds(5);
     try { await signal.WaitAsync(transitionDeadline, token); }
-    catch (TimeoutException error) { throw new TimeoutException($"Missing note-limit transition: {transition}", error); }
+    catch (TimeoutException error) { throw new TimeoutException($"Missing composer transition: {transition}", error); }
   }
 
   private sealed class LimitSession : ISessionStore

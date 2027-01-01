@@ -50,7 +50,7 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
       if (args.PropertyName == nameof(Button.IsEnabled) && share.IsEnabled) refreshed.TrySetResult();
     };
     ((IButtonController)retry).SendClicked();
-    await AwaitRetryTransitionAsync(refreshed.Task, "Share enabled after audience retry", token);
+    await AwaitComposerTransitionAsync(refreshed.Task, "Share enabled after audience retry", token);
     Assert.Equal("On your profile: Followers", profile.Text);
     Assert.Equal("draft", note.Text);
     Assert.True(share.IsEnabled);
@@ -65,7 +65,7 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
         if (args.PropertyName == nameof(Button.IsEnabled) && cancel.IsEnabled) restored.TrySetResult();
       };
       ((IButtonController)share).SendClicked();
-      await AwaitRetryTransitionAsync(restored.Task, "Cancel restored after audience confirmation", token);
+      await AwaitComposerTransitionAsync(restored.Task, "Cancel restored after audience confirmation", token);
       Assert.Equal("draft", note.Text);
     }
   }
