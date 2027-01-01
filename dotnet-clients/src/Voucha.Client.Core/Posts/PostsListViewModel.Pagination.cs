@@ -1,5 +1,5 @@
 using Voucha.Client.Core.Api;
-using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Content;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Posts;
@@ -18,16 +18,17 @@ public sealed partial class PostsListViewModel
           .Select(post => post!)
           .ToArray();
 
-  /// <summary>Names the sharer, else keeps the author's byline, as the Swift feed does.</summary>
-  private static PostRow SharedBy(PostRow row, EntityReference result, IReadOnlyDictionary<string, User> users) =>
-      result.SharedById is { } sharerId &&
-      users.GetValueOrDefault(sharerId)?.Username is { } name && !string.IsNullOrWhiteSpace(name)
-          ? row with
-          {
-            SubtitleText = UiText.Localized(
-                UiMessageKey.NativeDotnetFeedSharedByUser, ("user", UiText.UserContent(name))),
-          }
-          : row;
+  private static PostRow SharedBy(PostRow row, EntityReference result, IReadOnlyDictionary<string, User> users)
+  {
+    var user = result.SharedById is { } id ? users?.GetValueOrDefault(id) : null;
+    var share = FeedShare.From(result, user?.Id, user?.Username);
+    return row with
+    {
+      ShareDeliveryId = result.DeliveryType == "share" ? result.Id : null,
+      ShareByline = share?.Byline,
+      ShareNoteText = share?.Note,
+    };
+  }
 
   public async Task LoadMoreAsync(CancellationToken cancellationToken = default)
   {

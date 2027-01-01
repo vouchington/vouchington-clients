@@ -58,19 +58,6 @@ extension PostsListView {
     }
 
     @ViewBuilder
-    func sharerLine(postId: String) -> some View {
-        if let name = AccountNamePresentation.name(viewModel.sharerNamesByPostId[postId]) {
-            Text(UiMessages.string(
-                .message(.nativeSwiftRouteSurfaceSharedByUser, textParameters: ["user": name]),
-                locale: nativeUiLocale
-            ))
-            .font(Typography.caption)
-            .foregroundStyle(Colors.secondaryLabel)
-            .listRowSeparator(.hidden)
-        }
-    }
-
-    @ViewBuilder
     var emptyOrLoadingView: some View {
         if viewModel.holdsAnotherAccountsList(than: currentUserId) {
             LoadingView()

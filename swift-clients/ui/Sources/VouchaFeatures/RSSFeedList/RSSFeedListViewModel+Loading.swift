@@ -65,11 +65,16 @@ extension RSSFeedListViewModel {
             )
             let feedItem = item.replacingThumbnailURL(thumbnailURL)
             let showsStory = result.storyId != nil && result.deliveryType != "share"
+            let row = RssFeedListRow(
+                deliveryId: result.id, item: feedItem, showsStory: showsStory,
+                share: FeedShare(
+                    deliveryType: result.deliveryType, sharedById: result.sharedById, users: page.users,
+                    note: result.note
+                )
+            )
             if hiddenItemIds.contains(itemId) {
                 if inFlightBookmarkKeys.contains("\(itemId)|hide"), page.bookmarks?[itemId]?["hide"] != true {
-                    skipped.append((index, RssFeedListRow(
-                        deliveryId: result.id, item: feedItem, showsStory: showsStory
-                    )))
+                    skipped.append((index, row))
                 }
                 continue
             }
@@ -90,11 +95,7 @@ extension RSSFeedListViewModel {
                     continue
                 }
             }
-            newItems.append(RssFeedListRow(
-                deliveryId: result.id,
-                item: feedItem,
-                showsStory: showsStory
-            ))
+            newItems.append(row)
         }
         bufferSkippedPendingHideDeliveries(page: page, visibleRows: newItems, skipped: skipped)
         applyPageSidecars(page)

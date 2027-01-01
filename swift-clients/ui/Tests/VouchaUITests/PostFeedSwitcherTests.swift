@@ -253,14 +253,65 @@ final class PostFeedSwitcherTests: XCTestCase {
 
     func testSharedRowsNameTheSharer() async throws {
         CannedFeedURLProtocol.handlers[people] = (
-            page(ids: ["p1"], next: nil, sharedBy: "friend"),
+            page(ids: ["p1"], next: nil, sharedBy: "friend", note: "A **literal** note"),
             200
         )
         let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
 
         await model.reload()
 
-        XCTAssertNoThrow(try PostsListView(viewModel: model).inspect().find(text: "Shared by friend"))
+        let view = PostsListView(viewModel: model)
+        XCTAssertNoThrow(try view.inspect().find(text: "Shared by friend"))
+        XCTAssertNoThrow(try view.inspect().find(text: "A **literal** note"))
+        CannedFeedURLProtocol.handlers[people] = (page(ids: ["p1"], next: nil), 200)
+        await model.reload()
+        XCTAssertThrowsError(try view.inspect().find(text: "A **literal** note"))
+    }
+
+    func testDirectAndSharedDeliveriesStayDistinctAcrossPagesAndHideRollback() async throws {
+        CannedFeedURLProtocol.queuedHandlers[people] = [
+            (page(ids: ["p1"], next: "c1"), 200, 0),
+            (page(ids: ["p1"], next: "c2", sharedBy: "a", note: "First note", delivery: "one"), 200, 0),
+            (page(ids: ["p1"], next: "c3", sharedBy: "b", note: "Second note", delivery: "two"), 200, 0),
+            (page(ids: ["p1"], next: nil, sharedBy: "b", note: "Updated note", delivery: "two"), 200, 0)
+        ]
+        let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
+        await model.reload()
+        await model.loadNextPage()
+        XCTAssertEqual(model.items.count, 2)
+        await model.loadNextPage()
+        await model.loadNextPage()
+        let view = PostsListView(viewModel: model)
+        XCTAssertEqual(model.items.count, 3)
+        XCTAssertNoThrow(try view.inspect().find(text: "First note"))
+        XCTAssertNoThrow(try view.inspect().find(text: "Updated note"))
+        XCTAssertThrowsError(try view.inspect().find(text: "Second note"))
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/post/p1/hide"] = (Data(), 403)
+        await model.toggleHide(postId: "p1")
+        XCTAssertEqual(model.items.count, 3)
+        XCTAssertNoThrow(try view.inspect().find(text: "First note"))
+        XCTAssertNoThrow(try view.inspect().find(text: "Updated note"))
+    }
+
+    func testHideRollbackUsesLatestPostForAllDeliveries() async throws {
+        let hide = "/api/v1/bookmarks/post/p1/hide"
+        CannedFeedURLProtocol.queuedHandlers[people] = [
+            (page(ids: ["p1"], next: "next", sharedBy: "a", note: "First", delivery: "one"), 200, 0),
+            (page(ids: ["p1"], next: nil, sharedBy: "b", note: "Second", delivery: "two", title: "New"), 200, 0)
+        ]
+        let model = PostsListViewModel(client: makeClient(), feedType: "follow_users")
+        await model.reload()
+        CannedFeedURLProtocol.handlers[hide] = (Data(), 403)
+        CannedFeedURLProtocol.suspendResponse(path: hide)
+        defer { CannedFeedURLProtocol.releaseResponse(path: hide) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: hide, method: "PUT")
+        let pending = Task { await model.toggleHide(postId: "p1") }
+        _ = try await barrier.wait()
+        await model.loadNextPage()
+        CannedFeedURLProtocol.releaseResponse(path: hide)
+        await pending.value
+        XCTAssertEqual(model.items.map(\.title), ["New", "New"])
+        XCTAssertEqual(model.pagination.items.map { $0.share?.note }, ["First", "Second"])
     }
 
     func testAnUnnamedSharerOnALaterPageAddsNoSharerLine() async {
@@ -274,12 +325,13 @@ final class PostFeedSwitcherTests: XCTestCase {
         await model.loadNextPage()
 
         XCTAssertEqual(model.items.map(\.id), ["p1", "p2"])
-        XCTAssertEqual(model.sharerNamesByPostId, ["p1": "friend"])
+        XCTAssertEqual(model.pagination.items.map { $0.share?.username }, ["friend", nil])
     }
 
     /// A page whose posts are copies of the shared feed fixture's post under new ids.
     private func page(
-        ids: [String], next: String?, sharedBy: String? = nil, sharerHasUsername: Bool = true
+        ids: [String], next: String?, sharedBy: String? = nil, sharerHasUsername: Bool = true,
+        note: String? = nil, delivery: String? = nil, title: String? = nil
     ) -> Data {
         do {
             let fixture = try XCTUnwrap(JSONSerialization.jsonObject(
@@ -288,12 +340,15 @@ final class PostFeedSwitcherTests: XCTestCase {
             let template = try XCTUnwrap((fixture["posts"] as? [String: [String: Any]])?.values.first)
             var posts: [String: Any] = [:]
             for id in ids {
-                posts[id] = template.merging(["id": id, "title": "Post \(id)"]) { _, new in new }
+                posts[id] = template.merging(["id": id, "title": title ?? "Post \(id)"]) { _, new in new }
             }
             var page: [String: Any] = [
                 "results": ids.map { id in
                     var result = ["entity_id": id]
                     result["shared_by_id"] = sharedBy
+                    result["delivery_type"] = sharedBy == nil ? "direct" : "share"
+                    result["note"] = note
+                    result["id"] = delivery
                     return result
                 },
                 "posts": posts,
