@@ -11,6 +11,8 @@ struct NativeFocusedRssFeedItemSurface: View {
     var viewModel: NativeRouteSurfaceViewModel
     let playbackController: PodcastPlaybackController?
     let currentUserId: String?
+    @AccessibilityFocusState
+    private var articleFocused: Bool
 
     init(
         viewModel: NativeRouteSurfaceViewModel,
@@ -36,6 +38,12 @@ struct NativeFocusedRssFeedItemSurface: View {
             if let item = viewModel.focusedRssFeedItem {
                 focusedContent(item)
                     .environment(\.readerQueue, viewModel.productQueue)
+                    .task(id: viewModel.articleReadBookmark.map(ObjectIdentifier.init)) {
+                        guard let bookmark = viewModel.articleReadBookmark, bookmark.viewerId == currentUserId else {
+                            return
+                        }
+                        await bookmark.open()
+                    }
             } else {
                 EmptyStateView(
                     icon: "exclamationmark.triangle",
@@ -43,6 +51,23 @@ struct NativeFocusedRssFeedItemSurface: View {
                     message: .message(.nativeSwiftRebasedRouteSurfacesRssItemUnavailableMessage)
                 )
             }
+        }
+    }
+
+    @ViewBuilder
+    private func readAction(_ bookmark: ArticleReadBookmark) -> some View {
+        if bookmark.isRead, bookmark.canEdit {
+            Button(UiMessages.string(.sharedReadBookmarkMarkUnread, locale: nativeUiLocale)) {
+                bookmark.unreadTask = Task {
+                    await bookmark.markUnread()
+                    if !bookmark.isRead { articleFocused = true }
+                }
+            }
+            .disabled(bookmark.isSaving)
+            .accessibilityIdentifier("focused-rss-mark-unread")
+        }
+        if bookmark.failed {
+            Text(UiMessages.string(.extractedMyFediverseFollowingSaveFailed, locale: nativeUiLocale))
         }
     }
 
@@ -58,6 +83,7 @@ struct NativeFocusedRssFeedItemSurface: View {
                 showsDescription: false,
                 apiBaseURL: viewModel.client?.baseURL ?? AppConfig.shared.baseURL
             )
+            .accessibilityFocused($articleFocused)
             if let embed = viewModel.focusedRssFeedItemEmbed {
                 ProviderEmbedPreview(embed: embed)
                     .readerLink(.article(item.id))
@@ -65,26 +91,16 @@ struct NativeFocusedRssFeedItemSurface: View {
             HackerNewsReferencesView(references: viewModel.focusedHackerNewsReferences, expanded: true)
                 .readerLink(.references(.rssFeedItem, item.id))
             distributionActions(for: item)
+            if let bookmark = viewModel.articleReadBookmark, bookmark.viewerId == currentUserId {
+                readAction(bookmark)
+            }
 
             NativeHtmlContent(
                 html: viewModel.focusedRssFeedItemContentHtml,
                 fallback: item.displayDescription
             )
 
-            if viewModel.focusedRssFeedItemBookmarks["save"] == true {
-                Label(
-                    UiMessages.string(.nativeSwiftDesignSystemSaved, locale: nativeUiLocale),
-                    systemImage: "bookmark.fill"
-                )
-                .accessibilityIdentifier("focused-rss-item-saved")
-            }
-            if viewModel.focusedRssFeedItemBookmarks["hide"] == true {
-                Label(
-                    UiMessages.string(.nativeSwiftRebasedRouteSurfacesHidden, locale: nativeUiLocale),
-                    systemImage: "eye.slash.fill"
-                )
-                .accessibilityIdentifier("focused-rss-item-hidden")
-            }
+            bookmarkLabels
 
             playbackAccessory(for: item)
                 .readerLink(.article(item.id))
@@ -141,6 +157,26 @@ struct NativeFocusedRssFeedItemSurface: View {
             }
         case .externalAudio, .unavailable:
             EmptyView()
+        }
+    }
+}
+
+private extension NativeFocusedRssFeedItemSurface {
+    @ViewBuilder
+    var bookmarkLabels: some View {
+        if viewModel.focusedRssFeedItemBookmarks["save"] == true {
+            Label(
+                UiMessages.string(.nativeSwiftDesignSystemSaved, locale: nativeUiLocale),
+                systemImage: "bookmark.fill"
+            )
+            .accessibilityIdentifier("focused-rss-item-saved")
+        }
+        if viewModel.focusedRssFeedItemBookmarks["hide"] == true {
+            Label(
+                UiMessages.string(.nativeSwiftRebasedRouteSurfacesHidden, locale: nativeUiLocale),
+                systemImage: "eye.slash.fill"
+            )
+            .accessibilityIdentifier("focused-rss-item-hidden")
         }
     }
 }
