@@ -4,12 +4,17 @@ import VouchaLocalization
 import VouchaModels
 
 struct PostDelivery: Identifiable {
-    struct DeliveryKey: Hashable {
-        let postId: String
-        let shareId: String?
+    enum DeliveryKey: Hashable {
+        case direct(String)
+        case share(postId: String, deliveryId: String)
     }
 
-    let id: DeliveryKey
+    var id: DeliveryKey {
+        if let shareId { return .share(postId: post.id, deliveryId: shareId) }
+        return .direct(post.id)
+    }
+
+    let shareId: String?
     var post: Post
     let share: FeedShare?
 }

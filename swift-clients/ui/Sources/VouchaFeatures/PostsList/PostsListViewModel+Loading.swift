@@ -63,7 +63,7 @@ extension PostsListViewModel {
                 applyBookmarkState(for: base.id, from: page.bookmarks)
             }
             return PostDelivery(
-                id: .init(postId: base.id, shareId: result.deliveryType == "share" ? result.id : nil),
+                shareId: result.deliveryType == "share" ? result.id : nil,
                 post: post,
                 share: share
             )
