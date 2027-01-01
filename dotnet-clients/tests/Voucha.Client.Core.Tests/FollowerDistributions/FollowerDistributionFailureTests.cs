@@ -88,12 +88,25 @@ public sealed partial class FollowerDistributionViewModelTests
   }
 
   [Theory]
-  [InlineData("native.posts.followers.share-moderated")]
-  [InlineData("native.rss-feed-items.followers.send-moderated")]
-  public void ModeratedDistributionResponsesExposeTheSameErrorCode(string id)
+  [InlineData("native.posts.followers.share-moderated", true)]
+  [InlineData("native.rss-feed-items.followers.send-moderated", false)]
+  public async Task ModeratedResponsesKeepTheDraftAndExplainHowToRetry(string id, bool share)
   {
-    var error = new VouchaApiException(HttpStatusCode.BadRequest, ApiFixtureLoader.LoadResponse(id));
-    Assert.Equal("MODERATION_VIOLATION", error.ErrorCode);
+    using var handler = new Api.RecordingHandler([
+        new("""{"follower_distribution_note_max":20,"follower_distribution_recipients_max":2}""", HttpStatusCode.OK),
+        new(ApiFixtureLoader.LoadResponse(id), HttpStatusCode.BadRequest),
+    ]);
+    var kind = share ? FollowerDistributionTargetKind.Post : FollowerDistributionTargetKind.RssFeedItem;
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)),
+        kind, "target", new DistributionSession());
+    await model.LoadRecipientLimitAsync(Token);
+    if (share) await model.CheckAudienceAsync(Token);
+    model.Note = "Example note";
+    Assert.False(share ? await model.ShareAsync(Token) : await model.SubmitAsync(Token));
+    Assert.Equal("MODERATION_VIOLATION", Assert.IsType<VouchaApiException>(model.Error).ErrorCode);
+    Assert.Equal("This note violates the content policy. Edit it and try again.",
+        model.FailureMessage(share, UiLocalization.English));
+    Assert.Equal("Example note", model.Note);
   }
 
   private sealed class RateLimitClock : TimeProvider
