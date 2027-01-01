@@ -378,7 +378,11 @@ final class EndpointCoverageTests: XCTestCase {
             method: .DELETE,
             path: "/api/v1/bookmarks/rss_feed_item/item%201/read"
         )
-        assertEndpoint(Endpoint.markPostRead(postId: "post 1"), method: .PUT, path: "/api/v1/bookmarks/post/post%201/read")
+        assertEndpoint(
+            Endpoint.markPostRead(postId: "post 1"),
+            method: .PUT,
+            path: "/api/v1/bookmarks/post/post%201/read"
+        )
         assertEndpoint(
             Endpoint.markPostUnread(postId: "post 1"),
             method: .DELETE,
