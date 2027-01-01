@@ -30,6 +30,43 @@ public sealed partial class FollowerDistributionViewModelTests
     Assert.Empty(model.FailureMessage(true, locale));
   }
 
+  [Theory]
+  [InlineData(true, true)]
+  [InlineData(true, false)]
+  [InlineData(false, true)]
+  [InlineData(false, false)]
+  public async Task OnlyARequestTimeoutShowsConnectionGuidanceAfterCancellation(bool share, bool timedOut)
+  {
+    using var handler = new CancelledDistribution(timedOut);
+    using var model = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)),
+        FollowerDistributionTargetKind.Post, "post", new DistributionSession());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadRecipientLimitAsync(token);
+    model.Note = "draft";
+    if (share) await model.CheckAudienceAsync(token);
+
+    Assert.False(share ? await model.ShareAsync(token) : await model.SubmitAsync(token));
+    Assert.IsAssignableFrom<OperationCanceledException>(model.Error);
+    var key = timedOut ? UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233
+        : share ? UiMessageKey.NativeSwiftFollowerDistributionUnableToShare : UiMessageKey.NativeSwiftFollowerDistributionUnableToSend;
+    Assert.Equal(UiLocalization.English.Localize(key), model.FailureMessage(share, UiLocalization.English));
+    Assert.Equal("draft", model.Note);
+  }
+
+  private sealed class CancelledDistribution(bool timedOut) : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.RequestUri!.AbsolutePath == "/api/v1/content-limits")
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+          Content = new StringContent("""{"follower_distribution_note_max":8,"follower_distribution_recipients_max":2}"""),
+        });
+      Assert.Equal(HttpMethod.Post, request.Method);
+      throw new TaskCanceledException("diagnostic", timedOut ? new TimeoutException() : null, cancellationToken);
+    }
+  }
+
   private sealed class RateLimitClock : TimeProvider
   {
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;

@@ -129,12 +129,18 @@ public sealed partial class FollowerDistributionViewModelTests
   public async Task MissingAudienceAllowsOnlySendAndBadReceiptCannotBeDeleted()
   {
     var session = new DistributionSession { Current = new(new User("owner", "name")) };
-    var handler = new Recorder("""{"status":"accepted","distribution_id":"invalid"}""");
-    using var state = new FollowerDistributionViewModel(new Friends(), Client(new OwnerIdentity(handler)), FollowerDistributionTargetKind.Post, "target", session);
+    using var handler = new Api.RecordingHandler([
+        new("""{"identity":{"id":"owner","username":"name"}}"""),
+        new("""{"status":"accepted","distribution_id":"invalid"}"""),
+    ]);
+    using var state = new FollowerDistributionViewModel(new Friends(), Client(handler), FollowerDistributionTargetKind.Post, "target", session);
+    await state.CheckAudienceAsync(Token);
+    Assert.Null(state.ProfileAudience);
     Assert.False(await state.ShareAsync(Token));
     Assert.True(state.CanSubmit);
     Assert.False(await state.SubmitAsync(Token));
     Assert.IsType<InvalidDataException>(state.Error);
+    Assert.Equal(["/api/v1/my/identity", "/api/v1/posts/target/sends"], handler.Requests.Select(request => request.PathAndQuery));
     Assert.False(state.CanWithdraw);
   }
 
