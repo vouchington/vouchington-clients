@@ -43,6 +43,18 @@ public sealed class NotificationPostRenderTests
   }
 
   [Fact]
+  public void ManualSendNoteBelongsOnlyToTheVisibleSenderAndDelivery()
+  {
+    const string Fields = """ "post_id":"p1","sent_by_id":"u2" """;
+    const string Notes = """ "public_texts":{"n":"Try {this}","p1":"Wrong source","u2":"Wrong sender"} """;
+    var facts = Posts("review") + "," + Notes;
+    Assert.Equal(("@bob sent you a review", "Try {this}\nHello world"), Render("post_manual_send", Fields, facts));
+    Assert.Equal(("@bob sent you an article", "Try {this}"), Render("rss_item_manual_send", Fields, facts));
+    Assert.Equal("Hello world", Render("post_new", Fields, facts).Body);
+    Assert.Equal(("Someone sent you a post", ""), Render("post_manual_send", Fields, Notes));
+  }
+
+  [Fact]
   public void PostManualSendIsAnonymousWithoutSender()
   {
     Assert.Equal(

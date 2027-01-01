@@ -47,6 +47,24 @@ final class NotificationTextPostsTests: XCTestCase {
         XCTAssertNil(emptySnippet.body)
     }
 
+    func testManualSendNoteIsAttributedToTheSenderAndScopedToItsDelivery() throws {
+        let fields = ["post_id": "p1", "sent_by_id": "u3"]
+        let hydration: [String: Any] = [
+            "actors": Support.actors("u3", "carol"), "posts": Support.post(type: "review"),
+            "public_texts": ["n1": "Try {this}", "p1": "Wrong source", "u3": "Wrong sender"]
+        ]
+        let post = try Support.render("post_manual_send", fields: fields, hydration: hydration)
+        XCTAssertEqual(post, RenderedNotification(title: "@carol sent you a review", body: "Try {this}\nHello world"))
+        let rss = try Support.render("rss_item_manual_send", fields: ["sent_by_id": "u3"], hydration: hydration)
+        XCTAssertEqual(rss, RenderedNotification(title: "@carol sent you an article", body: "Try {this}"))
+        let automatic = try Support.render("post_new", fields: fields, hydration: hydration)
+        XCTAssertEqual(automatic.body, "Hello world")
+        let hidden = try Support.render(
+            "post_manual_send", fields: fields, hydration: hydration.filter { $0.key != "actors" }
+        )
+        XCTAssertEqual(hidden, RenderedNotification(title: "Someone sent you a review", body: "Hello world"))
+    }
+
     func testPostManualSendUsesSenderNotPostActor() throws {
         let senders: [String: Any] = Support.actors("u3", "carol")
         let expected = [

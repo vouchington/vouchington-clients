@@ -3,10 +3,9 @@ using Voucha.Client.Core.Localization;
 namespace Voucha.Client.Core.Notifications;
 
 /// <summary>
-/// The sentence a notification row shows. Each <see cref="Body"/> entry is one paragraph; an empty
-/// body means the row has only a title.
+/// Each body entry is a paragraph. A sender note is shown in full above the body.
 /// </summary>
-public sealed record NotificationText(UiText Title, IReadOnlyList<UiText> Body)
+public sealed record NotificationText(UiText Title, IReadOnlyList<UiText> Body, NotificationSenderNote? SenderNote = null)
 {
   public static NotificationText Generic { get; } =
       TitleOnly(UiText.Localized(UiMessageKey.NotificationsKindGenericTitle));
@@ -15,3 +14,5 @@ public sealed record NotificationText(UiText Title, IReadOnlyList<UiText> Body)
 
   public static NotificationText Of(UiText title, UiText body) => new(title, [body]);
 }
+
+public sealed record NotificationSenderNote(string SenderId, UiText Content);
