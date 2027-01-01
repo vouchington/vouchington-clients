@@ -17,6 +17,7 @@ public sealed partial class AppShell : Shell
   private const string CustomizeNavigationRoute = "customize-navigation";
   private const string LandingPagesRoute = "landing-pages";
   private const string LandingPagesInfoRoute = "landing-pages-info";
+  private readonly FeedFlyoutLinks feedLinks = new();
   private readonly IServiceProvider serviceProvider;
   private readonly INavigationViewerProvider viewerProvider;
   private readonly BottomTabPreferenceStore preferenceStore;
@@ -150,6 +151,7 @@ public sealed partial class AppShell : Shell
     }
 
     Items.Add(tabBar);
+    feedLinks.AddTo(this, tabBar, viewer, localization);
 
     foreach (var intent in NavigationCatalog.GetVisibleNonBottomIntents(viewer)
                  .Select(intent => NavigationIntentViewModel.FromIntent(intent, viewer, localization)))
