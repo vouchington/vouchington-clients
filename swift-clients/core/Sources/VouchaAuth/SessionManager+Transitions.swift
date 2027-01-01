@@ -26,6 +26,7 @@ public extension SessionManager {
     func signOut() async {
         guard !signingOut else { return }
         signingOut = true
+        retainedAccountEpoch = nil
         generation &+= 1
         let signingOutGeneration = generation
         let signingOutEpoch = client.fenceSessionRequests(forSignOut: true)
@@ -34,6 +35,7 @@ public extension SessionManager {
                 signingOut = false
                 if lastSignOutErrorMessage != nil, let accountId = currentUserId {
                     client.retainAccount(accountId, afterFailedSignOutAt: signingOutEpoch)
+                    retainedAccountEpoch = signingOutEpoch
                 }
             }
         }

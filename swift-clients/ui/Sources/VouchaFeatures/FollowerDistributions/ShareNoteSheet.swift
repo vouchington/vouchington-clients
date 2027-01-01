@@ -16,6 +16,8 @@ public struct ProfileShareAudience: Sendable, Equatable {
 public extension EnvironmentValues {
     @Entry
     var profileShareAudience: ProfileShareAudience?
+    @Entry
+    var retainedAccountEpoch: UInt64?
 }
 
 struct ProfileShareDisclosure: View {

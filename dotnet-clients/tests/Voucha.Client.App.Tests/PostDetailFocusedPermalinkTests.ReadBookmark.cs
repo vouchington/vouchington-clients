@@ -91,6 +91,59 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.Empty(panel.Children);
   }
 
+  private sealed class HeldUnreadRetry : HttpMessageHandler
+  {
+    private int attempts;
+    public int Attempts => Volatile.Read(ref attempts);
+    public TaskCompletionSource<HttpResponseMessage> Response { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      Assert.Equal(HttpMethod.Delete, request.Method);
+      if (Interlocked.Increment(ref attempts) == 1)
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent("{}") });
+      return Response.Task.WaitAsync(cancellationToken);
+    }
+  }
+
+  [Fact]
+  public async Task RetryingUnreadClearsTheWarningWhileTheButtonIsDisabled()
+  {
+    PrepareCollapseResources();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    var key = UiMessageKey.SharedRateLimitRetryLater;
+    Application.Current!.Resources[key.Value] = UiCopy.Localize(key);
+    var session = new SessionStore(new(new User("reader", "reader")));
+    var binding = ReadDetail(session, read: true);
+    await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+    using var handler = new HeldUnreadRetry();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var focused = false;
+    var panel = new PostReadPanel(binding.ViewModel, session, new VouchaApiClient(http), () => focused = true);
+    await panel.OpenAsync(session.Current);
+    Button Unread() => Assert.Single(panel.Children.OfType<Button>());
+    Unread().SendClicked();
+    await PageTestWait.WaitUntilAsync(() => panel.Children.OfType<Label>().Any());
+    Assert.Equal(UiCopy.Localize(key), Assert.Single(panel.Children.OfType<Label>()).Text);
+
+    Unread().SendClicked();
+    try
+    {
+      await PageTestWait.WaitUntilAsync(() => handler.Attempts == 2);
+      Assert.Empty(panel.Children.OfType<Label>());
+      Assert.False(Unread().IsEnabled);
+      Unread().SendClicked();
+      Assert.False(focused);
+    }
+    finally
+    {
+      handler.Response.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+    }
+    await PageTestWait.WaitUntilAsync(() => focused);
+    Assert.Empty(panel.Children);
+    Assert.Equal(2, handler.Attempts);
+  }
+
   [Fact]
   public async Task NoPostReadForUnpublishedSuspendedAbsentOrChangedViewer()
   {

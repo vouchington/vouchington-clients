@@ -2,7 +2,10 @@ import Foundation
 import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
+import VouchaAuth
 @testable import VouchaFeatures
+import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 @MainActor
@@ -17,6 +20,30 @@ final class FollowerDistributionNoteTests: NativeRouteSurfaceViewModelTestCase {
         )
         CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.posts.followers.share"), 202)
         return try FollowerDistributionViewModel(client: makeClient(), currentUserId: "me", target: .post("p"))
+    }
+
+    func testCleanupFailureAllowsNewActionsOnlyForTheRetainedAccount() async throws {
+        let vm = try model()
+        let session = SessionManager(client: vm.client)
+        let member = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PrivateUser.self, from: PrivateUserTestFixture.userData(id: "me")
+        )
+        session.synchronize(with: member)
+        let other = FollowerDistributionViewModel(client: vm.client, currentUserId: "other", target: .post("p"))
+        let shared = await vm.share()
+        XCTAssertTrue(shared)
+        session.setBeforeSignOut { _ in throw URLError(.cancelled) }
+        await session.signOut()
+        XCTAssertFalse(vm.canSend)
+        let epoch = try XCTUnwrap(session.retainedAccountEpoch)
+        XCTAssertFalse(other.resumeAfterFailedSignOut(epoch))
+        XCTAssertTrue(vm.resumeAfterFailedSignOut(epoch))
+        XCTAssertTrue(vm.canSend)
+        XCTAssertFalse(vm.resumeAfterFailedSignOut(epoch))
+        CannedFeedURLProtocol.handlers[withdrawal] = (Data(), 204)
+        let removed = await vm.withdraw()
+        XCTAssertTrue(removed)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
     }
 
     func testNotesUseRuntimeScalarLimitAndOnlyAcceptedShareCanBeWithdrawn() async throws {
