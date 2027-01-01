@@ -31,9 +31,10 @@ internal sealed class PostReadPanel(
           Button.TextProperty, UiMessageKey.SharedReadBookmarkMarkUnread);
       button.Clicked += async (_, _) =>
       {
-        if (current != bookmark || !bookmark.Active) return;
-        button.IsEnabled = false;
-        await bookmark.MarkUnreadAsync().ConfigureAwait(true);
+        if (current != bookmark || !bookmark.Active || bookmark.Pending) return;
+        var write = bookmark.MarkUnreadAsync();
+        if (bookmark.Pending) Render();
+        await write.ConfigureAwait(true);
         Render();
         if (current == bookmark && bookmark.Active && !bookmark.Read) focusPost();
       };
