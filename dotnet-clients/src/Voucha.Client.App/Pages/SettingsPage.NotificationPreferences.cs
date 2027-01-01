@@ -22,6 +22,10 @@ public partial class SettingsPage
         case "cadence": await notificationPreferences.SetCadenceAsync((string)e.Value!); break;
         case "time": await notificationPreferences.SetTimeAsync((TimeSpan)e.Value!); break;
         case "timezone": await notificationPreferences.SetTimezoneAsync((string)e.Value!); break;
+        case "refreshDays":
+          if (notificationPreferences.DaysNeedRefresh && !notificationPreferences.IsLoading)
+            await notificationPreferences.LoadAsync();
+          break;
         case "day":
           var days = notificationPreferences.ModerationEmailDaysOfWeek.ToHashSet();
           if (!days.Remove((int)e.Value!)) days.Add((int)e.Value!);

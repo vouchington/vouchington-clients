@@ -92,6 +92,7 @@ struct UpdateEmailPreferencesBody: Encodable {
     let communityDigestFrequency: String?
     let moderationEmailCadence: String?
     let moderationEmailDaysOfWeek: [Int]?
+    let expectedModerationEmailDaysOfWeek: [Int]?
     let moderationEmailTimeOfDay: String?
     let moderationEmailTimezone: String?
 
@@ -102,6 +103,7 @@ struct UpdateEmailPreferencesBody: Encodable {
         case communityDigestFrequency = "community_digest_frequency"
         case moderationEmailCadence = "moderation_email_cadence"
         case moderationEmailDaysOfWeek = "moderation_email_days_of_week"
+        case expectedModerationEmailDaysOfWeek = "expected_moderation_email_days_of_week"
         case moderationEmailTimeOfDay = "moderation_email_time_of_day"
         case moderationEmailTimezone = "moderation_email_timezone"
     }

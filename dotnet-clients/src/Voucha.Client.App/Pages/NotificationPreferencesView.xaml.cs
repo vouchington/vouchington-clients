@@ -105,6 +105,7 @@ public sealed partial class NotificationPreferencesView : ContentView, Voucha.Cl
     if (value is null || Equals(value, current)) return;
     Raise(field, value);
   }
+  private void OnRefreshDays(object? sender, EventArgs e) => Raise("refreshDays", true);
   private void OnDayClicked(object? s, EventArgs e) { if (s is Button { CommandParameter: string day } && int.TryParse(day, out var value)) Raise("day", value); }
   private void Raise(string field, object? value)
   {

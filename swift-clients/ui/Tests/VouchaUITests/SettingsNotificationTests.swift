@@ -28,6 +28,7 @@ final class SettingsNotificationTests: NativeRouteSurfaceViewModelTestCase {
             CannedFeedURLProtocol.handlers["/api/v1/my/email-preferences"] = (preferences(), 200)
             await mutate(model)
             let body = try XCTUnwrap(CannedFeedURLProtocol.capturedBodies.last.flatMap { $0 })
+            XCTAssertEqual(body.contains("expected_moderation_email_days_of_week"), expected.contains("days_of_week"))
             XCTAssertTrue(body.contains(expected), "expected \(expected) in \(body)")
         }
     }
@@ -450,7 +451,7 @@ final class SettingsNotificationTests: NativeRouteSurfaceViewModelTestCase {
         await fulfillment(of: [committed], timeout: 2)
     }
 
-    private func preferences(
+    func preferences(
         days: [Int] = [1, 2, 3],
         moderation: Bool = true,
         engagement: Bool = true,
