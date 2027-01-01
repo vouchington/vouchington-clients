@@ -90,12 +90,23 @@ public sealed partial class FollowerDistributionViewModelTests
     await model.LoadRecipientLimitAsync(token);
     Assert.True(model.NoteLimitUnavailable);
     Assert.Equal(3, model.RecipientLimit);
+    model.SetAudience(true);
+    foreach (var index in Enumerable.Range(0, 3)) Assert.True(model.ToggleSelection($"user-{index}"));
+    routes["/api/v1/content-limits"] = (HttpStatusCode.ServiceUnavailable, "{}");
+    await model.LoadRecipientLimitAsync(token);
+    Assert.True(model.NoteLimitUnavailable);
+    Assert.Equal(3, model.RecipientLimit);
+    Assert.False(model.ToggleSelection("one-too-many"));
     routes["/api/v1/content-limits"] = (HttpStatusCode.OK,
         """{"follower_distribution_note_max":4,"follower_distribution_recipients_max":2}""");
     await model.LoadRecipientLimitAsync(token);
     Assert.False(model.NoteLimitUnavailable);
     Assert.Equal(4, model.NoteLimit);
     Assert.Equal(2, model.RecipientLimit);
+    Assert.Equal(3, model.SelectedIds.Count);
+    Assert.False(model.CanSubmit);
+    model.Reset("post-2");
+    Assert.Null(model.RecipientLimit);
   }
 
   [Fact]

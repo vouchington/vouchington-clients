@@ -126,6 +126,43 @@ final class ListFollowTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.pages.items.map(\.id), ["list-1"])
     }
 
+    func testConcurrentUnfollowsKeepIndependentPendingAndFailureState() async throws {
+        for failureFirst in [true, false] {
+            let model = try FollowedLists(session: session())
+            CannedFeedURLProtocol.handlers[followed] = (page(visible: true, hidden: ["gone"]), 200)
+            await model.reload()
+            let failed = bookmarks + "/follow"
+            let removed = "/api/v1/bookmarks/list/gone/follow"
+            CannedFeedURLProtocol.handlers[failed] = (Data(), 500)
+            CannedFeedURLProtocol.handlers[removed] = (Data(), 204)
+            CannedFeedURLProtocol.suspendResponse(path: failed)
+            CannedFeedURLProtocol.suspendResponse(path: removed)
+            let failure = CannedFeedURLProtocol.requestBarrier(path: failed, method: "DELETE")
+            let success = CannedFeedURLProtocol.requestBarrier(path: removed, method: "DELETE")
+            let first = Task { await model.unfollow("list-1") }
+            let second = Task { await model.unfollow("gone") }
+            defer {
+                CannedFeedURLProtocol.releaseResponse(path: failed)
+                CannedFeedURLProtocol.releaseResponse(path: removed)
+            }
+            _ = try await failure.wait()
+            _ = try await success.wait()
+            XCTAssertEqual(model.removing, ["list-1", "gone"])
+
+            CannedFeedURLProtocol.releaseResponse(path: failureFirst ? failed : removed)
+            await (failureFirst ? first : second).value
+            XCTAssertEqual(model.removing, failureFirst ? ["gone"] : ["list-1"])
+            XCTAssertEqual(model.removalFailures, failureFirst ? ["list-1"] : [])
+            XCTAssertEqual(model.pages.items.map(\.id), failureFirst ? ["gone", "list-1"] : ["list-1"])
+
+            CannedFeedURLProtocol.releaseResponse(path: failureFirst ? removed : failed)
+            await (failureFirst ? second : first).value
+            XCTAssertTrue(model.removing.isEmpty)
+            XCTAssertEqual(model.removalFailures, ["list-1"])
+            XCTAssertEqual(model.pages.items.map(\.id), ["list-1"])
+        }
+    }
+
     func testOwnerNonPublicAndSuspendedViewerCannotFollow() async throws {
         let model = try PublicListFollow(session: session(), id: "list-1")
         for value in [
