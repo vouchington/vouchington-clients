@@ -163,6 +163,34 @@ public sealed partial class ListsViewModelTests
     }
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RestartLibraryReconcilesTheRemovalOnEitherSideOfTheRead(bool writeFirst)
+  {
+    using var handler = new HeldUnfollowHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var follows = Assert.IsType<ListFollows>(model.CreateFollows(session, session.Current));
+    await follows.LoadAsync();
+    var write = follows.ChangeAsync("gone", false);
+    Assert.True(follows.HasPendingRemoval);
+    follows.RestartLibrary();
+    Assert.Empty(follows.Rows);
+    Assert.True(follows.CanLoad);
+    Assert.True(follows.Pending("gone"));
+    if (!writeFirst) await follows.LoadAsync();
+    handler.Complete.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+    await write;
+    if (writeFirst) await follows.LoadAsync();
+    Assert.False(follows.HasPendingRemoval);
+    follows.RestartLibrary();
+    Assert.Equal("list-2", Assert.Single(follows.Rows).Id);
+    Assert.False(follows.CanLoad);
+    Assert.Equal(1, handler.HeldCount);
+  }
+
   private sealed class HeldUnfollowHandler : HttpMessageHandler
   {
     internal TaskCompletionSource<HttpResponseMessage> Complete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
