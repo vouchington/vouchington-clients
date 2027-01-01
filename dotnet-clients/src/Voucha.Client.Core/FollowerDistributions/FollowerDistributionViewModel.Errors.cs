@@ -9,17 +9,6 @@ public sealed partial class FollowerDistributionViewModel
   private readonly TimeProvider clock;
   private DateTimeOffset? retryAt;
 
-  // Resolve a delta once when the response arrives. Editing a draft or changing language
-  // must not move the deadline forward.
-  private DateTimeOffset? RetryTime(Exception? failure)
-  {
-    if (failure is not VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } throttled) return null;
-    var now = clock.GetUtcNow();
-    var deadline = throttled.RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
-        ? now + delay : throttled.RetryAfterDate;
-    return deadline is { } time && time > now ? TimeZoneInfo.ConvertTime(time, clock.LocalTimeZone) : null;
-  }
-
   public string FailureMessage(bool share, IUiLocalization localization)
   {
     ArgumentNullException.ThrowIfNull(localization);

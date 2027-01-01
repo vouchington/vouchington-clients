@@ -40,6 +40,17 @@ public sealed class VouchaApiException : HttpRequestException
 
   internal DateTimeOffset? RetryAfterDate { get; init; }
 
+  // Convert a relative header once, when the refusal arrives, so later renders
+  // and locale changes cannot push the deadline forward.
+  internal DateTimeOffset? GetRetryAt(TimeProvider clock)
+  {
+    if (StatusCode != HttpStatusCode.TooManyRequests) return null;
+    var now = clock.GetUtcNow();
+    var deadline = RetryAfter is { } delay && delay > TimeSpan.Zero && delay <= DateTimeOffset.MaxValue - now
+        ? now + delay : RetryAfterDate;
+    return deadline is { } time && time > now ? TimeZoneInfo.ConvertTime(time, clock.LocalTimeZone) : null;
+  }
+
   private readonly ErrorDetails details;
 
   public string? ErrorCode => details.Code;
