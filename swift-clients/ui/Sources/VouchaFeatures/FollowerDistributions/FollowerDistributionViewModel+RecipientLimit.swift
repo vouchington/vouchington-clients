@@ -2,6 +2,10 @@ import VouchaAPI
 import VouchaModels
 
 public extension FollowerDistributionViewModel {
+    func canToggleRecipient(_ id: String) -> Bool {
+        selectedRecipientIds.contains(id) || hasRecipientCapacity
+    }
+
     /// Fetches the configured recipient cap. On failure the picker stays uncapped and the server's
     /// validation decides, so a stale hardcoded value never blocks a selection the server allows.
     /// A response that finishes after the sheet was reset or its context replaced is dropped.

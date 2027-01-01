@@ -93,10 +93,6 @@ public final class FollowerDistributionViewModel {
         }
     }
 
-    public func canToggleRecipient(_ id: String) -> Bool {
-        selectedRecipientIds.contains(id) || hasRecipientCapacity
-    }
-
     public func searchRecipients(query: String) async {
         searchGeneration += 1
         let generation = searchGeneration
