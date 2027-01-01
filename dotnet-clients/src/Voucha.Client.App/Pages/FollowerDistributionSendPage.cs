@@ -35,7 +35,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
   private readonly Button send = new() { Text = UiCopy.Localize(UiMessageKey.NativeSwiftCommonSend) };
   private readonly Button cancel = new() { AutomationId = "follower-distribution-cancel", Text = UiCopy.Localize(UiMessageKey.CommonCancel) };
   private readonly Button more = new() { Text = T(UiMessageKey.NativeSwiftFollowerDistributionLoadMoreFollowers) };
-  private readonly Label error = new() { TextColor = Colors.IndianRed };
+  private readonly Label error = new() { AutomationId = "follower-distribution-error", TextColor = Colors.IndianRed };
   private readonly SessionChangedSubscription sessionChangedSubscription = new();
   private UiLocaleVersion? localeVersion;
   private bool isDismissing;
@@ -131,9 +131,7 @@ internal sealed partial class FollowerDistributionSendPage : ContentPage
         : unavailable ? T(UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable) : string.Empty;
     send.Text = T(share ? UiMessageKey.NativeSwiftFollowerDistributionShareWithFollowers : UiMessageKey.NativeSwiftCommonSend);
     send.IsEnabled = share ? state.CanShare : state.CanSubmit;
-    error.Text = state.Error is null
-        ? string.Empty
-        : T(share ? UiMessageKey.NativeSwiftFollowerDistributionUnableToShare : UiMessageKey.NativeSwiftFollowerDistributionUnableToSend);
+    error.Text = state.FailureMessage(share, UiCopy.CurrentLocalization);
     RefreshRows(recipients, state.Followers, recipientRows, isSelected: false);
     RefreshRows(selectedRecipients, state.SelectedRecipients, selectedRecipientRows, isSelected: true);
     retryLimits.IsEnabled = unavailable && canEdit && !loadingLimits;
