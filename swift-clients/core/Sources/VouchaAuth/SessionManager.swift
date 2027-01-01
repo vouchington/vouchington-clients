@@ -24,6 +24,7 @@ public final class SessionManager {
     public internal(set) var uiLocale: String?
     public internal(set) var lastSignOutErrorMessage: String?
     public internal(set) var lastRefreshErrorMessage: String?
+    var suspendedUserId: String?
     var staffMfaRequiredUserId: String?
 
     let client: APIClient
@@ -147,6 +148,7 @@ public final class SessionManager {
                 roles: identity.roles,
                 accountType: identity.accountType
             )
+            suspendedUserId = identity.suspendedAt == nil ? nil : identity.id
             staffMfaRequiredUserId = identity.staffMfaRequired == true ? identity.id : nil
             publishedSession = (client.sessionEpoch, client.sessionRevision)
             uiLocale = identity.uiLocale

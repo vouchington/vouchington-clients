@@ -5,6 +5,8 @@ import VouchaCore
 struct NativeCommentThreadSurface: View {
     @Environment(\.locale)
     var nativeUiLocale
+    @Environment(\.postReadViewer)
+    var postReadViewer
     let client: APIClient?
     let routeMatch: NativeRouteMatch?
     let currentUserId: String?

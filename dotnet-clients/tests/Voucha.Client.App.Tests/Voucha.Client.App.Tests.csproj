@@ -113,6 +113,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.StoryPages.cs" Link="Pages/NewsFeedsPage.StoryPages.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.FollowerDistribution.cs" Link="Pages/NewsFeedsPage.FollowerDistribution.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.cs" Link="Pages/FollowerDistributionSendPage.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionActions.cs" Link="Pages/FollowerDistributionActions.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/FollowerDistributionSendPage.Avatars.cs" Link="Pages/FollowerDistributionSendPage.Avatars.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.EmbedPreview.cs" Link="Pages/NewsFeedsPage.EmbedPreview.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicManagementPage.xaml" Link="Pages/TopicManagementPage.xaml" />
@@ -144,6 +145,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.StaffProvenance.cs" Link="Pages/ProfilePage.StaffProvenance.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostsPageBinding.cs" Link="Pages/PostsPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/LoadablePageBinding.cs" Link="Pages/LoadablePageBinding.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/PostReadPanel.cs" Link="Pages/PostReadPanel.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/AuthorProofPanel.cs" Link="Pages/AuthorProofPanel.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostDetailPage.Mutations.cs" Link="Pages/PostDetailPage.Mutations.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ReviewRatingEditor.cs" Link="Pages/ReviewRatingEditor.cs" />
@@ -301,6 +303,7 @@
     <Compile Include="../Voucha.Client.Core.Tests/Support/StubDeviceLanguageProvider.cs" Link="TestSupport/StubDeviceLanguageProvider.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/AnonymousSessionStore.cs" Link="TestSupport/AnonymousSessionStore.cs" />
     <Compile Include="../Voucha.Client.Core.Tests/Support/RepositoryFilePath.cs" Link="TestSupport/RepositoryFilePath.cs" />
+    <Compile Include="../../src/Voucha.Client.App/FeedFlyoutLinks.cs" Link="FeedFlyoutLinks.cs" />
     <Compile Include="../../src/Voucha.Client.App/BottomTabFactory.cs" Link="BottomTabFactory.cs" />
     <Compile Include="../../src/Voucha.Client.App/UiLocalizedValueExtension.cs" Link="UiLocalizedValueExtension.cs" />
     <Compile Include="../../src/Voucha.Client.App/UiLocalizedValueConverter.cs" Link="UiLocalizedValueConverter.cs" />

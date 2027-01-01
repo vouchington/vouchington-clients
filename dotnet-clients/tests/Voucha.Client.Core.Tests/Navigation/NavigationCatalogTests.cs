@@ -7,6 +7,24 @@ namespace Voucha.Client.Core.Tests.Navigation;
 
 public sealed class NavigationCatalogTests
 {
+  [Theory]
+  [InlineData("/feed/posts", "Posts Feed")]
+  [InlineData("/feed/news", "News Feed")]
+  [InlineData("/feed/podcasts", "Podcast Episodes Feed")]
+  [InlineData("/feed/videos", "Video Feed")]
+  [InlineData("/feed/referral-links", "Referral Links Feed")]
+  public void SignedInSidebarUsesPublishedFeedNames(string href, string label)
+  {
+    static IEnumerable<NavigationItemViewModel> Items(NavigationViewer viewer) =>
+        BottomTabShellViewModel.Create(viewer, localization: UiLocalization.English).Tabs
+            .SelectMany(tab => tab.Groups)
+            .SelectMany(group => group.Items);
+
+    var item = Assert.Single(Items(new NavigationViewer(true, [])), candidate => candidate.Href == href);
+    Assert.Equal(label, item.Label);
+    Assert.DoesNotContain(Items(NavigationViewer.Anonymous), candidate => candidate.Href == href);
+  }
+
   [Fact]
   public void AnonymousBottomTabsMatchPublicClientIntents()
   {

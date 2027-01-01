@@ -103,6 +103,8 @@ public sealed record ReferralProgramValidationInfo(
     [property: JsonPropertyName("user_help_text")] string? UserHelpText,
     [property: JsonPropertyName("example_urls")] IReadOnlyList<string> ExampleUrls);
 
+public sealed record FollowerShareBody([property: JsonPropertyName("note")] string Note);
+
 public sealed record FollowerDistributionBody
 {
   private FollowerDistributionBody(string audience, IReadOnlyList<string>? recipientUserIds)
@@ -117,6 +119,10 @@ public sealed record FollowerDistributionBody
   [JsonPropertyName("recipient_user_ids")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   public IReadOnlyList<string>? RecipientUserIds { get; }
+
+  [JsonPropertyName("note")]
+  [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+  public string? Note { get; init; }
 
   public static FollowerDistributionBody AllFollowers() => new("all_followers", null);
 
