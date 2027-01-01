@@ -52,6 +52,8 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.False(model.Items[1].IsRead);
     Assert.Equal("Mark read", article.ReadStatus.Label);
     Assert.False(model.QueueInlineRead(article));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.False(model.QueueInlineRead(model.Items[0]));
     Assert.Empty(model.PendingReadIds);
   }
 
@@ -116,17 +118,62 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.Empty(model.PendingReadIds);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RefreshDropsEarlierReadsButKeepsOverlappingWrites(bool pageFirst)
+  {
+    using var handler = new ReadBatchHandler { Hold = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new ReaderSession { Current = new(new User("viewer", "viewer")) { NativeSessionEpoch = 4 } };
+    using var model = new NewsFeedsViewModel(new ApiNewsFeedService(new(http)), NewsFeedScope.AllNews) { InlineReading = true };
+    var token = TestContext.Current.CancellationToken;
+    model.UseViewer("viewer");
+    model.BeginReading(session);
+    await model.LoadAsync(token);
+    Assert.True(model.QueueInlineRead(model.Items[0]));
+    var write = model.FlushInlineReadsAsync();
+    await handler.Started.Task.WaitAsync(token);
+    handler.HoldPage = true;
+    var refresh = model.LoadAsync(token);
+    await handler.RefreshStarted.Task.WaitAsync(token);
+    if (pageFirst)
+    {
+      handler.ReleasePage.SetResult();
+      await refresh;
+    }
+    handler.Release.SetResult();
+    await write;
+    handler.ReleasePage.TrySetResult();
+    await refresh;
+    Assert.True(model.Items[0].IsRead);
+    Assert.True(model.Items[1].IsRead);
+
+    await model.LoadAsync(token);
+    Assert.False(model.Items[0].IsRead);
+    Assert.False(model.Items[1].IsRead);
+    Assert.True(model.QueueInlineRead(model.Items[0]));
+  }
+
   private sealed class ReadBatchHandler : HttpMessageHandler
   {
     public List<string> Chunks { get; } = [];
     public bool RejectUndo { get; set; }
     public int Undo { get; private set; }
     public bool Hold { get; init; }
+    public TaskCompletionSource RefreshStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource ReleasePage { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public bool HoldPage { get; set; }
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+      if (request.Method == HttpMethod.Get && HoldPage)
+      {
+        RefreshStarted.TrySetResult();
+        await ReleasePage.Task.WaitAsync(cancellationToken);
+      }
       if (request.Method == HttpMethod.Get) return new(HttpStatusCode.OK)
       {
         Content = new StringContent("""

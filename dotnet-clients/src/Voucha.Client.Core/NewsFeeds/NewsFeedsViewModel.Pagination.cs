@@ -40,6 +40,8 @@ public sealed partial class NewsFeedsViewModel
 
     if (replace)
     {
+      // Only receipts confirmed during this load may override its rows. Keep pending writes and unread suppression.
+      inlineSession?.Receipts.Clear();
       IsLoading = true;
       ErrorMessage = null;
     }

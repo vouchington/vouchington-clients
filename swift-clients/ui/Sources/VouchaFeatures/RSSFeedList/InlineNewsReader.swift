@@ -42,6 +42,11 @@ final class InlineNewsReader {
         flush()
     }
 
+    func resetPageReads() {
+        // The new page omits unread flags. Preserve the baseline of an outstanding Mark unread.
+        read.formIntersection(saving)
+    }
+
     func receive(limit advertised: Int?, bookmarks: [String: [String: Bool]]?) {
         if let advertised, advertised > 0 { limit = min(limit ?? 25, advertised) }
         for (id, state) in bookmarks ?? [:] where !ignored.contains(id) && !saving.contains(id) {
@@ -74,7 +79,7 @@ final class InlineNewsReader {
 
     private func submit(_ ids: [String]) async {
         var remaining = ids[...]
-        defer { saving.subtract(ids) }
+        defer { saving.subtract(remaining) }
         while let limit, !remaining.isEmpty, client.sessionEpoch == epoch {
             let chunk = Array(remaining.prefix(limit))
             do {
@@ -95,6 +100,7 @@ final class InlineNewsReader {
                 guard client.sessionEpoch == epoch else { return }
                 failed.formUnion(chunk)
             }
+            saving.subtract(chunk)
             remaining = remaining.dropFirst(chunk.count)
         }
     }

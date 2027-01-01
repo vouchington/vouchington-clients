@@ -108,6 +108,7 @@ public final class RSSFeedListViewModel {
             batchLimit = nil
         }
         articleHtml = [:]
+        reader?.resetPageReads()
         articleReads = [:]
         resetPageBookmarks()
         pagination.reset()

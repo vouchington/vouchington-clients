@@ -44,6 +44,7 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         }
         try article.inspect().find(button: "Mark unread").tap()
         _ = try await barrier.wait()
+        reader.resetPageReads()
         XCTAssertTrue(try article.inspect().find(button: "Mark unread").isDisabled())
         CannedFeedURLProtocol.releaseResponse(path: path)
         await fulfillment(of: [saved], timeout: 2)
@@ -113,6 +114,7 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         reader.receive(limit: 3, bookmarks: marks)
         CannedFeedURLProtocol.handlers["/api/v1/bookmarks/rss_feed_item/a/read"] = (Data(), 204)
         await reader.markUnread("a")
+        reader.resetPageReads()
         reader.receive(limit: 3, bookmarks: marks)
         reader.passed("a")
         XCTAssertNil(reader.flush())
@@ -120,10 +122,12 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.last, "DELETE")
     }
 
-    func testCompactLoadDoesNotMarkAndExitFlushesToTheOriginalViewer() async throws {
+    private func loadedFeed() async throws -> RSSFeedListViewModel {
         let vm = try RSSFeedListViewModel(client: makeClient(), contentType: .news)
         let fixture = ApiFixtureLoader.data("native.rss-feed-items.hacker-news.list")
         var page = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        page["bookmarks"] = nil
+        page["bookmark_batch_limit"] = 3
         page["rss_feed_item_content_html"] = ["item-1": "<p>Inline story</p>"]
         CannedFeedURLProtocol.handlers[vm.feedEndpoint(after: nil).path] = try (
             JSONSerialization.data(withJSONObject: page), 200
@@ -131,6 +135,48 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[identity] = (PrivateUserTestFixture.identityEnvelope(id: "reader"), 200)
         CannedFeedURLProtocol.handlers[batch] = (Data(#"{"entity_ids":["item-1"]}"#.utf8), 200)
         await vm.load(for: .signedIn(userId: "reader"))
+        return vm
+    }
+
+    func testRefreshDropsOldReadsButKeepsOverlappingWritesInEitherOrder() async throws {
+        for pageFirst in [true, false] {
+            let vm = try await loadedFeed()
+            let path = vm.feedEndpoint(after: nil).path
+            vm.inlineMode = true
+            await vm.startReader()
+            let reader = try XCTUnwrap(vm.reader)
+            CannedFeedURLProtocol.suspendResponse(path: batch)
+            CannedFeedURLProtocol.suspendResponse(path: path)
+            defer {
+                CannedFeedURLProtocol.releaseResponse(path: batch)
+                CannedFeedURLProtocol.releaseResponse(path: path)
+            }
+            let saving = CannedFeedURLProtocol.requestBarrier(path: batch, method: "PUT")
+            reader.passed("item-1")
+            let write = try XCTUnwrap(reader.flush())
+            _ = try await saving.wait()
+            let loading = CannedFeedURLProtocol.requestBarrier(path: path, method: "GET")
+            let reload = Task { await vm.reload() }
+            _ = try await loading.wait()
+            if pageFirst {
+                CannedFeedURLProtocol.releaseResponse(path: path)
+                await reload.value
+            }
+            CannedFeedURLProtocol.releaseResponse(path: batch)
+            await write.value
+            CannedFeedURLProtocol.releaseResponse(path: path)
+            await reload.value
+            XCTAssertEqual(reader.read, ["item-1"])
+            await vm.reload()
+            XCTAssertTrue(reader.read.isEmpty)
+            reader.passed("item-1")
+            XCTAssertEqual(reader.saving, ["item-1"])
+            await reader.flush()?.value
+        }
+    }
+
+    func testCompactLoadDoesNotMarkAndExitFlushesToTheOriginalViewer() async throws {
+        let vm = try await loadedFeed()
         await vm.startReader()
         XCTAssertNil(vm.reader)
         XCTAssertEqual(vm.articleHtml["item-1"], "<p>Inline story</p>")
