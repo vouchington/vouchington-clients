@@ -6,13 +6,31 @@ namespace Voucha.Client.App.Pages;
 
 public partial class ListsPage : ContentPage
 {
+  private static readonly BindableProperty LocaleVersionProperty = BindableProperty.Create(
+      "LocaleVersion", typeof(int), typeof(ListsPage), 0,
+      propertyChanged: static (page, _, _) =>
+      {
+        if (page is ListsPage { follows: { Busy: false } model } lists) _ = lists.RefreshAsync(model, Task.CompletedTask);
+      });
   private readonly ListsViewModel viewModel;
+
+  private readonly ISessionStore session;
+  private ListFollows? follows;
+  private int generation;
 
   public ListsPage(ListsViewModel viewModel, ISessionStore sessionStore)
   {
     InitializeComponent();
     this.viewModel = viewModel;
-    BindingContext = new ListsPageBinding(viewModel, sessionStore);
+    session = sessionStore;
+    var binding = new ListsPageBinding(viewModel, sessionStore);
+    binding.ViewerChanged += () =>
+    {
+      if (follows?.Active != true) _ = LoadFollowsAsync(session.Current);
+    };
+    BindingContext = binding;
+    if (UiCopy.LocaleVersion is { } version)
+      SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
     ListsPaginationControl.LoadNextPageRequested += OnLoadMoreListsRequested;
     ItemsPaginationControl.LoadNextPageRequested += OnLoadMoreItemsRequested;
   }
@@ -21,13 +39,94 @@ public partial class ListsPage : ContentPage
   {
     base.OnAppearing();
     ((ListsPageBinding)BindingContext).AttachSessionChanged();
+    var viewer = session.Current;
+    var initial = ++generation;
     await viewModel.LoadAsync();
+    if (initial == generation) await LoadFollowsAsync(viewer);
   }
 
   protected override void OnDisappearing()
   {
+    generation++;
+    follows = null;
+    FollowControls.Children.Clear();
     ((ListsPageBinding)BindingContext).DetachSessionChanged();
     base.OnDisappearing();
+  }
+
+  internal async Task LoadFollowsAsync(SessionSnapshot viewer)
+  {
+    generation++;
+    follows = viewModel.CreateFollows(session, viewer);
+    FollowControls.Children.Clear();
+    if (follows is { } model) await RefreshAsync(model, model.LoadAsync()).ConfigureAwait(true);
+  }
+
+  private async Task RefreshAsync(ListFollows model, Task update)
+  {
+    FollowControls.IsEnabled = false;
+    await update.ConfigureAwait(true);
+    if (follows != model) return;
+    FollowControls.IsEnabled = true;
+    FollowControls.Children.Clear();
+    if (!model.Active) return;
+    if (model.Error is { } error)
+      FollowControls.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
+    if (model.PublicId is { } id)
+    {
+      if (model.Followed is { } followed)
+        FollowControls.Children.Add(ChangeButton(model, id, !followed));
+    }
+    else
+    {
+      FollowControls.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.ExtractedListsMyListsListsYouFollow));
+      var number = 0;
+      foreach (var row in model.Rows)
+      {
+        if (row.Name is { } name)
+        {
+          var open = new Button { Text = UiCopy.Resolve(name), LineBreakMode = LineBreakMode.WordWrap };
+          open.Clicked += (_, _) =>
+          {
+            if (model.Active && follows == model && !model.Busy)
+              _ = Navigation.PushAsync(new ListsPage(viewModel.OpenPublicList(row.Id), session));
+          };
+          var line = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
+          line.Add(open);
+          line.Add(ChangeButton(model, row.Id, false), 1);
+          FollowControls.Children.Add(line);
+        }
+        else
+        {
+          var remove = new Button { Text = UiCopy.Format(UiMessageKey.ExtractedListsMyListsUnfollowUnavailable, ("number", ++number)) };
+          remove.Clicked += (_, _) => Change(model, row.Id, false);
+          FollowControls.Children.Add(remove);
+        }
+      }
+    }
+    if (model.CanLoad)
+    {
+      var more = UiCopy.Bind(new Button(), Button.TextProperty,
+          model.Error is null ? UiMessageKey.NativeSwiftCommonLoadMore : UiMessageKey.NativeCommonRetry);
+      more.Clicked += (_, _) =>
+      {
+        if (follows == model && !model.Busy) _ = RefreshAsync(model, model.LoadAsync());
+      };
+      FollowControls.Children.Add(more);
+    }
+  }
+
+  private Button ChangeButton(ListFollows model, string id, bool follow)
+  {
+    var button = UiCopy.Bind(new Button(), Button.TextProperty,
+        follow ? UiMessageKey.NativeDotnetDynamicFollow : UiMessageKey.NativeDotnetDynamicUnfollow);
+    button.Clicked += (_, _) => Change(model, id, follow);
+    return button;
+  }
+
+  private void Change(ListFollows model, string id, bool follow)
+  {
+    if (follows == model && !model.Busy) _ = RefreshAsync(model, model.ChangeAsync(id, follow));
   }
 
   private async void OnCreateClicked(object? sender, EventArgs e)
@@ -38,10 +137,7 @@ public partial class ListsPage : ContentPage
 
   private async void OnDeleteClicked(object? sender, EventArgs e)
   {
-    if (viewModel.SelectedList is null)
-    {
-      return;
-    }
+    if (viewModel.SelectedList is null) return;
 
     if (!await DisplayAlertAsync(
         UiCopy.Localize(UiMessageKey.NativeDotnetDynamicDeleteList),
