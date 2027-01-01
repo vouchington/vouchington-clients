@@ -76,6 +76,35 @@ final class FollowerDistributionNoteTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(shared)
     }
 
+    func testCancelIsUnavailableUntilShareOrSendReturns() async throws {
+        for sharing in [true, false] {
+            let vm = try model()
+            await vm.loadRecipientLimit()
+            vm.note = "Hello"
+            let endpoint = sharing ? path : "/api/v1/posts/p/sends"
+            CannedFeedURLProtocol.handlers[endpoint] = (Data("{}".utf8), 422)
+            CannedFeedURLProtocol.suspendResponse(path: endpoint)
+            defer { CannedFeedURLProtocol.releaseResponse(path: endpoint) }
+            let barrier = CannedFeedURLProtocol.requestBarrier(path: endpoint, method: "POST")
+            let profile = try XCTUnwrap(ProfileShareAudience(userId: "me", audience: .followers))
+            let sheet = sharing
+                ? AnyView(ShareNoteSheet(viewModel: vm, profile: profile))
+                : AnyView(FollowerDistributionSendSheet(viewModel: vm))
+            let localized = sheet.environment(\.locale, Locale(identifier: "en"))
+            let pending = Task {
+                if sharing { return await vm.share(withNote: true) }
+                return await vm.send()
+            }
+            _ = try await barrier.wait()
+            XCTAssertTrue(try localized.inspect().find(button: "Cancel").isDisabled())
+            CannedFeedURLProtocol.releaseResponse(path: endpoint)
+            let accepted = await pending.value
+            XCTAssertFalse(accepted)
+            XCTAssertFalse(try localized.inspect().find(button: "Cancel").isDisabled())
+            XCTAssertEqual(vm.note, "Hello")
+        }
+    }
+
     func testRenderedShareNoteShowsProfileAudienceAndDisablesOverLimitSubmission() throws {
         let vm = try model()
         vm.noteLimit = 2

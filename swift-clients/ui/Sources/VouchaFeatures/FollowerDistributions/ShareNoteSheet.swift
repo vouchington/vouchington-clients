@@ -79,6 +79,7 @@ struct ShareNoteSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(UiMessages.string(.commonCancel, locale: locale)) { dismiss() }
+                        .disabled(viewModel.isSharing)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiMessages.string(.nativeSwiftFollowerDistributionShareWithFollowers, locale: locale)) {
@@ -90,5 +91,6 @@ struct ShareNoteSheet: View {
                 }
             }
         }
+        .interactiveDismissDisabled(viewModel.isSharing)
     }
 }

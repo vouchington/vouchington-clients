@@ -44,11 +44,13 @@ struct FollowerDistributionSendSheet: View {
                     }
                 }
             }
+            .disabled(viewModel.isSending)
             .navigationTitle(message(.sendToFollowers))
             .task { await viewModel.loadRecipientLimit() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(UiMessages.string(.commonCancel, locale: nativeUiLocale)) { dismiss() }
+                        .disabled(viewModel.isSending)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiMessages.string(.nativeSwiftCommonSend, locale: nativeUiLocale)) {
@@ -62,6 +64,7 @@ struct FollowerDistributionSendSheet: View {
                 }
             }
         }
+        .interactiveDismissDisabled(viewModel.isSending)
         .alert(message(.actions), isPresented: errorIsPresented) {
             Button(UiMessages.string(.nativeSwiftCommonOK, locale: nativeUiLocale), role: .cancel) {
                 viewModel.clearError()
