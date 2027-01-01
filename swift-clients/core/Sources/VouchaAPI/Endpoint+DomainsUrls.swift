@@ -8,6 +8,7 @@ struct ReportBody: Encodable {
     let entityId: String
     let reason: String
     let note: String?
+    let deliveryId: String?
     let cfTurnstileResponse: String?
 
     func encode(to encoder: any Encoder) throws {
@@ -18,6 +19,9 @@ struct ReportBody: Encodable {
         ]
         if let note {
             payload["note"] = note
+        }
+        if let deliveryId {
+            payload["deliveryId"] = deliveryId
         }
         if let cfTurnstileResponse {
             payload["cf_turnstile_response"] = cfTurnstileResponse
@@ -56,6 +60,7 @@ public extension Endpoint {
         entityId: String,
         reason: String,
         note: String? = nil,
+        deliveryId: String? = nil,
         turnstileToken: String? = nil
     ) -> Endpoint {
         Endpoint(
@@ -66,6 +71,7 @@ public extension Endpoint {
                 entityId: entityId,
                 reason: reason,
                 note: note,
+                deliveryId: deliveryId,
                 cfTurnstileResponse: turnstileToken
             )
         )

@@ -85,6 +85,9 @@ struct StaffModerationReportCard: View {
                         )
                     )
                 }
+                if let text = report.reportedNote {
+                    ReportedNoteText(text: text)
+                }
                 if let note = report.note {
                     Text(UiMessages.string(
                         .nativeSwiftModerationReportsNote,

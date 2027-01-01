@@ -119,6 +119,11 @@ public sealed partial class ModerationReportsPage
             : UiText.Localized(
                 UiMessageKey.NativeDotnetModerationRebasedResolvedBy,
                 ("actor", ModerationLabels.Person(report.ResolverDisplayName, report.ResolverUsername, UiCopy.CurrentLocalization, report.ResolverIsDeleted))));
+    if (!string.IsNullOrWhiteSpace(report.ReportedNote))
+    {
+      AddLine(content, UiText.Localized(UiMessageKey.SharedReportedNoteLabel));
+      AddAuthoredLine(content, report.ReportedNote, null, null);
+    }
     AddModeratorNotesLink(content, report);
     AddTargetLink(content, report.TargetPath ?? report.AdminActionPath);
     AddAuthoredContent(content, report.TargetContent);

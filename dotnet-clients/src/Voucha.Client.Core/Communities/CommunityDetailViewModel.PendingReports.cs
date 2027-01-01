@@ -22,6 +22,7 @@ public sealed partial class CommunityDetailViewModel
           TargetPath: report.TargetAvailable == false ? null : report.TargetPath)
       {
         ReportLocalization = localization,
+        ReportedNote = HasDurableSiteModerationRole && IsCurrentAgentPromptSession ? report.ReportedNote : null,
         StaffIdentities = ReportIdentities(
             new(report.ReporterDisplayName, report.ReporterUsername, report.ReporterIsDeleted),
             new(report.ResolverDisplayName, report.ResolverUsername, report.ResolverIsDeleted),

@@ -22,8 +22,8 @@ final class FollowedLists {
     let session: ListFollowSession
     private(set) var pages = CursorPaginationState<FollowedList>()
     private(set) var canUnfollow = false
-    private(set) var removing = false
-    private(set) var removalFailed = false
+    private(set) var removing = Set<String>()
+    private(set) var removalFailures = Set<String>()
     private var number = 0
     private var removed = Set<String>()
 
@@ -32,16 +32,16 @@ final class FollowedLists {
     }
 
     func reload() async {
-        guard !removing else { return }
+        guard removing.isEmpty else { return }
         pages.reset()
         removed.removeAll()
         number = 0
-        removalFailed = false
+        removalFailures.removeAll()
         await loadMore()
     }
 
     func loadMore() async {
-        guard !removing, var request = pages.beginNextPage() else { return }
+        guard var request = pages.beginNextPage() else { return }
         do {
             let enabled = try await session.verify()
             guard pages.isCurrent(request) else { return }
@@ -74,22 +74,22 @@ final class FollowedLists {
     }
 
     func unfollow(_ id: String) async {
-        guard canUnfollow, !removing, !pages.isLoading, session.isCurrent,
-              pages.items.contains(where: { $0.id == id }) else { return }
-        removing = true
-        removalFailed = false
-        defer { removing = false }
+        guard canUnfollow, session.isCurrent,
+              pages.items.contains(where: { $0.id == id }), removing.insert(id).inserted else { return }
+        removalFailures.remove(id)
+        defer { removing.remove(id) }
         do {
             try await session.setFollowing(false, id: id)
             removed.insert(id)
             pages.remove { $0.id == id }
         } catch {
-            removalFailed = session.isCurrent
+            if session.isCurrent { removalFailures.insert(id) }
         }
     }
 
     func applyDetailChange(_ list: UserList, following: Bool) {
         guard session.isCurrent else { return }
+        removalFailures.remove(list.id)
         if following {
             removed.remove(list.id)
             guard !pages.items.contains(where: { $0.id == list.id }) else { return }

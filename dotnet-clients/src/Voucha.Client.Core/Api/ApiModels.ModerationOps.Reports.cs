@@ -71,7 +71,8 @@ public sealed record StaffModerationReport(
     [property: JsonPropertyName("report_count_capped")] bool ReportCountCapped = false,
     [property: JsonPropertyName("reporter_is_deleted")] bool? ReporterIsDeleted = null,
     [property: JsonPropertyName("resolver_is_deleted")] bool? ResolverIsDeleted = null,
-    [property: JsonPropertyName("removed_from_community")] bool? RemovedFromCommunity = null);
+    [property: JsonPropertyName("removed_from_community")] bool? RemovedFromCommunity = null,
+    [property: JsonPropertyName("reported_note")] string? ReportedNote = null);
 
 public sealed record MemberModerationReport(
     [property: JsonPropertyName("id")] string Id,

@@ -81,6 +81,8 @@ public sealed record CommunityModerationRow(
   public string Title => Target;
   public string Subtitle => Status;
   internal IUiLocalization? ReportLocalization { get; init; }
+  public string? ReportedNote { get; init; }
+  public bool HasReportedNote => !string.IsNullOrWhiteSpace(ReportedNote);
   internal UiText? StaffIdentities { get; init; }
   internal UiText? DetailText => StaffIdentities is not { } identities
       ? Reason is null ? null : UiText.UserContent(Reason)

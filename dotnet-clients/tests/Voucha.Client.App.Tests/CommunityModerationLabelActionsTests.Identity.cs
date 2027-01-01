@@ -28,6 +28,8 @@ public sealed partial class CommunityModerationLabelActionsTests
         .Single(view => view.ItemsSource is IReadOnlyList<CommunityModerationRow> { Count: > 0 });
     var template = Assert.IsType<VerticalStackLayout>(list.ItemTemplate.CreateContent());
     template.BindingContext = model.PendingReportRows[0];
+    Assert.Equal(name is not null, VisualTreeElements.Descendants<Label>(template)
+        .Any(label => label.IsVisible && label.Text == "<b>مرحبا</b>"));
     var detail = Assert.Single(VisualTreeElements.Descendants<Label>(template),
         label => label.IsVisible && label.Text?.StartsWith("Report reason", StringComparison.Ordinal) == true);
     var row = Assert.Single(model.ModerationRows);
@@ -112,6 +114,7 @@ public sealed partial class CommunityModerationLabelActionsTests
     var document = JsonNode.Parse(pending ? body : Fixture("web.communities.moderation-queue.default"))!;
     var report = document[pending ? "reports" : "entries"]![0]!;
     report["reason"] = "Report reason";
+    report["reported_note"] = "<b>مرحبا</b>";
     report["automatic_judgement_enabled"] = true;
     report["reporter_is_deleted"] = deleted;
     report["reporter_display_name"] = deleted ? "Former reporter" : null;

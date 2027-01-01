@@ -79,6 +79,7 @@ public struct StaffModerationReport: Codable, Identifiable, Sendable {
     @RequiredNullable
     public var resolverDisplayName: String?
     public let note: String?
+    public let reportedNote: String?
     public let resolvedById: String?
     public let isSystemGenerated: Bool
     public let communityBanEvasion: CommunityBanEvasionContext?
