@@ -14,6 +14,7 @@ public sealed partial class RssFeedItemDetailViewModel
   }
 
   private ReadAttempt? pendingRead;
+  private ReadAttempt? coveredFailure;
   private bool retryRead;
 
   public bool CanChangeRead => service is INewsReadService &&
@@ -43,6 +44,7 @@ public sealed partial class RssFeedItemDetailViewModel
       if (readViewer?.Identity is not null) readHandled = true;
       Deactivate();
       pendingRead = null;
+      coveredFailure = null;
       readViewer = null;
       retryRead = false;
       Detail = null;
@@ -86,7 +88,10 @@ public sealed partial class RssFeedItemDetailViewModel
     {
       if (pendingRead == attempt)
       {
-        if (attempt.Succeeded is not null) ReconcileRead(attempt);
+        // While covered there is no article to reconcile. Wait for a fresh server
+        // state before deciding whether the reader still needs the failed action.
+        if (!HasDetail && attempt.Succeeded == false) coveredFailure = attempt;
+        else if (attempt.Succeeded is not null) ReconcileRead(attempt);
         pendingRead = null;
         NotifyReadState();
       }
