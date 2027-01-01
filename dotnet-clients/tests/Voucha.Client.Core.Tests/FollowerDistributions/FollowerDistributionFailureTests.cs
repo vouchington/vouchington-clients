@@ -2,6 +2,7 @@ using System.Net;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.FollowerDistributions;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.FollowerDistributions;
@@ -84,6 +85,15 @@ public sealed partial class FollowerDistributionViewModelTests
       Assert.Equal(HttpMethod.Post, request.Method);
       throw new TaskCanceledException("diagnostic", timedOut ? new TimeoutException() : null, cancellationToken);
     }
+  }
+
+  [Theory]
+  [InlineData("native.posts.followers.share-moderated")]
+  [InlineData("native.rss-feed-items.followers.send-moderated")]
+  public void ModeratedDistributionResponsesExposeTheSameErrorCode(string id)
+  {
+    var error = new VouchaApiException(HttpStatusCode.BadRequest, ApiFixtureLoader.LoadResponse(id));
+    Assert.Equal("MODERATION_VIOLATION", error.ErrorCode);
   }
 
   private sealed class RateLimitClock : TimeProvider

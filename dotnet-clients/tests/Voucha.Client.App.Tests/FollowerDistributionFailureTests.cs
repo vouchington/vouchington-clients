@@ -43,10 +43,11 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.Equal("Too many requests. Please try again later. " + deadline, error.Text);
     await TryAsync("Service temporarily unavailable. Please try again later.");
     await TryAsync("Unable to connect. Please try again.");
+    await TryAsync("This note violates the content policy. Edit it and try again.");
     await TryAsync("Service temporarily unavailable. Please try again later.");
     await TryAsync("Service temporarily unavailable. Please try again later.");
     await TryAsync(share ? "Unable to share with followers." : "Unable to send to followers.");
-    Assert.Equal(6, handler.Submissions);
+    Assert.Equal(7, handler.Submissions);
 
     async Task TryAsync(string expected)
     {
@@ -90,13 +91,16 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
         1 => HttpStatusCode.TooManyRequests,
         2 => HttpStatusCode.ServiceUnavailable,
         3 => throw new HttpRequestException("private network details"),
-        4 => HttpStatusCode.BadGateway,
-        5 => HttpStatusCode.GatewayTimeout,
+        4 => HttpStatusCode.BadRequest,
+        5 => HttpStatusCode.BadGateway,
+        6 => HttpStatusCode.GatewayTimeout,
         _ => HttpStatusCode.UnprocessableEntity,
       };
       var response = new HttpResponseMessage(code)
       {
-        Content = new StringContent("""{"error":{"message":"private details"}}"""),
+        Content = new StringContent(code == HttpStatusCode.BadRequest
+            ? """{"message":"private details","code":"MODERATION_VIOLATION"}"""
+            : """{"error":{"message":"private details"}}"""),
       };
       if (code == HttpStatusCode.TooManyRequests)
         response.Headers.RetryAfter = new(TimeSpan.FromSeconds(65));
