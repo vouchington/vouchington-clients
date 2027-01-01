@@ -120,7 +120,9 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
   private async void RefreshViewer()
   {
     if (!sessionChangedSubscription.IsAttached) return;
-    await viewModel.EnsureViewerAsync().ConfigureAwait(true);
+    var reload = viewModel.EnsureViewerAsync();
+    RefreshFollowerSendVisibility();
+    await reload.ConfigureAwait(true);
     RefreshFollowerSendVisibility();
   }
 
