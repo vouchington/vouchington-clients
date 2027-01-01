@@ -10,8 +10,10 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class FollowerDistributionRecipientAvatarTests
 {
-  [Fact]
-  public async Task SessionDismissalDiscardsAnIdentityBodyDeliveredAfterCancellation()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task SessionDismissalDiscardsAnIdentityBodyDeliveredAfterCancellation(bool restoreOriginal)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var token = TestContext.Current.CancellationToken;
@@ -19,6 +21,7 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     using var handler = new LateIdentity(body);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var session = new LimitSession();
+    var original = session.Current;
     using var state = new FollowerDistributionViewModel(new FriendsService([]), new VouchaApiClient(http),
         FollowerDistributionTargetKind.Post, "target", session);
     var page = new FollowerDistributionChooserPage(state, "target", session);
@@ -32,6 +35,9 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.Null(await choice);
     Assert.Empty(navigation.ModalStack);
     Assert.False(lookup.IsCompleted);
+    // With the original member eligible again, only cancellation can reject these bytes.
+    if (restoreOriginal) session.RestoreSilently(original);
+    Assert.Equal(restoreOriginal, state.IsCurrent);
     body.Release.SetResult();
     await AwaitComposerTransitionAsync(lookup, "late identity lookup finished", token);
 
@@ -39,7 +45,7 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
     Assert.False(state.IsCheckingAudience);
     Assert.Null(state.ProfileAudience);
     Assert.False(state.CanShare);
-    Assert.False(state.CanSubmit);
+    Assert.Equal(restoreOriginal, state.CanSubmit);
     Assert.False(ChooserButton(page, QuickShare).IsEnabled);
     Assert.Null(await page.Choice);
     Assert.Empty(navigation.ModalStack);
