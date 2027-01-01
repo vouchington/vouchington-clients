@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/skiptools/skip-fuse-ui.git",
       "state" : {
-        "revision" : "bc1e282667d7705070a28903900b4d0dddaf7f22",
-        "version" : "1.21.0"
+        "revision" : "01e3c5a99941d42861fd34b1b48b24a73b3323b8",
+        "version" : "1.21.1"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/skiptools/skip-model.git",
       "state" : {
-        "revision" : "bd8a83dfe098eff4626b974dd3f706d017e08d79",
-        "version" : "1.8.1"
+        "revision" : "1fcdd90f0c6c910ff2d3bc820c95408570b20e50",
+        "version" : "1.9.1"
       }
     },
     {
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/skiptools/skip-ui.git",
       "state" : {
-        "revision" : "e89696c0faeec86e4119c4cc4c628e5252f59592",
-        "version" : "1.69.0"
+        "revision" : "0716bea5f7b97538cddc949b099c31e26f5ff8fc",
+        "version" : "1.71.0"
       }
     },
     {
