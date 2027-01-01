@@ -59,30 +59,11 @@ internal static class NativeReportPrompt
       }
 
       if (isCurrent?.Invoke() == false) return;
-      NativeReportSubmissionResult result;
-      try
-      {
-        result = await submit(reason, note, token).ConfigureAwait(true);
-      }
-      catch (OperationCanceledException)
-      {
-        return;
-      }
-      catch (Exception ex) when (ex is HttpRequestException or VouchaApiException)
-      {
-        if (isCurrent?.Invoke() == false) return;
-        if (await ShouldRetryAsync(page, isCurrent is null ? UiText.ExternalContent(ex.Message)
-            : UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionFailed)).ConfigureAwait(true))
-        {
-          continue;
-        }
-        return;
-      }
-
-      if (isCurrent?.Invoke() == false) return;
+      var result = await SubmitAsync(() => submit(reason, note, token), isCurrent is not null).ConfigureAwait(true);
+      if (result is null || isCurrent?.Invoke() == false) return;
       if (result is NativeReportSubmissionResult.Failed failure)
       {
-        if (await ShouldRetryAsync(page, failure.Message).ConfigureAwait(true)) continue;
+        if (await ShouldRetryAsync(page, failure.Message, failure.RetryAt).ConfigureAwait(true)) continue;
         return;
       }
 
@@ -103,10 +84,31 @@ internal static class NativeReportPrompt
     }
   }
 
-  private static Task<bool> ShouldRetryAsync(Page page, UiText message) =>
+  internal static async Task<NativeReportSubmissionResult?> SubmitAsync(
+      Func<Task<NativeReportSubmissionResult>> submit, bool delivery)
+  {
+    try { return await submit().ConfigureAwait(true); }
+    catch (OperationCanceledException ex) when (ex.InnerException is not TimeoutException) { return null; }
+    catch (Exception ex) when (ex is IOException or OperationCanceledException { InnerException: TimeoutException })
+    {
+      return NativeReportSubmissionResult.Failure(
+          UiText.Localized(UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233));
+    }
+    catch (HttpRequestException ex)
+    {
+      return NativeReportSubmissionResult.Failure(delivery
+          ? UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionFailed)
+          : UiText.ExternalContent(ex.Message));
+    }
+  }
+
+  internal static string RetryMessage(UiText message, DateTimeOffset? retryAt) =>
+      retryAt is { } time ? UiCopy.Resolve(message) + " " + time.ToString("G", UiCopy.CurrentLocalization.Culture) : UiCopy.Resolve(message);
+
+  private static Task<bool> ShouldRetryAsync(Page page, UiText message, DateTimeOffset? retryAt = null) =>
       page.DisplayAlertAsync(
           UiCopy.Localize(UiMessageKey.NativeDotnetCsharpActionFailed),
-          UiCopy.Resolve(message),
+          RetryMessage(message, retryAt),
           UiCopy.Localize(UiMessageKey.NativeCommonRetry),
           UiCopy.Localize(UiMessageKey.CommonCancel));
 
@@ -130,9 +132,9 @@ internal abstract class NativeReportSubmissionResult
 
   public static NativeReportSubmissionResult Success { get; } = new Successful();
 
-  public static NativeReportSubmissionResult Failure(UiText message)
+  public static NativeReportSubmissionResult Failure(UiText message, DateTimeOffset? retryAt = null)
   {
-    return new Failed(message);
+    return new Failed(message, retryAt);
   }
 
   public static NativeReportSubmissionResult NotSubmitted(UiText message)
@@ -142,8 +144,9 @@ internal abstract class NativeReportSubmissionResult
 
   private sealed class Successful : NativeReportSubmissionResult { }
 
-  internal sealed class Failed(UiText message) : NativeReportSubmissionResult
+  internal sealed class Failed(UiText message, DateTimeOffset? retryAt) : NativeReportSubmissionResult
   {
+    public DateTimeOffset? RetryAt { get; } = retryAt;
     public UiText Message { get; } = message;
   }
 
