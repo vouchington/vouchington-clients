@@ -34,10 +34,12 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
       VouchaApiClient client,
       FollowerDistributionTargetKind targetKind,
       string targetId,
-      ISessionStore sessionStore)
+      ISessionStore sessionStore,
+      TimeProvider? clock = null)
   {
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     actor = sessionStore.Current;
+    this.clock = clock ?? TimeProvider.System;
     this.friends = friends ?? throw new ArgumentNullException(nameof(friends));
     this.client = client ?? throw new ArgumentNullException(nameof(client));
     this.targetKind = targetKind;
@@ -51,7 +53,15 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
   public bool IsSharing { get => isSharing; private set => SetProperty(ref isSharing, value); }
   public bool IsSearching { get => isSearching; private set => SetProperty(ref isSearching, value); }
   public bool HasMore { get => hasMore; private set => SetProperty(ref hasMore, value); }
-  public Exception? Error { get => error; private set => SetProperty(ref error, value); }
+  public Exception? Error
+  {
+    get => error;
+    private set
+    {
+      retryAt = RetryTime(value);
+      SetProperty(ref error, value);
+    }
+  }
   public bool CanSubmit => CanWrite && (!IsSelectedAudience || (selectedIds.Count > 0 && SelectionFitsRecipientLimit));
   public bool IsSelectedAudience { get; private set; }
 
@@ -110,6 +120,7 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
     if (searchCancellation is not null) _ = searchCancellation.CancelAsync();
     searchGeneration++;
     targetId = nextTargetId;
+    Error = null;
     Followers = [];
     nextCursor = null;
     HasMore = false;
@@ -127,7 +138,7 @@ public sealed partial class FollowerDistributionViewModel : ObservableObject, ID
   public void ReplaceContext(string nextUserId, FollowerDistributionTargetKind nextTargetKind, string nextTargetId)
   {
     if (currentUserId == nextUserId && targetKind == nextTargetKind && targetId == nextTargetId) return;
-    currentUserId = nextUserId; targetKind = nextTargetKind; Reset(nextTargetId); Error = null; query = null;
+    currentUserId = nextUserId; targetKind = nextTargetKind; Reset(nextTargetId); query = null;
   }
 
   private async Task LoadPageAsync(string? after, int generation, CancellationToken cancellationToken)

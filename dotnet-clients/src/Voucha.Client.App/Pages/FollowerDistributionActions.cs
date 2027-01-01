@@ -39,7 +39,9 @@ internal static class FollowerDistributionActions
         if (await state.ShareAsync()) await OfferWithdrawalAsync(page, state);
         else if (state.IsCurrent)
           await page.DisplayAlertAsync(T(UiMessageKey.NativeSwiftFollowerDistributionActions),
-              T(UiMessageKey.NativeSwiftFollowerDistributionUnableToShare), T(UiMessageKey.NativeDotnetCsharpOk));
+              state.Error is null
+                  ? T(UiMessageKey.NativeSwiftFollowerDistributionUnableToShare)
+                  : state.FailureMessage(true, UiCopy.CurrentLocalization), T(UiMessageKey.NativeDotnetCsharpOk));
         return;
       }
       if (choice != send && (choice != note || !state.CanShare)) return;
