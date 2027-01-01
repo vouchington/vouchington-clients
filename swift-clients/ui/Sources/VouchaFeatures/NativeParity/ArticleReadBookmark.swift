@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import VouchaAPI
 import VouchaCore
-import VouchaLocalization
 
 /// One successful article open. A refresh of the view must not undo an explicit Mark unread.
 @MainActor
