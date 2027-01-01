@@ -8,7 +8,11 @@ namespace Voucha.Client.Core.Profiles;
 
 public sealed record ProfileShareRow(ProfileShare Share, bool CanDelete, IUiLocalization Localization)
 {
-  public string Title => Localization.Resolve(UiText.UserContent(Share.Title));
+  public bool CanOpen => !Share.Unavailable && Share.EntityId is { } id && id != Guid.Empty &&
+      Share.EntityType is "post" or "rss_feed_item";
+  public bool ShowDelete => CanDelete && !Share.Unavailable;
+  public bool ShowRemove => CanDelete && Share.Unavailable;
+  public string Title => CanOpen ? Localization.Resolve(UiText.UserContent(Share.Title ?? string.Empty)) : string.Empty;
   public string Note => Localization.Resolve(UiText.UserContent(Share.Note ?? string.Empty));
   public bool HasNote => !string.IsNullOrWhiteSpace(Share.Note);
 }
@@ -82,7 +86,9 @@ public sealed partial class ProfileViewModel
       if (page.Results is null || page.PageInfo is null ||
           (page.PageInfo.HasNextPage && (string.IsNullOrWhiteSpace(page.PageInfo.EndCursor) || page.PageInfo.EndCursor == after)))
         throw new JsonException();
-      var rows = page.Results.Select(item => new ProfileShareRow(item, actor.Identity?.Id == userId, localization));
+      var owner = actor.Identity?.Id == userId;
+      var rows = page.Results.Where(item => owner || !item.Unavailable)
+          .Select(item => new ProfileShareRow(item, owner, localization));
       ShareItems = MergeLatest(ShareItems, rows, after is not null, row => $"{row.Share.Id:D}");
       collectionPageInfo = page.PageInfo;
       SetSharedFeed(page.SharesVisibility == "everyone"

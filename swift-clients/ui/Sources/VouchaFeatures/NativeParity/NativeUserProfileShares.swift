@@ -9,7 +9,10 @@ extension NativeRouteSurfaceViewModel {
         guard let epoch = userProfile.shareEpoch, epoch == client.sessionEpoch else { throw VouchaError.sessionExpired }
         let result: UserProfileShares = try await client.send(.userShares(userId: userId, after: after))
         guard epoch == client.sessionEpoch else { throw VouchaError.sessionExpired }
-        let shares = result.results.filter { !userProfile.withdrawnShares.contains($0.id) }
+        let owner = ownsProfileShares && currentUserId == userId
+        let shares = result.results.filter {
+            ($0.source != nil || owner) && !userProfile.withdrawnShares.contains($0.id)
+        }
         return NativeUserProfileCollectionPage(
             collection: .shares(shares, result.sharesVisibility),
             pageInfo: .init(hasNextPage: result.pageInfo.hasNextPage, endCursor: result.pageInfo.endCursor)
@@ -62,7 +65,7 @@ extension NativeRouteSurfaceViewModel {
 }
 
 extension NativeUserProfileNavigationTarget {
-    static func share(_ share: UserProfileShare) -> String? {
+    static func share(_ share: UserProfileShare.Source) -> String? {
         guard UUID(uuidString: share.entityId) != nil else { return nil }
         switch share.entityType {
         case .post:

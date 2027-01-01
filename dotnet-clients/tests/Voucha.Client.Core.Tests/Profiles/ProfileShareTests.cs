@@ -52,6 +52,38 @@ public sealed partial class ProfileViewModelSafetyTests
     Assert.Equal(["GET /api/v1/users/owner/shares?limit=25", "GET /api/v1/users/owner/shares?after=a%20%2B%26%2F&limit=25"], handler.Calls);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task OnlyOwnerSeesUnavailableRowAndCanContinueAfterRemovingIt(bool owner)
+  {
+    using var model = NewViewModel(ShareOwner, metrics: new(null, "owner", new(), ListsVisible: new Dictionary<string, bool> { ["shares"] = true }));
+    using var handler = new ShareHandler();
+    handler.Pages.Enqueue(Page("everyone", "next", [Share() with { Unavailable = true }]));
+    if (owner) handler.Pages.Enqueue(Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)));
+    handler.Pages.Enqueue(Page("everyone", null, [Share()]));
+    var session = new ShareSession();
+    if (!owner) session.Current = SessionSnapshot.Anonymous;
+    using var http = ConfigureShared(model, handler, session);
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadPublicScopeAsync("alice", SharesScope, token);
+    if (owner)
+    {
+      var row = Assert.Single(model.ShareItems);
+      Assert.True(row.ShowRemove);
+      Assert.False(row.CanOpen);
+      Assert.Empty(row.Title);
+      await model.DeleteShareAsync(row, token);
+      Assert.Equal($"DELETE /api/v1/shares/{DistributionId:D}", handler.Calls.Last());
+    }
+    Assert.Empty(model.ShareItems);
+    Assert.False(model.ShowEmptyShares);
+    Assert.True(model.CanLoadMore);
+    await model.LoadMoreAsync(token);
+    Assert.True(Assert.Single(model.ShareItems).CanOpen);
+    Assert.Contains("after=next", handler.Calls.Last(), StringComparison.Ordinal);
+  }
+
   [Fact]
   public async Task OwnerDeletesByDistributionIdAndOnlyOnceAcrossOverlappingPages()
   {

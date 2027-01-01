@@ -180,4 +180,58 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(model.userProfile.withdrawnShares.isEmpty)
         XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(deletion), 1)
     }
+
+    private var unavailablePage: Data {
+        Data("""
+        {
+          "shares_visibility":"everyone",
+          "results":[{
+            "id":"\(distribution)",
+            "shared_at":"2026-05-12T10:00:00Z",
+            "note":"My original note",
+            "unavailable":true
+          }],
+          "page_info":{"has_next_page":true,"end_cursor":"opaque+/="}
+        }
+        """.utf8)
+    }
+
+    func testOwnerCanRemoveUnavailableShareWithoutOpeningTheSourceAndContinue() async throws {
+        let surface = try await load(unavailablePage, viewer: "user-abc")
+        let model = surface.viewModel
+        XCTAssertNoThrow(try surface.inspect().find(text: "Item unavailable"))
+        XCTAssertNoThrow(try surface.inspect().find(text: "My original note"))
+        XCTAssertThrowsError(try surface.inspect().find(viewWithAccessibilityIdentifier: "public-profile-share"))
+        XCTAssertNoThrow(try surface.inspect().find(button: "Remove"))
+        let deletion = "/api/v1/shares/" + distribution
+        CannedFeedURLProtocol.requestHandlers["DELETE " + deletion] = (Data(), 204)
+        await model.withdrawProfileShare(distribution)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(deletion), 1)
+        XCTAssertThrowsError(try surface.inspect().find(text: "My original note"))
+        XCTAssertThrowsError(try surface.inspect().find(text: "No results"))
+        XCTAssertNoThrow(try surface.inspect().find(button: "Load more"))
+        CannedFeedURLProtocol.handlers[pagePath] = try (page(news: true), 200)
+        await model.loadMoreUserProfileRows()
+        XCTAssertNoThrow(try surface.inspect().find(button: "Article"))
+    }
+
+    func testVisitorsDropUnavailableRowsAndCanContinueFromAnEmptyPage() async throws {
+        for viewer in [nil, "other"] {
+            let surface = try await load(unavailablePage, viewer: viewer)
+            let model = surface.viewModel
+            XCTAssertTrue(model.userProfile.collection.isEmpty)
+            XCTAssertThrowsError(try surface.inspect().find(text: "My original note"))
+            XCTAssertThrowsError(try surface.inspect().find(text: "Item unavailable"))
+            XCTAssertThrowsError(try surface.inspect().find(button: "Remove"))
+            XCTAssertThrowsError(try surface.inspect().find(text: "No results"))
+            XCTAssertNoThrow(try surface.inspect().find(button: "Load more"))
+            CannedFeedURLProtocol.handlers[pagePath] = try (page(news: true), 200)
+            await model.loadMoreUserProfileRows()
+            let request = try XCTUnwrap(CannedFeedURLProtocol.capturedURLs.last { $0.path == pagePath })
+            let query = URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems
+            XCTAssertEqual(query?.first { $0.name == "after" }?.value, "opaque+/=")
+            XCTAssertEqual(model.userProfile.collection.paginationItems.map(\.id), [articleDistribution])
+            XCTAssertNoThrow(try surface.inspect().find(button: "Article"))
+        }
+    }
 }

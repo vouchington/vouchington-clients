@@ -23,17 +23,15 @@ extension NativeUserProfileSurface {
             ForEach(items) { item in
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     if let note = item.note { Text(verbatim: note) }
-                    if let target = NativeUserProfileNavigationTarget.share(item) {
-                        Button { onNavigate(target) } label: {
-                            Text(verbatim: item.title)
-                        }
-                        .accessibilityIdentifier("public-profile-share")
+                    if let source = item.source {
+                        shareSource(source)
                     } else {
-                        Text(verbatim: item.title)
+                        Text(UiMessages.string(.sharedProfileItemUnavailable, locale: nativeUiLocale))
                     }
                     Text(item.sharedAt, style: .date).foregroundStyle(.secondary)
                     if viewModel.ownsProfileShares {
-                        Button(UiMessages.string(.sharedDeleteShare, locale: nativeUiLocale), role: .destructive) {
+                        let action: UiMessageKey = item.source == nil ? .sharedProfileRemove : .sharedDeleteShare
+                        Button(UiMessages.string(action, locale: nativeUiLocale), role: .destructive) {
                             Task { await viewModel.withdrawProfileShare(item.id) }
                         }
                         .disabled(viewModel.userProfile.withdrawingShareId != nil || viewModel.userProfile
@@ -42,6 +40,18 @@ extension NativeUserProfileSurface {
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func shareSource(_ source: UserProfileShare.Source) -> some View {
+        if let target = NativeUserProfileNavigationTarget.share(source) {
+            Button { onNavigate(target) } label: {
+                Text(verbatim: source.title)
+            }
+            .accessibilityIdentifier("public-profile-share")
+        } else {
+            Text(verbatim: source.title)
         }
     }
 }
