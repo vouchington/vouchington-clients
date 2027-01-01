@@ -45,6 +45,40 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.Equal([read], service.Writes);
   }
 
+  [Theory]
+  [InlineData(true, false)]
+  [InlineData(false, false)]
+  [InlineData(true, true)]
+  [InlineData(false, true)]
+  public async Task HeldWriteFailureIsOnlyShownToTheReaderWhoOpenedTheArticle(bool writeFirst, bool newSession)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var session = new ReaderSession();
+    var service = new OverlappingReader(false);
+    using var model = new RssFeedItemDetailViewModel(service, Article.Id, NewsFeedItemKind.Article, sessionStore: session);
+    var writing = model.LoadAsync(token);
+    model.Deactivate();
+    if (newSession) session.Current = session.Current with { NativeSessionEpoch = 2 };
+    var returning = model.EnsureViewerAsync(token);
+    if (writeFirst)
+    {
+      service.CompleteWrite.SetException(new HttpRequestException());
+      await writing;
+    }
+    service.CompleteFetch.SetResult(new(Article with { Title = "New article" }, null));
+    await returning;
+    if (!writeFirst)
+    {
+      service.CompleteWrite.SetException(new HttpRequestException());
+      await writing;
+    }
+    Assert.Equal(!newSession, model.HasError);
+    Assert.Equal("New article", model.UserContentTitle);
+    Assert.False(model.Detail?.Item.IsRead);
+    Assert.True(model.ReadActionEnabled);
+    Assert.Equal([true], service.Writes);
+  }
+
   [Fact]
   public async Task RetryUsesTheFailedWriteWithoutReloadingOrApplyingItToAnotherReader()
   {

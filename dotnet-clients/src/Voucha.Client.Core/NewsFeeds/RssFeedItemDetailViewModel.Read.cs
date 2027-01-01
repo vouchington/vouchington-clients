@@ -30,6 +30,12 @@ public sealed partial class RssFeedItemDetailViewModel
 
   public Task EnsureViewerAsync(CancellationToken cancellationToken = default)
   {
+    ResetChangedViewer();
+    return HasDetail ? Task.CompletedTask : LoadAsync(cancellationToken);
+  }
+
+  private void ResetChangedViewer()
+  {
     if (readViewer?.MemberBinding != sessionStore?.Current.MemberBinding)
     {
       // A cold-start anonymous request can be replaced by the startup identity. Never
@@ -41,7 +47,6 @@ public sealed partial class RssFeedItemDetailViewModel
       retryRead = false;
       Detail = null;
     }
-    return HasDetail ? Task.CompletedTask : LoadAsync(cancellationToken);
   }
 
   public void NotifyReadState()

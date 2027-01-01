@@ -102,12 +102,8 @@ public sealed partial class RssFeedItemDetailViewModel :
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Focused feed item errors are presented with retry.")]
   public async Task LoadAsync(CancellationToken cancellationToken = default)
   {
+    if (readViewer is not null) ResetChangedViewer();
     if (IsLoading || (pendingRead is not null && HasDetail)) return;
-    if (readViewer is not null && readViewer.MemberBinding != sessionStore?.Current.MemberBinding)
-    {
-      await EnsureViewerAsync(cancellationToken).ConfigureAwait(true);
-      return;
-    }
     var overlappingRead = pendingRead;
     retryRead = false;
     var viewer = sessionStore?.Current;
