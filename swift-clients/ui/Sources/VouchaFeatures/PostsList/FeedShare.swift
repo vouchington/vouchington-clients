@@ -3,7 +3,18 @@ import VouchaDesignSystem
 import VouchaLocalization
 import VouchaModels
 
-struct FeedShare {
+struct PostDelivery: Identifiable, Sendable {
+    struct ID: Hashable {
+        let postId: String
+        let shareId: String?
+    }
+
+    let id: ID
+    var post: Post
+    let share: FeedShare?
+}
+
+struct FeedShare: Sendable {
     let username: String
     let note: String?
 

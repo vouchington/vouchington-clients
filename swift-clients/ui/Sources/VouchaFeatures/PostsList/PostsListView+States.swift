@@ -58,13 +58,6 @@ extension PostsListView {
     }
 
     @ViewBuilder
-    func sharerLine(postId: String) -> some View {
-        if let share = viewModel.sharesByPostId[postId] {
-            FeedShareByline(share: share)
-        }
-    }
-
-    @ViewBuilder
     var emptyOrLoadingView: some View {
         if viewModel.holdsAnotherAccountsList(than: currentUserId) {
             LoadingView()

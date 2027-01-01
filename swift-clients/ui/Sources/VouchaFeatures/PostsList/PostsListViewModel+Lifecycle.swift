@@ -6,7 +6,6 @@ public extension PostsListViewModel {
         pagination.reset()
         listGeneration += 1
         requestedCursors = []
-        sharesByPostId = [:]
         myVotesByPostId = [:]
         savedPostIds = []
         hiddenPostIds = []

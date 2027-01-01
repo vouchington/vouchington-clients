@@ -39,18 +39,14 @@ extension PostsListViewModel {
     }
 
     private func apply(_ page: PostsPage, to request: CursorPageRequest) -> Bool {
-        let listed = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        var sharers: [String: FeedShare] = [:]
-        var seen = Set(listed.keys)
+        let listed = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var refreshed: [String: Post] = [:]
-        let newItems = page.results.compactMap { result -> Post? in
+        let newItems = page.results.compactMap { result -> PostDelivery? in
             guard let id = result.entityId ?? result.id, let base = page.posts[id] else { return nil }
-            if seen.insert(base.id).inserted {
-                sharers[base.id] = FeedShare(
-                    deliveryType: result.deliveryType, sharedById: result.sharedById, users: page.users,
-                    note: result.note
-                )
-            }
+            let share = FeedShare(
+                deliveryType: result.deliveryType, sharedById: result.sharedById, users: page.users,
+                note: result.note
+            )
             let previous = listed[base.id]
             let post = base.hydrated(
                 renderedHtml: page.markdownToHtml?[base.id],
@@ -60,13 +56,17 @@ extension PostsListViewModel {
             )
             if previous != nil {
                 refreshed[base.id] = post
-                return nil
+            } else {
+                if let myVote = post.election?.myVote {
+                    myVotesByPostId[base.id] = myVote
+                }
+                applyBookmarkState(for: base.id, from: page.bookmarks)
             }
-            if let myVote = post.election?.myVote {
-                myVotesByPostId[base.id] = myVote
-            }
-            applyBookmarkState(for: base.id, from: page.bookmarks)
-            return post
+            return PostDelivery(
+                id: .init(postId: base.id, shareId: result.deliveryType == "share" ? result.id : nil),
+                post: post,
+                share: share
+            )
         }
         // A missing or already requested cursor cannot advance, so the list ends there.
         let endCursor = page.pageInfo.endCursor
@@ -80,14 +80,19 @@ extension PostsListViewModel {
         // An overlap can revoke a placement without adding a row. Keep cursor accounting
         // based on additions and update content at the post's original position.
         if !refreshed.isEmpty {
-            pagination.replaceItems(items.map { refreshed[$0.id] ?? $0 })
+            let incoming = Dictionary(newItems.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            pagination.replaceItems(pagination.items.map { row in
+                if let replacement = incoming[row.id] { return replacement }
+                var updated = row
+                updated.post = refreshed[row.post.id] ?? row.post
+                return updated
+            })
         }
-        recordSidecars(of: page, cursor: request.cursor, sharers: sharers)
+        recordSidecars(of: page, cursor: request.cursor)
         return true
     }
 
-    private func recordSidecars(of page: PostsPage, cursor: String?, sharers: [String: FeedShare]) {
-        sharesByPostId.merge(sharers) { current, _ in current }
+    private func recordSidecars(of page: PostsPage, cursor: String?) {
         guard let cursor else {
             postEmbedsByPostId = page.postLinkEmbeds ?? [:]
             hackerNewsReferencesByPostId = page.postHackerNewsReferences ?? [:]

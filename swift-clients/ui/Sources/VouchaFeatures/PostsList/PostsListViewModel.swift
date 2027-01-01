@@ -12,9 +12,9 @@ struct LoadedAccount: Equatable {
 @Observable
 @MainActor
 public final class PostsListViewModel {
-    var pagination = CursorPaginationState<Post>()
+    var pagination = CursorPaginationState<PostDelivery>()
     public var items: [Post] {
-        pagination.items
+        pagination.items.map(\.post)
     }
 
     public var state: LoadState {
@@ -34,8 +34,6 @@ public final class PostsListViewModel {
     public internal(set) var hiddenPostIds: Set<String> = []
     public internal(set) var postEmbedsByPostId: [String: UrlEmbed] = [:]
     public internal(set) var hackerNewsReferencesByPostId: [String: HackerNewsReferences] = [:]
-    /// Who shared a row into the feed, by post id.
-    var sharesByPostId: [String: FeedShare] = [:]
     var requestedCursors: Set<String> = []
     /// Bumped on every reset, so a failed change never rolls back into a later list.
     var listGeneration = 0
