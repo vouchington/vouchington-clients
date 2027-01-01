@@ -149,7 +149,7 @@ extension SettingsSurface {
             }
             .buttonStyle(.borderedProminent)
         }
-        .disabled(viewModel.isLoading)
+        .disabled(viewModel.isLoading || viewModel.privacySave != nil)
     }
 
 }
