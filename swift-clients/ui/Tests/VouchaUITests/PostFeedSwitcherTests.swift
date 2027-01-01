@@ -279,7 +279,7 @@ final class PostFeedSwitcherTests: XCTestCase {
         await model.loadNextPage()
 
         XCTAssertEqual(model.items.map(\.id), ["p1", "p2"])
-        XCTAssertEqual(model.sharerNamesByPostId, ["p1": "friend"])
+        XCTAssertEqual(model.sharesByPostId.mapValues(\.username), ["p1": "friend"])
     }
 
     /// A page whose posts are copies of the shared feed fixture's post under new ids.

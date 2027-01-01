@@ -36,10 +36,6 @@ public final class PostsListViewModel {
     public internal(set) var hackerNewsReferencesByPostId: [String: HackerNewsReferences] = [:]
     /// Who shared a row into the feed, by post id.
     var sharesByPostId: [String: FeedShare] = [:]
-    public var sharerNamesByPostId: [String: String] {
-        sharesByPostId.mapValues(\.username)
-    }
-
     var requestedCursors: Set<String> = []
     /// Bumped on every reset, so a failed change never rolls back into a later list.
     var listGeneration = 0
