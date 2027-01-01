@@ -2,6 +2,21 @@ import VouchaAPI
 import VouchaCore
 
 extension FollowerDistributionViewModel {
+    var sessionEpoch: UInt64 {
+        sessionScope.epoch
+    }
+
+    func resumeAfterFailedSignOut(_ epoch: UInt64?) -> Bool {
+        guard let epoch, epoch != sessionEpoch,
+              client.readEpoch(accountId: currentUserId, scope: sessionScope) == epoch else { return false }
+        contextGeneration += 1
+        sessionScope.epoch = epoch
+        isSharing = false
+        isSending = false
+        resetSendSheet()
+        return true
+    }
+
     func invalidateAudience() {
         audienceRequest += 1
         verifiedAudience = nil

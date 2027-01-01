@@ -98,6 +98,7 @@ public struct RootView: View {
             .task {
                 await viewModelFactory.installMutationChallengeHandler()
             }
+            .environment(\.retainedAccountEpoch, viewModelFactory.sessionManager.retainedAccountEpoch)
             .environment(\.profileShareAudience, ProfileShareAudience(
                 userId: viewModelFactory.sessionManager.currentUserId,
                 audience: viewModelFactory.sessionManager.sharesVisibility
