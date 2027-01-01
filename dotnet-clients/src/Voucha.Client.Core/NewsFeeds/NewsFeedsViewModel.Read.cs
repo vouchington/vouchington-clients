@@ -15,7 +15,8 @@ public sealed partial class NewsFeedsViewModel
   public IReadOnlySet<string> PendingReadIds => togglingReadIds;
 
   public bool CanChangeRead(SessionSnapshot viewer) =>
-      viewer?.Identity is { SuspendedAt: null } identity && (!viewerBound || viewerId == identity.Id);
+      viewer?.Identity is { SuspendedAt: null } identity && (!viewerBound || viewerId == identity.Id) &&
+      (inlineSession is null || (inlineSession.IsCurrent && inlineSession.Viewer.MemberBinding == viewer.MemberBinding));
 
   public Task ToggleReadAsync(NewsFeedItem item, CancellationToken cancellationToken = default) =>
       ToggleReadCoreAsync(item, null, cancellationToken);
@@ -62,6 +63,7 @@ public sealed partial class NewsFeedsViewModel
   {
     ArgumentNullException.ThrowIfNull(item);
     if (item.Kind is not (NewsFeedItemKind.Article or NewsFeedItemKind.Media)) return;
+    var readingSession = inlineSession;
     if (!togglingReadIds.Add(item.Id)) return;
 
     sourceOpens.RemoveAll(open => open.ItemId == item.Id);
@@ -123,8 +125,8 @@ public sealed partial class NewsFeedsViewModel
     }
     finally
     {
-      togglingReadIds.Remove(item.Id);
-      OnPropertyChanged(nameof(PendingReadIds));
+      if (readingSession == inlineSession && togglingReadIds.Remove(item.Id))
+        OnPropertyChanged(nameof(PendingReadIds));
     }
   }
 }

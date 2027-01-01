@@ -76,6 +76,38 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.False(model.QueueInlineRead(model.Items[2]));
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task OldReadCannotBlockOrSettleTheNewSessionsAction(bool automatic)
+  {
+    using var handler = new ReadBatchHandler { Hold = true };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new ReaderSession { Current = new(new User("viewer", "viewer")) { NativeSessionEpoch = 4 } };
+    using var model = new NewsFeedsViewModel(new ApiNewsFeedService(new(http)), NewsFeedScope.AllNews) { InlineReading = true };
+    var token = TestContext.Current.CancellationToken;
+    model.UseViewer("viewer");
+    model.BeginReading(session);
+    await model.LoadAsync(token);
+    var old = model.Items[0];
+    if (automatic) Assert.True(model.QueueInlineRead(old));
+    var saving = automatic ? model.FlushInlineReadsAsync() : model.ToggleReadForViewerAsync(old, session.Current, token);
+    await handler.Started.Task.WaitAsync(token);
+    Assert.Contains(old.Id, model.PendingReadIds);
+    session.Current = session.Current with { NativeSessionEpoch = 5 };
+    model.BeginReading(session);
+    Assert.Empty(model.PendingReadIds);
+    await model.LoadAsync(token);
+    Assert.False(model.QueueInlineRead(old));
+    Assert.True(model.QueueInlineRead(model.Items[0]));
+    handler.Release.SetResult();
+    await saving;
+    Assert.False(model.Items[0].IsRead);
+    Assert.Contains(old.Id, model.PendingReadIds);
+    model.BeginReading(new ReaderSession());
+    Assert.Empty(model.PendingReadIds);
+  }
+
   private sealed class ReadBatchHandler : HttpMessageHandler
   {
     public List<string> Chunks { get; } = [];
@@ -101,6 +133,13 @@ public sealed partial class NewsFeedsViewModelTests
       {
         Assert.Equal("/api/v1/bookmarks/rss_feed_item/a/read", request.RequestUri?.AbsolutePath);
         Undo++;
+        return new(HttpStatusCode.NoContent);
+      }
+      if (request.RequestUri?.AbsolutePath == "/api/v1/bookmarks/rss_feed_item/a/read")
+      {
+        Assert.Equal(HttpMethod.Put, request.Method);
+        Started.SetResult();
+        await Release.Task.WaitAsync(cancellationToken);
         return new(HttpStatusCode.NoContent);
       }
       Assert.Equal("viewer", Assert.Single(request.Headers.GetValues("X-Expected-Viewer-Id")));

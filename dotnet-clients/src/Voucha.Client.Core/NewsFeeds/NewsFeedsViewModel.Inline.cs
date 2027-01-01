@@ -27,9 +27,10 @@ public sealed partial class NewsFeedsViewModel
   public void BeginReading(ISessionStore session)
   {
     ArgumentNullException.ThrowIfNull(session);
-    if (inlineSession?.Viewer.MemberBinding == session.Current.MemberBinding &&
+    if (inlineSession is not null && inlineSession.Viewer.MemberBinding == session.Current.MemberBinding &&
         inlineSession.Viewer.Identity?.SuspendedAt == session.Current.Identity?.SuspendedAt) return;
-    if (inlineSession is { } previous) togglingReadIds.ExceptWith(previous.Pending);
+    togglingReadIds.Clear();
+    sourceOpens.Clear();
     inlineSession = new(session);
     OnPropertyChanged(nameof(PendingReadIds));
   }
@@ -99,8 +100,11 @@ public sealed partial class NewsFeedsViewModel
     }
     finally
     {
-      togglingReadIds.ExceptWith(ids);
-      OnPropertyChanged(nameof(PendingReadIds));
+      if (reading == inlineSession)
+      {
+        togglingReadIds.ExceptWith(ids);
+        OnPropertyChanged(nameof(PendingReadIds));
+      }
     }
   }
 
