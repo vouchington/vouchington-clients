@@ -59,22 +59,19 @@ final class NativeEntityDetailPathTests: XCTestCase {
         ]
 
         for (slug, topicId, expected) in cases {
-            let topic = try topicId.map { id in
-                var fields = ["id": id, "name": "Topic", "topic_type": "rss_feed"]
+            var sourceFields: [String: Any] = [
+                "id": "feed id", "title": "Source", "feed_type": "article",
+                "rss_feed_url": ["url": "https://example.test/feed"],
+                "etag": NSNull(), "home_page_url": NSNull(), "last_modified_at": NSNull(),
+                "hostname": NSNull(), "publisher_type": NSNull(), "podcast_show": NSNull()
+            ]
+            if let topicId {
+                var fields = ["id": topicId, "name": "Topic", "topic_type": "rss_feed"]
                 fields["slug"] = slug
-                return try JSONDecoder.vouchaFixtureDecoder.decode(
-                    RssFeedTopic.self, from: JSONSerialization.data(withJSONObject: fields)
-                )
+                sourceFields["topic"] = fields
             }
-            let source = RssFeedSource(
-                id: "feed id",
-                title: "Source",
-                feedType: "article",
-                rssFeedUrl: .init(url: "https://example.test/feed"),
-                hostname: nil,
-                topic: topic,
-                publisherType: nil,
-                podcastShow: nil
+            let source = try JSONDecoder.vouchaFixtureDecoder.decode(
+                RssFeedSource.self, from: JSONSerialization.data(withJSONObject: sourceFields)
             )
             XCTAssertEqual(NativeUserProfileNavigationTarget.source(source), expected)
         }

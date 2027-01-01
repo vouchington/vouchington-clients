@@ -101,7 +101,6 @@ final class EmailVerificationGatedMutationTests: NativeRouteSurfaceViewModelTest
                 id: "item-2",
                 rssFeedId: "feed1",
                 title: nil,
-                link: nil,
                 publishedAt: nil,
                 creator: nil,
                 categories: nil,

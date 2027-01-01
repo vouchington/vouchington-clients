@@ -45,7 +45,7 @@ struct NativeRssFeedItemResult: Decodable {
 struct NativeRssFeedItemSummary: Decodable, Identifiable {
     let id: String
     let title: String?
-    let link: String?
+    let url: NativeRssFeedUrl?
     let mediaType: String?
     let publishedAt: Date?
     let rssFeed: NativeRssFeedItemSourceSummary?
@@ -54,7 +54,7 @@ struct NativeRssFeedItemSummary: Decodable, Identifiable {
     private enum CodingKeys: String, CodingKey {
         case id
         case title
-        case link
+        case url
         case mediaType
         case publishedAt
         case rssFeed
@@ -71,7 +71,7 @@ struct NativeRssFeedItemSummary: Decodable, Identifiable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         title = try container.decodeIfPresent(String.self, forKey: .title)
-        link = try container.decodeIfPresent(String.self, forKey: .link)
+        url = try container.decodeIfPresent(NativeRssFeedUrl.self, forKey: .url)
         publishedAt = try container.decodeIfPresent(Date.self, forKey: .publishedAt)
         rssFeed = try container.decodeIfPresent(NativeRssFeedItemSourceSummary.self, forKey: .rssFeed)
         data = try container.decodeIfPresent(NativeRssFeedItemData.self, forKey: .data)
@@ -91,7 +91,6 @@ struct NativeRssFeedItemSummary: Decodable, Identifiable {
 
 struct NativeRssFeedItemData: Decodable {
     let title: String?
-    let link: String?
 }
 
 struct NativeRssFeedSummary: Decodable, Identifiable {
@@ -129,10 +128,9 @@ struct NativeRssFeedUrl: Decodable {
     let url: String
 }
 
-/// Item responses project only part of the source; the source URL is optional in this projection.
+/// Item responses project only part of the source.
 struct NativeRssFeedItemSourceSummary: Decodable {
     let title: String?
     let feedType: String?
-    let rssFeedUrl: NativeRssFeedUrl?
     let hostname: NativeHostnameName?
 }

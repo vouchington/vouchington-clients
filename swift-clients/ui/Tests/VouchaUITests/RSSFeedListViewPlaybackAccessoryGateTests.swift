@@ -114,13 +114,23 @@ final class RSSFeedListViewPlaybackAccessoryGateTests: XCTestCase {
     }
 
     func testPodcastFeedShowsPlaybackAccessoryForPlayableMediaItems() async throws {
-        let viewModel = await makeViewModel(contentType: .podcast)
-        let sut = RSSFeedListView(
-            viewModel: viewModel,
-            playbackController: makePlaybackController()
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
+            ApiFixtureLoader.data("swift.integration.rss-feed-items.audio"), 200
         )
+        let viewModel = RSSFeedListViewModel(client: makeClient(), contentType: .podcast)
+        await viewModel.load()
+        let item = try XCTUnwrap(viewModel.feedRows.first?.item)
+        XCTAssertEqual(item.playbackKind, .audio(url: "https://example.com/podcast-ep-1.mp3"))
+        XCTAssertEqual(item.durationSeconds, 1_830)
+        let controller = makePlaybackController()
+        let sut = RSSFeedListView(viewModel: viewModel, playbackController: controller)
 
         XCTAssertNoThrow(try sut.inspect().find(button: "Play"))
+        await controller.togglePlayback(for: item)
+        defer { controller.pause() }
+        XCTAssertTrue(controller.isPlaying)
+        XCTAssertEqual(controller.currentItem?.id, "episode-1")
+        XCTAssertNoThrow(try PodcastMiniPlayerView(controller: controller).inspect().find(text: "30:30"))
     }
 
     func testApprovedEmbedSuppressesUnavailableAccessoryAndShowsProviderActions() async throws {

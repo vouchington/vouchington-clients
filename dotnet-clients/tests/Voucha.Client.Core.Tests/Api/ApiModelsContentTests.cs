@@ -55,63 +55,26 @@ public sealed class ApiModelsContentTests
   public void ContentApiModelsExposeOptionalDefaultsAndConstructedValues()
   {
     var now = DateTimeOffset.Parse("2026-06-28T10:00:00Z");
-    var data = new RssFeedItemData(
-        "Episode 1",
-        new Uri("https://example.com/episode"),
-        Description: "Summary",
-        Creator: "Host");
+    var data = new RssFeedItemData("Episode 1", "Summary");
     var feed = new RssFeedItemFeed("feed-1", "Show", "podcast");
-    var mediaContent = new RssFeedMediaContent(
-        3600,
-        "audio",
-        "audio/mpeg",
-        new Uri("https://cdn.example.com/episode.mp3"));
     var item = new RssFeedItem(
-        "item-1",
-        data,
-        new ApiUrl(new Uri("https://example.com/item")),
-        feed,
-        "audio",
-        now,
-        [],
-        "Episode 1",
-        new Uri("https://example.com/episode"),
-        mediaContent,
-        "feed-1");
+        "item-1", data, new ApiUrl(new Uri("https://example.com/item")), feed, "audio", now);
 
     Assert.Equal("Episode 1", data.Title);
-    Assert.Equal(new Uri("https://example.com/episode"), data.Link);
     Assert.Equal("Summary", data.Description);
-    Assert.Equal("Host", data.Creator);
-    Assert.Null(data.EnclosureType);
-    Assert.Null(data.EnclosureLength);
-    Assert.Null(data.DurationSeconds);
-    Assert.Null(data.VideoId);
     Assert.Null(data.VideoPlatform);
-
+    Assert.Equal(new Uri("https://example.com/item"), item.Url?.Url);
+    Assert.Null(item.Url?.Id);
     Assert.Equal("feed-1", feed.Id);
     Assert.Equal("Show", feed.Title);
     Assert.Equal("podcast", feed.FeedType);
     Assert.Null(feed.Topic);
     Assert.Null(feed.PodcastShow);
-    Assert.Null(feed.RssFeedUrl);
-    Assert.Null(feed.HomePageUrl);
-    Assert.Null(feed.Hostname);
-    Assert.Null(feed.LastFetchedAt);
-    Assert.Null(feed.IsEnabled);
-
     Assert.Equal("item-1", item.Id);
     Assert.Same(data, item.Data);
     Assert.Equal("audio", item.MediaType);
     Assert.Equal(now, item.PublishedAt);
-    Assert.NotNull(item.RssFeedSources);
-    Assert.Empty(item.RssFeedSources!);
-    Assert.Equal("Episode 1", item.Title);
-    Assert.Equal(new Uri("https://example.com/episode"), item.Link);
-    Assert.Same(mediaContent, item.MediaContent);
-    Assert.Equal("feed-1", item.RssFeedId);
     Assert.Null(item.Categories);
-    Assert.Null(item.Creator);
   }
 
   [Fact]

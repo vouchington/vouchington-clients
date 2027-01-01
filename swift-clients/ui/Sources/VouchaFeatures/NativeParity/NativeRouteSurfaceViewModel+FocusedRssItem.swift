@@ -39,6 +39,7 @@ extension NativeRouteSurfaceViewModel {
             relativeTo: client.baseURL
         )
         focusedRssFeedItem = response.rssFeedItem.replacingThumbnailURL(thumbnailURL)
+            .applyingEmbed(response.rssFeedItemEmbeds?[id])
         focusedRssFeedItemContentHtml = response.contentHtml
         focusedRssFeedItemElection = response.rssFeedItemElection
         focusedRssFeedItemBookmarks = response.bookmarks?[response.rssFeedItem.id] ?? [:]

@@ -40,7 +40,7 @@ public sealed class StoryRelatedArticlesViewTests
            "page_info":{"has_next_page":false},
            "story_expansions":{"s":{"item_ids":["o","p","f"]}},
            "story_member_pages":{"s":{"item_ids":["f"],"page_info":{"has_next_page":false}}},
-           "rss_feed_items":{"p":{"id":"p","title":"Primary"},"o":{"id":"o","title":"Official"},"f":{"id":"f","title":"Followed"}}}
+           "rss_feed_items":{"p":{"id":"p","data":{"title":"Primary"}},"o":{"id":"o","data":{"title":"Official"}},"f":{"id":"f","data":{"title":"Followed"}}}}
           """;
       return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
     }

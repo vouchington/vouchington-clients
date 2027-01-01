@@ -93,7 +93,7 @@ public final class PodcastPlaybackController {
     }
 
     public var currentSubtitle: String? {
-        currentItem?.sourceTitle ?? currentItem?.creator ?? currentItem?.link
+        currentItem?.sourceTitle ?? currentItem?.creator ?? currentItem?.externalURLString
     }
 
     public var currentArtworkURL: String? {

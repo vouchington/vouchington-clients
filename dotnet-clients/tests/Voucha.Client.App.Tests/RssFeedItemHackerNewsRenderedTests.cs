@@ -14,6 +14,7 @@ using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.NewsFeeds;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -67,11 +68,13 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     var references = new HackerNewsReferences(1, 1,
         [new(303, 301, DateTimeOffset.UnixEpoch)], [new(301, 42, DateTimeOffset.UnixEpoch, 7)]);
     var service = new DetailService(new("item", "Title", "Source", "Summary", null, DateTimeOffset.UnixEpoch,
-        kind, HackerNewsReferences: references));
+        kind, DurationSeconds: 1830, HackerNewsReferences: references));
     var localization = new UiLocalization(locale);
     var page = new RssFeedItemDetailPage(service, services, "item", kind, localization, locale);
     var model = Assert.IsType<RssFeedItemDetailViewModel>(page.BindingContext);
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    var duration = Assert.Single(page.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "30:30");
+    Assert.True(duration.IsVisible);
     var control = Assert.Single(page.GetVisualTreeDescendants().OfType<HackerNewsReferencesView>());
     Assert.True(control.ShowDetails);
     Assert.True(control.IsVisible);
@@ -79,8 +82,9 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     var english = Assert.IsType<Label>(control.Children[0]).Text;
     locale.ApplySavedLocale("es");
     Assert.NotEqual(english, Assert.IsType<Label>(control.Children[0]).Text);
-    service.Item = service.Item with { HackerNewsReferences = null };
+    service.Item = service.Item with { HackerNewsReferences = null, DurationSeconds = null };
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.False(duration.IsVisible);
     Assert.False(control.IsVisible);
     Assert.Empty(control.Children);
   }
@@ -172,8 +176,13 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
     var client = new VouchaApiClient(http);
     var analytics = new SessionProductSurfaceAnalytics(client, session);
-    var item = new NewsFeedItem("00000000-0000-7000-8000-000000000001", "Episode", "Source", "Summary",
-        null, DateTimeOffset.UnixEpoch, NewsFeedItemKind.Media, MediaUrl: new Uri("https://media.example/item.mp3"));
+    using var feed = new RecordingHandler(ApiFixtureLoader.LoadResponse("swift.integration.rss-feed-items.audio"));
+    using var feedHttp = new HttpClient(feed) { BaseAddress = http.BaseAddress };
+    var news = new ApiNewsFeedService(new VouchaApiClient(feedHttp));
+    var episode = Assert.Single(await news.GetNewsFeedItemsAsync(NewsFeedScope.AllPodcasts, TestContext.Current.CancellationToken));
+    Assert.Equal(new Uri("https://example.com/podcast-ep-1.mp3"), episode.MediaUrl);
+    // Analytics accepts UUID targets, while the shared playback fixture uses a symbolic ID.
+    var item = episode with { Id = "00000000-0000-7000-8000-000000000001" };
     using var page = new MediaPlaybackPage(item, client, session, locale, analytics);
     Lifecycle(page, "OnAppearing");
     var player = Assert.Single(page.GetVisualTreeDescendants().OfType<MediaElement>());

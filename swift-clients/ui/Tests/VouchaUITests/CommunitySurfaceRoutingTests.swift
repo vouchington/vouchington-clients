@@ -252,14 +252,12 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
                     "item-1": {
                       "id": "item-1",
                       "rss_feed_id": "feed-1",
-                      "url": "https://example.com/news",
-                      "title": "News title",
-                      "data": null,
+                      "url": { "url": "https://example.com/news" },
+                      "data": { "title": "News title" },
                       "rss_feed": {
                         "id": "feed-1",
                         "title": "Community feed",
                         "feed_type": "article",
-                        "rss_feed_url": { "url": "https://example.com/feed.xml", "canonical_url_id": null },
                         "hostname": null,
                         "topic": null,
                         "publisher_type": null,

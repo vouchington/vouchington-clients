@@ -27,6 +27,7 @@
                                 </VerticalStackLayout>
                                 <Label Text="{Binding Link}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation"/>
                                 <Label Text="{Binding LocalizedMediaType}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}"/>
+                                <Label Text="{Binding DurationText}" Style="{StaticResource Metadata}" IsVisible="{Binding HasDuration}"/>
                                 <Label Text="{app:UiLocalizedValue Path=VideoPlatform, Format=message:native.dotnet.newsFeeds.platform}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}"/>
                                 <Label Text="{app:UiLocalizedValue Path=PublishedAt, Format=dateTime}" Style="{StaticResource Metadata}"/>
                                 <HorizontalStackLayout Spacing="10" IsVisible="{Binding HasVoteCounts}">

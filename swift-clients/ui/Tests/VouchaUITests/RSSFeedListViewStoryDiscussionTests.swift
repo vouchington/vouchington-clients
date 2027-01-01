@@ -155,7 +155,6 @@ final class RSSFeedListViewStoryDiscussionTests: XCTestCase {
             id: id,
             rssFeedId: "feed",
             title: id,
-            link: nil,
             publishedAt: nil,
             creator: nil,
             categories: nil,

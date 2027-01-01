@@ -138,7 +138,7 @@ public sealed partial class CommunityDetailViewModel
     embeds?.TryGetValue(item.Id, out embed);
     return Summary(
         item.Id,
-        (item.Data?.Title ?? item.Title) is { } title
+        item.Data?.Title is { } title
             ? UiText.Verbatim(title)
             : UiText.Localized(UiMessageKey.NativeDotnetCsharpCommunitiesNewsItem),
         UiText.Localized(UiMessageKey.NativeDotnetResidualNews),

@@ -26,7 +26,8 @@ extension RSSFeedListViewModel {
             else { return }
             let items = hydrateStoryItems(
                 ids: page.itemIds.filter { $0 != related.primaryItemId },
-                items: page.rssFeedItems, thumbnails: page.rssFeedItemThumbnailUrl
+                items: page.rssFeedItems, embeds: page.rssFeedItemEmbeds,
+                thumbnails: page.rssFeedItemThumbnailUrl
             )
             itemElectionsById.merge(page.rssFeedItemElections ?? [:], uniquingKeysWith: { _, new in new })
             embedsByItemId.merge(page.rssFeedItemEmbeds ?? [:], uniquingKeysWith: { _, new in new })
@@ -52,10 +53,11 @@ extension RSSFeedListViewModel {
     func hydrateStoryItems(
         ids: [String],
         items: [String: RssFeedItem],
+        embeds: [String: UrlEmbed]?,
         thumbnails: [String: String]?
     ) -> [RssFeedItem] {
         ids.compactMap { id in
-            items[id]?.replacingThumbnailURL(VouchaURLResolver.absoluteString(
+            items[id]?.applyingEmbed(embeds?[id]).replacingThumbnailURL(VouchaURLResolver.absoluteString(
                 for: thumbnails?[id], relativeTo: apiBaseURL
             ))
         }

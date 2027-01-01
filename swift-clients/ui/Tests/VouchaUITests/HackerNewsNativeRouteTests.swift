@@ -97,7 +97,8 @@ final class HackerNewsNativeRouteTests: NativeRouteSurfaceViewModelTestCase {
         var item = try XCTUnwrap(items["item-1"])
         item["title"] = NSNull()
         item["data"] = ["title": NSNull(), "link": NSNull()]
-        item["link"] = "https://example.test/source"
+        item["link"] = "https://stale.test/ignored"
+        item["url"] = ["url": "https://example.test/source"]
         item["rss_feed"] = ["title": NSNull(), "feed_type": "article"]
         items["item-1"] = item
         body["rss_feed_items"] = items

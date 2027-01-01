@@ -42,6 +42,22 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
         )
     }
 
+    func testUntitledNewsUsesHostFromItemURL() async throws {
+        CannedFeedURLProtocol.handlers["/api/v1/feeds/rss_feed_items/any"] = (
+            Data(#"""
+            {
+              "results": [{"id": "item-1"}],
+              "rss_feed_items": {
+                "item-1": {"id": "item-1", "url": {"url": "https://paper.example/article"}}
+              }
+            }
+            """#.utf8), 200
+        )
+        let model = try NativeRouteSurfaceViewModel(entry: entry(for: .feedNews), client: makeClient())
+        await model.load()
+        XCTAssertEqual(model.rows.first?.title, "paper.example")
+    }
+
     func testFeedNewsLoadsNativeRssItems() async throws {
         try await assertRssFeedItemLoad(
             destination: .feedNews,
@@ -258,14 +274,13 @@ final class NativeRouteSurfaceViewModelTests: NativeRouteSurfaceViewModelTestCas
                 "item-1": {
                   "id": "item-1",
                   "title": "\(title)",
-                  "link": "https://example.com/item-1",
+                  "url": { "url": "https://example.com/item-1" },
                   "media_type": "\(mediaType)",
                   "published_at": "2026-01-01T00:00:00Z",
                   "rss_feed": {
                     "id": "feed-1",
                     "title": "\(detail)",
-                    "feed_type": "article",
-                    "rss_feed_url": { "url": "https://example.com/rss" }
+                    "feed_type": "article"
                   }
                 }
               }

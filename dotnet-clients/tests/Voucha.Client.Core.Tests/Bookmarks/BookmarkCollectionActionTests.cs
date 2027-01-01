@@ -185,7 +185,7 @@ public sealed class BookmarkCollectionActionTests
   public void UnknownRssItemMediaTypesUseExplicitProtocolPresentation(string mediaType)
   {
     var item = new RssFeedItem(
-        "item-1", null, null, null, mediaType, DateTimeOffset.UnixEpoch, [], "Title", null, null, null);
+        "item-1", null, null, null, mediaType, DateTimeOffset.UnixEpoch);
 
     Assert.Equal(mediaType, BookmarkCollectionRowFactory.RssItem(item, null, 0).Subtitle);
   }

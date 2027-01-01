@@ -75,17 +75,8 @@ final class RssFeedItemDecodingTests: XCTestCase {
                 "publisher_type": null,
                 "podcast_show": null
               },
-              "data": {
-                "title": "Episode title",
-                "link": "https://example.com/episode",
-                "media_type": "audio",
-                "enclosure_url": "https://example.com/episode.mp3",
-                "enclosure_type": "audio/mpeg",
-                "duration_seconds": 1800,
-                "thumbnail_url": "https://example.com/episode.jpg",
-                "video_id": null,
-                "video_platform": null
-              },
+              "url": { "url": "https://example.com/episode" },
+              "data": { "title": "Episode title", "media_type": "audio" },
               "media_content": {
                 "url": "https://example.com/episode.mp3",
                 "type": "audio/mpeg",
@@ -101,7 +92,7 @@ final class RssFeedItemDecodingTests: XCTestCase {
         XCTAssertEqual(item.rssFeedId, "feed-1")
         XCTAssertEqual(item.rssFeed?.id, "feed-1")
         XCTAssertEqual(item.title, "Episode title")
-        XCTAssertEqual(item.link, "https://example.com/episode")
+        XCTAssertEqual(item.externalURLString, "https://example.com/episode")
         XCTAssertEqual(item.mediaType, "audio")
         XCTAssertEqual(item.durationSeconds, 1_800)
     }
@@ -120,17 +111,8 @@ final class RssFeedItemDecodingTests: XCTestCase {
                 "publisher_type": null,
                 "podcast_show": null
               },
-              "data": {
-                "title": "Episode title",
-                "link": "https://example.com/episode-2",
-                "media_type": "audio",
-                "enclosure_url": "https://example.com/episode-2.mp3",
-                "enclosure_type": "audio/mpeg",
-                "duration_seconds": 900,
-                "thumbnail_url": null,
-                "video_id": null,
-                "video_platform": null
-              },
+              "url": { "url": "https://example.com/episode-2" },
+              "data": { "title": "Episode title", "media_type": "audio" },
               "media_content": {
                 "url": "https://example.com/episode-2.mp3",
                 "type": "audio/mpeg",
@@ -145,7 +127,7 @@ final class RssFeedItemDecodingTests: XCTestCase {
         let item = try decoder.decode(RssFeedItem.self, from: json)
         XCTAssertEqual(item.rssFeedId, "feed-2")
         XCTAssertEqual(item.title, "Episode title")
-        XCTAssertEqual(item.link, "https://example.com/episode-2")
+        XCTAssertEqual(item.externalURLString, "https://example.com/episode-2")
         XCTAssertEqual(item.durationSeconds, 900)
     }
 
@@ -169,21 +151,12 @@ final class RssFeedItemDecodingTests: XCTestCase {
                     "name": "Technology",
                     "slug": "technology",
                     "topic_type": "topic"
-                  },
-                  "votes_score_net": 3.25,
-                  "hashtag": {
-                    "id": "hashtag-1",
-                    "key": "technology",
-                    "display_token": "#Technology",
-                    "topic_id": "topic-1"
                   }
                 },
                 {
                   "id": null,
                   "category_text": "news",
-                  "topic": null,
-                  "votes_score_net": null,
-                  "hashtag": null
+                  "topic": null
                 }
               ],
               "media_content": null
@@ -197,15 +170,8 @@ final class RssFeedItemDecodingTests: XCTestCase {
         XCTAssertEqual(item.categories?.count, 2)
         XCTAssertEqual(item.categories?.first?.categoryText, "technology")
         XCTAssertEqual(item.categories?.first?.topic?.id, "topic-1")
-        XCTAssertEqual(item.categories?.first?.votesScoreNet, 3.25)
-        XCTAssertEqual(item.categories?.first?.hashtag?.id, "hashtag-1")
-        XCTAssertEqual(item.categories?.first?.hashtag?.key, "technology")
-        XCTAssertEqual(item.categories?.first?.hashtag?.displayToken, "#Technology")
-        XCTAssertEqual(item.categories?.first?.hashtag?.topicId, "topic-1")
         XCTAssertNil(item.categories?.last?.id)
         XCTAssertNil(item.categories?.last?.topic)
-        XCTAssertNil(item.categories?.last?.votesScoreNet)
-        XCTAssertNil(item.categories?.last?.hashtag)
     }
 }
 
