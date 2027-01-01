@@ -80,7 +80,7 @@ extension FreshAccountConfirmationTests {
         )
         let path = "/api/v1/auth/re-auth/providers/apple/challenges"
         CannedFeedURLProtocol.handlers[path] = (
-            Data(#"{"flow_id":"old-flow","nonce":"old-nonce","expires_at":"2027-01-01T00:00:00Z"}"#.utf8), 200
+            Data(#"{"flow_id":"old-flow","nonce":"old-nonce","expires_at":"\#(futureExpiry())"}"#.utf8), 200
         )
         let waiting = Task { try await fixture.model.authorize() }
         await waitForMethods(fixture.model)

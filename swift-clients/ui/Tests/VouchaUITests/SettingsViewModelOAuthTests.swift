@@ -16,7 +16,7 @@ final class SettingsViewModelOAuthTests: NativeRouteSurfaceViewModelTestCase {
             {
               "flow_id": "flow-1",
               "redirect_url": "https://github.com/login/oauth/authorize",
-              "expires_at": "2027-01-01T00:05:00.000Z"
+              "expires_at": "\(futureExpiry())"
             }
             """.utf8),
             200
@@ -60,7 +60,7 @@ final class SettingsViewModelOAuthTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers["/api/v1/auth/oauth/linkedin/authorizations"] = (
             Data("""
             {"flow_id":"linkedin-flow","redirect_url":"https://www.linkedin.com/oauth/v2/authorization",
-            "expires_at":"2027-01-01T00:05:00.000Z"}
+            "expires_at":"\(futureExpiry())"}
             """.utf8),
             200
         )
