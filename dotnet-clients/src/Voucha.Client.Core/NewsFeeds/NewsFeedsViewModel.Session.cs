@@ -13,6 +13,7 @@ public sealed partial class NewsFeedsViewModel
 
     if (!isAuthenticated)
     {
+      UseViewer(null);
       SelectedScope = SelectedScope.GetSignedOutScope();
     }
 

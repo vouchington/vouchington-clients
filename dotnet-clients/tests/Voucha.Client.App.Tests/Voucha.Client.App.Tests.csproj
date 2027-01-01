@@ -107,6 +107,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Feeds.cs" Link="Pages/NewsFeedsPage.Feeds.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.HackerNews.cs" Link="Pages/NewsFeedsPage.HackerNews.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.HackerNews.cs" Link="Pages/NewsFeedsPageBinding.HackerNews.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.Unread.cs" Link="Pages/NewsFeedsPageBinding.Unread.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.cs" Link="Pages/NewsFeedsPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPageBinding.Scopes.cs" Link="Pages/NewsFeedsPageBinding.Scopes.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.Pagination.cs" Link="Pages/NewsFeedsPage.Pagination.cs" />

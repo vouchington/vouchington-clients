@@ -48,13 +48,14 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
       string? after = null,
       int limit = 20,
       CancellationToken cancellationToken = default) =>
-      GetNewsFeedPageAsync(scope, after, limit, null, cancellationToken);
+      GetNewsFeedPageAsync(scope, after, limit, null, null, cancellationToken);
 
   public Task<NewsFeedPage> GetNewsFeedPageAsync(
       NewsFeedScope scope,
       string? after,
       int limit,
       bool? hasHackerNewsReferences,
+      bool? read = null,
       CancellationToken cancellationToken = default) =>
       GetNewsFeedPageAsync(
           scope,
@@ -62,6 +63,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
           after,
           limit,
           hasHackerNewsReferences,
+          read,
           cancellationToken);
 
   public async Task<NewsFeedPage> GetNewsFeedPageAsync(
@@ -70,7 +72,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
       string? after = null,
       int limit = 20,
       CancellationToken cancellationToken = default)
-      => await GetNewsFeedPageAsync(scope, sourceFeedType, after, limit, null, cancellationToken).ConfigureAwait(false);
+      => await GetNewsFeedPageAsync(scope, sourceFeedType, after, limit, null, null, cancellationToken).ConfigureAwait(false);
 
   private async Task<NewsFeedPage> GetNewsFeedPageAsync(
       NewsFeedScope scope,
@@ -78,6 +80,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
       string? after,
       int limit,
       bool? hasHackerNewsReferences,
+      bool? read,
       CancellationToken cancellationToken = default)
   {
     if (scope.IsSourcesScope())
@@ -90,8 +93,8 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
     var mediaType = scope.GetMediaType();
     var kind = scope.GetKind() == NewsFeedKind.News ? NewsFeedItemKind.Article : NewsFeedItemKind.Media;
     return IsAllItemsScope(scope)
-        ? await FetchAllNewsPageAsync(mediaType, kind, after, limit, hasHackerNewsReferences, cancellationToken).ConfigureAwait(false)
-        : await FetchFeedPageAsync(scope.GetItemFeed()!.FeedType, mediaType, kind, after, limit, hasHackerNewsReferences, cancellationToken).ConfigureAwait(false);
+        ? await FetchAllNewsPageAsync(mediaType, kind, after, limit, hasHackerNewsReferences, read, cancellationToken).ConfigureAwait(false)
+        : await FetchFeedPageAsync(scope.GetItemFeed()!.FeedType, mediaType, kind, after, limit, hasHackerNewsReferences, read, cancellationToken).ConfigureAwait(false);
   }
 
   public Task SetSourceFollowAsync(
@@ -154,6 +157,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
       string? after,
       int limit,
       bool? hasHackerNewsReferences,
+      bool? read,
       CancellationToken cancellationToken)
   {
     var response = await client.FetchAllRssFeedItemsAsync(
@@ -161,6 +165,7 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
         limit,
         mediaType: mediaType,
         hasHackerNewsReferences: hasHackerNewsReferences,
+        read: read,
         cancellationToken: cancellationToken).ConfigureAwait(false);
     return new(MapItems(response, kind), response.PageInfo);
   }
@@ -172,11 +177,12 @@ public sealed partial class ApiNewsFeedService : INewsFeedService, IStoryDiscuss
       string? after,
       int limit,
       bool? hasHackerNewsReferences,
+      bool? read,
       CancellationToken cancellationToken)
   {
     var response = await client.FetchRssFeedItemsAsync(
         new FetchRssFeedItemsRequest(feedType, MediaType: mediaType, After: after, Limit: limit,
-            HasHackerNewsReferences: hasHackerNewsReferences),
+            HasHackerNewsReferences: hasHackerNewsReferences, Read: read),
         cancellationToken).ConfigureAwait(false);
     return new(MapItems(response, kind), response.PageInfo);
   }

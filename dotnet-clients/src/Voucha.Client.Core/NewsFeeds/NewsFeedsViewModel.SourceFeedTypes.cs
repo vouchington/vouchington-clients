@@ -55,5 +55,6 @@ public sealed partial class NewsFeedsViewModel
           ? newsFeedService.GetNewsFeedPageAsync(
               scope, sourceFeedType, after, limit: 25, cancellationToken: cancellationToken)
           : newsFeedService.GetNewsFeedPageAsync(scope, after, limit: 20,
-              hasHackerNewsReferences: hasHackerNewsReferences, cancellationToken: cancellationToken);
+              hasHackerNewsReferences: hasHackerNewsReferences, read: IsUnreadOnly && CanFilterUnread ? false : null,
+              cancellationToken: cancellationToken);
 }
