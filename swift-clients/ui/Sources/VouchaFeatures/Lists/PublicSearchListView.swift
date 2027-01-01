@@ -20,9 +20,12 @@ struct PublicSearchListView: View {
     private var follow: PublicListFollow?
     let list: NativeRouteDestinationRow
 
-    init(client: APIClient, list: NativeRouteDestinationRow, viewerId: String? = nil) {
+    init(
+        client: APIClient, list: NativeRouteDestinationRow, viewerId: String? = nil,
+        onChange: @escaping (Bool) -> Void = { _ in }
+    ) {
         _follow = State(initialValue: viewerId.map {
-            PublicListFollow(session: ListFollowSession(client: client, viewerId: $0), id: list.id)
+            PublicListFollow(session: ListFollowSession(client: client, viewerId: $0), id: list.id, onChange: onChange)
         })
         self.list = list
         _viewModel = State(initialValue: ListsViewModel(client: client, publicListId: list.id))

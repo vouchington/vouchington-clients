@@ -88,6 +88,19 @@ final class FollowedLists {
         }
     }
 
+    func applyDetailChange(_ list: UserList, following: Bool) {
+        guard session.isCurrent else { return }
+        if following {
+            removed.remove(list.id)
+            guard !pages.items.contains(where: { $0.id == list.id }) else { return }
+            number += 1
+            pages.replaceItems([FollowedList(id: list.id, list: list, number: number)] + pages.items)
+        } else {
+            removed.insert(list.id)
+            pages.remove { $0.id == list.id }
+        }
+    }
+
     private func rows(_ response: FollowedListsResponse) -> [FollowedList] {
         var seen = removed.union(pages.items.map(\.id))
         var result: [FollowedList] = []

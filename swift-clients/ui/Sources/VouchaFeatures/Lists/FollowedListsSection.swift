@@ -13,7 +13,7 @@ struct FollowedListsSection: View {
     var body: some View {
         let pages = model.pages
         if model.session.isCurrent,
-           !pages.items.isEmpty || pages.hasMore || pages.lastError != nil {
+           showing != nil || !pages.items.isEmpty || pages.hasMore || pages.lastError != nil {
             Text(UiMessages.string(.extractedListsMyListsListsYouFollow, locale: locale))
                 .font(.headline)
             if model.removalFailed {
@@ -48,7 +48,9 @@ struct FollowedListsSection: View {
     func detail(for list: UserList) -> PublicSearchListView {
         PublicSearchListView(client: model.session.client, list: NativeRouteDestinationRow(
             id: list.id, icon: "list.bullet", title: .verbatim(list.name), detail: .verbatim("")
-        ), viewerId: model.session.viewerId)
+        ), viewerId: model.session.viewerId) { [model] following in
+            model.applyDetailChange(list, following: following)
+        }
     }
 
     private func unfollowTitle(_ row: FollowedList) -> String {

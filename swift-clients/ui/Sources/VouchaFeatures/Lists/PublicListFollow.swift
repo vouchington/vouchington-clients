@@ -13,7 +13,10 @@ final class PublicListFollow {
     private(set) var busy = false
     private(set) var failed = false
 
-    init(session: ListFollowSession, id: String) {
+    private let onChange: (Bool) -> Void
+
+    init(session: ListFollowSession, id: String, onChange: @escaping (Bool) -> Void = { _ in }) {
+        self.onChange = onChange
         self.session = session
         self.id = id
     }
@@ -50,6 +53,7 @@ final class PublicListFollow {
         do {
             try await session.setFollowing(!following, id: id)
             self.following = !following
+            onChange(!following)
         } catch {
             self.following = nil
             failed = session.isCurrent && !Task.isCancelled

@@ -99,6 +99,13 @@ final class ListFollowTests: NativeRouteSurfaceViewModelTestCase {
         let detail = FollowedListsSection(model: model).detail(for: list)
         try await detail.inspect().find(ViewType.ScrollView.self).callTask()
         XCTAssertNoThrow(try detail.inspect().find(button: "Unfollow"))
+        let follow = try detail.inspect().find(PublicListFollowButton.self).actualView().model
+        CannedFeedURLProtocol.handlers[bookmarks + "/follow"] = (Data(), 204)
+        await follow.toggle()
+        XCTAssertTrue(model.pages.items.isEmpty)
+        CannedFeedURLProtocol.handlers[bookmarks + "/follow"] = (Data("{}".utf8), 200)
+        await follow.toggle()
+        XCTAssertEqual(model.pages.items.map(\.id), [list.id])
     }
 
     func testUnavailableRowsAndPublicListsStaySeparateFromOwnedSelection() async throws {
