@@ -68,9 +68,10 @@ struct NativeUserProfileSurface: View {
                         viewModel.selectPostTimeRange(range, navigate: onNavigate)
                     }
                 }
+                if currentScope == .shares { sharedFeedLink }
                 scopedCollection
             }
-            paginationControls
+            paginationControls.disabled(viewModel.userProfile.withdrawingShareId != nil)
         }
     }
 

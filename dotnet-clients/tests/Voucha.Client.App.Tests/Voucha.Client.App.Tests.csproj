@@ -255,6 +255,8 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/ModerationPage.cs" Link="Pages/ModerationPage.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Controls/PostTimeRangePicker.xaml" Link="Controls/PostTimeRangePicker.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Controls/PostTimeRangePicker.xaml.cs" Link="Controls/PostTimeRangePicker.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.Shares.cs" Link="Pages/ProfilePage.Shares.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.SafeRun.cs" Link="Pages/ProfilePage.SafeRun.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.TimeRange.cs" Link="Pages/ProfilePage.TimeRange.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Controls/HybridPaginationControl.xaml" Link="Controls/HybridPaginationControl.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Controls/HybridPaginationControl.xaml.cs" Link="Controls/HybridPaginationControl.xaml.cs" />

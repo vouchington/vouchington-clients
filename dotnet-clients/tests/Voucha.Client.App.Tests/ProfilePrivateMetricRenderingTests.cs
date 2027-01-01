@@ -19,7 +19,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class ProfilePrivateMetricRenderingTests
+public sealed partial class ProfilePrivateMetricRenderingTests
 {
   [Theory]
   [InlineData("posts_saved", true, "1,000+")]

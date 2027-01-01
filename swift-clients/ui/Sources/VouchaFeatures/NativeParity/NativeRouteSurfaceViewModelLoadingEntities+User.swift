@@ -9,12 +9,20 @@ extension NativeRouteSurfaceViewModel {
         guard let match = routeMatch, let scope = NativeUserProfileScope(match: match) else {
             throw VouchaError.api(statusCode: 404, preconditionCode: nil)
         }
+        let epoch = client.sessionEpoch
         let profile: UserProfileResponse = try await client.send(.user(
             idOrSlug: routeEntityId,
             includeBio: true
         ))
+        if scope == .shares {
+            guard epoch == client.sessionEpoch else { throw VouchaError.sessionExpired }
+            userProfile.shareEpoch = epoch
+            userProfile.withdrawalFailed = false
+            userProfile.withdrawnShares = []
+        }
         userProfile.scope = scope
         userProfile.header = profile
+        if scope == .shares, !profile.userMetrics.permitsList("shares") { throw VouchaError.notFound }
         await configureProfileRelations(profile: profile, client: client)
 
         if scope == .overview {

@@ -15,9 +15,15 @@ public sealed partial class ProfileViewModel
       bool? canCreateUserTagVotes = null,
       bool isStaffViewer = false)
   {
+    if (IsSharesScope && sharesActor is not null && sharesActor.MemberBinding != sharesSession?.Current.MemberBinding)
+    {
+      Interlocked.Increment(ref collectionLoadVersion);
+      ClearCollectionRows();
+    }
     if (!string.Equals(currentViewerUserId, userId, StringComparison.Ordinal))
     {
       publicScopeRequest++;
+      if (IsSharesScope && sharesActor is not null) ClearCollectionRows();
       Interlocked.Increment(ref collectionLoadVersion);
       NextHistoryLoadVersion();
       IsMutedUser = false;

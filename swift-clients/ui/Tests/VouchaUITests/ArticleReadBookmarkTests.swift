@@ -26,19 +26,26 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
     private func load(
         viewer: String?,
         hidden: Bool = false,
-        path: String = "/news"
+        path: String = "/news",
+        mediaType: String? = nil
     ) async throws -> NativeRouteSurfaceViewModel {
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: path))
         let model = try NativeRouteSurfaceViewModel(
             entry: route.entry, client: makeClient(), routeMatch: route.match,
             routeQuery: "rss_item=\(id)", isSignedIn: viewer != nil, currentUserId: viewer
         )
-        var data = ApiFixtureLoader.data("native.rss-feed-item.detail.default")
-        if hidden {
-            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-            json["bookmarks"] = [id: ["hide": true]]
-            data = try JSONSerialization.data(withJSONObject: json)
+        let fixture = ApiFixtureLoader.data("native.rss-feed-item.detail.default")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        if mediaType != "video" {
+            var item = try XCTUnwrap(json["rss_feed_item"] as? [String: Any])
+            item["media_type"] = mediaType
+            json["rss_feed_item"] = item
+            json["rss_feed_item_embeds"] = nil
         }
+        if hidden {
+            json["bookmarks"] = [id: ["hide": true]]
+        }
+        let data = try JSONSerialization.data(withJSONObject: json)
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/\(id)"] = (data, 200)
         await model.load()
         await settleProductSignals(model)
@@ -94,6 +101,17 @@ final class ArticleReadBookmarkTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(state.canEdit)
         await state.markUnread()
         XCTAssertEqual(methods, ["DELETE"])
+    }
+
+    func testSharedMediaOnNewsRouteDoesNotMarkAnArticleRead() async throws {
+        serveIdentity()
+        for kind in ["audio", "video"] {
+            let model = try await load(viewer: "user-abc", mediaType: kind)
+            XCTAssertEqual(model.focusedRssFeedItem?.normalizedMediaType, kind)
+            XCTAssertNil(model.articleReadBookmark)
+            await model.articleReadBookmark?.open()
+        }
+        XCTAssertTrue(methods.isEmpty)
     }
 
     func testMediaDetailRoutesDoNotAutomaticallyMarkAnArticleRead() async throws {

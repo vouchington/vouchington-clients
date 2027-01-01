@@ -38,6 +38,7 @@ public sealed partial class ProfileViewModel
         OnPropertyChanged(nameof(IsSourcesScope));
         OnPropertyChanged(nameof(IsCommunitiesScope));
         OnPropertyChanged(nameof(IsReferralLinksScope));
+        OnPropertyChanged(nameof(IsSharesScope));
         OnPropertyChanged(nameof(CanShowAdminLandingPages));
       }
     }
@@ -59,7 +60,7 @@ public sealed partial class ProfileViewModel
   public IReadOnlyList<ProfileReferralLinkRow> ReferralLinkItems { get => referralLinkItems; private set => SetProperty(ref referralLinkItems, value); }
   public string? CollectionErrorMessage { get => collectionErrorMessage; private set => SetProperty(ref collectionErrorMessage, value); }
   public bool IsLoadingMore { get => isLoadingMore; private set => SetProperty(ref isLoadingMore, value); }
-  public bool CanLoadMore => (IsPostsScope ? historyPageInfo : collectionPageInfo)?.HasNextPage == true && !IsLoadingMore;
+  public bool CanLoadMore => (IsPostsScope ? historyPageInfo : collectionPageInfo)?.HasNextPage == true && !IsLoadingMore && !DeletingShare;
 
   public void ConfigureProfileCollectionsService(IProfileCollectionsService service) =>
       profileCollectionsService = service ?? throw new ArgumentNullException(nameof(service));
@@ -93,6 +94,7 @@ public sealed partial class ProfileViewModel
     SourceItems = [];
     CommunityItems = [];
     ReferralLinkItems = [];
+    ClearShares();
     collectionPageInfo = null;
     CollectionErrorMessage = null;
     OnPropertyChanged(nameof(CanLoadMore));
@@ -117,6 +119,7 @@ public sealed partial class ProfileViewModel
       ScopeRow(NativeUserProfileSection.Friends, friendsCollection, UiMessageKey.NativeDotnetProfileFriends, following + followers),
       ScopeRow(NativeUserProfileSection.Sources, NativeUserProfileCollectionKind.SourcesAll, UiMessageKey.NativeDotnetProfileSources, counts.RssFeedsFollowing),
       ScopeRow(NativeUserProfileSection.Communities, NativeUserProfileCollectionKind.CommunitiesMember, UiMessageKey.NativeDotnetProfileCommunities, counts.CommunitiesMember),
+      ScopeRow(NativeUserProfileSection.Shares, NativeUserProfileCollectionKind.Shares, UiMessageKey.SharedProfileShares, 1),
       ScopeRow(NativeUserProfileSection.ReferralLinks, NativeUserProfileCollectionKind.ReferralLinks, UiMessageKey.NativeDotnetReferralLinksTitle, 1),
     ];
     ContextualTabs = BuildContextualTabs(counts);

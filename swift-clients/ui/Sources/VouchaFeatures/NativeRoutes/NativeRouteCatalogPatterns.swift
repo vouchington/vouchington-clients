@@ -89,6 +89,7 @@ enum NativeRouteCatalogPatterns {
         "/users/followers",
         "/rss-feeds/following",
         "/communities/member",
+        "/shared",
         "/referral-links"
     ]
 
